@@ -410,10 +410,15 @@ export const ClosingReturnsTheFocus: Story = {
     const opener = await body.findByRole('button', { name: 'Open' })
     await userEvent.click(opener)
     await userEvent.click(await body.findByRole('button', { name: m.reschedule_rebalance() }))
-    await userEvent.click(body.getByRole('button', { name: m.cancel() }))
-    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    body.getByRole('button', { name: m.cancel() }).click()
+    // Read as it closes, within the fade. Cancel closes it through the page, so a closed dialog is the page's doing.
+    const closing = await waitFor(() => {
+      const dlg = doc.querySelector('dialog')
+      if (dlg?.open !== false) throw new Error('The dialog is open, or gone before its fade')
+      return dlg.textContent
+    })
+    await expect(closing).toContain(m.reschedule_hint())
     await expect(opener).toHaveFocus()
-    await expect(doc.querySelector('dialog')).toHaveTextContent(m.reschedule_hint())
     await waitFor(() => expect(doc.querySelector('dialog')).toBeNull())
     // Opened again, the form starts over in its first mode.
     await userEvent.click(opener)
@@ -456,7 +461,7 @@ export const ClosingDropsTheWaitingQuestion: Story = {
     await userEvent.click(body.getByRole('button', { name: RHYTHM_LABELS.get(other)?.() ?? '' }))
     // Within the wait for typing to pause, but long enough that the question would be asked before the dialog is gone.
     await pause(120)
-    await userEvent.click(body.getByRole('button', { name: m.cancel() }))
+    body.getByRole('button', { name: m.cancel() }).click()
     await pause(600)
     await expect(pending).not.toHaveBeenCalledWith(
       expect.anything(),
