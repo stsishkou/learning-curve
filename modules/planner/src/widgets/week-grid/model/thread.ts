@@ -1,8 +1,4 @@
-import { parseLocal, sittingGroups, type Plan, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
-
-/** The groups of a plan shown as linked, by key: only these get a strip, a part mark and a thread. */
-export const linkedGroups = (plan: Plan): Map<string, SessionGroup> =>
-  new Map(sittingGroups(plan).flatMap((g): [string, SessionGroup][] => (g.linked ? [[g.key, g]] : [])))
+import { parseLocal, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
 
 /** Where a group's thread runs in the shown days. */
 export interface ThreadPoints {

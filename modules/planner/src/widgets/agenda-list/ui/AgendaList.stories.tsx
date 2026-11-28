@@ -1,7 +1,17 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, doneWithoutTime, isSession, occurrences, parseLocal, type PlanChange } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
+import {
+  DAY,
+  doneWithoutTime,
+  isSession,
+  occurrences,
+  parseLocal,
+  toLocalString,
+  type Plan,
+  type PlanChange,
+  type PlanEvent,
+} from '@lc/plan-domain'
+import { fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -76,5 +86,52 @@ export const DoneWithoutTime: Story = {
     const unlogged = partlyLoggedItems.filter(doneWithoutTime).length
     await expect(unlogged).toBe(partlyLoggedItems.filter((o) => o.done).length - 1)
     await expect(canvas.getAllByText(m.spent_not_logged())).toHaveLength(unlogged)
+  },
+}
+
+const MINUTE = 60_000
+const ROOT = 'certs-011@learning-curve'
+const SECOND = 'sitting-2@learning-curve'
+/** An ordinary session of the fixture week */
+const ORDINARY = 'certs-012@learning-curve'
+
+/** The fixture plan where the session ROOT stopped unfinished and went on in a second sitting the next day. */
+const linked: Plan = (() => {
+  const first = itemAt(fixturePlan.events.filter((e) => e.uid === ROOT))
+  const start = toLocalString(parseLocal(first.start) + DAY)
+  const second: PlanEvent = {
+    ...first,
+    uid: SECOND,
+    start,
+    end: toLocalString(parseLocal(start) + 30 * MINUTE),
+    from: ROOT,
+    done: false,
+  }
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+      second,
+    ],
+  }
+})()
+/** "Part 2 of 2" with any numbers */
+const partText = () => new RegExp(m.sitting_part({ index: 0, count: 0 }).replaceAll('0', String.raw`\d+`))
+
+const linkedItems = occurrences(linked, fixtureWeek - 7 * DAY, fixtureWeek + 21 * DAY, new Set())
+const rowsOf = (canvasElement: HTMLElement, uid: string) => {
+  const title = itemAt(linked.events.filter((e) => e.uid === uid)).title
+  return [...canvasElement.querySelectorAll('button')].filter((b) => b.textContent.includes(title))
+}
+
+/** The sittings of a split session say which part they are after the title; an ordinary session's row says nothing. */
+export const SittingsLinked: Story = {
+  args: { plan: linked, items: linkedItems },
+  play: async ({ canvasElement }) => {
+    const parts = rowsOf(canvasElement, ROOT).map((b) => b.textContent.match(partText())?.[0])
+    await expect(parts).toEqual([1, 2].map((index) => m.sitting_part({ index, count: 2 })))
+    const ordinary = rowsOf(canvasElement, ORDINARY)
+    await expect(ordinary.length).toBeGreaterThan(0)
+    for (const row of ordinary) await expect(row.textContent).not.toMatch(partText())
   },
 }

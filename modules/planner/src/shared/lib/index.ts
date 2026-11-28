@@ -1,6 +1,7 @@
 export { composing } from './composing'
 export { downloadText } from './download'
 export { eventKey } from './event-key'
+export { linkedGroups } from './linked-groups'
 export { useFillHeight } from './use-fill-height'
 export { useJustDone } from './use-just-done'
 export { useModKey } from './use-mod-key'

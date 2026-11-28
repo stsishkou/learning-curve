@@ -4,6 +4,7 @@ import {
   countsToBudget,
   DAY,
   durationHours,
+  groupKey,
   hm,
   startOfDay,
   ymd,
@@ -11,10 +12,10 @@ import {
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
-import { calendarColor, Dot } from '@lc/ui'
-import { useRef, useState, type PointerEvent } from 'react'
+import { calendarColor, Dot, Link2 } from '@lc/ui'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
 
-import { eventKey, useFillHeight } from '../../../shared/lib'
+import { eventKey, linkedGroups, useFillHeight } from '../../../shared/lib'
 
 const SHOWN = 3
 /** Pointer travel in px before a press counts as a drag instead of a click */
@@ -42,6 +43,7 @@ interface Props {
 /** A month at a glance: every day with its first events; the day number opens that week. */
 export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSelect, onPickDay, onMove }: Props) {
   const [drag, setDrag] = useState<{ key: string; target: number } | null>(null)
+  const groups = useMemo(() => linkedGroups(plan), [plan])
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const box = useRef<HTMLDivElement>(null)
   // The click that follows a drag must not open the event dialog.
@@ -119,38 +121,52 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
               </div>
               {off && <small className="mb-1 block text-[11px] text-today-ink">{m.day_off()}</small>}
               <div className="grid gap-0.5">
-                {list.slice(0, SHOWN).map((o) => (
-                  <button
-                    key={eventKey(o)}
-                    data-key={eventKey(o)}
-                    type="button"
-                    className={`flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none hover:bg-surface-2 ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${drag?.key === eventKey(o) ? 'cursor-grabbing opacity-50' : ''}`}
-                    style={calendarColor(colorOf(o.calendar))}
-                    onPointerDown={(e) => {
-                      if (!onMove || e.button !== 0 || e.pointerType === 'touch') return
-                      e.currentTarget.setPointerCapture(e.pointerId)
-                      press.current = { x: e.clientX, y: e.clientY, moved: false }
-                    }}
-                    onPointerMove={(e) => pointerMove(e, o)}
-                    onPointerUp={() => pointerUp(o)}
-                    onPointerCancel={() => {
-                      press.current = null
-                      setDrag(null)
-                    }}
-                    onClick={() => {
-                      if (suppressClick.current) suppressClick.current = false
-                      else onSelect(o)
-                    }}
-                  >
-                    <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''}`} />
-                    {!o.allDay && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
-                    <span
-                      className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                {list.slice(0, SHOWN).map((o) => {
+                  const group = groups.get(groupKey(o))
+                  return (
+                    <button
+                      key={eventKey(o)}
+                      data-key={eventKey(o)}
+                      type="button"
+                      className={`flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none hover:bg-surface-2 ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${drag?.key === eventKey(o) ? 'cursor-grabbing opacity-50' : ''}`}
+                      style={calendarColor(colorOf(o.calendar))}
+                      onPointerDown={(e) => {
+                        if (!onMove || e.button !== 0 || e.pointerType === 'touch') return
+                        e.currentTarget.setPointerCapture(e.pointerId)
+                        press.current = { x: e.clientX, y: e.clientY, moved: false }
+                      }}
+                      onPointerMove={(e) => pointerMove(e, o)}
+                      onPointerUp={() => pointerUp(o)}
+                      onPointerCancel={() => {
+                        press.current = null
+                        setDrag(null)
+                      }}
+                      onClick={() => {
+                        if (suppressClick.current) suppressClick.current = false
+                        else onSelect(o)
+                      }}
                     >
-                      {o.title.replace(/^[^—]+— /, '')}
-                    </span>
-                  </button>
-                ))}
+                      <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''}`} />
+                      {!o.allDay && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
+                      <span
+                        className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                      >
+                        {o.title.replace(/^[^—]+— /, '')}
+                      </span>
+                      {group && (
+                        <Link2
+                          role="img"
+                          aria-label={m.sitting_part({
+                            index: group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1,
+                            count: group.sittings.length,
+                          })}
+                          size={11}
+                          className="flex-none text-muted"
+                        />
+                      )}
+                    </button>
+                  )
+                })}
                 {list.length > SHOWN && (
                   <button
                     type="button"

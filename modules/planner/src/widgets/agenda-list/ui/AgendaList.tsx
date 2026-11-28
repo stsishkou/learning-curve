@@ -5,6 +5,7 @@ import {
   DAY,
   doneWithoutTime,
   durationHours,
+  groupKey,
   hm,
   isSession,
   type Occurrence,
@@ -16,10 +17,10 @@ import {
   toLocalString,
 } from '@lc/plan-domain'
 import { Button, calendarColor, Check, Dot, Segmented, Trash2, X } from '@lc/ui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { eventKey, useFillHeight, useJustDone } from '../../../shared/lib'
-import { DoneMark } from '../../../shared/ui'
+import { eventKey, linkedGroups, useFillHeight, useJustDone } from '../../../shared/lib'
+import { DoneMark, PartMark } from '../../../shared/ui'
 
 type Filter = 'all' | 'open' | 'done' | 'overdue'
 
@@ -57,6 +58,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
   const [filter, setFilter] = useState<Filter>('all')
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const justDone = useJustDone(items)
+  const groups = useMemo(() => linkedGroups(plan), [plan])
   const today = now === null ? null : startOfDay(now)
   // Scrolls the box, not the page: the toolbar and the budget stay where they are.
   useEffect(() => {
@@ -116,6 +118,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
       )
     }
     const real = realLength(o)
+    const group = groups.get(groupKey(o))
     rows.push(
       <div
         key={`${o.uid}-${o.s}`}
@@ -149,6 +152,12 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
           >
             <Dot className="size-[9px] -translate-y-px" />
             {o.title}
+            {group && (
+              <PartMark
+                index={group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1}
+                count={group.sittings.length}
+              />
+            )}
             {o.done && <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} fresh={justDone.has(eventKey(o))} />}
             {real !== null && real !== o.e - o.s && (
               <small className="inline-block text-[12px] text-muted tabular-nums">

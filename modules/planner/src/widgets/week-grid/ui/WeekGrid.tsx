@@ -33,9 +33,9 @@ import {
   type PointerEvent,
 } from 'react'
 
-import { eventKey, useFillHeight, useJustDone } from '../../../shared/lib'
+import { eventKey, linkedGroups, useFillHeight, useJustDone } from '../../../shared/lib'
 import { DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
-import { linkedGroups, threadPoints } from '../model/thread'
+import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
 import { SittingThread } from './SittingThread'
 

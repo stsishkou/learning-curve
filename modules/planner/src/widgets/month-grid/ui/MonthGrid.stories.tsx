@@ -1,15 +1,25 @@
-import { DAY, mondayOf, occurrences, startOfMonth } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { m } from '@lc/i18n/messages'
+import {
+  DAY,
+  mondayOf,
+  occurrences,
+  parseLocal,
+  startOfMonth,
+  toLocalString,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
+import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 
 import { MonthGrid } from './MonthGrid'
 
-function month(offset: number) {
+function month(offset: number, plan: Plan = fixturePlan) {
   const monthStart = startOfMonth(fixtureNow, offset)
   const gridStart = mondayOf(monthStart)
   const weeks = Math.ceil((startOfMonth(monthStart, 1) - gridStart) / (7 * DAY))
-  const items = occurrences(fixturePlan, gridStart, gridStart + weeks * 7 * DAY, new Set())
+  const items = occurrences(plan, gridStart, gridStart + weeks * 7 * DAY, new Set())
   return { monthStart, gridStart, weeks, items }
 }
 
@@ -29,3 +39,50 @@ export const NextMonth: Story = { args: month(1) }
 
 /** Without `onMove` the events cannot be dragged to another day. */
 export const ReadOnly: StoryObj<typeof MonthGrid> = { args: { onMove: undefined } }
+
+const MINUTE = 60_000
+const ROOT = 'certs-011@learning-curve'
+const SECOND = 'sitting-2@learning-curve'
+/** An ordinary session of the fixture week */
+const ORDINARY = 'certs-012@learning-curve'
+
+/** The fixture plan where the session ROOT stopped unfinished and went on in a second sitting the next day. */
+const linked: Plan = (() => {
+  const first = itemAt(fixturePlan.events.filter((e) => e.uid === ROOT))
+  const start = toLocalString(parseLocal(first.start) + DAY)
+  const second: PlanEvent = {
+    ...first,
+    uid: SECOND,
+    start,
+    end: toLocalString(parseLocal(start) + 30 * MINUTE),
+    from: ROOT,
+    done: false,
+  }
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+      second,
+    ],
+  }
+})()
+/** "Part 2 of 2" with any numbers */
+const partText = () => new RegExp(m.sitting_part({ index: 0, count: 0 }).replaceAll('0', String.raw`\d+`))
+
+const chipOf = (canvas: HTMLElement, uid: string) =>
+  [...canvas.querySelectorAll<HTMLElement>('[data-key]')].find((c) => c.dataset.key?.startsWith(`${uid}-`))
+
+/** The chips of a session's sittings carry the link icon, named for a screen reader; an ordinary session's chip has none. */
+export const SittingsLinked: Story = {
+  args: { plan: linked, ...month(0, linked) },
+  play: async ({ canvasElement }) => {
+    const labels = [ROOT, SECOND].map((uid) =>
+      chipOf(canvasElement, uid)?.querySelector('[role="img"]')?.getAttribute('aria-label'),
+    )
+    await expect(labels).toEqual([1, 2].map((index) => m.sitting_part({ index, count: 2 })))
+    const ordinary = chipOf(canvasElement, ORDINARY)
+    await expect(ordinary).toBeDefined()
+    await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
+    await expect(ordinary?.textContent).not.toMatch(partText())
+  },
+}
