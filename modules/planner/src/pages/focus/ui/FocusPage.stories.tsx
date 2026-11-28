@@ -799,3 +799,50 @@ export const GoalMetDropRest: Story = {
     await expect(canvas.queryByRole('button', { name: m.focus_goal_met_drop() })).toBeNull()
   },
 }
+
+/** The rest of Tuesday's stopped session, missed and moved to now by Continue now on the planner */
+const movedRest = sittingOf(stoppedRoot, 'sitting-moved@learning-curve', '2026-12-02T12:40', '2026-12-02T12:55')
+const moved: Plan = {
+  ...fixturePlan,
+  events: [
+    ...fixturePlan.events.map((e) => (e.uid === STOPPED ? { ...e, actual: 45, unfinished: true } : e)),
+    movedRest,
+  ],
+}
+
+/**
+ * Continue now on the planner opens the sitting it moved to now and asks the page to start it: the stopwatch runs on
+ * it, and the host is told to drop the ask so a reload does not start it again.
+ */
+export const ContinuedFromThePlanner: Story = {
+  args: { plan: moved, session: movedRest.uid, startNow: true, onStartHandled: fn() },
+  beforeEach: fresh,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: PAUSE })).toBeVisible()
+    await expect(canvas.getByRole('heading', { level: 2, name: movedRest.title })).toBeVisible()
+    await expect(stored('learning-curve:focus')).toMatchObject({ uid: movedRest.uid })
+    await expect(args.onStartHandled).toHaveBeenCalledOnce()
+  },
+}
+
+/**
+ * The same ask while the stopwatch times another session: starting would drop that time, so the page leaves it
+ * running and says why, and the ask is dropped all the same.
+ */
+export const ContinuedWhileAnotherIsTimed: Story = {
+  args: { plan: moved, session: movedRest.uid, startNow: true, onStartHandled: fn() },
+  beforeEach: () => {
+    clearFocus()
+    const startedAt = Date.now() - 5 * MINUTE
+    localStorage.setItem('learning-curve:focus', JSON.stringify({ uid: open.uid, banked: 0, startedAt }))
+    return clearFocus
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText(m.focus_start_held({ title: open.title }))).toBeVisible()
+    await expect(canvas.getByRole('heading', { level: 2, name: open.title })).toBeVisible()
+    await expect(stored('learning-curve:focus')).toMatchObject({ uid: open.uid })
+    await expect(args.onStartHandled).toHaveBeenCalledOnce()
+  },
+}

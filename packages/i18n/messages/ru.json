@@ -1381,5 +1381,6 @@
   "sitting_goal_met": "Цель достигнута",
   "sitting_list": "Сеансы",
   "sitting_row_done": "{minutes} мин сделано",
-  "sitting_row_booked": "запланирован"
+  "sitting_row_booked": "запланирован",
+  "focus_start_held": "Секундомер ещё считает «{title}»: сначала завершите или сбросьте его"
 }

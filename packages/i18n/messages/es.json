@@ -1367,5 +1367,6 @@
   "sitting_goal_met": "Objetivo cumplido",
   "sitting_list": "Sesiones",
   "sitting_row_done": "{minutes} min hechos",
-  "sitting_row_booked": "reservada"
+  "sitting_row_booked": "reservada",
+  "focus_start_held": "El cronómetro aún mide «{title}»: termínala o reinícialo primero"
 }

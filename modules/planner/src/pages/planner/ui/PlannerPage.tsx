@@ -103,8 +103,11 @@ export interface PlannerAbilities {
   sync?: readonly CalendarSyncSource[] | undefined
   /** Present when the host can work out a re-balance of a calendar: the Reschedule dialog then offers it */
   rebalance?: ((plan: Plan, request: RebalanceRequest) => Promise<RebalanceResult>) | undefined
-  /** Present when the host has a focus page: called with the uid of the session to time there */
-  focus?: ((uid: string) => void) | undefined
+  /**
+   * Present when the host has a focus page: called with the uid of the session to time there, and `start` when the
+   * page is to start its stopwatch as it opens, as Continue now does
+   */
+  focus?: ((uid: string, start?: boolean) => void) | undefined
 }
 
 /** What other modules and the host put into the page: their own controls and dialogs */

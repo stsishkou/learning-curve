@@ -44,6 +44,7 @@ import { finishedIn, finishRecord, longRun, loggedMinutes, type LongRun } from '
 import { busyForRest } from '../model/rest-busy'
 import { useArrival } from '../model/use-arrival'
 import { useGlass } from '../model/use-glass'
+import { useStartAsked } from '../model/use-start-asked'
 import { useStopwatch, type StopwatchState } from '../model/use-stopwatch'
 import { useTitleLead } from '../model/use-title-lead'
 import { GlassControls } from './GlassControls'
@@ -68,6 +69,10 @@ interface Props {
   onExpandedChange?: ((expanded: boolean) => void) | undefined
   /** Present when the host can read the person's own calendar: the rest of a session is booked clear of it */
   busy?: BusySource | undefined
+  /** The host asks to start the stopwatch on `session` as the page opens, as Continue now on the planner does */
+  startNow?: boolean | undefined
+  /** Called once the page has acted on `startNow`, started or not: the host drops it, so a reload does not start it */
+  onStartHandled?: (() => void) | undefined
 }
 
 const MINUTE = 60_000
@@ -142,7 +147,7 @@ const UNDO_MS = 10_000
 
 export function FocusPage(props: Props) {
   const { plan, canEdit, session: wanted, onPick, onChange, now: fixed } = props
-  const { expanded = false, onExpandedChange, busy: ownCalendar } = props
+  const { expanded = false, onExpandedChange, busy: ownCalendar, startNow = false, onStartHandled } = props
   const clock = useNow()
   const now = fixed ?? clock
   const watch = useStopwatch()
@@ -413,6 +418,16 @@ export function FocusPage(props: Props) {
     pick(uid)
     start(uid)
   })
+  useStartAsked(
+    startNow,
+    byUid(wanted)?.uid ?? null,
+    { ready: glass.ready, timed: watch.timed },
+    {
+      start,
+      held: (timed) => setNote(m.focus_start_held({ title: plan.events.find((e) => e.uid === timed)?.title ?? '' })),
+      done: () => onStartHandled?.(),
+    },
+  )
   /** Takes an open session up again: a sitting from now for the rest, picked and timed once the plan holds it. */
   function continueNow(group: SessionGroup) {
     // The page's clock moves by the minute: a sitting starts at the present one.

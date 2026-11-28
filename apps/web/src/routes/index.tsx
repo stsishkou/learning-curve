@@ -138,7 +138,8 @@ function PlannerRoute() {
               },
             }
           }),
-        focus: (session) => void router.navigate({ to: '/focus', search: { session } }),
+        focus: (session, start) =>
+          void router.navigate({ to: '/focus', search: { session, start: start || undefined } }),
       }}
       slots={{
         renderExport: (dialog) => <ExportDialog {...dialog} />,

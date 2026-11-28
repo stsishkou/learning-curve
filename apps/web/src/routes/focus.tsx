@@ -21,7 +21,7 @@ function FocusRoute() {
   const navigate = Route.useNavigate()
   const { view, feed } = Route.useLoaderData()
   const { plan, access } = view
-  const { session, expanded } = Route.useSearch()
+  const { session, expanded, start } = Route.useSearch()
   return (
     <FocusPage
       plan={plan}
@@ -35,6 +35,10 @@ function FocusRoute() {
         await router.invalidate()
       }}
       busy={{ host: feed.host, load: async (from, to) => [...(await getBusy({ data: { from, to } }))] }}
+      startNow={start === true}
+      onStartHandled={() =>
+        void navigate({ search: (prev) => ({ ...prev, start: undefined }), replace: true, resetScroll: false })
+      }
       expanded={expanded === true}
       onExpandedChange={(next) =>
         void navigate({ search: (prev) => ({ ...prev, expanded: next || undefined }), resetScroll: false })

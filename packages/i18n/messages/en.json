@@ -1367,5 +1367,6 @@
   "sitting_goal_met": "Goal met",
   "sitting_list": "Sittings",
   "sitting_row_done": "{minutes} min done",
-  "sitting_row_booked": "booked"
+  "sitting_row_booked": "booked",
+  "focus_start_held": "The stopwatch is still timing “{title}”: finish or reset it first"
 }

@@ -22,7 +22,7 @@ import { carriedRest } from './rest'
 export interface UnfinishedActions {
   /** Books the rest in the next free slot; offered while nothing is booked */
   book: (group: SessionGroup) => void
-  /** Starts a sitting now and opens it on the focus page; absent where the host has none */
+  /** Starts a sitting now and opens it on the focus page, its stopwatch running; absent where the host has none */
   continueNow?: ((group: SessionGroup) => void) | undefined
   /** Closes the group as it is: its goal was met after all; offered while nothing is booked */
   goalMet: (group: SessionGroup) => void
@@ -39,8 +39,8 @@ interface Options {
   busy: BusyBlock[]
   /** Stores one change; rejects with the reason */
   change: (change: PlanChange) => Promise<void>
-  /** Opens a sitting on the focus page; absent where the host has none */
-  focus?: ((uid: string) => void) | undefined
+  /** Opens a sitting on the focus page, `start` asking it to start the stopwatch there; absent where the host has none */
+  focus?: ((uid: string, start?: boolean) => void) | undefined
 }
 
 /** The sessions started and not finished, what their chips do, and the drop of the rest a chip carried. */
@@ -54,7 +54,7 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus }: 
     const sitting = arriving && sittingAt(plan, arriving.key, arriving.start)
     if (!sitting || !focus) return
     setArriving(null)
-    focus(sitting.uid)
+    focus(sitting.uid, true)
   }, [arriving, plan, focus])
 
   async function run(next: PlanChange): Promise<boolean> {
@@ -68,10 +68,10 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus }: 
     }
   }
 
-  async function continueNow(group: SessionGroup, open: (uid: string) => void) {
+  async function continueNow(group: SessionGroup, open: (uid: string, start: boolean) => void) {
     const offer = continueAt(group, nowMinsk(), restMinutes(group, ratioOf(plan, group)))
     if (!(await run(offer.change))) return
-    if (offer.uid) open(offer.uid)
+    if (offer.uid) open(offer.uid, true)
     else setArriving({ key: group.key, start: offer.start })
   }
 

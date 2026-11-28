@@ -479,7 +479,46 @@ export const UnfinishedContinueNow: Story = {
       expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
     )
     await waitFor(() => expect(args.abilities?.focus).toHaveBeenCalledOnce())
-    await expect(args.abilities?.focus).not.toHaveBeenCalledWith(STOPPED)
+    await expect(args.abilities?.focus).not.toHaveBeenCalledWith(STOPPED, true)
+    await expect(args.abilities?.focus).toHaveBeenCalledWith(expect.any(String), true)
+  },
+}
+
+/** The first session of the fixture, on a Monday before the stand's clock */
+const EARLY = 'certs-001@learning-curve'
+const MISSED = 'sitting-missed@learning-curve'
+const early = itemAt(fixturePlan.events.filter((e) => e.uid === EARLY))
+/** That session stopped after 25 minutes, its rest booked the next evening and missed */
+const missedPlan: Plan = {
+  ...fixturePlan,
+  events: [
+    ...fixturePlan.events.map((e) => (e.uid === EARLY ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+    { ...early, uid: MISSED, start: '2026-11-24T18:00', end: '2026-11-24T18:35', done: false, from: EARLY },
+  ],
+}
+
+const missedMoved = fn(async (_change: PlanChange) => {})
+
+/**
+ * With a sitting booked and missed, Continue now moves that sitting to now, keeping its length, and opens it on the
+ * focus page asking it to start the stopwatch there.
+ */
+export const UnfinishedContinueNowMovesBooked: Story = {
+  args: {
+    plan: { ...stoppedHost(missedMoved), view: { ...viewOf('owner', fixtureEdited), plan: missedPlan } },
+    abilities: { focus: fn() },
+  },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    await waitFor(() => expect(args.abilities?.focus).toHaveBeenCalledWith(MISSED, true))
+    const change = missedMoved.mock.lastCall?.[0]
+    if (change?.type !== 'event.patch' || !change.patch) throw new Error('The booked sitting was not moved')
+    await expect(change.uid).toBe(MISSED)
+    const { start, end } = change.patch
+    if (!start || !end) throw new Error('The move has no slot')
+    await expect(parseLocal(start)).toBeGreaterThan(parseLocal('2026-11-24T18:35'))
+    await expect(parseLocal(end) - parseLocal(start)).toBeLessThanOrEqual(35 * MINUTE)
   },
 }
 
