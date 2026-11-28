@@ -269,6 +269,25 @@ export const RestBooked: Story = {
   },
 }
 
+const finishedPlan = withEvents(
+  [sitting('sitting-2@learning-curve', '2026-12-02T16:00', '2026-12-02T16:35', { done: true, actual: 35 })],
+  { actual: 25, unfinished: true },
+)
+
+/**
+ * A session finished in a later sitting: its first sitting keeps the mark `session.continue` gave it, and its card
+ * offers neither to book the rest nor a next sitting, which would open the session again.
+ */
+export const SittingOfFinished: Story = {
+  args: { plan: finishedPlan, event: itemAt(finishedPlan.events.filter((e) => e.uid === STOPPED)) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole('list', { name: m.sitting_list() })).toBeInTheDocument()
+    await expect(body.getByRole('checkbox', { name: m.unfinished_label() })).toBeChecked()
+    await expect(body.queryByRole('button', { name: m.sitting_book_rest() })).toBeNull()
+  },
+}
+
 export const ReadOnly: Story = { args: { canEdit: false } }
 
 /** One repeat of a weekly event, opened on the day given in `day`. */

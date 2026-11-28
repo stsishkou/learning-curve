@@ -423,12 +423,13 @@ export function EventDialog({
                 />
                 {m.unfinished_label()}
               </label>
-              {event.unfinished && found && !found.next && (
+              {/* The group, not the sitting: the first sitting keeps its mark after a later one finished the session. */}
+              {found?.state === 'open' && !found.next && (
                 <Button className="mt-2 px-2.5 py-1 text-[13px]" disabled={busy} onClick={() => bookTheRest(found)}>
                   {m.sitting_book_rest()}
                 </Button>
               )}
-              {event.unfinished && found?.next && (
+              {found?.state === 'open' && found.next && (
                 <p className="mt-2 text-[13px] text-muted">{nextAt(parseLocal(found.next.start))}</p>
               )}
             </>
