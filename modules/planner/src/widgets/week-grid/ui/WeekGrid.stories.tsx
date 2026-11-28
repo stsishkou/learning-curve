@@ -400,12 +400,11 @@ export const SittingsInNarrowCards: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    for (const uid of [ROOT, SECOND, THIRD]) {
-      const card = cardOf(canvasElement, keyAt(crowded, uid))
-      await expect(card?.querySelector('svg')).not.toBeNull()
-      await expect(partWords(card).getBoundingClientRect().width).toBeLessThanOrEqual(1)
-      await expect(titleDrop(card)).toBeLessThan(10)
-    }
+    const cards = cardsOf(canvasElement, crowded, [ROOT, SECOND, THIRD])
+    const all = [true, true, true]
+    await expect(cards.map((card) => card?.querySelector('svg') !== null)).toEqual(all)
+    await expect(cards.map((card) => partWords(card).getBoundingClientRect().width <= 1)).toEqual(all)
+    await expect(cards.map((card) => titleDrop(card) < 10)).toEqual(all)
   },
 }
 
