@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { doneWithoutTime, isSession, parseLocal, type PlanChange } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { LogDoneDialog } from './LogDoneDialog'
@@ -86,3 +87,28 @@ export const FillNothing: Story = {
 
 /** Nothing to mark: the dialog stays closed. */
 export const Closed: Story = { args: { uids: [] } }
+
+function OpensFromAButton(args: ComponentProps<typeof LogDoneDialog>) {
+  const [shown, setShown] = useState<string[]>([])
+  return (
+    <>
+      <button type="button" onClick={() => setShown(uids)}>
+        Open
+      </button>
+      <LogDoneDialog {...args} uids={shown} onClose={() => setShown([])} />
+    </>
+  )
+}
+
+/** Closing runs through the dialog's own close, so the focus goes back to the button that opened it. */
+export const ClosingReturnsTheFocus: Story = {
+  render: (args) => <OpensFromAButton {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const opener = await body.findByRole('button', { name: 'Open' })
+    await userEvent.click(opener)
+    await userEvent.click(await body.findByRole('button', { name: m.cancel() }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(opener).toHaveFocus()
+  },
+}

@@ -4,6 +4,7 @@ import { hm, parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
 import { Button, calendarColor, Dot, Modal } from '@lc/ui'
 import { useState } from 'react'
 
+import { useKept } from '../../../shared/lib'
 import { TimeChoices } from '../../../shared/ui'
 
 const MINUTE = 60_000
@@ -23,10 +24,11 @@ interface Props {
  * sessions that are all done already, it only fills in the times that are chosen.
  */
 export function LogDoneDialog({ plan, uids, onChange, onClose }: Props) {
-  return uids.length > 0 && <Rows key={uids.join()} plan={plan} uids={uids} onChange={onChange} onClose={onClose} />
+  const { value, open, generation } = useKept(uids.length > 0 ? uids : null, (a, b) => a.join() === b.join())
+  return <Rows key={generation} plan={plan} uids={value ?? []} open={open} onChange={onChange} onClose={onClose} />
 }
 
-function Rows({ plan, uids, onChange, onClose }: Props) {
+function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }) {
   const [times, setTimes] = useState<Record<string, number>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -56,7 +58,7 @@ function Rows({ plan, uids, onChange, onClose }: Props) {
 
   return (
     <Modal
-      open
+      open={open}
       title={filling ? m.log_fill_title({ count: sessions.length }) : m.log_done_title({ count: sessions.length })}
       closeLabel={m.close()}
       meta={filling ? m.log_fill_hint() : m.log_done_hint()}

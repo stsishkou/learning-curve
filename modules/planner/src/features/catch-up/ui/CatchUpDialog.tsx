@@ -11,6 +11,8 @@ import {
 import { Button, Modal } from '@lc/ui'
 import { useMemo, useState } from 'react'
 
+import { useKept } from '../../../shared/lib'
+
 interface Props {
   plan: Plan
   /** The parent owns it and sets it to false in `onClose` */
@@ -42,12 +44,23 @@ const TEXT: Record<Choice, { title: () => string; hint: () => string }> = {
  * what it costs: the day the plan ends, the room left before the certificate deadline and the heaviest week.
  */
 export function CatchUpDialog({ plan, open, now, onChange, onShift, onClose }: Props) {
+  const kept = useKept(open && now !== null ? { now } : null, () => true)
   return (
-    open && now !== null && <Scenarios plan={plan} now={now} onChange={onChange} onShift={onShift} onClose={onClose} />
+    kept.value && (
+      <Scenarios
+        key={kept.generation}
+        plan={plan}
+        now={kept.value.now}
+        open={kept.open}
+        onChange={onChange}
+        onShift={onShift}
+        onClose={onClose}
+      />
+    )
   )
 }
 
-function Scenarios({ plan, now, onChange, onShift, onClose }: Omit<Props, 'open' | 'now'> & { now: number }) {
+function Scenarios({ plan, now, open, onChange, onShift, onClose }: Omit<Props, 'now'> & { now: number }) {
   const { keep, options } = useMemo(() => {
     const asIs: Option = { id: 'keep', moves: [], unplaced: [], outlook: planOutlook(plan, now) }
     const scenarios = catchUpScenarios(plan, now).map((scenario): Option => ({
@@ -76,7 +89,7 @@ function Scenarios({ plan, now, onChange, onShift, onClose }: Omit<Props, 'open'
 
   return (
     <Modal
-      open
+      open={open}
       size="wide"
       title={m.catchup_title()}
       closeLabel={m.close()}

@@ -4,6 +4,8 @@ import { hm, moveOccurrence, type Occurrence, type PlanChange } from '@lc/plan-d
 import { Button, Modal, Timer } from '@lc/ui'
 import { useState } from 'react'
 
+import { useKept } from '../../../shared/lib'
+
 const MINUTE = 60_000
 
 /** A done session whose length was changed in the grid, and the slot it was dropped on. */
@@ -25,19 +27,14 @@ interface Props {
  * the plan, and a forecast compares the logged time with it, so a resize must not change both at once.
  */
 export function ResizedDoneDialog({ resized, onChange, onClose }: Props) {
-  return (
-    resized && (
-      <Choice
-        key={`${resized.event.uid}@${resized.slot.s}-${resized.slot.e}`}
-        {...resized}
-        onChange={onChange}
-        onClose={onClose}
-      />
-    )
+  const { value, open, generation } = useKept(
+    resized,
+    (a, b) => a.event.uid === b.event.uid && a.slot.s === b.slot.s && a.slot.e === b.slot.e,
   )
+  return value && <Choice key={generation} {...value} open={open} onChange={onChange} onClose={onClose} />
 }
 
-function Choice({ event, slot, onChange, onClose }: ResizedDone & Omit<Props, 'resized'>) {
+function Choice({ event, slot, open, onChange, onClose }: ResizedDone & Omit<Props, 'resized'> & { open: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const minutes = Math.round((slot.e - slot.s) / MINUTE)
@@ -57,7 +54,7 @@ function Choice({ event, slot, onChange, onClose }: ResizedDone & Omit<Props, 'r
 
   return (
     <Modal
-      open
+      open={open}
       title={m.resize_done_title()}
       closeLabel={m.close()}
       meta={m.resize_done_hint()}

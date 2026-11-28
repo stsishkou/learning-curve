@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { Button, FIELD, INPUT, Modal } from '@lc/ui'
 import { useState } from 'react'
 
+import { useKept } from '../../../shared/lib'
 import { TimeChoices } from '../../../shared/ui'
 import type { LongRun } from '../model/finish'
 
@@ -38,10 +39,19 @@ interface Props {
  * stopwatch left running makes the outlier that moves a pace most; after Finish it corrects the logged time.
  */
 export function LoggedTimeDialog({ question, ...rest }: Props) {
-  return question && <Ask key={`${question.title}@${question.minutes}`} question={question} {...rest} />
+  const { value, open, generation } = useKept(question, (a, b) => a.title === b.title && a.minutes === b.minutes)
+  return value && <Ask key={generation} question={value} open={open} {...rest} />
 }
 
-function Ask({ question, busy, error, onLog, onLogAll, onClose }: Props & { question: TimeQuestion }) {
+function Ask({
+  question,
+  open,
+  busy,
+  error,
+  onLog,
+  onLogAll,
+  onClose,
+}: Props & { question: TimeQuestion; open: boolean }) {
   const { title, planned, minutes, run } = question
   // A long run starts from nothing chosen, so the counted time is not the default it is asked about.
   const [chosen, setChosen] = useState<number | undefined>(run ? undefined : minutes)
@@ -57,7 +67,7 @@ function Ask({ question, busy, error, onLog, onLogAll, onClose }: Props & { ques
 
   return (
     <Modal
-      open
+      open={open}
       title={run ? m.focus_check_title() : m.focus_adjust_title()}
       closeLabel={m.close()}
       meta={title}

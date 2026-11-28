@@ -665,7 +665,7 @@ export const FinishedBookRestCalendarUnread: Story = {
     const canvas = within(canvasElement)
     await finishAll(canvasElement, 25 * MINUTE)
     await userEvent.click(await canvas.findByRole('button', { name: m.focus_unfinished_book() }))
-    await expect(await canvas.findByText(m.busy_failed({ reason: 'timeout' }))).toBeVisible()
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(m.busy_failed({ reason: 'timeout' }))
     const change = changesOf(args.onChange).at(-1)
     if (change?.type !== 'session.continue') throw new Error('The rest was not booked with session.continue')
     await expect(parseLocal(change.start)).toBe(plainRest().start)
