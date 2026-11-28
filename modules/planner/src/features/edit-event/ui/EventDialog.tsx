@@ -368,9 +368,11 @@ export function EventDialog({
                 {group.sittings.map((s) => {
                   const at = parseLocal(s.start)
                   const text = `${fmtDay(at)} ${hm(at)}`
-                  const state = s.done
-                    ? m.sitting_row_done({ minutes: s.actual ?? plannedOf(s) })
-                    : m.sitting_row_booked()
+                  const state = s.skipped
+                    ? m.skipped_mark()
+                    : s.done
+                      ? m.sitting_row_done({ minutes: s.actual ?? plannedOf(s) })
+                      : m.sitting_row_booked()
                   return (
                     <li key={s.uid}>
                       {s.uid === event.uid || !onOpen ? (

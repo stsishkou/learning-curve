@@ -269,6 +269,25 @@ export const SittingOfThree: Story = {
   },
 }
 
+const skippedPlan = withEvents(
+  [
+    sitting('sitting-2@learning-curve', '2026-12-02T16:00', '2026-12-02T16:20', { done: true, skipped: true }),
+    sitting('sitting-3@learning-curve', '2026-12-03T16:00', '2026-12-03T16:15', {}),
+  ],
+  { actual: 25, unfinished: true },
+)
+
+/** A sitting skipped on purpose is listed as skipped: it added no minutes, as its stretch of the bar shows. */
+export const SittingSkipped: Story = {
+  args: { plan: skippedPlan, event: itemAt(skippedPlan.events.filter((e) => e.uid === STOPPED)) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const rows = within(await body.findByRole('list', { name: m.sitting_list() })).getAllByRole('listitem')
+    await expect(rows[1]).toHaveTextContent(m.skipped_mark())
+    await expect(rows[1]).not.toHaveTextContent(m.sitting_row_done({ minutes: 20 }))
+  },
+}
+
 const bookedPlan = withEvents([sitting('sitting-booked@learning-curve', '2026-12-03T16:00', '2026-12-03T16:35', {})], {
   actual: 25,
   unfinished: true,
