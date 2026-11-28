@@ -1353,5 +1353,13 @@
   "sitting_progress": "{done} de {total} min",
   "sitting_over": "{minutes} min por encima del plan",
   "sitting_earlier": "Antes: {count}",
-  "sitting_later": "Después: {count}"
+  "sitting_later": "Después: {count}",
+  "unfinished_row": "Sin terminar",
+  "unfinished_row_hint": "Sesiones que empezaste y no terminaste: reserva el resto, continúa ahora o cierra las que ya cumplieron su objetivo.",
+  "unfinished_sittings": "Partes: {count}",
+  "unfinished_next": "siguiente {time}",
+  "unfinished_nothing_booked": "nada reservado",
+  "sitting_book_rest": "Reservar el resto",
+  "sitting_continue_now": "Continuar ahora",
+  "sitting_goal_met": "Objetivo cumplido"
 }

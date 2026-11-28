@@ -33,7 +33,7 @@ import type { RebalanceRequest, RebalanceResult } from '@lc/plan-domain/rebalanc
 import { Hint, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
 import { useMemo, useState, type ReactNode } from 'react'
 
-import { Backlog } from '../../../features/backlog'
+import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
 import { BusyFeedDialog, useBusy, type BusySource } from '../../../features/busy-overlay'
 import {
   attentionOf,
@@ -244,6 +244,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     setPickedDay('s' in e ? ymd(e.s) : null)
     onSearchChange({ event: e.uid })
   }
+  // A sitting of the unfinished row may be in any week: the grid goes there as it opens.
+  const selectSitting = (e: PlanEvent) => {
+    setPickedDay(null)
+    onSearchChange({ ...nav.periodOf(parseLocal(e.start)), event: e.uid })
+  }
   const trashCount = session.trash.events.length + session.trash.calendars.length
   const exportHidden = useMemo(() => new Set([...hidden, ...hiddenCalendarIds(wholePlan)]), [hidden, wholePlan])
 
@@ -321,12 +326,22 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       }
     : undefined
 
-  // A missed session being dragged from the backlog onto the grid.
+  const unfinished = useUnfinished({
+    plan,
+    hidden,
+    wholePlan,
+    busy: taken.blocks,
+    change: session.change,
+    focus: onFocus,
+  })
+
+  // A missed session, or a sitting of the unfinished row, being dragged onto the grid.
   const [carried, setCarried] = useState<PlanEvent | null>(null)
   const dropCarried = (start: number) => {
     if (!carried) return
     // Not left to the end of the drag: the chip may be gone before it, and the grid would go on taking drops.
     setCarried(null)
+    if (unfinished.drop(carried, start)) return
     const length = parseLocal(carried.end) - parseLocal(carried.start)
     quiet.change({
       type: 'event.patch',
@@ -503,6 +518,21 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
       {canEdit && !overdueHidden && (view === 'week' || view === 'day') && (
         <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />
+      )}
+
+      {(view === 'week' || view === 'day') && (
+        <UnfinishedRow
+          plan={plan}
+          groups={unfinished.groups}
+          onSelect={selectSitting}
+          onCarry={setCarried}
+          actions={canEdit ? unfinished.actions : undefined}
+        />
+      )}
+      {unfinished.error && (
+        <p className="mb-3 text-[13px] text-today-ink" role="alert">
+          {unfinished.error}
+        </p>
       )}
 
       {canEdit && apps.held.length > 0 && (

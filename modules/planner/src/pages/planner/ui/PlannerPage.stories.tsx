@@ -8,6 +8,7 @@ import {
   editedUids,
   emptyHistory,
   emptyTrash,
+  groupOf,
   historyEdits,
   historyView,
   isSession,
@@ -15,18 +16,22 @@ import {
   parseLocal,
   parsePlanId,
   recordChange,
+  referenceClass,
+  restMinutes,
   trashOf,
   travel,
   trimHistory,
   ymd,
+  type Plan,
   type PlanAccess,
+  type PlanChange,
   type PlanView,
 } from '@lc/plan-domain'
-import { fixtureEdited, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
+import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
 import type { PlannerSearch } from '../model/search'
@@ -426,5 +431,99 @@ export const ResizeDoneAsks: Story = {
       uid: doneThisWeek.uid,
       patch: { actual: longer },
     })
+  },
+}
+
+const MINUTE = 60_000
+/** Tuesday's session of the fixture week, stopped after 40 minutes with its goal not met and nothing booked */
+const STOPPED = 'certs-013@learning-curve'
+const stoppedPlan: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === STOPPED ? { ...e, actual: 40, unfinished: true } : e)),
+}
+const stoppedHost = (change: (change: PlanChange) => Promise<void>) => ({
+  view: { ...viewOf('owner', fixtureEdited), plan: stoppedPlan },
+  change,
+  changeAll: fn(async () => {}),
+  travel: fn(async () => {}),
+  trimHistory: fn(async () => {}),
+})
+const unfinishedRow = async (canvas: HTMLElement) => within(canvas).findByRole('region', { name: m.unfinished_row() })
+
+/** A chip of the unfinished row opens its sitting, and the grid goes to the week it is in. */
+export const UnfinishedOpensItsSitting: Story = {
+  args: { plan: stoppedHost(fn(async () => {})), url: urlAt({ week: ymd(fixtureWeek - 7 * DAY) }) },
+  play: async ({ args, canvasElement }) => {
+    const row = await unfinishedRow(canvasElement)
+    const chip = row.querySelector<HTMLElement>('[data-tip]')
+    if (!chip) throw new Error('The row has no chip')
+    await userEvent.click(chip)
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith({
+      week: ymd(fixtureWeek),
+      day: undefined,
+      event: STOPPED,
+    })
+  },
+}
+
+/**
+ * Continue now adds a sitting from now, linked to the session, and opens it on the focus page once the plan holds it:
+ * its uid is the store's.
+ */
+export const UnfinishedContinueNow: Story = {
+  args: { plan: stoppedHost(fn(async () => {})), abilities: { focus: fn() } },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    await expect(args.plan.change).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
+    )
+    await waitFor(() => expect(args.abilities?.focus).toHaveBeenCalledOnce())
+    await expect(args.abilities?.focus).not.toHaveBeenCalledWith(STOPPED)
+  },
+}
+
+/**
+ * Goal met closes the session as it is: the mark comes off its last sitting worked. A host without a focus page has
+ * no Continue now.
+ */
+export const UnfinishedGoalMet: Story = {
+  args: { plan: stoppedHost(fn(async () => {})) },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await expect(row.queryByRole('button', { name: m.sitting_continue_now() })).toBeNull()
+    await userEvent.click(row.getByRole('button', { name: m.sitting_goal_met() }))
+    await expect(args.plan.change).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: STOPPED,
+      patch: { unfinished: false },
+    })
+  },
+}
+
+const restDropped = fn(async (_change: PlanChange) => {})
+
+/** A chip with nothing booked dragged onto the grid books the rest where it is let go, as long as the rest. */
+export const UnfinishedDroppedOnTheGrid: Story = {
+  args: { plan: stoppedHost(restDropped) },
+  play: async ({ canvasElement }) => {
+    const row = await unfinishedRow(canvasElement)
+    const chip = row.querySelector<HTMLElement>('[draggable="true"]')
+    const wednesday = ymd(fixtureWeek + 2 * DAY)
+    const column = canvasElement.querySelector<HTMLElement>(`[data-day="${wednesday}"]`)
+    if (!chip || !column) throw new Error('No chip to carry or no Wednesday to drop it on')
+    const clientY = column.getBoundingClientRect().y + 120
+    await fireEvent.dragStart(chip, { dataTransfer: new DataTransfer() })
+    await fireEvent.dragOver(column, { clientY, dataTransfer: new DataTransfer() })
+    await fireEvent.drop(column, { clientY, dataTransfer: new DataTransfer() })
+    await expect(restDropped).toHaveBeenCalledOnce()
+    const [change] = restDropped.mock.calls[0] ?? []
+    if (change?.type !== 'session.continue') throw new Error('The drop did not book the rest')
+    const group = groupOf(stoppedPlan, STOPPED)
+    const root = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
+    const rest = group && restMinutes(group, referenceClass(stoppedPlan, root)?.typical.ratio ?? 1)
+    await expect(change.uid).toBe(STOPPED)
+    await expect(change.start.slice(0, 10)).toBe(wednesday)
+    await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(rest)
   },
 }

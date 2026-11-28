@@ -1,8 +1,8 @@
 # @lc/planner
 
 The study planner as a microfrontend, composed at build time: the planner page (week grid, agenda, budget, runway, event
-editing, re-balance), the timeline page and the focus page. Feature-Sliced layers inside (`pages`, `widgets`, `features`,
-`shared`); `src/index.ts` is the only entry.
+editing, re-balance, the missed and the unfinished sessions to finish), the timeline page and the focus page.
+Feature-Sliced layers inside (`pages`, `widgets`, `features`, `shared`); `src/index.ts` is the only entry.
 
 - `PlannerPage` takes grouped props: `plan` (the view and how to change it: every edit, undo and redo comes through
   it), `url` (search state and its setter), `abilities` (what the host can do besides, each optional: `library` of plan

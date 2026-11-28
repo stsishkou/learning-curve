@@ -51,8 +51,13 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
   /** The day columns of the grid: one day, a work week or a week */
   const grid = view === 'day' ? { start: dayStart, days: 1 } : { start: weekStart, days: workWeek ? 5 : 7 }
 
+  /** The URL keys of the period that holds `day`, in the view that is on screen */
+  const periodOf = (day: number): PlannerSearch => ({
+    week: ymd(mondayOf(day)),
+    day: view === 'day' ? ymd(day) : undefined,
+  })
   /** Shows the period that holds `day`, in the view that is on screen */
-  const goTo = (day: number) => onSearchChange({ week: ymd(mondayOf(day)), day: view === 'day' ? ymd(day) : undefined })
+  const goTo = (day: number) => onSearchChange(periodOf(day))
   const zoomBy = (direction: 1 | -1) => {
     const next = Math.max(0, Math.min(ZOOM.length - 1, ZOOM.indexOf(search.zoom) + direction))
     onSearchChange({ zoom: ZOOM[next] })
@@ -91,6 +96,7 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
     anchorDay: view === 'day' ? dayStart : weekStart,
     /** The period on screen, as the toolbar names it */
     title: titles[view],
+    periodOf,
     goTo,
     /** One period back or forward: a day, a week, a month or a year, as the view has it */
     step: (direction: 1 | -1) => goTo(steps[view](direction)),

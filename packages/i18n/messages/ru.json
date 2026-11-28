@@ -1367,5 +1367,13 @@
   "sitting_progress": "{done} из {total} мин",
   "sitting_over": "на {minutes} мин больше плана",
   "sitting_earlier": "Раньше: {count}",
-  "sitting_later": "Позже: {count}"
+  "sitting_later": "Позже: {count}",
+  "unfinished_row": "Незаконченные",
+  "unfinished_row_hint": "Занятия, которые вы начали и не закончили: запланируйте остаток, продолжите сейчас или закройте те, где цель достигнута.",
+  "unfinished_sittings": "Частей: {count}",
+  "unfinished_next": "далее {time}",
+  "unfinished_nothing_booked": "ничего не запланировано",
+  "sitting_book_rest": "Запланировать остаток",
+  "sitting_continue_now": "Продолжить сейчас",
+  "sitting_goal_met": "Цель достигнута"
 }
