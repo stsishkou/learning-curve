@@ -803,7 +803,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${o.kind === 'lab' && !o.done ? EVENT_LAB : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : ''} ${state === 'faded' ? FADED : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${o.kind === 'lab' && !o.done ? EVENT_LAB : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : ''} ${state === 'faded' ? FADED : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -830,6 +830,7 @@ export function WeekGrid({
                           <PartMark
                             index={group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1}
                             count={group.sittings.length}
+                            fit
                           />
                         </span>
                       )}

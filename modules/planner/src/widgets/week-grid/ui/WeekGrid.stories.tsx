@@ -367,3 +367,66 @@ export const SittingClicked: Story = {
     await waitFor(() => expect(thread()).toBeNull())
   },
 }
+
+/** Monday's session, a second sitting beside Tuesday's 12:00 session and a short third on Thursday */
+const crowded = sittingsOf(ROOT, '2026-12-01T12:15', '2026-12-03T16:00')
+/** The words of a card's part mark */
+function partWords(card: HTMLElement | null): HTMLElement {
+  if (!card) throw new Error('No card')
+  return within(card).getByText(partText())
+}
+/** How far below the top of its card the first line of a card's title starts, px */
+function titleDrop(card: HTMLElement | null): number {
+  const title = card?.querySelector('b')
+  if (!card || !title) throw new Error('No card or no title')
+  const range = document.createRange()
+  range.selectNodeContents(title)
+  const [line] = range.getClientRects()
+  if (!line) throw new Error('The title has no line')
+  return line.top - card.getBoundingClientRect().top
+}
+
+/**
+ * Columns of 130 px, the width of a week beside the side panel, and two sittings in a lane of half of one: the part
+ * mark is the link icon alone, its words left to a screen reader, so the title keeps the first line.
+ */
+export const SittingsInNarrowCards: Story = {
+  args: { plan: crowded, items: occurrences(crowded, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 52 + 7 * 130 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    for (const uid of [ROOT, SECOND, THIRD]) {
+      const card = cardOf(canvasElement, keyAt(crowded, uid))
+      await expect(card?.querySelector('svg')).not.toBeNull()
+      await expect(partWords(card).getBoundingClientRect().width).toBeLessThanOrEqual(1)
+      await expect(titleDrop(card)).toBeLessThan(10)
+    }
+  },
+}
+
+/** Where a card has the room, the part mark says which part it is. */
+export const SittingsInWideCards: Story = {
+  args: {
+    plan: crowded,
+    weekStart: fixtureWeek + DAY,
+    dayCount: 1,
+    items: occurrences(crowded, fixtureWeek + DAY, fixtureWeek + 2 * DAY, new Set()),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 640 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const words = partWords(cardOf(canvasElement, keyAt(crowded, SECOND)))
+    await expect(words.getBoundingClientRect().width).toBeGreaterThan(40)
+    await expect(words).toHaveTextContent(m.sitting_part({ index: 2, count: 3 }))
+  },
+}

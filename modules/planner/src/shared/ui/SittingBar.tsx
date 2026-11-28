@@ -62,12 +62,16 @@ export function SittingBar({ bar, current, size, label }: Props) {
   )
 }
 
-/** The mark of a sitting that is one of several of its session. */
-export function PartMark({ index, count }: { index: number; count: number }) {
+/**
+ * The mark of a sitting that is one of several of its session. With `fit` its words show only where the nearest
+ * `@container` has room for them beside a title; a narrower one shows the icon, and a screen reader still reads them.
+ */
+export function PartMark({ index, count, fit = false }: { index: number; count: number; fit?: boolean }) {
+  const words = m.sitting_part({ index, count })
   return (
     <span className="inline-flex items-center gap-1 text-muted">
       <Link2 aria-hidden size={12} />
-      {m.sitting_part({ index, count })}
+      {fit ? <span className="sr-only @min-[11rem]:not-sr-only">{words}</span> : words}
     </span>
   )
 }
