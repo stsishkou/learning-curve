@@ -21,9 +21,10 @@ import {
 } from '@lc/plan-domain'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import { defaultStudyHours } from '@lc/plan-domain/rebalance'
-import { Button, FIELD, FOOT, INPUT, META, Modal, TITLE, TriangleAlert } from '@lc/ui'
+import { Button, FIELD, INPUT, Modal, TriangleAlert } from '@lc/ui'
 import { useDeferredValue, useId, useMemo, useState, type SubmitEvent } from 'react'
 
+import { useKept } from '../../../shared/lib'
 import { RuleWarningList } from '../../../shared/ui'
 import { freeColor } from '../model/palette'
 
@@ -61,15 +62,13 @@ interface Outcome extends CoursePlan {
 
 /** A whole course from its pasted module list: its sessions placed in free time, shown before anything is added. */
 export function NewCourseDialog({ open, now, ...form }: Props) {
-  return (
-    <Modal open={open} size="wide" onClose={form.onClose}>
-      {open && <CourseForm now={now ?? nowMinsk()} {...form} />}
-    </Modal>
-  )
+  const kept = useKept(open ? true : null, () => true)
+  return kept.value && <CourseForm key={kept.generation} open={kept.open} now={now ?? nowMinsk()} {...form} />
 }
 
-function CourseForm({ plan, now, onApply, onAdded, onClose }: Omit<Props, 'open' | 'now'> & { now: number }) {
+function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 'now'> & { now: number }) {
   const ids = useId()
+  const formId = useId()
   const known = useMemo<string[]>(() => planLabels(plan).map((label) => label.name), [plan])
   const [name, setName] = useState('')
   const [short, setShort] = useState('')
@@ -151,240 +150,244 @@ function CourseForm({ plan, now, onApply, onAdded, onClose }: Omit<Props, 'open'
   }
 
   return (
-    <form className="grid gap-4" aria-labelledby={`${ids}-title`} onSubmit={(e) => void submit(e)}>
-      <div>
-        <h3 id={`${ids}-title`} className={TITLE}>
-          {m.new_course()}
-        </h3>
-        <p className={META}>{m.course_hint()}</p>
-      </div>
-
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        <div className={FIELD}>
-          <label htmlFor={`${ids}-name`}>{m.course_name()}</label>
-          <div className="flex gap-2">
+    <Modal
+      open={open}
+      size="wide"
+      title={m.new_course()}
+      closeLabel={m.close()}
+      meta={m.course_hint()}
+      footer={
+        <>
+          <Button type="button" onClick={onClose}>
+            {m.cancel()}
+          </Button>
+          <Button primary type="submit" form={formId} disabled={!ready}>
+            {m.course_add()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
+      <form id={formId} className="grid gap-4" onSubmit={(e) => void submit(e)}>
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-name`}>{m.course_name()}</label>
+            <div className="flex gap-2">
+              <input
+                type="color"
+                className="size-[42px] flex-none cursor-pointer rounded-lg border border-line bg-surface-2 p-1"
+                aria-label={m.field_color()}
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+              />
+              <input
+                id={`${ids}-name`}
+                name="name"
+                className={`${CHECKED} min-w-0 flex-1`}
+                required
+                autoComplete="off"
+                enterKeyHint="next"
+                value={name}
+                aria-invalid={taken}
+                aria-describedby={taken ? `${ids}-taken` : undefined}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            {taken && (
+              <p id={`${ids}-taken`} className="text-today-ink">
+                {m.course_name_taken()}
+              </p>
+            )}
+          </div>
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-short`}>{m.course_short()}</label>
             <input
-              type="color"
-              className="size-[42px] flex-none cursor-pointer rounded-lg border border-line bg-surface-2 p-1"
-              aria-label={m.field_color()}
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-            />
-            <input
-              id={`${ids}-name`}
-              name="name"
-              className={`${CHECKED} min-w-0 flex-1`}
-              required
+              id={`${ids}-short`}
+              name="short"
+              className={INPUT}
               autoComplete="off"
               enterKeyHint="next"
-              value={name}
-              aria-invalid={taken}
-              aria-describedby={taken ? `${ids}-taken` : undefined}
-              onChange={(e) => setName(e.target.value)}
+              placeholder={name.trim() || undefined}
+              value={short}
+              aria-describedby={`${ids}-short-hint`}
+              onChange={(e) => setShort(e.target.value)}
+            />
+            <p id={`${ids}-short-hint`}>{m.course_short_hint({ short: short.trim() || name.trim() || '…' })}</p>
+          </div>
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-link`}>{m.course_link()}</label>
+            <input
+              id={`${ids}-link`}
+              name="link"
+              type="url"
+              inputMode="url"
+              className={CHECKED}
+              autoComplete="off"
+              enterKeyHint="next"
+              placeholder="https://"
+              value={link}
+              aria-describedby={`${ids}-link-hint`}
+              onChange={(e) => setLink(e.target.value)}
+            />
+            <p id={`${ids}-link-hint`}>{m.course_link_hint()}</p>
+          </div>
+          <fieldset className={FIELD}>
+            <legend className="mb-1">{m.labels()}</legend>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {known.map((label) => (
+                <label key={label} className={CHIP}>
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={picked.includes(label)}
+                    onChange={() => toggleLabel(label)}
+                  />
+                  {label}
+                </label>
+              ))}
+              <input
+                className="h-8 w-40 min-w-0 rounded-full border border-dashed border-line bg-surface px-3 text-[13px] text-ink outline-none focus-visible:border-focus"
+                aria-label={m.course_new_label()}
+                placeholder={m.course_new_label()}
+                maxLength={LABEL_MAX}
+                autoComplete="off"
+                enterKeyHint="next"
+                value={another}
+                onChange={(e) => setAnother(e.target.value)}
+              />
+            </div>
+          </fieldset>
+        </div>
+
+        <div className={FIELD}>
+          <label htmlFor={`${ids}-modules`}>{m.course_modules()}</label>
+          <textarea
+            id={`${ids}-modules`}
+            name="modules"
+            // Grows with the pasted list up to a point, then scrolls; a fixed height where `field-sizing` is unknown.
+            className={`${CHECKED} field-sizing-content max-h-[16lh] min-h-[6lh] w-full resize-y text-[14px]/[1.45]`}
+            required
+            rows={6}
+            spellCheck={false}
+            placeholder={m.course_modules_placeholder()}
+            value={text}
+            aria-describedby={`${ids}-modules-hint ${ids}-modules-parsed`}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <p id={`${ids}-modules-hint`}>{m.course_modules_hint()}</p>
+          <p id={`${ids}-modules-parsed`} className="text-ink tabular-nums">
+            {modules.length > 0 &&
+              [
+                `${m.course_modules_count({ count: modules.length })}, ${fmtHours(hours)}`,
+                labs ? m.course_labs({ count: labs }) : '',
+                unknown ? m.course_unknown({ count: unknown }) : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-4">
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-first`}>{m.course_first_day()}</label>
+            <input
+              id={`${ids}-first`}
+              name="firstDay"
+              type="date"
+              className={CHECKED}
+              required
+              min={ymd(now)}
+              value={firstDay}
+              onChange={(e) => setFirstDay(e.target.value)}
             />
           </div>
-          {taken && (
-            <p id={`${ids}-taken`} className="text-today-ink">
-              {m.course_name_taken()}
-            </p>
-          )}
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-start`}>{m.course_start()}</label>
+            <input
+              id={`${ids}-start`}
+              name="start"
+              type="time"
+              className={CHECKED}
+              required
+              step={1800}
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+            />
+          </div>
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-deadline`}>{m.course_deadline()}</label>
+            <input
+              id={`${ids}-deadline`}
+              name="deadline"
+              type="date"
+              className={CHECKED}
+              min={firstDay}
+              value={deadline}
+              aria-describedby={`${ids}-deadline-hint`}
+              onChange={(e) => setDeadline(e.target.value)}
+            />
+            <p id={`${ids}-deadline-hint`}>{m.course_deadline_hint()}</p>
+          </div>
+          <fieldset className={FIELD}>
+            <legend className="mb-1">{m.course_per_day()}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {PER_DAY.map((count) => (
+                <label key={count} className={CHIP}>
+                  <input
+                    type="radio"
+                    name="perDay"
+                    className="sr-only"
+                    value={count}
+                    checked={perDay === count}
+                    onChange={() => setPerDay(count)}
+                  />
+                  {count}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
-        <div className={FIELD}>
-          <label htmlFor={`${ids}-short`}>{m.course_short()}</label>
-          <input
-            id={`${ids}-short`}
-            name="short"
-            className={INPUT}
-            autoComplete="off"
-            enterKeyHint="next"
-            placeholder={name.trim() || undefined}
-            value={short}
-            aria-describedby={`${ids}-short-hint`}
-            onChange={(e) => setShort(e.target.value)}
-          />
-          <p id={`${ids}-short-hint`}>{m.course_short_hint({ short: short.trim() || name.trim() || '…' })}</p>
-        </div>
-        <div className={FIELD}>
-          <label htmlFor={`${ids}-link`}>{m.course_link()}</label>
-          <input
-            id={`${ids}-link`}
-            name="link"
-            type="url"
-            inputMode="url"
-            className={CHECKED}
-            autoComplete="off"
-            enterKeyHint="next"
-            placeholder="https://"
-            value={link}
-            aria-describedby={`${ids}-link-hint`}
-            onChange={(e) => setLink(e.target.value)}
-          />
-          <p id={`${ids}-link-hint`}>{m.course_link_hint()}</p>
-        </div>
-        <fieldset className={FIELD}>
-          <legend className="mb-1">{m.labels()}</legend>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {known.map((label) => (
-              <label key={label} className={CHIP}>
+
+        <fieldset className={FIELD} aria-describedby={weekdays.length ? undefined : `${ids}-no-days`}>
+          <legend className="mb-1">{m.course_days()}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {WEEK.map((day) => (
+              <label key={day} className={CHIP}>
                 <input
                   type="checkbox"
                   className="sr-only"
-                  checked={picked.includes(label)}
-                  onChange={() => toggleLabel(label)}
+                  checked={weekdays.includes(day)}
+                  onChange={() => toggleDay(day)}
                 />
-                {label}
-              </label>
-            ))}
-            <input
-              className="h-8 w-40 min-w-0 rounded-full border border-dashed border-line bg-surface px-3 text-[13px] text-ink outline-none focus-visible:border-focus"
-              aria-label={m.course_new_label()}
-              placeholder={m.course_new_label()}
-              maxLength={LABEL_MAX}
-              autoComplete="off"
-              enterKeyHint="next"
-              value={another}
-              onChange={(e) => setAnother(e.target.value)}
-            />
-          </div>
-        </fieldset>
-      </div>
-
-      <div className={FIELD}>
-        <label htmlFor={`${ids}-modules`}>{m.course_modules()}</label>
-        <textarea
-          id={`${ids}-modules`}
-          name="modules"
-          // Grows with the pasted list up to a point, then scrolls; a fixed height where `field-sizing` is unknown.
-          className={`${CHECKED} field-sizing-content max-h-[16lh] min-h-[6lh] w-full resize-y text-[14px]/[1.45]`}
-          required
-          rows={6}
-          spellCheck={false}
-          placeholder={m.course_modules_placeholder()}
-          value={text}
-          aria-describedby={`${ids}-modules-hint ${ids}-modules-parsed`}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <p id={`${ids}-modules-hint`}>{m.course_modules_hint()}</p>
-        <p id={`${ids}-modules-parsed`} className="text-ink tabular-nums">
-          {modules.length > 0 &&
-            [
-              `${m.course_modules_count({ count: modules.length })}, ${fmtHours(hours)}`,
-              labs ? m.course_labs({ count: labs }) : '',
-              unknown ? m.course_unknown({ count: unknown }) : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-4">
-        <div className={FIELD}>
-          <label htmlFor={`${ids}-first`}>{m.course_first_day()}</label>
-          <input
-            id={`${ids}-first`}
-            name="firstDay"
-            type="date"
-            className={CHECKED}
-            required
-            min={ymd(now)}
-            value={firstDay}
-            onChange={(e) => setFirstDay(e.target.value)}
-          />
-        </div>
-        <div className={FIELD}>
-          <label htmlFor={`${ids}-start`}>{m.course_start()}</label>
-          <input
-            id={`${ids}-start`}
-            name="start"
-            type="time"
-            className={CHECKED}
-            required
-            step={1800}
-            value={start}
-            onChange={(e) => setStart(e.target.value)}
-          />
-        </div>
-        <div className={FIELD}>
-          <label htmlFor={`${ids}-deadline`}>{m.course_deadline()}</label>
-          <input
-            id={`${ids}-deadline`}
-            name="deadline"
-            type="date"
-            className={CHECKED}
-            min={firstDay}
-            value={deadline}
-            aria-describedby={`${ids}-deadline-hint`}
-            onChange={(e) => setDeadline(e.target.value)}
-          />
-          <p id={`${ids}-deadline-hint`}>{m.course_deadline_hint()}</p>
-        </div>
-        <fieldset className={FIELD}>
-          <legend className="mb-1">{m.course_per_day()}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {PER_DAY.map((count) => (
-              <label key={count} className={CHIP}>
-                <input
-                  type="radio"
-                  name="perDay"
-                  className="sr-only"
-                  value={count}
-                  checked={perDay === count}
-                  onChange={() => setPerDay(count)}
-                />
-                {count}
+                {dayName(day)}
               </label>
             ))}
           </div>
+          {!weekdays.length && (
+            <p id={`${ids}-no-days`} className="text-today-ink">
+              {m.course_no_days()}
+            </p>
+          )}
         </fieldset>
-      </div>
 
-      <fieldset className={FIELD} aria-describedby={weekdays.length ? undefined : `${ids}-no-days`}>
-        <legend className="mb-1">{m.course_days()}</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {WEEK.map((day) => (
-            <label key={day} className={CHIP}>
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={weekdays.includes(day)}
-                onChange={() => toggleDay(day)}
-              />
-              {dayName(day)}
-            </label>
-          ))}
-        </div>
-        {!weekdays.length && (
-          <p id={`${ids}-no-days`} className="text-today-ink">
-            {m.course_no_days()}
+        <section aria-labelledby={`${ids}-preview`} className="grid gap-2.5 rounded-xl border border-line-soft p-3.5">
+          <h3 id={`${ids}-preview`} className="text-[13px] font-semibold">
+            {m.course_preview()}
+          </h3>
+          {outcome === null ? (
+            <p className="text-[13px] text-muted">{m.course_empty()}</p>
+          ) : (
+            <CoursePreview outcome={outcome} plan={plan} input={shown} />
+          )}
+        </section>
+
+        {error && (
+          <p className="text-[13px] text-today-ink" role="alert">
+            {error}
           </p>
         )}
-      </fieldset>
-
-      <section aria-labelledby={`${ids}-preview`} className="grid gap-2.5 rounded-xl border border-line-soft p-3.5">
-        <h4 id={`${ids}-preview`} className="text-[13px] font-semibold">
-          {m.course_preview()}
-        </h4>
-        {outcome === null ? (
-          <p className="text-[13px] text-muted">{m.course_empty()}</p>
-        ) : (
-          <CoursePreview outcome={outcome} plan={plan} input={shown} />
-        )}
-      </section>
-
-      {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
-          {error}
-        </p>
-      )}
-      <div className={FOOT}>
-        <Button type="button" onClick={onClose}>
-          {m.cancel()}
-        </Button>
-        <Button primary type="submit" disabled={!ready}>
-          {m.course_add()}
-        </Button>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }
 

@@ -15,7 +15,7 @@ import {
   type PlanChange,
   type PlanEvent,
 } from '@lc/plan-domain'
-import { ArrowRight, Button, calendarColor, Dot, FOOT, INPUT, META, Menu, Modal, TITLE } from '@lc/ui'
+import { ArrowRight, Button, calendarColor, Dot, INPUT, Menu, Modal } from '@lc/ui'
 import { useId, useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
@@ -43,7 +43,29 @@ interface Props {
  */
 export function WeekReviewDialog({ monday, now, ...rest }: Props) {
   return (
-    <Modal open={monday !== null} onClose={rest.onClose}>
+    <Modal
+      open={monday !== null}
+      title={m.review_title()}
+      closeLabel={m.close()}
+      meta={monday !== null && `${fmtShort(monday)} – ${fmtShort(monday + 6 * DAY)}`}
+      footer={
+        <>
+          <Button
+            className="flex items-center gap-1.5"
+            onClick={() => {
+              rest.onClose()
+              rest.onNextWeek()
+            }}
+          >
+            {m.review_go_next()} <ArrowRight size={15} aria-hidden />
+          </Button>
+          <Button primary onClick={rest.onClose}>
+            {m.close()}
+          </Button>
+        </>
+      }
+      onClose={rest.onClose}
+    >
       {monday !== null && now !== null && (
         // Remounts for another week, so the note starts from that week's own.
         <Review key={monday} monday={monday} now={now} {...rest} />
@@ -75,16 +97,7 @@ function Goals({ plan, goals }: { plan: Plan; goals: ModuleGoal[] }) {
   )
 }
 
-function Review({
-  plan,
-  monday,
-  now,
-  onCatchUp,
-  onNextWeek,
-  actions,
-  onChange,
-  onClose,
-}: Props & { monday: number; now: number }) {
+function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Props & { monday: number; now: number }) {
   const review = weekReview(plan, monday, now)
   const missed = plan.events
     .filter((e) => {
@@ -106,10 +119,6 @@ function Review({
 
   return (
     <>
-      <h3 className={TITLE}>{m.review_title()}</h3>
-      <div className={META}>
-        {fmtShort(monday)} – {fmtShort(monday + 6 * DAY)}
-      </div>
       <div className="mt-3.5 grid grid-cols-2 gap-2 md:grid-cols-4">
         <Tile label={m.review_hours()} note={m.dash_of({ total: fmtHours(review.planned) })}>
           {fmtHours(review.done)}
@@ -125,7 +134,7 @@ function Review({
         </Tile>
       </div>
 
-      <h4 className={heading}>{m.goals_week()}</h4>
+      <h3 className={heading}>{m.goals_week()}</h3>
       {review.goals.length ? (
         <Goals plan={plan} goals={review.goals} />
       ) : (
@@ -157,27 +166,12 @@ function Review({
 
       {next.length > 0 && (
         <>
-          <h4 className={heading}>{m.review_next()}</h4>
+          <h3 className={heading}>{m.review_next()}</h3>
           <Goals plan={plan} goals={next} />
         </>
       )}
 
       {onChange && <Note plan={plan} week={ymd(monday)} onChange={onChange} />}
-
-      <div className={FOOT}>
-        <Button
-          className="flex items-center gap-1.5"
-          onClick={() => {
-            onClose()
-            onNextWeek()
-          }}
-        >
-          {m.review_go_next()} <ArrowRight size={15} aria-hidden />
-        </Button>
-        <Button primary onClick={onClose}>
-          {m.close()}
-        </Button>
-      </div>
     </>
   )
 }

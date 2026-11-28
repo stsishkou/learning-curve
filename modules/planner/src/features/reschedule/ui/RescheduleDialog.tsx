@@ -20,9 +20,10 @@ import {
   type RebalanceRequest,
   type RebalanceResult,
 } from '@lc/plan-domain/rebalance'
-import { Button, FIELD, FOOT, INPUT, META, Modal, Segmented, TITLE } from '@lc/ui'
+import { Button, FIELD, INPUT, Modal, Segmented } from '@lc/ui'
 import { useId, useMemo, useState, type SubmitEvent } from 'react'
 
+import { useKept } from '../../../shared/lib'
 import { PlanDiffList, RuleWarningList } from '../../../shared/ui'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
@@ -81,26 +82,22 @@ const HINT = 'text-[12.5px] text-muted'
  * re-balances one calendar at a rhythm or towards its deadline, with the result worked out on the host and shown
  * before anything is stored.
  */
-export function RescheduleDialog({ plan, from, onApply, rebalance, preset, onClose }: Props) {
-  return (
-    <Modal open={from !== null} size="wide" onClose={onClose}>
-      {from !== null && (
-        <RescheduleForm
-          key={from}
-          plan={plan}
-          from={from}
-          onApply={onApply}
-          rebalance={rebalance}
-          preset={preset}
-          onClose={onClose}
-        />
-      )}
-    </Modal>
-  )
+export function RescheduleDialog({ from, ...rest }: Props) {
+  const kept = useKept(from, (a, b) => a === b)
+  return kept.value !== null && <RescheduleForm key={kept.generation} from={kept.value} open={kept.open} {...rest} />
 }
 
-function RescheduleForm({ plan, from: initial, onApply, rebalance, preset, onClose }: Props & { from: string }) {
+function RescheduleForm({
+  plan,
+  from: initial,
+  open,
+  onApply,
+  rebalance,
+  preset,
+  onClose,
+}: Omit<Props, 'from'> & { from: string; open: boolean }) {
   const ids = useId()
+  const formId = useId()
   const [calendars, setCalendars] = useState<string[]>(preset ? [preset.calendar] : [])
   const [from, setFrom] = useState(initial)
   const [deadline, setDeadline] = useState(() => (preset ? (deadlineOf(plan, preset.calendar) ?? '') : ''))
@@ -204,189 +201,200 @@ function RescheduleForm({ plan, from: initial, onApply, rebalance, preset, onClo
   }
 
   return (
-    <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
-      <h3 className={TITLE}>{m.reschedule()}</h3>
-      <div className={META}>{m.reschedule_hint()}</div>
-      {/* Above the calendars: a re-balance takes one of them, a move takes several. */}
-      {rebalance && (
-        <div>
-          <Segmented
-            label={m.reschedule_mode()}
-            value={mode}
-            options={[
-              { value: 'move', label: m.reschedule_move() },
-              { value: 'rebalance', label: m.reschedule_rebalance() },
-            ]}
-            onChange={setMode}
-          />
-        </div>
-      )}
-      <CalendarPicker calendars={plan.calendars} value={calendars} single={rebalancing} onChange={chooseCalendars} />
-      <div className="grid items-start gap-3 md:grid-cols-2">
-        <label className={FIELD}>
-          {m.shift_from()}
-          <input className={INPUT} type="date" value={from} required onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        {calendar && (
-          <div className="grid gap-1">
-            <label className={FIELD}>
-              {m.reschedule_deadline()}
-              <input
-                className={INPUT}
-                type="date"
-                value={deadline}
-                min={from}
-                aria-describedby={`${ids}-deadline`}
-                onChange={(e) => setDeadline(e.target.value)}
-              />
-            </label>
-            <p id={`${ids}-deadline`} className={HINT}>
-              {m.reschedule_deadline_hint()}
-            </p>
+    <Modal
+      open={open}
+      size="wide"
+      title={m.reschedule()}
+      closeLabel={m.close()}
+      meta={m.reschedule_hint()}
+      footer={
+        <>
+          <Button type="button" onClick={onClose}>
+            {m.cancel()}
+          </Button>
+          <Button primary type="submit" form={formId} disabled={busy || !ready}>
+            {m.reschedule_apply()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
+      <form id={formId} className="grid gap-3" onSubmit={(e) => void submit(e)}>
+        {/* Above the calendars: a re-balance takes one of them, a move takes several. */}
+        {rebalance && (
+          <div>
+            <Segmented
+              label={m.reschedule_mode()}
+              value={mode}
+              options={[
+                { value: 'move', label: m.reschedule_move() },
+                { value: 'rebalance', label: m.reschedule_rebalance() },
+              ]}
+              onChange={setMode}
+            />
           </div>
         )}
-      </div>
-      {rebalancing ? (
-        calendar ? (
-          <>
-            <div>
-              <Segmented
-                label={m.reschedule_aim()}
-                value={aim}
-                options={[
-                  { value: 'rhythm', label: m.reschedule_rhythm() },
-                  { value: 'finish', label: m.reschedule_finish_by() },
-                ]}
-                onChange={setAim}
-              />
+        <CalendarPicker calendars={plan.calendars} value={calendars} single={rebalancing} onChange={chooseCalendars} />
+        <div className="grid items-start gap-3 md:grid-cols-2">
+          <label className={FIELD}>
+            {m.shift_from()}
+            <input className={INPUT} type="date" value={from} required onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          {calendar && (
+            <div className="grid gap-1">
+              <label className={FIELD}>
+                {m.reschedule_deadline()}
+                <input
+                  className={INPUT}
+                  type="date"
+                  value={deadline}
+                  min={from}
+                  aria-describedby={`${ids}-deadline`}
+                  onChange={(e) => setDeadline(e.target.value)}
+                />
+              </label>
+              <p id={`${ids}-deadline`} className={HINT}>
+                {m.reschedule_deadline_hint()}
+              </p>
             </div>
-            {aim === 'rhythm' ? (
-              <div className="grid gap-1 text-[13px] text-muted">
-                {nowLabel && <span>{m.reschedule_rhythm_now({ rhythm: nowLabel })}</span>}
-                {/* On a narrow screen the rhythms scroll sideways rather than squeeze their labels onto several lines. */}
-                <div className="-mx-1 overflow-x-auto px-1 pb-1">
-                  <div className="w-max">
-                    <Segmented
-                      label={m.reschedule_rhythm()}
-                      value={rhythm}
-                      options={RHYTHM_OPTIONS.map((p) => ({ value: p.key, label: p.label() }))}
-                      onChange={setRhythm}
-                    />
+          )}
+        </div>
+        {rebalancing ? (
+          calendar ? (
+            <>
+              <div>
+                <Segmented
+                  label={m.reschedule_aim()}
+                  value={aim}
+                  options={[
+                    { value: 'rhythm', label: m.reschedule_rhythm() },
+                    { value: 'finish', label: m.reschedule_finish_by() },
+                  ]}
+                  onChange={setAim}
+                />
+              </div>
+              {aim === 'rhythm' ? (
+                <div className="grid gap-1 text-[13px] text-muted">
+                  {nowLabel && <span>{m.reschedule_rhythm_now({ rhythm: nowLabel })}</span>}
+                  {/* On a narrow screen the rhythms scroll sideways rather than squeeze their labels onto several lines. */}
+                  <div className="-mx-1 overflow-x-auto px-1 pb-1">
+                    <div className="w-max">
+                      <Segmented
+                        label={m.reschedule_rhythm()}
+                        value={rhythm}
+                        options={RHYTHM_OPTIONS.map((p) => ({ value: p.key, label: p.label() }))}
+                        onChange={setRhythm}
+                      />
+                    </div>
                   </div>
+                  <p className={HINT}>{m.reschedule_rhythm_hint()}</p>
                 </div>
-                <p className={HINT}>{m.reschedule_rhythm_hint()}</p>
-              </div>
-            ) : (
-              <div className="grid gap-1">
-                <label className={FIELD}>
-                  {m.reschedule_finish_by()}
+              ) : (
+                <div className="grid gap-1">
+                  <label className={FIELD}>
+                    {m.reschedule_finish_by()}
+                    <input
+                      className={`${INPUT} w-auto justify-self-start`}
+                      type="date"
+                      value={finish}
+                      min={from}
+                      aria-describedby={`${ids}-finish`}
+                      onChange={(e) => setFinishBy(e.target.value || null)}
+                    />
+                  </label>
+                  <p id={`${ids}-finish`} className={HINT}>
+                    {m.reschedule_finish_hint()}
+                  </p>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div className="flex items-center gap-2 text-[13px] text-muted">
+                  <span className="whitespace-nowrap">{m.reschedule_study_hours()}</span>
                   <input
-                    className={`${INPUT} w-auto justify-self-start`}
-                    type="date"
-                    value={finish}
-                    min={from}
-                    aria-describedby={`${ids}-finish`}
-                    onChange={(e) => setFinishBy(e.target.value || null)}
+                    className={`${INPUT} w-auto`}
+                    type="time"
+                    step={1800}
+                    value={study.from}
+                    required
+                    aria-label={m.reschedule_study_from()}
+                    onChange={(e) => setStudy((s) => ({ ...s, from: e.target.value }))}
                   />
+                  –
+                  <input
+                    className={`${INPUT} w-auto`}
+                    type="time"
+                    step={1800}
+                    value={study.to}
+                    required
+                    aria-label={m.reschedule_study_to()}
+                    onChange={(e) => setStudy((s) => ({ ...s, to: e.target.value }))}
+                  />
+                </div>
+                <label className={CHECK}>
+                  <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
+                  {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
                 </label>
-                <p id={`${ids}-finish`} className={HINT}>
-                  {m.reschedule_finish_hint()}
-                </p>
               </div>
-            )}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <div className="flex items-center gap-2 text-[13px] text-muted">
-                <span className="whitespace-nowrap">{m.reschedule_study_hours()}</span>
+              {request && <Summary {...outcome} />}
+              {moved}
+              <RuleWarningList warnings={warnings} />
+            </>
+          ) : (
+            <p className="text-[13.5px] text-muted" role="status">
+              {m.reschedule_need_calendar()}
+            </p>
+          )
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <label className={FIELD}>
+                {m.shift_days()}
                 <input
-                  className={`${INPUT} w-auto`}
-                  type="time"
-                  step={1800}
-                  value={study.from}
+                  className={INPUT}
+                  type="number"
+                  min={-366}
+                  max={366}
+                  step={1}
+                  value={days}
                   required
-                  aria-label={m.reschedule_study_from()}
-                  onChange={(e) => setStudy((s) => ({ ...s, from: e.target.value }))}
+                  onChange={(e) => setDays(Math.trunc(Number(e.target.value)))}
                 />
-                –
+              </label>
+              <label className={FIELD}>
+                {m.reschedule_hours()}
                 <input
-                  className={`${INPUT} w-auto`}
-                  type="time"
-                  step={1800}
-                  value={study.to}
+                  className={INPUT}
+                  type="number"
+                  min={-23.5}
+                  max={23.5}
+                  step={0.5}
+                  value={hours}
                   required
-                  aria-label={m.reschedule_study_to()}
-                  onChange={(e) => setStudy((s) => ({ ...s, to: e.target.value }))}
+                  onChange={(e) => setHours(Math.round(Number(e.target.value) * 2) / 2)}
                 />
-              </div>
-              <label className={CHECK}>
-                <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
-                {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
               </label>
             </div>
-            {request && <Summary {...outcome} />}
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => fill(0, 1)}>{m.reschedule_hour_later()}</Button>
+              <Button onClick={() => fill(0, -1)}>{m.reschedule_hour_earlier()}</Button>
+              <Button onClick={() => fill(1, 0)}>{m.shift_day_later()}</Button>
+              <Button onClick={() => fill(7, 0)}>{m.shift_week_later()}</Button>
+              <Button onClick={() => fill(-7, 0)}>{m.shift_week_earlier()}</Button>
+            </div>
+            <p className="text-[13.5px] text-muted" role="status">
+              {m.shift_count({ count })}
+            </p>
             {moved}
             <RuleWarningList warnings={warnings} />
           </>
-        ) : (
-          <p className="text-[13.5px] text-muted" role="status">
-            {m.reschedule_need_calendar()}
+        )}
+        {error && (
+          <p className="text-[13px] text-today-ink" role="alert">
+            {error}
           </p>
-        )
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            <label className={FIELD}>
-              {m.shift_days()}
-              <input
-                className={INPUT}
-                type="number"
-                min={-366}
-                max={366}
-                step={1}
-                value={days}
-                required
-                onChange={(e) => setDays(Math.trunc(Number(e.target.value)))}
-              />
-            </label>
-            <label className={FIELD}>
-              {m.reschedule_hours()}
-              <input
-                className={INPUT}
-                type="number"
-                min={-23.5}
-                max={23.5}
-                step={0.5}
-                value={hours}
-                required
-                onChange={(e) => setHours(Math.round(Number(e.target.value) * 2) / 2)}
-              />
-            </label>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => fill(0, 1)}>{m.reschedule_hour_later()}</Button>
-            <Button onClick={() => fill(0, -1)}>{m.reschedule_hour_earlier()}</Button>
-            <Button onClick={() => fill(1, 0)}>{m.shift_day_later()}</Button>
-            <Button onClick={() => fill(7, 0)}>{m.shift_week_later()}</Button>
-            <Button onClick={() => fill(-7, 0)}>{m.shift_week_earlier()}</Button>
-          </div>
-          <p className="text-[13.5px] text-muted" role="status">
-            {m.shift_count({ count })}
-          </p>
-          {moved}
-          <RuleWarningList warnings={warnings} />
-        </>
-      )}
-      {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
-          {error}
-        </p>
-      )}
-      <div className={`${FOOT} mt-1`}>
-        <Button onClick={onClose}>{m.cancel()}</Button>
-        <Button primary type="submit" disabled={busy || !ready}>
-          {m.reschedule_apply()}
-        </Button>
-      </div>
-    </form>
+        )}
+      </form>
+    </Modal>
   )
 }
 

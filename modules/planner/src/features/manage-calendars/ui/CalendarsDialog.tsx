@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { planLabels, type Plan, type PlanCalendar, type PlanChange } from '@lc/plan-domain'
-import { Button, Eye, EyeOff, FOOT, GraduationCap, GripVertical, INPUT, META, Modal, TITLE, Trash2 } from '@lc/ui'
+import { Button, Eye, EyeOff, GraduationCap, GripVertical, INPUT, Modal, Trash2 } from '@lc/ui'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 
 import { freeColor } from '../model/palette'
@@ -91,9 +91,24 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
   }, [order])
 
   return (
-    <Modal open={open} onClose={onClose}>
-      <h3 className={TITLE}>{m.calendars()}</h3>
-      <div className={META}>{m.calendars_hint()}</div>
+    <Modal
+      open={open}
+      title={m.calendars()}
+      closeLabel={m.close()}
+      meta={m.calendars_hint()}
+      footer={
+        <>
+          <span className="mr-auto flex items-center gap-2.5 text-[12.5px] text-muted">
+            <Button onClick={onOpenTrash}>
+              {m.trash()}
+              {trashCount > 0 && <em className="ml-1.5 text-muted not-italic tabular-nums">{trashCount}</em>}
+            </Button>
+          </span>
+          <Button onClick={onClose}>{m.close()}</Button>
+        </>
+      }
+      onClose={onClose}
+    >
       <div className="relative mt-3.5">
         <ul ref={list} className="relative grid gap-1.5">
           {plan.calendars.map((c) => (
@@ -146,7 +161,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
       </p>
       <LabelsSection plan={plan} onChange={run} />
       <div className="mt-4 mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-[13px] font-semibold text-muted">{m.new_calendar()}</h4>
+        <h3 className="text-[13px] font-semibold text-muted">{m.new_calendar()}</h3>
         {onNewCourse && (
           <Button
             className="inline-flex items-center gap-1.5"
@@ -179,15 +194,6 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
           </button>
         </p>
       )}
-      <div className={FOOT}>
-        <span className="mr-auto flex items-center gap-2.5 text-[12.5px] text-muted">
-          <Button onClick={onOpenTrash}>
-            {m.trash()}
-            {trashCount > 0 && <em className="ml-1.5 text-muted not-italic tabular-nums">{trashCount}</em>}
-          </Button>
-        </span>
-        <Button onClick={onClose}>{m.close()}</Button>
-      </div>
     </Modal>
   )
 }

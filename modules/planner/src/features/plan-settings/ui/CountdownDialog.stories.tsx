@@ -23,6 +23,13 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+// The key goes through the browser: Testing Library's own Enter looks for a submit button inside the form only, and
+// would miss the one in the button row that `form` ties to it.
+async function pressEnter() {
+  const { userEvent: browser } = await import('vitest/browser')
+  await browser.keyboard('{Enter}')
+}
+
 const bodyOf = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body)
 
 /**
@@ -87,5 +94,18 @@ export const NothingToStore: Story = {
     await userEvent.click(await bodyOf(canvasElement).findByRole('button', { name: m.save() }))
     await expect(args.onApply).not.toHaveBeenCalled()
     await expect(args.onClose).toHaveBeenCalled()
+  },
+}
+
+/** Enter in the deadline field saves although Save sits in the button row, outside the form. */
+export const EnterSaves: Story = {
+  args: { plan: following('certs') },
+  play: async ({ args, canvasElement }) => {
+    const day = await bodyOf(canvasElement).findByLabelText(m.countdown_deadline())
+    await fireEvent.change(day, { target: { value: '2027-03-01' } })
+    day.focus()
+    await pressEnter()
+    await expect(args.onApply).toHaveBeenCalledTimes(1)
+    await expect(args.onApply).toHaveBeenCalledWith([deadlineChange(fixturePlan, 'certs', '2027-03-01')])
   },
 }

@@ -17,9 +17,9 @@ export function LabelsSection({ plan, onChange }: Props) {
   const shown = plan.calendars.filter((c) => !c.hidden).map((c) => c.id)
   return (
     <section className="mt-4" aria-labelledby={heading}>
-      <h4 id={heading} className="mb-0.5 text-[13px] font-semibold text-muted">
+      <h3 id={heading} className="mb-0.5 text-[13px] font-semibold text-muted">
         {m.labels()}
-      </h4>
+      </h3>
       <p className="mb-2 text-[12.5px] text-muted">{m.labels_hint()}</p>
       <ul className="grid gap-1">
         {labels.map((label) => (

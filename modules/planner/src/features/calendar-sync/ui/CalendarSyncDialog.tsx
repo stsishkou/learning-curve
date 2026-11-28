@@ -1,8 +1,8 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, toMinsk, type CalendarProvider } from '@lc/plan-domain'
-import { Button, FOOT, META, Modal, TITLE } from '@lc/ui'
-import { useState, useSyncExternalStore, type ComponentType, type ReactNode, type SubmitEvent } from 'react'
+import { Button, Modal } from '@lc/ui'
+import { useId, useState, useSyncExternalStore, type ComponentType, type ReactNode, type SubmitEvent } from 'react'
 
 import { appName, appTitle } from '../../../shared/lib'
 import type { CalendarSyncStatus, SignInEnd } from '../model/source'
@@ -108,6 +108,7 @@ export function CalendarSyncDialog(props: Props) {
   const app = appName(provider)
   const { Steps, hint } = SETUP[provider]
   const origin = useOrigin()
+  const formId = useId()
   const [id, setId] = useState('')
   const [secret, setSecret] = useState('')
   const [changing, setChanging] = useState(false)
@@ -149,10 +150,52 @@ export function CalendarSyncDialog(props: Props) {
       : code && problemNote(code, provider, connectUrl)
 
   return (
-    <Modal open={open} onClose={onClose} size={asking ? 'wide' : 'normal'}>
-      <form onSubmit={submit}>
-        <h2 className={TITLE}>{appTitle(provider)}</h2>
-        <p className={META}>{asking ? hint() : m.sync_hint({ app })}</p>
+    <Modal
+      open={open}
+      size={asking ? 'wide' : 'normal'}
+      title={appTitle(provider)}
+      closeLabel={m.close()}
+      meta={asking ? hint() : m.sync_hint({ app })}
+      footer={
+        <>
+          {connected && (
+            <Button
+              type="button"
+              className="mr-auto text-today-ink"
+              disabled={busy}
+              onClick={() => void attempt(onDisconnect)}
+            >
+              {m.sync_disconnect()}
+            </Button>
+          )}
+          {ready && (
+            <Button type="button" className="mr-auto" onClick={() => setChanging(true)}>
+              {m.sync_other_client()}
+            </Button>
+          )}
+          <Button type="button" onClick={onClose}>
+            {m.close()}
+          </Button>
+          {connected && (
+            <Button primary type="button" disabled={working} onClick={onSync}>
+              {working ? m.sync_syncing() : m.sync_sync_now()}
+            </Button>
+          )}
+          {asking && (
+            <Button primary type="submit" form={formId} disabled={busy || !id.trim() || !secret.trim()}>
+              {m.sync_save_connect()}
+            </Button>
+          )}
+          {ready && (
+            <a className={CONNECT} href={connectUrl}>
+              {m.sync_connect({ app })}
+            </a>
+          )}
+        </>
+      }
+      onClose={onClose}
+    >
+      <form id={formId} onSubmit={submit}>
         {!status.writable && <p className="mt-3 text-[13px] text-muted">{m.sync_read_only({ app })}</p>}
         {asking && (
           <Steps
@@ -185,34 +228,6 @@ export function CalendarSyncDialog(props: Props) {
             {note.text}
           </p>
         )}
-        <div className={FOOT}>
-          {connected && (
-            <Button className="mr-auto text-today-ink" disabled={busy} onClick={() => void attempt(onDisconnect)}>
-              {m.sync_disconnect()}
-            </Button>
-          )}
-          {ready && (
-            <Button className="mr-auto" onClick={() => setChanging(true)}>
-              {m.sync_other_client()}
-            </Button>
-          )}
-          <Button onClick={onClose}>{m.close()}</Button>
-          {connected && (
-            <Button primary disabled={working} onClick={onSync}>
-              {working ? m.sync_syncing() : m.sync_sync_now()}
-            </Button>
-          )}
-          {asking && (
-            <Button primary type="submit" disabled={busy || !id.trim() || !secret.trim()}>
-              {m.sync_save_connect()}
-            </Button>
-          )}
-          {ready && (
-            <a className={CONNECT} href={connectUrl}>
-              {m.sync_connect({ app })}
-            </a>
-          )}
-        </div>
       </form>
     </Modal>
   )

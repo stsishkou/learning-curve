@@ -9,8 +9,10 @@ import {
   type Plan,
   type PlanChange,
 } from '@lc/plan-domain'
-import { Button, FIELD, FOOT, INPUT, META, Modal, TITLE } from '@lc/ui'
+import { Button, FIELD, INPUT, Modal } from '@lc/ui'
 import { useId, useState, type SubmitEvent } from 'react'
+
+import { useKept } from '../../../shared/lib'
 
 interface Props {
   plan: Plan
@@ -26,15 +28,13 @@ const dayText = (day: string) => fmtDay(parseLocal(`${day}T00:00`))
 
 /** Which deadline the days on the plan count to, and the day of that course's deadline. */
 export function CountdownDialog({ open, ...form }: Props) {
-  return (
-    <Modal open={open} onClose={form.onClose}>
-      {open && <CountdownForm {...form} />}
-    </Modal>
-  )
+  const kept = useKept(open ? true : null, () => true)
+  return kept.value && <CountdownForm key={kept.generation} open={kept.open} {...form} />
 }
 
-function CountdownForm({ plan, now, onApply, onClose }: Omit<Props, 'open'>) {
+function CountdownForm({ plan, now, open, onApply, onClose }: Props) {
   const ids = useId()
+  const formId = useId()
   const named = plan.meta.countdown
   const chosen = named !== undefined && plan.calendars.some((c) => c.id === named) ? named : ''
   // '' counts to the nearest deadline of any course.
@@ -77,59 +77,73 @@ function CountdownForm({ plan, now, onApply, onClose }: Omit<Props, 'open'>) {
   }
 
   return (
-    <form className="grid gap-3" onSubmit={(e) => void submit(e)}>
-      <h3 className={TITLE}>{m.countdown_title()}</h3>
-      <p className={META}>{m.countdown_hint()}</p>
-      <div className={FIELD}>
-        <label htmlFor={`${ids}-target`}>{m.countdown_target()}</label>
-        <select id={`${ids}-target`} className={INPUT} value={target} onChange={(e) => choose(e.target.value)}>
-          <option value="">{m.countdown_nearest()}</option>
-          {courses.map((c) => {
-            const deadline = deadlineOf(plan, c.id)
-            return (
-              <option key={c.id} value={c.id}>
-                {deadline
-                  ? m.countdown_option({ name: c.name, date: dayText(deadline) })
-                  : m.countdown_option_none({ name: c.name })}
-              </option>
-            )
-          })}
-        </select>
-      </div>
-      {target ? (
+    <Modal
+      open={open}
+      title={m.countdown_title()}
+      closeLabel={m.close()}
+      meta={m.countdown_hint()}
+      footer={
+        <>
+          <Button type="button" onClick={onClose}>
+            {m.cancel()}
+          </Button>
+          <Button primary type="submit" form={formId} disabled={busy}>
+            {m.save()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
+      <form id={formId} className="grid gap-3" onSubmit={(e) => void submit(e)}>
         <div className={FIELD}>
-          <label htmlFor={`${ids}-day`}>{m.countdown_deadline()}</label>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              id={`${ids}-day`}
-              className={`${INPUT} w-auto flex-1`}
-              type="date"
-              value={day}
-              aria-describedby={`${ids}-day-hint`}
-              onChange={(e) => setDay(e.target.value)}
-            />
-            {day && <Button onClick={() => setDay('')}>{m.countdown_remove()}</Button>}
-          </div>
-          <p id={`${ids}-day-hint`}>{m.countdown_deadline_hint()}</p>
+          <label htmlFor={`${ids}-target`}>{m.countdown_target()}</label>
+          <select id={`${ids}-target`} className={INPUT} value={target} onChange={(e) => choose(e.target.value)}>
+            <option value="">{m.countdown_nearest()}</option>
+            {courses.map((c) => {
+              const deadline = deadlineOf(plan, c.id)
+              return (
+                <option key={c.id} value={c.id}>
+                  {deadline
+                    ? m.countdown_option({ name: c.name, date: dayText(deadline) })
+                    : m.countdown_option_none({ name: c.name })}
+                </option>
+              )
+            })}
+          </select>
         </div>
-      ) : (
-        <p className="text-[13.5px] text-muted">
-          {nearest && nearestName
-            ? m.countdown_nearest_now({ name: nearestName, date: dayText(nearest.day) })
-            : m.countdown_none_ahead()}
-        </p>
-      )}
-      {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
-          {error}
-        </p>
-      )}
-      <div className={FOOT}>
-        <Button onClick={onClose}>{m.cancel()}</Button>
-        <Button primary type="submit" disabled={busy}>
-          {m.save()}
-        </Button>
-      </div>
-    </form>
+        {target ? (
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-day`}>{m.countdown_deadline()}</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id={`${ids}-day`}
+                className={`${INPUT} w-auto flex-1`}
+                type="date"
+                value={day}
+                aria-describedby={`${ids}-day-hint`}
+                onChange={(e) => setDay(e.target.value)}
+              />
+              {day && (
+                <Button type="button" onClick={() => setDay('')}>
+                  {m.countdown_remove()}
+                </Button>
+              )}
+            </div>
+            <p id={`${ids}-day-hint`}>{m.countdown_deadline_hint()}</p>
+          </div>
+        ) : (
+          <p className="text-[13.5px] text-muted">
+            {nearest && nearestName
+              ? m.countdown_nearest_now({ name: nearestName, date: dayText(nearest.day) })
+              : m.countdown_none_ahead()}
+          </p>
+        )}
+        {error && (
+          <p className="text-[13px] text-today-ink" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+    </Modal>
   )
 }
