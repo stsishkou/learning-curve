@@ -4,18 +4,12 @@ import { calendarColor } from '@lc/ui'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react'
 
 import { eventKey } from '../../../shared/lib'
+import { ThreadMarks, type ThreadSpot } from '../../../shared/ui'
 import type { ThreadPoints } from '../model/thread'
-
-/** A numbered marker on the thread, px from the top left of the grid */
-interface Spot {
-  x: number
-  y: number
-  index: number
-}
 
 /** The spots, and where the edge markers go: the top, the left and the right of the days the scroller shows now, px */
 interface Drawing {
-  spots: Spot[]
+  spots: ThreadSpot[]
   top: number
   left: number
   right: number
@@ -58,7 +52,7 @@ export function SittingThread({ scroller, header, points, color, gutter }: Props
     const element = box.current
     if (!area || !element) return
     const origin = element.getBoundingClientRect()
-    const spots = points.inside.flatMap((sitting, i): Spot[] => {
+    const spots = points.inside.flatMap((sitting, i): ThreadSpot[] => {
       const key = eventKey({ uid: sitting.uid, s: parseLocal(sitting.start) })
       const card = area.querySelector(`[data-key="${CSS.escape(key)}"]`)
       if (!card) return []
@@ -106,30 +100,7 @@ export function SittingThread({ scroller, header, points, color, gutter }: Props
       className="pointer-events-none absolute inset-0 z-3 motion-safe:animate-[lc-fade-in_150ms_ease-out]"
       style={calendarColor(color)}
     >
-      <svg className="absolute inset-0 size-full overflow-visible">
-        <polyline
-          points={line.map((p) => `${p.x},${p.y}`).join(' ')}
-          fill="none"
-          strokeWidth={2}
-          strokeDasharray="5 4"
-          strokeLinecap="round"
-          className="stroke-(--c)"
-        />
-        {spots.map((s) => (
-          <g key={s.index}>
-            <circle cx={s.x} cy={s.y} r={RADIUS} strokeWidth={2} className="fill-surface stroke-(--c)" />
-            <text
-              x={s.x}
-              y={s.y}
-              textAnchor="middle"
-              dominantBaseline="central"
-              className="fill-ink text-[10px] font-semibold tabular-nums"
-            >
-              {s.index}
-            </text>
-          </g>
-        ))}
-      </svg>
+      <ThreadMarks line={line} spots={spots} radius={RADIUS} />
       {earlier && (
         <span className={EDGE} style={{ left: earlier.x, top: earlier.y }}>
           {m.sitting_earlier({ count: points.before })}
