@@ -1365,5 +1365,7 @@
   "label_add_named": "Метка: добавить календарю {name}",
   "sitting_part": "Часть {index} из {count}",
   "sitting_progress": "{done} из {total} мин",
-  "sitting_over": "на {minutes} мин больше плана"
+  "sitting_over": "на {minutes} мин больше плана",
+  "sitting_earlier": "Раньше: {count}",
+  "sitting_later": "Позже: {count}"
 }

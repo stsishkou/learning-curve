@@ -1351,5 +1351,7 @@
   "label_add_named": "Label: add one to {name}",
   "sitting_part": "Part {index} of {count}",
   "sitting_progress": "{done} of {total} min",
-  "sitting_over": "{minutes} min over the plan"
+  "sitting_over": "{minutes} min over the plan",
+  "sitting_earlier": "Earlier: {count}",
+  "sitting_later": "Later: {count}"
 }

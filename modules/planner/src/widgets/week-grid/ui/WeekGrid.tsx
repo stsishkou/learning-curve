@@ -5,6 +5,8 @@ import {
   DAY,
   doneWithoutTime,
   durationHours,
+  groupBar,
+  groupKey,
   hm,
   HOUR,
   layoutLanes,
@@ -22,6 +24,7 @@ import { calendarColor, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type DragEvent,
@@ -30,8 +33,10 @@ import {
 } from 'react'
 
 import { eventKey, useFillHeight, useJustDone } from '../../../shared/lib'
-import { DoneMark } from '../../../shared/ui'
+import { DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
+import { linkedGroups, threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
+import { SittingThread } from './SittingThread'
 
 interface Props {
   plan: Plan
@@ -105,7 +110,7 @@ const HEAD = 'border-b border-line text-muted'
 const PINNED = 'sticky left-0 z-4 bg-surface'
 const DAY_OFF = 'bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--line-soft)_6px_8px)]'
 const EVENT =
-  'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-l-4 border-cal px-[7px] py-[5px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
+  'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-l-4 border-cal px-[7px] py-[5px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
 const WEEKEND = 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]'
 const isWeekend = (d: number) => new Date(d).getUTCDay() % 6 === 0
 const EVENT_BUSY =
@@ -124,6 +129,9 @@ const OVERRUN =
   'pointer-events-none absolute z-1 rounded-b-lg border-x-2 border-b-2 border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))] bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_14%,transparent)_0_4px,transparent_4px_8px)]'
 // A long press picks an event up: it must not select text or open the system menu instead.
 const TOUCH_QUIET = 'select-none [-webkit-touch-callout:none]'
+// While the thread of a session spread over sittings is drawn: its other sittings and every other event.
+const SISTER = 'ring-2 ring-(--c)'
+const FADED = 'opacity-35'
 
 /** A length as hours and minutes, `1:30`: short enough for the narrowest event. */
 const clock = (ms: number) => {
@@ -266,6 +274,18 @@ export function WeekGrid({
   // Past the day limit the plan sets: the count turns into a warning, with a sign as well as a color.
   const long = (day: number) => dayLimit !== undefined && studyHours(day) > dayLimit
   const dayOverLimit = dayLimit === undefined ? '' : m.day_over_limit({ limit: fmtHours(dayLimit) })
+
+  const groups = useMemo(() => linkedGroups(plan), [plan])
+  const [pointed, setPointed] = useState<string | null>(null)
+  const [focused, setFocused] = useState<string | null>(null)
+  // A key whose card is gone, such as one hovered in the week just left, gives way to the next.
+  const threadAt = [pointed, focused, selectedKey].flatMap((k) => items.filter((o) => keyOf(o) === k)).at(0)
+  const thread = threadAt ? groups.get(groupKey(threadAt)) : undefined
+  const threadState = (o: Occurrence): 'sister' | 'faded' | undefined => {
+    if (!thread || !threadAt) return undefined
+    if (groupKey(o) !== thread.key) return 'faded'
+    return keyOf(o) === keyOf(threadAt) ? undefined : 'sister'
+  }
 
   // On a narrow screen only some days fit: start at today when it is in this week.
   const scroller = useRef<HTMLDivElement>(null)
@@ -563,6 +583,14 @@ export function WeekGrid({
       if (suppressClick.current) suppressClick.current = false
       else onSelect(o)
     },
+    // Only a plan with a session spread over sittings has a thread to draw: others are not drawn again on a hover.
+    ...(groups.size > 0 && {
+      'data-thread': threadState(o),
+      onPointerEnter: () => setPointed(keyOf(o)),
+      onPointerLeave: () => setPointed(null),
+      onFocus: () => setFocused(keyOf(o)),
+      onBlur: () => setFocused(null),
+    }),
   })
 
   return (
@@ -573,7 +601,7 @@ export function WeekGrid({
         style={{ maxHeight, scrollPaddingLeft: gutter }}
       >
         <div
-          className="grid"
+          className="relative grid"
           style={{
             gridTemplateColumns: `${gutter}px repeat(${dayCount}, minmax(0, 1fr))`,
             // A single day always fits; more of them scroll sideways on a narrow screen.
@@ -658,7 +686,7 @@ export function WeekGrid({
                         <button
                           key={o.uid}
                           type="button"
-                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : ''}`}
+                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''}`}
                           style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
                           data-tip={`${fmtDay(o.s)}: ${o.title}`}
                           {...handlers(o, 'day')}
@@ -762,6 +790,8 @@ export function WeekGrid({
                   const e = dragged?.e ?? o.e
                   const { lane, lanes: count } = lanes.get(o) ?? { lane: 0, lanes: 1 }
                   const real = dragged ? null : realLength(o)
+                  const group = groups.get(groupKey(o))
+                  const state = threadState(o)
                   const left = `calc(${(lane / count) * 100}% + 4px)`
                   const width = `calc(${100 / count}% - 8px)`
                   const slotEnd = ((e - d) / HOUR - minH) * hourHeight
@@ -769,7 +799,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${o.done ? `${EVENT_DONE} ${o.skipped ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${o.kind === 'lab' && !o.done ? EVENT_LAB : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${o.kind === 'lab' && !o.done ? EVENT_LAB : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : ''} ${state === 'faded' ? FADED : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -783,8 +813,21 @@ export function WeekGrid({
                       {real !== null && real < e - s && (
                         <span aria-hidden className={SLOT_LEFT} style={{ height: `${(1 - real / (e - s)) * 100}%` }} />
                       )}
+                      {group && (
+                        <span className="absolute inset-x-0 top-0">
+                          <SittingBar bar={groupBar(group)} current={o.uid} size="strip" label={sittingLabel(group)} />
+                        </span>
+                      )}
                       {justDone.has(keyOf(o)) && (
                         <span aria-hidden className="lc-done-glow pointer-events-none absolute inset-0 bg-done/35" />
+                      )}
+                      {group && (
+                        <span className="relative float-right ml-1 text-[11px] whitespace-nowrap">
+                          <PartMark
+                            index={group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1}
+                            count={group.sittings.length}
+                          />
+                        </span>
                       )}
                       <b
                         className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
@@ -813,7 +856,9 @@ export function WeekGrid({
                           </span>
                         )}
                       </small>
-                      {o.rrule && <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />}
+                      {o.rrule && !group && (
+                        <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />
+                      )}
                       {now !== null && !dragged && o.s <= now && now < o.e && (
                         <i
                           aria-hidden
@@ -840,7 +885,7 @@ export function WeekGrid({
                       <div
                         key={`${keyOf(o)}-over`}
                         aria-hidden
-                        className={OVERRUN}
+                        className={`${OVERRUN} ${state === 'faded' ? FADED : ''}`}
                         style={{
                           ...calendarColor(colorOf(o.calendar)),
                           top: slotEnd - 2,
@@ -880,6 +925,16 @@ export function WeekGrid({
               </div>
             )
           })}
+          {thread && (
+            <SittingThread
+              key={thread.key}
+              scroller={scroller}
+              header={header}
+              points={threadPoints(thread, { from: weekStart, to: weekStart + dayCount * DAY })}
+              color={colorOf(thread.calendar)}
+              gutter={gutter}
+            />
+          )}
         </div>
       </div>
       {/* Over the grid, not under it: the grid already ends where the window does. */}

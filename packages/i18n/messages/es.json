@@ -1351,5 +1351,7 @@
   "label_add_named": "Etiqueta: añadir una a {name}",
   "sitting_part": "Parte {index} de {count}",
   "sitting_progress": "{done} de {total} min",
-  "sitting_over": "{minutes} min por encima del plan"
+  "sitting_over": "{minutes} min por encima del plan",
+  "sitting_earlier": "Antes: {count}",
+  "sitting_later": "Después: {count}"
 }

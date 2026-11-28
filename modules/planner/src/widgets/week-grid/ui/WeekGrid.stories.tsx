@@ -1,9 +1,22 @@
-import { DAY, isSession, mondayOf, occurrences, parseLocal, ymd, type Plan } from '@lc/plan-domain'
+import { m } from '@lc/i18n/messages'
+import {
+  DAY,
+  groupOf,
+  isSession,
+  mondayOf,
+  occurrences,
+  parseLocal,
+  toLocalString,
+  ymd,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { sittingLabel } from '../../../shared/ui'
 import { WeekGrid } from './WeekGrid'
 
 const week = (monday: number) => occurrences(fixturePlan, monday, monday + 7 * DAY, new Set())
@@ -219,5 +232,115 @@ export const PastTheHours: Story = {
       true,
     )
     await expect(firstLabel() < before).toBe(true)
+  },
+}
+
+const MINUTE = 60_000
+const ROOT = 'certs-011@learning-curve'
+const SECOND = 'sitting-2@learning-curve'
+const THIRD = 'sitting-3@learning-curve'
+/** An ordinary session of the fixture week, Monday 13:00 */
+const ORDINARY = 'certs-012@learning-curve'
+
+/**
+ * The fixture plan where the session `root` stopped unfinished after 25 minutes, went on for 20 more in a second
+ * sitting and has a third of 15 minutes booked: "45 of 60 min".
+ */
+function sittingsOf(root: string, second: string, third: string): Plan {
+  const first = itemAt(fixturePlan.events.filter((e) => e.uid === root))
+  const sitting = (uid: string, start: string, minutes: number, fields: Partial<PlanEvent>): PlanEvent => ({
+    ...first,
+    uid,
+    start,
+    end: toLocalString(parseLocal(start) + minutes * MINUTE),
+    from: root,
+    done: false,
+    ...fields,
+  })
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === root ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+      sitting(SECOND, second, 30, { done: true, actual: 20 }),
+      sitting(THIRD, third, 15, {}),
+    ],
+  }
+}
+const keyAt = (plan: Plan, uid: string) => {
+  const event = itemAt(plan.events.filter((e) => e.uid === uid))
+  return `${uid}-${parseLocal(event.start)}`
+}
+const cardOf = (canvas: HTMLElement, key: string) => canvas.querySelector<HTMLElement>(`[data-key="${key}"]`)
+/** "Part 2 of 3" with any numbers */
+const partText = () => new RegExp(m.sitting_part({ index: 0, count: 0 }).replaceAll('0', String.raw`\d+`))
+
+/** Monday's session, a second sitting on Tuesday evening, a third booked on Thursday. */
+const linked = sittingsOf(ROOT, '2026-12-01T18:00', '2026-12-03T16:00')
+const linkedGroup = groupOf(linked, SECOND)
+const cardsOf = (canvas: HTMLElement, plan: Plan, uids: string[]) => uids.map((uid) => cardOf(canvas, keyAt(plan, uid)))
+
+/**
+ * The sittings of one session carry a strip across the top, the bar of the whole session with their own stretch
+ * strongest, and say which part they are where a repeat shows its icon. An ordinary session looks as it always did.
+ */
+export const SittingsLinked: Story = {
+  args: { plan: linked, items: occurrences(linked, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
+  play: async ({ canvasElement }) => {
+    await expect(linkedGroup).not.toBeNull()
+    if (!linkedGroup) return
+    const cards = cardsOf(canvasElement, linked, [ROOT, SECOND, THIRD])
+    const strips = cards.map((card) => card?.querySelector('[role="img"]')?.getAttribute('aria-label'))
+    await expect(strips).toEqual([1, 2, 3].map(() => sittingLabel(linkedGroup)))
+    const parts = cards.map((card) => card?.textContent.match(partText())?.[0])
+    await expect(parts).toEqual([1, 2, 3].map((index) => m.sitting_part({ index, count: 3 })))
+    const ordinary = cardOf(canvasElement, keyAt(linked, ORDINARY))
+    await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
+    await expect(ordinary?.textContent).not.toMatch(partText())
+  },
+}
+
+/**
+ * A selected sitting draws the thread of its session: its other sittings outlined and numbered in order, a dashed
+ * line through them in the calendar's colour, and every other event faded.
+ */
+export const SittingsThread: Story = {
+  args: { ...SittingsLinked.args, selectedKey: keyAt(linked, SECOND) },
+  play: async ({ canvasElement }) => {
+    const sisters = cardsOf(canvasElement, linked, [ROOT, THIRD]).map((card) => card?.dataset.thread)
+    await expect(sisters).toEqual(['sister', 'sister'])
+    await expect(cardOf(canvasElement, keyAt(linked, SECOND))).not.toHaveAttribute('data-thread')
+    const ordinary = cardOf(canvasElement, keyAt(linked, ORDINARY))
+    await expect(ordinary).toHaveAttribute('data-thread', 'faded')
+    await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
+    const markers = [...canvasElement.querySelectorAll('[data-sitting-thread] text')].map((t) => t.textContent)
+    await expect(markers).toEqual(['1', '2', '3'])
+  },
+}
+
+/** The session began on the Friday before: Monday's sitting is its second, and the edge says one more is earlier. */
+const acrossWeeks = sittingsOf('certs-010@learning-curve', '2026-11-30T18:00', '2026-12-03T16:00')
+
+/**
+ * Hovering a sitting draws the thread, and a sitting outside the shown days is a marker at the edge of the grid.
+ * Focus from the keyboard draws it the same way.
+ */
+export const SittingsAcrossWeeks: Story = {
+  args: { plan: acrossWeeks, items: occurrences(acrossWeeks, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const third = cardOf(canvasElement, keyAt(acrossWeeks, THIRD))
+    await expect(third).not.toBeNull()
+    if (!third) return
+    const earlier = m.sitting_earlier({ count: 1 })
+    await expect(canvas.queryByText(earlier)).toBeNull()
+    await userEvent.hover(third)
+    await expect(await canvas.findByText(earlier)).toBeInTheDocument()
+    await expect(canvas.queryByText(m.sitting_later({ count: 1 }))).toBeNull()
+    const markers = [...canvasElement.querySelectorAll('[data-sitting-thread] text')].map((t) => t.textContent)
+    await expect(markers).toEqual(['2', '3'])
+    await userEvent.unhover(third)
+    await waitFor(() => expect(canvas.queryByText(earlier)).toBeNull())
+    third.focus()
+    await expect(await canvas.findByText(earlier)).toBeInTheDocument()
   },
 }
