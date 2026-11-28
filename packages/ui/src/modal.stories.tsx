@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import type { ReactNode } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { Button } from './button'
-import { FOOT, META, Modal, TITLE } from './modal'
+import { Modal } from './modal'
 
 const meta = {
   title: 'UI kit/Modal',
@@ -17,16 +18,16 @@ const meta = {
   args: {
     open: true,
     onClose: fn(),
-    children: (
+    title: 'Remove the calendar?',
+    closeLabel: 'Close',
+    meta: 'Its 12 events go to the trash and can be restored for 30 days.',
+    footer: (
       <>
-        <h3 className={TITLE}>Remove the calendar?</h3>
-        <div className={META}>Its 12 events go to the trash and can be restored for 30 days.</div>
-        <div className={FOOT}>
-          <Button>Cancel</Button>
-          <Button primary>Remove</Button>
-        </div>
+        <Button>Cancel</Button>
+        <Button primary>Remove</Button>
       </>
     ),
+    children: null,
   },
   argTypes: { children: { control: false } },
 } satisfies Meta<typeof Modal>
@@ -47,7 +48,9 @@ export const Full: Story = { args: { size: 'full' } }
 export const Top: Story = {
   args: {
     top: true,
-    label: 'Search',
+    title: 'Search',
+    meta: undefined,
+    footer: undefined,
     children: <input className="w-full bg-transparent text-[17px] outline-none" placeholder="Type to search…" />,
   },
 }
@@ -57,3 +60,91 @@ export const Top: Story = {
  * while it is filled in, such as a new event drawn on the calendar. Here the element is the page's first button.
  */
 export const Anchored: Story = { args: { anchor: () => document.querySelector('button') } }
+
+function rows(first?: ReactNode) {
+  return (
+    <>
+      {first}
+      {Array.from({ length: 60 }, (_, i) => (
+        <p key={i} data-row={i}>
+          Row {i}
+        </p>
+      ))}
+    </>
+  )
+}
+
+const long = {
+  title: 'Settings',
+  closeLabel: 'Close',
+  footer: <Button>Done</Button>,
+  children: rows(),
+}
+
+function dialogOf() {
+  return within(document.body).getByRole('dialog')
+}
+
+/** The title row and the button row stay in view while the body scrolls under them. */
+export const FrameStaysInView: Story = {
+  args: { ...long },
+  play: async () => {
+    const dlg = dialogOf()
+    dlg.scrollTop = (dlg.scrollHeight - dlg.clientHeight) / 2
+    await waitFor(() => expect(dlg.scrollTop).toBeGreaterThan(0))
+    const box = dlg.getBoundingClientRect()
+    const heading = within(dlg).getByRole('heading', { name: 'Settings' }).getBoundingClientRect()
+    const done = within(dlg).getByRole('button', { name: 'Done' }).getBoundingClientRect()
+    await expect(heading.top).toBeGreaterThanOrEqual(box.top)
+    await expect(done.bottom).toBeLessThanOrEqual(box.bottom)
+  },
+}
+
+export const NamedByItsTitle: Story = {
+  args: { ...long },
+  play: async () => {
+    const dlg = within(document.body).getByRole('dialog', { name: 'Settings' })
+    await expect(within(dlg).getByRole('heading', { level: 2, name: 'Settings' })).toBeInTheDocument()
+  },
+}
+
+export const CloseButtonClosesOnce: Story = {
+  args: { ...long },
+  play: async ({ args }) => {
+    await userEvent.click(within(dialogOf()).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1))
+  },
+}
+
+/** The focus goes to the first control of the body, not to the close button before it. */
+export const OpensOnTheBody: Story = {
+  args: { ...long, children: rows(<input aria-label="Name" />) },
+  play: async () => {
+    await expect(within(dialogOf()).getByRole('textbox', { name: 'Name' })).toHaveFocus()
+  },
+}
+
+export const HeadContentStaysUnderTitle: Story = {
+  args: { ...long, head: <p>Under the title</p> },
+  play: async () => {
+    const dlg = dialogOf()
+    dlg.scrollTop = (dlg.scrollHeight - dlg.clientHeight) / 2
+    await waitFor(() => expect(dlg.scrollTop).toBeGreaterThan(0))
+    const under = within(dlg).getByText('Under the title').getBoundingClientRect()
+    const first = dlg.querySelector('[data-row="0"]')?.getBoundingClientRect()
+    // The first row has scrolled out above the dialog while the text stays under the title.
+    await expect(first?.bottom ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(dlg.getBoundingClientRect().top)
+    await expect(under.top).toBeGreaterThanOrEqual(dlg.getBoundingClientRect().top)
+  },
+}
+
+export const LongTitleKeepsTheClose: Story = {
+  args: { ...long, title: 'Long title '.repeat(18).slice(0, 200) },
+  play: async () => {
+    const dlg = dialogOf()
+    const box = dlg.getBoundingClientRect()
+    const close = within(dlg).getByRole('button', { name: 'Close' }).getBoundingClientRect()
+    await expect(close.right).toBeLessThanOrEqual(box.right)
+    await expect(close.top).toBeGreaterThanOrEqual(box.top)
+  },
+}
