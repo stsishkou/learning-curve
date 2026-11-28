@@ -207,7 +207,7 @@ export const PhoneFooterTargets: Story = {
       within(dlg).getByRole('link', { name: 'Connect' }),
     ]
     // The layout size: the box on screen is still scaled down while the dialog grows in.
-    for (const target of targets) await expect(target.offsetHeight).toBeGreaterThanOrEqual(44)
+    await expect(Math.min(...targets.map((target) => target.offsetHeight))).toBeGreaterThanOrEqual(44)
     await expect(within(dlg).getByText('2 without a time').offsetHeight).toBeLessThan(30)
     const link = within(dlg).getByRole('link', { name: 'Connect' })
     const label = document.createRange()
