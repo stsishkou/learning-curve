@@ -11,15 +11,23 @@ import {
   type Occurrence,
   type Plan,
   type PlanEvent,
+  type SessionGroup,
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Link2 } from '@lc/ui'
-import { useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 
 import { eventKey, linkedGroups, useFillHeight } from '../../../shared/lib'
+import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
+const CHIP = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none'
+// A chip that lands in a day, after a drop or as the preview of one, rises into it as the week's cards do.
+const RISE = 'motion-safe:animate-[lc-rise_180ms_ease-out]'
+// While the thread of a session spread over sittings is drawn: its other sittings and every other event.
+const SISTER = 'ring-2 ring-(--c)'
+const FADED = 'opacity-35'
 
 interface Props {
   plan: Plan
@@ -44,8 +52,11 @@ interface Props {
 export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSelect, onPickDay, onMove }: Props) {
   const [drag, setDrag] = useState<{ key: string; target: number } | null>(null)
   const groups = useMemo(() => linkedGroups(plan), [plan])
+  const [pointed, setPointed] = useState<string | null>(null)
+  const [focused, setFocused] = useState<string | null>(null)
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const grid = useRef<HTMLDivElement>(null)
   // The click that follows a drag must not open the event dialog.
   const suppressClick = useRef(false)
 
@@ -53,6 +64,8 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
     const p = press.current
     if (!p) return
     if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_THRESHOLD) return
+    // The chip lands elsewhere with a new key and gets no pointerleave: its hover would come back with it.
+    if (!p.moved) setPointed(null)
     p.moved = true
     const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-month-day]')
     const target = cell ? Number(cell.dataset.monthDay) : startOfDay(o.s)
@@ -82,9 +95,38 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
   }
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart + i * DAY)
 
+  // While a chip is dragged, the day under the pointer shows it where it would land.
+  const dragged = drag ? items.find((o) => eventKey(o) === drag.key) : undefined
+  const shift = dragged && drag ? drag.target - startOfDay(dragged.s) : 0
+  const landing = dragged && shift ? { ...dragged, s: dragged.s + shift, e: dragged.e + shift } : null
+  function rowsOf(day: number, list: Occurrence[]): { o: Occurrence; preview: boolean }[] {
+    const rows = list.map((o) => ({ o, preview: false }))
+    if (!landing || drag?.target !== day) return rows.slice(0, SHOWN)
+    const at = list.findIndex((o) => o.s > landing.s)
+    const index = Math.min(at === -1 ? list.length : at, SHOWN - 1)
+    return [...rows.slice(0, index), { o: landing, preview: true }, ...rows.slice(index)].slice(0, SHOWN)
+  }
+  const shownOf = (day: number, list: Occurrence[]) => rowsOf(day, list).filter((row) => !row.preview).length
+
+  const threadAt = drag ? undefined : [pointed, focused].flatMap((k) => items.filter((o) => eventKey(o) === k)).at(0)
+  const held = threadAt ? groups.get(groupKey(threadAt)) : undefined
+  // A session of one sitting, marked unfinished, has nothing to join: the month is not faded to draw a lone "1".
+  const thread = held && held.sittings.length > 1 ? held : undefined
+  const threadState = (o: Occurrence): 'sister' | 'faded' | undefined => {
+    if (!thread || !threadAt) return undefined
+    if (groupKey(o) !== thread.key) return 'faded'
+    return eventKey(o) === eventKey(threadAt) ? undefined : 'sister'
+  }
+  const parts: ThreadPart[] = thread
+    ? items
+        .filter((o) => groupKey(o) === thread.key)
+        .toSorted((a, b) => a.s - b.s)
+        .map((o) => ({ key: eventKey(o), index: thread.sittings.findIndex((s) => s.uid === o.uid) + 1 }))
+    : []
+
   return (
     <div ref={box} className="overflow-auto rounded-2xl" style={{ maxHeight }}>
-      <div className="grid min-w-[640px] grid-cols-[repeat(7,minmax(0,1fr))]">
+      <div ref={grid} className="relative grid min-w-[640px] grid-cols-[repeat(7,minmax(0,1fr))]">
         {days.slice(0, 7).map((d) => (
           <div key={d} className="sticky top-0 z-1 border-b border-line bg-surface px-2 py-2 text-[12.5px] text-muted">
             {dowShort(d)}
@@ -121,14 +163,29 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
               </div>
               {off && <small className="mb-1 block text-[11px] text-today-ink">{m.day_off()}</small>}
               <div className="grid gap-0.5">
-                {list.slice(0, SHOWN).map((o) => {
+                {rowsOf(d, list).map(({ o, preview }) => {
                   const group = groups.get(groupKey(o))
+                  if (preview)
+                    return (
+                      <div
+                        key={`preview-${eventKey(o)}`}
+                        data-preview
+                        aria-hidden
+                        className={`${CHIP} ${RISE} pointer-events-none bg-surface-2 ring-1 ring-(--c)`}
+                        style={calendarColor(colorOf(o.calendar))}
+                      >
+                        <ChipBody o={o} group={group} />
+                      </div>
+                    )
+                  const state = threadState(o)
+                  const joins = group !== undefined && group.sittings.length > 1
                   return (
                     <button
                       key={eventKey(o)}
                       data-key={eventKey(o)}
+                      data-thread={state}
                       type="button"
-                      className={`flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none hover:bg-surface-2 ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${drag?.key === eventKey(o) ? 'cursor-grabbing opacity-50' : ''}`}
+                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${drag?.key === eventKey(o) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''}`}
                       style={calendarColor(colorOf(o.calendar))}
                       onPointerDown={(e) => {
                         if (!onMove || e.button !== 0 || e.pointerType === 'touch') return
@@ -145,42 +202,63 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
                         if (suppressClick.current) suppressClick.current = false
                         else onSelect(o)
                       }}
+                      // Only a session spread over sittings has a thread: a finger's touch would flash it while scrolling.
+                      {...(joins && {
+                        onPointerEnter: (e: PointerEvent<HTMLElement>) => {
+                          if (e.pointerType !== 'touch') setPointed(eventKey(o))
+                        },
+                        onPointerLeave: () => setPointed(null),
+                        // A click focuses the chip too, and a closing dialog gives the focus back: only keyboard focus counts.
+                        onFocus: (e: FocusEvent<HTMLElement>) => {
+                          if (e.currentTarget.matches(':focus-visible')) setFocused(eventKey(o))
+                        },
+                        onBlur: () => setFocused(null),
+                      })}
                     >
-                      <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''}`} />
-                      {!o.allDay && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
-                      <span
-                        className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
-                      >
-                        {o.title.replace(/^[^—]+— /, '')}
-                      </span>
-                      {group && (
-                        <Link2
-                          role="img"
-                          aria-label={m.sitting_part({
-                            index: group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1,
-                            count: group.sittings.length,
-                          })}
-                          size={11}
-                          className="flex-none text-muted"
-                        />
-                      )}
+                      <ChipBody o={o} group={group} />
                     </button>
                   )
                 })}
-                {list.length > SHOWN && (
+                {list.length > shownOf(d, list) && (
                   <button
                     type="button"
                     className="px-1 text-left text-[11.5px] text-muted hover:text-ink"
                     onClick={() => onPickDay(d)}
                   >
-                    {m.and_more({ count: list.length - SHOWN })}
+                    {m.and_more({ count: list.length - shownOf(d, list) })}
                   </button>
                 )}
               </div>
             </div>
           )
         })}
+        {thread && <MonthThread grid={grid} parts={parts} color={colorOf(thread.calendar)} />}
       </div>
     </div>
+  )
+}
+
+function ChipBody({ o, group }: { o: Occurrence; group: SessionGroup | undefined }) {
+  return (
+    <>
+      <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''}`} />
+      {!o.allDay && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
+      <span
+        className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+      >
+        {o.title.replace(/^[^—]+— /, '')}
+      </span>
+      {group && (
+        <Link2
+          role="img"
+          aria-label={m.sitting_part({
+            index: group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1,
+            count: group.sittings.length,
+          })}
+          size={11}
+          className="flex-none text-muted"
+        />
+      )}
+    </>
   )
 }

@@ -11,7 +11,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
 
 import { MonthGrid } from './MonthGrid'
 
@@ -84,5 +84,90 @@ export const SittingsLinked: Story = {
     await expect(ordinary).toBeDefined()
     await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
     await expect(ordinary?.textContent).not.toMatch(partText())
+  },
+}
+
+const threadOf = (canvas: HTMLElement) => canvas.querySelector('[data-month-thread]')
+
+/** Hovering a sitting rings its other sittings, fades the rest and joins them with a numbered thread. */
+export const SittingsHovered: Story = {
+  args: { plan: linked, ...month(0, linked) },
+  play: async ({ canvasElement }) => {
+    const root = chipOf(canvasElement, ROOT)
+    await expect(root).toBeDefined()
+    if (!root) return
+    await userEvent.hover(root)
+    await waitFor(() => expect(chipOf(canvasElement, SECOND)?.dataset.thread).toBe('sister'))
+    await expect(chipOf(canvasElement, ORDINARY)?.dataset.thread).toBe('faded')
+    await expect(root.dataset.thread).toBeUndefined()
+    await expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+      '1',
+      '2',
+    ])
+    await userEvent.unhover(root)
+    await waitFor(() => expect(threadOf(canvasElement)).toBeNull())
+    await expect(chipOf(canvasElement, ORDINARY)?.dataset.thread).toBeUndefined()
+  },
+}
+
+/** Keyboard focus on a sitting draws its thread as a hover does. */
+export const SittingFocused: Story = {
+  args: { plan: linked, ...month(0, linked) },
+  play: async ({ canvasElement }) => {
+    chipOf(canvasElement, SECOND)?.focus({ focusVisible: true })
+    await waitFor(() => expect(threadOf(canvasElement)).not.toBeNull())
+    await expect(chipOf(canvasElement, ROOT)?.dataset.thread).toBe('sister')
+  },
+}
+
+/** A session marked unfinished that has not gone on yet has nothing to join: the month stays as it is. */
+export const LoneSittingHovered: Story = {
+  args: (() => {
+    const lone: Plan = {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+    }
+    return { plan: lone, ...month(0, lone) }
+  })(),
+  play: async ({ canvasElement }) => {
+    const root = chipOf(canvasElement, ROOT)
+    await expect(root).toBeDefined()
+    if (!root) return
+    await userEvent.hover(root)
+    await expect(threadOf(canvasElement)).toBeNull()
+    await expect(chipOf(canvasElement, ORDINARY)?.dataset.thread).toBeUndefined()
+  },
+}
+
+const dropped = fn()
+
+/** While an event is dragged, the day under the pointer shows it rising in; the drop moves it there. */
+export const DragPreviewsTheDay: Story = {
+  args: { onMove: dropped },
+  play: async ({ canvasElement }) => {
+    dropped.mockClear()
+    const chip = chipOf(canvasElement, ORDINARY)
+    const from = chip?.closest<HTMLElement>('[data-month-day]')
+    await expect(chip && from).toBeTruthy()
+    if (!chip || !from) return
+    const target = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')].find(
+      (cell) => Number(cell.dataset.monthDay) === Number(from.dataset.monthDay) + 2 * DAY,
+    )
+    await expect(target).toBeDefined()
+    if (!target) return
+    const start = chip.getBoundingClientRect()
+    const end = target.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await fireEvent.pointerMove(chip, { ...pointer, clientX: end.x + end.width / 2, clientY: end.bottom - 6 })
+    const preview = await waitFor(() => {
+      const found = target.querySelector<HTMLElement>('[data-preview]')
+      if (!found) throw new Error('no preview in the target day')
+      return found
+    })
+    await expect(preview.getAnimations().length).toBeGreaterThan(0)
+    await fireEvent.pointerUp(chip, { ...pointer, clientX: end.x + end.width / 2, clientY: end.bottom - 6 })
+    await expect(dropped).toHaveBeenCalledOnce()
+    await expect(target.querySelector('[data-preview]')).toBeNull()
   },
 }
