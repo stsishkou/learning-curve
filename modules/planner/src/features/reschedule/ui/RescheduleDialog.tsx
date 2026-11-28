@@ -143,7 +143,7 @@ function RescheduleForm({
     }
     return finishable ? finishByRequest(plan, { calendar, from, finishBy: finish, overBudget, hours: study }) : null
   }, [plan, rebalancing, calendar, from, due, aim, finish, finishable, perDay, overBudget, study])
-  const outcome = useRebalance(rebalance, plan, request)
+  const outcome = useRebalance(rebalance, plan, request, open)
   const { result } = outcome
   const moves = useMemo<PlanChange | null>(
     () => (result ? rebalanceChange(result, calendar) : null),

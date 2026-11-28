@@ -10,6 +10,7 @@ import {
   type RebalanceResult,
 } from '@lc/plan-domain/rebalance'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { RescheduleDialog } from './RescheduleDialog'
@@ -374,6 +375,93 @@ export const OlderAnswerNeverWins: Story = {
     await pause(1400)
     await expect(body.getByText(ends('2027-02-20'))).toBeVisible()
     await expect(body.queryByText(ends('2027-03-10'))).toBeNull()
+  },
+}
+
+/** The page around the dialog: a button that opens it, and an edit of the plan made while it is closed. */
+function OnAPage(args: ComponentProps<typeof RescheduleDialog>) {
+  const [from, setFrom] = useState<string | null>(null)
+  const [plan, setPlan] = useState(args.plan)
+  return (
+    <>
+      <button type="button" onClick={() => setFrom(FROM)}>
+        Open
+      </button>
+      <button
+        type="button"
+        onClick={() => setPlan({ ...plan, meta: { ...plan.meta, weeklyBudgetHours: plan.meta.weeklyBudgetHours + 1 } })}
+      >
+        Edit the plan
+      </button>
+      <RescheduleDialog {...args} plan={plan} from={from} onClose={() => setFrom(null)} />
+    </>
+  )
+}
+
+/**
+ * Closing runs through the dialog's own close, so the focus goes back to the button that opened it. The closed
+ * dialog fades out with what it showed, and is gone after that.
+ */
+export const ClosingReturnsTheFocus: Story = {
+  render: (args) => <OnAPage {...args} />,
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const body = within(doc.body)
+    const opener = await body.findByRole('button', { name: 'Open' })
+    await userEvent.click(opener)
+    await userEvent.click(await body.findByRole('button', { name: m.reschedule_rebalance() }))
+    await userEvent.click(body.getByRole('button', { name: m.cancel() }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(opener).toHaveFocus()
+    await expect(doc.querySelector('dialog')).toHaveTextContent(m.reschedule_hint())
+    await waitFor(() => expect(doc.querySelector('dialog')).toBeNull())
+    // Opened again, the form starts over in its first mode.
+    await userEvent.click(opener)
+    await expect(await body.findByRole('button', { name: m.reschedule_move() })).toHaveAttribute('aria-pressed', 'true')
+  },
+}
+
+const counted = fn(async () => result())
+
+/** A closed dialog works nothing out: an edit made after it closed asks the host for no re-balance. */
+export const ClosedAsksNothing: Story = {
+  args: { rebalance: counted },
+  render: (args) => <OnAPage {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: 'Open' }))
+    await rebalanceLlm(canvasElement)
+    await waitFor(() => expect(counted).toHaveBeenCalled())
+    await userEvent.click(body.getByRole('button', { name: m.cancel() }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    const asked = counted.mock.calls.length
+    await userEvent.click(body.getByRole('button', { name: 'Edit the plan' }))
+    // Longer than the re-balance waits for typing to pause.
+    await pause(600)
+    await expect(counted).toHaveBeenCalledTimes(asked)
+  },
+}
+
+const pending = fn(async () => result())
+
+/** A rhythm picked just before Cancel is never asked for: closing drops the question still waiting. */
+export const ClosingDropsTheWaitingQuestion: Story = {
+  args: { rebalance: pending },
+  render: (args) => <OnAPage {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: 'Open' }))
+    await rebalanceLlm(canvasElement)
+    await waitFor(() => expect(pending).toHaveBeenCalled())
+    await userEvent.click(body.getByRole('button', { name: RHYTHM_LABELS.get(other)?.() ?? '' }))
+    // Within the wait for typing to pause, but long enough that the question would be asked before the dialog is gone.
+    await pause(120)
+    await userEvent.click(body.getByRole('button', { name: m.cancel() }))
+    await pause(600)
+    await expect(pending).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ target: { mode: 'rhythm', perDay: other } }),
+    )
   },
 }
 

@@ -17,11 +17,14 @@ interface Answer {
 /**
  * The re-balance of `request`, asked for again whenever it changes. Only the answer to the newest request is kept:
  * a slow answer to an older one arrives later and is dropped. While a newer one is worked out, the last answer stays.
+ * While `open` is false nothing is asked and a question still waiting is dropped: a closing dialog keeps showing the
+ * last answer, and the host solves nothing for it.
  */
 export function useRebalance(
   rebalance: Rebalance | undefined,
   plan: Plan,
   request: RebalanceRequest | null,
+  open: boolean,
 ): { result: RebalanceResult | null; working: boolean; error: string } {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const newest = useRef(0)
@@ -29,7 +32,7 @@ export function useRebalance(
 
   useEffect(() => {
     const id = ++newest.current
-    if (!request || !rebalance) return undefined
+    if (!open || !request || !rebalance) return undefined
     const key = JSON.stringify(request)
     async function ask(work: Rebalance, what: RebalanceRequest) {
       try {
@@ -42,7 +45,7 @@ export function useRebalance(
     }
     const timer = setTimeout(() => void ask(rebalance, request), DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [rebalance, plan, request])
+  }, [open, rebalance, plan, request])
 
   if (asked === null) return { result: null, working: false, error: '' }
   const current = answer?.asked === asked
