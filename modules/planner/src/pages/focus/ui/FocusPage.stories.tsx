@@ -64,6 +64,16 @@ const BACK_TO_WORK = /Back to work|Вернуться к работе/
 
 const open = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done))
 const MINUTE = 60_000
+const hiddenCalendar = fixturePlan.calendars.find((c) => fixturePlan.events.some((e) => e.calendar === c.id))
+const hiddenCalendarPlan: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) => (c.id === hiddenCalendar?.id ? { ...c, hidden: true } : c)),
+}
+const hiddenSummary = m.plan_summary({
+  events: m.events_count({ count: fixturePlan.events.filter((e) => e.calendar !== hiddenCalendar?.id).length }),
+  calendars: m.in_calendars({ count: fixturePlan.calendars.length - 1 }),
+  date: fmtDay(parseLocal(fixturePlan.meta.planEnd)),
+})
 const planned = parseLocal(open.end) - parseLocal(open.start)
 
 const FOCUS_KEYS = ['learning-curve:focus', 'learning-curve:focus-breaks', 'learning-curve:focus-glass']
@@ -357,6 +367,15 @@ export const ShowsThePlanHeading: Story = {
     const page = within(canvasElement)
     await expect(page.getByRole('heading', { level: 2, name: fixturePlan.meta.title })).toBeVisible()
     await expect(page.getByText(planSummary(fixturePlan))).toBeVisible()
+  },
+}
+
+/** The line counts what the plan shows: a calendar hidden from the list is not in it, as on the Plan page. */
+export const SummaryLeavesHiddenCalendarsOut: Story = {
+  args: { plan: hiddenCalendarPlan },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(page.getByText(hiddenSummary)).toBeVisible()
   },
 }
 

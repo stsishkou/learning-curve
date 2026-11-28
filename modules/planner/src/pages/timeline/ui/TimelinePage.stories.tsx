@@ -1,3 +1,4 @@
+import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
@@ -52,6 +53,17 @@ const plan: Plan = {
     ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
   })),
 }
+
+const hiddenCalendar = plan.calendars.find((c) => plan.events.some((e) => e.calendar === c.id))
+const hiddenCalendarPlan: Plan = {
+  ...plan,
+  calendars: plan.calendars.map((c) => (c.id === hiddenCalendar?.id ? { ...c, hidden: true } : c)),
+}
+const hiddenSummary = m.plan_summary({
+  events: m.events_count({ count: plan.events.filter((e) => e.calendar !== hiddenCalendar?.id).length }),
+  calendars: m.in_calendars({ count: plan.calendars.length - 1 }),
+  date: fmtDay(parseLocal(plan.meta.planEnd)),
+})
 
 const NONE: ReadonlySet<string> = new Set()
 const LLM = /Hugging Face: LLM Course/
@@ -558,6 +570,16 @@ export const ShowsThePlanHeading: Story = {
     await chart(canvasElement)
     await expect(page.getByRole('heading', { level: 2, name: plan.meta.title })).toBeVisible()
     await expect(page.getByText(planSummary(plan))).toBeVisible()
+  },
+}
+
+/** The line counts what the plan shows: a calendar hidden from the list is not in it, as on the Plan page. */
+export const SummaryLeavesHiddenCalendarsOut: Story = {
+  args: { view: viewOf(hiddenCalendarPlan, 'owner') },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await chart(canvasElement)
+    await expect(page.getByText(hiddenSummary)).toBeVisible()
   },
 }
 
