@@ -2,6 +2,9 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
+  bookRest,
+  groupBar,
+  groupOf,
   hm,
   isCustomEvent,
   isSession,
@@ -17,6 +20,7 @@ import {
   type Plan,
   type PlanChange,
   type PlanEvent,
+  type SessionGroup,
 } from '@lc/plan-domain'
 import {
   Button,
@@ -42,6 +46,8 @@ import {
 } from '@lc/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import { ratioOf } from '../../../shared/lib'
+import { PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
 import { useEventExpanded } from '../model/use-event-expanded'
 import { EventForm } from './EventForm'
 import { EventNudge } from './EventNudge'
@@ -68,6 +74,10 @@ const BIG_TITLE = 'mb-1 text-[22px]/[1.3] font-semibold'
 
 const HEAD_BUTTON =
   'grid size-8 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink'
+
+const MINUTE = 60_000
+const plannedOf = (e: PlanEvent) => Math.round((parseLocal(e.end) - parseLocal(e.start)) / MINUTE)
+const nextAt = (t: number) => m.unfinished_next({ time: `${fmtDay(t)} ${hm(t)}` })
 
 const stamp = (local: string) => `${local.replaceAll(/[-:]/g, '')}00`
 
@@ -115,6 +125,8 @@ interface Props {
   anchor?: () => Element | null
   /** Present when there is a focus page: called with the uid of a session not done, to time it there */
   onFocus?: ((uid: string) => void) | undefined
+  /** Called with the uid of another sitting of the session, picked from the list of its sittings */
+  onOpen?: ((uid: string) => void) | undefined
 }
 
 /**
@@ -136,6 +148,7 @@ export function EventDialog({
   busy: taken = NO_BUSY,
   anchor,
   onFocus,
+  onOpen,
 }: Props) {
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
@@ -178,35 +191,14 @@ export function EventDialog({
     }
   }
 
-  /** Adds a session of the same module in the next free slot after this one, for the part it did not get to. */
-  function continueLater(session: PlanEvent) {
-    const s = parseLocal(session.start)
-    const e = parseLocal(session.end)
-    const slot = nextFreeSlot(plan, {
-      from: Math.max(nowMinsk(), e),
-      length: e - s,
-      preferHour: new Date(s).getUTCHours(),
-      busy: taken,
-    })
-    if (!slot) {
+  /** Books the rest of a session in the next free slot after its latest sitting. */
+  function bookTheRest(group: SessionGroup) {
+    const offer = bookRest(plan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy: taken })
+    if (!offer) {
       setError(m.free_slot_none())
       return
     }
-    void run(
-      {
-        type: 'event.add',
-        event: {
-          calendar: session.calendar,
-          title: session.title,
-          description: session.description,
-          availability: session.availability,
-          ...(session.kind === 'lab' ? { kind: 'lab' as const } : {}),
-          start: toLocalString(slot.s),
-          end: toLocalString(slot.e),
-        },
-      },
-      'close',
-    )
+    void run(offer.change, 'close')
   }
 
   async function copyLink(uid: string) {
@@ -221,6 +213,8 @@ export function EventDialog({
   // An offer made for another event is not shown on this one.
   const offer = free && free.uid === event?.uid ? free : null
   const asking = event !== null && !event.done && isSession(event) && finishing === event.uid
+  const found = event && isSession(event) ? groupOf(plan, event.uid) : null
+  const group = found?.linked ? found : null
   const calendar = plan.calendars.find((c) => c.id === event?.calendar)
   // A hidden calendar stays offered to the event already in it, so its form keeps a value.
   const offered = plan.calendars.filter((c) => !c.hidden || c.id === event?.calendar)
@@ -346,6 +340,47 @@ export function EventDialog({
               </span>
             )}
           </div>
+          {group && (
+            <div className="mt-2.5 grid gap-2" style={calendarColor(calendar?.color)}>
+              <SittingBar bar={groupBar(group)} current={event.uid} size="bar" label={sittingLabel(group)} />
+              <div className="flex flex-wrap items-center gap-x-3 text-[12.5px] text-muted">
+                <PartMark
+                  index={group.sittings.findIndex((e) => e.uid === event.uid) + 1}
+                  count={group.sittings.length}
+                />
+                {sittingLabel(group)}
+              </div>
+              <p id="sitting-list" className="text-[12.5px] font-semibold">
+                {m.sitting_list()}
+              </p>
+              <ul aria-labelledby="sitting-list" className="grid gap-0.5 text-[13px]">
+                {group.sittings.map((s) => {
+                  const at = parseLocal(s.start)
+                  const text = `${fmtDay(at)} ${hm(at)}`
+                  const state = s.done
+                    ? m.sitting_row_done({ minutes: s.actual ?? plannedOf(s) })
+                    : m.sitting_row_booked()
+                  return (
+                    <li key={s.uid}>
+                      {s.uid === event.uid || !onOpen ? (
+                        <span className={`flex gap-2 px-1.5 py-0.5 ${s.uid === event.uid ? 'font-semibold' : ''}`}>
+                          {text} <span className="text-muted">{state}</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="flex w-full gap-2 rounded-md px-1.5 py-0.5 text-left hover:bg-surface-2"
+                          onClick={() => onOpen(s.uid)}
+                        >
+                          {text} <span className="text-muted">{state}</span>
+                        </button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
           {ownOverlaps.length > 0 && (
             <div className="mt-2.5">
               <OverlapNote overlaps={ownOverlaps} />
@@ -388,10 +423,13 @@ export function EventDialog({
                 />
                 {m.unfinished_label()}
               </label>
-              {event.unfinished && (
-                <Button className="mt-2 px-2.5 py-1 text-[13px]" disabled={busy} onClick={() => continueLater(event)}>
-                  {m.unfinished_add()}
+              {event.unfinished && found && !found.next && (
+                <Button className="mt-2 px-2.5 py-1 text-[13px]" disabled={busy} onClick={() => bookTheRest(found)}>
+                  {m.sitting_book_rest()}
                 </Button>
+              )}
+              {event.unfinished && found?.next && (
+                <p className="mt-2 text-[13px] text-muted">{nextAt(parseLocal(found.next.start))}</p>
               )}
             </>
           )}

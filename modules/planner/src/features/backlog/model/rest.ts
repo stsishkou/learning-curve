@@ -1,23 +1,10 @@
-import {
-  parseLocal,
-  referenceClass,
-  restMinutes,
-  toLocalString,
-  type Plan,
-  type PlanEvent,
-  type SessionGroup,
-} from '@lc/plan-domain'
+import { parseLocal, restMinutes, toLocalString, type Plan, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
+
+import { ratioOf } from '../../../shared/lib'
 
 const MINUTE = 60_000
 // No event of a plan has an empty uid, so the rest a chip carries is never taken for a booked sitting.
 const REST = ''
-
-/** What sessions like the group's took against their plan; 1 while none like them is logged. */
-export function ratioOf(plan: Plan, group: SessionGroup): number {
-  const latest = group.sittings.at(-1)
-  const like = latest ? referenceClass(plan, latest) : null
-  return like?.typical.ratio ?? 1
-}
 
 /**
  * What a chip carries to the grid when nothing is booked: the rest of the session as an event that is not in the

@@ -718,6 +718,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         busy={taken.blocks}
         anchor={dialogAnchor}
         onFocus={onFocus}
+        onOpen={(uid) => {
+          const sitting = plan.events.find((e) => e.uid === uid)
+          if (sitting) selectSitting(sitting)
+        }}
       />
       <CalendarsDialog
         plan={wholePlan}

@@ -1,10 +1,20 @@
-import { fmtDuration } from '@lc/i18n/format'
+import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { isSession, parseLocal, splitInHalves, type PlanChange, type PlanEvent } from '@lc/plan-domain'
+import {
+  groupOf,
+  hm,
+  isSession,
+  parseLocal,
+  splitInHalves,
+  type Plan,
+  type PlanChange,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { sittingLabel } from '../../../shared/ui'
 import { EVENT_EXPANDED_KEY } from '../model/use-event-expanded'
 import { EventDialog } from './EventDialog'
 
@@ -176,17 +186,86 @@ export const Unfinished: Story = {
   },
 }
 
-/** Once a session is marked unfinished, the card offers a session of the same module in the next free slot. */
+/** Monday's session of 60 minutes, stopped after 25 */
+const STOPPED = 'certs-011@learning-curve'
+const stoppedRoot = itemAt(fixturePlan.events.filter((e) => e.uid === STOPPED))
+const withEvents = (extra: PlanEvent[], patch: Partial<PlanEvent> = {}): Plan => ({
+  ...fixturePlan,
+  events: [...fixturePlan.events.map((e) => (e.uid === STOPPED ? { ...e, ...patch } : e)), ...extra],
+})
+const sitting = (uid: string, start: string, end: string, patch: Partial<PlanEvent>): PlanEvent => ({
+  ...stoppedRoot,
+  uid,
+  start,
+  end,
+  done: false,
+  from: STOPPED,
+  ...patch,
+})
+const unfinishedPlan = withEvents([], { actual: 25, unfinished: true })
+const unfinishedRoot = itemAt(unfinishedPlan.events.filter((e) => e.uid === STOPPED))
+
+/** Once a session is marked unfinished, the card books the rest of it, as long as the session still lacks. */
 export const UnfinishedAddsSession: Story = {
-  args: { event: { ...finished, actual: 75, unfinished: true } },
+  args: { plan: unfinishedPlan, event: unfinishedRoot },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await body.findByRole('button', { name: m.unfinished_add() }))
+    await userEvent.click(await body.findByRole('button', { name: m.sitting_book_rest() }))
     const change = args.onChange.mock.lastCall?.[0]
-    await expect(change).toMatchObject({
-      type: 'event.add',
-      event: { calendar: finished.calendar, title: finished.title },
-    })
+    // Where it lands depends on the clock, not on the plan.
+    if (change?.type !== 'session.continue') throw new Error('not a session.continue')
+    await expect(change.uid).toBe(STOPPED)
+    await expect(parseLocal(change.end) - parseLocal(change.start)).toBe(35 * MINUTE)
+  },
+}
+
+const threePlan = withEvents(
+  [
+    sitting('sitting-2@learning-curve', '2026-12-02T16:00', '2026-12-02T16:20', { done: true, actual: 20 }),
+    sitting('sitting-3@learning-curve', '2026-12-03T16:00', '2026-12-03T16:15', {}),
+  ],
+  { actual: 25, unfinished: true },
+)
+const threeGroup = groupOf(threePlan, STOPPED)
+
+/** The middle of three sittings: the bar, "Part 2 of 3" and the list of the three, each opening its sitting. */
+export const SittingOfThree: Story = {
+  args: {
+    plan: threePlan,
+    event: itemAt(threePlan.events.filter((e) => e.uid === 'sitting-2@learning-curve')),
+    onOpen: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    if (!threeGroup) throw new Error('no group')
+    await expect(await body.findByRole('img', { name: sittingLabel(threeGroup) })).toBeInTheDocument()
+    await expect(body.getByText(m.sitting_part({ index: 2, count: 3 }))).toBeInTheDocument()
+    const list = body.getByRole('list', { name: m.sitting_list() })
+    const rows = within(list).getAllByRole('listitem')
+    await expect(rows).toHaveLength(3)
+    await expect(rows[0]).toHaveTextContent(m.sitting_row_done({ minutes: 25 }))
+    await expect(rows[1]).toHaveTextContent(m.sitting_row_done({ minutes: 20 }))
+    await expect(rows[2]).toHaveTextContent(m.sitting_row_booked())
+    const last = rows.at(2)
+    if (!last) throw new Error('no third row')
+    await userEvent.click(within(last).getByRole('button'))
+    await expect(args.onOpen).toHaveBeenCalledWith('sitting-3@learning-curve')
+  },
+}
+
+const bookedPlan = withEvents([sitting('sitting-booked@learning-curve', '2026-12-03T16:00', '2026-12-03T16:35', {})], {
+  actual: 25,
+  unfinished: true,
+})
+
+/** With a sitting booked the rest cannot be booked again: the card says when the next one is. */
+export const RestBooked: Story = {
+  args: { plan: bookedPlan, event: itemAt(bookedPlan.events.filter((e) => e.uid === STOPPED)) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const next = parseLocal('2026-12-03T16:00')
+    await expect(await body.findByText(m.unfinished_next({ time: `${fmtDay(next)} ${hm(next)}` }))).toBeInTheDocument()
+    await expect(body.queryByRole('button', { name: m.sitting_book_rest() })).toBeNull()
   },
 }
 

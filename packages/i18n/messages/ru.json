@@ -579,7 +579,6 @@
   "dash_modules_unlogged": "без времени: {count}",
   "dash_modules_rest": "остаток впереди",
   "unfinished_label": "Цель не достигнута: продолжу в следующий раз",
-  "unfinished_add": "Добавить занятие, чтобы закончить",
   "diff_unfinished": "продолжится в следующий раз",
   "focus_unfinished": "Не закончено: продолжу в следующий раз",
   "focus_unfinished_done": "Отмечено: продолжится в следующий раз",
@@ -1375,5 +1374,8 @@
   "unfinished_nothing_booked": "ничего не запланировано",
   "sitting_book_rest": "Запланировать остаток",
   "sitting_continue_now": "Продолжить сейчас",
-  "sitting_goal_met": "Цель достигнута"
+  "sitting_goal_met": "Цель достигнута",
+  "sitting_list": "Сеансы",
+  "sitting_row_done": "{minutes} мин сделано",
+  "sitting_row_booked": "запланирован"
 }

@@ -577,7 +577,6 @@
   "dash_modules_unlogged": "sin tiempo: {count}",
   "dash_modules_rest": "el resto sigue pendiente",
   "unfinished_label": "Objetivo no cumplido: sigue la próxima vez",
-  "unfinished_add": "Añadir una sesión para terminarla",
   "diff_unfinished": "sigue la próxima vez",
   "focus_unfinished": "Sin terminar: sigue la próxima vez",
   "focus_unfinished_done": "Marcado: sigue la próxima vez",
@@ -1361,5 +1360,8 @@
   "unfinished_nothing_booked": "nada reservado",
   "sitting_book_rest": "Reservar el resto",
   "sitting_continue_now": "Continuar ahora",
-  "sitting_goal_met": "Objetivo cumplido"
+  "sitting_goal_met": "Objetivo cumplido",
+  "sitting_list": "Sesiones",
+  "sitting_row_done": "{minutes} min hechos",
+  "sitting_row_booked": "reservada"
 }

@@ -15,7 +15,8 @@ import {
 } from '@lc/plan-domain'
 import { useEffect, useMemo, useState } from 'react'
 
-import { carriedRest, ratioOf } from './rest'
+import { ratioOf } from '../../../shared/lib'
+import { carriedRest } from './rest'
 
 /** What a chip of the row offers. */
 export interface UnfinishedActions {
