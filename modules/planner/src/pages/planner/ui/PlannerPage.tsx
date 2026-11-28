@@ -526,7 +526,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
       {(view === 'week' || view === 'day') && (
         <UnfinishedRow
-          plan={plan}
+          plan={wholePlan}
           groups={unfinished.groups}
           onSelect={selectSitting}
           onCarry={setCarried}

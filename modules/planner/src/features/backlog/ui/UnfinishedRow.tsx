@@ -8,7 +8,7 @@ import { restCarry } from '../model/rest'
 import type { UnfinishedActions } from '../model/use-unfinished'
 
 interface Props {
-  /** Gives the calendars' colors, and the pace that sizes the rest */
+  /** The whole plan, hidden calendars included: gives the calendars' colors, and the pace that sizes the rest */
   plan: Plan
   /** The sessions started and not finished, the one worked on last first */
   groups: SessionGroup[]

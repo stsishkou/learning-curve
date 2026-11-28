@@ -30,11 +30,11 @@ export interface UnfinishedActions {
 }
 
 interface Options {
-  /** The plan on screen: its open groups make the row, and its logged sessions give the pace that sizes the rest */
+  /** The plan on screen: its open groups make the row */
   plan: Plan
   /** The calendars switched off in the filter */
   hidden: ReadonlySet<string>
-  /** The whole plan: a hidden calendar's sessions still take their slots */
+  /** The whole plan: a hidden calendar's sessions still take their slots and count in the pace that sizes the rest */
   wholePlan: Plan
   /** The person's own calendar, which the rest is kept clear of */
   busy: BusyBlock[]
@@ -74,7 +74,7 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus, se
   }
 
   async function continueNow(group: SessionGroup, open: (uid: string, start: boolean) => void) {
-    const offer = continueAt(group, nowMinsk(), restMinutes(group, ratioOf(plan, group)))
+    const offer = continueAt(group, nowMinsk(), restMinutes(group, ratioOf(wholePlan, group)))
     if (!(await run(offer.change))) return
     if (offer.uid) open(offer.uid, true)
     else setArriving({ key: group.key, start: offer.start, to: 'focus' })
@@ -84,7 +84,7 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus, se
   const openBooked = (key: string, offer: ContinueOffer) => setArriving({ key, start: offer.start, to: 'dialog' })
 
   async function book(group: SessionGroup) {
-    const offer = bookRest(wholePlan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy })
+    const offer = bookRest(wholePlan, group, { now: nowMinsk(), ratio: ratioOf(wholePlan, group), busy })
     if (!offer) setError(m.free_slot_none())
     else if (await run(offer.change)) openBooked(group.key, offer)
   }

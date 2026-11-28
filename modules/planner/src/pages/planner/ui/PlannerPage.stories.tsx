@@ -580,6 +580,59 @@ export const DialogBookOpensTheSitting: Story = {
   },
 }
 
+/** Six study sessions of another course, logged at twice their plan, in a calendar hidden from the list */
+const hiddenPace = new Set(
+  fixturePlan.events
+    .filter((e) => e.calendar === 'hfllm' && e.kind === 'study')
+    .slice(0, 6)
+    .map((e) => e.uid),
+)
+const pacedPlan: Plan = {
+  ...stoppedPlan,
+  calendars: stoppedPlan.calendars.map((c) => (c.id === 'hfllm' ? { ...c, hidden: true } : c)),
+  events: stoppedPlan.events.map((e) =>
+    hiddenPace.has(e.uid) ? { ...e, done: true, actual: 2 * ((parseLocal(e.end) - parseLocal(e.start)) / MINUTE) } : e,
+  ),
+}
+const pacedBooked = fn(async (_change: PlanChange) => {})
+
+/**
+ * The rest is sized by the pace of the whole plan, as the dialog and Focus size it: a calendar hidden from the list
+ * still has logged sessions to count. Its sessions of the same kind took twice their plan, so the 40 minutes done of
+ * a 60-minute session leave 80.
+ */
+export const UnfinishedRestPacedOnTheWholePlan: Story = {
+  args: { plan: { ...stoppedHost(pacedBooked), view: { ...viewOf('owner', fixtureEdited), plan: pacedPlan } } },
+  play: async ({ canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_book_rest() }))
+    await waitFor(() => expect(pacedBooked).toHaveBeenCalledOnce())
+    const [change] = pacedBooked.mock.calls[0] ?? []
+    if (change?.type !== 'session.continue') throw new Error('The rest was not booked')
+    await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(80)
+  },
+}
+
+const pacedDropped = fn(async (_change: PlanChange) => {})
+
+/** The rest a chip carries to the grid is sized the same way. */
+export const UnfinishedDropPacedOnTheWholePlan: Story = {
+  args: { plan: { ...stoppedHost(pacedDropped), view: { ...viewOf('owner', fixtureEdited), plan: pacedPlan } } },
+  play: async ({ canvasElement }) => {
+    const row = await unfinishedRow(canvasElement)
+    const chip = row.querySelector<HTMLElement>('[draggable="true"]')
+    const column = canvasElement.querySelector<HTMLElement>(`[data-day="${ymd(fixtureWeek + 2 * DAY)}"]`)
+    if (!chip || !column) throw new Error('No chip to carry or no Wednesday to drop it on')
+    const clientY = column.getBoundingClientRect().y + 120
+    await fireEvent.dragStart(chip, { dataTransfer: new DataTransfer() })
+    await fireEvent.dragOver(column, { clientY, dataTransfer: new DataTransfer() })
+    await fireEvent.drop(column, { clientY, dataTransfer: new DataTransfer() })
+    const [change] = pacedDropped.mock.calls[0] ?? []
+    if (change?.type !== 'session.continue') throw new Error('The drop did not book the rest')
+    await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(80)
+  },
+}
+
 const restDropped = fn(async (_change: PlanChange) => {})
 
 /** A chip with nothing booked dragged onto the grid books the rest where it is let go, as long as the rest. */
