@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import type { PlanCalendar } from '@lc/plan-domain'
-import { Button, FIELD, FOOT, INPUT, TITLE } from '@lc/ui'
+import { FIELD, INPUT } from '@lc/ui'
 import { useEffect, useState, type SubmitEvent } from 'react'
 
 import { OverlapNote, type Overlap } from './OverlapNote'
@@ -15,7 +15,8 @@ export interface EventFormValues {
 }
 
 interface Props {
-  heading: string
+  /** The form's id: a button outside it submits it with `form` */
+  id: string
   initial: EventFormValues
   calendars: PlanCalendar[]
   /** All-day events have a date only */
@@ -24,9 +25,7 @@ interface Props {
   recurring?: boolean
   /** Only a new event chooses whether it counts toward the budget */
   chooseAvailability?: boolean
-  busy: boolean
   error: string
-  onCancel: () => void
   onSubmit: (values: EventFormValues) => void
   onProblem: (message: string) => void
   /** What a timed, busy event in this slot would overlap, `YYYY-MM-DDTHH:MM` to the same: shown as a warning */
@@ -38,15 +37,13 @@ interface Props {
 }
 
 export function EventForm({
-  heading,
+  id,
   initial,
   calendars,
   allDay = false,
   recurring = false,
   chooseAvailability = false,
-  busy,
   error,
-  onCancel,
   onSubmit,
   onProblem,
   overlaps,
@@ -95,8 +92,7 @@ export function EventForm({
   }
 
   return (
-    <form className="grid gap-3" onSubmit={submit}>
-      <h3 className={TITLE}>{heading}</h3>
+    <form id={id} className="grid gap-3" onSubmit={submit}>
       <label className={FIELD}>
         {m.field_title()}
         {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog was opened to type here */}
@@ -165,12 +161,6 @@ export function EventForm({
           {error}
         </p>
       )}
-      <div className={`${FOOT} mt-1`}>
-        <Button onClick={onCancel}>{m.cancel()}</Button>
-        <Button primary type="submit" disabled={busy}>
-          {m.save()}
-        </Button>
-      </div>
     </form>
   )
 }

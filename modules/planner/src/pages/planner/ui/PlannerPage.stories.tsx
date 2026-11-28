@@ -562,7 +562,7 @@ export const UnfinishedBookOpensTheSitting: Story = {
       expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
     )
     const dialog = await secondSittingDialog()
-    await expect(within(dialog).getByRole('heading', { level: 3 })).toHaveTextContent(stoppedRoot.title)
+    await expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent(stoppedRoot.title)
   },
 }
 
@@ -576,7 +576,7 @@ export const DialogBookOpensTheSitting: Story = {
       expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
     )
     const dialog = await secondSittingDialog()
-    await expect(within(dialog).getByRole('heading', { level: 3 })).toHaveTextContent(stoppedRoot.title)
+    await expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent(stoppedRoot.title)
   },
 }
 

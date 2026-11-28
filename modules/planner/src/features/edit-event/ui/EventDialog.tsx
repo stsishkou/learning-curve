@@ -34,19 +34,15 @@ import {
   Dot,
   ExternalLink,
   FOOT,
-  HEAD,
   Link2,
   Maximize2,
-  META,
   Minimize2,
   Modal,
   Scissors,
   Timer,
-  TITLE,
   Trash2,
-  X,
 } from '@lc/ui'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { ratioOf } from '../../../shared/lib'
 import { PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
@@ -71,8 +67,6 @@ const linkify = (text: string) =>
   )
 
 const NO_BUSY: BusyBlock[] = []
-
-const BIG_TITLE = 'mb-1 text-[22px]/[1.3] font-semibold'
 
 const HEAD_BUTTON =
   'grid size-8 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink'
@@ -168,11 +162,14 @@ export function EventDialog({
   const { available: expandable, expanded, toggle: toggleExpanded } = useEventExpanded()
   // A new event's form stays beside its draft, which shows the event on the page while it is filled in.
   const big = expanded && event !== null
-  const closeButton = useRef<HTMLButtonElement>(null)
+  const formId = useId()
+  const actions = useRef<HTMLSpanElement>(null)
   // Expand goes away when the window narrows: the focus it had would leave the dialog, so Close takes it.
   useLayoutEffect(() => {
-    const target = closeButton.current
-    if (!expandable && target && !target.closest('dialog')?.contains(document.activeElement)) target.focus()
+    const dialog = actions.current?.closest('dialog')
+    if (!expandable && dialog && !dialog.contains(document.activeElement)) {
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    }
   }, [expandable])
   const close = () => {
     setEditing(false)
@@ -260,88 +257,57 @@ export function EventDialog({
       ? overlaps(`${shownDay}T${event.start.slice(11, 16)}`, `${shownDay}T${event.end.slice(11, 16)}`)
       : []
 
-  return (
-    <Modal
-      open={Boolean(event) || Boolean(draft)}
-      anchor={big ? undefined : anchor}
-      size={big ? 'wide' : 'normal'}
-      onClose={close}
-    >
-      {draft && !event && (
-        <EventForm
-          // A fresh form per slot, so fields never carry over from the previous one.
-          key={draft.start}
-          heading={m.new_event()}
-          initial={draft}
-          calendars={offered}
-          chooseAvailability
-          overlaps={overlaps}
-          busy={busy}
-          error={error}
-          onCancel={close}
-          onSubmit={(values) => void run({ type: 'event.add', event: values }, 'close')}
-          onProblem={setError}
-          onValues={onDraftChange}
-        />
-      )}
-      {event && editing && (
-        <EventForm
-          key={event.uid}
-          heading={m.edit()}
-          expanded={big}
-          initial={{ ...event }}
-          calendars={offered}
-          allDay={event.allDay}
-          recurring={Boolean(event.rrule)}
-          overlaps={event.availability === 'free' ? undefined : overlaps}
-          busy={busy}
-          error={error}
-          onCancel={() => {
-            setEditing(false)
-            setError('')
-          }}
-          onSubmit={({ availability: _unchanged, ...patch }) =>
-            void run({ type: 'event.patch', uid: event.uid, patch })
-          }
-          onProblem={setError}
-        />
-      )}
-      {event && !editing && (
-        <>
-          <div className={`flex items-start gap-3 ${big ? HEAD : ''}`}>
-            <h3
-              className={`${big ? BIG_TITLE : TITLE} min-w-0 flex-1 ${event.done ? `text-muted line-through ${event.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
-            >
-              {event.title}
-            </h3>
-            <span className="-mt-1 -mr-1.5 flex shrink-0 gap-0.5">
-              {expandable && (
-                <button
-                  type="button"
-                  className={HEAD_BUTTON}
-                  aria-pressed={big}
-                  aria-label={m.expand()}
-                  data-tip={m.event_expand_hint()}
-                  onClick={toggleExpanded}
-                >
-                  {big ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
-                </button>
-              )}
+  const viewing = event !== null && !editing
+  const formFooter = (
+    <>
+      <Button
+        type="button"
+        onClick={
+          event && editing
+            ? () => {
+                setEditing(false)
+                setError('')
+              }
+            : close
+        }
+      >
+        {m.cancel()}
+      </Button>
+      <Button primary type="submit" form={formId} disabled={busy}>
+        {m.save()}
+      </Button>
+    </>
+  )
+  const frame = viewing
+    ? {
+        title: (
+          <span
+            className={
+              event.done ? `text-muted line-through ${event.skipped ? 'decoration-today' : 'decoration-done'}` : ''
+            }
+          >
+            {event.title}
+          </span>
+        ),
+        titleSize: big ? ('large' as const) : ('normal' as const),
+        actions: (
+          <span ref={actions} className="contents">
+            {expandable && (
               <button
                 type="button"
                 className={HEAD_BUTTON}
-                aria-label={m.close()}
-                data-tip={m.close()}
-                // Not Expand, which comes first: a stray Enter would change how every later event opens.
-                data-autofocus
-                ref={closeButton}
-                onClick={close}
+                aria-pressed={big}
+                aria-label={m.expand()}
+                data-tip={m.event_expand_hint()}
+                onClick={toggleExpanded}
               >
-                <X size={18} aria-hidden />
+                {big ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
               </button>
-            </span>
-          </div>
-          <div className={META} style={calendarColor(calendar?.color)}>
+            )}
+          </span>
+        ),
+        meta: (
+          <span className="contents" style={calendarColor(calendar?.color)}>
             <Dot className="size-2.5" />
             {calendar?.name}, {when}
             {event.availability === 'free' ? `, ${m.event_free()}` : ''}
@@ -353,7 +319,56 @@ export function EventDialog({
                 {isCustomEvent(event) ? m.event_added() : m.event_edited()}
               </span>
             )}
-          </div>
+          </span>
+        ),
+        // Not Expand, which comes first: a stray Enter would change how every later event opens.
+        focusClose: true,
+      }
+    : { title: event ? m.edit() : m.new_event(), footer: formFooter }
+
+  return (
+    <Modal
+      open={Boolean(event) || Boolean(draft)}
+      anchor={big ? undefined : anchor}
+      size={big ? 'wide' : 'normal'}
+      closeLabel={m.close()}
+      onClose={close}
+      {...frame}
+    >
+      {draft && !event && (
+        <EventForm
+          // A fresh form per slot, so fields never carry over from the previous one.
+          key={draft.start}
+          id={formId}
+          initial={draft}
+          calendars={offered}
+          chooseAvailability
+          overlaps={overlaps}
+          error={error}
+          onSubmit={(values) => void run({ type: 'event.add', event: values }, 'close')}
+          onProblem={setError}
+          onValues={onDraftChange}
+        />
+      )}
+      {event && editing && (
+        <EventForm
+          key={event.uid}
+          id={formId}
+          expanded={big}
+          initial={{ ...event }}
+          calendars={offered}
+          allDay={event.allDay}
+          recurring={Boolean(event.rrule)}
+          overlaps={event.availability === 'free' ? undefined : overlaps}
+          error={error}
+          onSubmit={({ availability: _unchanged, ...patch }) =>
+            void run({ type: 'event.patch', uid: event.uid, patch })
+          }
+          onProblem={setError}
+        />
+      )}
+      {event && !editing && (
+        <>
           {group && (
             <div className="mt-2.5 grid gap-2" style={calendarColor(calendar?.color)}>
               <SittingBar bar={groupBar(group)} current={event.uid} size="bar" label={sittingLabel(group)} />

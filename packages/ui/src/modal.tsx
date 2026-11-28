@@ -34,6 +34,8 @@ type Frame =
       actions?: ReactNode | undefined
       /** Stays in view under the title and its meta line */
       head?: ReactNode | undefined
+      /** The close button takes the focus when the dialog opens, instead of the first control of the body */
+      focusClose?: boolean | undefined
     }
   | {
       title?: undefined
@@ -42,6 +44,7 @@ type Frame =
       meta?: undefined
       actions?: undefined
       head?: undefined
+      focusClose?: undefined
     }
 
 type Props = Frame & {
@@ -138,6 +141,7 @@ export function Modal({
   meta,
   actions,
   head,
+  focusClose,
   footer,
   children,
 }: Props) {
@@ -233,6 +237,7 @@ export function Modal({
                 className={`${CLOSE} shrink-0`}
                 aria-label={closeLabel}
                 data-tip={closeLabel}
+                data-autofocus={focusClose ? '' : undefined}
                 onClick={() => ref.current?.close()}
               >
                 <X size={18} />

@@ -366,6 +366,48 @@ export const NewEvent: Story = {
   },
 }
 
+// The key goes through the browser: Testing Library's own Enter looks for a submit button inside the form only, and
+// would miss the one in the button row that `form` ties to it.
+async function pressEnter() {
+  const { userEvent: browser } = await import('vitest/browser')
+  await browser.keyboard('{Enter}')
+}
+
+/** The form opens in its title field, and Enter there saves although Save sits in the button row, outside the form. */
+export const EnterSavesANewEvent: Story = {
+  // Only the test runner can press a real Enter: `vitest/browser` does not exist in the Storybook UI.
+  tags: ['!dev'],
+  args: {
+    event: null,
+    draft: {
+      calendar: 'pypy',
+      title: '',
+      start: '2026-12-04T15:00',
+      end: '2026-12-04T16:00',
+      description: '',
+      availability: 'busy',
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const title = await within(canvasElement.ownerDocument.body).findByLabelText(m.field_title())
+    await expect(title).toHaveFocus()
+    await userEvent.type(title, 'Dentist')
+    await pressEnter()
+    await expect(args.onChange).toHaveBeenCalledTimes(1)
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'event.add',
+      event: {
+        calendar: 'pypy',
+        title: 'Dentist',
+        description: '',
+        start: '2026-12-04T15:00',
+        end: '2026-12-04T16:00',
+        availability: 'busy',
+      },
+    })
+  },
+}
+
 /**
  * A new event on a slot that is taken: the form names what is planned for the same time. It is a warning, the
  * event can still be saved. The card of a stored event shows the same line.
@@ -595,7 +637,7 @@ export const FocusClearsStickyRows: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
-    const head = heading.parentElement
+    const head = heading.closest('[data-modal-head]')
     const foot = body.getByRole('button', { name: m.edit() }).parentElement
     if (!head || !foot) throw new Error('no title row or button row')
     const dlg = dialogOf(canvasElement)
