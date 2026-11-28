@@ -29,6 +29,24 @@ const RISE = 'motion-safe:animate-[lc-rise_180ms_ease-out]'
 const SISTER = 'ring-2 ring-(--c)'
 const FADED = 'opacity-35'
 
+interface Press {
+  x: number
+  y: number
+  moved: boolean
+  /** Where in the chip it was grabbed, px from its top left corner, and how wide it is */
+  grab: { x: number; y: number }
+  width: number
+}
+
+interface Drag {
+  key: string
+  /** The day under the pointer */
+  target: number
+  /** The top left corner of the carried chip, px from the grid's */
+  at: { x: number; y: number }
+  width: number
+}
+
 interface Props {
   plan: Plan
   /** First day of the month on screen */
@@ -50,11 +68,11 @@ interface Props {
 
 /** A month at a glance: every day with its first events; the day number opens that week. */
 export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSelect, onPickDay, onMove }: Props) {
-  const [drag, setDrag] = useState<{ key: string; target: number } | null>(null)
+  const [drag, setDrag] = useState<Drag | null>(null)
   const groups = useMemo(() => linkedGroups(plan), [plan])
   const [pointed, setPointed] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
-  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const press = useRef<Press | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   // The click that follows a drag must not open the event dialog.
@@ -69,7 +87,9 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
     p.moved = true
     const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-month-day]')
     const target = cell ? Number(cell.dataset.monthDay) : startOfDay(o.s)
-    setDrag({ key: eventKey(o), target })
+    const origin = grid.current?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    const at = { x: e.clientX - origin.left - p.grab.x, y: e.clientY - origin.top - p.grab.y }
+    setDrag({ key: eventKey(o), target, at, width: p.width })
   }
 
   function pointerUp(o: Occurrence) {
@@ -190,7 +210,14 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
                       onPointerDown={(e) => {
                         if (!onMove || e.button !== 0 || e.pointerType === 'touch') return
                         e.currentTarget.setPointerCapture(e.pointerId)
-                        press.current = { x: e.clientX, y: e.clientY, moved: false }
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        press.current = {
+                          x: e.clientX,
+                          y: e.clientY,
+                          moved: false,
+                          grab: { x: e.clientX - rect.left, y: e.clientY - rect.top },
+                          width: rect.width,
+                        }
                       }}
                       onPointerMove={(e) => pointerMove(e, o)}
                       onPointerUp={() => pointerUp(o)}
@@ -233,6 +260,16 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
           )
         })}
         {thread && <MonthThread grid={grid} parts={parts} color={colorOf(thread.calendar)} />}
+        {dragged && drag && (
+          <div
+            data-carried
+            aria-hidden
+            className={`${CHIP} pointer-events-none absolute z-20 bg-surface shadow-[0_8px_20px_rgb(10_16_30/0.2)] ring-2 ring-focus`}
+            style={{ ...calendarColor(colorOf(dragged.calendar)), left: drag.at.x, top: drag.at.y, width: drag.width }}
+          >
+            <ChipBody o={dragged} group={groups.get(groupKey(dragged))} />
+          </div>
+        )}
       </div>
     </div>
   )

@@ -171,3 +171,38 @@ export const DragPreviewsTheDay: Story = {
     await expect(target.querySelector('[data-preview]')).toBeNull()
   },
 }
+
+/** A dragged chip travels with the pointer, held where it was grabbed, until it is dropped. */
+export const DragCarriesTheChip: Story = {
+  args: { onMove: fn() },
+  play: async ({ canvasElement }) => {
+    const chip = chipOf(canvasElement, ORDINARY)
+    await expect(chip).toBeTruthy()
+    if (!chip) return
+    const start = chip.getBoundingClientRect()
+    const grab = { x: 10, y: 5 }
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    // The pointer goes there, and the carried chip's top left corner, rounded to whole px, is expected that far off it.
+    const moveTo = async (dx: number, dy: number) => {
+      const at = { x: start.x + grab.x + dx, y: start.y + grab.y + dy }
+      await fireEvent.pointerMove(chip, { ...pointer, clientX: at.x, clientY: at.y })
+      const carried = await waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>('[data-carried]')
+        if (!found) throw new Error('no chip under the pointer')
+        return found
+      })
+      const box = carried.getBoundingClientRect()
+      await expect([box.x, box.y, box.width].map(Math.round)).toEqual(
+        [at.x - grab.x, at.y - grab.y, start.width].map(Math.round),
+      )
+      return carried
+    }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + grab.x, clientY: start.y + grab.y })
+    await expect(canvasElement.querySelector('[data-carried]')).toBeNull()
+    await moveTo(140, 60)
+    const carried = await moveTo(260, 170)
+    await expect(carried.textContent).toBe(chip.textContent)
+    await fireEvent.pointerUp(chip, { ...pointer, clientX: start.x + 270, clientY: start.y + 175 })
+    await expect(canvasElement.querySelector('[data-carried]')).toBeNull()
+  },
+}
