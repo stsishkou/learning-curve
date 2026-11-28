@@ -8,7 +8,13 @@ const SEGMENT: Record<BarSegment['kind'], string> = {
     'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_45%,var(--surface))_0_2px,var(--surface)_2px_5px)]',
   rest: 'border border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))]',
 }
-const CURRENT = 'bg-(--c)'
+// The sitting looked at: a done stretch in the full colour, a booked one hatched in it. It takes this fill instead
+// of its kind's, never both: of two background utilities the stylesheet's order would pick one.
+const CURRENT: Partial<Record<BarSegment['kind'], string>> = {
+  done: 'bg-(--c)',
+  booked:
+    'bg-[repeating-linear-gradient(135deg,var(--c)_0_2px,color-mix(in_srgb,var(--c)_20%,var(--surface))_2px_5px)]',
+}
 const OVERRUN =
   'pointer-events-none absolute inset-y-0 right-0 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_14%,transparent)_0_4px,transparent_4px_8px)]'
 
@@ -21,7 +27,7 @@ export function sittingLabel(group: SessionGroup): string {
 
 interface Props {
   bar: GroupBar
-  /** The sitting the page is about: its done stretch is drawn in the full colour */
+  /** The sitting the page is about: its stretch, done or booked, is drawn in the full colour */
   current?: string | undefined
   size: 'strip' | 'bar'
   /** `sittingLabel` of the group: the bar alone cannot say how many minutes are done or over */
@@ -39,7 +45,7 @@ export function SittingBar({ bar, current, size, label }: Props) {
       {bar.segments.map((s, i) => (
         <span
           key={`${s.kind}-${s.uid ?? i}`}
-          className={s.kind === 'done' && s.uid === current ? CURRENT : SEGMENT[s.kind]}
+          className={(s.uid === current ? CURRENT[s.kind] : undefined) ?? SEGMENT[s.kind]}
           style={{ flexGrow: s.minutes, flexBasis: 0 }}
         />
       ))}

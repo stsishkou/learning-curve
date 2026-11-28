@@ -76,6 +76,38 @@ export const Open: Story = {
   },
 }
 
+/** The stretches of the bar in `canvas`, in order */
+function segmentsIn(canvas: HTMLElement): HTMLElement[] {
+  const bar = within(canvas).getByRole('img')
+  return [...bar.querySelectorAll<HTMLElement>(':scope > span')].filter((s) => s.style.flexGrow !== '')
+}
+/** The background utilities of a stretch: one each, chosen by its kind and whether it is the sitting looked at */
+const fills = (segment: HTMLElement | undefined) => [...(segment?.classList ?? [])].filter((c) => c.startsWith('bg-'))
+/** The hatch of a booked stretch drawn in the full colour */
+const STRONG_HATCH = 'bg-[repeating-linear-gradient(135deg,var(--c)_0_2px'
+
+/** The sitting looked at is the strongest stretch whether it is done, drawn in the full colour, or booked. */
+export const CurrentIsStrongest: Story = {
+  play: async ({ canvasElement }) => {
+    const [, second, third] = segmentsIn(canvasElement)
+    await expect(fills(second)).toEqual(['bg-(--c)'])
+    await expect(fills(third)).toHaveLength(1)
+    await expect(fills(third)[0]).not.toContain(STRONG_HATCH)
+  },
+}
+
+/** The booked third sitting looked at: its hatch is in the full colour, the done ones keep their tint. */
+export const CurrentBooked: Story = {
+  args: { current: THIRD },
+  play: async ({ canvasElement }) => {
+    const [first, second, third] = segmentsIn(canvasElement)
+    await expect(fills(third)).toHaveLength(1)
+    await expect(fills(third)[0]).toContain(STRONG_HATCH)
+    await expect(fills(first)).toEqual(fills(second))
+    await expect(fills(second)).not.toEqual(['bg-(--c)'])
+  },
+}
+
 /** One sitting done and unfinished, the rest of the plan not booked. */
 export const LoneUnfinished: Story = {
   args: { bar: groupBar(lone), label: sittingLabel(lone), current: undefined },
