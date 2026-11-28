@@ -4,6 +4,7 @@ import {
   DAY,
   bookRest,
   groupBar,
+  groupKey,
   groupOf,
   hm,
   isCustomEvent,
@@ -241,10 +242,12 @@ export function EventDialog({
   }
   const courseUrl = event?.description.match(URL_PATTERN)?.[0]
   const halves = event ? splitInHalves(event) : null
+  // A sitting may lie in its session's own slot, as one continued right after the session stopped: not a clash.
+  const own = event ? groupKey(event) : null
   const overlaps = (start: string, end: string): Overlap[] => {
     const slot = { s: parseLocal(start), e: parseLocal(end) }
     return [
-      ...overlapping(plan, slot, event?.uid),
+      ...overlapping(plan, slot, event?.uid).filter((o) => groupKey(o) !== own),
       ...taken
         .filter((b) => !b.allDay && b.s < slot.e && slot.s < b.e)
         .map((b) => ({ title: b.title || m.busy_block(), s: b.s, e: b.e })),

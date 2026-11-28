@@ -288,6 +288,27 @@ export const SittingSkipped: Story = {
   },
 }
 
+const sameSlotPlan = withEvents([sitting('sitting-2@learning-curve', '2026-11-30T12:30', '2026-11-30T12:55', {})], {
+  actual: 25,
+  unfinished: true,
+})
+
+/**
+ * Continued right after it stopped, a sitting lies in its session's own planned slot: that is no clash, and the card
+ * does not warn of it.
+ */
+export const SittingInItsSessionsSlot: Story = {
+  args: {
+    plan: sameSlotPlan,
+    event: itemAt(sameSlotPlan.events.filter((e) => e.uid === 'sitting-2@learning-curve')),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole('list', { name: m.sitting_list() })).toBeInTheDocument()
+    await expect(body.queryByText(new RegExp(m.overlaps_with()))).toBeNull()
+  },
+}
+
 const bookedPlan = withEvents([sitting('sitting-booked@learning-curve', '2026-12-03T16:00', '2026-12-03T16:35', {})], {
   actual: 25,
   unfinished: true,
