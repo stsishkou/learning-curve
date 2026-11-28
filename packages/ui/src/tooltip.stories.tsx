@@ -74,7 +74,7 @@ export const HidesWhenPressed: Story = {
 /** A tooltip shows above an open dialog too, for the buttons inside it. */
 export const InADialog: Story = {
   render: () => (
-    <Modal open onClose={() => undefined}>
+    <Modal open title="Delete" closeLabel="Close" onClose={() => undefined}>
       <Button data-tip="Removes the event and every one of its repeats">Delete</Button>
     </Modal>
   ),

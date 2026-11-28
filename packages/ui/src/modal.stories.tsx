@@ -124,6 +124,38 @@ export const OpensOnTheBody: Story = {
   },
 }
 
+/** An element marked `data-autofocus` wins over the first control of the body. */
+export const AutofocusWinsOverFirstControl: Story = {
+  args: {
+    ...long,
+    children: (
+      <>
+        <input aria-label="First" />
+        <input aria-label="Wanted" data-autofocus />
+      </>
+    ),
+  },
+  play: async () => {
+    await expect(within(dialogOf()).getByRole('textbox', { name: 'Wanted' })).toHaveFocus()
+  },
+}
+
+/** A hidden input is not a control: the focus skips it. */
+export const HiddenInputIsSkipped: Story = {
+  args: {
+    ...long,
+    children: (
+      <>
+        <input type="hidden" name="id" value="1" />
+        <input aria-label="Name" />
+      </>
+    ),
+  },
+  play: async () => {
+    await expect(within(dialogOf()).getByRole('textbox', { name: 'Name' })).toHaveFocus()
+  },
+}
+
 export const HeadContentStaysUnderTitle: Story = {
   args: { ...long, head: <p>Under the title</p> },
   play: async () => {
@@ -139,7 +171,7 @@ export const HeadContentStaysUnderTitle: Story = {
 }
 
 export const LongTitleKeepsTheClose: Story = {
-  args: { ...long, title: 'Long title '.repeat(18).slice(0, 200) },
+  args: { ...long, title: 'W'.repeat(200) },
   play: async () => {
     const dlg = dialogOf()
     const box = dlg.getBoundingClientRect()

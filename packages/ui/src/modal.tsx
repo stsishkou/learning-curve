@@ -7,53 +7,37 @@ export const META = 'flex flex-wrap items-center gap-2 text-[13.5px] text-muted'
 // The button row stays in view at the bottom of a dialog that scrolls. It reaches over the padding of the dialog's
 // body (22px across, 20px below), so it has to be the body's last element; its top fades in, so that what scrolls
 // under it fades out instead of being cut, and a dialog that does not scroll looks as it would without it.
-export const FOOT =
+const FOOT =
   'sticky bottom-0 z-10 -mx-[22px] mt-1.5 -mb-5 flex flex-wrap justify-end gap-2 bg-[linear-gradient(to_bottom,transparent,var(--surface)_12px)] px-[22px] pt-3 pb-5'
 // Its mirror at the top, for a heading row that stays in view: the body's first element, reaching over the padding
 // above (20px), its lower edge fading.
-export const HEAD =
+const HEAD =
   'sticky top-0 z-10 -mx-[22px] -mt-5 bg-[linear-gradient(to_top,transparent,var(--surface)_12px)] px-[22px] pt-5 pb-3'
 
 const CLOSE =
   'grid size-8 max-md:size-11 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink'
 const BIG_TITLE = 'mb-1 min-w-0 flex-1 break-words text-[22px]/[1.3] font-semibold'
-const CONTROL = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+const CONTROL = 'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-/** What the frame draws: a dialog without a `title` draws none and keeps laying out its own head and button row. */
-type Frame =
-  | {
-      /** Draws the head and names the dialog: its `h2` */
-      title: ReactNode
-      /** The close button's name and tooltip: `@lc/ui` cannot import the messages, so the caller passes it */
-      closeLabel: string
-      /** `large` is the reading layout of the event dialog */
-      titleSize?: 'normal' | 'large' | undefined
-      /** The line under the title */
-      meta?: ReactNode | undefined
-      /** In the title row, before the close button */
-      actions?: ReactNode | undefined
-      /** Stays in view under the title and its meta line */
-      head?: ReactNode | undefined
-      /** The close button takes the focus when the dialog opens, instead of the first control of the body */
-      focusClose?: boolean | undefined
-    }
-  | {
-      title?: undefined
-      closeLabel?: undefined
-      titleSize?: undefined
-      meta?: undefined
-      actions?: undefined
-      head?: undefined
-      focusClose?: undefined
-    }
-
-type Props = Frame & {
+interface Props {
+  /** Draws the head and names the dialog: its `h2` */
+  title: ReactNode
+  /** The close button's name and tooltip: `@lc/ui` cannot import the messages, so the caller passes it */
+  closeLabel: string
+  /** `large` is the reading layout of the event dialog */
+  titleSize?: 'normal' | 'large' | undefined
+  /** The line under the title */
+  meta?: ReactNode | undefined
+  /** In the title row, before the close button */
+  actions?: ReactNode | undefined
+  /** Stays in view under the title and its meta line */
+  head?: ReactNode | undefined
+  /** The close button takes the focus when the dialog opens, instead of the first control of the body */
+  focusClose?: boolean | undefined
   /** The parent owns it: the dialog follows this value and never closes on its own account */
   open: boolean
   /** Called when the person closes the dialog with Esc or a click on the backdrop: set `open` to false here */
   onClose: () => void
-  /** Accessible name, when the content has no heading to point at */
-  label?: string
   /** `wide` for dialogs that hold a list or a comparison, `full` for a document that fills the window */
   size?: 'normal' | 'wide' | 'full'
   /** Sticks to the top of the window instead of the middle, for a search box whose results change height */
@@ -91,27 +75,14 @@ function placeBeside(dlg: HTMLDialogElement, target: Element | null) {
   dlg.style.top = `${Math.max(EDGE, Math.min(at.top, window.innerHeight - EDGE - height))}px`
 }
 
-/** The row that sticks at one end of the body: its first (or last) element, or that one's own, and so on down. */
-function stickyAt(body: Element, end: 'first' | 'last'): HTMLElement | null {
-  let el = end === 'first' ? body.firstElementChild : body.lastElementChild
-  while (el) {
-    if (el instanceof HTMLElement && getComputedStyle(el).position === 'sticky') return el
-    el = end === 'first' ? el.firstElementChild : el.lastElementChild
-  }
-  return null
-}
-
 /**
- * Pads the dialog's scrolling by the rows that stick to its top and bottom (`HEAD`, `FOOT`), as the theme pads the
+ * Pads the dialog's scrolling by the rows that stick to its top and bottom (the head and the footer), as the theme pads the
  * page by its sticky bars: a control reached with Tab is scrolled clear of them. Without it, a control half under a
  * row counts as in view and stays there.
  */
 function padStickyRows(dlg: HTMLDialogElement) {
-  const body = dlg.firstElementChild
-  if (!body) return
-  // Dialogs that lay out their own `HEAD` and `FOOT` have no markers.
-  const head = dlg.querySelector<HTMLElement>('[data-modal-head]') ?? stickyAt(body, 'first')
-  const foot = dlg.querySelector<HTMLElement>('[data-modal-foot]') ?? stickyAt(body, 'last')
+  const head = dlg.querySelector<HTMLElement>('[data-modal-head]')
+  const foot = dlg.querySelector<HTMLElement>('[data-modal-foot]')
   dlg.style.scrollPaddingTop = `${head?.offsetHeight ?? 0}px`
   dlg.style.scrollPaddingBottom = `${foot?.offsetHeight ?? 0}px`
 }
@@ -124,14 +95,14 @@ const SIZE = {
 
 /**
  * A native `<dialog>` opened with `showModal()`: the page behind it is inert, the focus stays inside, Esc and a
- * click on the backdrop close it. `TITLE`, `META`, `HEAD` and `FOOT`, exported next to it, are the class strings for
- * its heading, the line under the heading, a heading row that stays in view and the button row. The element marked
- * `data-autofocus` takes the focus when the dialog opens; without one, the first control does.
+ * click on the backdrop close it. It draws the frame: a head that stays in view (the `title` as `h2`, `meta`,
+ * `actions`, a × that closes the dialog, then `head`), the body, and the `footer` button row that stays in view at
+ * the bottom. When the dialog opens, the element marked `data-autofocus` takes the focus; without one, the first
+ * control of the body does, never the × (unless `focusClose`).
  */
 export function Modal({
   open,
   onClose,
-  label,
   size = 'normal',
   top = false,
   anchor,
@@ -146,7 +117,6 @@ export function Modal({
   children,
 }: Props) {
   const titleId = useId()
-  const titled = title !== undefined
   const place = top ? 'mx-auto mt-[12vh] mb-auto' : 'm-auto'
   const backdrop = anchor
     ? 'backdrop:bg-[rgb(10_16_30/0.12)]'
@@ -161,11 +131,11 @@ export function Modal({
       // and showing the dialog then moves the focus to the first control.
       const wanted = dlg.querySelector<HTMLElement>('[data-autofocus]')
       if (wanted) wanted.focus()
-      // With a head, the first control in the document is its close button, which should not take the focus.
-      else if (titled) dlg.querySelector<HTMLElement>(`[data-modal-body] :is(${CONTROL}):not(:disabled)`)?.focus()
+      // The first control in the document is the close button, which should not take the focus.
+      else dlg.querySelector<HTMLElement>(`[data-modal-body] :is(${CONTROL}):not(:disabled)`)?.focus()
     }
     if (!open && dlg.open) dlg.close()
-  }, [open, titled])
+  }, [open])
 
   // A dialog that changes size starts again at its top: a row that sticks in one size scrolls away in the other.
   useLayoutEffect(() => {
@@ -217,36 +187,33 @@ export function Modal({
       ref={ref}
       // React's types do not know the attribute yet
       {...{ closedby: 'any' }}
-      aria-label={titled ? undefined : label}
-      aria-labelledby={titled ? titleId : undefined}
+      aria-labelledby={titleId}
       // m-auto / mx-auto: Tailwind's reset zeroes the margin that centers a modal dialog
       className={`lc-layer ${SIZE[size]} ${place} ${backdrop} max-h-[calc(100dvh-32px)] overflow-y-auto rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
       onClose={onClose}
       onClick={backdropClick}
     >
-      <div className={`px-[22px] py-5 ${size === 'full' ? 'h-full' : ''}`}>
-        {titled ? (
-          <div data-modal-head className={HEAD}>
-            <div className="flex items-start gap-2">
-              <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
-                {title}
-              </h2>
-              {actions}
-              <button
-                type="button"
-                className={`${CLOSE} shrink-0`}
-                aria-label={closeLabel}
-                data-tip={closeLabel}
-                data-autofocus={focusClose ? '' : undefined}
-                onClick={() => ref.current?.close()}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            {meta === undefined ? null : <div className={META}>{meta}</div>}
-            {head}
+      <div className={`px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}>
+        <div data-modal-head className={HEAD}>
+          <div className="flex items-start gap-2">
+            <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
+              {title}
+            </h2>
+            {actions}
+            <button
+              type="button"
+              className={`${CLOSE} shrink-0`}
+              aria-label={closeLabel}
+              data-tip={closeLabel}
+              data-autofocus={focusClose ? '' : undefined}
+              onClick={() => ref.current?.close()}
+            >
+              <X size={18} />
+            </button>
           </div>
-        ) : null}
+          {meta === undefined ? null : <div className={META}>{meta}</div>}
+          {head}
+        </div>
         <div data-modal-body className="contents">
           {children}
         </div>
