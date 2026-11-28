@@ -484,8 +484,8 @@ export const UnfinishedContinueNow: Story = {
 }
 
 /**
- * Goal met closes the session as it is: the mark comes off its last sitting worked. A host without a focus page has
- * no Continue now.
+ * Goal met closes the session as it is: the mark comes off its last sitting worked, and the row goes. A host without
+ * a focus page has no Continue now.
  */
 export const UnfinishedGoalMet: Story = {
   args: { plan: stoppedHost(fn(async () => {})) },
@@ -498,6 +498,7 @@ export const UnfinishedGoalMet: Story = {
       uid: STOPPED,
       patch: { unfinished: false },
     })
+    await waitFor(() => expect(within(canvasElement).queryByRole('region', { name: m.unfinished_row() })).toBeNull())
   },
 }
 

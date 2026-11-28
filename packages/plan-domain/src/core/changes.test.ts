@@ -202,6 +202,20 @@ describe('a session that is not finished', () => {
     expect(find(planOf(apply([mark(false)], marked)), SESSION)).not.toHaveProperty('unfinished')
   })
 
+  test('takes back a mark the plan was read with, as an opened plan file carries it', () => {
+    const filed = planOf(apply([done, mark(true)]))
+    const cleared = applyChange(filed, emptyEdits(), mark(false), NOW)
+    expect(cleared.events[SESSION]).toEqual({ unfinished: false })
+    expect(parseEdits(structuredClone(cleared))).toEqual(cleared)
+    expect(find(applyEdits(filed, cleared).plan, SESSION)).not.toHaveProperty('unfinished')
+    expect(applyChange(filed, emptyEdits(), mark(true), NOW).events).toEqual({})
+  })
+
+  test('keeps no mark in the edits of a session the plan was read without', () => {
+    expect(apply([done, mark(false)]).events[SESSION]).toEqual({ done: true, actual: 60 })
+    expect(apply([done, mark(true), mark(false)]).events[SESSION]).toEqual({ done: true, actual: 60 })
+  })
+
   test('the mark goes when the session is no longer done, and a session not done cannot carry it', () => {
     const marked = apply([done, mark(true)])
     expect(

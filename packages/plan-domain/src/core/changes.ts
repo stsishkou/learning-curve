@@ -530,7 +530,8 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         if (merged[key] === original[key]) delete merged[key]
       }
       if (!(merged.done ?? original.done)) forgetFinish(merged)
-      if (!merged.unfinished) delete merged.unfinished
+      // An opened plan file carries its marks in the event itself: taking one back is a change to keep.
+      if (!merged.unfinished === !original.unfinished) delete merged.unfinished
       if (merged.skipped) forgetTime(merged)
       else delete merged.skipped
       if (!merged.done === !original.done) delete merged.done
