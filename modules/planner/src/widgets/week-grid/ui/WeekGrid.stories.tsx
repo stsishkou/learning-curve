@@ -344,3 +344,26 @@ export const SittingsAcrossWeeks: Story = {
     await expect(await canvas.findByText(earlier)).toBeInTheDocument()
   },
 }
+
+/**
+ * A sitting clicked with the mouse gets the focus back when its dialog is closed with the mouse, and keeps it after
+ * the pointer leaves: that focus does not hold the thread, only focus from the keyboard does.
+ */
+export const SittingClicked: Story = {
+  args: { ...SittingsAcrossWeeks.args },
+  play: async ({ canvasElement }) => {
+    const third = cardOf(canvasElement, keyAt(acrossWeeks, THIRD))
+    await expect(third).not.toBeNull()
+    if (!third) return
+    const thread = () => canvasElement.querySelector('[data-sitting-thread]')
+    await userEvent.click(third)
+    await waitFor(() => expect(thread()).not.toBeNull())
+    // The dialog takes the focus, then gives it back as a browser does after a mouse click: not focus-visible. A
+    // simulated click cannot say so, the browser takes its events for script.
+    third.blur()
+    third.focus({ focusVisible: false })
+    await expect(third).toHaveFocus()
+    await userEvent.unhover(third)
+    await waitFor(() => expect(thread()).toBeNull())
+  },
+}

@@ -28,6 +28,7 @@ import {
   useRef,
   useState,
   type DragEvent,
+  type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
@@ -588,7 +589,10 @@ export function WeekGrid({
       'data-thread': threadState(o),
       onPointerEnter: () => setPointed(keyOf(o)),
       onPointerLeave: () => setPointed(null),
-      onFocus: () => setFocused(keyOf(o)),
+      // A click focuses the card too, and a closing dialog gives the focus back to it: only keyboard focus counts.
+      onFocus: (ev: FocusEvent<HTMLElement>) => {
+        if (ev.currentTarget.matches(':focus-visible')) setFocused(keyOf(o))
+      },
       onBlur: () => setFocused(null),
     }),
   })
