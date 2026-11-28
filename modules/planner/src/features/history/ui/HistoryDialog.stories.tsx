@@ -131,17 +131,17 @@ export const Cleared: Story = {
 }
 
 /** A long history scrolls under the buttons, which stay at the bottom of the dialog. */
+const long: HistoryView = {
+  cursor: 60,
+  steps: Array.from({ length: 60 }, (_, i) => ({
+    at: `2026-12-02T08:${String(i % 60).padStart(2, '0')}:00Z`,
+    subject: `Session ${i + 1}`,
+    change: { type: 'event.patch', uid: `s${i}`, patch: { done: true } },
+  })),
+}
+
 export const LongHistoryKeepsItsButtons: Story = {
-  args: {
-    history: {
-      cursor: 60,
-      steps: Array.from({ length: 60 }, (_, i) => ({
-        at: `2026-12-02T08:${String(i % 60).padStart(2, '0')}:00Z`,
-        subject: `Session ${i + 1}`,
-        change: { type: 'event.patch', uid: `s${i}`, patch: { done: true } },
-      })),
-    },
-  },
+  args: { history: long },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await body.findByRole('dialog')
@@ -151,5 +151,20 @@ export const LongHistoryKeepsItsButtons: Story = {
     await expect(close.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom)
     dialog.scrollTop = dialog.scrollHeight / 2
     await waitFor(() => expect(close.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom))
+  },
+}
+
+/** The title row and its Clear button stay at the top of a long history while it scrolls. */
+export const LongHistoryKeepsItsTitle: Story = {
+  args: { history: long },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = await body.findByRole('dialog')
+    const title = body.getByRole('heading', { name: m.history() })
+    const clear = body.getByRole('button', { name: m.history_trim() })
+    dialog.scrollTop = dialog.scrollHeight / 2
+    const box = dialog.getBoundingClientRect()
+    await waitFor(() => expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top))
+    await expect(clear.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top)
   },
 }

@@ -9,7 +9,7 @@ import {
   type HistoryView,
   type PlanChange,
 } from '@lc/plan-domain'
-import { Button, CalendarSync, Eraser, FOOT, Kbd, META, Modal, Redo2, TITLE, Undo2 } from '@lc/ui'
+import { Button, CalendarSync, Eraser, FOOT, HEAD, Kbd, META, Modal, Redo2, TITLE, Undo2 } from '@lc/ui'
 import { useState } from 'react'
 
 import { appTitle } from '../../../shared/lib'
@@ -112,33 +112,35 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
         onClose()
       }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className={TITLE}>{m.history()}</h3>
-        {canTrim(history) && (
-          <Button
-            className="-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px]"
-            icon={<Eraser size={14} aria-hidden />}
-            label={m.history_trim()}
-            aria-expanded={confirming}
-            onClick={() => setConfirming(!confirming)}
-          />
+      <div className={HEAD}>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className={TITLE}>{m.history()}</h3>
+          {canTrim(history) && (
+            <Button
+              className="-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px]"
+              icon={<Eraser size={14} aria-hidden />}
+              label={m.history_trim()}
+              aria-expanded={confirming}
+              onClick={() => setConfirming(!confirming)}
+            />
+          )}
+        </div>
+        <div className={META}>{m.history_hint()}</div>
+        {confirming && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-today/40 bg-[color-mix(in_srgb,var(--today)_6%,var(--surface))] px-3 py-2.5">
+            <p className="basis-full text-[13px] text-today-ink">{m.history_trim_confirm()}</p>
+            <Button className="border-today text-today-ink" onClick={() => void attempt(onTrim)}>
+              {m.history_trim_now()}
+            </Button>
+            <Button onClick={() => setConfirming(false)}>{m.cancel()}</Button>
+          </div>
         )}
       </div>
-      <div className={META}>{m.history_hint()}</div>
-      {confirming && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-today/40 bg-[color-mix(in_srgb,var(--today)_6%,var(--surface))] px-3 py-2.5">
-          <p className="basis-full text-[13px] text-today-ink">{m.history_trim_confirm()}</p>
-          <Button className="border-today text-today-ink" onClick={() => void attempt(onTrim)}>
-            {m.history_trim_now()}
-          </Button>
-          <Button onClick={() => setConfirming(false)}>{m.cancel()}</Button>
-        </div>
-      )}
 
       {steps.length === 0 ? (
-        <p className="mt-6 mb-2 text-center text-[14px] text-muted">{m.history_empty()}</p>
+        <p className="mt-3 mb-2 text-center text-[14px] text-muted">{m.history_empty()}</p>
       ) : (
-        <ol className="mt-3.5 grid grid-cols-[minmax(0,1fr)] gap-0.5">
+        <ol className="mt-0.5 grid grid-cols-[minmax(0,1fr)] gap-0.5">
           {steps
             .map((step, i) => {
               const at = toMinsk(Date.parse(step.at))
