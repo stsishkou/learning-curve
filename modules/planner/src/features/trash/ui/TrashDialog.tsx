@@ -1,7 +1,7 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, TRASH_DAYS, type Plan, type PlanChange, type PlanTrash } from '@lc/plan-domain'
-import { Button, calendarColor, Dot, FOOT, META, Modal, TITLE } from '@lc/ui'
+import { Button, calendarColor, Dot, Modal } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
 interface Props {
@@ -36,14 +36,37 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
     <Modal
       open={open}
       size="wide"
+      title={m.trash()}
+      closeLabel={m.close()}
+      meta={m.trash_hint({ days: TRASH_DAYS })}
+      footer={
+        <>
+          {!empty && (
+            <span className="mr-auto flex flex-wrap items-center gap-2">
+              {confirming ? (
+                <>
+                  <span className="text-[13px] text-today-ink">{m.trash_empty_confirm()}</span>
+                  <Button className="border-today text-today-ink" onClick={() => void run({ type: 'trash.empty' })}>
+                    {m.trash_empty_now()}
+                  </Button>
+                  <Button onClick={() => setConfirming(false)}>{m.cancel()}</Button>
+                </>
+              ) : (
+                <>
+                  <Button onClick={() => void run({ type: 'trash.restore' })}>{m.trash_restore_all()}</Button>
+                  <Button onClick={() => setConfirming(true)}>{m.trash_empty_now()}</Button>
+                </>
+              )}
+            </span>
+          )}
+          <Button onClick={onClose}>{m.close()}</Button>
+        </>
+      }
       onClose={() => {
         setConfirming(false)
         onClose()
       }}
     >
-      <h3 className={TITLE}>{m.trash()}</h3>
-      <div className={META}>{m.trash_hint({ days: TRASH_DAYS })}</div>
-
       {empty && <p className="mt-6 mb-2 text-center text-[14px] text-muted">{m.trash_empty()}</p>}
 
       {trash.calendars.length > 0 && (
@@ -84,27 +107,6 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
           {error}
         </p>
       )}
-      <div className={FOOT}>
-        {!empty && (
-          <span className="mr-auto flex flex-wrap items-center gap-2">
-            {confirming ? (
-              <>
-                <span className="text-[13px] text-today-ink">{m.trash_empty_confirm()}</span>
-                <Button className="border-today text-today-ink" onClick={() => void run({ type: 'trash.empty' })}>
-                  {m.trash_empty_now()}
-                </Button>
-                <Button onClick={() => setConfirming(false)}>{m.cancel()}</Button>
-              </>
-            ) : (
-              <>
-                <Button onClick={() => void run({ type: 'trash.restore' })}>{m.trash_restore_all()}</Button>
-                <Button onClick={() => setConfirming(true)}>{m.trash_empty_now()}</Button>
-              </>
-            )}
-          </span>
-        )}
-        <Button onClick={onClose}>{m.close()}</Button>
-      </div>
     </Modal>
   )
 }
@@ -112,7 +114,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <h4 className="mt-4 mb-1.5 text-[13px] font-semibold text-muted">{title}</h4>
+      <h3 className="mt-4 mb-1.5 text-[13px] font-semibold text-muted">{title}</h3>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">{children}</ul>
     </>
   )

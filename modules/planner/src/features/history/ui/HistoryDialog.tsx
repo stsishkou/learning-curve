@@ -9,7 +9,7 @@ import {
   type HistoryView,
   type PlanChange,
 } from '@lc/plan-domain'
-import { Button, CalendarSync, Eraser, FOOT, HEAD, Kbd, META, Modal, Redo2, TITLE, Undo2 } from '@lc/ui'
+import { Button, CalendarSync, Eraser, Kbd, Modal, Redo2, Undo2 } from '@lc/ui'
 import { useState } from 'react'
 
 import { appTitle } from '../../../shared/lib'
@@ -107,26 +107,22 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
   return (
     <Modal
       open={open}
-      onClose={() => {
-        setConfirming(false)
-        onClose()
-      }}
-    >
-      <div className={HEAD}>
-        <div className="flex items-start justify-between gap-3">
-          <h3 className={TITLE}>{m.history()}</h3>
-          {canTrim(history) && (
-            <Button
-              className="-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px]"
-              icon={<Eraser size={14} aria-hidden />}
-              label={m.history_trim()}
-              aria-expanded={confirming}
-              onClick={() => setConfirming(!confirming)}
-            />
-          )}
-        </div>
-        <div className={META}>{m.history_hint()}</div>
-        {confirming && (
+      title={m.history()}
+      closeLabel={m.close()}
+      meta={m.history_hint()}
+      actions={
+        canTrim(history) && (
+          <Button
+            className="-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px]"
+            icon={<Eraser size={14} aria-hidden />}
+            label={m.history_trim()}
+            aria-expanded={confirming}
+            onClick={() => setConfirming(!confirming)}
+          />
+        )
+      }
+      head={
+        confirming && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-today/40 bg-[color-mix(in_srgb,var(--today)_6%,var(--surface))] px-3 py-2.5">
             <p className="basis-full text-[13px] text-today-ink">{m.history_trim_confirm()}</p>
             <Button className="border-today text-today-ink" onClick={() => void attempt(onTrim)}>
@@ -134,9 +130,43 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
             </Button>
             <Button onClick={() => setConfirming(false)}>{m.cancel()}</Button>
           </div>
-        )}
-      </div>
-
+        )
+      }
+      // The shortcuts mean nothing on a touch screen, where the row would only wrap on their account
+      footer={
+        <>
+          <span className="mr-auto flex flex-wrap gap-2">
+            <Button
+              className="flex items-center gap-1.5"
+              disabled={cursor === 0}
+              icon={<Undo2 size={15} aria-hidden />}
+              label={m.undo()}
+              onClick={() => void go(cursor - 1)}
+            >
+              <span className="hidden md:inline-flex">
+                <Kbd>{mod} Z</Kbd>
+              </span>
+            </Button>
+            <Button
+              className="flex items-center gap-1.5"
+              disabled={cursor >= steps.length}
+              icon={<Redo2 size={15} aria-hidden />}
+              label={m.redo()}
+              onClick={() => void go(cursor + 1)}
+            >
+              <span className="hidden md:inline-flex">
+                <Kbd>{mod} ⇧ Z</Kbd>
+              </span>
+            </Button>
+          </span>
+          <Button onClick={onClose}>{m.close()}</Button>
+        </>
+      }
+      onClose={() => {
+        setConfirming(false)
+        onClose()
+      }}
+    >
       {steps.length === 0 ? (
         <p className="mt-3 mb-2 text-center text-[14px] text-muted">{m.history_empty()}</p>
       ) : (
@@ -158,34 +188,6 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
           {error}
         </p>
       )}
-      {/* The shortcuts mean nothing on a touch screen, where the row would only wrap on their account */}
-      <div className={FOOT}>
-        <span className="mr-auto flex flex-wrap gap-2">
-          <Button
-            className="flex items-center gap-1.5"
-            disabled={cursor === 0}
-            icon={<Undo2 size={15} aria-hidden />}
-            label={m.undo()}
-            onClick={() => void go(cursor - 1)}
-          >
-            <span className="hidden md:inline-flex">
-              <Kbd>{mod} Z</Kbd>
-            </span>
-          </Button>
-          <Button
-            className="flex items-center gap-1.5"
-            disabled={cursor >= steps.length}
-            icon={<Redo2 size={15} aria-hidden />}
-            label={m.redo()}
-            onClick={() => void go(cursor + 1)}
-          >
-            <span className="hidden md:inline-flex">
-              <Kbd>{mod} ⇧ Z</Kbd>
-            </span>
-          </Button>
-        </span>
-        <Button onClick={onClose}>{m.close()}</Button>
-      </div>
     </Modal>
   )
 }

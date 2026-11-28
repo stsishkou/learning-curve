@@ -1,7 +1,7 @@
 import { fmtDuration, fmtShift, fmtZoneRegion } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, zoneShift } from '@lc/plan-domain'
-import { Button, Check, FOOT, INPUT, META, Modal, TITLE } from '@lc/ui'
+import { Button, Check, INPUT, Modal } from '@lc/ui'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { composing } from '../../../shared/lib'
@@ -68,10 +68,25 @@ export function SecondZoneDialog({ open, zone, now, onChoose, onClose }: Props) 
   }
 
   return (
-    <Modal open={open} onClose={onClose}>
-      <h2 className={TITLE}>{m.second_zone()}</h2>
-      <p className={META}>{m.second_zone_hint()}</p>
-
+    <Modal
+      open={open}
+      title={m.second_zone()}
+      closeLabel={m.close()}
+      meta={m.second_zone_hint()}
+      footer={
+        <>
+          {zone && (
+            <Button className="mr-auto" onClick={() => onChoose(null)}>
+              {m.second_zone_none()}
+            </Button>
+          )}
+          <Button primary onClick={onClose}>
+            {m.close()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
       {now !== null && (
         <dl className="mt-3.5 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-surface-2 px-3 py-2.5">
@@ -163,17 +178,6 @@ export function SecondZoneDialog({ open, zone, now, onChoose, onClose }: Props) 
           </div>
         </>
       )}
-
-      <div className={FOOT}>
-        {zone && (
-          <Button className="mr-auto" onClick={() => onChoose(null)}>
-            {m.second_zone_none()}
-          </Button>
-        )}
-        <Button primary onClick={onClose}>
-          {m.close()}
-        </Button>
-      </div>
     </Modal>
   )
 }

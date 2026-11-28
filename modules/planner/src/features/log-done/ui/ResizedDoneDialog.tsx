@@ -1,7 +1,7 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, moveOccurrence, type Occurrence, type PlanChange } from '@lc/plan-domain'
-import { Button, FOOT, META, Modal, Timer, TITLE } from '@lc/ui'
+import { Button, Modal, Timer } from '@lc/ui'
 import { useState } from 'react'
 
 const MINUTE = 60_000
@@ -26,16 +26,14 @@ interface Props {
  */
 export function ResizedDoneDialog({ resized, onChange, onClose }: Props) {
   return (
-    <Modal open={resized !== null} onClose={onClose}>
-      {resized && (
-        <Choice
-          key={`${resized.event.uid}@${resized.slot.s}-${resized.slot.e}`}
-          {...resized}
-          onChange={onChange}
-          onClose={onClose}
-        />
-      )}
-    </Modal>
+    resized && (
+      <Choice
+        key={`${resized.event.uid}@${resized.slot.s}-${resized.slot.e}`}
+        {...resized}
+        onChange={onChange}
+        onClose={onClose}
+      />
+    )
   )
 }
 
@@ -58,9 +56,14 @@ function Choice({ event, slot, onChange, onClose }: ResizedDone & Omit<Props, 'r
   }
 
   return (
-    <>
-      <h3 className={TITLE}>{m.resize_done_title()}</h3>
-      <p className={META}>{m.resize_done_hint()}</p>
+    <Modal
+      open
+      title={m.resize_done_title()}
+      closeLabel={m.close()}
+      meta={m.resize_done_hint()}
+      footer={<Button onClick={onClose}>{m.cancel()}</Button>}
+      onClose={onClose}
+    >
       <p className="mt-2 truncate text-[13px] text-muted tabular-nums">
         {event.title} · {m.spent_planned({ time: fmtDuration(event.e - event.s) })} ·{' '}
         {event.actual === undefined ? m.spent_not_logged() : fmtDuration(event.actual * MINUTE)}
@@ -85,9 +88,6 @@ function Choice({ event, slot, onChange, onClose }: ResizedDone & Omit<Props, 'r
           {error}
         </p>
       )}
-      <div className={FOOT}>
-        <Button onClick={onClose}>{m.cancel()}</Button>
-      </div>
-    </>
+    </Modal>
   )
 }

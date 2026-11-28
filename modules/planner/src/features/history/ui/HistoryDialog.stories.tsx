@@ -145,7 +145,9 @@ export const LongHistoryKeepsItsButtons: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await body.findByRole('dialog')
-    const close = body.getByRole('button', { name: m.close() })
+    // The head has a close button too; this is the one in the button row.
+    const close = body.getAllByRole('button', { name: m.close() }).at(-1)
+    if (!close) throw new Error('no Close button')
     await expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight)
     const box = dialog.getBoundingClientRect()
     await expect(close.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom)

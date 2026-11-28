@@ -8,7 +8,7 @@ import {
   type CatchUpScenario,
   type PlanOutlook,
 } from '@lc/plan-domain/insights'
-import { Button, FOOT, META, Modal, TITLE } from '@lc/ui'
+import { Button, Modal } from '@lc/ui'
 import { useMemo, useState } from 'react'
 
 interface Props {
@@ -43,11 +43,7 @@ const TEXT: Record<Choice, { title: () => string; hint: () => string }> = {
  */
 export function CatchUpDialog({ plan, open, now, onChange, onShift, onClose }: Props) {
   return (
-    <Modal open={open} size="wide" onClose={onClose}>
-      {open && now !== null && (
-        <Scenarios plan={plan} now={now} onChange={onChange} onShift={onShift} onClose={onClose} />
-      )}
-    </Modal>
+    open && now !== null && <Scenarios plan={plan} now={now} onChange={onChange} onShift={onShift} onClose={onClose} />
   )
 }
 
@@ -79,15 +75,37 @@ function Scenarios({ plan, now, onChange, onShift, onClose }: Omit<Props, 'open'
   }
 
   return (
-    <>
-      <h3 className={TITLE}>{m.catchup_title()}</h3>
-      <div className={META}>
-        {options.length === 1
+    <Modal
+      open
+      size="wide"
+      title={m.catchup_title()}
+      closeLabel={m.close()}
+      meta={
+        options.length === 1
           ? m.catchup_nothing()
           : keep.outlook.missed
             ? m.catchup_hint({ count: keep.outlook.missed })
-            : m.catchup_hint_pace()}
-      </div>
+            : m.catchup_hint_pace()
+      }
+      footer={
+        <>
+          <Button
+            className="mr-auto"
+            onClick={() => {
+              onClose()
+              onShift()
+            }}
+          >
+            {m.catchup_manual()}
+          </Button>
+          <Button onClick={onClose}>{m.cancel()}</Button>
+          <Button primary disabled={busy || !chosen.moves.length} onClick={() => void apply()}>
+            {m.catchup_apply()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
       <div className="mt-4 grid gap-2.5" role="radiogroup" aria-label={m.catchup_title()}>
         {options.map((option) => (
           <label
@@ -120,22 +138,7 @@ function Scenarios({ plan, now, onChange, onShift, onClose }: Omit<Props, 'open'
           {error}
         </p>
       )}
-      <div className={FOOT}>
-        <Button
-          className="mr-auto"
-          onClick={() => {
-            onClose()
-            onShift()
-          }}
-        >
-          {m.catchup_manual()}
-        </Button>
-        <Button onClick={onClose}>{m.cancel()}</Button>
-        <Button primary disabled={busy || !chosen.moves.length} onClick={() => void apply()}>
-          {m.catchup_apply()}
-        </Button>
-      </div>
-    </>
+    </Modal>
   )
 }
 

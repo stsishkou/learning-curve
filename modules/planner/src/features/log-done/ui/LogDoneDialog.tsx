@@ -1,7 +1,7 @@
 import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
-import { Button, calendarColor, Dot, FOOT, META, Modal, TITLE } from '@lc/ui'
+import { Button, calendarColor, Dot, Modal } from '@lc/ui'
 import { useState } from 'react'
 
 import { TimeChoices } from '../../../shared/ui'
@@ -23,11 +23,7 @@ interface Props {
  * sessions that are all done already, it only fills in the times that are chosen.
  */
 export function LogDoneDialog({ plan, uids, onChange, onClose }: Props) {
-  return (
-    <Modal open={uids.length > 0} onClose={onClose}>
-      {uids.length > 0 && <Rows key={uids.join()} plan={plan} uids={uids} onChange={onChange} onClose={onClose} />}
-    </Modal>
-  )
+  return uids.length > 0 && <Rows key={uids.join()} plan={plan} uids={uids} onChange={onChange} onClose={onClose} />
 }
 
 function Rows({ plan, uids, onChange, onClose }: Props) {
@@ -59,11 +55,24 @@ function Rows({ plan, uids, onChange, onClose }: Props) {
   }
 
   return (
-    <>
-      <h3 className={TITLE}>
-        {filling ? m.log_fill_title({ count: sessions.length }) : m.log_done_title({ count: sessions.length })}
-      </h3>
-      <p className={META}>{filling ? m.log_fill_hint() : m.log_done_hint()}</p>
+    <Modal
+      open
+      title={filling ? m.log_fill_title({ count: sessions.length }) : m.log_done_title({ count: sessions.length })}
+      closeLabel={m.close()}
+      meta={filling ? m.log_fill_hint() : m.log_done_hint()}
+      footer={
+        <>
+          {unlogged > 0 && (
+            <span className="mr-auto text-[13px] text-muted">{m.log_done_unlogged({ count: unlogged })}</span>
+          )}
+          <Button onClick={onClose}>{m.cancel()}</Button>
+          <Button primary disabled={busy} onClick={() => void save()}>
+            {filling ? m.save() : m.mark_done()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
       <ul className="mt-3 grid max-h-[55dvh] gap-3 overflow-y-auto">
         {sessions.map((e) => {
           const s = parseLocal(e.start)
@@ -98,15 +107,6 @@ function Rows({ plan, uids, onChange, onClose }: Props) {
           {error}
         </p>
       )}
-      <div className={FOOT}>
-        {unlogged > 0 && (
-          <span className="mr-auto text-[13px] text-muted">{m.log_done_unlogged({ count: unlogged })}</span>
-        )}
-        <Button onClick={onClose}>{m.cancel()}</Button>
-        <Button primary disabled={busy} onClick={() => void save()}>
-          {filling ? m.save() : m.mark_done()}
-        </Button>
-      </div>
-    </>
+    </Modal>
   )
 }

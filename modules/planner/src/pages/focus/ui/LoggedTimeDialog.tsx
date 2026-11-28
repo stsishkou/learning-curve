@@ -1,6 +1,6 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { Button, FIELD, FOOT, INPUT, META, Modal, TITLE } from '@lc/ui'
+import { Button, FIELD, INPUT, Modal } from '@lc/ui'
 import { useState } from 'react'
 
 import { TimeChoices } from '../../../shared/ui'
@@ -38,11 +38,7 @@ interface Props {
  * stopwatch left running makes the outlier that moves a pace most; after Finish it corrects the logged time.
  */
 export function LoggedTimeDialog({ question, ...rest }: Props) {
-  return (
-    <Modal open={question !== null} onClose={rest.onClose}>
-      {question && <Ask key={`${question.title}@${question.minutes}`} question={question} {...rest} />}
-    </Modal>
-  )
+  return question && <Ask key={`${question.title}@${question.minutes}`} question={question} {...rest} />
 }
 
 function Ask({ question, busy, error, onLog, onLogAll, onClose }: Props & { question: TimeQuestion }) {
@@ -60,9 +56,26 @@ function Ask({ question, busy, error, onLog, onLogAll, onClose }: Props & { ques
     : m.focus_adjust_hint({ time })
 
   return (
-    <>
-      <h3 className={TITLE}>{run ? m.focus_check_title() : m.focus_adjust_title()}</h3>
-      <p className={META}>{title}</p>
+    <Modal
+      open
+      title={run ? m.focus_check_title() : m.focus_adjust_title()}
+      closeLabel={m.close()}
+      meta={title}
+      footer={
+        <>
+          {run && (
+            <Button disabled={busy} onClick={onLogAll}>
+              {m.focus_check_all({ time })}
+            </Button>
+          )}
+          <Button onClick={onClose}>{m.cancel()}</Button>
+          <Button primary disabled={busy || !valid} onClick={() => valid && onLog(chosen)}>
+            {valid ? m.focus_log_time({ time: fmtDuration(chosen * MINUTE) }) : m.save()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
       <p className="mt-2 text-[13.5px]/[1.45]">{hint}</p>
       <div className="mt-3.5 grid gap-2">
         <span className="text-[13px] font-semibold">{m.focus_worked()}</span>
@@ -86,17 +99,6 @@ function Ask({ question, busy, error, onLog, onLogAll, onClose }: Props & { ques
           {error}
         </p>
       )}
-      <div className={FOOT}>
-        {run && (
-          <Button disabled={busy} onClick={onLogAll}>
-            {m.focus_check_all({ time })}
-          </Button>
-        )}
-        <Button onClick={onClose}>{m.cancel()}</Button>
-        <Button primary disabled={busy || !valid} onClick={() => valid && onLog(chosen)}>
-          {valid ? m.focus_log_time({ time: fmtDuration(chosen * MINUTE) }) : m.save()}
-        </Button>
-      </div>
-    </>
+    </Modal>
   )
 }
