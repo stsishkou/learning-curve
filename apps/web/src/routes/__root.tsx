@@ -2,10 +2,12 @@ import { m } from '@lc/i18n/messages'
 import { getLocale, localizeHref } from '@lc/i18n/runtime'
 import { ICONS_ONLY_BOOT, Tooltips } from '@lc/ui'
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
 
 import { type DocsConfig, getDocsConfig } from '#/server/docs'
 import { getPlanRevision } from '#/server/plan'
 import { FollowPlan } from '#/shell/FollowPlan'
+import { reloadOnStaleBuild } from '#/shell/reload-on-stale-build'
 import { ShellBar } from '#/shell/ShellBar'
 import { THEME_BOOT_SCRIPT } from '#/shell/theme'
 import { TodayIcon, todayIcon } from '#/shell/TodayIcon'
@@ -57,6 +59,7 @@ export const Route = createRootRoute({
 })
 
 function Root() {
+  useEffect(() => reloadOnStaleBuild(window), [])
   return (
     <>
       {/* Once for every page, so moving between them never draws it again. */}
