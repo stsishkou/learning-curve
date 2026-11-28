@@ -81,6 +81,8 @@ const long = {
   children: rows(),
 }
 
+const pause = async (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 function dialogOf() {
   return within(document.body).getByRole('dialog')
 }
@@ -111,8 +113,12 @@ export const NamedByItsTitle: Story = {
 export const CloseButtonClosesOnce: Story = {
   args: { ...long },
   play: async ({ args }) => {
-    await userEvent.click(within(dialogOf()).getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1))
+    const dlg = dialogOf()
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(dlg).not.toHaveAttribute('open'))
+    // A second call would come from the `close` event or later: waiting for the first one alone would miss it.
+    await pause(50)
+    await expect(args.onClose).toHaveBeenCalledTimes(1)
   },
 }
 
