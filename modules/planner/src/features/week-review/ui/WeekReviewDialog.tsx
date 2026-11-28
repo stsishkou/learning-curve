@@ -18,7 +18,7 @@ import {
 import { ArrowRight, Button, calendarColor, Dot, INPUT, Menu, Modal } from '@lc/ui'
 import { useId, useState, type ReactNode } from 'react'
 
-import type { SessionActions } from '../../../shared/lib'
+import { useKept, type SessionActions } from '../../../shared/lib'
 
 interface Props {
   plan: Plan
@@ -41,10 +41,12 @@ interface Props {
  * The end-of-week look back: hours done against the plan, the time they really took, which of the week's goals
  * were met, what was missed, and the goals the next week brings.
  */
-export function WeekReviewDialog({ monday, now, ...rest }: Props) {
+export function WeekReviewDialog({ monday: asked, now, ...rest }: Props) {
+  // A closing dialog fades out with the week it showed.
+  const { value: monday, open } = useKept(asked, (a, b) => a === b)
   return (
     <Modal
-      open={monday !== null}
+      open={open}
       title={m.review_title()}
       closeLabel={m.close()}
       meta={monday !== null && `${fmtShort(monday)} – ${fmtShort(monday + 6 * DAY)}`}

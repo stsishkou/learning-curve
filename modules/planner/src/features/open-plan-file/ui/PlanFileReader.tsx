@@ -4,7 +4,7 @@ import { isPlan, parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
 import { Button, Modal, Segmented } from '@lc/ui'
 import { useRef, useState, type DragEvent } from 'react'
 
-import { downloadText } from '../../../shared/lib'
+import { downloadText, useKept } from '../../../shared/lib'
 import type { PlanLibrary } from '../model/library'
 import { ReaderAssistant } from './ReaderAssistant'
 import { ReaderEvents } from './ReaderEvents'
@@ -72,19 +72,17 @@ async function readDoc(file: File): Promise<PlanDoc> {
 }
 
 /** Reads a plan file in the browser: what it holds, every event, and the file itself as text. */
-export function PlanFileReader({ open, shown, project, onOpen, library, origin, now = null, onApply, onClose }: Props) {
+export function PlanFileReader({ open, ...rest }: Props) {
+  // A closing reader fades out with the document it showed; opened again, it starts from the plan on screen.
+  const kept = useKept(open ? true : null, () => true)
+  return kept.value && <Reader key={kept.generation} open={kept.open} {...rest} />
+}
+
+function Reader({ open, shown, project, onOpen, library, origin, now = null, onApply, onClose }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [picked, setPicked] = useState<PlanDoc | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const [dropping, setDropping] = useState(false)
-
-  if (!open) {
-    return (
-      <Modal open={false} size="full" title={shown.name} closeLabel={m.close()} onClose={onClose}>
-        {null}
-      </Modal>
-    )
-  }
 
   const doc: PlanDoc = picked ?? {
     name: shown.name,
@@ -107,15 +105,9 @@ export function PlanFileReader({ open, shown, project, onOpen, library, origin, 
     void load(e.dataTransfer.files[0])
   }
 
-  const close = () => {
-    setPicked(null)
-    setTab('overview')
-    onClose()
-  }
-
   return (
     <Modal
-      open
+      open={open}
       size="full"
       title={<span className="block truncate">{doc.plan?.meta.title || doc.name}</span>}
       closeLabel={m.close()}
@@ -156,7 +148,7 @@ export function PlanFileReader({ open, shown, project, onOpen, library, origin, 
           />
         </>
       }
-      onClose={close}
+      onClose={onClose}
     >
       <div
         className={`flex min-h-0 flex-1 flex-col rounded-xl ${dropping ? 'outline-2 outline-offset-8 outline-focus outline-dashed' : ''}`}
@@ -214,7 +206,7 @@ export function PlanFileReader({ open, shown, project, onOpen, library, origin, 
               }}
               onOpen={(file) => {
                 onOpen(file)
-                close()
+                onClose()
               }}
             />
           )}
@@ -225,14 +217,14 @@ export function PlanFileReader({ open, shown, project, onOpen, library, origin, 
           <Button className="mr-auto" onClick={() => downloadText(doc.name, doc.text, 'application/json')}>
             {m.file_download()}
           </Button>
-          <Button onClick={close}>{m.close()}</Button>
+          <Button onClick={onClose}>{m.close()}</Button>
           {doc.fromDisk && doc.plan && (
             <Button
               primary
               onClick={() => {
                 const { name, plan } = doc
                 if (plan) onOpen({ name, plan, origin: doc.origin })
-                close()
+                onClose()
               }}
             >
               {m.file_open_in_viewer()}

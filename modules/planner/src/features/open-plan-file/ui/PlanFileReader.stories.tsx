@@ -2,7 +2,8 @@ import { m } from '@lc/i18n/messages'
 import { isSession, type PlanFileInfo } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { useState, type ComponentProps } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { PlanFileReader } from './PlanFileReader'
 
@@ -42,6 +43,42 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Overview: Story = {}
+
+function ClosedByThePage(args: ComponentProps<typeof PlanFileReader>) {
+  const [open, setOpen] = useState(args.open)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      {!open && <p>Let go</p>}
+      <PlanFileReader {...args} open={open} onClose={() => setOpen(false)} />
+    </>
+  )
+}
+
+/** Closing fades out with the document it showed, not with an empty body; opened again, it starts over. */
+export const ClosingKeepsTheDocument: Story = {
+  render: (args) => <ClosedByThePage {...args} />,
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const body = within(doc.body)
+    await userEvent.click(await body.findByRole('button', { name: m.reader_tab_source() }))
+    doc.querySelector('dialog')?.requestClose()
+    // Read as the page lets go, within the fade: a later look could come after the dialog let go too.
+    const closing = await waitFor(() => {
+      if (!body.queryByText('Let go')) throw new Error('The page still shows the reader')
+      return doc.querySelector('dialog')?.textContent
+    })
+    await expect(closing).toContain('"weeklyBudgetHours"')
+    await waitFor(() => expect(doc.querySelector('dialog')).toBeNull())
+    await userEvent.click(body.getByRole('button', { name: 'Open' }))
+    await expect(await body.findByRole('button', { name: m.reader_tab_overview() })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  },
+}
 
 /** The third tab: the file as text, exactly as it is on disk. */
 export const Source: Story = {

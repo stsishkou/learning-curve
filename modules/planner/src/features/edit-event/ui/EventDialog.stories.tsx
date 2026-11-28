@@ -12,6 +12,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { sittingLabel } from '../../../shared/ui'
@@ -117,6 +118,38 @@ export const MarkDoneWithoutTime: Story = {
     await userEvent.click(await body.findByRole('button', { name: m.mark_done() }))
     await userEvent.click(body.getByRole('button', { name: m.spent_done_without() }))
     await expect(args.onChange).toHaveBeenCalledWith({ type: 'event.patch', uid: upcoming.uid, patch: { done: true } })
+  },
+}
+
+/** The page around the dialog, which lets go of the event when it closes, as the planner does. */
+function ClosedByThePage(args: ComponentProps<typeof EventDialog>) {
+  const [event, setEvent] = useState(args.event)
+  return (
+    <>
+      {event === null && <p>Let go</p>}
+      <EventDialog {...args} event={event} edited={event !== null && args.edited} onClose={() => setEvent(null)} />
+    </>
+  )
+}
+
+/** Closing fades out with the event it showed: its title, marks and buttons, not the empty form for a new one. */
+export const ClosingKeepsTheEvent: Story = {
+  args: { edited: true },
+  render: (args) => <ClosedByThePage {...args} />,
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const body = within(doc.body)
+    await body.findByRole('heading', { name: upcoming.title })
+    body.getByRole('button', { name: m.close() }).click()
+    // Read as the page lets go, within the fade: a later look could come after the dialog let go too.
+    const closing = await waitFor(() => {
+      if (!body.queryByText('Let go')) throw new Error('The page still shows the event')
+      const dlg = doc.querySelector('dialog')
+      return { title: dlg?.querySelector('h2')?.textContent, text: dlg?.textContent ?? '' }
+    })
+    await expect(closing.title).toBe(upcoming.title)
+    await expect(closing.text).toContain(m.event_edited())
+    await expect(closing.text).not.toContain(m.save())
   },
 }
 

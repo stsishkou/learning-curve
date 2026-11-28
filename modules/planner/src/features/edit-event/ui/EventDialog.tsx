@@ -43,7 +43,7 @@ import {
 } from '@lc/ui'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { ratioOf } from '../../../shared/lib'
+import { ratioOf, useKept } from '../../../shared/lib'
 import { PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
 import { useEventExpanded } from '../model/use-event-expanded'
 import { EventForm } from './EventForm'
@@ -136,11 +136,11 @@ interface Props {
  */
 export function EventDialog({
   plan,
-  event,
-  day = null,
+  event: askedEvent,
+  day: askedDay = null,
   onDayChange,
-  draft,
-  edited,
+  draft: askedDraft,
+  edited: askedEdited,
   canEdit,
   onChange,
   onClose,
@@ -151,6 +151,14 @@ export function EventDialog({
   onOpen,
   onBooked,
 }: Props) {
+  // A closing dialog fades out with what it showed, not with the empty form for a new event.
+  const kept = useKept(
+    askedEvent !== null || askedDraft !== null
+      ? { event: askedEvent, day: askedDay, draft: askedDraft, edited: askedEdited }
+      : null,
+    (a, b) => a.event === b.event && a.day === b.day && a.draft === b.draft && a.edited === b.edited,
+  )
+  const { event, day, draft, edited } = kept.value ?? { event: null, day: null, draft: null, edited: false }
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -479,7 +487,7 @@ export function EventDialog({
 
   return (
     <Modal
-      open={Boolean(event) || Boolean(draft)}
+      open={kept.open}
       anchor={big ? undefined : anchor}
       size={big ? 'wide' : 'normal'}
       closeLabel={m.close()}
