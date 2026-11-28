@@ -101,7 +101,8 @@ title in view while its list scrolls, and for the local server to be rebuilt wit
   at the bottom, `aria-labelledby` names the dialog, `head` content stays under the title.
 - Every dialog's existing stories still pass; those that looked for an `h3` look for the dialog's heading.
 - `page-heading.stories.tsx`, and the four pages' stories show the heading.
-- The preload reload: a unit test of the guard (reloads once, not twice).
+- The preload reload: checked live in a built app on a scratch port (reloads once, not twice within 30 s);
+  `apps/web` has no unit-test runner and this plan does not add one.
 - `pnpm run check && pnpm run test && pnpm run stand:test`, then a rebuild of :3000 the new way and a look at every
   top page and a few dialogs in a browser.
 
