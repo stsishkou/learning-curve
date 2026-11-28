@@ -13,10 +13,18 @@ const FOOT =
 // above (20px), its lower edge fading.
 const HEAD =
   'sticky top-0 z-10 -mx-[22px] -mt-5 bg-[linear-gradient(to_top,transparent,var(--surface)_12px)] px-[22px] pt-5 pb-3'
+// On a phone the title and the × keep the first line, and the actions take a line of their own under them.
+const ACTIONS = 'flex items-start gap-2 empty:hidden max-md:order-last max-md:basis-full max-md:flex-wrap'
+// On a phone every button and link is a 44 px target, a group or a line of text takes a row of its own, and the
+// buttons and links share the rest.
+const FOOT_PHONE =
+  'max-md:*:flex-1 max-md:[&>:not(button,a)]:basis-full max-md:[&_:is(button,a)]:min-h-11 max-md:[&_a]:flex max-md:[&_a]:items-center max-md:[&_a]:justify-center'
 
 const CLOSE =
   'grid size-8 max-md:size-11 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink'
 const BIG_TITLE = 'mb-1 min-w-0 flex-1 break-words text-[22px]/[1.3] font-semibold'
+// Lifts the × by half of what it is taller than the title's first line (23.4 px, large 28.6 px), so it sits on it.
+const CLOSE_ON_LINE = { normal: '-mt-1 max-md:-mt-2.5', large: '-mt-0.5 max-md:-mt-2' }
 const CONTROL = 'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
 interface Props {
@@ -195,14 +203,14 @@ export function Modal({
     >
       <div className={`px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}>
         <div data-modal-head className={HEAD}>
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2 max-md:flex-wrap">
             <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
               {title}
             </h2>
-            {actions}
+            {actions === undefined ? null : <div className={ACTIONS}>{actions}</div>}
             <button
               type="button"
-              className={`${CLOSE} shrink-0`}
+              className={`${CLOSE} ${CLOSE_ON_LINE[titleSize ?? 'normal']} shrink-0`}
               aria-label={closeLabel}
               data-tip={closeLabel}
               data-autofocus={focusClose ? '' : undefined}
@@ -218,7 +226,7 @@ export function Modal({
           {children}
         </div>
         {footer === undefined ? null : (
-          <div data-modal-foot className={`${FOOT} max-md:*:min-h-11 max-md:*:flex-1`}>
+          <div data-modal-foot className={`${FOOT} ${FOOT_PHONE}`}>
             {footer}
           </div>
         )}

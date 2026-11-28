@@ -543,7 +543,10 @@ export const NewEventNeverExpands: Story = {
   },
 }
 
-/** On a phone the dialog already fills the width: there is no Expand, whatever was remembered. */
+/**
+ * On a phone the dialog already fills the width: there is no Expand, whatever was remembered, and no empty line
+ * under the title where it would be.
+ */
 export const NarrowNoExpand: Story = {
   beforeEach: storeExpanded('1'),
   globals: { viewport: { value: 'mobile2', isRotated: false } },
@@ -553,6 +556,10 @@ export const NarrowNoExpand: Story = {
     await body.findByRole('button', { name: m.close() })
     await expect(body.queryByRole('button', { name: m.expand() })).toBeNull()
     await expect(dialogOf(canvasElement).offsetWidth).toBeLessThanOrEqual(560)
+    const heading = body.getByRole('heading', { level: 2, name: upcoming.title })
+    const line = Number.parseFloat(getComputedStyle(heading).lineHeight)
+    const tops = [...(heading.parentElement?.children ?? [])].map((child) => child.getBoundingClientRect().top)
+    await expect(Math.max(...tops) - heading.getBoundingClientRect().top).toBeLessThan(line)
   },
 }
 

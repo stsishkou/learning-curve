@@ -176,6 +176,108 @@ export const HeadContentStaysUnderTitle: Story = {
   },
 }
 
+const PHONE = { viewport: { value: 'mobile1', isRotated: false } }
+
+/**
+ * On a phone every button and link of the button row is a 44 px target, those inside a group too; a link's label
+ * sits in its middle, and a line of text keeps its own height.
+ */
+export const PhoneFooterTargets: Story = {
+  globals: PHONE,
+  args: {
+    footer: (
+      <>
+        <span className="mr-auto text-[13px] text-muted">2 without a time</span>
+        <span className="mr-auto flex flex-wrap items-center gap-2">
+          <Button>Restore all</Button>
+          <Button>Empty</Button>
+        </span>
+        <Button>Cancel</Button>
+        <a className="rounded-[10px] border border-ink bg-ink px-3.5 py-2 font-medium text-bg" href="#connect">
+          Connect
+        </a>
+      </>
+    ),
+  },
+  play: async () => {
+    const dlg = dialogOf()
+    await expect(dlg.clientWidth).toBeLessThan(420)
+    const targets = [
+      ...['Restore all', 'Empty', 'Cancel'].map((name) => within(dlg).getByRole('button', { name })),
+      within(dlg).getByRole('link', { name: 'Connect' }),
+    ]
+    // The layout size: the box on screen is still scaled down while the dialog grows in.
+    for (const target of targets) await expect(target.offsetHeight).toBeGreaterThanOrEqual(44)
+    await expect(within(dlg).getByText('2 without a time').offsetHeight).toBeLessThan(30)
+    const link = within(dlg).getByRole('link', { name: 'Connect' })
+    const label = document.createRange()
+    label.selectNodeContents(link)
+    const [box, text] = [link.getBoundingClientRect(), label.getBoundingClientRect()]
+    await expect(Math.abs(text.top + text.height / 2 - (box.top + box.height / 2))).toBeLessThan(2)
+  },
+}
+
+/** On a phone the title row keeps the title and the × side by side, and the actions go to a row of their own. */
+export const PhoneActionsWrapUnderTheTitle: Story = {
+  globals: PHONE,
+  args: {
+    title: <span className="block truncate">Study plan</span>,
+    actions: (
+      <>
+        <Button>Choose a file…</Button>
+        <Button>Back to the plan on screen</Button>
+      </>
+    ),
+  },
+  play: async () => {
+    const dlg = dialogOf()
+    await expect(dlg.clientWidth).toBeLessThan(420)
+    const box = dlg.getBoundingClientRect()
+    const close = within(dlg).getByRole('button', { name: 'Close' }).getBoundingClientRect()
+    const heading = within(dlg).getByRole('heading', { level: 2 }).getBoundingClientRect()
+    const back = within(dlg).getByRole('button', { name: 'Back to the plan on screen' }).getBoundingClientRect()
+    await expect(close.right).toBeLessThanOrEqual(box.right)
+    await expect(heading.width).toBeGreaterThan(0)
+    await expect(back.top).toBeGreaterThanOrEqual(close.bottom)
+    await expect(back.right).toBeLessThanOrEqual(box.right)
+  },
+}
+
+/** How far the ×'s middle is from the middle of the title's first line, in layout pixels */
+function closeOffTheFirstLine(dlg: HTMLElement): number {
+  const heading = within(dlg).getByRole('heading', { level: 2 })
+  const close = within(dlg).getByRole('button', { name: 'Close' })
+  const line = Number.parseFloat(getComputedStyle(heading).lineHeight)
+  return Math.abs(close.offsetTop + close.offsetHeight / 2 - (heading.offsetTop + line / 2))
+}
+
+const wrapping = { ...long, title: 'A title long enough to wrap onto a second line in the dialog '.repeat(3) }
+
+/** The × sits on the middle of the title's first line, however many lines the title takes. */
+export const CloseOnTheFirstLine: Story = {
+  args: wrapping,
+  play: async () => {
+    await expect(closeOffTheFirstLine(dialogOf())).toBeLessThan(1.5)
+  },
+}
+
+export const CloseOnTheFirstLineOfALargeTitle: Story = {
+  args: { ...wrapping, titleSize: 'large' },
+  play: async () => {
+    await expect(closeOffTheFirstLine(dialogOf())).toBeLessThan(1.5)
+  },
+}
+
+/** On a phone the × is a larger target, still on the middle of the first line. */
+export const CloseOnTheFirstLineOnAPhone: Story = {
+  globals: PHONE,
+  args: wrapping,
+  play: async () => {
+    await expect(dialogOf().clientWidth).toBeLessThan(420)
+    await expect(closeOffTheFirstLine(dialogOf())).toBeLessThan(1.5)
+  },
+}
+
 export const LongTitleKeepsTheClose: Story = {
   args: { ...long, title: 'W'.repeat(200) },
   play: async () => {

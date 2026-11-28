@@ -162,10 +162,10 @@ export function EventDialog({
   // A new event's form stays beside its draft, which shows the event on the page while it is filled in.
   const big = expanded && event !== null
   const formId = useId()
-  const actions = useRef<HTMLSpanElement>(null)
+  const inside = useRef<HTMLSpanElement>(null)
   // Expand goes away when the window narrows: the focus it had would leave the dialog, so Close takes it.
   useLayoutEffect(() => {
-    const dialog = actions.current?.closest('dialog')
+    const dialog = inside.current?.closest('dialog')
     if (!expandable && dialog && !dialog.contains(document.activeElement)) {
       dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
     }
@@ -289,24 +289,21 @@ export function EventDialog({
           </span>
         ),
         titleSize: big ? ('large' as const) : ('normal' as const),
-        actions: (
-          <span ref={actions} className="contents">
-            {expandable && (
-              <button
-                type="button"
-                className={HEAD_BUTTON}
-                aria-pressed={big}
-                aria-label={m.expand()}
-                data-tip={m.event_expand_hint()}
-                onClick={toggleExpanded}
-              >
-                {big ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
-              </button>
-            )}
-          </span>
-        ),
+        // Absent rather than empty without Expand: an empty slot would still take a line of its own on a phone.
+        actions: expandable ? (
+          <button
+            type="button"
+            className={HEAD_BUTTON}
+            aria-pressed={big}
+            aria-label={m.expand()}
+            data-tip={m.event_expand_hint()}
+            onClick={toggleExpanded}
+          >
+            {big ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
+          </button>
+        ) : undefined,
         meta: (
-          <span className="contents" style={calendarColor(calendar?.color)}>
+          <span ref={inside} className="contents" style={calendarColor(calendar?.color)}>
             <Dot className="size-2.5" />
             {calendar?.name}, {when}
             {event.availability === 'free' ? `, ${m.event_free()}` : ''}
