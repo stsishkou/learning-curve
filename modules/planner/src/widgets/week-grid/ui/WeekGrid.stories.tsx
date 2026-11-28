@@ -429,3 +429,28 @@ export const SittingsInWideCards: Story = {
     await expect(words).toHaveTextContent(m.sitting_part({ index: 2, count: 3 }))
   },
 }
+
+/** Monday's session stopped unfinished, nothing booked: a session of one sitting */
+const lone: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, actual: 25, unfinished: true } : e)),
+}
+
+/**
+ * A session of one sitting, selected, keeps its strip and its mark, and draws no thread: there is no other sitting to
+ * join it to, so the rest of the week is not faded for it.
+ */
+export const LoneSittingSelected: Story = {
+  args: {
+    plan: lone,
+    items: occurrences(lone, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    selectedKey: keyAt(lone, ROOT),
+  },
+  play: async ({ canvasElement }) => {
+    const card = cardOf(canvasElement, keyAt(lone, ROOT))
+    await expect(card?.querySelector('[role="img"]')).not.toBeNull()
+    await expect(card?.textContent).toMatch(partText())
+    await expect(canvasElement.querySelector('[data-thread]')).toBeNull()
+    await expect(canvasElement.querySelector('[data-sitting-thread]')).toBeNull()
+  },
+}

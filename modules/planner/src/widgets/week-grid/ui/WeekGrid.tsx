@@ -281,7 +281,9 @@ export function WeekGrid({
   const [focused, setFocused] = useState<string | null>(null)
   // A key whose card is gone, such as one hovered in the week just left, gives way to the next.
   const threadAt = [pointed, focused, selectedKey].flatMap((k) => items.filter((o) => keyOf(o) === k)).at(0)
-  const thread = threadAt ? groups.get(groupKey(threadAt)) : undefined
+  const held = threadAt ? groups.get(groupKey(threadAt)) : undefined
+  // A session of one sitting, marked unfinished, has nothing to join: the week is not faded to draw a lone "1".
+  const thread = held && held.sittings.length > 1 ? held : undefined
   const threadState = (o: Occurrence): 'sister' | 'faded' | undefined => {
     if (!thread || !threadAt) return undefined
     if (groupKey(o) !== thread.key) return 'faded'
