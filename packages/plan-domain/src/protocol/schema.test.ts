@@ -114,6 +114,11 @@ test('the guide carries an example that continues a session', () => {
   expect(found).toContainEqual(expect.objectContaining({ type: 'session.continue' }))
 })
 
+test('the guide keeps one booked sitting per session: a sitting already booked is moved, not added to', () => {
+  const rule = /8\. \*\*Sittings\.\*\*[\s\S]*?\n\n/.exec(planGuide(fixtureBase, fixtureNow))?.[0] ?? ''
+  expect(rule).toMatch(/already has a sitting booked,\s+move it\s+with\s+`event\.patch`/)
+})
+
 test('`from` inside a new event is refused by the schema and dropped by the parser', () => {
   const update = {
     changes: [

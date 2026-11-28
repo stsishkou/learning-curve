@@ -167,7 +167,8 @@ ${weekLines(plan, now).join('\n')}
 8. **Sittings.** Rule 3's "1 hour, on the hour or the half hour" is for sessions planned ahead and does not bind a
    sitting of \`session.continue\`: a sitting is in 5-minute steps, usually at least 15 minutes, and its length is
    the first plan (the root's \`estimate\`, or its length) minus the done sittings' \`actual\`, scaled by the
-   course's pace from \`get_accuracy\`. It ends by midnight.
+   course's pace from \`get_accuracy\`. It ends by midnight. When the session already has a sitting booked, move it
+   with \`event.patch\` instead of adding another.
 
 ## How to name things
 
