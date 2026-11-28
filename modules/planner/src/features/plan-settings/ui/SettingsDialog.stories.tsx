@@ -27,6 +27,8 @@ const bodyOf = (canvasElement: HTMLElement) => within(canvasElement.ownerDocumen
 
 /** The dialog opens in its first field, and Enter there saves although Save sits in the button row, outside the form. */
 export const EnterSaves: Story = {
+  // Only the test runner can press a real Enter: `vitest/browser` does not exist in the Storybook UI.
+  tags: ['!dev'],
   play: async ({ args, canvasElement }) => {
     const budget = await bodyOf(canvasElement).findByLabelText(m.settings_budget())
     await expect(budget).toHaveFocus()

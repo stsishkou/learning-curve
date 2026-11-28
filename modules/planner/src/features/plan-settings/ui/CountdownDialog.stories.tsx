@@ -99,6 +99,8 @@ export const NothingToStore: Story = {
 
 /** Enter in the deadline field saves although Save sits in the button row, outside the form. */
 export const EnterSaves: Story = {
+  // Only the test runner can press a real Enter: `vitest/browser` does not exist in the Storybook UI.
+  tags: ['!dev'],
   args: { plan: following('certs') },
   play: async ({ args, canvasElement }) => {
     const day = await bodyOf(canvasElement).findByLabelText(m.countdown_deadline())
