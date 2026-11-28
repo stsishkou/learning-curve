@@ -15,14 +15,14 @@ interface Kept<T> {
  */
 export function useKept<T>(value: T | null, same: (a: T, b: T) => boolean): Kept<T> {
   const [kept, setKept] = useState<Kept<T>>({ value, open: value !== null, generation: 0 })
+  // State changes only on an opening, a new question or a closing, never because the caller built an equal value
+  // again: a render-phase update that depended on identity would loop.
   if (value !== null) {
     if (!kept.open || kept.value === null || !same(kept.value, value)) {
       setKept({ value, open: true, generation: kept.generation + 1 })
-    } else if (kept.value !== value) {
-      setKept({ ...kept, value })
     }
   } else if (kept.open) {
     setKept({ ...kept, open: false })
   }
-  return kept
+  return { ...kept, value: value ?? kept.value }
 }

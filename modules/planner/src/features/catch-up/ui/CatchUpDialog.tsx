@@ -44,13 +44,13 @@ const TEXT: Record<Choice, { title: () => string; hint: () => string }> = {
  * what it costs: the day the plan ends, the room left before the certificate deadline and the heaviest week.
  */
 export function CatchUpDialog({ plan, open, now, onChange, onShift, onClose }: Props) {
-  const kept = useKept(open && now !== null ? { now } : null, () => true)
+  const kept = useKept(open ? now : null, () => true)
   return (
     kept.value && (
       <Scenarios
         key={kept.generation}
         plan={plan}
-        now={kept.value.now}
+        now={kept.value}
         open={kept.open}
         onChange={onChange}
         onShift={onShift}
