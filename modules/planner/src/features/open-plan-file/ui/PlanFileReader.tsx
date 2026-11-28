@@ -2,7 +2,7 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { isPlan, parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
 import { Button, Modal, Segmented } from '@lc/ui'
-import { useRef, useState, type DragEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { downloadText, useKept } from '../../../shared/lib'
 import type { PlanLibrary } from '../model/library'
@@ -98,12 +98,37 @@ function Reader({ open, shown, project, onOpen, library, origin, now = null, onA
     setPicked(await readDoc(file))
     setTab('overview')
   }
-
-  function drop(e: DragEvent) {
-    e.preventDefault()
-    setDropping(false)
-    void load(e.dataTransfer.files[0])
-  }
+  const dropped = useEffectEvent((file: File | undefined) => void load(file))
+  // The whole window while the reader is open, its title row and the backdrop too: a file dropped where nothing
+  // takes it is opened by the browser in place of the app.
+  useEffect(() => {
+    if (!open) return undefined
+    // Text dragged into a field drops there as usual.
+    const carriesFile = (e: DragEvent) => e.dataTransfer?.types.includes('Files') === true
+    const over = (e: DragEvent) => {
+      if (!carriesFile(e)) return
+      e.preventDefault()
+      setDropping(true)
+    }
+    // Only on leaving the window: moving between the reader's own elements leaves one of them every time.
+    const leave = (e: DragEvent) => {
+      if (e.relatedTarget === null) setDropping(false)
+    }
+    const drop = (e: DragEvent) => {
+      if (!carriesFile(e)) return
+      e.preventDefault()
+      setDropping(false)
+      dropped(e.dataTransfer?.files[0])
+    }
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', drop)
+    }
+  }, [open])
 
   return (
     <Modal
@@ -152,12 +177,6 @@ function Reader({ open, shown, project, onOpen, library, origin, now = null, onA
     >
       <div
         className={`flex min-h-0 flex-1 flex-col rounded-xl ${dropping ? 'outline-2 outline-offset-8 outline-focus outline-dashed' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDropping(true)
-        }}
-        onDragLeave={() => setDropping(false)}
-        onDrop={drop}
       >
         {doc.problem && (
           <p className="mt-3 rounded-xl border border-today px-3 py-2 text-[13.5px] text-today-ink" role="alert">
