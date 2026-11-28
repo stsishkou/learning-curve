@@ -77,6 +77,8 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
               : 'border-transparent hover:bg-surface-2'
           } ${undone ? 'text-muted' : ''}`}
           aria-current={current ? 'step' : undefined}
+          // Not the newest step, which comes first: after an undo, a stray Enter on it would redo.
+          data-autofocus={current ? '' : undefined}
           onClick={() => void go(to)}
         >
           <span aria-hidden className={`text-center ${current ? 'text-focus' : 'text-muted'}`}>

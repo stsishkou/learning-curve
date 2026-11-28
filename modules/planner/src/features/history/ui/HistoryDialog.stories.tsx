@@ -51,6 +51,18 @@ type Story = StoryObj<typeof meta>
 /** Four steps are stored, three are applied and the last one was undone: it can be redone or replaced by a new change. */
 export const OneStepBack: Story = {}
 
+/**
+ * It opens with the focus on the step the plan is at, not on the newest one: after an undo that is the undone step,
+ * and a stray Enter would redo it.
+ */
+export const OpensOnTheCurrentStep: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const current = await body.findByRole('button', { current: 'step' })
+    await waitFor(() => expect(current).toHaveFocus())
+  },
+}
+
 export const Empty: Story = { args: { history: { cursor: 0, steps: [] } } }
 
 /**
