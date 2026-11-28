@@ -33,7 +33,6 @@ import {
   Copy,
   Dot,
   ExternalLink,
-  FOOT,
   Link2,
   Maximize2,
   Minimize2,
@@ -321,6 +320,161 @@ export function EventDialog({
             )}
           </span>
         ),
+        footer: (
+          <>
+            <span className="mr-auto flex flex-wrap gap-2">
+              {canEdit && (
+                <Button
+                  className="grid place-items-center px-2.5 text-today-ink"
+                  disabled={busy}
+                  aria-label={event.rrule ? m.delete_series() : m.delete_event()}
+                  data-tip={`${event.rrule ? m.delete_series() : m.delete_event()}. ${m.delete_event_hint()}`}
+                  onClick={() => void run({ type: 'event.remove', uid: event.uid }, 'close')}
+                >
+                  <Trash2 size={16} aria-hidden />
+                </Button>
+              )}
+              {canEdit && event.rrule && day && (
+                <Button disabled={busy} onClick={() => void run(skipDay(event, day), 'close')}>
+                  {m.skip_day({ date: fmtDay(parseLocal(day)) })}
+                </Button>
+              )}
+              {canEdit && edited && !isCustomEvent(event) && (
+                <Button disabled={busy} onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: null })}>
+                  {m.reset_event()}
+                </Button>
+              )}
+              {canEdit && !event.rrule && !event.allDay && (
+                <Button
+                  className="grid place-items-center px-2.5"
+                  disabled={busy}
+                  aria-label={m.duplicate()}
+                  data-tip={m.duplicate()}
+                  onClick={() =>
+                    void run(
+                      {
+                        type: 'event.add',
+                        event: {
+                          calendar: event.calendar,
+                          title: event.title,
+                          description: event.description,
+                          availability: event.availability,
+                          start: toLocalString(parseLocal(event.start) + DAY),
+                          end: toLocalString(parseLocal(event.end) + DAY),
+                        },
+                      },
+                      'close',
+                    )
+                  }
+                >
+                  <Copy size={16} aria-hidden />
+                </Button>
+              )}
+              {canEdit && halves && (
+                <Button
+                  className="grid place-items-center px-2.5"
+                  disabled={busy}
+                  aria-label={m.split_in_two()}
+                  data-tip={`${m.split_in_two()}. ${m.split_hint()}`}
+                  onClick={() => void run(halves, 'close')}
+                >
+                  <Scissors size={16} aria-hidden />
+                </Button>
+              )}
+              {onFocus && isSession(event) && !event.done && (
+                <Button
+                  className="grid place-items-center px-2.5 text-focus"
+                  aria-label={m.focus_start_this()}
+                  data-tip={m.focus_start_this()}
+                  onClick={() => onFocus(event.uid)}
+                >
+                  <Timer size={16} aria-hidden />
+                </Button>
+              )}
+              {canEdit && isSession(event) && !event.done && (
+                <Button
+                  className="grid place-items-center px-2.5"
+                  disabled={busy}
+                  aria-label={m.free_slot_find()}
+                  data-tip={`${m.free_slot_find()}. ${m.free_slot_hint()}`}
+                  onClick={() => {
+                    const s = parseLocal(event.start)
+                    const e = parseLocal(event.end)
+                    setFree({
+                      uid: event.uid,
+                      slot: nextFreeSlot(plan, {
+                        from: nowMinsk(),
+                        length: e - s,
+                        preferHour: new Date(s).getUTCHours(),
+                        except: { uid: event.uid, s, e, study: event.calendar !== 'personal' },
+                        busy: taken,
+                      }),
+                    })
+                  }}
+                >
+                  <CalendarSearch size={16} aria-hidden />
+                </Button>
+              )}
+              <Button
+                className={`grid place-items-center px-2.5 ${linked ? 'text-done-ink' : ''}`}
+                aria-label={m.copy_link()}
+                data-tip={linked ? m.copied() : m.copy_link()}
+                onClick={() => void copyLink(event.uid)}
+              >
+                {linked ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
+              </Button>
+              {!event.rrule && !event.allDay && (
+                <a
+                  className="grid place-items-center rounded-[10px] border border-line bg-surface px-2.5 shadow-card transition-colors duration-150 hover:bg-surface-2"
+                  href={googleLink(event, plan.meta.timezone)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={m.add_to_google()}
+                  data-tip={m.add_to_google()}
+                >
+                  <CalendarPlus size={16} aria-hidden />
+                </a>
+              )}
+              {courseUrl && (
+                <a
+                  className="flex items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3.5 py-2 font-medium shadow-card transition-colors duration-150 hover:bg-surface-2"
+                  href={courseUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {m.open_course()} <ExternalLink size={14} aria-hidden />
+                </a>
+              )}
+            </span>
+            {canEdit && isSession(event) && !event.done && !asking && (
+              <Button
+                disabled={busy}
+                data-tip={m.skip_session_hint()}
+                onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: { done: true, skipped: true } })}
+              >
+                {m.skip_session()}
+              </Button>
+            )}
+            {canEdit && isSession(event) && !asking && (
+              <Button
+                className={`flex items-center gap-1.5 ${event.done ? '' : 'border-done text-done-ink'}`}
+                disabled={busy}
+                icon={event.done ? undefined : <Check size={15} aria-hidden />}
+                label={event.skipped ? m.unskip_session() : event.done ? m.mark_not_done() : m.mark_done()}
+                onClick={() =>
+                  event.done
+                    ? void run({ type: 'event.patch', uid: event.uid, patch: { done: false } })
+                    : setFinishing(event.uid)
+                }
+              />
+            )}
+            {canEdit && (
+              <Button primary onClick={() => setEditing(true)}>
+                {m.edit()}
+              </Button>
+            )}
+          </>
+        ),
         // Not Expand, which comes first: a stray Enter would change how every later event opens.
         focusClose: true,
       }
@@ -522,159 +676,6 @@ export function EventDialog({
               {error}
             </p>
           )}
-          <div className={FOOT}>
-            <span className="mr-auto flex flex-wrap gap-2">
-              {canEdit && (
-                <Button
-                  className="grid place-items-center px-2.5 text-today-ink"
-                  disabled={busy}
-                  aria-label={event.rrule ? m.delete_series() : m.delete_event()}
-                  data-tip={`${event.rrule ? m.delete_series() : m.delete_event()}. ${m.delete_event_hint()}`}
-                  onClick={() => void run({ type: 'event.remove', uid: event.uid }, 'close')}
-                >
-                  <Trash2 size={16} aria-hidden />
-                </Button>
-              )}
-              {canEdit && event.rrule && day && (
-                <Button disabled={busy} onClick={() => void run(skipDay(event, day), 'close')}>
-                  {m.skip_day({ date: fmtDay(parseLocal(day)) })}
-                </Button>
-              )}
-              {canEdit && edited && !isCustomEvent(event) && (
-                <Button disabled={busy} onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: null })}>
-                  {m.reset_event()}
-                </Button>
-              )}
-              {canEdit && !event.rrule && !event.allDay && (
-                <Button
-                  className="grid place-items-center px-2.5"
-                  disabled={busy}
-                  aria-label={m.duplicate()}
-                  data-tip={m.duplicate()}
-                  onClick={() =>
-                    void run(
-                      {
-                        type: 'event.add',
-                        event: {
-                          calendar: event.calendar,
-                          title: event.title,
-                          description: event.description,
-                          availability: event.availability,
-                          start: toLocalString(parseLocal(event.start) + DAY),
-                          end: toLocalString(parseLocal(event.end) + DAY),
-                        },
-                      },
-                      'close',
-                    )
-                  }
-                >
-                  <Copy size={16} aria-hidden />
-                </Button>
-              )}
-              {canEdit && halves && (
-                <Button
-                  className="grid place-items-center px-2.5"
-                  disabled={busy}
-                  aria-label={m.split_in_two()}
-                  data-tip={`${m.split_in_two()}. ${m.split_hint()}`}
-                  onClick={() => void run(halves, 'close')}
-                >
-                  <Scissors size={16} aria-hidden />
-                </Button>
-              )}
-              {onFocus && isSession(event) && !event.done && (
-                <Button
-                  className="grid place-items-center px-2.5 text-focus"
-                  aria-label={m.focus_start_this()}
-                  data-tip={m.focus_start_this()}
-                  onClick={() => onFocus(event.uid)}
-                >
-                  <Timer size={16} aria-hidden />
-                </Button>
-              )}
-              {canEdit && isSession(event) && !event.done && (
-                <Button
-                  className="grid place-items-center px-2.5"
-                  disabled={busy}
-                  aria-label={m.free_slot_find()}
-                  data-tip={`${m.free_slot_find()}. ${m.free_slot_hint()}`}
-                  onClick={() => {
-                    const s = parseLocal(event.start)
-                    const e = parseLocal(event.end)
-                    setFree({
-                      uid: event.uid,
-                      slot: nextFreeSlot(plan, {
-                        from: nowMinsk(),
-                        length: e - s,
-                        preferHour: new Date(s).getUTCHours(),
-                        except: { uid: event.uid, s, e, study: event.calendar !== 'personal' },
-                        busy: taken,
-                      }),
-                    })
-                  }}
-                >
-                  <CalendarSearch size={16} aria-hidden />
-                </Button>
-              )}
-              <Button
-                className={`grid place-items-center px-2.5 ${linked ? 'text-done-ink' : ''}`}
-                aria-label={m.copy_link()}
-                data-tip={linked ? m.copied() : m.copy_link()}
-                onClick={() => void copyLink(event.uid)}
-              >
-                {linked ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
-              </Button>
-              {!event.rrule && !event.allDay && (
-                <a
-                  className="grid place-items-center rounded-[10px] border border-line bg-surface px-2.5 shadow-card transition-colors duration-150 hover:bg-surface-2"
-                  href={googleLink(event, plan.meta.timezone)}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={m.add_to_google()}
-                  data-tip={m.add_to_google()}
-                >
-                  <CalendarPlus size={16} aria-hidden />
-                </a>
-              )}
-              {courseUrl && (
-                <a
-                  className="flex items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3.5 py-2 font-medium shadow-card transition-colors duration-150 hover:bg-surface-2"
-                  href={courseUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {m.open_course()} <ExternalLink size={14} aria-hidden />
-                </a>
-              )}
-            </span>
-            {canEdit && isSession(event) && !event.done && !asking && (
-              <Button
-                disabled={busy}
-                data-tip={m.skip_session_hint()}
-                onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: { done: true, skipped: true } })}
-              >
-                {m.skip_session()}
-              </Button>
-            )}
-            {canEdit && isSession(event) && !asking && (
-              <Button
-                className={`flex items-center gap-1.5 ${event.done ? '' : 'border-done text-done-ink'}`}
-                disabled={busy}
-                icon={event.done ? undefined : <Check size={15} aria-hidden />}
-                label={event.skipped ? m.unskip_session() : event.done ? m.mark_not_done() : m.mark_done()}
-                onClick={() =>
-                  event.done
-                    ? void run({ type: 'event.patch', uid: event.uid, patch: { done: false } })
-                    : setFinishing(event.uid)
-                }
-              />
-            )}
-            {canEdit && (
-              <Button primary onClick={() => setEditing(true)}>
-                {m.edit()}
-              </Button>
-            )}
-          </div>
         </>
       )}
     </Modal>

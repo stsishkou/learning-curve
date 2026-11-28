@@ -389,8 +389,13 @@ export const EnterSavesANewEvent: Story = {
     },
   },
   play: async ({ args, canvasElement }) => {
-    const title = await within(canvasElement.ownerDocument.body).findByLabelText(m.field_title())
+    const body = within(canvasElement.ownerDocument.body)
+    const title = await body.findByLabelText(m.field_title())
     await expect(title).toHaveFocus()
+    // Chromium submits a form with one text field on Enter even without a button, so the tie is checked itself.
+    const save = body.getByRole('button', { name: m.save() })
+    if (!(save instanceof HTMLButtonElement)) throw new Error('Save is not a button')
+    await expect(save.form).toBe(title.closest('form'))
     await userEvent.type(title, 'Dentist')
     await pressEnter()
     await expect(args.onChange).toHaveBeenCalledTimes(1)
