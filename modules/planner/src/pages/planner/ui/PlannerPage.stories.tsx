@@ -448,6 +448,7 @@ const stoppedHost = (change: (change: PlanChange) => Promise<void>) => ({
   travel: fn(async () => {}),
   trimHistory: fn(async () => {}),
 })
+const stoppedRoot = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
 const unfinishedRow = async (canvas: HTMLElement) => within(canvas).findByRole('region', { name: m.unfinished_row() })
 
 /** A chip of the unfinished row opens its sitting, and the grid goes to the week it is in. */
@@ -538,6 +539,44 @@ export const UnfinishedGoalMet: Story = {
       patch: { unfinished: false },
     })
     await waitFor(() => expect(within(canvasElement).queryByRole('region', { name: m.unfinished_row() })).toBeNull())
+  },
+}
+
+/** The dialog open on the page, once it shows a sitting that is the second of its session */
+async function secondSittingDialog(): Promise<HTMLElement> {
+  const dialog = await within(document.body).findByRole('dialog')
+  await within(dialog).findByText(m.sitting_part({ index: 2, count: 2 }))
+  return dialog
+}
+
+/**
+ * Book the rest on a chip adds a sitting and opens its dialog once the plan holds it, so its slot can be changed:
+ * the grid goes to the week it is in.
+ */
+export const UnfinishedBookOpensTheSitting: Story = {
+  args: { plan: stoppedHost(fn(async () => {})) },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_book_rest() }))
+    await expect(args.plan.change).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
+    )
+    const dialog = await secondSittingDialog()
+    await expect(within(dialog).getByRole('heading', { level: 3 })).toHaveTextContent(stoppedRoot.title)
+  },
+}
+
+/** Book the rest in the dialog of the session goes on to the dialog of the sitting it adds. */
+export const DialogBookOpensTheSitting: Story = {
+  args: { plan: stoppedHost(fn(async () => {})), url: urlAt({ week: ymd(fixtureWeek), event: STOPPED }) },
+  play: async ({ args }) => {
+    const first = await within(document.body).findByRole('dialog')
+    await userEvent.click(await within(first).findByRole('button', { name: m.sitting_book_rest() }))
+    await expect(args.plan.change).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
+    )
+    const dialog = await secondSittingDialog()
+    await expect(within(dialog).getByRole('heading', { level: 3 })).toHaveTextContent(stoppedRoot.title)
   },
 }
 

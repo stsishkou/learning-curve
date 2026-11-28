@@ -16,6 +16,7 @@ import {
   splitInHalves,
   toLocalString,
   type BusyBlock,
+  type ContinueOffer,
   type NewEvent,
   type Plan,
   type PlanChange,
@@ -127,6 +128,11 @@ interface Props {
   onFocus?: ((uid: string) => void) | undefined
   /** Called with the uid of another sitting of the session, picked from the list of its sittings */
   onOpen?: ((uid: string) => void) | undefined
+  /**
+   * Present when the page can open the sitting Book the rest adds: called once it is stored, with the group's key,
+   * and the dialog stays until that sitting takes its place. Without it the dialog closes.
+   */
+  onBooked?: ((key: string, offer: ContinueOffer) => void) | undefined
 }
 
 /**
@@ -149,6 +155,7 @@ export function EventDialog({
   anchor,
   onFocus,
   onOpen,
+  onBooked,
 }: Props) {
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
@@ -175,7 +182,8 @@ export function EventDialog({
     onClose()
   }
 
-  async function run(change: PlanChange, then: 'stay' | 'close' = 'stay') {
+  /** Stores `change`; true once it is stored, false when it was refused and the dialog shows why. */
+  async function run(change: PlanChange, then: 'stay' | 'close' = 'stay'): Promise<boolean> {
     setBusy(true)
     setError('')
     try {
@@ -184,21 +192,24 @@ export function EventDialog({
       setFree(null)
       setFinishing(null)
       if (then === 'close') close()
+      return true
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+      return false
     } finally {
       setBusy(false)
     }
   }
 
-  /** Books the rest of a session in the next free slot after its latest sitting. */
-  function bookTheRest(group: SessionGroup) {
+  /** Books the rest of a session in the next free slot after its latest sitting, and goes on to that sitting. */
+  async function bookTheRest(group: SessionGroup) {
     const offer = bookRest(plan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy: taken })
     if (!offer) {
       setError(m.free_slot_none())
       return
     }
-    void run(offer.change, 'close')
+    if (!onBooked) await run(offer.change, 'close')
+    else if (await run(offer.change)) onBooked(group.key, offer)
   }
 
   async function copyLink(uid: string) {
@@ -425,7 +436,11 @@ export function EventDialog({
               </label>
               {/* The group, not the sitting: the first sitting keeps its mark after a later one finished the session. */}
               {found?.state === 'open' && !found.next && (
-                <Button className="mt-2 px-2.5 py-1 text-[13px]" disabled={busy} onClick={() => bookTheRest(found)}>
+                <Button
+                  className="mt-2 px-2.5 py-1 text-[13px]"
+                  disabled={busy}
+                  onClick={() => void bookTheRest(found)}
+                >
                   {m.sitting_book_rest()}
                 </Button>
               )}

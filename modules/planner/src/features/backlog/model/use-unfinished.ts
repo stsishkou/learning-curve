@@ -8,6 +8,7 @@ import {
   restMinutes,
   sittingAt,
   type BusyBlock,
+  type ContinueOffer,
   type Plan,
   type PlanChange,
   type PlanEvent,
@@ -41,21 +42,25 @@ interface Options {
   change: (change: PlanChange) => Promise<void>
   /** Opens a sitting on the focus page, `start` asking it to start the stopwatch there; absent where the host has none */
   focus?: ((uid: string, start?: boolean) => void) | undefined
+  /** Opens the dialog of a sitting, wherever it is: a sitting just booked can then be moved */
+  select: (sitting: PlanEvent) => void
 }
 
 /** The sessions started and not finished, what their chips do, and the drop of the rest a chip carried. */
-export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus }: Options) {
+export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus, select }: Options) {
   const groups = useMemo(() => openGroups(plan, hidden), [plan, hidden])
   const [error, setError] = useState('')
-  // The store names a sitting it adds: its uid is known once the plan holds it.
-  const [arriving, setArriving] = useState<{ key: string; start: string } | null>(null)
+  // The store names a sitting it adds: its uid is known once the plan holds it. A booked one opens in its dialog, one
+  // continued now on the focus page.
+  const [arriving, setArriving] = useState<{ key: string; start: string; to: 'dialog' | 'focus' } | null>(null)
 
   useEffect(() => {
     const sitting = arriving && sittingAt(plan, arriving.key, arriving.start)
-    if (!sitting || !focus) return
+    if (!sitting) return
     setArriving(null)
-    focus(sitting.uid, true)
-  }, [arriving, plan, focus])
+    if (arriving.to === 'dialog') select(sitting)
+    else focus?.(sitting.uid, true)
+  }, [arriving, plan, focus, select])
 
   async function run(next: PlanChange): Promise<boolean> {
     setError('')
@@ -72,15 +77,20 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus }: 
     const offer = continueAt(group, nowMinsk(), restMinutes(group, ratioOf(plan, group)))
     if (!(await run(offer.change))) return
     if (offer.uid) open(offer.uid, true)
-    else setArriving({ key: group.key, start: offer.start })
+    else setArriving({ key: group.key, start: offer.start, to: 'focus' })
+  }
+
+  /** Opens the sitting a stored offer booked or moved, once the plan holds it where the offer put it. */
+  const openBooked = (key: string, offer: ContinueOffer) => setArriving({ key, start: offer.start, to: 'dialog' })
+
+  async function book(group: SessionGroup) {
+    const offer = bookRest(wholePlan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy })
+    if (!offer) setError(m.free_slot_none())
+    else if (await run(offer.change)) openBooked(group.key, offer)
   }
 
   const actions: UnfinishedActions = {
-    book: (group) => {
-      const offer = bookRest(wholePlan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy })
-      if (offer) void run(offer.change)
-      else setError(m.free_slot_none())
-    },
+    book: (group) => void book(group),
     continueNow: focus ? (group) => void continueNow(group, focus) : undefined,
     goalMet: (group) => {
       // The sitting `session.continue` marks: a skipped one never carries the mark.
@@ -94,6 +104,7 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus }: 
     actions,
     /** Why the last action of the row did not go through */
     error,
+    openBooked,
     /** Books the rest a chip carried at `start` (wall-clock ms); false when `carried` is an event of the plan. */
     drop: (carried: PlanEvent, start: number) => {
       const rest = carriedRest(carried)

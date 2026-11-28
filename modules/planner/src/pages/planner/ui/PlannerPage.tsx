@@ -336,6 +336,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     busy: taken.blocks,
     change: session.change,
     focus: onFocus,
+    select: selectSitting,
   })
 
   // A missed session, or a sitting of the unfinished row, being dragged onto the grid.
@@ -721,6 +722,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         busy={taken.blocks}
         anchor={dialogAnchor}
         onFocus={onFocus}
+        onBooked={unfinished.openBooked}
         onOpen={(uid) => {
           const sitting = plan.events.find((e) => e.uid === uid)
           if (sitting) selectSitting(sitting)

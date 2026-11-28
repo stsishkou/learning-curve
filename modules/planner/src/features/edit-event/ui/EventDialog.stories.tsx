@@ -219,6 +219,22 @@ export const UnfinishedAddsSession: Story = {
   },
 }
 
+/**
+ * A page that can open the new sitting is handed the booking once it is stored, and the dialog stays until that
+ * sitting takes its place.
+ */
+export const BookRestHandsOn: Story = {
+  args: { plan: unfinishedPlan, event: unfinishedRoot, onBooked: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.sitting_book_rest() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'session.continue') throw new Error('not a session.continue')
+    await waitFor(() => expect(args.onBooked).toHaveBeenCalledWith(STOPPED, { change, start: change.start, uid: null }))
+    await expect(args.onClose).not.toHaveBeenCalled()
+  },
+}
+
 const threePlan = withEvents(
   [
     sitting('sitting-2@learning-curve', '2026-12-02T16:00', '2026-12-02T16:20', { done: true, actual: 20 }),
