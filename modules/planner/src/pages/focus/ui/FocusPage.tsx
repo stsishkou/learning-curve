@@ -358,6 +358,9 @@ export function FocusPage(props: Props) {
         // oxlint-disable-next-line no-await-in-loop -- each change is a step of its own, stored in turn
         await onChange(change)
       }
+      // Undo would open the finished session again beside the sittings booked, moved or dropped here, and put its
+      // stopwatch back over a new sitting's.
+      setUndo(null)
       after()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))

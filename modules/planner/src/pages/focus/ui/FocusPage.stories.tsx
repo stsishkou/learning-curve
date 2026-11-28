@@ -594,6 +594,27 @@ export const FinishedBookRest: Story = {
   },
 }
 
+/**
+ * Undo takes back a Finish, not what was decided after it: once the rest is booked it is no longer offered, as it
+ * would open the session again beside the sitting just booked.
+ */
+export const BookRestEndsUndo: Story = {
+  args: { session: nextStudy.uid },
+  beforeEach: timingOf(nextStudy.uid, 25 * MINUTE),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await finishAll(canvasElement, 25 * MINUTE)
+    await expect(await canvas.findByRole('button', { name: m.undo() })).toBeVisible()
+    await userEvent.click(await canvas.findByRole('button', { name: m.focus_unfinished_book() }))
+    await waitFor(() => expect(changesOf(args.onChange)).toHaveLength(2))
+    const change = changesOf(args.onChange).at(-1)
+    if (change?.type !== 'session.continue') throw new Error('The rest was not booked with session.continue')
+    const booked = m.focus_rest_booked({ time: dayTime(parseLocal(change.start)), minutes: 35 })
+    await expect(await canvas.findByText(booked)).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: m.undo() })).toBeNull()
+  },
+}
+
 /** The slot the rest of the next study session takes when the person's own calendar is not read */
 function plainRest(): { start: number; end: number } {
   const done: Plan = {
