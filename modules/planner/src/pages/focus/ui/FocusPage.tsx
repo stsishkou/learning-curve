@@ -9,6 +9,7 @@ import {
   hm,
   isSession,
   likelyLength,
+  likelySitting,
   nowMinsk,
   openGroups,
   parseLocal,
@@ -198,13 +199,19 @@ export function FocusPage(props: Props) {
   const listed = session && !queue.includes(session) ? [session, ...queue] : queue
 
   const planned = session ? parseLocal(session.end) - parseLocal(session.start) : 0
-  // The outside view of the session in hand: what the logged sessions most like it took.
-  const like = session ? referenceClass(plan, session) : null
-  const likely = like ? likelyLength(planned, like.typical.ratio) : null
-  // The bar reaches the plan or the typical length, whichever is longer, so the tick for the typical one fits on it.
-  const span = Math.max(planned, likely ?? 0)
   const found = session ? groupOf(plan, session.uid) : null
   const linked = found?.linked ? found : null
+  // The outside view of the session in hand: what the logged sessions most like it took. A sitting of a spread
+  // session gets what its others leave of the session's likely length: the rest was booked at the pace already.
+  const like = session ? referenceClass(plan, session) : null
+  const likely =
+    like && session
+      ? linked
+        ? likelySitting(linked, session.uid, like.typical.ratio) * MINUTE
+        : likelyLength(planned, like.typical.ratio)
+      : null
+  // The bar reaches the plan or the typical length, whichever is longer, so the tick for the typical one fits on it.
+  const span = Math.max(planned, likely ?? 0)
   const linkedBar = linked && groupBar(linked)
   // The minutes of the sittings before this one come first on the bar, before the stopwatch's.
   const earlier = (linked?.doneMinutes ?? 0) * MINUTE

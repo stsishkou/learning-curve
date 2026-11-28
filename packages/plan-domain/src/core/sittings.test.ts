@@ -11,6 +11,7 @@ import {
   groupBar,
   groupOf,
   likelyLength,
+  likelySitting,
   openGroups,
   restMinutes,
   sittingAt,
@@ -245,6 +246,24 @@ test('restMinutes is what is left of the likely length, rounded to 5, at least 1
   expect(restMinutes(groupWith({ firstPlan: 60, done: 23 }), 1)).toBe(35)
   expect(restMinutes(groupWith({ firstPlan: 60, done: 60 }), 1)).toBe(15)
   expect(restMinutes(groupWith({ firstPlan: 60, done: 25, booked: 15 }), 1)).toBe(20)
+})
+
+test('likelySitting leaves the pace out of a sitting of the rest: the rest was booked with it', () => {
+  // 60 minutes planned, 25 done; at ×1.25 the rest booked is 75 − 25 = 50 minutes, and it takes about that.
+  const rest = planWith({ [ROOT]: DONE_25 }, [sitting(SITTING_2, '2026-11-24T18:00', 50)])
+  expect(likelySitting(groupIn(rest, SITTING_2), SITTING_2, 1.25)).toBe(50)
+  expect(likelySitting(groupIn(rest, SITTING_2), SITTING_2, 1)).toBe(35)
+  // The second part of a session split in two takes what the first leaves of the likely length.
+  const split = planWith({ [ROOT]: { end: '2026-11-23T12:30', estimate: 60 } }, [
+    sitting(SITTING_2, '2026-11-24T18:00', 30),
+  ])
+  expect(likelySitting(groupIn(split, SITTING_2), SITTING_2, 1)).toBe(30)
+  expect(likelySitting(groupIn(split, SITTING_2), SITTING_2, 1.5)).toBe(60)
+  // Done past the likely length: the 15 minutes `restMinutes` books then, as with a rest.
+  const over = planWith({ [ROOT]: { done: true, actual: 70, unfinished: true } }, [
+    sitting(SITTING_2, '2026-11-24T18:00', 15),
+  ])
+  expect(likelySitting(groupIn(over, SITTING_2), SITTING_2, 1)).toBe(15)
 })
 
 test('likelyLength rounds the plan times the ratio to 5 minutes', () => {

@@ -161,6 +161,7 @@ export {
   groupBar,
   groupOf,
   likelyLength,
+  likelySitting,
   openGroups,
   restMinutes,
   sittingAt,

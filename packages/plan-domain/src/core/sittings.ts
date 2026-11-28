@@ -134,6 +134,17 @@ export function restMinutes(group: SessionGroup, ratio: number): number {
   return Math.max(REST_MIN, Math.round(left / 5) * 5)
 }
 
+/**
+ * Minutes sitting `uid` of a group, not done yet, will probably take: what is left of the group's likely length once
+ * its other sittings, done and booked, are taken off. A sitting of the rest was booked that long already, so the pace
+ * is not applied to its length a second time. Never less than `REST_MIN`, the least `restMinutes` books.
+ */
+export function likelySitting(group: SessionGroup, uid: string, ratio: number): number {
+  const own = group.sittings.find((e) => e.uid === uid && !e.done)
+  const others = group.doneMinutes + group.bookedMinutes - (own ? minutesOf(own) : 0)
+  return Math.max(REST_MIN, likelyLength(group.firstPlan * MINUTE, ratio) / MINUTE - others)
+}
+
 /** The sitting of group `key` that starts at `start` and is not done yet: the one just booked there. */
 export const sittingAt = (plan: Plan, key: string, start: string): PlanEvent | null =>
   plan.events.find((e) => isSession(e) && groupKey(e) === key && e.start === start && !e.done) ?? null

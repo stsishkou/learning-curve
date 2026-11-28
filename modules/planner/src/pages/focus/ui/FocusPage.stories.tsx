@@ -9,6 +9,7 @@ import {
   hm,
   isSession,
   parseLocal,
+  referenceClass,
   type BusyBlock,
   type Plan,
   type PlanChange,
@@ -844,5 +845,31 @@ export const ContinuedWhileAnotherIsTimed: Story = {
     await expect(canvas.getByRole('heading', { level: 2, name: open.title })).toBeVisible()
     await expect(stored('learning-curve:focus')).toMatchObject({ uid: open.uid })
     await expect(args.onStartHandled).toHaveBeenCalledOnce()
+  },
+}
+
+/** Monday's session of 60 minutes in the plan of sessions logged at ×1.25, stopped after 25 */
+const PACED_ROOT = 'certs-011@learning-curve'
+const pacedRoot = itemAt(slower.events.filter((e) => e.uid === PACED_ROOT))
+/** Its rest at that pace, booked 75 − 25 = 50 minutes long */
+const pacedRest = sittingOf(pacedRoot, 'sitting-paced@learning-curve', '2026-12-03T18:00', '2026-12-03T18:50')
+const pacedPlan: Plan = {
+  ...slower,
+  events: [...slower.events.map((e) => (e.uid === PACED_ROOT ? { ...e, actual: 25, unfinished: true } : e)), pacedRest],
+}
+
+/**
+ * The rest of a session was booked at the course's pace already: it is expected to take its own 50 minutes, not
+ * that again times ×1.25, and the tick for it is at the end of the bar of the 25 done and the 50 of this sitting.
+ */
+export const SittingOfTheRestAtThePace: Story = {
+  args: { plan: pacedPlan, session: pacedRest.uid },
+  beforeEach: hiddenGlass,
+  play: async ({ canvasElement }) => {
+    const like = referenceClass(pacedPlan, pacedRest)
+    if (!like) throw new Error('Too few sessions like the rest are logged')
+    const line = m.focus_like_course({ ratio: fmtRatio(1.25), count: like.count, time: fmtDuration(50 * MINUTE) })
+    await expect(await within(canvasElement).findByText(asRead(line))).toBeVisible()
+    await expect(canvasElement.querySelector<HTMLElement>('[data-tick="typical"]')?.style.left).toBe('100%')
   },
 }
