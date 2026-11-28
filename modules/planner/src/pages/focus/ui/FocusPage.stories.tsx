@@ -3,11 +3,13 @@ import { m } from '@lc/i18n/messages'
 import {
   applyChange,
   applyEdits,
+  bookRest,
   emptyEdits,
   groupOf,
   hm,
   isSession,
   parseLocal,
+  type BusyBlock,
   type Plan,
   type PlanChange,
   type PlanEvent,
@@ -589,6 +591,62 @@ export const FinishedBookRest: Story = {
     const booked = m.focus_rest_booked({ time: dayTime(parseLocal(change.start)), minutes: 35 })
     await expect(await canvas.findByText(booked)).toBeVisible()
     await expect(canvas.queryByRole('button', { name: m.focus_unfinished_open() })).toBeNull()
+  },
+}
+
+/** The slot the rest of the next study session takes when the person's own calendar is not read */
+function plainRest(): { start: number; end: number } {
+  const done: Plan = {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => (e.uid === nextStudy.uid ? { ...e, done: true, actual: 25 } : e)),
+  }
+  const group = groupOf(done, nextStudy.uid)
+  const offer = group && bookRest(done, group, { now: fixtureNow, ratio: 1 })
+  if (!offer) throw new Error('No slot for the rest of the next study session')
+  return { start: parseLocal(offer.start), end: parseLocal(offer.start) + 35 * MINUTE }
+}
+/** The person's own calendar, busy over that slot */
+const meeting: BusyBlock = { title: 'Встреча', s: plainRest().start, e: plainRest().end }
+
+/** The rest is booked clear of the person's own calendar, read when the button is pressed. */
+export const FinishedBookRestAroundOwnCalendar: Story = {
+  args: {
+    session: nextStudy.uid,
+    busy: { host: 'calendar.example.com', load: fn(async (_from: number, _to: number) => [meeting]) },
+  },
+  beforeEach: timingOf(nextStudy.uid, 25 * MINUTE),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await finishAll(canvasElement, 25 * MINUTE)
+    await userEvent.click(await canvas.findByRole('button', { name: m.focus_unfinished_book() }))
+    await waitFor(() => expect(changesOf(args.onChange)).toHaveLength(2))
+    const change = changesOf(args.onChange).at(-1)
+    if (change?.type !== 'session.continue') throw new Error('The rest was not booked with session.continue')
+    await expect(args.busy?.load).toHaveBeenCalled()
+    await expect(parseLocal(change.start)).toBeGreaterThanOrEqual(meeting.e)
+  },
+}
+
+/** A calendar that cannot be read does not stop the booking, as on the planner: the rest is booked and it says why. */
+export const FinishedBookRestCalendarUnread: Story = {
+  args: {
+    session: nextStudy.uid,
+    busy: {
+      host: 'calendar.example.com',
+      load: fn(async (_from: number, _to: number): Promise<BusyBlock[]> => {
+        throw new Error('timeout')
+      }),
+    },
+  },
+  beforeEach: timingOf(nextStudy.uid, 25 * MINUTE),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await finishAll(canvasElement, 25 * MINUTE)
+    await userEvent.click(await canvas.findByRole('button', { name: m.focus_unfinished_book() }))
+    await expect(await canvas.findByText(m.busy_failed({ reason: 'timeout' }))).toBeVisible()
+    const change = changesOf(args.onChange).at(-1)
+    if (change?.type !== 'session.continue') throw new Error('The rest was not booked with session.continue')
+    await expect(parseLocal(change.start)).toBe(plainRest().start)
   },
 }
 

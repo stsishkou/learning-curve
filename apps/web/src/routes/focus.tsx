@@ -2,12 +2,16 @@ import { m } from '@lc/i18n/messages'
 import { FocusPage, parseFocusSearch } from '@lc/planner'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 
+import { getBusy, getBusyFeed } from '#/server/busy'
 import { getPlanView, savePlanChange } from '#/server/plan'
 
 /** The focus page of the planner module at `/focus`: one session and a stopwatch that logs the time it took. */
 export const Route = createFileRoute('/focus')({
   validateSearch: parseFocusSearch,
-  loader: () => getPlanView(),
+  loader: async () => {
+    const [view, feed] = await Promise.all([getPlanView(), getBusyFeed()])
+    return { view, feed }
+  },
   head: () => ({ meta: [{ title: m.focus() }] }),
   component: FocusRoute,
 })
@@ -15,7 +19,8 @@ export const Route = createFileRoute('/focus')({
 function FocusRoute() {
   const router = useRouter()
   const navigate = Route.useNavigate()
-  const { plan, access } = Route.useLoaderData()
+  const { view, feed } = Route.useLoaderData()
+  const { plan, access } = view
   const { session, expanded } = Route.useSearch()
   return (
     <FocusPage
@@ -29,6 +34,7 @@ function FocusRoute() {
         await savePlanChange({ data: change })
         await router.invalidate()
       }}
+      busy={{ host: feed.host, load: async (from, to) => [...(await getBusy({ data: { from, to } }))] }}
       expanded={expanded === true}
       onExpandedChange={(next) =>
         void navigate({ search: (prev) => ({ ...prev, expanded: next || undefined }), resetScroll: false })

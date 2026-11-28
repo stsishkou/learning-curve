@@ -36,10 +36,12 @@ import {
 } from '@lc/ui'
 import { useEffect, useRef, useState } from 'react'
 
+import type { BusySource } from '../../../features/busy-overlay'
 import { ratioOf, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass } from '../../../widgets/hourglass'
 import { finishedIn, finishRecord, longRun, loggedMinutes, type LongRun } from '../model/finish'
+import { busyForRest } from '../model/rest-busy'
 import { useArrival } from '../model/use-arrival'
 import { useGlass } from '../model/use-glass'
 import { useStopwatch, type StopwatchState } from '../model/use-stopwatch'
@@ -64,6 +66,8 @@ interface Props {
   expanded?: boolean | undefined
   /** Present when the host keeps `expanded`: the page then offers Expand */
   onExpandedChange?: ((expanded: boolean) => void) | undefined
+  /** Present when the host can read the person's own calendar: the rest of a session is booked clear of it */
+  busy?: BusySource | undefined
 }
 
 const MINUTE = 60_000
@@ -138,7 +142,7 @@ const UNDO_MS = 10_000
 
 export function FocusPage(props: Props) {
   const { plan, canEdit, session: wanted, onPick, onChange, now: fixed } = props
-  const { expanded = false, onExpandedChange } = props
+  const { expanded = false, onExpandedChange, busy: ownCalendar } = props
   const clock = useNow()
   const now = fixed ?? clock
   const watch = useStopwatch()
@@ -368,16 +372,27 @@ export function FocusPage(props: Props) {
       setLogged({ ...done, rest: { kind: 'open' } }),
     )
 
-  /** Books the rest of the session just finished in the next free slot; `session.continue` marks it not finished. */
-  function bookTheRest(done: Logged, group: SessionGroup) {
+  /**
+   * Books the rest of the session just finished in the next free slot, clear of the person's own calendar when the
+   * host can read it; `session.continue` marks it not finished.
+   */
+  async function bookTheRest(done: Logged, group: SessionGroup) {
+    const at = fixed ?? nowMinsk()
+    setBusy(true)
+    setError('')
+    const taken = await busyForRest(ownCalendar, group, at)
     const ratio = ratioOf(afterFinish, group)
-    const offer = bookRest(afterFinish, group, { now: fixed ?? nowMinsk(), ratio })
+    const offer = bookRest(afterFinish, group, { now: at, ratio, busy: taken.blocks })
     if (!offer) {
+      setBusy(false)
       setError(m.free_slot_none())
       return
     }
     const rest: Rest = { kind: 'booked', at: parseLocal(offer.start), minutes: restMinutes(group, ratio) }
-    void store([offer.change], () => setLogged({ ...done, rest }))
+    await store([offer.change], () => {
+      setLogged({ ...done, rest })
+      if (taken.error) setError(m.busy_failed({ reason: taken.error }))
+    })
   }
 
   /** The goal was met after all: the sittings still booked go to the trash. */
@@ -439,7 +454,7 @@ export function FocusPage(props: Props) {
     }
     return (
       <>
-        <button type="button" className={action} disabled={busy} onClick={() => bookTheRest(done, loggedGroup)}>
+        <button type="button" className={action} disabled={busy} onClick={() => void bookTheRest(done, loggedGroup)}>
           {m.focus_unfinished_book()}
         </button>
         <button type="button" className={action} disabled={busy} onClick={() => void leaveOpen(done)}>
