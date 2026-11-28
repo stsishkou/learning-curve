@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { planSummary } from '../../../shared/lib'
 import { DashboardPage } from './DashboardPage'
 
 /** Keeps `expanded` the way the app keeps it in the URL. */
@@ -64,6 +65,15 @@ export const NoHeaderOfItsOwn: Story = {
     await expect(page.getByRole('heading', { level: 1, name: m.dashboard() })).toBeInTheDocument()
     await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
     await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
+  },
+}
+
+/** The page starts with the plan's name and the line about it, as the other top pages do. */
+export const ShowsThePlanHeading: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(page.getByRole('heading', { level: 2, name: fixturePlan.meta.title })).toBeVisible()
+    await expect(page.getByText(planSummary(fixturePlan))).toBeVisible()
   },
 }
 

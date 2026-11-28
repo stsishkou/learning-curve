@@ -1,11 +1,11 @@
-import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, parseLocal, shownPlan, startOfDay, ymd, type Plan } from '@lc/plan-domain'
+import { DAY, shownPlan, startOfDay, ymd, type Plan } from '@lc/plan-domain'
 import { finishRange, paceForecast, planStats, type WeekStats } from '@lc/plan-domain/insights'
-import { ScreenButtons, Segmented, stickyTop, useFullscreen, useShortcuts } from '@lc/ui'
+import { PAGE_TITLE, PageHeading, ScreenButtons, Segmented, stickyTop, useFullscreen, useShortcuts } from '@lc/ui'
 import { useMemo } from 'react'
 
-import { useNow } from '../../../shared/lib'
+import { planSummary, useNow } from '../../../shared/lib'
 import { BiasTrend } from '../../../widgets/bias-trend'
 import { BurnUp } from '../../../widgets/burn-up'
 import { CourseBars } from '../../../widgets/course-bars'
@@ -79,6 +79,49 @@ export function DashboardPage({
     ...(fullscreen.supported && { 'shift+f': fullscreen.toggle }),
   })
 
+  const heading = (
+    <PageHeading
+      title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>}
+      summary={planSummary(plan)}
+      actions={
+        (labelled || (wide && toggleExpanded)) && (
+          <>
+            {labelled && (
+              <div className="text-[13px]">
+                <Segmented
+                  label={m.dash_group()}
+                  value={byLabel ? 'label' : 'course'}
+                  options={[
+                    { value: 'course', label: m.dash_group_course() },
+                    { value: 'label', label: m.dash_group_label() },
+                  ]}
+                  onChange={(next) => setByLabel(next === 'label')}
+                />
+              </div>
+            )}
+            {/* The app's bar has Expand and Full screen; the wide layout leaves it out. */}
+            {wide && toggleExpanded && (
+              <ScreenButtons
+                expanded={expanded}
+                onToggleExpanded={toggleExpanded}
+                fullscreen={fullscreen.supported ? fullscreen : undefined}
+                labels={{
+                  expand: m.expand(),
+                  collapse: m.collapse(),
+                  expandHint: m.dash_expand_hint(),
+                  fullscreen: m.fullscreen(),
+                  fullscreenExit: m.fullscreen_exit(),
+                  fullscreenHint: m.fullscreen_hint(),
+                }}
+                className="py-1! text-[13px]"
+              />
+            )}
+          </>
+        )
+      }
+    />
+  )
+
   return (
     <div
       className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : 'mx-auto max-w-[1240px] pt-3.5 pb-10 md:pt-5 md:pb-12'}`}
@@ -86,46 +129,13 @@ export function DashboardPage({
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.dashboard()}</h1>
       {/* The plan stays named in the wide layout, which leaves the app's bar out: the row then sticks at the top. */}
-      <div
-        ref={wide ? stickyTop : undefined}
-        className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${wide ? PINNED : ''}`}
-      >
-        <p className="min-w-0 flex-1 basis-[240px] text-[14px] text-muted">
-          {plan.meta.title} · {m.dash_until({ date: fmtDay(parseLocal(plan.meta.planEnd)) })}
-        </p>
-        {labelled && (
-          <div className="text-[13px]">
-            <Segmented
-              label={m.dash_group()}
-              value={byLabel ? 'label' : 'course'}
-              options={[
-                { value: 'course', label: m.dash_group_course() },
-                { value: 'label', label: m.dash_group_label() },
-              ]}
-              onChange={(next) => setByLabel(next === 'label')}
-            />
-          </div>
-        )}
-        {/* The app's bar has Expand and Full screen; the wide layout leaves it out. */}
-        {wide && toggleExpanded && (
-          <div className="flex gap-2">
-            <ScreenButtons
-              expanded={expanded}
-              onToggleExpanded={toggleExpanded}
-              fullscreen={fullscreen.supported ? fullscreen : undefined}
-              labels={{
-                expand: m.expand(),
-                collapse: m.collapse(),
-                expandHint: m.dash_expand_hint(),
-                fullscreen: m.fullscreen(),
-                fullscreenExit: m.fullscreen_exit(),
-                fullscreenHint: m.fullscreen_hint(),
-              }}
-              className="py-1! text-[13px]"
-            />
-          </div>
-        )}
-      </div>
+      {wide ? (
+        <div ref={stickyTop} className={PINNED}>
+          {heading}
+        </div>
+      ) : (
+        heading
+      )}
 
       <StatTiles plan={plan} stats={stats} now={now} forecast={finish} onCatchUp={onCatchUp} />
       <StudyStreak plan={plan} now={now} />

@@ -29,6 +29,8 @@ import {
   Dot,
   ExternalLink,
   Hint,
+  PAGE_TITLE,
+  PageHeading,
   Pause,
   Play,
   RotateCcw,
@@ -38,7 +40,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 
 import type { BusySource } from '../../../features/busy-overlay'
-import { ratioOf, useFillHeight, useNow } from '../../../shared/lib'
+import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass } from '../../../widgets/hourglass'
 import { finishedIn, finishRecord, longRun, loggedMinutes, type LongRun } from '../model/finish'
@@ -495,6 +497,8 @@ export function FocusPage(props: Props) {
     >
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.focus()}</h1>
+
+      {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
 
       <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_340px]">
         <section

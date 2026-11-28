@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { TITLE_MAX } from '@lc/plan-domain'
-import { Pencil } from '@lc/ui'
+import { PAGE_TITLE, Pencil } from '@lc/ui'
 import { useState } from 'react'
 
 import { composing } from '../../../shared/lib'
@@ -17,9 +17,8 @@ interface Props {
  */
 export function PlanTitle({ title, onRename }: Props) {
   const [draft, setDraft] = useState<string | null>(null)
-  const heading = 'text-[22px]/[1.2] font-semibold tracking-[-0.01em]'
 
-  if (!onRename) return <h1 className={heading}>{title}</h1>
+  if (!onRename) return <h1 className={PAGE_TITLE}>{title}</h1>
 
   function save() {
     const next = draft?.trim()
@@ -29,7 +28,7 @@ export function PlanTitle({ title, onRename }: Props) {
 
   if (draft !== null) {
     return (
-      <h1 className={heading}>
+      <h1 className={PAGE_TITLE}>
         <input
           // oxlint-disable-next-line jsx-a11y/no-autofocus -- the field appears in answer to a click on the title
           autoFocus
@@ -53,7 +52,7 @@ export function PlanTitle({ title, onRename }: Props) {
   }
 
   return (
-    <h1 className={heading}>
+    <h1 className={PAGE_TITLE}>
       {/* As wide as the heading plus the margins it hangs out by: a heading sized to it would otherwise cut the name. */}
       <button
         type="button"

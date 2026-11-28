@@ -1,11 +1,11 @@
 import { m } from '@lc/i18n/messages'
 import { hiddenCalendarIds, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
 import { calendarLanes, compareLanes, laneMoveBounds, lanesRange, movedSessions } from '@lc/plan-domain/insights'
-import { Hint, useFullscreen, useShortcuts } from '@lc/ui'
+import { Hint, PAGE_TITLE, PageHeading, useFullscreen, useShortcuts } from '@lc/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
-import { useFillHeight, useNow } from '../../../shared/lib'
+import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons } from '../../../shared/ui'
 import { TimelineChart, type LaneEditing } from '../../../widgets/timeline-lanes'
 import { useTimelineDraft, type CourseEdit } from '../model/use-timeline-draft'
@@ -157,6 +157,8 @@ export function TimelinePage(props: Props) {
     >
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.timeline()}</h1>
+
+      {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
 
       {error !== null && !dirty && (
         <p className="text-[13.5px] text-today-ink" role="alert">
