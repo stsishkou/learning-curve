@@ -2,8 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type ReactN
 
 import { X } from './icons'
 
-export const TITLE = 'mb-1 text-[18px]/[1.3] font-semibold'
-export const META = 'flex flex-wrap items-center gap-2 text-[13.5px] text-muted'
+const TITLE = 'mb-1 text-[18px]/[1.3] font-semibold'
+const META = 'flex flex-wrap items-center gap-2 text-[13.5px] text-muted'
 // The button row stays in view at the bottom of a dialog that scrolls. It reaches over the padding of the dialog's
 // body (22px across, 20px below), so it has to be the body's last element; its top fades in, so that what scrolls
 // under it fades out instead of being cut, and a dialog that does not scroll looks as it would without it.
