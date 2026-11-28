@@ -119,7 +119,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color
 
   return (
-    <Modal open={open} top label={m.palette_title()} onClose={onClose}>
+    <Modal open={open} top title={m.palette_title()} closeLabel={m.close()} onClose={onClose}>
       <input
         className="w-full bg-transparent text-[17px] outline-none placeholder:text-muted"
         role="combobox"
@@ -129,8 +129,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
         aria-label={m.palette_title()}
         placeholder={m.palette_placeholder()}
         value={query}
-        // oxlint-disable-next-line jsx-a11y/no-autofocus -- the palette is opened to type
-        autoFocus
+        data-autofocus
         onChange={(e) => {
           setQuery(e.target.value)
           setActive(0)

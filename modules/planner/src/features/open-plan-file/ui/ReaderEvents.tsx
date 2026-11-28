@@ -56,9 +56,9 @@ export function ReaderEvents({ plan }: { plan: Plan }) {
           return (
             <div key={e.uid}>
               {heading && (
-                <h4 className="sticky top-0 z-1 border-b border-line-soft bg-surface-2 px-3 py-1.5 text-[12.5px] font-semibold text-muted">
+                <h3 className="sticky top-0 z-1 border-b border-line-soft bg-surface-2 px-3 py-1.5 text-[12.5px] font-semibold text-muted">
                   {heading}
-                </h4>
+                </h3>
               )}
               <details className="group border-b border-line-soft last:border-b-0" style={calendarColor(cal?.color)}>
                 <summary className="grid cursor-pointer grid-cols-[92px_1fr_auto] items-baseline gap-x-3 px-3 py-2 text-[13.5px] hover:bg-surface-2 md:grid-cols-[92px_96px_1fr_150px_52px]">

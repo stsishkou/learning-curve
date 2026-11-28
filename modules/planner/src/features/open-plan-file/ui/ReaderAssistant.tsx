@@ -167,10 +167,10 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
     <div className="grid gap-5 lg:grid-cols-2">
       <section className="grid content-start gap-3">
         <p className="text-[13.5px] text-muted">{m.ai_intro()}</p>
-        <h4 className={STEP}>
+        <h3 className={STEP}>
           {m.ai_step_brief()}
           <Hint title={m.help_ai_title()} text={m.help_ai()} />
-        </h4>
+        </h3>
         <p className="text-[13px] text-muted">{m.ai_brief_hint()}</p>
         <label className={FIELD}>
           {m.ai_request()}
@@ -273,7 +273,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
       </section>
 
       <section className="grid content-start gap-3">
-        <h4 className={STEP}>{m.ai_step_answer()}</h4>
+        <h3 className={STEP}>{m.ai_step_answer()}</h3>
         <textarea
           className={`${INPUT} field-sizing-content max-h-[24lh] min-h-[120px] resize-y font-mono text-[12.5px]`}
           aria-label={m.ai_step_answer()}
@@ -305,7 +305,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
         )}
         {read?.update && preview && (
           <>
-            <h4 className={STEP}>{m.ai_step_check()}</h4>
+            <h3 className={STEP}>{m.ai_step_check()}</h3>
             {read.update.summary && (
               <p className="rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[13.5px]">{read.update.summary}</p>
             )}

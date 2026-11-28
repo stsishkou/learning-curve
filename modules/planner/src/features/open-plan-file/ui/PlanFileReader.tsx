@@ -1,7 +1,7 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { isPlan, parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
-import { Button, META, Modal, Segmented, TITLE } from '@lc/ui'
+import { Button, Modal, Segmented } from '@lc/ui'
 import { useRef, useState, type DragEvent } from 'react'
 
 import { downloadText } from '../../../shared/lib'
@@ -80,7 +80,7 @@ export function PlanFileReader({ open, shown, project, onOpen, library, origin, 
 
   if (!open) {
     return (
-      <Modal open={false} size="full" onClose={onClose}>
+      <Modal open={false} size="full" title={shown.name} closeLabel={m.close()} onClose={onClose}>
         {null}
       </Modal>
     )
@@ -114,30 +114,25 @@ export function PlanFileReader({ open, shown, project, onOpen, library, origin, 
   }
 
   return (
-    <Modal open size="full" onClose={close}>
-      <div
-        className={`flex h-full min-h-0 flex-col rounded-xl ${dropping ? 'outline-2 outline-offset-8 outline-focus outline-dashed' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDropping(true)
-        }}
-        onDragLeave={() => setDropping(false)}
-        onDrop={drop}
-      >
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-          <div className="min-w-0 flex-1">
-            <h3 className={`${TITLE} truncate`}>{doc.plan?.meta.title || doc.name}</h3>
-            <div className={META}>
-              {doc.name} ·{' '}
-              {m.reader_meta({
-                size: Math.max(1, Math.round(doc.text.length / 1024)),
-                lines: doc.text.split('\n').length,
-              })}
-              {doc.plan?.meta.generated
-                ? ` · ${m.file_generated({ date: fmtDay(parseLocal(doc.plan.meta.generated)) })}`
-                : ''}
-            </div>
-          </div>
+    <Modal
+      open
+      size="full"
+      title={<span className="block truncate">{doc.plan?.meta.title || doc.name}</span>}
+      closeLabel={m.close()}
+      meta={
+        <>
+          {doc.name} ·{' '}
+          {m.reader_meta({
+            size: Math.max(1, Math.round(doc.text.length / 1024)),
+            lines: doc.text.split('\n').length,
+          })}
+          {doc.plan?.meta.generated
+            ? ` · ${m.file_generated({ date: fmtDay(parseLocal(doc.plan.meta.generated)) })}`
+            : ''}
+        </>
+      }
+      actions={
+        <>
           <Button onClick={() => input.current?.click()}>{m.reader_choose_file()}</Button>
           {picked && (
             <Button
@@ -159,8 +154,19 @@ export function PlanFileReader({ open, shown, project, onOpen, library, origin, 
               e.target.value = ''
             }}
           />
-        </div>
-
+        </>
+      }
+      onClose={close}
+    >
+      <div
+        className={`flex min-h-0 flex-1 flex-col rounded-xl ${dropping ? 'outline-2 outline-offset-8 outline-focus outline-dashed' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDropping(true)
+        }}
+        onDragLeave={() => setDropping(false)}
+        onDrop={drop}
+      >
         {doc.problem && (
           <p className="mt-3 rounded-xl border border-today px-3 py-2 text-[13.5px] text-today-ink" role="alert">
             {m.file_invalid({ reason: doc.problem })}
