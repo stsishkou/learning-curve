@@ -103,7 +103,9 @@ function install(): () => void {
   }
 
   const ownTarget = (e: Event) => {
-    if (owner && e.target instanceof Node && owner.contains(e.target)) hide()
+    if (!(e.target instanceof Node)) return
+    // A dialog moves the focus on while it opens: the tooltip waiting for the control that had it must not show.
+    if (owner?.contains(e.target) || pending?.contains(e.target)) hide()
   }
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') hide()

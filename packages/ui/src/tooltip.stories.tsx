@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { Button } from './button'
@@ -83,5 +84,32 @@ export const InADialog: Story = {
     await userEvent.hover(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(shown()).toBe(true), { timeout: SHOWS_WITHIN })
     await expect(tip()?.checkVisibility()).toBe(true)
+  },
+}
+
+function OpensADialog() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open</Button>
+      <Modal open={open} title="Settings" closeLabel="Close" onClose={() => setOpen(false)}>
+        <Button>First</Button>
+      </Modal>
+    </>
+  )
+}
+
+/** A dialog opened from the keyboard moves the focus off its ×: the × gets no tooltip it no longer has the focus for. */
+export const NotOnACloseTheFocusLeft: Story = {
+  render: () => <OpensADialog />,
+  play: async ({ canvasElement }) => {
+    await userEvent.tab()
+    await expect(within(canvasElement).getByRole('button', { name: 'Open' })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    const dialog = await within(document.body).findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'First' })).toHaveFocus())
+    // The tooltip's own timer is 0 ms: wait well past it.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await expect(shown()).toBe(false)
   },
 }
