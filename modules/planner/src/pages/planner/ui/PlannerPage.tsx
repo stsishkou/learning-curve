@@ -447,9 +447,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           <PlanHeading
             plan={plan}
             onRename={canEdit ? (title) => quiet.change({ type: 'plan.rename', title }) : undefined}
+            actions={renderActions?.({ plan, hidden })}
           >
             <Hint title={m.help_file_title()} text={m.help_file()} />
-            {renderActions && <div className="ml-auto flex gap-2">{renderActions({ plan, hidden })}</div>}
           </PlanHeading>
 
           <Runway

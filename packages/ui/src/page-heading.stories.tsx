@@ -49,6 +49,7 @@ export const Narrow: Story = {
   },
   play: async ({ canvasElement }) => {
     const row = heading(canvasElement)
+    await expect(row.clientWidth).toBeLessThan(420)
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
   },
 }
