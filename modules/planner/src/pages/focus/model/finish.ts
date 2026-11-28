@@ -1,4 +1,4 @@
-import { toLocalString, toMinsk, ymd, type PlanChange } from '@lc/plan-domain'
+import { toLocalString, toMinsk, ymd, type Plan, type PlanChange } from '@lc/plan-domain'
 
 const MINUTE = 60_000
 const DAY_MINUTES = 24 * 60
@@ -32,3 +32,12 @@ export function longRun(elapsed: number, planned: number, began: number, at: num
   const overnight = ymd(toMinsk(began)) !== ymd(toMinsk(at))
   return overnight || elapsed > 2 * planned ? { overnight } : null
 }
+
+/**
+ * The plan with the session `uid` done in `minutes`, as Finish stored it: the host may not have read the plan again
+ * yet, and what the session's group offers next depends on it being done.
+ */
+export const finishedIn = (plan: Plan, uid: string, minutes: number): Plan => ({
+  ...plan,
+  events: plan.events.map((e) => (e.uid === uid ? { ...e, done: true, actual: minutes } : e)),
+})

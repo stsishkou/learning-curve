@@ -1,12 +1,24 @@
-import { fmtDuration, fmtFactor, fmtRatio } from '@lc/i18n/format'
+import { fmtDay, fmtDuration, fmtFactor, fmtRatio } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
+import {
+  applyChange,
+  applyEdits,
+  emptyEdits,
+  groupOf,
+  hm,
+  isSession,
+  parseLocal,
+  type Plan,
+  type PlanChange,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState, type ComponentProps } from 'react'
+import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { sittingLabel } from '../../../shared/ui'
 import { FocusPage } from './FocusPage'
 
 /** Keeps `expanded` the way the app keeps it in the URL. */
@@ -32,7 +44,7 @@ const meta = {
     plan: fixturePlan,
     canEdit: true,
     now: fixtureNow,
-    onChange: fn(async () => {}),
+    onChange: fn(async (_change: PlanChange) => {}),
     onExpandedChange: fn(),
   },
   argTypes: { plan: { control: false } },
@@ -91,17 +103,22 @@ export const Default: Story = {
   },
 }
 
-/** After Finish the status line offers to mark the session not finished: the rest goes on next time. */
-export const FinishedUnfinished: Story = {
+/**
+ * After Finish the status line offers to leave the session open: it is marked not finished, nothing is booked, and
+ * it waits in the Unfinished list for the next time.
+ */
+export const FinishedLeaveOpen: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: START }))
     await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
     await userEvent.click(canvas.getByRole('button', { name: FINISH }))
-    await userEvent.click(await canvas.findByRole('button', { name: m.focus_unfinished() }))
-    await expect(args.onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ type: 'event.patch', patch: { unfinished: true } }),
-    )
+    await userEvent.click(await canvas.findByRole('button', { name: m.focus_unfinished_open() }))
+    await expect(args.onChange).toHaveBeenLastCalledWith({
+      type: 'event.patch',
+      uid: open.uid,
+      patch: { unfinished: true },
+    })
     await expect(await canvas.findByText(m.focus_unfinished_done())).toBeVisible()
   },
 }
@@ -529,5 +546,177 @@ export const ExpandGrowsTheWatch: Story = {
     if (window.innerWidth >= 701) {
       await expect(Number.parseFloat(getComputedStyle(timerOf(canvasElement)).fontSize)).toBeGreaterThan(before.digits)
     }
+  },
+}
+
+/** The stopwatch of `uid`, paused at `banked` ms */
+const timingOf = (uid: string, banked: number) => () => {
+  clearFocus()
+  localStorage.setItem('learning-curve:focus', JSON.stringify({ uid, banked, startedAt: null }))
+  return clearFocus
+}
+/** Finish, and past midnight say that all of the run was work. */
+async function finishAll(canvasElement: HTMLElement, ms: number) {
+  const button = within(canvasElement).getByRole('button', { name: FINISH })
+  await waitFor(() => expect(button).toBeEnabled())
+  await userEvent.click(button)
+  const all = bodyOf(canvasElement).queryByRole('button', { name: m.focus_check_all({ time: fmtDuration(ms) }) })
+  if (all) await userEvent.click(all)
+}
+const dayTime = (t: number) => `${fmtDay(t)} ${hm(t)}`
+const changesOf = (onChange: { mock: { calls: [PlanChange][] } }) => onChange.mock.calls.map(([change]) => change)
+
+/**
+ * A session of 60 minutes stopped after 25: "book the rest" sends one `session.continue` of the 35 minutes left,
+ * after the session, which also marks it not finished; the line then says when the rest is.
+ */
+export const FinishedBookRest: Story = {
+  args: { session: nextStudy.uid },
+  beforeEach: timingOf(nextStudy.uid, 25 * MINUTE),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await finishAll(canvasElement, 25 * MINUTE)
+    await expect(args.onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'session.finish', uid: nextStudy.uid, actual: 25 }),
+    )
+    await userEvent.click(await canvas.findByRole('button', { name: m.focus_unfinished_book() }))
+    await waitFor(() => expect(changesOf(args.onChange)).toHaveLength(2))
+    const change = changesOf(args.onChange).at(-1)
+    if (change?.type !== 'session.continue') throw new Error('The rest was not booked with session.continue')
+    await expect(change.uid).toBe(nextStudy.uid)
+    await expect(parseLocal(change.end) - parseLocal(change.start)).toBe(35 * MINUTE)
+    await expect(parseLocal(change.start)).toBeGreaterThanOrEqual(parseLocal(nextStudy.end))
+    const booked = m.focus_rest_booked({ time: dayTime(parseLocal(change.start)), minutes: 35 })
+    await expect(await canvas.findByText(booked)).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: m.focus_unfinished_open() })).toBeNull()
+  },
+}
+
+/** Tuesday's session of 60 minutes, stopped after 45 */
+const STOPPED = 'certs-014@learning-curve'
+const stoppedRoot = itemAt(fixturePlan.events.filter((e) => e.uid === STOPPED))
+/** A sitting that continues `root` */
+const sittingOf = (root: PlanEvent, uid: string, start: string, end: string): PlanEvent => ({
+  ...root,
+  uid,
+  start,
+  end,
+  done: false,
+  from: root.uid,
+})
+const restOfStopped = sittingOf(stoppedRoot, 'sitting-rest@learning-curve', '2026-12-02T16:00', '2026-12-02T16:15')
+const inHand: Plan = {
+  ...fixturePlan,
+  events: [
+    ...fixturePlan.events.map((e) => (e.uid === STOPPED ? { ...e, actual: 45, unfinished: true } : e)),
+    restOfStopped,
+  ],
+}
+
+/**
+ * The rest of a session in hand: under its title the strip of its sittings and the minutes done before this one,
+ * with the hourglass on and with it hidden. Hidden, the bar under the digits starts with those minutes.
+ */
+export const SittingInHand: Story = {
+  args: { plan: inHand, session: restOfStopped.uid },
+  beforeEach: fresh,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const group = groupOf(inHand, restOfStopped.uid)
+    if (!group) throw new Error('The sitting has no group')
+    await waitFor(() => glassOf(canvasElement))
+    const before = m.focus_before_sitting({ done: 45, total: 60 })
+    await expect(canvas.getByText(before)).toBeVisible()
+    await expect(canvas.getByRole('img', { name: sittingLabel(group) })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: m.focus_glass_hide() }))
+    await expect(canvasElement.querySelector('canvas')).toBeNull()
+    await expect(canvas.getByText(before)).toBeVisible()
+    await expect(canvas.getByRole('img', { name: sittingLabel(group) })).toBeVisible()
+    // 45 of the bar's 45 + 15 minutes
+    await expect(canvasElement.querySelector<HTMLElement>('[data-segment="before"]')?.style.width).toBe('75%')
+  },
+}
+
+/** Tuesday's other session of 60 minutes, stopped after 40 and left open: nothing is booked */
+const LEFT_OPEN = 'certs-013@learning-curve'
+const leftOpen: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === LEFT_OPEN ? { ...e, actual: 40, unfinished: true } : e)),
+}
+const leftOpenRoot = itemAt(leftOpen.events.filter((e) => e.uid === LEFT_OPEN))
+
+/** Applies what the page stores to the plan it shows, as the app does when it reads the plan again. */
+function Applying(props: ComponentProps<typeof FocusPage>) {
+  const { plan: base, onChange } = props
+  const [edits, setEdits] = useState(emptyEdits)
+  const plan = useMemo(() => applyEdits(base, edits).plan, [base, edits])
+  return (
+    <Host
+      {...props}
+      plan={plan}
+      onChange={async (change) => {
+        await onChange(change)
+        setEdits((prev) => applyChange(base, prev, change))
+      }}
+    />
+  )
+}
+
+/**
+ * Coming back to a session left open: the list after the queue offers "Continue now", which books a sitting from
+ * now for the 20 minutes left, picks it and starts the stopwatch. The session in hand before was an ordinary one,
+ * without a strip.
+ */
+export const ContinueOpen: Story = {
+  args: { plan: leftOpen },
+  beforeEach: fresh,
+  render: (args) => <Applying {...args} />,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const ordinary = canvas.getByRole('heading', { level: 2, name: open.title }).parentElement
+    if (!ordinary) throw new Error('The title has no block')
+    await expect(within(ordinary).queryByRole('img')).toBeNull()
+    const list = canvas.getByRole('list', { name: m.unfinished_row() })
+    await expect(within(list).getByText(leftOpenRoot.title)).toBeVisible()
+    await userEvent.click(within(list).getByRole('button', { name: m.sitting_continue_now() }))
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'session.continue',
+      uid: LEFT_OPEN,
+      start: '2026-12-02T12:40',
+      end: '2026-12-02T13:00',
+    })
+    await expect(await canvas.findByRole('button', { name: PAUSE })).toBeVisible()
+    await expect(canvas.getByRole('heading', { level: 2, name: leftOpenRoot.title })).toBeVisible()
+    await expect(canvas.getByText(m.focus_before_sitting({ done: 40, total: 60 }))).toBeVisible()
+    await expect(canvas.queryByRole('list', { name: m.unfinished_row() })).toBeNull()
+  },
+}
+
+const fridayRest = sittingOf(nextStudy, 'sitting-friday@learning-curve', '2026-12-04T16:00', '2026-12-04T16:30')
+const saturdayRest = sittingOf(nextStudy, 'sitting-saturday@learning-curve', '2026-12-05T16:00', '2026-12-05T16:30')
+const split: Plan = { ...fixturePlan, events: [...fixturePlan.events, fridayRest, saturdayRest] }
+
+/**
+ * A session whose rest is already booked, twice: Finish does not offer to book it again but says when the next
+ * sitting is, and "goal met" moves both booked sittings to the trash, one change each.
+ */
+export const GoalMetDropRest: Story = {
+  args: { plan: split, session: nextStudy.uid },
+  beforeEach: timingOf(nextStudy.uid, 25 * MINUTE),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await finishAll(canvasElement, 25 * MINUTE)
+    const next = m.unfinished_next({ time: dayTime(parseLocal(fridayRest.start)) })
+    await expect(await canvas.findByText(next)).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: m.focus_unfinished_book() })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: m.focus_unfinished_open() })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: m.focus_goal_met_drop() }))
+    await waitFor(() =>
+      expect(changesOf(args.onChange).filter((c) => c.type === 'event.remove')).toEqual([
+        { type: 'event.remove', uid: fridayRest.uid },
+        { type: 'event.remove', uid: saturdayRest.uid },
+      ]),
+    )
+    await expect(canvas.queryByRole('button', { name: m.focus_goal_met_drop() })).toBeNull()
   },
 }

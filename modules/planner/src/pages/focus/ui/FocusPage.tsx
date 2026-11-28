@@ -1,16 +1,24 @@
 import { fmtDay, fmtDuration, fmtFactor, fmtRatio } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  bookRest,
+  continueAt,
+  groupBar,
+  groupOf,
   hiddenCalendarIds,
   hm,
   isSession,
   likelyLength,
+  nowMinsk,
+  openGroups,
   parseLocal,
   referenceClass,
+  restMinutes,
   startOfDay,
   type Plan,
   type PlanChange,
   type PlanEvent,
+  type SessionGroup,
 } from '@lc/plan-domain'
 import {
   Button,
@@ -28,15 +36,17 @@ import {
 } from '@lc/ui'
 import { useEffect, useRef, useState } from 'react'
 
-import { useFillHeight, useNow } from '../../../shared/lib'
-import { ScreenButtons } from '../../../shared/ui'
+import { ratioOf, useFillHeight, useNow } from '../../../shared/lib'
+import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass } from '../../../widgets/hourglass'
-import { finishRecord, longRun, loggedMinutes, type LongRun } from '../model/finish'
+import { finishedIn, finishRecord, longRun, loggedMinutes, type LongRun } from '../model/finish'
+import { useArrival } from '../model/use-arrival'
 import { useGlass } from '../model/use-glass'
 import { useStopwatch, type StopwatchState } from '../model/use-stopwatch'
 import { useTitleLead } from '../model/use-title-lead'
 import { GlassControls } from './GlassControls'
 import { LoggedTimeDialog, type TimeQuestion } from './LoggedTimeDialog'
+import { UnfinishedList } from './UnfinishedList'
 
 interface Props {
   plan: Plan
@@ -65,6 +75,8 @@ const MISSED = 3
 const URL_PATTERN = /https?:\/\/\S+/
 
 const two = (value: number) => String(value).padStart(2, '0')
+/** A day and an hour, as the Unfinished row and the event dialog write when a sitting is */
+const dayTime = (t: number) => `${fmtDay(t)} ${hm(t)}`
 /** `25:04`, or `1:05:04` from an hour on */
 function stopwatchText(ms: number) {
   const seconds = Math.floor(ms / 1000)
@@ -106,8 +118,12 @@ interface Logged {
   paused: number
   /** What sessions like it took, when enough of them are logged */
   typical: { ratio: number; count: number } | null
-  unfinished: boolean
+  /** What became of the rest of the session, once the person said */
+  rest: Rest | null
 }
+
+/** The rest of a session Finish logged: left open, booked at `at` (Minsk wall-clock ms), or dropped, its goal met */
+type Rest = { kind: 'open' } | { kind: 'booked'; at: number; minutes: number } | { kind: 'dropped' }
 
 /** A long run Finish asks about before it logs it, with the change that logs it as measured */
 interface Asking {
@@ -178,6 +194,17 @@ export function FocusPage(props: Props) {
   const likely = like ? likelyLength(planned, like.typical.ratio) : null
   // The bar reaches the plan or the typical length, whichever is longer, so the tick for the typical one fits on it.
   const span = Math.max(planned, likely ?? 0)
+  const found = session ? groupOf(plan, session.uid) : null
+  const linked = found?.linked ? found : null
+  const linkedBar = linked && groupBar(linked)
+  // The minutes of the sittings before this one come first on the bar, before the stopwatch's.
+  const earlier = (linked?.doneMinutes ?? 0) * MINUTE
+  const share = (ms: number) => `${(ms / (earlier + span)) * 100}%`
+  // Read with the session Finish logged done, whether or not the host has read the plan again.
+  const afterFinish = logged ? finishedIn(plan, logged.uid, logged.minutes) : plan
+  const loggedGroup = logged ? groupOf(afterFinish, logged.uid) : null
+  // One booked sitting at a time: a group with a sitting booked goes on in that one, not in a new one.
+  const waiting = openGroups(plan, parked).filter((g) => !g.next)
   const running = watch.running && watch.timed === session?.uid
   const glass = useGlass(session?.uid ?? null, planned, watch)
   const { elapsed, block, rhythm, settings } = glass
@@ -250,7 +277,7 @@ export function FocusPage(props: Props) {
         ratio: minutes / plannedMinutes,
         paused: change.type === 'session.finish' ? change.paused : 0,
         typical: alike && { ratio: alike.typical.ratio, count: alike.count },
-        unfinished: false,
+        rest: null,
       })
       setUndo({ kept })
     } catch (err) {
@@ -318,13 +345,16 @@ export function FocusPage(props: Props) {
       ? { title: logged.title, planned: logged.planned, minutes: logged.minutes, run: null }
       : null
 
-  /** The session just finished ran out of time before its goal: the rest of the module goes on later. */
-  async function markUnfinished(finished: Logged) {
+  /** Stores `changes` one after another, then runs `after`; a refusal is shown and stops the rest. */
+  async function store(changes: PlanChange[], after: () => void) {
     setBusy(true)
     setError('')
     try {
-      await onChange({ type: 'event.patch', uid: finished.uid, patch: { unfinished: true } })
-      setLogged({ ...finished, unfinished: true })
+      for (const change of changes) {
+        // oxlint-disable-next-line no-await-in-loop -- each change is a step of its own, stored in turn
+        await onChange(change)
+      }
+      after()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
     } finally {
@@ -332,10 +362,44 @@ export function FocusPage(props: Props) {
     }
   }
 
+  /** The session just finished ran out of time before its goal: it stays open for another sitting, none booked. */
+  const leaveOpen = (done: Logged) =>
+    store([{ type: 'event.patch', uid: done.uid, patch: { unfinished: true } }], () =>
+      setLogged({ ...done, rest: { kind: 'open' } }),
+    )
+
+  /** Books the rest of the session just finished in the next free slot; `session.continue` marks it not finished. */
+  function bookTheRest(done: Logged, group: SessionGroup) {
+    const ratio = ratioOf(afterFinish, group)
+    const offer = bookRest(afterFinish, group, { now: fixed ?? nowMinsk(), ratio })
+    if (!offer) {
+      setError(m.free_slot_none())
+      return
+    }
+    const rest: Rest = { kind: 'booked', at: parseLocal(offer.start), minutes: restMinutes(group, ratio) }
+    void store([offer.change], () => setLogged({ ...done, rest }))
+  }
+
+  /** The goal was met after all: the sittings still booked go to the trash. */
+  function dropRest(done: Logged, group: SessionGroup) {
+    const removals = group.sittings.flatMap((e): PlanChange[] => (e.done ? [] : [{ type: 'event.remove', uid: e.uid }]))
+    void store(removals, () => setLogged({ ...done, rest: { kind: 'dropped' } }))
+  }
+
   const start = (uid: string) => {
     setNote('')
     glass.resume()
     watch.start(uid)
+  }
+  const arrive = useArrival(plan, (uid) => {
+    pick(uid)
+    start(uid)
+  })
+  /** Takes an open session up again: a sitting from now for the rest, picked and timed once the plan holds it. */
+  function continueNow(group: SessionGroup) {
+    // The page's clock moves by the minute: a sitting starts at the present one.
+    const offer = continueAt(group, fixed ?? nowMinsk(), restMinutes(group, ratioOf(plan, group)))
+    void store([offer.change], () => arrive(group.key, offer))
   }
   const reset = () => {
     watch.reset()
@@ -345,6 +409,44 @@ export function FocusPage(props: Props) {
   const when = (e: PlanEvent) => {
     const s = parseLocal(e.start)
     return `${today !== null && startOfDay(s) === today ? m.today() : fmtDay(s)}, ${hm(s)}–${hm(parseLocal(e.end))}`
+  }
+
+  /** What the status line offers for the rest of the session Finish logged, or what became of it. */
+  function restLine(done: Logged) {
+    const { rest } = done
+    if (rest?.kind === 'open') return <span className="text-muted">{m.focus_unfinished_done()}</span>
+    if (rest?.kind === 'booked') {
+      return (
+        <span className="text-muted tabular-nums">
+          {m.focus_rest_booked({ time: dayTime(rest.at), minutes: rest.minutes })}
+        </span>
+      )
+    }
+    if (rest || !loggedGroup) return null
+    const action = 'text-focus hover:underline disabled:opacity-40'
+    // One booked sitting at a time: with one booked, the rest is not booked again.
+    if (loggedGroup.next) {
+      return (
+        <>
+          <span className="text-muted tabular-nums">
+            {m.unfinished_next({ time: dayTime(parseLocal(loggedGroup.next.start)) })}
+          </span>
+          <button type="button" className={action} disabled={busy} onClick={() => dropRest(done, loggedGroup)}>
+            {m.focus_goal_met_drop()}
+          </button>
+        </>
+      )
+    }
+    return (
+      <>
+        <button type="button" className={action} disabled={busy} onClick={() => bookTheRest(done, loggedGroup)}>
+          {m.focus_unfinished_book()}
+        </button>
+        <button type="button" className={action} disabled={busy} onClick={() => void leaveOpen(done)}>
+          {m.focus_unfinished_open()}
+        </button>
+      </>
+    )
   }
 
   return (
@@ -399,6 +501,15 @@ export function FocusPage(props: Props) {
                   <p className="mt-1.5 text-[13.5px] text-muted tabular-nums">
                     {when(session)} · {m.focus_planned({ time: fmtDuration(planned) })}
                   </p>
+                  {/* Outside the glass, so the earlier sittings are in sight whether or not it shows. */}
+                  {linked && linkedBar && (
+                    <div className="mx-auto mt-2.5 grid max-w-[420px] min-w-[min(240px,70vw)] gap-1.5">
+                      <SittingBar bar={linkedBar} current={session.uid} size="strip" label={sittingLabel(linked)} />
+                      <p className="text-[12.5px] text-muted tabular-nums">
+                        {m.focus_before_sitting({ done: linked.doneMinutes, total: linkedBar.total })}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div
@@ -434,10 +545,17 @@ export function FocusPage(props: Props) {
                     {/* With the session in the glass, a bar would say the same again. */}
                     {(settings.hidden || rhythm) && (
                       <div className="relative mx-auto mt-5 w-full max-w-[420px] min-w-[min(240px,70vw)]">
-                        <div className="h-1.5 overflow-hidden rounded bg-line-soft">
+                        <div className="flex h-1.5 overflow-hidden rounded bg-line-soft">
+                          {earlier > 0 && (
+                            <i
+                              data-segment="before"
+                              className="block h-full bg-[color-mix(in_srgb,var(--c)_55%,var(--surface))]"
+                              style={{ width: share(earlier) }}
+                            />
+                          )}
                           <i
-                            className={`block h-full rounded ${elapsed > planned ? 'bg-today' : 'bg-cal'}`}
-                            style={{ width: `${Math.min(100, (elapsed / span) * 100)}%` }}
+                            className={`block h-full ${earlier > 0 ? 'rounded-r' : 'rounded'} ${elapsed > planned ? 'bg-today' : 'bg-cal'}`}
+                            style={{ width: share(Math.min(elapsed, span)) }}
                           />
                         </div>
                         {likely !== null && (
@@ -445,7 +563,7 @@ export function FocusPage(props: Props) {
                             aria-hidden
                             data-tick="typical"
                             className="absolute -top-1 h-3.5 w-0.5 -translate-x-1/2 rounded bg-muted"
-                            style={{ left: `${(likely / span) * 100}%` }}
+                            style={{ left: share(earlier + likely) }}
                           />
                         )}
                       </div>
@@ -575,19 +693,7 @@ export function FocusPage(props: Props) {
                   {m.focus_logged_typical({ factor: fmtFactor(logged.typical.ratio), count: logged.typical.count })}
                 </span>
               )}
-              {logged &&
-                (logged.unfinished ? (
-                  <span className="text-muted">{m.focus_unfinished_done()}</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="text-focus hover:underline disabled:opacity-40"
-                    disabled={busy}
-                    onClick={() => void markUnfinished(logged)}
-                  >
-                    {m.focus_unfinished()}
-                  </button>
-                ))}
+              {logged && restLine(logged)}
               {logged && (
                 <button
                   type="button"
@@ -639,6 +745,15 @@ export function FocusPage(props: Props) {
             ))}
           </ul>
           {!queue.length && <p className="mt-2 text-[13.5px] text-muted">{m.focus_empty()}</p>}
+          {canEdit && (
+            <UnfinishedList
+              plan={plan}
+              groups={waiting}
+              // Its stopwatch starts on the new sitting, which would drop the time held for another session.
+              disabled={busy || watch.timed !== null}
+              onContinue={continueNow}
+            />
+          )}
         </aside>
       </div>
       <LoggedTimeDialog
