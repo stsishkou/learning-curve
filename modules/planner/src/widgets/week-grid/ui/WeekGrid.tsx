@@ -305,9 +305,18 @@ export function WeekGrid({
   useEffect(() => {
     openAt.current = firstBusyHour
   }, [firstBusyHour])
+  // The hours around the events open at the hour before now when today is shown: what is next is on screen
+  // without scrolling. Where the grid does not scroll inside itself this moves nothing.
+  const todayShown = today !== null && today >= weekStart && today < weekStart + dayCount * DAY
+  const openAtNow = useRef(0)
   useEffect(() => {
-    if (fullDay && scroller.current) scroller.current.scrollTop = openAt.current * hourHeight
-  }, [fullDay, weekStart, hourHeight])
+    openAtNow.current = now === null ? 0 : Math.max(minH, new Date(now).getUTCHours() - 1) - minH
+  })
+  useEffect(() => {
+    if (!scroller.current) return
+    if (fullDay) scroller.current.scrollTop = openAt.current * hourHeight
+    else if (todayShown) scroller.current.scrollTop = openAtNow.current * hourHeight
+  }, [fullDay, weekStart, hourHeight, todayShown])
 
   // What a drag reads between renders: it is placed again on every frame, while the hours scroll or grow under it.
   const geometry = useRef({ minH, maxH, hourHeight, weekStart, dayCount })

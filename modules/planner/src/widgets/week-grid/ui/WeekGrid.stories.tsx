@@ -47,6 +47,45 @@ export const Default: Story = {}
 /** All 24 hours in a box that scrolls, opened at the first event. */
 export const FullDay: Story = { args: { fullDay: true } }
 
+const HOUR_MS = 3_600_000
+const HOUR_PX = 56
+const firstHour = Math.min(8, ...week(fixtureWeek).map((o) => new Date(o.s).getUTCHours()))
+const scrollerOf = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>('div')].find((el) => getComputedStyle(el).overflowY === 'auto')
+/** A card shorter than its hours, as next to the side panel: the grid scrolls inside it. */
+const inShortCard: Story['decorators'] = [
+  (Story) => (
+    <div style={{ height: 200 }}>
+      <Story />
+    </div>
+  ),
+]
+
+/** A week that holds today opens with the hour before now at the top, so what is next is on screen. */
+export const OpensAtNow: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  decorators: inShortCard,
+  args: { now: fixtureWeek + 2 * DAY + 11.5 * HOUR_MS },
+  play: async ({ canvasElement }) => {
+    const scroller = scrollerOf(canvasElement)
+    await waitFor(() => expect(scroller?.scrollTop).toBeGreaterThan(0))
+    // 10:00 is the top hour: the hour before now.
+    await expect(scroller?.scrollTop).toBe((10 - firstHour) * HOUR_PX)
+  },
+}
+
+/** Another week has no now to open at: it starts at its first hour. */
+export const AnotherWeekOpensAtItsFirstHour: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  decorators: inShortCard,
+  args: { now: fixtureWeek + 16 * DAY + 11.5 * HOUR_MS },
+  play: async ({ canvasElement }) => {
+    const scroller = scrollerOf(canvasElement)
+    await expect(scroller?.scrollHeight).toBeGreaterThan(scroller?.clientHeight ?? 0)
+    await expect(scroller?.scrollTop).toBe(0)
+  },
+}
+
 /** A busier week in January with sessions of three courses. */
 export const ThreeCourses: Story = {
   args: { weekStart: coursesWeek, items: week(coursesWeek), now: coursesWeek + 2 * DAY },
