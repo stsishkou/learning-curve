@@ -219,6 +219,59 @@ export const ClearsOnClose: Story = {
   },
 }
 
+/** Closing takes the question back too: reopened, the trash cannot be emptied with one click. */
+export const TheQuestionDoesNotOutliveTheDialog: Story = {
+  render: (args) => <Reopens {...args} />,
+  play: async ({ canvasElement }) => {
+    const ui = screen(canvasElement)
+    await shown(canvasElement)
+    await userEvent.click(ui.getByRole('button', { name: m.trash_empty_now() }))
+    await expect(ui.getByText(m.trash_delete_confirm({ count: 3 }))).toBeVisible()
+    const close = ui.getAllByRole('button', { name: m.close() }).at(-1)
+    if (close) await userEvent.click(close)
+    await waitFor(() => expect(ui.queryByRole('dialog')).toBeNull())
+    await userEvent.click(ui.getByRole('button', { name: 'Reopen' }))
+    await shown(canvasElement)
+    await expect(ui.queryByText(m.trash_delete_confirm({ count: 3 }))).toBeNull()
+    await expect(ui.getByRole('button', { name: m.trash_empty_now() })).toBeVisible()
+  },
+}
+
+let release = () => {}
+
+/** While one save runs, the actions wait: a double click stores one change, not two. */
+export const ASecondClickWaitsForTheFirst: Story = {
+  args: {
+    onChange: fn(
+      async () =>
+        new Promise<void>((resolve) => {
+          release = resolve
+        }),
+    ),
+  },
+  play: async ({ args, canvasElement }) => {
+    const ui = screen(canvasElement)
+    await shown(canvasElement)
+    const remove = ui.getByRole('button', { name: m.trash_delete_one({ title: second.title }) })
+    await userEvent.dblClick(remove)
+    await expect(args.onChange).toHaveBeenCalledOnce()
+    await expect(ui.getByRole('button', { name: m.trash_restore_all() })).toBeDisabled()
+    release()
+    await waitFor(() => expect(ui.getByRole('button', { name: m.trash_restore_all() })).toBeEnabled())
+  },
+}
+
+/** The question takes the focus, on Cancel, so a keyboard is not dropped out of the dialog. */
+export const TheQuestionTakesTheFocus: Story = {
+  play: async ({ canvasElement }) => {
+    const ui = screen(canvasElement)
+    await pick(canvasElement, first.title)
+    ui.getByRole('button', { name: m.trash_delete_selected({ count: 1 }) }).focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(ui.getByRole('button', { name: m.cancel() })).toHaveFocus()
+  },
+}
+
 /** On a phone every row control is a 44 px target and nothing pushes the dialog sideways. */
 export const Phone: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },

@@ -2,7 +2,7 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, TRASH_DAYS, type Plan, type PlanChange, type PlanTrash } from '@lc/plan-domain'
 import { Button, calendarColor, Dot, Modal, Trash2 } from '@lc/ui'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface Props {
   /** The plan on screen: where a removed event's calendar gets its name and color */
@@ -37,6 +37,8 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
   const [error, setError] = useState('')
   const [picked, setPicked] = useState<Picked>(NOTHING)
   const [asking, setAsking] = useState<'picked' | 'all' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const cancel = useRef<HTMLSpanElement>(null)
   const [seen, setSeen] = useState({ trash, open })
   const chosen = {
     calendars: trash.calendars.map((t) => t.calendar.id).filter((id) => picked.calendars.has(id)),
@@ -51,8 +53,13 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
     setSeen({ trash, open })
     const kept = open ? keep(picked, trash) : NOTHING
     setPicked(kept)
-    if (kept.calendars.size + kept.events.size !== picked.calendars.size + picked.events.size) setAsking(null)
+    if (!open || kept.calendars.size + kept.events.size !== picked.calendars.size + picked.events.size) setAsking(null)
   }
+
+  // The button that asked is gone; Cancel takes the focus, as the safe answer.
+  useEffect(() => {
+    if (asking) cancel.current?.querySelector('button')?.focus()
+  }, [asking])
 
   function choose(next: Picked) {
     setPicked(next)
@@ -67,12 +74,14 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
   }
 
   async function run(change: PlanChange) {
+    setBusy(true)
     try {
       await onChange(change)
       setError('')
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
     }
+    setBusy(false)
     setAsking(null)
   }
 
@@ -121,25 +130,34 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
                   </span>
                   <Button
                     className="border-today text-today-ink"
+                    disabled={busy}
                     onClick={() =>
                       void run(asking === 'all' ? { type: 'trash.empty' } : { type: 'trash.empty', ...chosen })
                     }
                   >
                     {m.trash_delete_now()}
                   </Button>
-                  <Button onClick={() => setAsking(null)}>{m.cancel()}</Button>
+                  <span ref={cancel} className="contents">
+                    <Button onClick={() => setAsking(null)}>{m.cancel()}</Button>
+                  </span>
                 </>
               ) : count > 0 ? (
                 <>
-                  <Button onClick={() => void run({ type: 'trash.restore', ...chosen })}>
+                  <Button disabled={busy} onClick={() => void run({ type: 'trash.restore', ...chosen })}>
                     {m.trash_restore_selected({ count })}
                   </Button>
-                  <Button onClick={() => setAsking('picked')}>{m.trash_delete_selected({ count })}</Button>
+                  <Button disabled={busy} onClick={() => setAsking('picked')}>
+                    {m.trash_delete_selected({ count })}
+                  </Button>
                 </>
               ) : (
                 <>
-                  <Button onClick={() => void run({ type: 'trash.restore' })}>{m.trash_restore_all()}</Button>
-                  <Button onClick={() => setAsking('all')}>{m.trash_empty_now()}</Button>
+                  <Button disabled={busy} onClick={() => void run({ type: 'trash.restore' })}>
+                    {m.trash_restore_all()}
+                  </Button>
+                  <Button disabled={busy} onClick={() => setAsking('all')}>
+                    {m.trash_empty_now()}
+                  </Button>
                 </>
               )}
             </span>
@@ -161,6 +179,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
               detail={m.events_count({ count: events })}
               daysLeft={daysLeft}
               picked={picked.calendars.has(calendar.id)}
+              busy={busy}
               onPick={() => toggle('calendars', calendar.id)}
               onRestore={() => void run({ type: 'trash.restore', calendars: [calendar.id] })}
               onDelete={() => void run({ type: 'trash.empty', calendars: [calendar.id] })}
@@ -181,6 +200,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
                 detail={`${calendar?.name ?? ''} · ${fmtDay(s)}${event.allDay ? '' : ` ${hm(s)}`}`}
                 daysLeft={daysLeft}
                 picked={picked.events.has(event.uid)}
+                busy={busy}
                 onPick={() => toggle('events', event.uid)}
                 onRestore={() => void run({ type: 'trash.restore', events: [event.uid] })}
                 onDelete={() => void run({ type: 'trash.empty', events: [event.uid] })}
@@ -214,12 +234,14 @@ interface RowProps {
   detail: string
   daysLeft: number
   picked: boolean
+  /** A save is running: the actions wait for it */
+  busy: boolean
   onPick: () => void
   onRestore: () => void
   onDelete: () => void
 }
 
-function Row({ color, title, detail, daysLeft, picked, onPick, onRestore, onDelete }: RowProps) {
+function Row({ color, title, detail, daysLeft, picked, busy, onPick, onRestore, onDelete }: RowProps) {
   // On a phone the controls take a second line under the title, which would otherwise be squeezed to nothing.
   return (
     <li
@@ -239,13 +261,14 @@ function Row({ color, title, detail, daysLeft, picked, onPick, onRestore, onDele
       >
         {m.trash_days_left({ count: daysLeft })}
       </em>
-      <Button className="max-md:min-h-11" aria-label={`${m.restore()}: ${title}`} onClick={onRestore}>
+      <Button className="max-md:min-h-11" aria-label={`${m.restore()}: ${title}`} disabled={busy} onClick={onRestore}>
         {m.restore()}
       </Button>
       <Button
         className="grid place-items-center px-2.5 max-md:min-h-11 max-md:min-w-11"
         aria-label={m.trash_delete_one({ title })}
         data-tip={m.trash_delete_one({ title })}
+        disabled={busy}
         onClick={onDelete}
       >
         <Trash2 size={14} aria-hidden />
