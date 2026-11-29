@@ -968,7 +968,7 @@
   "focus_glass_rest": "Break, min",
   "focus_glass_still": "Still sand",
   "focus_glass_still_hint": "No stream and no turn: the sand drops a grain at a time",
-  "focus_glass_out": "The sand has run out: the planned time is up.",
+  "focus_glass_out": "The planned time is up.",
   "focus_break_in": "Break in {minutes} min",
   "focus_settings": "Timer face and breaks",
   "focus_face": "Timer face",

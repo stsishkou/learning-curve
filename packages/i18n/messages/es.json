@@ -968,7 +968,7 @@
   "focus_glass_rest": "Descanso, min",
   "focus_glass_still": "Arena quieta",
   "focus_glass_still_hint": "Sin chorro ni giro: la arena cae grano a grano",
-  "focus_glass_out": "La arena se ha acabado: el tiempo previsto ha terminado.",
+  "focus_glass_out": "El tiempo previsto ha terminado.",
   "focus_break_in": "Descanso en {minutes} min",
   "focus_settings": "Aspecto del temporizador y descansos",
   "focus_face": "Aspecto del temporizador",

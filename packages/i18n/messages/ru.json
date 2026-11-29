@@ -962,7 +962,7 @@
   "focus_glass_rest": "Перерыв, мин",
   "focus_glass_still": "Без движения",
   "focus_glass_still_hint": "Без струйки и переворота: песок пересыпается по песчинке",
-  "focus_glass_out": "Песок пересыпался: запланированное время вышло.",
+  "focus_glass_out": "Запланированное время вышло.",
   "focus_break_in": "Перерыв через {minutes} мин",
   "focus_settings": "Вид таймера и перерывы",
   "focus_face": "Вид таймера",
