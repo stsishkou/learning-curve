@@ -24,7 +24,7 @@ export interface Palette {
 }
 
 const CLEAR: Rgba = [0, 0, 0, 0]
-const WHITE: Rgba = [255, 255, 255, 255]
+export const WHITE: Rgba = [255, 255, 255, 255]
 const BLACK: Rgba = [0, 0, 0, 255]
 
 let scratch: CanvasRenderingContext2D | null | undefined
@@ -33,7 +33,7 @@ let scratch: CanvasRenderingContext2D | null | undefined
  * Any CSS colour as bytes, by painting it: the computed colour of a token can be in any syntax (`oklch()`,
  * `color(srgb …)`), and a canvas reads them all.
  */
-function bytes(color: string): Rgba {
+export function bytes(color: string): Rgba {
   scratch ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   if (!scratch) return CLEAR
   scratch.clearRect(0, 0, 1, 1)
@@ -43,7 +43,7 @@ function bytes(color: string): Rgba {
   return [r, g, b, a]
 }
 
-const mix = (from: Rgba, to: Rgba, share: number): Rgba => [
+export const mix = (from: Rgba, to: Rgba, share: number): Rgba => [
   Math.round(from[0] + (to[0] - from[0]) * share),
   Math.round(from[1] + (to[1] - from[1]) * share),
   Math.round(from[2] + (to[2] - from[2]) * share),
@@ -95,9 +95,11 @@ export function makePalette(sand: Rgba, ink: Rgba): Palette {
  * text).
  */
 export function readPalette(probes: HTMLElement): Palette {
-  const token = (name: string) => {
-    const probe = probes.querySelector(`[data-probe="${name}"]`)
-    return probe ? bytes(getComputedStyle(probe).color) : CLEAR
-  }
-  return makePalette(token('sand'), token('ink'))
+  return makePalette(readToken(probes, 'sand'), readToken(probes, 'ink'))
+}
+
+/** The colour of the probe marked `data-probe="name"`, resolved for the scheme in use */
+export function readToken(probes: HTMLElement, name: string): Rgba {
+  const probe = probes.querySelector(`[data-probe="${name}"]`)
+  return probe ? bytes(getComputedStyle(probe).color) : CLEAR
 }

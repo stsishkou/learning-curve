@@ -61,15 +61,15 @@ describe('buildGlass', () => {
   })
 })
 
-describe('drawCells', () => {
-  /** Rows between the highest and the lowest top of the sand's columns, over the columns that hold sand */
-  const relief = (out: Uint8Array, ys: number[]) => {
-    const tops = rows(0, glass.width)
-      .map((x) => ys.find((y) => isSand(out[at(x, y)])))
-      .filter((y) => y !== undefined)
-    return Math.max(...tops) - Math.min(...tops)
-  }
+/** Rows between the highest and the lowest top of the sand's columns, over the columns that hold sand */
+const relief = (out: Uint8Array, ys: number[]) => {
+  const tops = rows(0, glass.width)
+    .map((x) => ys.find((y) => isSand(out[at(x, y)])))
+    .filter((y) => y !== undefined)
+  return Math.max(...tops) - Math.min(...tops)
+}
 
+describe('drawCells', () => {
   it('keeps a level in the top, with a shallow dip, so the sand left reads as a height', () => {
     for (const passed of [60, 120, 180, 240]) {
       const out = cells(passed)
