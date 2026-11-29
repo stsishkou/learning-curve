@@ -1,7 +1,7 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { groupBar, hm, parseLocal, type Plan, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
-import { calendarColor, Dot } from '@lc/ui'
+import { calendarColor, Dot, Hint } from '@lc/ui'
 
 import { SittingBar, sittingLabel } from '../../../shared/ui'
 import { restCarry } from '../model/rest'
@@ -18,6 +18,8 @@ interface Props {
   onCarry: (event: PlanEvent | null) => void
   /** What the chips offer; absent where the plan cannot be changed */
   actions?: UnfinishedActions | undefined
+  /** `list` inside a card as wide as a column: a heading and full-width rows in place of the row of chips */
+  variant?: 'row' | 'list' | undefined
 }
 
 /** What the drag carries: a drop outside the page, into a text field or another app, gets the title. */
@@ -37,21 +39,30 @@ function summary(group: SessionGroup): string {
 /**
  * The sessions started and not finished, beside the missed ones and in their chip style. A chip opens the next
  * sitting; dragged onto the grid it moves that sitting there, or books the rest there while nothing is booked.
+ * As a list it is a section of the side panel: the hint moves behind a mark and each session takes a full row.
  */
-export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions }: Props) {
+export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, variant = 'row' }: Props) {
   if (!groups.length) return null
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color
   const { book, continueNow, goalMet } = actions ?? {}
+  const list = variant === 'list'
   return (
-    <section aria-label={m.unfinished_row()} className="mb-3 grid gap-1.5">
-      <p className="text-[12.5px] text-muted">{m.unfinished_row_hint()}</p>
-      <ul className="flex gap-1.5 overflow-x-auto pb-1">
+    <section aria-label={m.unfinished_row()} className={list ? 'grid gap-1.5' : 'mb-3 grid gap-1.5'}>
+      {list ? (
+        <h3 className="flex items-center gap-2 text-[11.5px] font-semibold tracking-wide text-muted uppercase">
+          {m.unfinished_row()}
+          <Hint title={m.unfinished_row()} text={m.unfinished_row_hint()} />
+        </h3>
+      ) : (
+        <p className="text-[12.5px] text-muted">{m.unfinished_row_hint()}</p>
+      )}
+      <ul className={list ? 'grid grid-cols-[minmax(0,1fr)] gap-1.5' : 'flex gap-1.5 overflow-x-auto pb-1'}>
         {groups.map((group) => {
           const shown = group.next ?? group.sittings.at(-1)
           return (
             <li
               key={group.key}
-              className="grid w-64 flex-none content-start gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12.5px]"
+              className={`grid content-start gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12.5px] ${list ? 'min-w-0' : 'w-64 flex-none'}`}
               style={calendarColor(colorOf(group.calendar))}
             >
               <button

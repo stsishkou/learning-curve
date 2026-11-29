@@ -2,7 +2,7 @@ import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, isSession, startOfDay, type Occurrence, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { Button, calendarColor, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
 import { DoneMark } from '../../../shared/ui'
@@ -18,6 +18,8 @@ interface Props {
   /** Present when there is a focus page: called with the uid of the session to time there */
   onFocus?: ((uid: string) => void) | undefined
   actions?: SessionActions | undefined
+  /** A further section of the card, under today's events */
+  children?: ReactNode
 }
 
 type TodayState = 'done' | 'skipped' | 'now' | 'missed' | 'later'
@@ -41,7 +43,7 @@ function stateOf(o: Occurrence, now: number): TodayState {
  * way into the focus page, so the one to sit down with is picked here: the next by the clock is not always the one.
  * With `actions`, a menu on each open session marks it done, skips it or moves it.
  */
-export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions }: Props) {
+export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, children }: Props) {
   const [noSlot, setNoSlot] = useState(false)
   if (now === null) return null
   const today = startOfDay(now)
@@ -181,6 +183,7 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions }: Pro
           )}
         </>
       )}
+      {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}
     </section>
   )
 }

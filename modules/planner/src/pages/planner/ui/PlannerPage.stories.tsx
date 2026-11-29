@@ -12,12 +12,14 @@ import {
   historyEdits,
   historyView,
   isSession,
+  nowMinsk,
   occurrences,
   parseLocal,
   parsePlanId,
   recordChange,
   referenceClass,
   restMinutes,
+  startOfDay,
   trashOf,
   travel,
   trimHistory,
@@ -529,6 +531,66 @@ export const UnfinishedOpensItsSitting: Story = {
       day: undefined,
       event: STOPPED,
     })
+  },
+}
+
+/** With Next on screen the unfinished sessions are inside it, not a row above the calendar. */
+export const UnfinishedInsideNext: Story = {
+  globals: DESKTOP,
+  args: { plan: stoppedHost(fn(async () => {})) },
+  play: async ({ canvasElement }) => {
+    const list = await unfinishedRow(canvasElement)
+    await expect(canvasElement.querySelector('[data-panel="next"]')?.contains(list)).toBe(true)
+    await expect(region(canvasElement, 'notices')?.contains(list)).toBe(false)
+    await expect(within(list).queryByText(m.unfinished_row_hint())).toBeNull()
+    const item = within(list).getAllByRole('listitem').at(0)
+    await expect(item?.getBoundingClientRect().width).toBeGreaterThan(200)
+  },
+}
+
+/** Wide with Next switched off: the row above the calendar is the only place left for them. */
+export const UnfinishedRowWhenNextIsHidden: Story = {
+  globals: DESKTOP,
+  beforeEach: storePanels('["insights"]'),
+  args: { plan: stoppedHost(fn(async () => {})), url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
+  play: async ({ canvasElement }) => {
+    const list = await unfinishedRow(canvasElement)
+    await expect(region(canvasElement, 'notices')?.contains(list)).toBe(true)
+    await expect(within(list).getByText(m.unfinished_row_hint())).toBeVisible()
+  },
+}
+
+// Ten sessions today by the real clock, the page's own, four of them started and not finished.
+const todayYmd = ymd(startOfDay(nowMinsk()))
+const tenToday = fixturePlan.events.filter((e) => e.calendar === 'certs' && isSession(e) && !e.done).slice(0, 10)
+const longDayPlan: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => {
+    const i = tenToday.findIndex((it) => it.uid === e.uid)
+    if (i === -1) return e
+    const hour = String(8 + i).padStart(2, '0')
+    const moved = { ...e, start: `${todayYmd}T${hour}:00`, end: `${todayYmd}T${hour}:50` }
+    return i < 4 ? { ...moved, done: true, actual: 20, unfinished: true } : moved
+  }),
+}
+
+/** A long day: Next stops at half the column and scrolls, Insights keeps its room. */
+export const LongDayLeavesRoomForInsights: Story = {
+  globals: DESKTOP,
+  args: {
+    plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: longDayPlan } },
+    url: urlAt({}),
+  },
+  play: async ({ canvasElement }) => {
+    const next = canvasElement.querySelector<HTMLElement>('[data-panel="next"]')
+    const insights = canvasElement.querySelector<HTMLElement>('[data-panel="insights"]')
+    const body = region(canvasElement, 'body')
+    await waitFor(() => expect(next?.scrollHeight).toBeGreaterThan(next?.clientHeight ?? 0))
+    await expect(within(await unfinishedRow(canvasElement)).getAllByRole('listitem')).toHaveLength(4)
+    await expect(next?.getBoundingClientRect().height).toBeLessThanOrEqual(
+      (body?.getBoundingClientRect().height ?? 0) / 2 + 1,
+    )
+    await expect(insights?.getBoundingClientRect().height).toBeGreaterThanOrEqual(200)
   },
 }
 

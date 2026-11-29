@@ -175,6 +175,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const runway = useRunwayOpen()
   // What is remembered for the wide layout never hides a panel of the regular one.
   const side: WidePanels = expanded ? widePanels.shown : { next: true, insights: true }
+  const timeGrid = view === 'week' || view === 'day'
   const quiet = useQuietChange(session)
   // A sign-in to a calendar app comes back to the page with its outcome: that app's dialog shows how it went.
   const dialogs = useDialogFlags<DialogName>([
@@ -532,7 +533,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />
         )}
 
-        {(view === 'week' || view === 'day') && (
+        {/* With Next on screen they are a section of it; this row is for when it is not. */}
+        {timeGrid && !side.next && (
           <UnfinishedRow
             plan={wholePlan}
             groups={unfinished.groups}
@@ -681,7 +683,18 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onSelect={select}
                   onFocus={onFocus}
                   actions={sessionActions}
-                />
+                >
+                  {timeGrid && unfinished.groups.length > 0 && (
+                    <UnfinishedRow
+                      variant="list"
+                      plan={wholePlan}
+                      groups={unfinished.groups}
+                      onSelect={selectSitting}
+                      onCarry={setCarried}
+                      actions={canEdit ? unfinished.actions : undefined}
+                    />
+                  )}
+                </NowNext>
               </div>
             )}
             {side.insights && (
