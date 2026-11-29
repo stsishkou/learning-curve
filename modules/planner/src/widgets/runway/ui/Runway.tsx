@@ -14,7 +14,7 @@ import {
   startOfDay,
 } from '@lc/plan-domain'
 import { Button, calendarColor, ChevronDown, ChevronUp, Dot, Hint, Pencil } from '@lc/ui'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 interface Props {
   plan: Plan
@@ -63,6 +63,9 @@ function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
  * the names of the segments, the other deadlines and the settings.
  */
 export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, onToggle }: Props) {
+  // The two forms draw the toggle in different places, so a press replaces the button: the new one takes the
+  // focus the old one had, or a keyboard would start again from the top of the page.
+  const pressed = useRef(false)
   const target = countdown(plan, now ?? 0)
   const calendar = target && plan.calendars.find((c) => c.id === target.calendar)
   if (!target || !calendar || target.day === null) {
@@ -140,7 +143,15 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
       aria-expanded={open}
       aria-label={open ? m.runway_collapse() : m.runway_expand()}
       data-tip={open ? m.runway_collapse() : m.runway_expand()}
-      onClick={onToggle}
+      ref={(button) => {
+        if (!button || !pressed.current) return
+        pressed.current = false
+        button.focus()
+      }}
+      onClick={() => {
+        pressed.current = true
+        onToggle()
+      }}
     >
       {open ? <ChevronUp size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}
     </button>

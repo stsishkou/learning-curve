@@ -584,6 +584,11 @@ export const ChartTakesTheWidthUntilACourseIsPicked: Story = {
     await waitFor(() => expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(width - 340))
     await expect(within(canvasElement).queryByText(m.timeline_pick())).toBeNull()
     await expect(panel(canvasElement).getByRole('heading', { level: 2 })).toBeVisible()
+
+    // Closing the panel gives the chart its width back.
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(Math.abs(region.getBoundingClientRect().width - width)).toBeLessThanOrEqual(1))
+    await expect(within(region).getByText(m.timeline_pick())).toBeVisible()
   },
 }
 

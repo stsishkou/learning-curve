@@ -629,6 +629,30 @@ export const UnfinishedContinueNow: Story = {
   },
 }
 
+/**
+ * A change that was not stored is said above everything else that waits for an answer: the notices scroll past a
+ * third of the page, and what failed must not be under that fold.
+ */
+export const AFailedSaveIsSaidFirst: Story = {
+  globals: DESKTOP,
+  args: {
+    plan: stoppedHost(
+      fn(async () => {
+        throw new Error('No connection')
+      }),
+    ),
+    abilities: { focus: fn() },
+  },
+  play: async ({ canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    const notices = region(canvasElement, 'notices')
+    const failed = await within(canvasElement).findByRole('alert')
+    await expect(notices?.childElementCount).toBeGreaterThan(1)
+    await expect(notices?.firstElementChild).toBe(failed)
+  },
+}
+
 /** The first session of the fixture, on a Monday before the stand's clock */
 const EARLY = 'certs-001@learning-curve'
 const MISSED = 'sitting-missed@learning-curve'

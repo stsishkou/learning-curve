@@ -211,7 +211,7 @@ export function TimelinePage(props: Props) {
                 onEdit={editable && selected !== null ? (patch) => change(selected, patch) : undefined}
                 canRebalance={rebalance !== undefined}
                 onMore={editable && selected !== null ? () => setMore(selected) : undefined}
-                onClose={wide ? () => setSelected(null) : undefined}
+                onClose={() => setSelected(null)}
               />
             </div>
           )}

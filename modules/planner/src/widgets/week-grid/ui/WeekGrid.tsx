@@ -96,7 +96,6 @@ const MIN_COLUMN = 101
 const GUTTER = 52
 /** With a second clock next to the plan's own */
 const GUTTER_TWO_ZONES = 108
-/** The `lg` breakpoint: from here the page puts the side panel next to the grid. */
 const SNAP = HOUR / 2
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
@@ -316,6 +315,8 @@ export function WeekGrid({
     if (!scroller.current) return
     if (fullDay) scroller.current.scrollTop = openAt.current * hourHeight
     else if (todayShown) scroller.current.scrollTop = openAtNow.current * hourHeight
+    // The scroller outlives the week: without this another week would open at the hour this one was left at.
+    else scroller.current.scrollTop = 0
   }, [fullDay, weekStart, hourHeight, todayShown])
 
   // What a drag reads between renders: it is placed again on every frame, while the hours scroll or grow under it.

@@ -519,6 +519,27 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
       {/* What waits for an answer never takes the calendar's room: past a third of the page it scrolls. */}
       <div data-region="notices" className="lg:max-h-[30%] lg:flex-none lg:overflow-y-auto">
+        {/* What failed comes first: at the end it could be under the fold of this region. */}
+        {unfinished.error && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {unfinished.error}
+          </p>
+        )}
+        {reminders.blocked && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {m.reminders_blocked()}
+          </p>
+        )}
+        {taken.error && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {m.busy_failed({ reason: taken.error })}
+          </p>
+        )}
+        {quiet.saveError && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {quiet.saveError}
+          </p>
+        )}
         {canEdit && overdue.length > 0 && !overdueHidden && (
           <OverdueBar
             count={overdue.length}
@@ -550,11 +571,6 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             actions={canEdit ? unfinished.actions : undefined}
           />
         )}
-        {unfinished.error && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
-            {unfinished.error}
-          </p>
-        )}
 
         {canEdit && apps.held.length > 0 && (
           <CalendarReviewBar count={apps.held.length} onReview={() => dialogs.show('syncReview')} />
@@ -577,21 +593,6 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           />
         )}
 
-        {reminders.blocked && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
-            {m.reminders_blocked()}
-          </p>
-        )}
-        {taken.error && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
-            {m.busy_failed({ reason: taken.error })}
-          </p>
-        )}
-        {quiet.saveError && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
-            {quiet.saveError}
-          </p>
-        )}
         {canEdit && fromApps.length > 0 && seenApps.unseen ? (
           <UndoBar
             label={takenLabel(fromApps)}

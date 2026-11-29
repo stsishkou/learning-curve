@@ -86,6 +86,34 @@ export const AnotherWeekOpensAtItsFirstHour: Story = {
   },
 }
 
+/** Stands in for the page's week buttons: the same grid is shown the next week. */
+function WeekAfter(props: ComponentProps<typeof WeekGrid>) {
+  const [weekStart, setWeekStart] = useState(props.weekStart)
+  return (
+    <>
+      <button type="button" data-next aria-label={m.next_period()} onClick={() => setWeekStart(weekStart + 7 * DAY)} />
+      <div style={{ height: 200 }}>
+        <WeekGrid {...props} weekStart={weekStart} items={week(weekStart)} />
+      </div>
+    </>
+  )
+}
+
+/** Going from the week with now to the next one starts that week at its first hour, not at this week's hour. */
+export const NextWeekStartsAtItsFirstHour: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { now: fixtureWeek + 2 * DAY + 11.5 * HOUR_MS },
+  render: (args) => <WeekAfter {...args} />,
+  play: async ({ canvasElement }) => {
+    const scroller = scrollerOf(canvasElement)
+    await waitFor(() => expect(scroller?.scrollTop).toBeGreaterThan(0))
+    const next = canvasElement.querySelector<HTMLElement>('[data-next]')
+    if (!next) throw new Error('No button to the next week')
+    await userEvent.click(next)
+    await waitFor(() => expect(scrollerOf(canvasElement)?.scrollTop).toBe(0))
+  },
+}
+
 /** A busier week in January with sessions of three courses. */
 export const ThreeCourses: Story = {
   args: { weekStart: coursesWeek, items: week(coursesWeek), now: coursesWeek + 2 * DAY },

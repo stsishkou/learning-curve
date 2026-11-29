@@ -3,7 +3,8 @@ import { m } from '@lc/i18n/messages'
 import { DAY, deadlineOf, isSession, parseLocal, type Plan, type PlanEvent, ymd } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { useState, type ComponentProps } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { Runway } from './Runway'
 
@@ -148,6 +149,28 @@ export const Line: Story = {
     await expect(more).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(more)
     await expect(args.onToggle).toHaveBeenCalledOnce()
+  },
+}
+
+/** Keeps the form as the page does. */
+function Toggling(props: ComponentProps<typeof Runway>) {
+  const [open, setOpen] = useState(false)
+  return <Runway {...props} open={open} onToggle={() => setOpen(!open)} />
+}
+
+/** The button that changes the form keeps the keyboard's place: after a press it is still the focused control. */
+export const ToggleKeepsFocus: Story = {
+  render: (args) => <Toggling {...args} />,
+  play: async ({ canvasElement }) => {
+    const more = within(runwayOf(canvasElement)).getByRole('button', { name: m.runway_expand() })
+    more.focus()
+    await userEvent.keyboard('{Enter}')
+    const less = await within(runwayOf(canvasElement)).findByRole('button', { name: m.runway_collapse() })
+    await waitFor(() => expect(less).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(within(runwayOf(canvasElement)).getByRole('button', { name: m.runway_expand() })).toHaveFocus(),
+    )
   },
 }
 
