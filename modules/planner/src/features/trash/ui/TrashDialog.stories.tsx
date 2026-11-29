@@ -232,6 +232,8 @@ export const Phone: Story = {
       ui.getByRole('button', { name: m.trash_delete_one({ title }) }),
     ])
     await expect(Math.min(...targets.map((target) => target?.offsetHeight ?? 0))).toBeGreaterThanOrEqual(44)
+    // The controls must leave the title room to be read.
+    await expect(Math.min(...titles.map((title) => ui.getByText(title).offsetWidth))).toBeGreaterThan(150)
     const dialog = canvasElement.ownerDocument.querySelector('dialog')
     await expect(dialog?.scrollWidth ?? Infinity).toBeLessThanOrEqual(dialog?.clientWidth ?? 0)
   },

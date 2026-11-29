@@ -220,21 +220,22 @@ interface RowProps {
 }
 
 function Row({ color, title, detail, daysLeft, picked, onPick, onRestore, onDelete }: RowProps) {
+  // On a phone the controls take a second line under the title, which would otherwise be squeezed to nothing.
   return (
     <li
-      className="flex items-center gap-2.5 rounded-xl border border-line-soft py-2 pr-3 pl-1.5 text-[13.5px]"
+      className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1 rounded-xl border border-line-soft py-2 pr-3 pl-1.5 text-[13.5px] md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto]"
       style={calendarColor(color)}
     >
-      <label className="grid flex-none place-items-center self-stretch px-1.5 max-md:min-h-11 max-md:min-w-11">
+      <label className="grid place-items-center self-stretch px-1.5 max-md:row-span-2 max-md:min-h-11 max-md:min-w-11">
         <input type="checkbox" aria-label={m.list_select({ title })} checked={picked} onChange={onPick} />
       </label>
-      <Dot className="size-2.5 flex-none" />
-      <span className="min-w-0 flex-1">
+      <Dot className="size-2.5" />
+      <span className="min-w-0 max-md:col-span-3">
         <b className="block truncate font-medium">{title}</b>
         <small className="block truncate text-[12.5px] text-muted tabular-nums">{detail}</small>
       </span>
       <em
-        className={`flex-none text-[12.5px] whitespace-nowrap not-italic tabular-nums ${daysLeft <= 3 ? 'text-today-ink' : 'text-muted'}`}
+        className={`text-[12.5px] whitespace-nowrap not-italic tabular-nums max-md:col-start-3 ${daysLeft <= 3 ? 'text-today-ink' : 'text-muted'}`}
       >
         {m.trash_days_left({ count: daysLeft })}
       </em>
@@ -242,7 +243,7 @@ function Row({ color, title, detail, daysLeft, picked, onPick, onRestore, onDele
         {m.restore()}
       </Button>
       <Button
-        className="grid flex-none place-items-center px-2.5 max-md:min-h-11 max-md:min-w-11"
+        className="grid place-items-center px-2.5 max-md:min-h-11 max-md:min-w-11"
         aria-label={m.trash_delete_one({ title })}
         data-tip={m.trash_delete_one({ title })}
         onClick={onDelete}
