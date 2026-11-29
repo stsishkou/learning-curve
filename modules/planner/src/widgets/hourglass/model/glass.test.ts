@@ -4,6 +4,8 @@ import {
   AIR,
   buildGlass,
   drawCells,
+  FRAME,
+  FRAME_DARK,
   GLASS,
   GLASS_SHADE,
   isSand,
@@ -13,8 +15,6 @@ import {
   SAND_SHADE,
   SAND_TOP,
   STREAM,
-  WOOD_DARK,
-  WOOD_LIGHT,
   type Motion,
 } from './glass'
 
@@ -33,8 +33,8 @@ const below = (out: Uint8Array) => sandIn(out, rows(glass.neck, glass.height))
 const at = (x: number, y: number) => y * glass.width + x
 
 describe('buildGlass', () => {
-  it('fills the top bulb with 360 grains on a 39 × 63 grid', () => {
-    expect([glass.width, glass.height]).toEqual([39, 63])
+  it('fills the top bulb with 360 grains on a 31 × 59 grid', () => {
+    expect([glass.width, glass.height]).toEqual([31, 59])
     expect(glass.grains).toBe(360)
   })
 
@@ -48,10 +48,12 @@ describe('buildGlass', () => {
     expect(places.every((cell) => cell >= (glass.neck + 2) * glass.width)).toBe(true)
   })
 
-  it('frames the bulbs in glass, lit from the left, between two wooden caps', () => {
+  it('frames the bulbs in glass, lit from the left, between two plain caps and no posts', () => {
     const empty = cells(glass.grains)
-    expect(empty[at(glass.center, 0)]).toBe(WOOD_LIGHT)
-    expect(empty[at(glass.center, glass.height - 1)]).toBe(WOOD_DARK)
+    expect(empty[at(glass.center, 0)]).toBe(FRAME)
+    expect(empty[at(0, 1)]).toBe(FRAME_DARK)
+    expect(empty[at(glass.center, glass.height - 1)]).toBe(FRAME_DARK)
+    expect(empty[at(glass.width - 1, glass.height - 2)]).toBe(FRAME)
     expect(empty[at(glass.center - 1, glass.neck)]).toBe(GLASS)
     expect(empty[at(glass.center + 1, glass.neck)]).toBe(GLASS_SHADE)
     expect(empty[at(glass.center, glass.neck)]).toBe(AIR)
@@ -60,6 +62,37 @@ describe('buildGlass', () => {
 })
 
 describe('drawCells', () => {
+  /** Rows between the highest and the lowest top of the sand's columns, over the columns that hold sand */
+  const relief = (out: Uint8Array, ys: number[]) => {
+    const tops = rows(0, glass.width)
+      .map((x) => ys.find((y) => isSand(out[at(x, y)])))
+      .filter((y) => y !== undefined)
+    return Math.max(...tops) - Math.min(...tops)
+  }
+
+  it('keeps a level in the top, with a shallow dip, so the sand left reads as a height', () => {
+    for (const passed of [60, 120, 180, 240]) {
+      const out = cells(passed)
+      const upper = rows(glass.top, glass.neck)
+      expect(relief(out, upper)).toBeLessThanOrEqual(3)
+      // The dip is in the middle: the sand there is never above the sand at the walls.
+      const middle = upper.find((y) => isSand(out[at(glass.center, y)])) ?? glass.neck
+      const highest = upper.find((y) => rows(0, glass.width).some((x) => isSand(out[at(x, y)]))) ?? glass.neck
+      expect(middle).toBeGreaterThanOrEqual(highest)
+    }
+  })
+
+  it('piles the bottom as a low mound, highest in the middle', () => {
+    for (const passed of [120, 180, 240]) {
+      const out = cells(passed)
+      const lower = rows(glass.neck + 1, glass.floor + 1)
+      const middle = lower.find((y) => isSand(out[at(glass.center, y)])) ?? glass.floor
+      const wall = lower.find((y) => isSand(out[at(glass.center - 9, y)])) ?? glass.floor
+      expect(middle).toBeLessThanOrEqual(wall)
+      expect(wall - middle).toBeLessThanOrEqual(3)
+    }
+  })
+
   it('keeps every grain: the top loses what the bottom gains', () => {
     for (let passed = 0; passed <= glass.grains; passed++) {
       const out = cells(passed)

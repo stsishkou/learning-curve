@@ -35,7 +35,7 @@ const meta = {
     tone: 'work',
     color: fixturePlan.calendars[0]?.color,
     turn: 'work:0',
-    className: 'h-[189px] w-[117px]',
+    className: 'h-[177px] w-[93px]',
   },
   render: (args) => <Turning {...args} />,
 } satisfies Meta<typeof Hourglass>
@@ -54,7 +54,7 @@ const sandAt = (canvas: HTMLCanvasElement, x: number, y: number) =>
 const { width: COLUMNS, height: ROWS, center: MIDDLE, top, neck: NECK, floor: FLOOR } = buildGlass()
 /** A row deep in the sand of a full glass */
 const TOP = top + 8
-const BOX = 189
+const BOX = 177
 
 /**
  * A full glass at the start of a block. It is drawn one pixel per cell and scaled to the largest whole number of

@@ -1,6 +1,8 @@
 import {
   AIR,
   AIR_SHADE,
+  FRAME,
+  FRAME_DARK,
   GLASS,
   GLASS_SHADE,
   GLINT,
@@ -10,9 +12,6 @@ import {
   SAND_SHADE,
   SAND_TOP,
   STREAM,
-  WOOD,
-  WOOD_DARK,
-  WOOD_LIGHT,
 } from '../model/glass'
 
 export type Rgba = readonly [number, number, number, number]
@@ -27,31 +26,6 @@ export interface Palette {
 const CLEAR: Rgba = [0, 0, 0, 0]
 const WHITE: Rgba = [255, 255, 255, 255]
 const BLACK: Rgba = [0, 0, 0, 255]
-
-/**
- * The glass and the wood keep colours picked by hand, as pixel art is drawn: theme greys made them read as a grey
- * diagram rather than an object. Only the sand follows the theme, and the glass only follows the scheme.
- */
-const GLASSES = {
-  light: {
-    air: [222, 236, 243, 140],
-    airShade: [186, 210, 222, 170],
-    glass: [170, 197, 210, 255],
-    glassShade: [109, 139, 156, 255],
-    glint: [255, 255, 255, 255],
-  },
-  dark: {
-    air: [150, 188, 208, 26],
-    airShade: [150, 188, 208, 52],
-    glass: [132, 166, 183, 255],
-    glassShade: [76, 103, 119, 255],
-    glint: [232, 245, 252, 215],
-  },
-} satisfies Record<string, Record<string, Rgba>>
-const WALNUT = { light: [184, 131, 82, 255], wood: [139, 91, 55, 255], dark: [88, 55, 32, 255] } satisfies Record<
-  string,
-  Rgba
->
 
 let scratch: CanvasRenderingContext2D | null | undefined
 
@@ -91,19 +65,22 @@ export function sandGrain(cells: number): Uint8Array {
   })
 }
 
-/** The colours of every kind of cell, for sand of the given colour on a light or a dark page */
-export function makePalette(sand: Rgba, scheme: 'light' | 'dark'): Palette {
-  const glass = GLASSES[scheme]
+/**
+ * The colours of every kind of cell. The glass and its caps are the theme's ink at a few strengths, so the picture
+ * belongs to the page in either scheme and on any surface; the sand is the only colour in it.
+ */
+export function makePalette(sand: Rgba, ink: Rgba): Palette {
+  const veil = (share: number): Rgba => [ink[0], ink[1], ink[2], Math.round(255 * share)]
   const kinds: Rgba[] = []
   kinds[OUT] = CLEAR
-  kinds[AIR] = glass.air
-  kinds[AIR_SHADE] = glass.airShade
-  kinds[GLASS] = glass.glass
-  kinds[GLASS_SHADE] = glass.glassShade
-  kinds[GLINT] = glass.glint
-  kinds[WOOD_LIGHT] = WALNUT.light
-  kinds[WOOD] = WALNUT.wood
-  kinds[WOOD_DARK] = WALNUT.dark
+  kinds[AIR] = veil(0.05)
+  kinds[AIR_SHADE] = veil(0.1)
+  kinds[GLASS] = veil(0.4)
+  kinds[GLASS_SHADE] = veil(0.62)
+  // A white streak on a dark page would be the brightest thing on it.
+  kinds[GLINT] = isLight(ink) ? [255, 255, 255, 64] : WHITE
+  kinds[FRAME] = veil(0.72)
+  kinds[FRAME_DARK] = veil(1)
   kinds[SAND] = sand
   kinds[SAND_TOP] = mix(sand, WHITE, 0.3)
   kinds[SAND_SHADE] = mix(sand, BLACK, 0.24)
@@ -122,5 +99,5 @@ export function readPalette(probes: HTMLElement): Palette {
     const probe = probes.querySelector(`[data-probe="${name}"]`)
     return probe ? bytes(getComputedStyle(probe).color) : CLEAR
   }
-  return makePalette(token('sand'), isLight(token('surface')) ? 'light' : 'dark')
+  return makePalette(token('sand'), token('ink'))
 }

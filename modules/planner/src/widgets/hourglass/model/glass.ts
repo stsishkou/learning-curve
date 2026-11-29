@@ -3,15 +3,13 @@ const BULB = [9, 11, 12, 13, 13, 13, 13, 13, 13, 13, 13, 12, 12, 11, 10, 9, 8, 7
 /** Empty rows above the sand of a full glass */
 const HEADROOM = 5
 /** Rows of each cap */
-const CAP = 4
-/** Where the posts swell into turned beads: rows counted from the top of a post, and from its bottom */
-const BEADS = [0, 9]
-/** Darker streaks of grain in the caps: [x, length] */
-const GRAIN = [
-  [5, 3],
-  [15, 5],
-  [27, 3],
-]
+const CAP = 2
+/**
+ * How far the surface of the sand slopes, in rows per column from the middle: the top drains into a shallow dip and
+ * the bottom piles into a low mound. A real angle of repose, 45° on this grid, is the slope of the bulbs themselves:
+ * the sand then lined the walls as a V and the amount left could not be read.
+ */
+const SLOPE = 0.22
 
 /** What a cell of a frame shows */
 export const OUT = 0
@@ -22,17 +20,16 @@ export const GLASS = 3
 export const GLASS_SHADE = 4
 /** A highlight on the glass over air */
 export const GLINT = 5
-export const WOOD_LIGHT = 6
-export const WOOD = 7
-export const WOOD_DARK = 8
-export const SAND = 9
+/** The caps: a face, and its shaded edge */
+export const FRAME = 6
+export const FRAME_DARK = 7
+export const SAND = 8
 /** Sand with air above it: the lit surface of a pile */
-export const SAND_TOP = 10
-export const SAND_SHADE = 11
+export const SAND_TOP = 9
+export const SAND_SHADE = 10
 /** A highlight on the glass over sand */
-export const SAND_GLINT = 12
-export const STREAM = 13
-export const KINDS = 14
+export const SAND_GLINT = 11
+export const STREAM = 12
 
 export const isSand = (kind: number | undefined) => kind !== undefined && kind >= SAND
 
@@ -47,7 +44,7 @@ export interface Glass {
   filledAt: Int16Array
   /** Per grain, the cells it crosses from the neck to its place */
   paths: number[][]
-  /** Glass, wood and air: the same in every frame */
+  /** Glass, caps and air: the same in every frame */
   frame: Uint8Array
   /** 1 for the cells inside the glass */
   interior: Uint8Array
@@ -67,25 +64,15 @@ export interface Motion {
   landing: number
 }
 
-/** mulberry32: the same pile on every load */
-function random(seed: number) {
-  let s = seed
-  return () => {
-    s = Math.imul(s + 0x6d2b79f5, 1) // wraps to 32 bits
-    let t = Math.imul(s ^ (s >>> 15), 1 | s)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
 /**
- * Runs the sand once and keeps when each cell empties or fills, so that a frame is a function of the grains passed:
- * the picture follows the clock, never the frame rate, and a tab that was hidden draws the right frame at once.
+ * Orders the sand once and keeps when each cell empties or fills, so that a frame is a function of the grains
+ * passed: the picture follows the clock, never the frame rate, and a tab that was hidden draws the right frame at
+ * once.
  */
-export function buildGlass(seed = 7): Glass {
+export function buildGlass(): Glass {
   const half = Math.max(...BULB)
-  // From the middle out: the bulb, its glass wall, a gap the beads fill, a post of two cells, the bead rim, the cap.
-  const center = half + 6
+  // From the middle out: the bulb, its glass wall, the overhang of the caps.
+  const center = half + 2
   const width = 2 * center + 1
   const top = CAP
   const neck = top + BULB.length
@@ -102,68 +89,38 @@ export function buildGlass(seed = 7): Glass {
           : -1
   const inside = (x: number, y: number) => Math.abs(x - center) <= halfWidth(y)
   const at = (x: number, y: number) => y * width + x
+  const column = (cell: number) => cell % width
+  const row = (cell: number) => Math.floor(cell / width)
   const interior = new Uint8Array(width * height)
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (inside(x, y)) interior[at(x, y)] = 1
-  const rand = random(seed)
-
-  // The classic rule: straight down, else a diagonal (random side first), else stay.
-  const step = (cells: Uint8Array, x: number, y: number, last: number, diagonal: boolean): number | null => {
-    const free = (nx: number, ny: number) => ny <= last && inside(nx, ny) && cells[at(nx, ny)] === 0
-    if (free(x, y + 1)) return at(x, y + 1)
-    if (!diagonal) return null
-    const side = rand() < 0.5 ? -1 : 1
-    if (free(x + side, y + 1)) return at(x + side, y + 1)
-    if (free(x - side, y + 1)) return at(x - side, y + 1)
-    return null
-  }
-  // Straight falls settle before any slide, so the top drains into a crater rather than from the walls.
-  const settle = (cells: Uint8Array, first: number, last: number) => {
-    const sweep = (diagonal: boolean) => {
-      let moved = false
-      const flip = rand() < 0.5 // a fixed direction would lean the crater to one side
-      for (let y = last - 1; y >= first; y--) {
-        for (let i = 0; i < width; i++) {
-          const x = flip ? width - 1 - i : i
-          if (cells[at(x, y)] !== 1) continue
-          const to = step(cells, x, y, last, diagonal)
-          if (to === null) continue
-          cells[at(x, y)] = 0
-          cells[to] = 1
-          moved = true
-        }
-      }
-      return moved
-    }
-    while (sweep(false) || sweep(true));
+  const within = (from: number, to: number) =>
+    Array.from(interior.keys()).filter((cell) => interior[cell] === 1 && row(cell) >= from && row(cell) <= to)
+  /** The cells in the order the sand takes them: by depth under a surface that slopes away from the middle */
+  const ordered = (cells: number[], depth: (y: number) => number) => {
+    const key = (cell: number) => depth(row(cell)) + Math.abs(column(cell) - center) * SLOPE
+    return cells.toSorted((a, b) => key(a) - key(b) || a - b)
   }
 
-  const upper = new Uint8Array(width * height)
-  for (let y = top + HEADROOM; y < neck; y++) for (let x = 0; x < width; x++) if (inside(x, y)) upper[at(x, y)] = 1
-  const grains = upper.reduce((sum, cell) => sum + cell, 0)
-
+  // The top empties from its surface down, the middle of a row first.
   const emptiedAt = new Int16Array(width * height).fill(-1)
-  for (let passed = 1; passed <= grains; passed++) {
-    const before = upper.slice()
-    upper[at(center, neck - 1)] = 0
-    settle(upper, top, neck - 1)
-    for (const [cell, was] of before.entries()) if (was === 1 && upper[cell] === 0) emptiedAt[cell] = passed
-  }
+  const upper = ordered(within(top + HEADROOM, neck - 1), (y) => y)
+  const grains = upper.length
+  for (const [i, cell] of upper.entries()) emptiedAt[cell] = i + 1
 
-  const lower = new Uint8Array(width * height)
+  // The bottom fills from its floor up, the middle of a row first. A grain falls down the middle to the pile, then
+  // comes to rest in its place.
   const filledAt = new Int16Array(width * height).fill(-1)
-  const paths: number[][] = []
-  for (let grain = 0; grain < grains; grain++) {
-    let cell = at(center, bottom)
-    const path = [cell]
-    for (let to = step(lower, center, bottom, floor, true); to !== null;) {
-      cell = to
-      path.push(cell)
-      to = step(lower, cell % width, Math.floor(cell / width), floor, true)
+  const lower = ordered(within(bottom, floor), (y) => floor - y).slice(0, grains)
+  for (const [grain, cell] of lower.entries()) filledAt[cell] = grain
+  const paths = lower.map((cell, grain) => {
+    const fall: number[] = []
+    for (let y = bottom; y < row(cell); y++) {
+      const filled = filledAt[at(center, y)] ?? -1
+      if (filled !== -1 && filled < grain) break
+      fall.push(at(center, y))
     }
-    lower[cell] = 1
-    filledAt[cell] = grain
-    paths.push(path)
-  }
+    return [...fall, cell]
+  })
 
   const frame = new Uint8Array(width * height)
   const paint = (x: number, y: number, kind: number) => {
@@ -177,41 +134,13 @@ export function buildGlass(seed = 7): Glass {
         paint(x, y, x > center ? GLASS_SHADE : GLASS)
     }
   }
-  // Two turned posts: a lit and a shaded column that swell into beads three rows tall, lit on their upper half.
-  const postTop = CAP
-  const postBottom = height - CAP - 1
-  const beads = [...BEADS.map((r) => postTop + r), ...BEADS.map((r) => postBottom - r), neck]
-  const BEAD: Record<number, readonly [number, number, number, number]> = {
-    [-1]: [WOOD, WOOD_LIGHT, WOOD_LIGHT, WOOD],
-    0: [WOOD_LIGHT, WOOD_LIGHT, WOOD, WOOD_DARK],
-    1: [WOOD_DARK, WOOD, WOOD_DARK, WOOD_DARK],
+  // Two plain caps and no posts, so the glass is the silhouette: a face towards the bulb, a shaded edge outside.
+  for (let x = 0; x < width; x++) {
+    paint(x, 0, FRAME)
+    paint(x, 1, FRAME_DARK)
+    paint(x, height - 2, FRAME)
+    paint(x, height - 1, FRAME_DARK)
   }
-  const post = (from: number, y: number) => {
-    const nearest = beads.reduce((best, row) => (Math.abs(y - row) < Math.abs(y - best) ? row : best))
-    const bead = BEAD[y - nearest]
-    if (bead) for (const [i, kind] of bead.entries()) paint(from + i, y, kind)
-    else {
-      paint(from + 1, y, WOOD_LIGHT)
-      paint(from + 2, y, WOOD_DARK)
-    }
-  }
-  for (let y = postTop; y <= postBottom; y++) {
-    post(1, y)
-    post(width - 5, y)
-  }
-  // The caps: a lit top face, the body with its grain, a shaded edge; the corners are cut round.
-  const cap = (face: number) => {
-    const [body, grain, edge] = [face + 1, face + 2, face + 3]
-    for (let x = 1; x < width - 1; x++) paint(x, face, WOOD_LIGHT)
-    for (const y of [body, grain]) for (let x = 0; x < width; x++) paint(x, y, WOOD)
-    paint(0, body, WOOD_LIGHT)
-    paint(width - 1, body, WOOD_DARK)
-    paint(width - 1, grain, WOOD_DARK)
-    for (const [x = 0, length = 0] of GRAIN) for (let i = 0; i < length; i++) paint(x + i, grain, WOOD_DARK)
-    for (let x = 1; x < width - 1; x++) paint(x, edge, WOOD_DARK)
-  }
-  cap(0)
-  cap(height - CAP)
 
   // Highlights on the glass: a long streak inside the left wall of each bulb and a short one on the right.
   const glint = new Uint8Array(width * height)

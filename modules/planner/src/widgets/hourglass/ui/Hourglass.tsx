@@ -102,7 +102,7 @@ export function Hourglass({ run, at, length, running, tone, color, still = false
     <div ref={box} className={`relative ${className}`} style={calendarColor(color)} aria-hidden>
       <span ref={probes} hidden>
         <span data-probe="sand" className={tone === 'rest' ? 'text-done' : 'text-cal'} />
-        <span data-probe="surface" className="text-surface" />
+        <span data-probe="ink" className="text-ink" />
       </span>
       <canvas
         ref={canvas}
