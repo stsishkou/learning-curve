@@ -215,8 +215,12 @@ A folder with its own public entry is the default. It becomes a package only whe
   `@lc/ui`): the sections, Expand and Full screen, and a settings panel with the language, the theme, the display switches
   and the links about the app. Moving between pages never moves it. A page names itself with an `sr-only` `h1`; a control
   only it needs goes in its own content, its `⋮` menu or a `Hint`, never in the bar. A page laid out wide hides the bar and
-  shows Collapse in its own top row. The page itself is a slice of a module (`pages/`), a file route in
-  `apps/web/src/routes` renders it, and the route keeps no logic.
+  shows Collapse in its own top row. The bar and every page share one width, `PAGE_WIDTH` from `@lc/ui` (1240px, wider
+  from `xl` and `2xl`): a page does not write its own `max-w`. From `lg` a page may be exactly as tall as the window
+  (`calc(100dvh - var(--lc-sticky-top, 0px))`, as the Plan page is) with its blocks scrolling inside themselves; that
+  height is CSS (a flex column, `min-h-0`, `overflow-y-auto`), never measured. `useFillHeight` is for a box on a page
+  that itself scrolls, such as the calendar below `lg`. The page itself is a slice of a module (`pages/`), a file route
+  in `apps/web/src/routes` renders it, and the route keeps no logic.
 - **A module**: copy the shape of `modules/calendar-export` (`package.json` with the `type:module` tag, `tsconfig.json`,
   `src/index.ts`, a `README.md`), add it to `apps/web/package.json` and compose it in a route. Of the workspace
   packages it may import `@lc/plan-domain`, `@lc/ui` and `@lc/i18n` only, which lint already enforces ([Layers](#layers)).

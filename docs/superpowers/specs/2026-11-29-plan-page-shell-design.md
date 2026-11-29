@@ -1,7 +1,8 @@
 # The Plan page fits the window; wide screens get used
 
-Status: design, 2026-11-29. Six phases, each shipped and measured on its own. Supersedes the "Compact layout" step
-that `2026-11-26-wide-side-panels-design.md` left for later: there is no third layout, Regular itself gets compact.
+Status: built, 2026-11-29 (commits 46bdab9 to a3a8138). Six phases, each shipped and measured on its own; the
+numbers are under Measured, with what fell short of the goals. Supersedes the "Compact layout" step that
+`2026-11-26-wide-side-panels-design.md` left for later: there is no third layout, Regular itself gets compact.
 
 ## Why
 
@@ -128,3 +129,39 @@ Story tests assert the geometry at the `desktop` and `mobile2` viewports of the 
 is deployed to `:3000` (worktree build, swap, as in the plan) and the page is measured read-only at 1280×720,
 1440×900, 1920×1080 and 390×844: where the calendar starts, how much of it shows, the document height, and the
 height of Insights. The phase's numbers go into its commit body.
+
+## Measured
+
+On the live data after each phase, week view, Russian, dark theme. "Calendar" is where the grid's card starts and
+how tall it is; at 390×844 only where it starts. The plan changed under the measurements: from phase 4 on a
+session was missed, which added the overdue bar and the missed-sessions row (about 110px) above the calendar.
+
+| After                  | 1280×720            | 1440×900                   | 1920×1080             | 390×844 | 1440×900, Wide |
+| ---------------------- | ------------------- | -------------------------- | --------------------- | ------- | -------------- |
+| before (4b3fa92)       | 681                 | 681 + 219, page 1217       | not measured          | 1339    | 379 + 472      |
+| 1 shell, 2 now         | 648 + 360, page 1008 | 681 + 360, page 1041      | 681 + 383             | 1355    | 379 + 505      |
+| 3 runway line          | 462 + 360, page 822 | 495 + 389                  | 495 + 569             | 1125    | not measured   |
+| 4 unfinished in Next   | 442 + 360, page 802 | 442 + 442                  | 442 + 622             | 1246    | 327 + 558      |
+| 5 width                | 442 + 360, page 802 | 442 + 442                  | 442 + 622, 1144 wide  | 1246    | 327 + 558      |
+
+- Insights body at 1440×900: 80px before, 164 after phase 1, 179 after 3, 205 after 4 (263 in Wide). At
+  1920×1080 from phase 5 Next and Insights stand side by side, 332px wide and 622px tall each, and neither
+  scrolls. At 1600×900 the side column is 340px.
+- At 2560×1440 the calendar is 1144px wide in Regular (the page stops at 1880px) and 1824px in Wide.
+- From phase 1 the page is exactly the window from `lg` up wherever the body has its 360px; month and list views
+  at 1440×900: the calendar starts at 364 and is 520 tall. On paper the calendar prints whole (954px).
+- Phase 6: Timeline has no side column until a course is picked, the chart is 1200px wide at 1440 and 1840px at
+  1920. Progress at 1920×1080 is 1863px tall (2635 before), unchanged at 1440 (2681).
+
+Short of the goals:
+
+- The calendar starts at 442px at 1440×900, not by 300, and shows 442px, not 520. What never moves is 281px (bar
+  53, heading 58, runway 58, toolbar 112), before the gaps between the blocks; each notice adds about 52 and
+  three were up.
+- At 1280×720 the page still scrolls (802px): the body keeps its 360px minimum under 442px of blocks.
+- At 1440×900 the side column has 442px for Next (470px of content) and Insights (514): Next is cut at half the
+  column and both scroll.
+- Progress at 1920×1080 was to be under 1700px: a pair is as tall as its taller card.
+- The pairing of the Progress cards and the widths from `xl` are checked by the measurements only: the stand's
+  desktop viewport is narrower than 1500px.
+

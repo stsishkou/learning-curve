@@ -2,6 +2,9 @@
 
 Status: design, 2026-11-26. First of two steps; the second is a Compact layout.
 
+The Compact step was not built: `2026-11-29-plan-page-shell-design.md` replaces it. Regular itself became compact
+(a page as tall as the window, the runway as one line), so there are two layouts, not three.
+
 ## Why
 
 On the Plan page the blocks above the calendar take most of the screen: at 1440×900 the week grid starts at 507px
