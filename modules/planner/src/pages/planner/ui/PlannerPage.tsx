@@ -176,6 +176,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // What is remembered for the wide layout never hides a panel of the regular one.
   const side: WidePanels = expanded ? widePanels.shown : { next: true, insights: true }
   const timeGrid = view === 'week' || view === 'day'
+  // The side column takes the width a wide window has to spare: from 1800px two panels stand side by side.
+  const bothPanels = side.next && side.insights
+  const sideColumn = bothPanels
+    ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_680px]'
+    : side.next || side.insights
+      ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
+      : ''
   const quiet = useQuietChange(session)
   // A sign-in to a calendar app comes back to the page with its outcome: that app's dialog shows how it went.
   const dialogs = useDialogFlags<DialogName>([
@@ -607,7 +614,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
       <div
         data-region="body"
-        className={`grid grid-cols-1 items-start gap-4 lg:min-h-[360px] lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${side.next || side.insights ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : ''}`}
+        className={`grid grid-cols-1 items-start gap-4 lg:min-h-[360px] lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${sideColumn}`}
       >
         <section className="lc-calendar relative min-w-0 rounded-2xl border border-line bg-surface">
           {(view === 'week' || view === 'day') && (
@@ -670,11 +677,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         </section>
         {(side.next || side.insights) && (
           // On one column the day comes before the calendar; the list is long, so its insights go above it too.
-          <aside className="flex min-h-0 min-w-0 flex-col gap-4 max-lg:contents print:hidden">
+          <aside className="flex min-h-0 min-w-0 flex-col gap-4 max-lg:contents 2xl:flex-row print:hidden">
             {side.next && (
               <div
                 data-panel="next"
-                className="min-w-0 max-lg:order-first lg:max-h-[50%] lg:flex-none lg:overflow-y-auto lg:rounded-2xl print:hidden"
+                // Under Insights it keeps at most half of the column; beside it, or alone, the whole height.
+                className={`min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
               >
                 <NowNext
                   plan={plan}

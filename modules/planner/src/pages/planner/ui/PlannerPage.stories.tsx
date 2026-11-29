@@ -267,6 +267,23 @@ export const WideInsightsTakesNextsRoom: Story = {
   },
 }
 
+/** The side column is 280px, 340px from 1500px, and two panels side by side from 1800px. */
+export const SideColumnGrowsWithTheWindow: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const next = canvasElement.querySelector<HTMLElement>('[data-panel="next"]')
+    const insights = canvasElement.querySelector<HTMLElement>('[data-panel="insights"]')
+    await waitFor(() => expect(insights?.getBoundingClientRect().height).toBeGreaterThan(0))
+    const width = window.innerWidth
+    // Half of 680px less the 16px between the two panels.
+    const column = width >= 1800 ? 332 : width >= 1500 ? 340 : 280
+    await expect(Math.round(insights?.getBoundingClientRect().width ?? 0)).toBe(column)
+    const sideBySide = next?.getBoundingClientRect().top === insights?.getBoundingClientRect().top
+    await expect(sideBySide).toBe(width >= 1800)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+  },
+}
+
 /** Wide, both panels: the toolbar is the first row of the same shell. */
 export const WideShellFitsTheWindow: Story = {
   ...ShellFitsTheWindow,
