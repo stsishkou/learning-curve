@@ -16,6 +16,22 @@ const session = (planned = 90 * MINUTE) => ({ uid: 'a', planned, now: NOW })
 const short: GlassSettings = { ...GLASS_DEFAULTS, mode: 'short' }
 
 describe('parseSettings', () => {
+  it('opens on the hourglass and reads the face that was chosen', () => {
+    expect(GLASS_DEFAULTS.face).toBe('glass')
+    for (const face of ['glass', 'grid', 'strip', 'ring', 'none']) {
+      expect(parseSettings(JSON.stringify({ face })).face).toBe(face)
+    }
+    expect(parseSettings(JSON.stringify({ face: 'sundial' })).face).toBe('glass')
+  })
+
+  it('reads a glass hidden before there were faces as digits only', () => {
+    expect(parseSettings(JSON.stringify({ mode: 'short', hidden: true }))).toMatchObject({
+      mode: 'short',
+      face: 'none',
+    })
+    expect(parseSettings(JSON.stringify({ hidden: true, face: 'ring' })).face).toBe('ring')
+  })
+
   it('opens on the session glass', () => {
     expect(parseSettings(null)).toEqual(GLASS_DEFAULTS)
     expect(GLASS_DEFAULTS.mode).toBe('session')
@@ -33,7 +49,7 @@ describe('parseSettings', () => {
       work: 180,
       rest: 1,
       still: true,
-      hidden: false,
+      face: 'glass',
     })
     expect(parseSettings('{"mode":"never"')).toEqual(GLASS_DEFAULTS)
     expect(parseSettings(JSON.stringify({ mode: 'sometimes', work: 12.6 }))).toEqual({ ...GLASS_DEFAULTS, work: 13 })

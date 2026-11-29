@@ -1,22 +1,39 @@
 import { m } from '@lc/i18n/messages'
-import { Button, Hourglass, INPUT, Segmented } from '@lc/ui'
+import { Hourglass, INPUT, Popover } from '@lc/ui'
 import { useId, useState, type KeyboardEvent } from 'react'
 
-import { clampMinutes, REST_MINUTES, WORK_MINUTES, type GlassMode, type GlassSettings } from '../model/blocks'
+import {
+  clampMinutes,
+  FACES,
+  REST_MINUTES,
+  WORK_MINUTES,
+  type GlassFace,
+  type GlassMode,
+  type GlassSettings,
+} from '../model/blocks'
 
 interface Props {
   settings: GlassSettings
-  /** On one line, as far as the width allows: Expand leaves the height to the watch */
-  compact?: boolean | undefined
+  onFace: (face: GlassFace) => void
   onChoose: (mode: GlassMode) => void
   onMinutes: (part: { work?: number; rest?: number }) => void
   onToggleStill: () => void
-  onToggleHidden: () => void
 }
 
-/** What the hourglass holds, how it moves, and whether it is shown. */
-export function GlassControls(props: Props) {
-  const { settings, compact = false, onChoose, onMinutes, onToggleStill, onToggleHidden } = props
+const faceName = (face: GlassFace) =>
+  ({
+    glass: m.focus_glass,
+    grid: m.focus_face_grid,
+    strip: m.focus_face_strip,
+    ring: m.focus_face_ring,
+    none: m.focus_face_none,
+  })[face]()
+
+/**
+ * What pictures the time and when the breaks fall, behind one button: they are set once, so they do not stand
+ * under Pause and Finish. A choice is taken at once and leaves the panel open, to try the next.
+ */
+export function WatchSettings({ settings, onFace, onChoose, onMinutes, onToggleStill }: Props) {
   const ids = useId()
   const modes: { value: GlassMode; label: string }[] = [
     { value: 'session', label: m.focus_glass_session() },
@@ -25,21 +42,15 @@ export function GlassControls(props: Props) {
     { value: 'custom', label: m.focus_glass_custom() },
   ]
   return (
-    <div
-      className={`text-[13px] ${compact ? 'flex flex-wrap items-center justify-center gap-x-4 gap-y-2' : 'grid justify-items-center gap-2'}`}
-    >
-      <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
-        <span className="text-muted" aria-hidden>
-          {m.focus_glass()}
-        </span>
-        <Segmented label={m.focus_glass()} value={settings.mode} options={modes} onChange={onChoose} />
-      </div>
-      {settings.mode === 'custom' && (
-        // Stored when a field is left or Enter is pressed: a half-typed number would end the block at once.
-        <CustomMinutes settings={settings} onMinutes={onMinutes} />
-      )}
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-        {!settings.hidden && (
+    <Popover label={m.focus_settings()} icon={<Hourglass size={16} aria-hidden />}>
+      <div className="grid w-[min(300px,calc(100vw-48px))] gap-3 text-left text-[13px]">
+        <Choices
+          label={m.focus_face()}
+          value={settings.face}
+          options={FACES.map((face) => ({ value: face, label: faceName(face) }))}
+          onChange={onFace}
+        />
+        {settings.face === 'glass' && (
           <span className="flex items-center gap-1.5 text-muted" data-tip={m.focus_glass_still_hint()}>
             <input
               id={`${ids}-still`}
@@ -51,12 +62,42 @@ export function GlassControls(props: Props) {
             <label htmlFor={`${ids}-still`}>{m.focus_glass_still()}</label>
           </span>
         )}
-        <Button
-          className="flex items-center gap-1.5 px-2.5 py-1! text-[13px]"
-          icon={<Hourglass size={15} aria-hidden />}
-          label={settings.hidden ? m.focus_glass_show() : m.focus_glass_hide()}
-          onClick={onToggleHidden}
-        />
+        <Choices label={m.focus_breaks()} value={settings.mode} options={modes} onChange={onChoose} />
+        {settings.mode === 'custom' && (
+          // Stored when a field is left or Enter is pressed: a half-typed number would end the block at once.
+          <CustomMinutes settings={settings} onMinutes={onMinutes} />
+        )}
+      </div>
+    </Popover>
+  )
+}
+
+interface ChoicesProps<T extends string> {
+  label: string
+  value: T
+  options: readonly { value: T; label: string }[]
+  onChange: (value: T) => void
+}
+
+/** One choice out of a few with long names, two to a row: a `Segmented` of five would not fit the panel. */
+function Choices<T extends string>({ label, value, options, onChange }: ChoicesProps<T>) {
+  return (
+    <div className="grid gap-1.5" role="group" aria-label={label}>
+      <span className="text-[12px] font-semibold tracking-wide text-muted uppercase" aria-hidden>
+        {label}
+      </span>
+      <div className="grid grid-cols-2 gap-1">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className="rounded-lg border border-line-soft px-2.5 py-1.5 text-left font-medium text-muted transition-colors duration-150 hover:text-ink aria-pressed:border-ink aria-pressed:bg-surface-2 aria-pressed:text-ink"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -84,7 +125,7 @@ function CustomMinutes({ settings, onMinutes }: { settings: GlassSettings; onMin
   }
   const field = `${INPUT} w-[4.5rem] py-1 text-center text-[14px] tabular-nums`
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <span className="flex items-center gap-1.5">
         <label className="text-muted" htmlFor={`${ids}-work`}>
           {m.focus_glass_work()}

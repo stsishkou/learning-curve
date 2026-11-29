@@ -66,7 +66,7 @@ export const BreakAndTypicalLength: Story = {
 
 /** Past the plan the strip is full and its sand turns the colour of today's line. */
 export const OverThePlan: Story = {
-  args: { share: 1.2 },
+  args: { share: 1, over: true },
   play: async ({ canvasElement }) => {
     const canvas = canvasOf(canvasElement)
     await waitFor(() => expect(sandAt(canvas, COLUMNS - 1, 0)).toBe(true))

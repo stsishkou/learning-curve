@@ -9,6 +9,7 @@ import {
   REST_MINUTES,
   rhythmOf,
   WORK_MINUTES,
+  type GlassFace,
   type GlassMode,
   type GlassSettings,
   type Sitting,
@@ -124,7 +125,7 @@ export function useGlass(uid: string | null, planned: number, watch: Stopwatch) 
         rest: part.rest === undefined ? settings.rest : clampMinutes(part.rest, REST_MINUTES),
       }),
     toggleStill: () => save({ ...settings, still: !settings.still }),
-    toggleHidden: () => save({ ...settings, hidden: !settings.hidden }),
+    setFace: (face: GlassFace) => save({ ...settings, face }),
     /** Starts the break: the page pauses the stopwatch */
     take: () => {
       if (!rhythm) return

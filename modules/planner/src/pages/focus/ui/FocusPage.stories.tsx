@@ -88,12 +88,31 @@ const fresh = () => {
 const timing = (banked: number) =>
   localStorage.setItem('learning-curve:focus', JSON.stringify({ uid: open.uid, banked, startedAt: null }))
 const stored = (key: string): unknown => JSON.parse(localStorage.getItem(key) ?? 'null')
+const two = (value: number) => String(value).padStart(2, '0')
+/** `25:00`, or `1:05:00` from an hour on, as the page writes a time */
+const stopwatch = (ms: number) => {
+  const seconds = Math.round(ms / 1000)
+  const rest = `${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`
+  return seconds >= 3600 ? `${Math.floor(seconds / 3600)}:${rest}` : rest
+}
 const glassOf = (canvasElement: HTMLElement) => {
   const glass = canvasElement.querySelector('canvas')
   if (!glass) throw new Error('No hourglass')
   return glass
 }
-const timerOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole('timer', { name: m.focus_elapsed() })
+/** The one large number, whichever way it counts */
+const timerOf = (canvasElement: HTMLElement) => {
+  const digits = canvasElement.querySelector<HTMLElement>('[data-reading]')
+  if (!digits) throw new Error('No digits')
+  return digits
+}
+/** Opens the panel behind the hourglass button and presses the choice named `name` */
+async function choose(canvasElement: HTMLElement, name: string) {
+  const page = within(canvasElement)
+  const choice = page.queryByRole('button', { name })
+  if (!choice) await userEvent.click(await page.findByRole('button', { name: m.focus_settings() }))
+  await userEvent.click(await page.findByRole('button', { name }))
+}
 
 export default meta
 type Story = StoryObj<typeof meta>
@@ -260,13 +279,13 @@ const alike = slower.events.filter(
 const asRead = (text: string) => text.replaceAll('\u00a0', ' ')
 const hiddenGlass = () => {
   clearFocus()
-  localStorage.setItem('learning-curve:focus-breaks', JSON.stringify({ mode: 'session', hidden: true }))
+  localStorage.setItem('learning-curve:focus-breaks', JSON.stringify({ mode: 'session', face: 'none' }))
   return clearFocus
 }
 
 /**
  * Enough sessions like this one are logged: under the time left the page says what they took and how long this one
- * will probably take, and a tick on the bar marks that length. The glass is hidden here, so the bar is drawn.
+ * will probably take, and a tick on the bar marks that length. The digits stand alone here, so the bar is drawn.
  */
 export const SessionsLikeThis: Story = {
   args: { plan: slower, session: nextStudy.uid },
@@ -326,7 +345,9 @@ export const Breaks: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: TAKE_BREAK }))
-    await expect(canvas.getByText(/Break: 0?5:00|Перерыв: осталось 0?5:00|0?4:5\d/)).toBeVisible()
+    // On a break the large number is the break, counting down.
+    await waitFor(() => expect(timerOf(canvasElement)).toHaveTextContent(/^0?(5:00|4:5\d)$/))
+    await expect(timerOf(canvasElement)).toHaveAccessibleName(m.focus_caption_break())
     await userEvent.click(canvas.getByRole('button', { name: BACK_TO_WORK }))
     await expect(canvas.getByRole('button', { name: PAUSE })).toBeVisible()
     await expect(canvas.queryByRole('button', { name: TAKE_BREAK })).toBeNull()
@@ -341,7 +362,7 @@ const withScreen = () => {
 }
 
 const stopwatchOf = (canvasElement: HTMLElement) => {
-  const box = within(canvasElement).getByRole('timer', { name: m.focus_elapsed() }).closest('section')
+  const box = timerOf(canvasElement).closest('section')
   if (!box) throw new Error('The stopwatch is not in a section')
   return box
 }
@@ -484,7 +505,7 @@ export const ABreakSurvivesAReload: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText(/0?2:5\d/)).toBeVisible()
+    await expect(await canvas.findByText(/^0?(3:00|2:5\d)$/)).toBeVisible()
     await expect(canvas.getByRole('button', { name: BACK_TO_WORK })).toBeVisible()
     await expect(canvas.queryByRole('button', { name: TAKE_BREAK })).toBeNull()
   },
@@ -505,7 +526,7 @@ export const ASkippedBreakStaysSkipped: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText(m.focus_break_in({ minutes: 22 }))).toBeVisible()
+    await expect(await canvas.findByRole('timer', { name: m.focus_caption_to_break() })).toHaveTextContent('22:00')
     await expect(canvas.queryByRole('button', { name: TAKE_BREAK })).toBeNull()
   },
 }
@@ -516,29 +537,157 @@ export const ACustomRhythm: Story = {
   beforeEach: fresh,
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    await userEvent.click(await page.findByRole('button', { name: m.focus_glass_custom() }))
+    await choose(canvasElement, m.focus_glass_custom())
     const work = page.getByLabelText(m.focus_glass_work())
     await expect(work).toHaveValue(30)
     await userEvent.clear(work)
     await userEvent.type(work, '40')
     await expect(stored('learning-curve:focus-breaks')).toMatchObject({ work: 30 })
     await userEvent.keyboard('{Enter}')
-    await expect(page.getByText(m.focus_break_in({ minutes: 40 }))).toBeVisible()
+    await expect(page.getByRole('timer', { name: m.focus_caption_to_break() })).toHaveTextContent('40:00')
     await expect(stored('learning-curve:focus-breaks')).toMatchObject({ mode: 'custom', work: 40, rest: 5 })
   },
 }
 
-/** The glass can be hidden, and stays hidden: the digits are then alone, with the bar of the session under them. */
-export const HideTheGlass: Story = {
+/**
+ * The picture beside the digits is chosen behind the hourglass button, and the choice is kept: the hourglass, a grid
+ * of minutes, a strip of sand, a ring, or the digits alone over the bar of the session.
+ */
+export const ChooseAFace: Story = {
+  args: { session: open.uid },
+  beforeEach: () => {
+    clearFocus()
+    timing(20 * MINUTE)
+    return clearFocus
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => glassOf(canvasElement))
+    await choose(canvasElement, m.focus_face_grid())
+    await waitFor(() => expect(canvasElement.querySelectorAll('[data-minute="done"]')).toHaveLength(20))
+    await expect(stored('learning-curve:focus-breaks')).toMatchObject({ face: 'grid' })
+    await choose(canvasElement, m.focus_face_strip())
+    await waitFor(() => expect(glassOf(canvasElement).width).toBe(84))
+    await choose(canvasElement, m.focus_face_ring())
+    await waitFor(() => expect(canvasElement.querySelector('[data-arc="block"]')).not.toBeNull())
+    await choose(canvasElement, m.focus_face_none())
+    await expect(canvasElement.querySelector('canvas, [data-arc], [data-minute]')).toBeNull()
+    await expect(stored('learning-curve:focus-breaks')).toMatchObject({ face: 'none' })
+    await choose(canvasElement, m.focus_glass())
+    await waitFor(() => expect(glassOf(canvasElement).width).toBe(31))
+  },
+}
+
+/**
+ * The large number is what the picture shows. A face that runs out, the hourglass or the ring, is read as a
+ * countdown, with the time worked small under it; a face that fills up is read as the stopwatch.
+ */
+export const TheNumberSaysWhatThePictureShows: Story = {
+  args: { session: open.uid },
+  beforeEach: () => {
+    clearFocus()
+    timing(20 * MINUTE)
+    return clearFocus
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const left = stopwatch(planned - 20 * MINUTE)
+    await expect(await page.findByRole('timer', { name: m.focus_caption_left() })).toHaveTextContent(left)
+    await expect(page.getByText(m.focus_worked_time({ time: '20:00' }))).toBeVisible()
+    await choose(canvasElement, m.focus_face_ring())
+    await expect(page.getByRole('timer', { name: m.focus_caption_left() })).toHaveTextContent(left)
+    for (const face of [m.focus_face_grid(), m.focus_face_strip(), m.focus_face_none()]) {
+      // oxlint-disable-next-line no-await-in-loop -- one face after another, as a person tries them
+      await choose(canvasElement, face)
+      await expect(page.getByRole('timer', { name: m.focus_elapsed() })).toHaveTextContent('20:00')
+    }
+  },
+}
+
+/** Past the plan a countdown counts what is over it, with a plus, and the number turns the colour of today's line. */
+export const OverThePlanTheNumberTurns: Story = {
+  args: { session: open.uid },
+  beforeEach: () => {
+    clearFocus()
+    timing(planned + 5 * MINUTE)
+    return clearFocus
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const digits = await page.findByRole('timer', { name: m.focus_caption_over() })
+    await expect(digits).toHaveTextContent('+05:00')
+    const calm = getComputedStyle(page.getByRole('heading', { level: 2, name: open.title })).color
+    await expect(getComputedStyle(digits).color).not.toBe(calm)
+  },
+}
+
+/** A press on the hourglass is a press on Start, and the next one on Pause. */
+export const APressOnTheGlassStartsAndPauses: Story = {
+  args: { session: open.uid },
   beforeEach: fresh,
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    await waitFor(() => glassOf(canvasElement))
-    await userEvent.click(page.getByRole('button', { name: m.focus_glass_hide() }))
-    await expect(canvasElement.querySelector('canvas')).toBeNull()
-    await expect(stored('learning-curve:focus-breaks')).toMatchObject({ hidden: true })
-    await userEvent.click(page.getByRole('button', { name: m.focus_glass_show() }))
-    await waitFor(() => glassOf(canvasElement))
+    const glass = await waitFor(() => glassOf(canvasElement))
+    await userEvent.click(glass)
+    await expect(await page.findByRole('button', { name: PAUSE })).toBeVisible()
+    await userEvent.click(glassOf(canvasElement))
+    await expect(await page.findByRole('button', { name: m.focus_resume() })).toBeVisible()
+  },
+}
+
+/** The ring holds the digits: they are inside it, on a phone as on a desktop. */
+export const TheRingHoldsTheDigits: Story = {
+  args: { session: open.uid },
+  beforeEach: () => {
+    clearFocus()
+    localStorage.setItem('learning-curve:focus-breaks', JSON.stringify({ mode: 'short', face: 'ring' }))
+    timing(10 * MINUTE)
+    return clearFocus
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const digits = await page.findByRole('timer', { name: m.focus_caption_to_break() })
+    await expect(digits).toHaveTextContent('15:00')
+    const ring = canvasElement.querySelector('[data-arc="block"]')?.closest('svg')?.getBoundingClientRect()
+    const box = digits.getBoundingClientRect()
+    await expect(box.left).toBeGreaterThan(ring?.left ?? 0)
+    await expect(box.right).toBeLessThan(ring?.right ?? 0)
+    await expect(box.width).toBeGreaterThan((ring?.width ?? 0) * 0.5)
+  },
+}
+
+/** With a rhythm, the grid and the strip mark the next break where it falls on the session. */
+export const TheNextBreakOnTheGridAndTheStrip: Story = {
+  args: { session: open.uid },
+  beforeEach: () => {
+    clearFocus()
+    localStorage.setItem('learning-curve:focus-breaks', JSON.stringify({ mode: 'short', face: 'grid' }))
+    timing(10 * MINUTE)
+    return clearFocus
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('[data-break]')).not.toBeNull())
+    const squares = [...canvasElement.querySelectorAll('[data-minute]')]
+    await expect(squares.findIndex((el) => el.hasAttribute('data-break'))).toBe(24)
+    await expect(within(canvasElement).getByText(m.focus_break_in({ minutes: 15 }))).toBeVisible()
+    await choose(canvasElement, m.focus_face_strip())
+    await waitFor(() => expect(canvasElement.querySelector('[data-tick="break"]')).not.toBeNull())
+  },
+}
+
+/** The settings stand behind one button, not under Pause and Finish. */
+export const SettingsBehindOneButton: Story = {
+  beforeEach: fresh,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const trigger = await page.findByRole('button', { name: m.focus_settings() })
+    await expect(page.queryByRole('button', { name: m.focus_breaks_short() })).toBeNull()
+    await userEvent.click(trigger)
+    // The panel fades in.
+    await waitFor(() => expect(page.getByRole('group', { name: m.focus_face() })).toBeVisible())
+    await userEvent.click(page.getByRole('button', { name: m.focus_breaks_short() }))
+    // A choice leaves the panel open, to try the next.
+    await expect(page.getByRole('group', { name: m.focus_breaks() })).toBeVisible()
+    await expect(stored('learning-curve:focus-breaks')).toMatchObject({ mode: 'short' })
   },
 }
 
@@ -724,7 +873,7 @@ const inHand: Plan = {
 
 /**
  * The rest of a session in hand: under its title the strip of its sittings and the minutes done before this one,
- * with the hourglass on and with it hidden. Hidden, the bar under the digits starts with those minutes.
+ * with the hourglass and with the digits alone. Alone, the bar under the digits starts with those minutes.
  */
 export const SittingInHand: Story = {
   args: { plan: inHand, session: restOfStopped.uid },
@@ -737,7 +886,7 @@ export const SittingInHand: Story = {
     const before = m.focus_before_sitting({ done: 45, total: 60 })
     await expect(canvas.getByText(before)).toBeVisible()
     await expect(canvas.getByRole('img', { name: sittingLabel(group) })).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: m.focus_glass_hide() }))
+    await choose(canvasElement, m.focus_face_none())
     await expect(canvasElement.querySelector('canvas')).toBeNull()
     await expect(canvas.getByText(before)).toBeVisible()
     await expect(canvas.getByRole('img', { name: sittingLabel(group) })).toBeVisible()

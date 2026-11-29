@@ -43,17 +43,20 @@ import { useEffect, useRef, useState } from 'react'
 import type { BusySource } from '../../../features/busy-overlay'
 import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
-import { Hourglass } from '../../../widgets/hourglass'
+import { Hourglass, SandStrip } from '../../../widgets/hourglass'
+import { CountdownRing, MinuteGrid } from '../../../widgets/watch-faces'
+import type { GlassFace } from '../model/blocks'
 import { finishedIn, finishRecord, longRun, loggedMinutes, type LongRun } from '../model/finish'
+import { readoutOf } from '../model/readout'
 import { busyForRest } from '../model/rest-busy'
 import { useArrival } from '../model/use-arrival'
 import { useGlass } from '../model/use-glass'
 import { useStartAsked } from '../model/use-start-asked'
 import { useStopwatch, type StopwatchState } from '../model/use-stopwatch'
 import { useTitleLead } from '../model/use-title-lead'
-import { GlassControls } from './GlassControls'
 import { LoggedTimeDialog, type TimeQuestion } from './LoggedTimeDialog'
 import { UnfinishedList } from './UnfinishedList'
+import { WatchSettings } from './WatchSettings'
 
 interface Props {
   plan: Plan
@@ -80,7 +83,6 @@ interface Props {
 }
 
 const MINUTE = 60_000
-const HOUR = 60 * MINUTE
 /** How many sessions the queue lists */
 const QUEUE = 6
 /** How many of the queue's places sessions missed on earlier days may take, so today's still show */
@@ -99,20 +101,42 @@ function stopwatchText(ms: number) {
 
 // Whole multiples of the glass's 31 × 59 cells, so it fills its box at one, two and three device pixels per CSS pixel.
 const GLASS_BOX = 'h-[118px] w-[62px] md:h-[177px] md:w-[93px]'
-const DIGITS = 'text-[72px]/[1] md:text-[104px]/[1]'
+// A long reading (`1:05:04`, `+35:02`) is set smaller on a phone, where the large one is wider than the card.
+const PHONE_DIGITS = { short: 'text-[72px]/[1]', long: 'text-[52px]/[1]' }
+const DIGITS = 'md:text-[104px]/[1]'
 // Expand and Full screen. From md up the card has the screen's height and the watch row takes what the rest of the
 // card leaves, as a size container: the glass is as tall as the row (`--glass`) unless that would take more than
-// 38% of its width from the digits, and the digits take the width it leaves (`--beside`), counted in their own width
-// in em (`--digits`). On a phone the page scrolls instead.
+// 24% of its width from the digits, and the digits take the width it leaves (`--beside`), counted in their own width
+// in em (`--digits`), and the height the lines and the picture under them leave (`--under`). On a phone the page
+// scrolls instead.
 const WIDE_ROW =
-  'self-stretch md:min-h-[220px] md:flex-1 md:gap-x-16 md:[container-type:size] md:[--glass:min(100cqh,calc(38cqw*59/31))]'
+  'self-stretch md:min-h-[220px] md:flex-1 md:[container-type:size] md:[--glass:min(100cqh,calc(24cqw*59/31))]'
 const WIDE_GLASS_BOX =
   'h-[min(42dvh,320px)] w-[calc(min(42dvh,320px)*31/59)] md:h-[var(--glass)] md:w-[calc(var(--glass)*31/59)]'
 const WIDE_DIGITS =
-  'text-[72px]/[1] md:text-[clamp(64px,min(calc((100cqw_-_var(--beside))/var(--digits)),calc(100cqh_-_120px)),240px)]/[1]'
-const BESIDE = { glass: '[--beside:calc(var(--glass)*31/59_+_4rem)]', alone: '[--beside:0px]' }
-/** The digits' width in em, for `25:04` and for `1:05:04` in the display font, with a little to spare */
-const DIGITS_EM = { minutes: '[--digits:3.5]', hours: '[--digits:4.6]' }
+  'md:text-[clamp(104px,min(calc((100cqw_-_var(--beside))/var(--digits)),calc(100cqh_-_var(--under))),240px)]/[1]'
+const BESIDE = { glass: '[--beside:calc(var(--glass)*31/59_+_3rem)]', alone: '[--beside:0px]' }
+const UNDER: Record<GlassFace, string> = {
+  glass: '[--under:130px]',
+  ring: '[--under:130px]',
+  none: '[--under:130px]',
+  strip: '[--under:160px]',
+  grid: '[--under:260px]',
+}
+/** The digits' width in em by the length of the reading in the display font, with a little to spare */
+const digitsEm = (reading: string) =>
+  reading.length <= 5
+    ? '[--digits:3.5]'
+    : reading.length === 6
+      ? '[--digits:4.2]'
+      : reading.length === 7
+        ? '[--digits:4.6]'
+        : '[--digits:5.4]'
+// The ring holds the digits, so they are sized by its width; in Expand it takes the row's height less the lines under it.
+const RING_BOX = 'w-[min(300px,78vw)] [container-type:inline-size] md:w-[320px]'
+const WIDE_RING_BOX =
+  'w-[min(300px,78vw)] [container-type:inline-size] md:w-[min(calc(100cqh_-_100px),70cqw)] md:min-w-[220px]'
+const RING_DIGITS = { short: 'text-[length:20cqw]/[1]', long: 'text-[length:13.5cqw]/[1]' }
 
 /**
  * One session and a stopwatch. Start it when you sit down; `Finish` marks the session done and logs the time it
@@ -227,8 +251,25 @@ export function FocusPage(props: Props) {
   const running = watch.running && watch.timed === session?.uid
   const glass = useGlass(session?.uid ?? null, planned, watch)
   const { elapsed, block, rhythm, settings } = glass
-  // Drawn once the stored state and the clock are known, so it does not turn over while the page settles.
-  const showGlass = !settings.hidden && glass.ready && now !== null
+  const { face } = settings
+  // Drawn once the stored state and the clock are known, so nothing turns over or changes face while the page settles.
+  const drawn = glass.ready && now !== null
+  const reading = readoutOf({ face, block, rhythm: rhythm !== null, elapsed, planned })
+  // A countdown is rounded up, so a whole block reads `25:00` and only a finished one `00:00`.
+  const digits =
+    reading.kind === 'worked'
+      ? stopwatchText(reading.ms)
+      : `${reading.kind === 'over' ? '+' : ''}${stopwatchText(Math.ceil(reading.ms / 1000) * 1000)}`
+  const long = digits.length > 5
+  const caption = {
+    worked: null,
+    left: m.focus_caption_left(),
+    over: m.focus_caption_over(),
+    toBreak: m.focus_caption_to_break(),
+    break: m.focus_caption_break(),
+  }[reading.kind]
+  // Where on the stopwatch the next break falls, while one is ahead
+  const breakAt = rhythm && block.kind === 'work' && !glass.due ? elapsed + block.length - block.run : null
   const minutesLeft = Math.ceil((block.length - block.run) / MINUTE)
   useTitleLead(
     glass.due
@@ -272,7 +313,20 @@ export function FocusPage(props: Props) {
   const screenRow = wide ? toggleExpanded : undefined
   // In Expand the link goes up beside the screen buttons, to leave the height to the watch.
   const linkOnTop = screenRow !== undefined
-  const help = <Hint title={m.help_focus_title()} text={m.help_focus()} />
+  const tools = (
+    <>
+      {session && (
+        <WatchSettings
+          settings={settings}
+          onFace={glass.setFace}
+          onChoose={glass.choose}
+          onMinutes={glass.setMinutes}
+          onToggleStill={glass.toggleStill}
+        />
+      )}
+      <Hint title={m.help_focus_title()} text={m.help_focus()} />
+    </>
+  )
 
   /** Stores a change that finishes `event` with `minutes` and clears the stopwatch, which Undo can give back a while. */
   async function log(event: PlanEvent, change: PlanChange, minutes: number) {
@@ -492,6 +546,55 @@ export function FocusPage(props: Props) {
     )
   }
 
+  /** The one large number, in the size its place gives it */
+  const readingOf = (size: string) => (
+    <p
+      role="timer"
+      aria-label={caption ?? m.focus_elapsed()}
+      data-reading={reading.kind}
+      // Past the plan the number says so by its colour, whichever way it counts.
+      className={`font-display font-semibold tracking-[-0.02em] tabular-nums ${drawn ? '' : 'invisible'} ${
+        elapsed > planned && block.kind === 'work' ? 'text-today-ink' : ''
+      } ${size}`}
+    >
+      {digits}
+    </p>
+  )
+  /** What the large number leaves unsaid, under it */
+  const lines = (
+    <>
+      {reading.kind !== 'worked' && (
+        <p className="mt-1 text-[13px] text-muted tabular-nums">
+          {m.focus_worked_time({ time: stopwatchText(elapsed) })}
+        </p>
+      )}
+      {(reading.kind === 'worked' || reading.kind === 'toBreak') && (
+        <p className={`${reading.kind === 'worked' ? 'mt-2.5' : 'mt-0.5'} text-[13px] text-muted tabular-nums`}>
+          {elapsed > planned
+            ? m.focus_over({ time: fmtDuration(elapsed - planned) })
+            : m.focus_left({ time: fmtDuration(planned - elapsed) })}
+        </p>
+      )}
+      {like && likely !== null && (
+        <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+          {(like.scope === 'course' ? m.focus_like_course : m.focus_like_kind)({
+            ratio: fmtRatio(like.typical.ratio),
+            count: like.count,
+            time: fmtDuration(likely),
+          })}
+        </p>
+      )}
+      {reading.kind === 'worked' && rhythm && !glass.due && (
+        <p className="mt-0.5 text-[13px] text-muted tabular-nums">{m.focus_break_in({ minutes: minutesLeft })}</p>
+      )}
+      <p className="mt-1 text-[14px] font-medium" role="status">
+        {glass.due && rhythm && m.focus_break_due({ time: fmtDuration(rhythm.rest) })}
+        {glass.rested && m.focus_break_over()}
+        {glass.out && watch.timed === session?.uid && m.focus_glass_out()}
+      </p>
+    </>
+  )
+
   return (
     <div
       className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-10 md:pt-5 md:pb-12`}`}
@@ -503,7 +606,7 @@ export function FocusPage(props: Props) {
 
       <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_340px]">
         <section
-          className={`relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-10 md:pt-14'}`}
+          className={`relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-14'}`}
           // The card is the screen's height, so the watch can take what is left of it; it grows if it must.
           style={{
             ...calendarColor(color),
@@ -516,7 +619,7 @@ export function FocusPage(props: Props) {
             >
               {linkOnTop && courseLink}
               <div className="flex flex-wrap items-center justify-end gap-2">
-                {help}
+                {tools}
                 <ScreenButtons
                   expanded={expanded}
                   expandHint={m.focus_expand_hint()}
@@ -527,7 +630,7 @@ export function FocusPage(props: Props) {
               </div>
             </div>
           ) : (
-            <div className="absolute top-3 right-3">{help}</div>
+            <div className="absolute top-3 right-3 flex items-center gap-2">{tools}</div>
           )}
           <div
             className={
@@ -560,84 +663,105 @@ export function FocusPage(props: Props) {
                 <div
                   className={`flex min-w-0 flex-col items-center gap-x-12 gap-y-5 md:flex-row md:justify-center ${
                     wide
-                      ? `${WIDE_ROW} ${settings.hidden ? BESIDE.alone : BESIDE.glass} ${elapsed >= HOUR ? DIGITS_EM.hours : DIGITS_EM.minutes}`
+                      ? `${WIDE_ROW} ${face === 'glass' ? BESIDE.glass : BESIDE.alone} ${UNDER[face]} ${digitsEm(digits)}`
                       : ''
                   }`}
                 >
-                  {showGlass ? (
-                    <Hourglass
-                      run={block.run}
-                      at={glass.now}
-                      length={block.length}
-                      running={glass.moving}
-                      tone={block.kind}
-                      color={color}
-                      still={settings.still}
-                      turn={block.key}
-                      className={`flex-none ${wide ? WIDE_GLASS_BOX : GLASS_BOX}`}
-                    />
+                  {face === 'glass' &&
+                    (drawn ? (
+                      // A press on the glass is a press on Start or Pause, for a hand; the buttons below are the
+                      // ones a keyboard and a screen reader have.
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-hidden
+                        className="block flex-none cursor-pointer"
+                        onClick={() => {
+                          if (running) watch.pause()
+                          else start(session.uid)
+                        }}
+                      >
+                        <Hourglass
+                          run={block.run}
+                          at={glass.now}
+                          length={block.length}
+                          running={glass.moving}
+                          tone={block.kind}
+                          color={color}
+                          still={settings.still}
+                          turn={block.key}
+                          className={wide ? WIDE_GLASS_BOX : GLASS_BOX}
+                        />
+                      </button>
+                    ) : (
+                      <div className={`flex-none ${wide ? WIDE_GLASS_BOX : GLASS_BOX}`} />
+                    ))}
+                  {face === 'ring' ? (
+                    <div className="grid min-w-0 justify-items-center gap-3">
+                      <CountdownRing
+                        className={wide ? WIDE_RING_BOX : RING_BOX}
+                        left={drawn ? 1 - block.run / block.length : 0}
+                        session={drawn ? (earlier + Math.min(elapsed, span)) / (earlier + span) : 0}
+                        tone={block.kind}
+                      >
+                        {readingOf(long ? RING_DIGITS.long : RING_DIGITS.short)}
+                        {caption && <p className="mt-[3cqw] text-[13px] font-medium">{caption}</p>}
+                      </CountdownRing>
+                      <div className="min-w-0">{lines}</div>
+                    </div>
                   ) : (
-                    !settings.hidden && <div className={`flex-none ${wide ? WIDE_GLASS_BOX : GLASS_BOX}`} />
-                  )}
-                  <div className="min-w-0">
-                    <p
-                      role="timer"
-                      aria-label={m.focus_elapsed()}
-                      className={`font-display font-semibold tracking-[-0.02em] tabular-nums ${wide ? WIDE_DIGITS : DIGITS}`}
-                    >
-                      {stopwatchText(elapsed)}
-                    </p>
-                    {/* With the session in the glass, a bar would say the same again. */}
-                    {(settings.hidden || rhythm) && (
-                      <div className="relative mx-auto mt-5 w-full max-w-[420px] min-w-[min(240px,70vw)]">
-                        <div className="flex h-1.5 overflow-hidden rounded bg-line-soft">
-                          {earlier > 0 && (
+                    <div className="min-w-0">
+                      {readingOf(`${long ? PHONE_DIGITS.long : PHONE_DIGITS.short} ${wide ? WIDE_DIGITS : DIGITS}`)}
+                      {face === 'grid' && drawn && (
+                        <MinuteGrid
+                          className={`mx-auto mt-5 max-w-full ${wide ? 'md:[--cell:12px]' : ''}`}
+                          before={earlier / MINUTE}
+                          run={elapsed / MINUTE}
+                          planned={planned / MINUTE}
+                          breakAt={breakAt === null ? undefined : breakAt / MINUTE}
+                        />
+                      )}
+                      {face === 'strip' && drawn && (
+                        <SandStrip
+                          className="mx-auto mt-5 h-[30px] w-full max-w-[420px] min-w-[min(240px,70vw)]"
+                          share={(earlier + Math.min(elapsed, span)) / (earlier + span)}
+                          before={earlier / (earlier + span)}
+                          over={elapsed > planned}
+                          breakAt={breakAt === null ? undefined : (earlier + breakAt) / (earlier + span)}
+                          typical={likely === null ? undefined : (earlier + likely) / (earlier + span)}
+                          color={color}
+                        />
+                      )}
+                      {/* With the session in the glass, a bar would say the same again. */}
+                      {(face === 'none' || (face === 'glass' && rhythm)) && (
+                        <div className="relative mx-auto mt-5 w-full max-w-[420px] min-w-[min(240px,70vw)]">
+                          <div className="flex h-1.5 overflow-hidden rounded bg-line-soft">
+                            {earlier > 0 && (
+                              <i
+                                data-segment="before"
+                                className="block h-full bg-[color-mix(in_srgb,var(--c)_55%,var(--surface))]"
+                                style={{ width: share(earlier) }}
+                              />
+                            )}
                             <i
-                              data-segment="before"
-                              className="block h-full bg-[color-mix(in_srgb,var(--c)_55%,var(--surface))]"
-                              style={{ width: share(earlier) }}
+                              className={`block h-full ${earlier > 0 ? 'rounded-r' : 'rounded'} ${elapsed > planned ? 'bg-today' : 'bg-cal'}`}
+                              style={{ width: share(Math.min(elapsed, span)) }}
+                            />
+                          </div>
+                          {likely !== null && (
+                            <b
+                              aria-hidden
+                              data-tick="typical"
+                              className="absolute -top-1 h-3.5 w-0.5 -translate-x-1/2 rounded bg-muted"
+                              style={{ left: share(earlier + likely) }}
                             />
                           )}
-                          <i
-                            className={`block h-full ${earlier > 0 ? 'rounded-r' : 'rounded'} ${elapsed > planned ? 'bg-today' : 'bg-cal'}`}
-                            style={{ width: share(Math.min(elapsed, span)) }}
-                          />
                         </div>
-                        {likely !== null && (
-                          <b
-                            aria-hidden
-                            data-tick="typical"
-                            className="absolute -top-1 h-3.5 w-0.5 -translate-x-1/2 rounded bg-muted"
-                            style={{ left: share(earlier + likely) }}
-                          />
-                        )}
-                      </div>
-                    )}
-                    <p className="mt-2.5 text-[13px] text-muted tabular-nums">
-                      {elapsed > planned
-                        ? m.focus_over({ time: fmtDuration(elapsed - planned) })
-                        : m.focus_left({ time: fmtDuration(planned - elapsed) })}
-                    </p>
-                    {like && likely !== null && (
-                      <p className="mt-0.5 text-[13px] text-muted tabular-nums">
-                        {(like.scope === 'course' ? m.focus_like_course : m.focus_like_kind)({
-                          ratio: fmtRatio(like.typical.ratio),
-                          count: like.count,
-                          time: fmtDuration(likely),
-                        })}
-                      </p>
-                    )}
-                    {rhythm && block.kind === 'work' && !glass.due && (
-                      <p className="mt-0.5 text-[13px] text-muted tabular-nums">
-                        {m.focus_break_in({ minutes: minutesLeft })}
-                      </p>
-                    )}
-                    <p className="mt-1 text-[14px] font-medium" role="status">
-                      {glass.due && rhythm && m.focus_break_due({ time: fmtDuration(rhythm.rest) })}
-                      {glass.rested && m.focus_break_over()}
-                      {glass.out && watch.timed === session.uid && m.focus_glass_out()}
-                    </p>
-                  </div>
+                      )}
+                      {caption && <p className="mt-2.5 text-[13.5px] font-medium">{caption}</p>}
+                      {lines}
+                    </div>
+                  )}
                 </div>
 
                 {(glass.due || glass.resting) && (
@@ -658,12 +782,8 @@ export function FocusPage(props: Props) {
                       </>
                     ) : (
                       <>
-                        <span
-                          role="timer"
-                          className="flex items-center gap-1.5 px-2 text-[14px] font-medium tabular-nums"
-                        >
-                          <Coffee size={16} aria-hidden />{' '}
-                          {m.focus_break_left({ time: stopwatchText(block.length - block.run) })}
+                        <span className="flex items-center gap-1.5 px-2 text-[14px] font-medium">
+                          <Coffee size={16} aria-hidden /> {m.focus_break_on()}
                         </span>
                         <Button onClick={() => start(session.uid)}>{m.focus_break_end()}</Button>
                       </>
@@ -708,14 +828,6 @@ export function FocusPage(props: Props) {
                   </Button>
                 </div>
                 {!linkOnTop && courseLink}
-                <GlassControls
-                  compact={wide}
-                  settings={settings}
-                  onChoose={glass.choose}
-                  onMinutes={glass.setMinutes}
-                  onToggleStill={glass.toggleStill}
-                  onToggleHidden={glass.toggleHidden}
-                />
               </>
             ) : (
               <p className="text-[15px] text-muted">{m.focus_empty()}</p>

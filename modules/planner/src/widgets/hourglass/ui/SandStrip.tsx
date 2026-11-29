@@ -7,8 +7,10 @@ import { useScheme } from '../lib/use-scheme'
 import { BEFORE, COLUMNS, drawStrip, EMPTY, ROWS, SAND, SAND_TOP } from '../model/strip'
 
 interface Props {
-  /** The share of the session done, earlier sittings included; past 1 it is over the plan */
+  /** The share of the session done, earlier sittings included, 0…1 */
   share: number
+  /** The plan is passed: the sand turns the colour of today's line */
+  over?: boolean | undefined
   /** The share of the session done in earlier sittings */
   before?: number | undefined
   /** Where on the session the next break falls, 0…1 */
@@ -28,14 +30,13 @@ const [cells, grain] = [new Uint8Array(COLUMNS * ROWS), sandGrain(COLUMNS * ROWS
  * the plan is passed. A green mark is the next break, a grey one where sessions like it usually end. Drawn as the
  * hourglass is, a pixel a cell. It is a picture only (`aria-hidden`): the page says the time in words.
  */
-export function SandStrip({ share, before = 0, breakAt, typical, color, className = '' }: Props) {
+export function SandStrip({ share, before = 0, over = false, breakAt, typical, color, className = '' }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const probes = useRef<HTMLSpanElement>(null)
   const fit = usePixelFit(box, COLUMNS, ROWS)
   const scheme = useScheme()
   const [tokens, setTokens] = useState<{ sand: Rgba; over: Rgba; ink: Rgba; surface: Rgba } | null>(null)
-  const over = share > 1
 
   useEffect(() => {
     const read = (name: string) => (probes.current ? readToken(probes.current, name) : WHITE)
