@@ -25,7 +25,7 @@ export function PartLanes() {
               <h3 className="font-display text-lg leading-tight">{partTitle(part.id, locale)}</h3>
               <span className="text-sm text-muted">{m.chapters_count({ count: chapters.length }, { locale })}</span>
             </div>
-            <ol className="sm:grid-cols-2 xl:grid-cols-3 grid gap-2">
+            <ol className="sm:grid-cols-2 grid gap-2 xl:grid-cols-3">
               {chapters.map((chapter) => (
                 <li key={chapter.id}>
                   <Link
