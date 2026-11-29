@@ -129,13 +129,15 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
 - **Reminders**: `⋮` → `Reminders` shows a system notification ten minutes before each start, while the planner
   is open in a tab.
 - **Focus**: `/focus` (the `Focus` tab) is one session and a stopwatch. `Finish` marks the session done and logs
-  the time it really took, in quarter-hour steps; the stopwatch survives a reload. A pixel hourglass beside the
-  digits counts down the planned session, or work blocks of 25 + 5, 50 + 10 or your own minutes, in the course's
-  colour. When the sand runs out it chimes once; taking the break pauses the stopwatch and pours the rest through
-  the glass, `Later` turns it for another block, and both survive a reload. The tab title shows the minutes left.
-  The glass can be hidden or kept still (it also keeps still when the system asks for reduced motion). `Expand`
-  (`E`) and `Full screen` (`Shift F`) make the glass and the digits the centre of the screen, as large as it allows,
-  with the queue still beside them. How the glass was chosen: `docs/focus-hourglass-research.md`.
+  the time it really took, in quarter-hour steps; the stopwatch survives a reload. The timer has five faces, chosen
+  behind the hourglass button on the card with the break rhythm (25 + 5, 50 + 10, your own minutes, or none): a
+  pixel hourglass in the course's colour, a grid of one square a minute, a strip of sand, a ring, or the digits
+  alone. The hourglass and the ring count down the planned session or the work block, so their big number is the
+  time left; the grid, the strip and the digits alone count up. When the time runs out it chimes once; taking the
+  break pauses the stopwatch, `Later` starts another block, and both survive a reload. The tab title shows the
+  minutes left. The glass can be kept still (it also keeps still when the system asks for reduced motion), and a
+  press on it starts and pauses. `Expand` (`E`) and `Full screen` (`Shift F`) make the face and the digits the
+  centre of the screen, as large as it allows, with the queue still beside them. How the glass was chosen: `docs/focus-hourglass-research.md`.
 - **The plan's name**: click the title to rename the plan (Enter saves, Escape cancels). It is one history step,
   and the plan's own download (`<Title>.json`) and the combined `.ics` are named after it.
 - **Your own calendars and events**: `＋ Calendars` renames and recolors any calendar and adds new ones;

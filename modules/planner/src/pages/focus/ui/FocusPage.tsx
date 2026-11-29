@@ -120,9 +120,12 @@ const UNDER: Record<GlassFace, string> = {
   glass: '[--under:130px]',
   ring: '[--under:130px]',
   none: '[--under:130px]',
-  strip: '[--under:160px]',
-  grid: '[--under:260px]',
+  strip: '[--under:180px]',
+  grid: '[--under:290px]',
 }
+// Whole multiples of the strip's 84 × 6 cells: its own width, not the digits' above it, decides the size of a grain.
+const STRIP_BOX = 'h-[18px] w-[252px] md:h-[30px] md:w-[420px]'
+const WIDE_STRIP_BOX = 'h-[18px] w-[252px] md:h-[48px] md:w-[672px]'
 /** The digits' width in em by the length of the reading in the display font, with a little to spare */
 const digitsEm = (reading: string) =>
   reading.length <= 5
@@ -714,7 +717,7 @@ export function FocusPage(props: Props) {
                       {readingOf(`${long ? PHONE_DIGITS.long : PHONE_DIGITS.short} ${wide ? WIDE_DIGITS : DIGITS}`)}
                       {face === 'grid' && drawn && (
                         <MinuteGrid
-                          className={`mx-auto mt-5 max-w-full ${wide ? 'md:[--cell:12px]' : ''}`}
+                          className={`mx-auto mt-5 max-w-full ${wide ? 'md:[--cell:16px]' : ''}`}
                           before={earlier / MINUTE}
                           run={elapsed / MINUTE}
                           planned={planned / MINUTE}
@@ -723,7 +726,7 @@ export function FocusPage(props: Props) {
                       )}
                       {face === 'strip' && drawn && (
                         <SandStrip
-                          className="mx-auto mt-5 h-[30px] w-full max-w-[420px] min-w-[min(240px,70vw)]"
+                          className={`mx-auto mt-5 max-w-full ${wide ? WIDE_STRIP_BOX : STRIP_BOX}`}
                           share={(earlier + Math.min(elapsed, span)) / (earlier + span)}
                           before={earlier / (earlier + span)}
                           over={elapsed > planned}

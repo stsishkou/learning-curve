@@ -730,6 +730,30 @@ export const ExpandGrowsTheWatch: Story = {
   },
 }
 
+/** In Expand the strip and the grid grow with the digits they stand under. */
+export const ExpandGrowsTheStripAndTheGrid: Story = {
+  args: { session: open.uid },
+  beforeEach: () => {
+    clearFocus()
+    localStorage.setItem('learning-curve:focus-breaks', JSON.stringify({ mode: 'session', face: 'strip' }))
+    timing(10 * MINUTE)
+    return clearFocus
+  },
+  play: async ({ canvasElement }) => {
+    const widthOf = (selector: string) => canvasElement.querySelector(selector)?.getBoundingClientRect().width ?? 0
+    await waitFor(() => expect(widthOf('canvas')).toBeGreaterThan(0))
+    const strip = widthOf('canvas')
+    await userEvent.keyboard('e')
+    if (window.innerWidth >= 961) await waitFor(() => expect(widthOf('canvas')).toBeGreaterThan(strip * 1.4))
+    await userEvent.keyboard('e')
+    await choose(canvasElement, m.focus_face_grid())
+    await waitFor(() => expect(widthOf('[data-minute]')).toBeGreaterThan(0))
+    const square = widthOf('[data-minute]')
+    await userEvent.keyboard('e')
+    if (window.innerWidth >= 961) await waitFor(() => expect(widthOf('[data-minute]')).toBeGreaterThan(square + 4))
+  },
+}
+
 /** The stopwatch of `uid`, paused at `banked` ms */
 const timingOf = (uid: string, banked: number) => () => {
   clearFocus()
