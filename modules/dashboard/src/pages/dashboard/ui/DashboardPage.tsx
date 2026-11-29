@@ -147,19 +147,21 @@ export function DashboardPage({
       )}
 
       <StatTiles plan={plan} stats={stats} now={now} forecast={finish} onCatchUp={onCatchUp} />
-      <StudyStreak plan={plan} now={now} />
-      <WeekOutcomes plan={plan} now={now} />
-      <BurnUp stats={stats} now={now} forecast={finish} range={range} />
-      <PaceForecast
-        plan={plan}
-        now={now}
-        onFillTimes={onFillTimes}
-        onReschedule={
-          onReschedule && now !== null ? (calendar) => onReschedule({ from: ymd(now), calendar }) : undefined
-        }
-      />
-      <RatioStrip plan={plan} />
-      <BiasTrend plan={plan} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
+        <StudyStreak plan={plan} now={now} />
+        <WeekOutcomes plan={plan} now={now} />
+        <BurnUp stats={stats} now={now} forecast={finish} range={range} />
+        <PaceForecast
+          plan={plan}
+          now={now}
+          onFillTimes={onFillTimes}
+          onReschedule={
+            onReschedule && now !== null ? (calendar) => onReschedule({ from: ymd(now), calendar }) : undefined
+          }
+        />
+        <RatioStrip plan={plan} />
+        <BiasTrend plan={plan} />
+      </div>
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <WeeklyLoad
           plan={plan}

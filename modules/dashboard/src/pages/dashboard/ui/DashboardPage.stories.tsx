@@ -41,6 +41,35 @@ type Story = StoryObj<typeof meta>
  */
 export const Default: Story = {}
 
+/**
+ * From 1500 px the cards between the tiles and the weekly load stand two to a row, each pair one height; the tiles
+ * keep the whole width. A narrower window keeps one column.
+ */
+export const CardsPairUpOnAWideWindow: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const page = pageOf(canvasElement)
+    const card = (title: string) => {
+      const section = within(page).getByRole('heading', { level: 2, name: title }).closest('section')
+      if (!section) throw new Error(`No card is titled ${title}`)
+      return section.getBoundingClientRect()
+    }
+    const streak = card(m.dash_streak())
+    const outcomes = card(m.dash_outcomes())
+    if (window.innerWidth >= 1500) {
+      await expect(outcomes.top).toBe(streak.top)
+      await expect(outcomes.height).toBe(streak.height)
+      await expect(outcomes.left).toBeGreaterThan(streak.right)
+    } else {
+      await expect(outcomes.top).toBeGreaterThanOrEqual(streak.bottom)
+    }
+    const tiles = within(page).getAllByText(m.dash_progress()).at(0)?.closest('.grid')
+    const padding =
+      Number.parseFloat(getComputedStyle(page).paddingLeft) + Number.parseFloat(getComputedStyle(page).paddingRight)
+    await expect(tiles?.getBoundingClientRect().width).toBeCloseTo(page.getBoundingClientRect().width - padding, 0)
+  },
+}
+
 // The browser's full screen as the story sees it; set up anew before each story that uses it.
 let screen: ReturnType<typeof fakeFullscreen> | null = null
 const withScreen = () => {
