@@ -31,7 +31,7 @@ import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain
 import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
 import type { PlannerSearch } from '../model/search'
@@ -196,13 +196,10 @@ export const PhoneKeepsThePageScroll: Story = {
 /** Where storage throws, as in some private windows, the runway is the line and the page still renders. */
 export const RunwayWithoutStorage: Story = {
   beforeEach: () => {
-    const getItem = Storage.prototype.getItem
-    Storage.prototype.getItem = () => {
+    const denied = spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError')
-    }
-    return () => {
-      Storage.prototype.getItem = getItem
-    }
+    })
+    return () => denied.mockRestore()
   },
   play: async ({ canvasElement }) => {
     const more = await within(canvasElement).findByRole('button', { name: m.runway_expand() })
