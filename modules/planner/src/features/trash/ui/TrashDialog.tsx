@@ -56,9 +56,10 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
     if (!open || kept.calendars.size + kept.events.size !== picked.calendars.size + picked.events.size) setAsking(null)
   }
 
-  // The button that asked is gone; Cancel takes the focus, as the safe answer.
+  // The button that asked is gone; Cancel takes the focus, as the safe answer. It sits in the footer that stays in view,
+  // and focusing it would otherwise scroll the list away from the rows the person was looking at.
   useEffect(() => {
-    if (asking) cancel.current?.querySelector('button')?.focus()
+    if (asking) cancel.current?.querySelector('button')?.focus({ preventScroll: true })
   }, [asking])
 
   function choose(next: Picked) {

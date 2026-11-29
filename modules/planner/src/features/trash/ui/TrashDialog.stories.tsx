@@ -272,6 +272,29 @@ export const TheQuestionTakesTheFocus: Story = {
   },
 }
 
+const longTrash = {
+  ...fixtureTrash,
+  events: Array.from({ length: 14 }, (_, i) => {
+    const item = itemAt(fixtureTrash.events, 0)
+    return { ...item, event: { ...item.event, uid: `${item.event.uid}-${i}`, title: `${item.event.title} ${i}` } }
+  }),
+}
+
+/** Taking the focus does not scroll the list: the rows stay where the person was looking. */
+export const TheQuestionKeepsThePlace: Story = {
+  args: { trash: longTrash },
+  play: async ({ canvasElement }) => {
+    const ui = screen(canvasElement)
+    await pick(canvasElement, `${first.title} 0`)
+    const dialog = canvasElement.ownerDocument.querySelector('dialog')
+    await expect(dialog?.scrollHeight ?? 0).toBeGreaterThan(dialog?.clientHeight ?? 0)
+    // A native click: the test tool's own click focuses the button with a scroll of its own, which a pointer does not.
+    ui.getByRole('button', { name: m.trash_delete_selected({ count: 1 }) }).click()
+    await waitFor(() => expect(ui.getByRole('button', { name: m.cancel() })).toHaveFocus())
+    await expect(dialog?.scrollTop).toBe(0)
+  },
+}
+
 /** On a phone every row control is a 44 px target and nothing pushes the dialog sideways. */
 export const Phone: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },
