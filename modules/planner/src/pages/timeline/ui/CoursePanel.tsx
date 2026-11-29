@@ -8,8 +8,8 @@ import { RuleWarningList } from '../../../shared/ui'
 import type { CourseEdit } from '../model/use-timeline-draft'
 
 interface Props {
-  /** The picked course as the plan has it; null when none is picked */
-  lane: CalendarLane | null
+  /** The picked course as the plan has it */
+  lane: CalendarLane
   /** How the draft changes it */
   change?: LaneChange | undefined
   /** What the draft asks of it */
@@ -77,13 +77,6 @@ function Fact({ label, now, draft }: FactProps) {
 /** The picked course: its dates, deadline and spare days now and in the draft, and the ways to change them. */
 export function CoursePanel(props: Props) {
   const { lane, change, edit, warnings, working, failed, today, bounds, onEdit, canRebalance, onMore, onClose } = props
-  if (!lane) {
-    return (
-      <section aria-label={m.timeline_course()} className="rounded-2xl border border-line bg-surface p-4 md:p-5">
-        <p className="text-[13.5px]/[1.5] text-muted">{m.timeline_pick()}</p>
-      </section>
-    )
-  }
   const after = change?.after
   const deadline = edit?.deadline ?? lane.deadline
   const move = edit?.move ?? 0

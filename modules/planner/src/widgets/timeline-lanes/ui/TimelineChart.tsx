@@ -41,6 +41,8 @@ interface Props {
   height?: number | undefined
   /** Controls the host owns, at the end of the chart's own bar */
   tools?: ReactNode
+  /** A line under the legend, e.g. what a press on a lane does */
+  note?: string | undefined
 }
 
 const NO_CHANGES: ReadonlyMap<string, LaneChange> = new Map()
@@ -66,6 +68,7 @@ export function TimelineChart({
   edit,
   height,
   tools,
+  note,
 }: Props) {
   const id = useId()
   const [zoom, setZoom] = useZoom()
@@ -232,6 +235,7 @@ export function TimelineChart({
         </div>
       </div>
       <TimelineLegend changed={changes.size > 0} />
+      {note !== undefined && <p className="px-3.5 pb-3 text-[13px] text-muted md:px-5">{note}</p>}
       <p id={`${id}-keys`} hidden>
         {m.timeline_keys()}
       </p>

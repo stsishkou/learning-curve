@@ -227,7 +227,7 @@ export const Default: Story = {
     const region = within(await chart(canvasElement))
     await expect(region.getByText('Gemini Certs')).toBeVisible()
     await expect(region.getByText('Practical Python')).toBeVisible()
-    await expect(panel(canvasElement).getByText(m.timeline_pick())).toBeVisible()
+    await expect(region.getByText(m.timeline_pick())).toBeVisible()
     await expect(draftBar(canvasElement)).toBeNull()
   },
 }
@@ -560,6 +560,30 @@ export const NoHeaderOfItsOwn: Story = {
     const room = canvasElement.clientWidth
     await expect(room).toBeGreaterThan(1240)
     await expect(region.getBoundingClientRect().left).toBe((room - 1200) / 2)
+  },
+}
+
+/**
+ * A course is picked on its lane: until then the chart has the whole width of the page and says so in a line under
+ * its legend. The panel takes its column only when there is a course to show.
+ */
+export const ChartTakesTheWidthUntilACourseIsPicked: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const region = await chart(canvasElement)
+    const row = region.parentElement?.parentElement
+    const width = row?.getBoundingClientRect().width ?? 0
+    await expect(Math.abs(region.getBoundingClientRect().width - width)).toBeLessThanOrEqual(1)
+    const legend = within(region).getByRole('list', { name: m.timeline_legend() })
+    const sentence = within(region).getByText(m.timeline_pick())
+    await expect(sentence).toBeVisible()
+    await expect(legend.compareDocumentPosition(sentence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await expect(within(canvasElement).queryByRole('region', { name: m.timeline_course() })).toBeNull()
+
+    await userEvent.click(within(region).getByRole('button', { name: LLM }))
+    await waitFor(() => expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(width - 340))
+    await expect(within(canvasElement).queryByText(m.timeline_pick())).toBeNull()
+    await expect(panel(canvasElement).getByRole('heading', { level: 2 })).toBeVisible()
   },
 }
 

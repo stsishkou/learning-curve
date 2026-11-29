@@ -167,12 +167,11 @@ export function TimelinePage(props: Props) {
       )}
 
       {range ? (
-        <div
-          className={`grid grid-cols-1 items-start gap-4 ${!wide || lane ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}
-        >
+        <div className={`grid grid-cols-1 items-start gap-4 ${lane ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
           <div ref={chartBox} className="min-w-0">
             <TimelineChart
               height={fill}
+              note={lane ? undefined : m.timeline_pick()}
               tools={
                 <>
                   <Hint title={m.help_timeline_title()} text={m.help_timeline()} className="self-center" />
@@ -198,7 +197,7 @@ export function TimelinePage(props: Props) {
               edit={edit}
             />
           </div>
-          {(!wide || lane) && (
+          {lane && (
             <div className="min-w-0 overflow-y-auto" style={fill === undefined ? undefined : { maxHeight: fill }}>
               <CoursePanel
                 lane={lane}
