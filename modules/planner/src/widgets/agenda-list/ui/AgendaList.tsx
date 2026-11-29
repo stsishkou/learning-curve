@@ -54,7 +54,7 @@ const matches = (o: Occurrence, filter: Filter, now: number | null) =>
 export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const todayRef = useRef<HTMLHeadingElement>(null)
-  const maxHeight = useFillHeight(box)
+  const maxHeight = useFillHeight(box, true, { maxWidth: 960 })
   const [filter, setFilter] = useState<Filter>('all')
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const justDone = useJustDone(items)
@@ -172,7 +172,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
   return (
     <div
       ref={box}
-      className="relative max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl pb-1.5"
+      className="relative overflow-y-auto overscroll-contain rounded-2xl pb-1.5 max-lg:max-h-[70dvh] lg:max-h-full"
       style={{ maxHeight }}
     >
       <div className="sticky top-0 z-2 flex min-h-[49px] flex-wrap items-center gap-2 border-b border-line-soft bg-surface px-[18px] py-2 text-[13px]">

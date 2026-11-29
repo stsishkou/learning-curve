@@ -150,6 +150,49 @@ export const FullDayExpanded: Story = {
   args: { url: urlAt({ week: ymd(fixtureWeek), fullDay: true, expanded: true }) },
 }
 
+const DESKTOP = { viewport: { value: 'desktop', isRotated: false } }
+const PHONE = { viewport: { value: 'mobile2', isRotated: false } }
+const region = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-region="${name}"]`)
+
+/** From `lg` the page is the window: the calendar and the side column end at its bottom and scroll inside. */
+export const ShellFitsTheWindow: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+    const insights = canvasElement.querySelector<HTMLElement>('[data-panel="insights"]')
+    await waitFor(() => expect(insights?.getBoundingClientRect().height).toBeGreaterThanOrEqual(200))
+    await expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight)
+    await expect(calendar?.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    await expect(insights?.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    // The bottoms line up: one row, not two boxes measured apart.
+    await expect(
+      Math.abs((calendar?.getBoundingClientRect().bottom ?? 0) - (insights?.getBoundingClientRect().bottom ?? 0)),
+    ).toBeLessThanOrEqual(1)
+  },
+}
+
+/** A window too short for the shell scrolls as a page; the calendar is never crushed. */
+export const ShellGivesWayOnAShortWindow: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const body = region(canvasElement, 'body')
+    await expect(body && getComputedStyle(body).minHeight).toBe('360px')
+    const notices = region(canvasElement, 'notices')
+    await expect(notices && getComputedStyle(notices).overflowY).toBe('auto')
+    await expect(notices && getComputedStyle(notices).maxHeight).toBe('30%')
+  },
+}
+
+/** On a phone the page is what scrolls: no view is cut to a window. */
+export const PhoneKeepsThePageScroll: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight))
+    const body = region(canvasElement, 'body')
+    await expect(body && getComputedStyle(body).minHeight).toBe('0px')
+  },
+}
+
 const storePanels = (value: string | null) => () => {
   if (value === null) localStorage.removeItem(WIDE_PANELS_KEY)
   else localStorage.setItem(WIDE_PANELS_KEY, value)
@@ -184,15 +227,14 @@ export const WideSidePanels: Story = {
 }
 
 const insightsHeight = (root: HTMLElement) =>
-  Number.parseFloat(
-    root.querySelector<HTMLElement>('[data-panel="insights"] section > div:last-child')?.style.maxHeight ?? '',
-  )
+  root.querySelector<HTMLElement>('[data-panel="insights"]')?.getBoundingClientRect().height ?? 0
 
 /**
  * With the whole day on, the calendar already reaches the bottom of the window, so the page keeps its height when
  * Next goes; Insights still takes the room Next leaves.
  */
 export const WideInsightsTakesNextsRoom: Story = {
+  globals: DESKTOP,
   beforeEach: storePanels('["next","insights"]'),
   args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true, fullDay: true }) },
   play: async ({ canvasElement }) => {
@@ -205,6 +247,13 @@ export const WideInsightsTakesNextsRoom: Story = {
     await waitFor(() => expect(panel(canvasElement, 'next')).toBeNull())
     await waitFor(() => expect(insightsHeight(canvasElement)).toBeGreaterThan(before))
   },
+}
+
+/** Wide, both panels: the toolbar is the first row of the same shell. */
+export const WideShellFitsTheWindow: Story = {
+  ...ShellFitsTheWindow,
+  beforeEach: storePanels('["next","insights"]'),
+  args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
 }
 
 /** A panel turned on in an earlier visit is there when the expanded calendar opens again. */

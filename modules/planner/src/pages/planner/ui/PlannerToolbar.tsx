@@ -55,7 +55,7 @@ interface Props {
 
 // The negative margins take the bar to the edges of the page padding, as the page header does.
 const PINNED =
-  'sticky top-0 z-20 -mx-3 -mt-3.5 border-b border-line-soft bg-bg/90 px-3 py-2.5 backdrop-blur-md md:-mx-5 md:-mt-5 md:px-5 md:py-3'
+  'z-20 -mx-3 -mt-3.5 border-b border-line-soft bg-bg/90 px-3 py-2.5 backdrop-blur-md md:-mx-5 md:-mt-5 md:px-5 md:py-3 max-lg:sticky max-lg:top-0'
 const PRESSED = 'aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg'
 const STEP =
   'grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'

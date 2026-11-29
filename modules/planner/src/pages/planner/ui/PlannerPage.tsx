@@ -425,7 +425,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   })
 
   return (
-    <div className={`mx-auto px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12 ${expanded ? '' : 'max-w-[1240px]'}`}>
+    <div
+      className={`mx-auto px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12 lg:flex lg:h-[calc(100dvh-var(--lc-sticky-top,0px))] lg:flex-col lg:pb-4 print:h-auto ${expanded ? '' : 'max-w-[1240px]'}`}
+    >
       {session.file && (
         <FileBanner
           name={session.file.name}
@@ -503,99 +505,103 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         />
       </PlannerToolbar>
 
-      {canEdit && overdue.length > 0 && !overdueHidden && (
-        <OverdueBar
-          count={overdue.length}
-          onMarkDone={() => setLogDone(overdue.map((e) => e.uid))}
-          onCatchUp={() => dialogs.show('catchUp')}
-          onDismiss={() => setOverdueHidden(true)}
-        />
-      )}
-
-      {canEdit && unlogged.length > 0 && !unloggedHidden && (
-        <UnloggedBar
-          count={unlogged.length}
-          onFill={() => setLogDone(unlogged)}
-          onDismiss={() => setUnloggedHidden(true)}
-        />
-      )}
-
-      {canEdit && !overdueHidden && (view === 'week' || view === 'day') && (
-        <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />
-      )}
-
-      {(view === 'week' || view === 'day') && (
-        <UnfinishedRow
-          plan={wholePlan}
-          groups={unfinished.groups}
-          onSelect={selectSitting}
-          onCarry={setCarried}
-          actions={canEdit ? unfinished.actions : undefined}
-        />
-      )}
-      {unfinished.error && (
-        <p className="mb-3 text-[13px] text-today-ink" role="alert">
-          {unfinished.error}
-        </p>
-      )}
-
-      {canEdit && apps.held.length > 0 && (
-        <CalendarReviewBar count={apps.held.length} onReview={() => dialogs.show('syncReview')} />
-      )}
-
-      {canEdit && lastWeekOpen && lastMonday !== null && !lastWeekHidden && (
-        <LastWeekBar
-          monday={lastMonday}
-          onReview={() => setReviewMonday(lastMonday)}
-          onDismiss={() => setLastWeekHidden(true)}
-        />
-      )}
-
-      {offer && (
-        <ReviewBar
-          offer={offer}
-          more={waiting.length - 1}
-          onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
-          onDismiss={() => declined.dismiss(offer.key)}
-        />
-      )}
-
-      {reminders.blocked && (
-        <p className="mb-3 text-[13px] text-today-ink" role="alert">
-          {m.reminders_blocked()}
-        </p>
-      )}
-      {taken.error && (
-        <p className="mb-3 text-[13px] text-today-ink" role="alert">
-          {m.busy_failed({ reason: taken.error })}
-        </p>
-      )}
-      {quiet.saveError && (
-        <p className="mb-3 text-[13px] text-today-ink" role="alert">
-          {quiet.saveError}
-        </p>
-      )}
-      {canEdit && fromApps.length > 0 && seenApps.unseen ? (
-        <UndoBar
-          label={takenLabel(fromApps)}
-          onUndo={() => quiet.back(fromApps.length)}
-          onHistory={() => dialogs.show('history')}
-          onDismiss={seenApps.dismiss}
-        />
-      ) : (
-        quiet.lastStep && (
-          <UndoBar
-            label={quiet.lastStep.label}
-            warnings={quiet.lastStep.warnings}
-            onUndo={quiet.undo}
-            onHistory={() => dialogs.show('history')}
-            onDismiss={session.dismissLastStep}
+      {/* What waits for an answer never takes the calendar's room: past a third of the page it scrolls. */}
+      <div data-region="notices" className="lg:max-h-[30%] lg:flex-none lg:overflow-y-auto">
+        {canEdit && overdue.length > 0 && !overdueHidden && (
+          <OverdueBar
+            count={overdue.length}
+            onMarkDone={() => setLogDone(overdue.map((e) => e.uid))}
+            onCatchUp={() => dialogs.show('catchUp')}
+            onDismiss={() => setOverdueHidden(true)}
           />
-        )
-      )}
+        )}
+
+        {canEdit && unlogged.length > 0 && !unloggedHidden && (
+          <UnloggedBar
+            count={unlogged.length}
+            onFill={() => setLogDone(unlogged)}
+            onDismiss={() => setUnloggedHidden(true)}
+          />
+        )}
+
+        {canEdit && !overdueHidden && (view === 'week' || view === 'day') && (
+          <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />
+        )}
+
+        {(view === 'week' || view === 'day') && (
+          <UnfinishedRow
+            plan={wholePlan}
+            groups={unfinished.groups}
+            onSelect={selectSitting}
+            onCarry={setCarried}
+            actions={canEdit ? unfinished.actions : undefined}
+          />
+        )}
+        {unfinished.error && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {unfinished.error}
+          </p>
+        )}
+
+        {canEdit && apps.held.length > 0 && (
+          <CalendarReviewBar count={apps.held.length} onReview={() => dialogs.show('syncReview')} />
+        )}
+
+        {canEdit && lastWeekOpen && lastMonday !== null && !lastWeekHidden && (
+          <LastWeekBar
+            monday={lastMonday}
+            onReview={() => setReviewMonday(lastMonday)}
+            onDismiss={() => setLastWeekHidden(true)}
+          />
+        )}
+
+        {offer && (
+          <ReviewBar
+            offer={offer}
+            more={waiting.length - 1}
+            onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
+            onDismiss={() => declined.dismiss(offer.key)}
+          />
+        )}
+
+        {reminders.blocked && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {m.reminders_blocked()}
+          </p>
+        )}
+        {taken.error && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {m.busy_failed({ reason: taken.error })}
+          </p>
+        )}
+        {quiet.saveError && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {quiet.saveError}
+          </p>
+        )}
+        {canEdit && fromApps.length > 0 && seenApps.unseen ? (
+          <UndoBar
+            label={takenLabel(fromApps)}
+            onUndo={() => quiet.back(fromApps.length)}
+            onHistory={() => dialogs.show('history')}
+            onDismiss={seenApps.dismiss}
+          />
+        ) : (
+          quiet.lastStep && (
+            <UndoBar
+              label={quiet.lastStep.label}
+              warnings={quiet.lastStep.warnings}
+              onUndo={quiet.undo}
+              onHistory={() => dialogs.show('history')}
+              onDismiss={session.dismissLastStep}
+            />
+          )
+        )}
+      </div>
 
       <div
-        className={`grid grid-cols-1 items-start gap-4 ${side.next || side.insights ? 'lg:grid-cols-[1fr_280px]' : ''}`}
+        data-region="body"
+        className={`grid grid-cols-1 items-start gap-4 lg:min-h-[360px] lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${side.next || side.insights ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : ''}`}
       >
         <section className="lc-calendar relative min-w-0 rounded-2xl border border-line bg-surface">
           {(view === 'week' || view === 'day') && (
@@ -658,9 +664,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         </section>
         {(side.next || side.insights) && (
           // On one column the day comes before the calendar; the list is long, so its insights go above it too.
-          <aside className="grid min-w-0 gap-4 max-lg:contents print:hidden">
+          <aside className="flex min-h-0 min-w-0 flex-col gap-4 max-lg:contents print:hidden">
             {side.next && (
-              <div data-panel="next" className="min-w-0 max-lg:order-first print:hidden">
+              <div
+                data-panel="next"
+                className="min-w-0 max-lg:order-first lg:max-h-[50%] lg:flex-none lg:overflow-y-auto lg:rounded-2xl print:hidden"
+              >
                 <NowNext
                   plan={plan}
                   upcoming={upcoming}
@@ -674,7 +683,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             {side.insights && (
               <div
                 data-panel="insights"
-                className={`min-w-0 print:hidden ${view === 'list' ? 'max-lg:order-first' : ''}`}
+                className={`min-w-0 lg:min-h-0 lg:flex-1 print:hidden ${view === 'list' ? 'max-lg:order-first' : ''}`}
               >
                 <InsightTabs
                   plan={plan}

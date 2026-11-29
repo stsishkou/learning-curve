@@ -16,7 +16,7 @@ import {
 import { calendarColor, Dot, Link2 } from '@lc/ui'
 import { useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 
-import { eventKey, linkedGroups, useFillHeight } from '../../../shared/lib'
+import { eventKey, linkedGroups } from '../../../shared/lib'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -105,7 +105,6 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
   }
 
   const today = now === null ? null : startOfDay(now)
-  const maxHeight = useFillHeight(box, true, { minWidth: 961 })
   const month = new Date(monthStart).getUTCMonth()
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color ?? '#888'
   const byDay = new Map<number, Occurrence[]>()
@@ -145,7 +144,7 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
     : []
 
   return (
-    <div ref={box} className="overflow-auto rounded-2xl" style={{ maxHeight }}>
+    <div ref={box} className="overflow-auto rounded-2xl lg:max-h-full">
       <div ref={grid} className="relative grid min-w-[640px] grid-cols-[repeat(7,minmax(0,1fr))]">
         {days.slice(0, 7).map((d) => (
           <div key={d} className="sticky top-0 z-1 border-b border-line bg-surface px-2 py-2 text-[12.5px] text-muted">

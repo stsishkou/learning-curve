@@ -312,8 +312,14 @@ export const SittingsThread: Story = {
     const ordinary = cardOf(canvasElement, keyAt(linked, ORDINARY))
     await expect(ordinary).toHaveAttribute('data-thread', 'faded')
     await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
-    const markers = [...canvasElement.querySelectorAll('[data-sitting-thread] text')].map((t) => t.textContent)
-    await expect(markers).toEqual(['1', '2', '3'])
+    // The thread reads where the cards are once the grid is laid out, a frame after it is mounted.
+    await waitFor(() =>
+      expect([...canvasElement.querySelectorAll('[data-sitting-thread] text')].map((t) => t.textContent)).toEqual([
+        '1',
+        '2',
+        '3',
+      ]),
+    )
   },
 }
 

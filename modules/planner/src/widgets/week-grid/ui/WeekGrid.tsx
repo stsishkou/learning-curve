@@ -97,7 +97,6 @@ const GUTTER = 52
 /** With a second clock next to the plan's own */
 const GUTTER_TWO_ZONES = 108
 /** The `lg` breakpoint: from here the page puts the side panel next to the grid. */
-const TWO_COLUMNS = 961
 const SNAP = HOUR / 2
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
@@ -292,9 +291,9 @@ export function WeekGrid({
 
   // On a narrow screen only some days fit: start at today when it is in this week.
   const scroller = useRef<HTMLDivElement>(null)
-  // Next to the side panel the grid ends at the bottom of the screen and scrolls inside itself; the full day
-  // does so at any width, it is too tall for a page.
-  const maxHeight = useFillHeight(scroller, true, { minWidth: fullDay ? 0 : TWO_COLUMNS })
+  // Next to the side panel the grid is as tall as its card and scrolls inside itself. On one column the page
+  // scrolls, and only the full day is cut to the screen: it is too tall for a page.
+  const maxHeight = useFillHeight(scroller, fullDay, { maxWidth: 960 })
   useEffect(() => {
     const column = today === null ? null : scroller.current?.querySelector<HTMLElement>(`[data-day="${ymd(today)}"]`)
     if (column && scroller.current) scroller.current.scrollLeft = column.offsetLeft - gutter
@@ -600,10 +599,10 @@ export function WeekGrid({
   })
 
   return (
-    <div className="relative">
+    <div className="relative lg:h-full">
       <div
         ref={scroller}
-        className={`snap-x overflow-auto rounded-2xl ${fullDay ? 'max-h-[70dvh]' : ''}`}
+        className={`snap-x overflow-auto rounded-2xl lg:max-h-full ${fullDay ? 'max-lg:max-h-[70dvh]' : ''}`}
         style={{ maxHeight, scrollPaddingLeft: gutter }}
       >
         <div
