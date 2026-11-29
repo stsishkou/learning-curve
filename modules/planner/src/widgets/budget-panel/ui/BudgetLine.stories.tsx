@@ -1,3 +1,4 @@
+import { fmtHours } from '@lc/i18n/format'
 import { countsToBudget, DAY, durationHours, occurrences } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -27,3 +28,15 @@ export const Default: Story = {
 }
 
 export const EmptyWeek: Story = { args: { weekItems: [] } }
+
+const plannedHours = week.filter(countsToBudget).reduce((sum, o) => sum + durationHours(o), 0)
+
+/** The numbers read done, then planned of the budget: the same planned-of-budget the Insights card shows. */
+export const DoneThenPlannedOfBudget: Story = {
+  play: async ({ canvasElement }) => {
+    const numbers = [...canvasElement.querySelectorAll('p > span[aria-hidden]')].at(-1)
+    await expect(numbers?.textContent).toBe(
+      `${fmtHours(doneHours)} ✓ · ${fmtHours(plannedHours)} / ${fmtHours(fixturePlan.meta.weeklyBudgetHours)}`,
+    )
+  },
+}

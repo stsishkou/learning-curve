@@ -1,6 +1,7 @@
-import { DAY, mondayOf, occurrences, parseLocal } from '@lc/plan-domain'
+import { DAY, mondayOf, occurrences, parseLocal, type Plan } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
 
 import { BudgetPanel } from './BudgetPanel'
 
@@ -29,3 +30,32 @@ export const Default: Story = {}
 export const ThreeCourses: Story = { args: { weekItems: week(mondayOf(parseLocal('2027-01-11'))) } }
 
 export const EmptyWeek: Story = { args: { weekItems: [] } }
+
+const longName: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) =>
+    c.id === 'certs' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development and Deployment' } : c,
+  ),
+}
+
+/** In a narrow side column a long course name wraps; its hours stay whole, the number with its unit. */
+export const HoursDoNotWrap: Story = {
+  args: { plan: longName },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 246 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const hours = [...canvasElement.querySelectorAll('li em')]
+    await expect(hours.length).toBeGreaterThan(0)
+    for (const em of hours) {
+      // The boxes of the text itself: the element is as tall as its row whatever its text does.
+      const text = document.createRange()
+      text.selectNodeContents(em)
+      await expect(text.getClientRects()).toHaveLength(1)
+    }
+  },
+}

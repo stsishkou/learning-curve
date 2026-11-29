@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import { stickyTop } from './sticky-top'
+
+/** Width of the fade at the end of the sections row on a phone, px: a link is brought clear of it */
+const FADE = 24
 
 interface Props {
   /** Accessible name of the navigation, e.g. "Sections" */
@@ -18,6 +21,16 @@ interface Props {
  * the first tab starts where a page's content starts.
  */
 export function AppBar({ label, nav, children }: Props) {
+  const row = useRef<HTMLElement>(null)
+  // On a phone the sections scroll under the buttons: the current one is brought into the part that shows.
+  useEffect(() => {
+    const current = row.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!row.current || !current) return
+    const hidden = current.offsetLeft + current.offsetWidth - row.current.clientWidth
+    if (current.offsetLeft < row.current.scrollLeft) row.current.scrollLeft = current.offsetLeft
+    // Clear of the fade where it fits; a link wider than what shows starts at the row's start.
+    else if (hidden > row.current.scrollLeft) row.current.scrollLeft = Math.min(current.offsetLeft, hidden + FADE)
+  })
   return (
     <header
       ref={stickyTop}
@@ -26,8 +39,9 @@ export function AppBar({ label, nav, children }: Props) {
       <div className="mx-auto flex h-13 max-w-[1240px] items-center gap-2 px-3 md:px-5">
         {/* Scrolls sideways on a phone rather than push the page wider than the screen. */}
         <nav
+          ref={row}
           aria-label={label}
-          className="-my-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1"
+          className="relative -my-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]"
         >
           {nav}
         </nav>

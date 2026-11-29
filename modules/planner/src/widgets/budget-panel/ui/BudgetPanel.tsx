@@ -81,7 +81,7 @@ export function BudgetPanel({ plan, weekItems, children, onReschedule }: Props) 
                 <Dot className="size-[9px]" />
                 {c.name}
               </span>
-              <em className="text-muted not-italic tabular-nums">{fmtHours(hours)}</em>
+              <em className="whitespace-nowrap text-muted not-italic tabular-nums">{fmtHours(hours)}</em>
             </li>
           ))
         ) : (
@@ -98,7 +98,7 @@ export function BudgetPanel({ plan, weekItems, children, onReschedule }: Props) 
                   <Tag size={12} aria-hidden className="flex-none text-muted" />
                   <span className="truncate">{group.label ?? m.label_none()}</span>
                 </span>
-                <em className="text-muted not-italic tabular-nums">
+                <em className="whitespace-nowrap text-muted not-italic tabular-nums">
                   {fmtHours(group.items.reduce((sum, row) => sum + row.hours, 0))}
                 </em>
               </li>

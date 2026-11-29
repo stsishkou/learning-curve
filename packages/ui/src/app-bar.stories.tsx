@@ -114,3 +114,26 @@ export const Phone: Story = {
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 }
+
+const LONG = ['Planning board', 'Course timeline', 'Focus session', 'Progress report', 'Study library', 'Notes']
+
+/** On a phone the sections scroll under the buttons: the row fades out at its end, and the current one is in view. */
+export const PhoneSectionsFadeOut: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: {
+    nav: LONG.map((name) => (
+      <a key={name} href={`#${name}`} className={TAB} aria-current={name === 'Notes' ? 'page' : undefined}>
+        {name}
+      </a>
+    )),
+  },
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getByRole('navigation', { name: 'Sections' })
+    const current = within(row).getByRole('link', { current: 'page' })
+    await waitFor(() =>
+      expect(current.getBoundingClientRect().right).toBeLessThanOrEqual(row.getBoundingClientRect().right + 1),
+    )
+    await expect(current.getBoundingClientRect().left).toBeGreaterThanOrEqual(row.getBoundingClientRect().left - 1)
+    await expect(getComputedStyle(row).maskImage).not.toBe('none')
+  },
+}
