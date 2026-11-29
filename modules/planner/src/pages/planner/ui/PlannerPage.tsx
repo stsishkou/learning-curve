@@ -78,6 +78,7 @@ import { useEventDraft } from '../model/use-event-draft'
 import { usePlanSession, type PlannerPlan } from '../model/use-plan-session'
 import { usePlannerView } from '../model/use-planner-view'
 import { useQuietChange } from '../model/use-quiet-change'
+import { useRunwayOpen } from '../model/use-runway-open'
 import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
 import { InsightTabs } from './InsightTabs'
 import { OverdueBar } from './OverdueBar'
@@ -171,6 +172,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // The whole screen is for the calendar: it is laid out as Expand lays it out.
   const expanded = nav.expanded || fullscreen.on
   const widePanels = useWidePanels()
+  const runway = useRunwayOpen()
   // What is remembered for the wide layout never hides a panel of the regular one.
   const side: WidePanels = expanded ? widePanels.shown : { next: true, insights: true }
   const quiet = useQuietChange(session)
@@ -457,6 +459,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           <Runway
             plan={plan}
             now={now}
+            open={runway.open}
+            onToggle={runway.toggle}
             onSelect={select}
             onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
             onReschedule={

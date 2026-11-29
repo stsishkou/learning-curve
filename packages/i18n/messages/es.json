@@ -98,6 +98,8 @@
   "download_plan_json": "Descargar el plan (.json)",
   "download_zip": "Descargar .zip con .ics",
   "runway_label": "Camino a la fecha límite: {name}",
+  "runway_expand": "Mostrar la pista del plazo",
+  "runway_collapse": "Contraer a una línea",
   "countdown_edit": "Configurar",
   "countdown_edit_hint": "Elegir el curso y el día límite hasta el que se cuentan los días",
   "countdown_title": "Cuenta atrás",

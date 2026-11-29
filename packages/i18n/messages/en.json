@@ -98,6 +98,8 @@
   "download_plan_json": "Download the plan (.json)",
   "download_zip": "Download .zip with .ics",
   "runway_label": "On the way to the deadline: {name}",
+  "runway_expand": "Show the deadline runway",
+  "runway_collapse": "Collapse to one line",
   "countdown_edit": "Set up",
   "countdown_edit_hint": "Choose the course and the deadline day the days are counted to",
   "countdown_title": "Countdown",

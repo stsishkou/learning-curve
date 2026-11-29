@@ -106,6 +106,8 @@
   "download_plan_json": "Скачать план (.json)",
   "download_zip": "Скачать .zip с .ics",
   "runway_label": "Путь к дедлайну: {name}",
+  "runway_expand": "Показать шкалу дедлайна",
+  "runway_collapse": "Свернуть в строку",
   "countdown_edit": "Настроить",
   "countdown_edit_hint": "Выбрать курс и день дедлайна, до которого считаются дни",
   "countdown_title": "Обратный отсчёт",

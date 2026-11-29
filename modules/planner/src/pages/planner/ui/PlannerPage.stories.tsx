@@ -193,6 +193,25 @@ export const PhoneKeepsThePageScroll: Story = {
   },
 }
 
+/** Where storage throws, as in some private windows, the runway is the line and the page still renders. */
+export const RunwayWithoutStorage: Story = {
+  beforeEach: () => {
+    const getItem = Storage.prototype.getItem
+    Storage.prototype.getItem = () => {
+      throw new DOMException('denied', 'SecurityError')
+    }
+    return () => {
+      Storage.prototype.getItem = getItem
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const more = await within(canvasElement).findByRole('button', { name: m.runway_expand() })
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(more)
+    await expect(await within(canvasElement).findByRole('button', { name: m.runway_collapse() })).toBeVisible()
+  },
+}
+
 const storePanels = (value: string | null) => () => {
   if (value === null) localStorage.removeItem(WIDE_PANELS_KEY)
   else localStorage.setItem(WIDE_PANELS_KEY, value)

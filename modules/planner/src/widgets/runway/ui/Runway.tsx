@@ -13,7 +13,7 @@ import {
   type PlanEvent,
   startOfDay,
 } from '@lc/plan-domain'
-import { Button, calendarColor, Dot, Hint, Pencil } from '@lc/ui'
+import { Button, calendarColor, ChevronDown, ChevronUp, Dot, Hint, Pencil } from '@lc/ui'
 import type { ReactNode } from 'react'
 
 interface Props {
@@ -26,6 +26,10 @@ interface Props {
   onConfigure?: (() => void) | undefined
   /** Present where the plan can be changed: re-balances the course when its sessions run past the deadline */
   onReschedule?: ((calendar: string) => void) | undefined
+  /** The whole card; otherwise one line with the days, the course and a thin strip */
+  open: boolean
+  /** Switches between the line and the card */
+  onToggle: () => void
 }
 
 interface Group {
@@ -55,9 +59,10 @@ function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
 /**
  * Horizontal strip from the first session of a course to its deadline, with a marker per lab: the course the plan
  * names for the countdown, or the one with the nearest deadline. Before the clock is known (on the server) it shows
- * the earliest deadline of the plan.
+ * the earliest deadline of the plan. Closed, it is one line above the calendar: the days and the strip, without
+ * the names of the segments, the other deadlines and the settings.
  */
-export function Runway({ plan, now, onSelect, onConfigure, onReschedule }: Props) {
+export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, onToggle }: Props) {
   const target = countdown(plan, now ?? 0)
   const calendar = target && plan.calendars.find((c) => c.id === target.calendar)
   if (!target || !calendar || target.day === null) {
@@ -100,32 +105,132 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule }: Props
   }
   const lastEnd = groups.length ? Math.max(...groups.map((g) => startOfDay(g.end) + DAY)) : start
   const days = now === null ? null : Math.ceil((deadline - startOfDay(now)) / DAY)
-  const open = certs.filter((e) => isSession(e) && !e.done)
-  const passed = days !== null && days < 0 && open.length > 0
-  const late = open.filter((e) => parseLocal(e.end) > end).length
+  const unfinished = certs.filter((e) => isSession(e) && !e.done)
+  const passed = days !== null && days < 0 && unfinished.length > 0
+  const late = unfinished.filter((e) => parseLocal(e.end) > end).length
   const today = now === null ? null : startOfDay(now)
   const ahead = today === null ? [] : deadlinesAhead(plan, today).filter((d) => d.calendar !== calendar.id)
+  const daysText =
+    days === null
+      ? m.to_deadline()
+      : days > 0
+        ? m.days_to_deadline({ count: days })
+        : days === 0
+          ? m.deadline_today()
+          : m.deadline_passed()
+  const behind = (passed || late > 0) && (
+    <>
+      <span>{passed ? m.runway_open_after({ count: unfinished.length }) : m.runway_late({ count: late })}</span>
+      {onReschedule && (
+        <button
+          type="button"
+          className="font-semibold text-focus hover:underline"
+          aria-label={m.reschedule_course({ name: calendar.name })}
+          onClick={() => onReschedule(calendar.id)}
+        >
+          {m.reschedule()}
+        </button>
+      )}
+    </>
+  )
+  const toggle = (
+    <button
+      type="button"
+      className="grid size-8 flex-none place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink max-md:size-11"
+      aria-expanded={open}
+      aria-label={open ? m.runway_collapse() : m.runway_expand()}
+      data-tip={open ? m.runway_collapse() : m.runway_expand()}
+      onClick={onToggle}
+    >
+      {open ? <ChevronUp size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}
+    </button>
+  )
+
+  if (!open) {
+    return (
+      <section
+        className="mt-3 mb-3 flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
+        aria-label={m.runway_label({ name: calendar.name })}
+      >
+        <b className="font-display text-[20px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+          {days === null ? '–' : Math.max(0, days)}
+        </b>
+        <span className="text-[13px] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
+        <span
+          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold"
+          data-tip={deadlineEvent(plan, calendar.id)?.title}
+        >
+          <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
+          <span className="truncate">{calendar.name}</span>
+          <span className="flex-none whitespace-nowrap">· {fmtDay(deadline)}</span>
+        </span>
+        <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:block">
+          <div className="absolute inset-0 overflow-hidden rounded bg-line-soft">
+            {groups.map((g, i) => (
+              <div
+                key={g.name}
+                className="absolute inset-y-0"
+                style={{
+                  left: x(startOfDay(g.start)),
+                  width: `calc(${x(startOfDay(g.end) + DAY)} - ${x(startOfDay(g.start))})`,
+                  background: `color-mix(in srgb, ${color} ${i ? 45 : 85}%, var(--surface))`,
+                }}
+              />
+            ))}
+          </div>
+          {groups.flatMap((g, i) =>
+            g.labs.map((lab) => (
+              <button
+                key={lab.uid}
+                type="button"
+                // A 24px target around an 8px dot.
+                className="absolute top-1/2 -mt-3 -ml-3 grid size-6 place-items-center"
+                style={{
+                  left: x(parseLocal(lab.start) + 12 * HOUR),
+                  color: i ? `color-mix(in srgb, ${color} 60%, var(--ink))` : color,
+                }}
+                data-tip={`${lab.title} — ${fmtDay(parseLocal(lab.start))}`}
+                aria-label={`${lab.title}, ${fmtDay(parseLocal(lab.start))}`}
+                onClick={() => onSelect(lab)}
+              >
+                <i
+                  className={`size-2 rounded-full border-2 border-current ${isDone(lab) ? 'bg-current' : 'bg-surface'}`}
+                />
+              </button>
+            )),
+          )}
+          {now !== null && now >= start && now < end && (
+            <i className="absolute -inset-y-1 -ml-px w-0.5 bg-today" style={{ left: x(now) }} data-tip={m.today()} />
+          )}
+        </div>
+        {behind && (
+          <p className="flex flex-none items-baseline gap-x-3 text-[13px] text-today-ink max-md:order-last max-md:basis-full max-md:pb-1.5 md:flex-none md:whitespace-nowrap">
+            {behind}
+          </p>
+        )}
+        <span className="ml-auto flex flex-none items-center gap-1">
+          <Hint title={m.help_runway_title()} text={m.help_runway()} />
+          {toggle}
+        </span>
+      </section>
+    )
+  }
 
   return (
     <section
       className="relative mt-5 mb-4 grid grid-cols-[minmax(0,1fr)] items-center gap-x-7 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:grid-cols-[auto_1fr] md:px-5 md:pt-[18px] md:pb-4 print:hidden"
       aria-label={m.runway_label({ name: calendar.name })}
     >
-      <Hint title={m.help_runway_title()} text={m.help_runway()} className="absolute top-2 right-2" />
+      <span className="absolute top-2 right-2 flex items-center gap-1">
+        <Hint title={m.help_runway_title()} text={m.help_runway()} />
+        {toggle}
+      </span>
       <div className="flex min-w-[150px] flex-col gap-2 md:gap-2.5">
         <div className="flex items-baseline gap-2.5 md:flex-col md:items-stretch md:gap-0">
           <b className="font-display text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums md:text-[54px]">
             {days === null ? '–' : Math.max(0, days)}
           </b>
-          <span className="mt-1.5 text-[13px] text-muted">
-            {days === null
-              ? m.to_deadline()
-              : days > 0
-                ? m.days_to_deadline({ count: days })
-                : days === 0
-                  ? m.deadline_today()
-                  : m.deadline_passed()}
-          </span>
+          <span className="mt-1.5 text-[13px] text-muted">{daysText}</span>
         </div>
         {/* Whose deadline the days count to, and its day: the number means nothing without them. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-col md:items-start">
@@ -146,21 +251,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule }: Props
             />
           )}
         </div>
-        {(passed || late > 0) && (
-          <p className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
-            <span>{passed ? m.runway_open_after({ count: open.length }) : m.runway_late({ count: late })}</span>
-            {onReschedule && (
-              <button
-                type="button"
-                className="font-semibold text-focus hover:underline"
-                aria-label={m.reschedule_course({ name: calendar.name })}
-                onClick={() => onReschedule(calendar.id)}
-              >
-                {m.reschedule()}
-              </button>
-            )}
-          </p>
-        )}
+        {behind && <p className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">{behind}</p>}
       </div>
       <div className="relative h-[92px]">
         <div className="absolute inset-x-0 top-10 h-3 overflow-hidden rounded-md bg-line-soft">

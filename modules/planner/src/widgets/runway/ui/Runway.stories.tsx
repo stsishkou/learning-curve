@@ -1,6 +1,6 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { deadlineOf, parseLocal, type Plan, type PlanEvent } from '@lc/plan-domain'
+import { DAY, deadlineOf, isSession, parseLocal, type Plan, type PlanEvent, ymd } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
@@ -10,7 +10,7 @@ import { Runway } from './Runway'
 const meta = {
   title: 'Planner/Widgets/Runway',
   component: Runway,
-  args: { plan: fixturePlan, now: fixtureNow, onSelect: fn() },
+  args: { plan: fixturePlan, now: fixtureNow, onSelect: fn(), open: true, onToggle: fn() },
   argTypes: { plan: { control: false } },
 } satisfies Meta<typeof Runway>
 
@@ -130,4 +130,66 @@ export const ShortReserveStaysInsideOnAPhone: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },
   args: { plan: shortReserve },
   play: async ({ canvasElement }) => reserveInside(canvasElement),
+}
+
+const certsName = fixturePlan.calendars.find((c) => c.id === 'certs')?.name ?? ''
+const runwayOf = (root: HTMLElement) => within(root).getByRole('region', { name: m.runway_label({ name: certsName }) })
+
+/** The default: one line with the days, the course, the date and a thin strip. Its button opens the card. */
+export const Line: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { open: false },
+  play: async ({ args, canvasElement }) => {
+    const line = runwayOf(canvasElement)
+    await expect(line.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await expect(within(line).queryByText(m.reserve())).toBeNull()
+    await expect(within(line).queryByRole('button', { name: m.countdown_edit() })).toBeNull()
+    const more = within(line).getByRole('button', { name: m.runway_expand() })
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(more)
+    await expect(args.onToggle).toHaveBeenCalledOnce()
+  },
+}
+
+/** The card goes back to the line by the same button. */
+export const CardCollapses: Story = {
+  args: { onConfigure: fn() },
+  play: async ({ args, canvasElement }) => {
+    const less = within(runwayOf(canvasElement)).getByRole('button', { name: m.runway_collapse() })
+    await expect(less).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(less)
+    await expect(args.onToggle).toHaveBeenCalledOnce()
+  },
+}
+
+// A session booked three days after the deadline of its course.
+const lateDay = ymd(parseLocal(`${certsDay}T00:00`) + 3 * DAY)
+const lateUid = fixturePlan.events.findLast((e) => e.calendar === 'certs' && isSession(e) && !e.done)?.uid
+const behind: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.uid === lateUid ? { ...e, start: `${lateDay}T18:00`, end: `${lateDay}T19:00` } : e,
+  ),
+}
+
+/** A course behind its deadline says so on the line too, with the way to fix it. */
+export const LineBehind: Story = {
+  args: { plan: behind, open: false, onReschedule: fn() },
+  play: async ({ args, canvasElement }) => {
+    const line = runwayOf(canvasElement)
+    await expect(within(line).getByText(m.runway_late({ count: 1 }))).toBeVisible()
+    await userEvent.click(within(line).getByRole('button', { name: m.reschedule_course({ name: certsName }) }))
+    await expect(args.onReschedule).toHaveBeenCalledWith('certs')
+  },
+}
+
+/** On a phone the line keeps the days, the course and the date; the strip is left to the card. */
+export const LineOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { open: false },
+  play: async ({ canvasElement }) => {
+    const line = runwayOf(canvasElement)
+    await expect(within(line).getByText(new RegExp(fmtDay(parseLocal(`${certsDay}T00:00`))))).toBeVisible()
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
+  },
 }
