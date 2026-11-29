@@ -77,12 +77,12 @@ test('a session moved inside its own week adds nothing to it, so a week over the
   expect(slot && ymd(mondayOf(slot.s))).toBe('2026-12-07')
 })
 
-test('with the preferred hour taken, the nearest free time to it is offered, not the first of the morning', () => {
+test('a session that has not started is offered a later time, never its own or an earlier one', () => {
   const slot = nextFreeSlot(crowded, { from: monday, length: HOUR, preferHour: 14, except: moved })
-  expect(slot && toLocalString(slot.s)).toBe('2026-12-07T13:00')
+  expect(slot && toLocalString(slot.s)).toBe('2026-12-09T17:00')
 })
 
-test('a session from another week goes past the full weeks, and the sooner slot over the budget is named too', () => {
+test('a new session goes past the full weeks to the time nearest its hour, and the sooner slot is named too', () => {
   const { inside, sooner } = freeSlots(crowded, { from: monday, length: HOUR, preferHour: 14 })
   expect(inside && toLocalString(inside.s)).toBe('2026-12-21T13:00')
   expect(sooner && toLocalString(sooner.s)).toBe('2026-12-07T13:00')

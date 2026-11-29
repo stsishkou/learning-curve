@@ -253,7 +253,8 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   day or a week forward, or sent to the trash together. A repeat is changed from its own card.
 - **A free slot**: the event card of an open session finds the nearest time with no overlaps (repeats and your
   real calendar included), not on a weekend or a holiday and inside the weekly budget, trying the session's own
-  hour first and then the times nearest to it; `Move here` takes it. A move inside the session's own week adds
+  hour first and then the times nearest to it; `Move here` takes it. A session that has not started is offered
+  a later time only. A move inside the session's own week adds
   nothing to that week, so it is offered even when the week is over the budget. When the first slot inside the
   budget is in a later week than the first free one, the sooner slot is offered too, with the hours its week
   would come to. The card also copies a link to the event and opens Google Calendar with the event filled in.

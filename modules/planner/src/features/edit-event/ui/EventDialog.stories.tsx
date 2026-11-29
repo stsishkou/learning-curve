@@ -378,21 +378,22 @@ const fullWeeks = (): Plan => {
     end: toLocalString(monday + day * DAY + (h + 1) * HOUR),
   })
   const days = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11]
-  const later = {
+  const missed = {
     ...upcoming,
-    start: toLocalString(monday + 35 * DAY + 14 * HOUR),
-    end: toLocalString(monday + 35 * DAY + 15 * HOUR),
+    start: toLocalString(monday - 7 * DAY + 14 * HOUR),
+    end: toLocalString(monday - 7 * DAY + 15 * HOUR),
   }
   return {
     ...fixturePlan,
     meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: [] },
-    events: [later, ...days.flatMap((day) => [hour(day, 14), hour(day, 15), hour(day, 16)])],
+    events: [missed, ...days.flatMap((day) => [hour(day, 14), hour(day, 15), hour(day, 16)])],
   }
 }
 
 /**
- * With the nearest weeks over the budget, the search names two slots: the first inside the budget, two weeks on,
- * and a sooner one that takes its week over it, with what the week comes to. Either can be taken.
+ * With the nearest weeks over the budget, the search for a missed session names two slots: the first inside the
+ * budget, two weeks on, and a sooner one that takes its week over it, with what the week comes to. Either can be
+ * taken.
  */
 export const FreeSlotPastFullWeeks: Story = {
   render: (args) => {

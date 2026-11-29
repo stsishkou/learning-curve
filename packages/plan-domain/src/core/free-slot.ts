@@ -14,7 +14,10 @@ export interface FreeSlotOptions {
   length: number
   /** The hour of the day to try first on every day, e.g. the one the event has now */
   preferHour?: number
-  /** The event being moved: its own time does not block it and its hours are not counted twice */
+  /**
+   * The event being moved: its own time does not block it, its hours are not counted twice, and one that has not
+   * started is looked for after its start, so the offer is never where it stands or earlier
+   */
   except?: { uid: string; s: number; e: number; study: boolean }
   /** Busy time of the person's own calendar */
   busy?: BusyBlock[]
@@ -45,10 +48,11 @@ export interface FreeSlots {
 export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
   const { from, length, except, busy = [], dayStart = 8, dayEnd = 21, days = 28 } = options
   const planned = weeklyHours(plan)
-  const first = Math.ceil(from / STEP) * STEP
+  const after = except ? Math.max(from, except.s + 1) : from
+  const first = Math.ceil(after / STEP) * STEP
   const preferred = options.preferHour
   let sooner: FreeSlots['sooner'] = null
-  for (let day = startOfDay(from); day < startOfDay(from) + days * DAY; day += DAY) {
+  for (let day = startOfDay(after); day < startOfDay(after) + days * DAY; day += DAY) {
     if (weekday(day) % 6 === 0 || plan.meta.holidays.includes(ymd(day))) continue
     const week = mondayOf(day)
     const before = planned[ymd(week)] ?? 0
