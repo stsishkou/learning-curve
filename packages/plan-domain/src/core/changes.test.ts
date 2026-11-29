@@ -430,6 +430,51 @@ describe('trash', () => {
     expect(trashOf(base, emptied, NOW).events).toEqual([])
   })
 
+  test('trash.empty with lists removes only those', () => {
+    const removed = apply([EXAMPLES['event.remove'], { type: 'event.remove', uid: NEXT }])
+    const emptied = apply([{ type: 'trash.empty', events: [SESSION] }], removed)
+    expect(trashOf(base, emptied, NOW).events.map((t) => t.event.uid)).toEqual([NEXT])
+    const restored = planOf(apply([EXAMPLES['trash.restore']], emptied))
+    expect(find(restored, SESSION)).toBeUndefined()
+    expect(find(restored, NEXT)).toBeDefined()
+  })
+
+  test('a listed calendar goes with its events', () => {
+    const removed = apply([EXAMPLES['calendar.remove'], EXAMPLES['event.remove']])
+    const emptied = planOf(apply([{ type: 'trash.empty', calendars: ['journey'] }, EXAMPLES['trash.restore']], removed))
+    expect(emptied.calendars.some((c) => c.id === 'journey')).toBe(false)
+    expect(emptied.events.some((e) => e.calendar === 'journey')).toBe(false)
+    expect(find(emptied, SESSION)).toBeDefined()
+  })
+
+  test('a listed added calendar goes with its events and labels', () => {
+    const course = apply([{ ...EXAMPLES['course.add'], labels: ['Partners'] }])
+    const [id = ''] = Object.keys(course.calendars)
+    expect(course.added.some((e) => e.calendar === id)).toBe(true)
+    const removed = apply([{ type: 'calendar.remove', id }, EXAMPLES['event.remove']], course)
+    const emptied = apply([{ type: 'trash.empty', calendars: [id] }], removed)
+    expect(trashOf(base, emptied, NOW).events.map((t) => t.event.uid)).toEqual([SESSION])
+    expect(emptied.calendars[id]).toBeUndefined()
+    expect(emptied.labels).toBeUndefined()
+    expect(emptied.added.some((e) => e.calendar === id)).toBe(false)
+  })
+
+  test('unknown and already deleted ids are ignored', () => {
+    const removed = apply([EXAMPLES['event.remove'], { type: 'event.remove', uid: NEXT }])
+    const once = apply([{ type: 'trash.empty', events: [SESSION] }], removed)
+    expect(trashOf(base, once, NOW).events).toHaveLength(1)
+    expect(apply([{ type: 'trash.empty', events: [SESSION, 'nope'], calendars: ['nope'] }], once)).toEqual(once)
+  })
+
+  test('parseChange reads the lists of trash.empty and refuses anything else', () => {
+    expect(parseChange({ type: 'trash.empty', events: ['a'], calendars: [] })).toEqual({
+      type: 'trash.empty',
+      events: ['a'],
+      calendars: [],
+    })
+    expect(() => parseChange({ type: 'trash.empty', events: 'a' })).toThrow('events must be a list of ids')
+  })
+
   test(`the trash keeps a removed event for ${TRASH_DAYS} days`, () => {
     const removed = apply([EXAMPLES['event.remove']])
     expect(trashOf(base, removed, NOW + (TRASH_DAYS - 1) * 86_400_000).events).toHaveLength(1)

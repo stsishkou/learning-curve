@@ -26,7 +26,7 @@ import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
 import { PLAIN_WEEKLY_RULE, weekdaysOf } from './recurrence'
 import { groupKey } from './sitting-state'
-import { purgeTrash } from './trash'
+import { deleteFromTrash, purgeTrash } from './trash'
 import type { Plan, PlanEvent, SessionMove, WeekNote } from './types'
 
 /** What a new event needs; the uid is assigned when the change is applied. */
@@ -90,8 +90,11 @@ export type PlanChange =
   | { type: 'week.review'; week: string; note: string }
   /** Brings back the listed events and calendars, or the whole trash when neither is given */
   | { type: 'trash.restore'; events?: string[] | undefined; calendars?: string[] | undefined }
-  /** Removes everything in the trash for good */
-  | { type: 'trash.empty' }
+  /**
+   * Removes the listed events and calendars from the trash for good (a calendar with the events that would come back
+   * with it), or the whole trash when neither is given
+   */
+  | { type: 'trash.empty'; events?: string[] | undefined; calendars?: string[] | undefined }
   /**
    * Moves every session that is not done and starts on `from` (`YYYY-MM-DD`) or later by days, hours or both, in the
    * `calendars` named or in all of them: the way to catch up after time off, or to study later in the day
@@ -206,6 +209,13 @@ export function parseChange(input: unknown): PlanChange {
   const text = (key: string): string => {
     const value = input[key]
     return typeof value === 'string' && value.trim() ? value.trim() : fail(`${key} is required`)
+  }
+  const idList = (key: string): string[] | undefined => {
+    const value = input[key]
+    if (value === undefined) return undefined
+    return Array.isArray(value) && value.every((id) => typeof id === 'string')
+      ? value
+      : fail(`${key} must be a list of ids`)
   }
   switch (input.type) {
     case 'event.patch': {
@@ -325,18 +335,10 @@ export function parseChange(input: unknown): PlanChange {
       if (!week) return fail('week must be a Monday, YYYY-MM-DD')
       return { type: 'week.review', week, note: typeof input.note === 'string' ? input.note : '' }
     }
-    case 'trash.restore': {
-      const ids = (key: string) => {
-        const value = input[key]
-        if (value === undefined) return undefined
-        return Array.isArray(value) && value.every((id) => typeof id === 'string')
-          ? value
-          : fail(`${key} must be a list of ids`)
-      }
-      return { type: 'trash.restore', events: ids('events'), calendars: ids('calendars') }
-    }
+    case 'trash.restore':
+      return { type: 'trash.restore', events: idList('events'), calendars: idList('calendars') }
     case 'trash.empty':
-      return { type: 'trash.empty' }
+      return { type: 'trash.empty', events: idList('events'), calendars: idList('calendars') }
     case 'events.shift': {
       const amount = (key: 'days' | 'hours', valid: (n: number) => boolean, message: string): number | undefined => {
         const value = input[key]
@@ -705,7 +707,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       break
     }
     case 'trash.empty':
-      return purgeTrash(base, next, Infinity)
+      return change.events || change.calendars ? deleteFromTrash(base, next, change) : purgeTrash(base, next, Infinity)
     case 'plan.rename':
       // The generated name again is no edit at all.
       if (change.title === base.meta.title) delete next.title

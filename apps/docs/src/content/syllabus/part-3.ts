@@ -711,7 +711,7 @@ export const PART_3 = [
       {
         title: 'Purge what outstayed the trash',
         detail:
-          '`purgeTrash` works on a `structuredClone` of the edits. An expired item made in the viewer disappears with its patches; an expired generated item keeps a `null` mark so the schedule does not resurrect it. `writePlan` purges on every write, and `trash.empty` calls the same function with `now = Infinity`.',
+          '`purgeTrash` works on a `structuredClone` of the edits. An expired item made in the viewer disappears with its patches; an expired generated item keeps a `null` mark so the schedule does not resurrect it. `writePlan` purges on every write, and `trash.empty` calls the same function with `now = Infinity`, or, when it lists events or calendars, purges just those the same way through `deleteFromTrash`.',
         files: [
           {
             path: 'packages/plan-domain/src/trash.ts',

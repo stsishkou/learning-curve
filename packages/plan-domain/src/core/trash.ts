@@ -54,12 +54,26 @@ export function trashOf(base: Plan, edits: PlanEdits, now = Date.now()): PlanTra
  * from the edits; generated ones keep a `null` mark, because the schedule would bring them back otherwise.
  */
 export function purgeTrash(base: Plan, edits: PlanEdits, now = Date.now()): PlanEdits {
+  const expired = (marks: Record<string, string | null>) =>
+    new Set(Object.entries(marks).flatMap(([id, at]) => (at !== null && deadline(at) <= now ? [id] : [])))
+  return purge(base, edits, expired(edits.removed.calendars), expired(edits.removed.events))
+}
+
+/** Drops the listed events and calendars from the trash as if their time was up; ids not in the trash are ignored. */
+export function deleteFromTrash(
+  base: Plan,
+  edits: PlanEdits,
+  pick: { events?: string[] | undefined; calendars?: string[] | undefined },
+): PlanEdits {
+  return purge(base, edits, new Set(pick.calendars), new Set(pick.events))
+}
+
+function purge(base: Plan, edits: PlanEdits, calendars: ReadonlySet<string>, events: ReadonlySet<string>): PlanEdits {
   const next = structuredClone(edits)
   const { removed } = next
-  const expired = (at: string | null): at is string => at !== null && deadline(at) <= now
 
   for (const [id, at] of Object.entries(removed.calendars)) {
-    if (!expired(at)) continue
+    if (at === null || !calendars.has(id)) continue
     if (base.calendars.some((c) => c.id === id)) {
       removed.calendars[id] = null
       continue
@@ -84,8 +98,9 @@ export function purgeTrash(base: Plan, edits: PlanEdits, now = Date.now()): Plan
       removed.events[uid] = null
     }
   }
+  // An event mark the calendar step set to `null` is already gone for good.
   for (const [uid, at] of Object.entries(removed.events)) {
-    if (!expired(at)) continue
+    if (at === null || !events.has(uid)) continue
     next.events = without(next.events, uid)
     if (base.events.some((e) => e.uid === uid)) {
       removed.events[uid] = null
