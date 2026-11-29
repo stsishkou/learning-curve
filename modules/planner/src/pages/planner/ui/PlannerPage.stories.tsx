@@ -37,6 +37,7 @@ import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storyb
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
 import type { PlannerSearch } from '../model/search'
+import { RUNWAY_KEY } from '../model/use-runway-open'
 import { WIDE_PANELS_KEY } from '../model/use-wide-panels'
 import { PlannerPage, type PlannerUrl } from './PlannerPage'
 
@@ -201,7 +202,11 @@ export const RunwayWithoutStorage: Story = {
     const denied = spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError')
     })
-    return () => denied.mockRestore()
+    // The press below still writes the choice: left behind, it would open the runway in the stories after this one.
+    return () => {
+      denied.mockRestore()
+      localStorage.removeItem(RUNWAY_KEY)
+    }
   },
   play: async ({ canvasElement }) => {
     const more = await within(canvasElement).findByRole('button', { name: m.runway_expand() })
