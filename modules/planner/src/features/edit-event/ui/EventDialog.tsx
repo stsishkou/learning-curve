@@ -1,4 +1,4 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -9,7 +9,7 @@ import {
   hm,
   isCustomEvent,
   isSession,
-  nextFreeSlot,
+  freeSlots,
   nowMinsk,
   overlapping,
   parseLocal,
@@ -18,6 +18,8 @@ import {
   toLocalString,
   type BusyBlock,
   type ContinueOffer,
+  type FreeSlot,
+  type FreeSlots,
   type NewEvent,
   type Plan,
   type PlanChange,
@@ -129,6 +131,8 @@ interface Props {
   onBooked?: ((key: string, offer: ContinueOffer) => void) | undefined
 }
 
+const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
+
 /**
  * One event: what it is, and for an editable plan every way to change it. It is open while it has an `event` or a
  * `draft`; with a `draft` it starts as the form for a new event. Each button sends one `PlanChange` through
@@ -162,7 +166,7 @@ export function EventDialog({
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [free, setFree] = useState<{ uid: string; slot: { s: number; e: number } | null } | null>(null)
+  const [free, setFree] = useState<({ uid: string } & FreeSlots) | null>(null)
   const [linked, setLinked] = useState(false)
   /** The session whose Mark done asks for its time */
   const [finishing, setFinishing] = useState<string | null>(null)
@@ -228,6 +232,22 @@ export function EventDialog({
 
   // An offer made for another event is not shown on this one.
   const offer = free && free.uid === event?.uid ? free : null
+  const moveTo = (slot: FreeSlot) => (
+    <Button
+      className="px-2.5 py-1 text-[13px]"
+      disabled={busy}
+      onClick={() =>
+        event &&
+        void run({
+          type: 'event.patch',
+          uid: event.uid,
+          patch: { start: toLocalString(slot.s), end: toLocalString(slot.e) },
+        })
+      }
+    >
+      {m.free_slot_move()}
+    </Button>
+  )
   const asking = event !== null && !event.done && isSession(event) && finishing === event.uid
   const found = event && isSession(event) ? groupOf(plan, event.uid) : null
   const group = found?.linked ? found : null
@@ -407,7 +427,7 @@ export function EventDialog({
                     const e = parseLocal(event.end)
                     setFree({
                       uid: event.uid,
-                      slot: nextFreeSlot(plan, {
+                      ...freeSlots(plan, {
                         from: nowMinsk(),
                         length: e - s,
                         preferHour: new Date(s).getUTCHours(),
@@ -652,29 +672,28 @@ export function EventDialog({
             </>
           )}
           {offer && (
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-[13.5px]" role="status">
-              {offer.slot ? (
-                <>
-                  {m.free_slot_offer({ when: `${fmtDay(offer.slot.s)} ${hm(offer.slot.s)}–${hm(offer.slot.e)}` })}
-                  <Button
-                    className="px-2.5 py-1 text-[13px]"
-                    disabled={busy}
-                    onClick={() =>
-                      offer.slot &&
-                      void run({
-                        type: 'event.patch',
-                        uid: event.uid,
-                        patch: { start: toLocalString(offer.slot.s), end: toLocalString(offer.slot.e) },
-                      })
-                    }
-                  >
-                    {m.free_slot_move()}
-                  </Button>
-                </>
-              ) : (
-                m.free_slot_none()
+            <div className="mt-3 grid gap-1.5 text-[13.5px]" role="status">
+              {offer.sooner && (
+                <p className="flex flex-wrap items-center gap-2">
+                  {m.free_slot_sooner({
+                    when: whenOf(offer.sooner),
+                    hours: fmtHours(offer.sooner.weekHours),
+                    budget: fmtHours(plan.meta.weeklyBudgetHours),
+                  })}
+                  {moveTo(offer.sooner)}
+                </p>
               )}
-            </p>
+              {offer.inside ? (
+                <p className="flex flex-wrap items-center gap-2">
+                  {offer.sooner
+                    ? m.free_slot_inside({ when: whenOf(offer.inside) })
+                    : m.free_slot_offer({ when: whenOf(offer.inside) })}
+                  {moveTo(offer.inside)}
+                </p>
+              ) : (
+                <p>{m.free_slot_none()}</p>
+              )}
+            </div>
           )}
           {error && (
             <p className="mt-2 text-[13px] text-today-ink" role="alert">

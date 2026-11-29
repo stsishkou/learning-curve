@@ -253,8 +253,10 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   day or a week forward, or sent to the trash together. A repeat is changed from its own card.
 - **A free slot**: the event card of an open session finds the nearest time with no overlaps (repeats and your
   real calendar included), not on a weekend or a holiday and inside the weekly budget, trying the session's own
-  hour first; `Move here` takes it. The card also copies a link to the event and opens Google Calendar with the
-  event filled in.
+  hour first and then the times nearest to it; `Move here` takes it. A move inside the session's own week adds
+  nothing to that week, so it is offered even when the week is over the budget. When the first slot inside the
+  budget is in a later week than the first free one, the sooner slot is offered too, with the hours its week
+  would come to. The card also copies a link to the event and opens Google Calendar with the event filled in.
 - **Split a long session**: the scissors on the card of a session of an hour or more cut it in two on the half
   hour, the second part right after the first, to drag to another time. Both keep the title and notes; a lab, a
   repeat and a finished session stay whole. A chat does the same with `event.split`, on any days.

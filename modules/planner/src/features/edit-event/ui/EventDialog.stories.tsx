@@ -1,11 +1,16 @@
-import { fmtDay, fmtDuration } from '@lc/i18n/format'
+import { fmtDay, fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  DAY,
   groupOf,
   hm,
+  HOUR,
   isSession,
+  mondayOf,
+  nowMinsk,
   parseLocal,
   splitInHalves,
+  toLocalString,
   type Plan,
   type PlanChange,
   type PlanEvent,
@@ -362,6 +367,59 @@ const finishedPlan = withEvents(
   [sitting('sitting-2@learning-curve', '2026-12-02T16:00', '2026-12-02T16:35', { done: true, actual: 35 })],
   { actual: 25, unfinished: true },
 )
+
+/** Three busy hours on each workday of this week and the next two-hour-a-day one: both over a budget of 12 h. */
+const fullWeeks = (): Plan => {
+  const monday = mondayOf(nowMinsk())
+  const hour = (day: number, h: number): PlanEvent => ({
+    ...upcoming,
+    uid: `full-${day}-${h}`,
+    start: toLocalString(monday + day * DAY + h * HOUR),
+    end: toLocalString(monday + day * DAY + (h + 1) * HOUR),
+  })
+  const days = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11]
+  const later = {
+    ...upcoming,
+    start: toLocalString(monday + 35 * DAY + 14 * HOUR),
+    end: toLocalString(monday + 35 * DAY + 15 * HOUR),
+  }
+  return {
+    ...fixturePlan,
+    meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: [] },
+    events: [later, ...days.flatMap((day) => [hour(day, 14), hour(day, 15), hour(day, 16)])],
+  }
+}
+
+/**
+ * With the nearest weeks over the budget, the search names two slots: the first inside the budget, two weeks on,
+ * and a sooner one that takes its week over it, with what the week comes to. Either can be taken.
+ */
+export const FreeSlotPastFullWeeks: Story = {
+  render: (args) => {
+    const plan = fullWeeks()
+    return <EventDialog {...args} plan={plan} event={itemAt(plan.events)} />
+  },
+  play: async ({ canvasElement, args }) => {
+    const dlg = within(dialogOf(canvasElement))
+    await userEvent.click(dlg.getByRole('button', { name: m.free_slot_find() }))
+    const inside = mondayOf(nowMinsk()) + 14 * DAY + 14 * HOUR
+    const text = m.free_slot_inside({ when: `${fmtDay(inside)} ${hm(inside)}–${hm(inside + HOUR)}` })
+    await waitFor(() => expect(dlg.getByText(text)).toBeVisible())
+    const sooner = m.free_slot_sooner({ when: '§', hours: fmtHours(16), budget: fmtHours(12) }).split('§')
+    await expect(dlg.getByText((line) => sooner.every((part) => line.includes(part)))).toBeVisible()
+    const moves = dlg.getAllByRole('button', { name: m.free_slot_move() })
+    await expect(moves).toHaveLength(2)
+    await userEvent.click(itemAt(moves, 1))
+    await waitFor(() =>
+      expect(args.onChange).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'event.patch',
+          patch: { start: toLocalString(inside), end: toLocalString(inside + HOUR) },
+        }),
+      ),
+    )
+  },
+}
 
 /**
  * A session finished in a later sitting: its first sitting keeps the mark `session.continue` gave it, and its card
