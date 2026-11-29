@@ -41,7 +41,9 @@ export function describeStep({ change, subject }: HistoryStep): string {
     case 'trash.restore':
       return m.history_restored()
     case 'trash.empty':
-      return m.history_trash_emptied()
+      return change.events || change.calendars
+        ? m.history_trash_deleted({ count: (change.events?.length ?? 0) + (change.calendars?.length ?? 0) })
+        : m.history_trash_emptied()
     case 'events.shift':
       return m.history_shifted({ amount: shiftAmount(change.days, change.hours), name: subject || m.shift_all() })
     case 'event.detach':

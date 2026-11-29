@@ -284,7 +284,28 @@
   "trash": "Корзина",
   "trash_hint": "Удалённое хранится {days} дн. и может быть восстановлено, затем удаляется окончательно.",
   "trash_empty": "Корзина пуста.",
-  "trash_empty_confirm": "Это нельзя отменить.",
+  "trash_select_all": "Выбрать всё",
+  "trash_restore_selected": "Восстановить выбранное: {count}",
+  "trash_delete_selected": "Удалить навсегда: {count}",
+  "trash_delete_one": "Удалить навсегда: {title}",
+  "trash_delete_now": "Удалить",
+  "trash_delete_confirm": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Удалить навсегда {count} элемент?",
+        "countPlural=few": "Удалить навсегда {count} элемента?",
+        "countPlural=many": "Удалить навсегда {count} элементов?",
+        "countPlural=*": "Удалить навсегда {count} элемента?"
+      }
+    }
+  ],
   "trash_empty_now": "Очистить корзину",
   "trash_restore_all": "Восстановить всё",
   "trash_days_left": "ещё {count} дн.",
@@ -364,6 +385,7 @@
   "history_calendar_shown": "Календарь снова показан: {name}",
   "history_restored": "Восстановлено из корзины",
   "history_trash_emptied": "Корзина очищена",
+  "history_trash_deleted": "Удалено из корзины навсегда: {count}",
   "history_reset": "Возвращён плановый вариант: {name}",
   "history_done": "Выполнено: {name}",
   "history_not_done": "Снята отметка: {name}",

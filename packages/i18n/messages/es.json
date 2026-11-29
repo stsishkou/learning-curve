@@ -274,7 +274,26 @@
   "trash": "Papelera",
   "trash_hint": "Lo eliminado se guarda {days} días y se puede restaurar; después se borra definitivamente.",
   "trash_empty": "La papelera está vacía.",
-  "trash_empty_confirm": "Esto no se puede deshacer.",
+  "trash_select_all": "Seleccionar todo",
+  "trash_restore_selected": "Restaurar lo seleccionado: {count}",
+  "trash_delete_selected": "Eliminar para siempre: {count}",
+  "trash_delete_one": "Eliminar para siempre: {title}",
+  "trash_delete_now": "Eliminar",
+  "trash_delete_confirm": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "¿Eliminar {count} elemento para siempre?",
+        "countPlural=*": "¿Eliminar {count} elementos para siempre?"
+      }
+    }
+  ],
   "trash_empty_now": "Vaciar la papelera",
   "trash_restore_all": "Restaurar todo",
   "trash_days_left": "quedan {count} d",
@@ -352,6 +371,7 @@
   "history_calendar_shown": "Calendario visible de nuevo: {name}",
   "history_restored": "Restaurado de la papelera",
   "history_trash_emptied": "Papelera vaciada",
+  "history_trash_deleted": "Eliminado de la papelera para siempre: {count}",
   "history_reset": "Versión planificada restaurada: {name}",
   "history_done": "Hecho: {name}",
   "history_not_done": "Marca quitada: {name}",

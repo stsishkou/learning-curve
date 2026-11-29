@@ -274,7 +274,26 @@
   "trash": "Trash",
   "trash_hint": "Removed items stay here for {days} days and can be restored; after that they are removed for good.",
   "trash_empty": "The trash is empty.",
-  "trash_empty_confirm": "This cannot be undone.",
+  "trash_select_all": "Select all",
+  "trash_restore_selected": "Restore selected: {count}",
+  "trash_delete_selected": "Delete forever: {count}",
+  "trash_delete_one": "Delete forever: {title}",
+  "trash_delete_now": "Delete",
+  "trash_delete_confirm": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Delete {count} item for good?",
+        "countPlural=*": "Delete {count} items for good?"
+      }
+    }
+  ],
   "trash_empty_now": "Empty the trash",
   "trash_restore_all": "Restore everything",
   "trash_days_left": "{count} d left",
@@ -352,6 +371,7 @@
   "history_calendar_shown": "Calendar shown again: {name}",
   "history_restored": "Restored from the trash",
   "history_trash_emptied": "Trash emptied",
+  "history_trash_deleted": "Deleted from the trash for good: {count}",
   "history_reset": "Planned version restored: {name}",
   "history_done": "Done: {name}",
   "history_not_done": "Not done again: {name}",
