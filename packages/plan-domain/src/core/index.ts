@@ -25,7 +25,7 @@ export {
   nextDeadline,
   type Countdown,
 } from './deadlines'
-export { nextFreeSlot, type FreeSlotOptions } from './free-slot'
+export { freeSlots, nextFreeSlot, type FreeSlot, type FreeSlotOptions, type FreeSlots } from './free-slot'
 export {
   DAY,
   HOUR,

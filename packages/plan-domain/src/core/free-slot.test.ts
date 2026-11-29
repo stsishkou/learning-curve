@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 
 import { fixtureNow, fixturePlan } from '../fixtures'
-import { DAY, HOUR, parseLocal, startOfDay, weekday, ymd } from './dates'
-import { nextFreeSlot } from './free-slot'
+import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from './dates'
+import { freeSlots, nextFreeSlot } from './free-slot'
 import { occurrences } from './occurrences'
+import type { Plan, PlanEvent } from './types'
 
 const clashes = (slot: { s: number; e: number }) =>
   occurrences(fixturePlan, startOfDay(slot.s), startOfDay(slot.s) + DAY, new Set()).filter(
@@ -37,4 +38,58 @@ test('the preferred hour wins when it is free, and the own calendar blocks a slo
 test('nothing is offered when no day has room', () => {
   const from = parseLocal('2026-12-05T00:00')
   expect(nextFreeSlot(fixturePlan, { from, length: HOUR, days: 2 })).toBeNull()
+})
+
+const session = (day: string, hour: number): PlanEvent => ({
+  uid: `${day}-${hour}`,
+  calendar: 'course',
+  title: 'Course — Module',
+  start: `${day}T${hour}:00`,
+  end: `${day}T${hour + 1}:00`,
+  description: '',
+  kind: 'study',
+  availability: 'busy',
+})
+const week = (days: string[], third: number) => [
+  ...days.flatMap((day) => [session(day, 14), session(day, 15)]),
+  ...days.slice(0, third).map((day) => session(day, 16)),
+]
+/** A budget of 12 h: 13 h in the week of 7 December, 12 h in the next and 4 h in the one after. */
+const crowded: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: [] },
+  events: [
+    ...week(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], 3),
+    ...week(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'], 2),
+    ...week(['2026-12-21', '2026-12-22'], 0),
+  ],
+}
+const monday = parseLocal('2026-12-07T08:00')
+const moved = {
+  uid: '2026-12-09-14',
+  s: parseLocal('2026-12-09T14:00'),
+  e: parseLocal('2026-12-09T15:00'),
+  study: true,
+}
+
+test('a session moved inside its own week adds nothing to it, so a week over the budget still takes it', () => {
+  const slot = nextFreeSlot(crowded, { from: monday, length: HOUR, preferHour: 14, except: moved })
+  expect(slot && ymd(mondayOf(slot.s))).toBe('2026-12-07')
+})
+
+test('with the preferred hour taken, the nearest free time to it is offered, not the first of the morning', () => {
+  const slot = nextFreeSlot(crowded, { from: monday, length: HOUR, preferHour: 14, except: moved })
+  expect(slot && toLocalString(slot.s)).toBe('2026-12-07T13:00')
+})
+
+test('a session from another week goes past the full weeks, and the sooner slot over the budget is named too', () => {
+  const { inside, sooner } = freeSlots(crowded, { from: monday, length: HOUR, preferHour: 14 })
+  expect(inside && toLocalString(inside.s)).toBe('2026-12-21T13:00')
+  expect(sooner && toLocalString(sooner.s)).toBe('2026-12-07T13:00')
+  expect(sooner?.weekHours).toBe(14)
+})
+
+test('no sooner slot is named when the first free one is inside the budget', () => {
+  const from = parseLocal('2026-12-21T08:00')
+  expect(freeSlots(crowded, { from, length: HOUR, preferHour: 14 }).sooner).toBeNull()
 })

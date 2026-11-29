@@ -25,20 +25,38 @@ export interface FreeSlotOptions {
   days?: number
 }
 
+export interface FreeSlot {
+  s: number
+  e: number
+}
+
+export interface FreeSlots {
+  /** The first free slot in a week the session fits into without passing the budget */
+  inside: FreeSlot | null
+  /** A free slot in an earlier week than `inside`, where the session takes the week to `weekHours`, over the budget */
+  sooner: (FreeSlot & { weekHours: number }) | null
+}
+
 /**
- * The first slot of the given length that is free: on a day that is not a holiday or a weekend, clear of every
- * busy event (repeats included) and of the person's own calendar, and in a week that stays inside the budget.
- * Each day is tried at the preferred hour first, then from morning to evening in half-hour steps.
+ * The first slots of the given length that are free: on a day that is not a holiday or a weekend, clear of every
+ * busy event (repeats included) and of the person's own calendar. Each day is tried at the preferred hour first,
+ * then at the times nearest to it in half-hour steps; without one, from morning to evening.
  */
-export function nextFreeSlot(plan: Plan, options: FreeSlotOptions): { s: number; e: number } | null {
+export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
   const { from, length, except, busy = [], dayStart = 8, dayEnd = 21, days = 28 } = options
   const planned = weeklyHours(plan)
   const first = Math.ceil(from / STEP) * STEP
+  const preferred = options.preferHour
+  let sooner: FreeSlots['sooner'] = null
   for (let day = startOfDay(from); day < startOfDay(from) + days * DAY; day += DAY) {
     if (weekday(day) % 6 === 0 || plan.meta.holidays.includes(ymd(day))) continue
     const week = mondayOf(day)
+    const before = planned[ymd(week)] ?? 0
     const own = except?.study && mondayOf(except.s) === week ? (except.e - except.s) / HOUR : 0
-    if ((planned[ymd(week)] ?? 0) - own + length / HOUR > plan.meta.weeklyBudgetHours) continue
+    const weekHours = before - own + length / HOUR
+    // A week over the budget still takes what adds nothing to it: a session moved inside its own week.
+    const fits = weekHours <= Math.max(plan.meta.weeklyBudgetHours, before)
+    if (!fits && sooner) continue
     const taken = [
       ...occurrences(plan, day, day + DAY, NO_CALENDARS).filter(
         (o) => !o.allDay && o.availability !== 'free' && o.uid !== except?.uid,
@@ -49,11 +67,21 @@ export function nextFreeSlot(plan: Plan, options: FreeSlotOptions): { s: number;
       { length: Math.max(0, ((dayEnd - dayStart) * HOUR - length) / STEP + 1) },
       (_, i) => day + dayStart * HOUR + i * STEP,
     )
-    const preferred = options.preferHour === undefined ? [] : [day + options.preferHour * HOUR]
-    const slot = [...preferred.filter((s) => starts.includes(s)), ...starts].find(
-      (s) => s >= first && !taken.some((t) => t.s < s + length && s < t.e),
-    )
-    if (slot !== undefined) return { s: slot, e: slot + length }
+    if (preferred !== undefined) {
+      const at = day + preferred * HOUR
+      starts.sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || a - b)
+    }
+    const s = starts.find((start) => start >= first && !taken.some((t) => t.s < start + length && start < t.e))
+    if (s === undefined) continue
+    if (fits) {
+      return { inside: { s, e: s + length }, sooner: sooner && mondayOf(sooner.s) < week ? sooner : null }
+    }
+    sooner = { s, e: s + length, weekHours }
   }
-  return null
+  return { inside: null, sooner }
+}
+
+/** The first free slot inside the weekly budget: `freeSlots(…).inside`. */
+export function nextFreeSlot(plan: Plan, options: FreeSlotOptions): FreeSlot | null {
+  return freeSlots(plan, options).inside
 }
