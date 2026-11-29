@@ -30,7 +30,7 @@ import {
 import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
 import type { RebalanceRequest, RebalanceResult } from '@lc/plan-domain/rebalance'
-import { Hint, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
+import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
@@ -429,7 +429,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   return (
     <div
-      className={`mx-auto px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12 lg:flex lg:h-[calc(100dvh-var(--lc-sticky-top,0px))] lg:flex-col lg:pb-4 print:h-auto ${expanded ? '' : 'max-w-[1240px]'}`}
+      className={`px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12 lg:flex lg:h-[calc(100dvh-var(--lc-sticky-top,0px))] lg:flex-col lg:pb-4 print:h-auto ${expanded ? '' : PAGE_WIDTH}`}
     >
       {session.file && (
         <FileBanner

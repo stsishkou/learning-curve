@@ -54,7 +54,7 @@ export function YearGrid({ plan, year, items, now, onPickDay, onPickMonth }: Pro
 
   return (
     <div className="overflow-y-auto rounded-2xl p-4 lg:max-h-full">
-      <div className="sm:grid-cols-2 xl:grid-cols-4 grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-3">
+      <div className="sm:grid-cols-2 grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-3 xl:grid-cols-4">
         {months.map((month) => {
           const first = mondayOf(month)
           const weeks = Math.ceil((startOfMonth(month, 1) - first) / (7 * DAY))

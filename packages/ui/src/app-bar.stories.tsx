@@ -5,6 +5,7 @@ import { expect, waitFor, within } from 'storybook/test'
 import { AppBar } from './app-bar'
 import { Button } from './button'
 import { Maximize, Maximize2, Settings } from './icons'
+import { PAGE_WIDTH } from './page-width'
 
 const TAB =
   'rounded-[10px] px-3 py-2 text-[13.5px] font-medium whitespace-nowrap text-muted aria-[current=page]:bg-surface aria-[current=page]:text-ink'
@@ -29,7 +30,7 @@ const buttons = (
 
 // A page under the bar, padded as the app's pages are.
 const page = (
-  <div className="mx-auto grid max-w-[1240px] gap-3 px-3 pt-3.5 md:px-5 md:pt-5">
+  <div className={`${PAGE_WIDTH} grid gap-3 px-3 pt-3.5 md:px-5 md:pt-5`}>
     {Array.from({ length: 12 }, (_, i) => (
       <p key={i} className="rounded-2xl border border-line bg-surface p-6">
         Section {i + 1}
@@ -135,5 +136,29 @@ export const PhoneSectionsFadeOut: Story = {
     )
     await expect(current.getBoundingClientRect().left).toBeGreaterThanOrEqual(row.getBoundingClientRect().left - 1)
     await expect(getComputedStyle(row).maskImage).not.toBe('none')
+  },
+}
+
+/** The bar's row and a page under it share one width at every window size: 1240px, then 1560px and 1880px. */
+export const WidthIsThePagesWidth: Story = {
+  globals: DESKTOP,
+  render: (args) => (
+    <>
+      <AppBar {...args} />
+      <div className={`${PAGE_WIDTH} px-3 md:px-5`}>
+        <p data-testid="page" className="rounded-2xl border border-line bg-surface p-6">
+          A page
+        </p>
+      </div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getByRole('navigation', { name: 'Sections' })
+    const card = within(canvasElement).getByTestId('page')
+    await expect(row.getBoundingClientRect().left).toBeCloseTo(card.getBoundingClientRect().left, 0)
+    const bar = row.parentElement
+    const cap = window.innerWidth >= 1800 ? '1880px' : window.innerWidth >= 1500 ? '1560px' : '1240px'
+    await expect(bar && getComputedStyle(bar).maxWidth).toBe(cap)
+    await expect(card.parentElement && getComputedStyle(card.parentElement).maxWidth).toBe(cap)
   },
 }

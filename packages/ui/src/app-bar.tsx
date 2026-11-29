@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
+import { PAGE_WIDTH } from './page-width'
 import { stickyTop } from './sticky-top'
 
 /** Width of the fade at the end of the sections row on a phone, px: a link is brought clear of it */
@@ -17,7 +18,7 @@ interface Props {
 /**
  * The bar across the top of every page: the sections of the app, then the buttons that work on any page. It stays
  * while the page scrolls, and its height and place do not depend on what it holds, so moving between the sections
- * does not move it. Its row is as wide as the pages and padded as they are (`mx-auto max-w-[1240px] px-3 md:px-5`):
+ * does not move it. Its row is as wide as the pages and padded as they are (`PAGE_WIDTH`, `px-3 md:px-5`):
  * the first tab starts where a page's content starts.
  */
 export function AppBar({ label, nav, children }: Props) {
@@ -36,7 +37,7 @@ export function AppBar({ label, nav, children }: Props) {
       ref={stickyTop}
       className="sticky top-0 z-20 border-b border-line-soft bg-bg/90 backdrop-blur-md print:hidden"
     >
-      <div className="mx-auto flex h-13 max-w-[1240px] items-center gap-2 px-3 md:px-5">
+      <div className={`${PAGE_WIDTH} flex h-13 items-center gap-2 px-3 md:px-5`}>
         {/* Scrolls sideways on a phone rather than push the page wider than the screen. */}
         <nav
           ref={row}

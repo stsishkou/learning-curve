@@ -30,6 +30,7 @@ import {
   ExternalLink,
   Hint,
   PAGE_TITLE,
+  PAGE_WIDTH,
   PageHeading,
   Pause,
   Play,
@@ -493,7 +494,7 @@ export function FocusPage(props: Props) {
 
   return (
     <div
-      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : 'mx-auto max-w-[1240px] pt-3.5 pb-10 md:pt-5 md:pb-12'}`}
+      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-10 md:pt-5 md:pb-12`}`}
     >
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.focus()}</h1>

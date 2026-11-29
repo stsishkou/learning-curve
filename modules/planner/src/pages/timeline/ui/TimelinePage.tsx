@@ -1,7 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import { hiddenCalendarIds, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
 import { calendarLanes, compareLanes, laneMoveBounds, lanesRange, movedSessions } from '@lc/plan-domain/insights'
-import { Hint, PAGE_TITLE, PageHeading, useFullscreen, useShortcuts } from '@lc/ui'
+import { Hint, PAGE_TITLE, PAGE_WIDTH, PageHeading, useFullscreen, useShortcuts } from '@lc/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
@@ -153,7 +153,7 @@ export function TimelinePage(props: Props) {
 
   return (
     <div
-      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : 'mx-auto max-w-[1240px] pt-3.5 pb-32 md:pt-5'}`}
+      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-32 md:pt-5`}`}
     >
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.timeline()}</h1>

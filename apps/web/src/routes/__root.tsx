@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { getLocale, localizeHref } from '@lc/i18n/runtime'
-import { ICONS_ONLY_BOOT, Tooltips } from '@lc/ui'
+import { ICONS_ONLY_BOOT, PAGE_WIDTH, Tooltips } from '@lc/ui'
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
@@ -47,7 +47,7 @@ export const Route = createRootRoute({
   shellComponent: RootDocument,
   component: Root,
   notFoundComponent: () => (
-    <div className="mx-auto max-w-[1240px] px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12">
+    <div className={`${PAGE_WIDTH} px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12`}>
       <p className="px-[18px] py-10 text-center text-muted">
         {m.not_found()}{' '}
         <a className="text-focus underline" href={localizeHref('/')}>
