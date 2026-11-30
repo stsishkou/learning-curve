@@ -1296,7 +1296,11 @@
   "course_link": "Ссылка на курс",
   "course_link_hint": "Необязательно: попадёт в описание каждого занятия.",
   "course_modules": "Модули",
-  "course_modules_hint": "Вставьте путь Google Skills, скопированный со страницы, или по модулю в строке: «Название — 2h 30m». «Skill badge» или «Lab:» делает модуль двухчасовой лабой.",
+  "course_modules_hint": "Вставьте путь Google Skills, скопированный со страницы, или по модулю в строке: «Название — 2h 30m». Слово в начале строки отмечает контрольную точку: «Лаба:» или «Skill badge» — двухчасовая лаба, «Тест:» — тест, «Экзамен:» — экзамен. Кнопки ниже ставят его в строку с курсором.",
+  "course_mark_line": "Отметить строку",
+  "course_keyword_lab": "Лаба",
+  "course_keyword_quiz": "Тест",
+  "course_keyword_exam": "Экзамен",
   "course_modules_placeholder": "Введение в агентов — 2h 30m\nLab: Развернуть агента — 1h 30m",
   "course_modules_count": [
     {
@@ -1329,6 +1333,40 @@
         "countPlural=few": "{count} лабы",
         "countPlural=many": "{count} лаб",
         "countPlural=*": "{count} лабы"
+      }
+    }
+  ],
+  "course_quizzes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} тест",
+        "countPlural=few": "{count} теста",
+        "countPlural=many": "{count} тестов",
+        "countPlural=*": "{count} теста"
+      }
+    }
+  ],
+  "course_exams": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} экзамен",
+        "countPlural=few": "{count} экзамена",
+        "countPlural=many": "{count} экзаменов",
+        "countPlural=*": "{count} экзамена"
       }
     }
   ],
@@ -1394,7 +1432,6 @@
   ],
   "course_empty": "Назовите курс и вставьте модули, чтобы увидеть занятия.",
   "course_add": "Добавить курс",
-  "course_lab": "Лаба",
   "course_name_taken": "Календарь с таким названием уже есть.",
   "course_after_deadline": [
     {

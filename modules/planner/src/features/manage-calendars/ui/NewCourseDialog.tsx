@@ -4,6 +4,7 @@ import {
   DAY,
   LABEL_MAX,
   cleanLabel,
+  markModuleLine,
   moduleHours,
   nowMinsk,
   parseLocal,
@@ -18,14 +19,16 @@ import {
   type NewSession,
   type Plan,
   type PlanChange,
+  type SessionKind,
 } from '@lc/plan-domain'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import { defaultStudyHours } from '@lc/plan-domain/rebalance'
 import { Button, FIELD, INPUT, Modal, TriangleAlert } from '@lc/ui'
-import { useDeferredValue, useId, useMemo, useState, type SubmitEvent } from 'react'
+import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
 import { RuleWarningList } from '../../../shared/ui'
+import { markLines, type MarkedLines } from '../model/mark-lines'
 import { freeColor } from '../model/palette'
 
 interface Props {
@@ -46,6 +49,23 @@ const CHECKED = `${INPUT} user-invalid:border-today`
 const CHIP =
   'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-soft px-3 text-[13px] text-muted tabular-nums hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
 const WARN = 'flex items-start gap-2 text-[13px]/[1.45] text-today-ink'
+const MARK =
+  'inline-flex min-h-8 items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-md:min-h-11'
+// The checkpoints first, then the plain session that takes a mark off.
+const MARKS: readonly SessionKind[] = ['lab', 'quiz', 'exam', 'study']
+const KIND_NAMES: Record<SessionKind, () => string> = {
+  study: m.kind_option_study,
+  lab: m.kind_option_lab,
+  quiz: m.kind_option_quiz,
+  exam: m.kind_option_exam,
+}
+/** The word a mark writes in front of a line: one `parseModules` reads in every language */
+const KEYWORDS: Record<SessionKind, () => string> = {
+  study: () => '',
+  lab: m.course_keyword_lab,
+  quiz: m.course_keyword_quiz,
+  exam: m.course_keyword_exam,
+}
 // Monday first, as the week grid shows it; the numbers are `weekday()`'s, 0 Sunday … 6 Saturday.
 const WEEK: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
 const WORKDAYS: readonly number[] = [1, 2, 3, 4, 5]
@@ -77,6 +97,9 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
   const [another, setAnother] = useState('')
   const [link, setLink] = useState('')
   const [text, setText] = useState('')
+  const modulesField = useRef<HTMLTextAreaElement>(null)
+  // Where the caret goes back once a mark has changed the text
+  const marked = useRef<MarkedLines | null>(null)
   const [firstDay, setFirstDay] = useState(() => ymd(now + DAY))
   const [weekdays, setWeekdays] = useState<readonly number[]>(WORKDAYS)
   const [start, setStart] = useState(() => defaultStudyHours(plan).from)
@@ -120,6 +143,8 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
   }, [plan, shown, now])
   const hours = modules.reduce((sum, module) => sum + moduleHours(module), 0)
   const labs = modules.filter((module) => module.kind === 'lab').length
+  const quizzes = modules.filter((module) => module.kind === 'quiz').length
+  const exams = modules.filter((module) => module.kind === 'exam').length
   const unknown = modules.filter((module) => module.kind !== 'lab' && module.minutes === null).length
   const ready = outcome !== null && outcome.sessions.length > 0 && outcome.preview.problem === null && !taken && !busy
 
@@ -129,6 +154,29 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
 
   function toggleLabel(label: string) {
     setPicked((labels) => (labels.includes(label) ? labels.filter((l) => l !== label) : [...labels, label]))
+  }
+
+  // The button took the focus: the list gets it back, with the caret where the person left it.
+  useLayoutEffect(() => {
+    const field = modulesField.current
+    const at = marked.current
+    if (!field || !at) return
+    marked.current = null
+    field.focus()
+    field.setSelectionRange(at.start, at.end)
+  }, [text])
+
+  function mark(kind: SessionKind) {
+    const field = modulesField.current
+    if (!field) return
+    const word = KEYWORDS[kind]()
+    const next = markLines(text, field.selectionStart, field.selectionEnd, (line) => markModuleLine(line, kind, word))
+    if (next.text === text) {
+      field.focus()
+      return
+    }
+    marked.current = next
+    setText(next.text)
   }
 
   async function submit(e: SubmitEvent) {
@@ -262,6 +310,7 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
         <div className={FIELD}>
           <label htmlFor={`${ids}-modules`}>{m.course_modules()}</label>
           <textarea
+            ref={modulesField}
             id={`${ids}-modules`}
             name="modules"
             // Grows with the pasted list up to a point, then scrolls; a fixed height where `field-sizing` is unknown.
@@ -274,12 +323,24 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
             aria-describedby={`${ids}-modules-hint ${ids}-modules-parsed`}
             onChange={(e) => setText(e.target.value)}
           />
+          <div role="group" aria-labelledby={`${ids}-mark`} className="flex flex-wrap items-center gap-1.5 text-[13px]">
+            <span id={`${ids}-mark`} className="mr-1">
+              {m.course_mark_line()}
+            </span>
+            {MARKS.map((kind) => (
+              <button key={kind} type="button" className={MARK} onClick={() => mark(kind)}>
+                {KIND_NAMES[kind]()}
+              </button>
+            ))}
+          </div>
           <p id={`${ids}-modules-hint`}>{m.course_modules_hint()}</p>
           <p id={`${ids}-modules-parsed`} className="text-ink tabular-nums">
             {modules.length > 0 &&
               [
                 `${m.course_modules_count({ count: modules.length })}, ${fmtHours(hours)}`,
                 labs ? m.course_labs({ count: labs }) : '',
+                quizzes ? m.course_quizzes({ count: quizzes }) : '',
+                exams ? m.course_exams({ count: exams }) : '',
                 unknown ? m.course_unknown({ count: unknown }) : '',
               ]
                 .filter(Boolean)
@@ -456,9 +517,9 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
               </span>
               <span className="sm:w-auto w-full min-w-0 break-words">
                 {s.title}
-                {s.kind === 'lab' && (
+                {s.kind && s.kind !== 'study' && s.kind !== 'milestone' && (
                   <em className="ml-1.5 rounded-md bg-surface-2 px-1.5 py-px text-[12px] text-muted not-italic">
-                    {m.course_lab()}
+                    {KIND_NAMES[s.kind]()}
                   </em>
                 )}
               </span>

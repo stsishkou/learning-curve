@@ -26,10 +26,20 @@ const NOISE = /^(?:\d+\s*%|course|pace|award_star|completed|in progress|not star
 const LAB_MARK = /^(?:skill badge|lab|lab icon\s*lab)$/i
 // The word before a title that says what the module is: "Lab: …", "Тест — …", "Exam - …".
 const KIND_PREFIXES: [Exclude<SessionKind, 'study'>, RegExp][] = [
-  ['lab', /^(?:lab|лаба|skill badge)\s*[:—–-]\s*/i],
-  ['quiz', /^(?:quiz|test|тест|квиз)\s*[:—–-]\s*/i],
-  ['exam', /^(?:exam|экзамен)\s*[:—–-]\s*/i],
+  ['lab', /^(?:lab|лаба|laboratorio|skill badge)\s*[:—–-]\s*/i],
+  ['quiz', /^(?:quiz|test|тест|квиз|cuestionario)\s*[:—–-]\s*/i],
+  ['exam', /^(?:exam|экзамен|examen)\s*[:—–-]\s*/i],
 ]
+const LEAD = /^(\s*(?:[-*•]\s+)?)(.*)$/
+
+/** `line` with `word` in front, which marks its module as `kind`, in place of any word it had; none for a session. */
+export function markModuleLine(line: string, kind: SessionKind, word: string): string {
+  const [, lead = '', rest = ''] = LEAD.exec(line) ?? []
+  if (!rest.trim()) return line
+  const prefix = KIND_PREFIXES.find(([, known]) => known.test(rest))?.[1]
+  const title = prefix ? rest.replace(prefix, '') : rest
+  return kind === 'study' ? `${lead}${title}` : `${lead}${word}: ${title}`
+}
 const BULLET = /^[-*•]\s+/
 
 function minutesOf(text: string): number | null {

@@ -55,3 +55,47 @@ export const NameTaken: Story = {
     await expect(body.getByRole('button', { name: m.course_add() })).toBeDisabled()
   },
 }
+
+const textareaOf = async (canvasElement: HTMLElement) => {
+  const area = await bodyOf(canvasElement).findByLabelText(m.course_modules())
+  if (!(area instanceof HTMLTextAreaElement)) throw new Error('the module list is not a textarea')
+  return area
+}
+
+/** A button marks the line with the cursor as an exam: the word goes in front, the list counts it, the preview names it. */
+export const MarkALineAsAnExam: Story = {
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.type(await body.findByLabelText(m.course_name()), 'LangGraph')
+    const area = await textareaOf(canvasElement)
+    await userEvent.type(area, 'Intro — 1h{Enter}Final — 2h')
+    area.setSelectionRange(area.value.length - 2, area.value.length - 2)
+    const marks = within(body.getByRole('group', { name: m.course_mark_line() }))
+    await userEvent.click(marks.getByRole('button', { name: m.kind_option_exam() }))
+    await expect(area).toHaveValue(`Intro — 1h\n${m.course_keyword_exam()}: Final — 2h`)
+    await expect(area).toHaveFocus()
+    await expect(
+      await body.findByText(m.course_exams({ count: 1 }), { exact: false, selector: 'p' }),
+    ).toBeInTheDocument()
+    await expect(await body.findByText(m.kind_option_exam(), { selector: 'em' })).toBeInTheDocument()
+  },
+}
+
+/** Every line a selection touches is marked; Study session takes the word off again. */
+export const MarkAndUnmarkSeveralLines: Story = {
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    const area = await textareaOf(canvasElement)
+    await userEvent.type(area, 'One — 1h{Enter}Two — 1h{Enter}Three — 1h')
+    area.setSelectionRange(0, area.value.indexOf('Two') + 1)
+    const marks = within(body.getByRole('group', { name: m.course_mark_line() }))
+    await userEvent.click(marks.getByRole('button', { name: m.kind_option_quiz() }))
+    const quiz = m.course_keyword_quiz()
+    await expect(area).toHaveValue(`${quiz}: One — 1h\n${quiz}: Two — 1h\nThree — 1h`)
+    await expect(
+      await body.findByText(m.course_quizzes({ count: 2 }), { exact: false, selector: 'p' }),
+    ).toBeInTheDocument()
+    await userEvent.click(marks.getByRole('button', { name: m.kind_option_study() }))
+    await expect(area).toHaveValue('One — 1h\nTwo — 1h\nThree — 1h')
+  },
+}

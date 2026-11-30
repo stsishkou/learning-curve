@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { previewUpdate } from '../protocol/update'
-import { parseModules, planCourse, type CourseInput } from './course-plan'
+import { markModuleLine, parseModules, planCourse, type CourseInput } from './course-plan'
 import { parseLocal } from './dates'
 import type { Plan, PlanEvent } from './types'
 
@@ -116,6 +116,26 @@ test('Quiz, Test, Тест or Квиз before a title makes a quiz; Exam or Эк
     { title: 'Professional ML Engineer', minutes: 120, kind: 'exam' },
     { title: 'Финал', minutes: null, kind: 'exam' },
     { title: 'Testing agents', minutes: 60, kind: 'study' },
+  ])
+})
+
+test('Laboratorio, Cuestionario and Examen mark a module as well', () => {
+  const text = ['Laboratorio: Agente — 2h', 'Cuestionario: Básico', 'Examen - Final'].join('\n')
+  expect(parseModules(text).map((module) => [module.title, module.kind])).toEqual([
+    ['Agente', 'lab'],
+    ['Básico', 'quiz'],
+    ['Final', 'exam'],
+  ])
+})
+
+test('a line is marked with the word of a kind, in place of the word it had, after its bullet', () => {
+  expect(markModuleLine('Final — 2h', 'exam', 'Экзамен')).toBe('Экзамен: Final — 2h')
+  expect(markModuleLine('- Lab: Deploy — 1h', 'quiz', 'Quiz')).toBe('- Quiz: Deploy — 1h')
+  expect(markModuleLine('  Тест: Память', 'study', 'Занятие')).toBe('  Память')
+  expect(markModuleLine('Testing agents', 'lab', 'Lab')).toBe('Lab: Testing agents')
+  expect(markModuleLine('   ', 'lab', 'Lab')).toBe('   ')
+  expect(parseModules(markModuleLine('Final — 2h', 'exam', 'Examen'))).toEqual([
+    { title: 'Final', minutes: 120, kind: 'exam' },
   ])
 })
 

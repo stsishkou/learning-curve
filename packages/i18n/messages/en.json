@@ -1292,7 +1292,11 @@
   "course_link": "Course link",
   "course_link_hint": "Optional: written into every session's description.",
   "course_modules": "Modules",
-  "course_modules_hint": "Paste a Google Skills path copied from its page, or one module a line: “Title — 2h 30m”. “Skill badge” or “Lab:” makes a two-hour lab.",
+  "course_modules_hint": "Paste a Google Skills path copied from its page, or one module a line: “Title — 2h 30m”. A word in front marks a checkpoint: “Lab:” or “Skill badge” a two-hour lab, “Quiz:” a quiz, “Exam:” an exam. The buttons below put it on the line with the cursor.",
+  "course_mark_line": "Mark the line",
+  "course_keyword_lab": "Lab",
+  "course_keyword_quiz": "Quiz",
+  "course_keyword_exam": "Exam",
   "course_modules_placeholder": "Intro to agents — 2h 30m\nLab: Deploy an agent — 1h 30m",
   "course_modules_count": [
     {
@@ -1321,6 +1325,36 @@
       "match": {
         "countPlural=one": "{count} lab",
         "countPlural=*": "{count} labs"
+      }
+    }
+  ],
+  "course_quizzes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} quiz",
+        "countPlural=*": "{count} quizzes"
+      }
+    }
+  ],
+  "course_exams": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} exam",
+        "countPlural=*": "{count} exams"
       }
     }
   ],
@@ -1380,7 +1414,6 @@
   ],
   "course_empty": "Name the course and paste its modules to see the sessions.",
   "course_add": "Add course",
-  "course_lab": "Lab",
   "course_name_taken": "A calendar with this name already exists.",
   "course_after_deadline": [
     {

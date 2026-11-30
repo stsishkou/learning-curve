@@ -9,6 +9,7 @@ export {
 } from './accuracy'
 export type { BusyBlock } from './busy'
 export {
+  markModuleLine,
   moduleHours,
   parseModules,
   planCourse,

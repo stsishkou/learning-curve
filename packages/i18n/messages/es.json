@@ -1292,7 +1292,11 @@
   "course_link": "Enlace del curso",
   "course_link_hint": "Opcional: se escribe en la descripción de cada sesión.",
   "course_modules": "Módulos",
-  "course_modules_hint": "Pega una ruta de Google Skills copiada de su página, o un módulo por línea: «Título — 2h 30m». «Skill badge» o «Lab:» lo convierte en un laboratorio de dos horas.",
+  "course_modules_hint": "Pega una ruta de Google Skills copiada de su página, o un módulo por línea: «Título — 2h 30m». Una palabra delante marca un punto de control: «Laboratorio:» o «Skill badge» un laboratorio de dos horas, «Cuestionario:» un cuestionario, «Examen:» un examen. Los botones de abajo la ponen en la línea del cursor.",
+  "course_mark_line": "Marcar la línea",
+  "course_keyword_lab": "Laboratorio",
+  "course_keyword_quiz": "Cuestionario",
+  "course_keyword_exam": "Examen",
   "course_modules_placeholder": "Introducción a los agentes — 2h 30m\nLab: Desplegar un agente — 1h 30m",
   "course_modules_count": [
     {
@@ -1321,6 +1325,36 @@
       "match": {
         "countPlural=one": "{count} laboratorio",
         "countPlural=*": "{count} laboratorios"
+      }
+    }
+  ],
+  "course_quizzes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cuestionario",
+        "countPlural=*": "{count} cuestionarios"
+      }
+    }
+  ],
+  "course_exams": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} examen",
+        "countPlural=*": "{count} exámenes"
       }
     }
   ],
@@ -1380,7 +1414,6 @@
   ],
   "course_empty": "Pon nombre al curso y pega sus módulos para ver las sesiones.",
   "course_add": "Añadir curso",
-  "course_lab": "Laboratorio",
   "course_name_taken": "Ya existe un calendario con este nombre.",
   "course_after_deadline": [
     {
