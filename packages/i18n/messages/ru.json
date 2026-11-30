@@ -1075,6 +1075,7 @@
   "timeline_legend_done": "сделано",
   "timeline_legend_ahead": "впереди",
   "timeline_legend_missed": "пропущено",
+  "timeline_legend_pause": "пауза",
   "timeline_legend_deadline": "дедлайн",
   "timeline_legend_spare": "запас до дедлайна",
   "timeline_legend_late": "после дедлайна",

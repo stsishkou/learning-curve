@@ -37,6 +37,8 @@ interface Props {
   working?: ReadonlySet<string> | undefined
   /** Without it the lanes only show */
   edit?: LaneEditing | undefined
+  /** Courses whose deadline the draft keeps or sets: a drag of the course does not take it along */
+  fixedDeadlines?: ReadonlySet<string> | undefined
   /** Pixels the chart fills: its lanes then scroll up and down inside it. Without it the chart is as tall as its lanes */
   height?: number | undefined
   /** Controls the host owns, at the end of the chart's own bar */
@@ -66,6 +68,7 @@ export function TimelineChart({
   selected = null,
   working = NONE,
   edit,
+  fixedDeadlines = NONE,
   height,
   tools,
   note,
@@ -227,6 +230,7 @@ export function TimelineChart({
                   selected={selected === lane.calendar.id}
                   working={working.has(lane.calendar.id)}
                   edit={edit}
+                  fixedDeadline={fixedDeadlines.has(lane.calendar.id)}
                   keysHint={`${id}-keys`}
                 />
               ))}
@@ -234,7 +238,7 @@ export function TimelineChart({
           ))}
         </div>
       </div>
-      <TimelineLegend changed={changes.size > 0} />
+      <TimelineLegend changed={changes.size > 0} paused={lanes.some((lane) => lane.pause !== null)} />
       {note !== undefined && <p className="px-3.5 pb-3 text-[13px] text-muted md:px-5">{note}</p>}
       <p id={`${id}-keys`} hidden>
         {m.timeline_keys()}

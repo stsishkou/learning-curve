@@ -8,7 +8,7 @@ import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons } from '../../../shared/ui'
 import { TimelineChart, type LaneEditing } from '../../../widgets/timeline-lanes'
-import type { CourseEdit } from '../model/course-steps'
+import { fixedDeadlines, type CourseEdit } from '../model/course-steps'
 import { useTimelineDraft } from '../model/use-timeline-draft'
 import { CoursePanel } from './CoursePanel'
 import { AppliedBar, DraftBar } from './DraftBar'
@@ -69,6 +69,7 @@ export function TimelinePage(props: Props) {
   const changes = useMemo(() => compareLanes(before, after, moved), [before, after, moved])
   const range = useMemo(() => lanesRange([...before, ...after], now), [before, after, now])
   const dirty = draft.courses.size > 0
+  const fixed = fixedDeadlines(draft.courses)
   const fullscreen = useFullscreen()
   // The whole screen is for the timeline: it is laid out as Expand lays it out.
   const wide = expanded || fullscreen.on
@@ -196,6 +197,7 @@ export function TimelinePage(props: Props) {
               selected={selected}
               working={draft.working}
               edit={edit}
+              fixedDeadlines={fixed}
             />
           </div>
           {lane && (

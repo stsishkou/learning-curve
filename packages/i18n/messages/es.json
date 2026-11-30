@@ -1081,6 +1081,7 @@
   "timeline_legend_done": "hecha",
   "timeline_legend_ahead": "pendiente",
   "timeline_legend_missed": "perdida",
+  "timeline_legend_pause": "pausa",
   "timeline_legend_deadline": "fecha límite",
   "timeline_legend_spare": "margen",
   "timeline_legend_late": "tras la fecha límite",

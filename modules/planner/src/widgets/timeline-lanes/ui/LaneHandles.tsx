@@ -1,7 +1,7 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { addDays, DAY } from '@lc/plan-domain'
-import type { CalendarLane, LaneSession } from '@lc/plan-domain/insights'
+import { addDays, DAY, ymd } from '@lc/plan-domain'
+import { clampLaneMove, laneMoveBounds, type CalendarLane, type LaneSession } from '@lc/plan-domain/insights'
 import type { ReactNode } from 'react'
 
 import { clampPct, dayMs, type Scale } from '../lib/scale'
@@ -20,8 +20,6 @@ interface SliderProps extends Common {
   describedBy: string
 }
 
-// Half a year: a course moved further than that is a new plan, made in the dialog.
-const MAX_MOVE = 182
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus'
 const HANDLE = `absolute inset-y-0 w-6 cursor-ew-resize rounded-md touch-none ${FOCUS}`
 
@@ -41,39 +39,44 @@ function Tip({ at, children }: { at: number; children: ReactNode }) {
 const valueOf = (scale: Scale, t: number) => Math.round((t - scale.start) / DAY)
 
 /**
- * The bar of a course: a click selects it; a drag moves its sessions from today on by whole weeks, so each keeps its
- * weekday.
+ * The bar of a course: a click selects it; a drag moves its sessions that are not done by whole weeks, so each keeps
+ * its weekday, and its deadline with them unless that is `fixed`.
  */
 export function LaneBody({
   lane,
   scale,
   today,
   moving,
+  fixed,
   selected,
   onSelect,
   onMove,
 }: Common & {
   moving: LaneSession[]
+  /** The deadline stays where it is when the course moves */
+  fixed: boolean
   selected: boolean
   onSelect: () => void
   onMove?: ((days: number) => void) | undefined
 }) {
   const [head] = moving
   const firstMoved = head ? dayMs(head.day) : null
-  const canMove = onMove !== undefined && firstMoved !== null
+  const bounds = laneMoveBounds(lane, ymd(today))
+  const canMove = onMove !== undefined && firstMoved !== null && bounds !== null
   const nudge = useNudge({
     days: scale.days,
     step: 7,
-    // Nothing moves into the past: the first session moved stays on or after today.
-    min: firstMoved === null ? 0 : -Math.floor((firstMoved - today) / DAY / 7) * 7,
-    max: canMove ? MAX_MOVE : 0,
+    min: bounds?.min ?? 0,
+    max: bounds?.max ?? 0,
+    clamp: (offset) => (bounds ? clampLaneMove(bounds, offset) : 0),
     onCommit: (days) => onMove?.(days),
   })
   const start = dayMs(lane.first)
   const end = dayMs(lane.last) + DAY
   const shift = nudge.offset * DAY
   const left = clampPct(scale.at(start))
-  const late = lane.deadline === null ? 0 : spareDays(end - DAY + shift, dayMs(lane.deadline))
+  const deadline = lane.deadline === null ? null : dayMs(lane.deadline)
+  const late = deadline === null || !fixed ? 0 : spareDays(end - DAY + shift, deadline)
   return (
     <>
       <button
@@ -115,6 +118,7 @@ export function LaneBody({
             {m.timeline_shift_weeks({ weeks: signed(nudge.offset / 7) })} ·{' '}
             {m.timeline_sessions({ count: moving.length })} ·{' '}
             {m.timeline_dates({ from: fmtShort(firstMoved + shift), to: fmtShort(end - DAY + shift) })}
+            {deadline !== null && !fixed && ` · ${m.deadline_on({ date: fmtShort(deadline + shift) })}`}
             {late < 0 && ` · ${spareText(late)}`}
           </Tip>
         </>

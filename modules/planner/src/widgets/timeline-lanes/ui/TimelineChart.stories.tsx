@@ -1,6 +1,6 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, isSession, parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
+import { DAY, isSession, parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { calendarLanes, compareLanes, lanesRange, movedSessions } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
@@ -200,7 +200,7 @@ async function pressAndMove(lane: HTMLElement, weeks: number) {
 
 /**
  * While a course is dragged it fades where it is, and the tip names the shift, the sessions it takes along, the new
- * dates and that it would end after its deadline.
+ * dates and the day its deadline goes to with it.
  */
 export const MoveTipSaysTheResult: Story = {
   args: { edit: editing() },
@@ -211,11 +211,61 @@ export const MoveTipSaysTheResult: Story = {
     const tip = region.getByText(m.timeline_shift_weeks({ weeks: '+1' }), { exact: false })
     await expect(tip).toBeVisible()
     await expect(tip).toHaveTextContent(m.timeline_sessions({ count: 26 }))
-    await expect(tip).toHaveTextContent(m.timeline_late({ days: 1 }))
+    await expect(tip).toHaveTextContent(m.deadline_on({ date: fmtShort(parseLocal('2027-01-06T00:00')) }))
+    await expect(tip).not.toHaveTextContent(m.timeline_late({ days: 1 }))
     const course = lane.parentElement?.querySelector('[data-course]')
     await expect(course && getComputedStyle(course).opacity).toBe('0.4')
     await fireEvent.keyDown(lane, { key: 'Escape' })
     await fireEvent.pointerUp(lane, end)
+  },
+}
+
+/** A deadline the draft keeps where it is does not go with the drag: the tip says the course would end after it. */
+export const MoveTipWithADeadlineThatStays: Story = {
+  args: { edit: editing(), fixedDeadlines: new Set(['certs']) },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const lane = region.getByRole('button', { name: CERTS })
+    const end = await pressAndMove(lane, 1.2)
+    const tip = region.getByText(m.timeline_shift_weeks({ weeks: '+1' }), { exact: false })
+    await expect(tip).toHaveTextContent(m.timeline_late({ days: 1 }))
+    await fireEvent.keyDown(lane, { key: 'Escape' })
+    await fireEvent.pointerUp(lane, end)
+  },
+}
+
+const resumed: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.calendar === 'certs' && isSession(e) && !e.done
+      ? { ...e, start: toLocalString(parseLocal(e.start) + 28 * DAY), end: toLocalString(parseLocal(e.end) + 28 * DAY) }
+      : e,
+  ),
+}
+
+/** A course that goes on weeks after its last done session is two bars with its pause between them. */
+export const PausedCourse: Story = {
+  args: { ...chartOf(resumed), edit: editing() },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const track = region.getByRole('button', { name: CERTS }).parentElement
+    await expect(track?.querySelectorAll('[data-bar]').length).toBe(2)
+    await expect(canvasElement.querySelectorAll('[data-pause]').length).toBe(1)
+    const legend = within(region.getByRole('list', { name: m.timeline_legend() }))
+    await expect(legend.getByText(m.timeline_legend_pause())).toBeVisible()
+  },
+}
+
+const BEHIND = fixtureNow + 22 * DAY
+
+/** A course whose sessions were missed moves forward far enough to have them all ahead, however short the drag. */
+export const CourseBehind: Story = {
+  args: { ...chartOf(fixturePlan, BEHIND), edit: editing() },
+  play: async ({ args, canvasElement }) => {
+    const lane = within(chart(canvasElement)).getByRole('button', { name: CERTS })
+    const end = await pressAndMove(lane, 1.2)
+    await fireEvent.pointerUp(lane, end)
+    await waitFor(() => expect(args.edit?.onMove).toHaveBeenCalledWith('certs', 28))
   },
 }
 

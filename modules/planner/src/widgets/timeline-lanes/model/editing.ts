@@ -2,7 +2,7 @@
 export interface LaneEditing {
   /** The course was clicked or tapped */
   onSelect: (calendar: string) => void
-  /** Moves the calendar's open sessions from today on by whole weeks */
+  /** Moves the calendar's sessions that are not done by whole weeks */
   onMove?: ((calendar: string, days: number) => void) | undefined
   /** Asks to re-balance the calendar so that it finishes by the day */
   onFinish?: ((calendar: string, day: string) => void) | undefined

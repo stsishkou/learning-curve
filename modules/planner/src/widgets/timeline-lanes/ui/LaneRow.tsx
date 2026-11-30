@@ -29,6 +29,8 @@ interface Props {
   working: boolean
   /** Without it the lane only shows; it also waits for the clock, which says what "from today on" is */
   edit?: LaneEditing | undefined
+  /** The draft keeps or sets the course's deadline: a drag does not take it along */
+  fixedDeadline: boolean
   /** Id of the text that tells the slider keys */
   keysHint: string
 }
@@ -69,6 +71,7 @@ function deltaOf(change: LaneChange): { days: number; at: number } | null {
 /** One course on the timeline: its name and dates, and a track with its sessions, spare or late days and deadline. */
 export function LaneRow(props: Props) {
   const { lane, change, showBefore, moved, scale, ticks, weekLines, now, selected, working, edit, keysHint } = props
+  const { fixedDeadline } = props
   const { calendar } = lane
   const color = calendarColor(calendar.color)
   const start = dayMs(lane.first)
@@ -79,8 +82,10 @@ export function LaneRow(props: Props) {
   const cut: Cut | undefined = from < 0 ? (to > 100 ? 'both' : 'start') : to > 100 ? 'end' : undefined
   const today = now === null ? null : startOfDay(now)
   const todayAt = now === null ? null : scale.at(now)
-  // The sessions a move takes along: the ones not done, from today on, as `events.shift` picks them.
-  const moving = today === null ? [] : lane.sessions.filter((s) => s.state !== 'done' && dayMs(s.day) >= today)
+  // The sessions a move takes along: every one that is not done, the missed ones with the rest.
+  const moving = today === null ? [] : lane.sessions.filter((s) => s.state !== 'done')
+  const pause = lane.pause && lane.openFrom !== null ? { from: dayMs(lane.pause.from), to: dayMs(lane.openFrom) } : null
+  const bar = `${BAND} rounded-full bg-[color-mix(in_srgb,var(--c)_24%,var(--surface))] ${working ? 'motion-safe:animate-pulse' : ''}`
   const handles = edit && today !== null ? { lane, scale, today } : null
   const { onFinish, onDeadline, onMove } = edit ?? {}
   const spare = laneSpare(lane)
@@ -148,12 +153,19 @@ export function LaneRow(props: Props) {
           )}
           {/* Fades while the course is dragged: the ghost shows where it would go. */}
           <div data-course className="absolute inset-0 group-has-[[data-ghost]]/track:opacity-40">
-            <div
-              data-bar
-              data-cut={cut}
-              className={`${BAND} rounded-full bg-[color-mix(in_srgb,var(--c)_24%,var(--surface))] ${working ? 'motion-safe:animate-pulse' : ''}`}
-              style={{ ...span(scale, start, end), ...fadeOf(cut) }}
-            />
+            {pause ? (
+              <>
+                <div data-bar className={bar} style={span(scale, start, pause.from)} />
+                <div
+                  data-pause
+                  className="absolute top-1/2 h-0 -translate-y-1/2 border-t-2 border-dotted border-cal opacity-60"
+                  style={span(scale, pause.from, pause.to)}
+                />
+                <div data-bar className={bar} style={span(scale, pause.to, end)} />
+              </>
+            ) : (
+              <div data-bar data-cut={cut} className={bar} style={{ ...span(scale, start, end), ...fadeOf(cut) }} />
+            )}
             {deadline !== null && deadline > end && (
               <div
                 className={`${BAND} bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--line)_4px_6px)]`}
@@ -190,6 +202,7 @@ export function LaneRow(props: Props) {
           <LaneBody
             {...handles}
             moving={moving}
+            fixed={fixedDeadline}
             selected={selected}
             onSelect={() => edit.onSelect(calendar.id)}
             onMove={onMove && ((days) => onMove(calendar.id, days))}

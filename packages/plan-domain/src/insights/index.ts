@@ -8,7 +8,9 @@ export {
 export {
   calendarLanes,
   compareLanes,
+  clampLaneMove,
   laneMoveBounds,
+  laneStartMove,
   laneSpare,
   lanesRange,
   movedSessions,

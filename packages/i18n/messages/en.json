@@ -1081,6 +1081,7 @@
   "timeline_legend_done": "done",
   "timeline_legend_ahead": "ahead",
   "timeline_legend_missed": "missed",
+  "timeline_legend_pause": "pause",
   "timeline_legend_deadline": "deadline",
   "timeline_legend_spare": "spare days",
   "timeline_legend_late": "past the deadline",
