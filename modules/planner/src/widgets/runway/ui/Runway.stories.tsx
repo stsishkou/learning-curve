@@ -1,7 +1,7 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, deadlineOf, isSession, parseLocal, type Plan, type PlanEvent, ymd } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { DAY, deadlineOf, isSession, parseLocal, type EventKind, type Plan, type PlanEvent, ymd } from '@lc/plan-domain'
+import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -69,6 +69,51 @@ export const ChosenCourseWithoutADeadline: Story = {
     await expect(canvas.getByText(m.countdown_no_deadline({ name: hfllmName }))).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: m.countdown_set() }))
     await expect(args.onConfigure).toHaveBeenCalled()
+  },
+}
+
+const certsStudy = fixturePlan.events.filter((e) => e.calendar === 'certs' && e.kind === 'study')
+const asKind = (e: PlanEvent, kind: EventKind): PlanEvent => ({ ...e, kind })
+const quiz = asKind(itemAt(certsStudy, 2), 'quiz')
+const exam = asKind(itemAt(certsStudy, certsStudy.length - 1), 'exam')
+const withTests: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === quiz.uid ? quiz : e.uid === exam.uid ? exam : e)),
+}
+const markOf = (e: PlanEvent, kind: string) =>
+  m.runway_mark({ kind, number: 1, title: e.title, date: fmtDay(parseLocal(e.start)) })
+const shapeOf = (mark: HTMLElement) => `${getComputedStyle(mark).borderRadius} ${getComputedStyle(mark).transform}`
+
+/** Quizzes and exams are marked beside the labs, each kind in a shape of its own, and open their event. */
+export const QuizzesAndExams: Story = {
+  args: { plan: withTests },
+  play: async ({ args, canvasElement }) => {
+    const bar = within(within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }))
+    const marks = [
+      bar.getByRole('button', { name: markOf(quiz, m.kind_option_quiz()) }),
+      bar.getByRole('button', { name: markOf(exam, m.kind_option_exam()) }),
+    ]
+    const lab = bar.getAllByRole('button').find((button) => button.dataset.kind === 'lab')
+    if (!lab) throw new Error('no lab mark')
+    await expect(marks.map((mark) => mark.dataset.kind)).toEqual(['quiz', 'exam'])
+    await expect(new Set([lab, ...marks].map(shapeOf)).size).toBe(3)
+    await userEvent.click(itemAt(marks, 1))
+    await expect(args.onSelect).toHaveBeenCalledWith(exam)
+  },
+}
+
+/** The line marks them too, in the same shapes. */
+export const QuizzesAndExamsOnTheLine: Story = {
+  args: { plan: withTests, open: false },
+  play: async ({ canvasElement }) => {
+    const bar = within(within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }))
+    const marks = [
+      bar.getByRole('button', { name: markOf(quiz, m.kind_option_quiz()) }),
+      bar.getByRole('button', { name: markOf(exam, m.kind_option_exam()) }),
+    ]
+    await expect(marks.map((mark) => mark.dataset.kind)).toEqual(['quiz', 'exam'])
+    const dots = marks.map((mark) => mark.querySelector('i'))
+    await expect(new Set(dots.map((dot) => (dot ? shapeOf(dot) : ''))).size).toBe(2)
   },
 }
 

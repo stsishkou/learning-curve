@@ -6,9 +6,11 @@ import {
   countdown,
   deadlineEvent,
   deadlinesAhead,
+  isCheckpoint,
   isDone,
   isSession,
   parseLocal,
+  type EventKind,
   type Plan,
   type PlanEvent,
   startOfDay,
@@ -20,7 +22,7 @@ interface Props {
   plan: Plan
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
   now: number | null
-  /** Called with the challenge lab whose marker was clicked */
+  /** Called with the lab, quiz or exam whose mark was clicked */
   onSelect: (e: PlanEvent) => void
   /** Present where the plan can be changed: opens the settings of the countdown */
   onConfigure?: (() => void) | undefined
@@ -36,12 +38,37 @@ interface Group {
   name: string
   start: number
   end: number
-  labs: PlanEvent[]
+  checkpoints: PlanEvent[]
 }
 
 const SEGMENT_DATES = 'ml-1.5 hidden font-normal text-muted md:inline'
-const LAB_DONE =
-  "bg-current after:h-[3px] after:w-1.5 after:transform-[rotate(-45deg)_translate(1px,-1px)] after:border-b-2 after:border-l-2 after:border-surface after:content-['']"
+const TICK_BASE =
+  "bg-current after:h-[3px] after:w-1.5 after:border-b-2 after:border-l-2 after:border-surface after:content-['']"
+const TICK = `${TICK_BASE} after:transform-[rotate(-45deg)_translate(1px,-1px)]`
+// Inside a diamond, which is turned 45°, the tick turns twice as far to stand upright.
+const DIAMOND_TICK = `${TICK_BASE} after:transform-[rotate(-90deg)_translate(1px,-1px)]`
+// The kind of a checkpoint is its shape: a lab is round, a quiz square, an exam a diamond.
+const MARK_SHAPE: Record<string, string> = { quiz: 'rounded-[5px]', exam: 'rotate-45 rounded-[3px]' }
+const DOT_SHAPE: Record<string, string> = { quiz: 'rounded-[2px]', exam: 'rotate-45 rounded-[1px]' }
+const KIND_NAMES: Partial<Record<EventKind, () => string>> = {
+  lab: m.kind_option_lab,
+  quiz: m.kind_option_quiz,
+  exam: m.kind_option_exam,
+}
+/** What a mark says: its kind, which its shape shows, its number, the event and its day */
+const markName = (all: PlanEvent[], at: number) => {
+  const point = all[at]
+  if (!point) return ''
+  const kind = KIND_NAMES[point.kind]?.() ?? ''
+  return m.runway_mark({ kind, number: numberOf(all, at), title: point.title, date: fmtDay(parseLocal(point.start)) })
+}
+const markShape = (e: PlanEvent) => MARK_SHAPE[e.kind] ?? 'rounded-full'
+const dotShape = (e: PlanEvent) => DOT_SHAPE[e.kind] ?? 'rounded-full'
+/** The number of a checkpoint among those of its kind in its stage, as "Лаба 2" counts */
+const numberOf = (all: PlanEvent[], at: number) => {
+  const own = all[at]
+  return all.slice(0, at + 1).filter((e) => e.kind === own?.kind).length
+}
 
 /**
  * The name of a segment over the strip, from where the segment starts (`at`, a share of the strip). Near the end it
@@ -57,7 +84,7 @@ function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
 }
 
 /**
- * Horizontal strip from the first session of a course to its deadline, with a marker per lab: the course the plan
+ * Horizontal strip from the first session of a course to its deadline, with a mark per lab, quiz and exam: the course the plan
  * names for the countdown, or the one with the nearest deadline. Before the clock is known (on the server) it shows
  * the earliest deadline of the plan. Closed, it is one line above the calendar: the days and the strip, without
  * the names of the segments, the other deadlines and the settings.
@@ -102,9 +129,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
     const cut = e.title.indexOf(' — ')
     const name = cut === -1 ? e.title : e.title.slice(0, cut)
     let g = groups.find((it) => it.name === name)
-    if (!g) groups.push((g = { name, start: parseLocal(e.start), end: parseLocal(e.end), labs: [] }))
+    if (!g) groups.push((g = { name, start: parseLocal(e.start), end: parseLocal(e.end), checkpoints: [] }))
     g.end = Math.max(g.end, parseLocal(e.end))
-    if (e.kind === 'lab') g.labs.push(e)
+    if (isCheckpoint(e)) g.checkpoints.push(e)
   }
   const lastEnd = groups.length ? Math.max(...groups.map((g) => startOfDay(g.end) + DAY)) : start
   const days = now === null ? null : Math.ceil((deadline - startOfDay(now)) / DAY)
@@ -190,22 +217,23 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
             ))}
           </div>
           {groups.flatMap((g, i) =>
-            g.labs.map((lab) => (
+            g.checkpoints.map((point, j) => (
               <button
-                key={lab.uid}
+                key={point.uid}
                 type="button"
                 // A 24px target around an 8px dot.
                 className="absolute top-1/2 -mt-3 -ml-3 grid size-6 place-items-center"
                 style={{
-                  left: x(parseLocal(lab.start) + 12 * HOUR),
+                  left: x(parseLocal(point.start) + 12 * HOUR),
                   color: i ? `color-mix(in srgb, ${color} 60%, var(--ink))` : color,
                 }}
-                data-tip={`${lab.title} — ${fmtDay(parseLocal(lab.start))}`}
-                aria-label={`${lab.title}, ${fmtDay(parseLocal(lab.start))}`}
-                onClick={() => onSelect(lab)}
+                data-kind={point.kind}
+                data-tip={markName(g.checkpoints, j)}
+                aria-label={markName(g.checkpoints, j)}
+                onClick={() => onSelect(point)}
               >
                 <i
-                  className={`size-2 rounded-full border-2 border-current ${isDone(lab) ? 'bg-current' : 'bg-surface'}`}
+                  className={`size-2 border-2 border-current ${dotShape(point)} ${isDone(point) ? 'bg-current' : 'bg-surface'}`}
                 />
               </button>
             )),
@@ -292,22 +320,25 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
                 {fmtShort(g.start)} – {fmtShort(g.end)}
               </small>
             </SegmentLabel>
-            {g.labs.map((lab, j) => {
-              const done = isDone(lab)
+            {g.checkpoints.map((point, j) => {
+              const done = isDone(point)
+              // A diamond is a turned square: what it holds turns back.
+              const upright = point.kind === 'exam' ? '-rotate-45' : ''
               return (
                 <button
-                  key={lab.uid}
+                  key={point.uid}
                   type="button"
-                  className={`absolute top-[35px] -ml-[11px] grid size-[22px] place-items-center rounded-full border-[3px] border-current text-[10px] leading-none font-bold ${done ? LAB_DONE : 'bg-surface'}`}
+                  className={`absolute top-[35px] -ml-[11px] grid size-[22px] place-items-center border-[3px] border-current text-[10px] leading-none font-bold ${markShape(point)} ${done ? (point.kind === 'exam' ? DIAMOND_TICK : TICK) : 'bg-surface'}`}
                   style={{
-                    left: x(parseLocal(lab.start) + 12 * HOUR),
+                    left: x(parseLocal(point.start) + 12 * HOUR),
                     color: i ? `color-mix(in srgb, ${color} 60%, var(--ink))` : color,
                   }}
-                  data-tip={`${lab.title} — ${fmtDay(parseLocal(lab.start))}`}
-                  aria-label={`${lab.title}, ${fmtDay(parseLocal(lab.start))}`}
-                  onClick={() => onSelect(lab)}
+                  data-kind={point.kind}
+                  data-tip={markName(g.checkpoints, j)}
+                  aria-label={markName(g.checkpoints, j)}
+                  onClick={() => onSelect(point)}
                 >
-                  {done ? '' : j + 1}
+                  {done ? '' : <span className={upright}>{numberOf(g.checkpoints, j)}</span>}
                 </button>
               )
             })}

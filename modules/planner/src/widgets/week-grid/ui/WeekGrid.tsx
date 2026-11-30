@@ -9,6 +9,8 @@ import {
   groupKey,
   hm,
   HOUR,
+  isCheckpoint,
+  isSessionKind,
   layoutLanes,
   parseLocal,
   type BusyBlock,
@@ -120,7 +122,7 @@ const EVENT_FREE =
 const EVENT_DONE =
   'border-[color-mix(in_srgb,var(--c)_45%,var(--surface))] bg-[color-mix(in_srgb,var(--c)_6%,var(--surface))] text-muted hover:bg-[color-mix(in_srgb,var(--c)_14%,var(--surface))]'
 const BUSY_FILL = 'bg-[repeating-linear-gradient(135deg,var(--line)_0_2px,var(--surface-2)_2px_7px)]'
-const EVENT_LAB = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
+const EVENT_CHECKPOINT = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
 // What a session finished early left of its slot, and what it ran over: the slot itself stays the plan.
 const SLOT_LEFT =
   'pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)]'
@@ -139,7 +141,7 @@ const clock = (ms: number) => {
 }
 
 const shortTitle = (o: Occurrence) =>
-  o.kind === 'study' || o.kind === 'lab' || o.kind === 'review' ? o.title.replace(/^[^—]+— /, '') : o.title
+  isSessionKind(o.kind) || o.kind === 'review' ? o.title.replace(/^[^—]+— /, '') : o.title
 
 /** `day` moves an all-day event between columns */
 type Mode = 'move' | 'resize' | 'resize-start' | 'day'
@@ -814,7 +816,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${o.kind === 'lab' && !o.done ? EVENT_LAB : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : ''} ${state === 'faded' ? FADED : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : ''} ${state === 'faded' ? FADED : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,

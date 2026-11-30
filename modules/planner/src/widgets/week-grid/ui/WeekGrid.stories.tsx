@@ -8,6 +8,8 @@ import {
   parseLocal,
   toLocalString,
   ymd,
+  type EventKind,
+  type Occurrence,
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
@@ -46,6 +48,26 @@ export const Default: Story = {}
 
 /** All 24 hours in a box that scrolls, opened at the first event. */
 export const FullDay: Story = { args: { fullDay: true } }
+
+const weekItems = week(fixtureWeek)
+const firstOf = (kind: string) => weekItems.find((o) => o.kind === kind && !o.done)
+const [quizAt, examAt] = weekItems.filter((o) => o.kind === 'study' && !o.done)
+const retyped = (o: Occurrence, kind: EventKind): Occurrence => ({ ...o, kind })
+const asTests = weekItems.map((o) => (o === quizAt ? retyped(o, 'quiz') : o === examAt ? retyped(o, 'exam') : o))
+
+/** A quiz and an exam wear the ring of a lab, and show their titles without the course, as sessions do. */
+export const CheckpointsAreRinged: Story = {
+  args: { items: asTests },
+  play: async ({ canvasElement }) => {
+    const lab = firstOf('lab')
+    if (!lab || !quizAt || !examAt) throw new Error('the week has no lab or no two open sessions')
+    const cards = [lab, quizAt, examAt].map((o) => cardOf(canvasElement, `${o.uid}-${o.s}`))
+    // The ring is drawn in each course's colour, so it is the inset shadow that is compared, not the colour.
+    const rings = cards.map((card) => (card ? getComputedStyle(card).boxShadow.endsWith('inset') : false))
+    await expect(rings).toEqual([true, true, true])
+    await expect(cards[1]?.textContent).not.toContain(' — ')
+  },
+}
 
 const HOUR_MS = 3_600_000
 const HOUR_PX = 56
