@@ -1292,7 +1292,7 @@
   "course_link": "Course link",
   "course_link_hint": "Optional: written into every session's description.",
   "course_modules": "Modules",
-  "course_modules_hint": "Paste a Google Skills path copied from its page, or one module a line: “Title — 2h 30m”. A word in front marks a checkpoint: “Lab:” or “Skill badge” a two-hour lab, “Quiz:” a quiz, “Exam:” an exam. The buttons below put it on the line with the cursor.",
+  "course_modules_hint": "Paste a Google Skills path copied from its page, or one module a line: “Title — 2h 30m”. A word in front marks a checkpoint: “Lab:” or “Skill badge” a two-hour lab, “Quiz:” a quiz, “Exam:” an exam. The buttons above put it on the line with the cursor.",
   "course_mark_line": "Mark the line",
   "course_keyword_lab": "Lab",
   "course_keyword_quiz": "Quiz",

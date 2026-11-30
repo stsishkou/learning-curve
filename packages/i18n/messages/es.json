@@ -1292,7 +1292,7 @@
   "course_link": "Enlace del curso",
   "course_link_hint": "Opcional: se escribe en la descripción de cada sesión.",
   "course_modules": "Módulos",
-  "course_modules_hint": "Pega una ruta de Google Skills copiada de su página, o un módulo por línea: «Título — 2h 30m». Una palabra delante marca un punto de control: «Laboratorio:» o «Skill badge» un laboratorio de dos horas, «Cuestionario:» un cuestionario, «Examen:» un examen. Los botones de abajo la ponen en la línea del cursor.",
+  "course_modules_hint": "Pega una ruta de Google Skills copiada de su página, o un módulo por línea: «Título — 2h 30m». Una palabra delante marca un punto de control: «Laboratorio:» o «Skill badge» un laboratorio de dos horas, «Cuestionario:» un cuestionario, «Examen:» un examen. Los botones de arriba la ponen en la línea del cursor.",
   "course_mark_line": "Marcar la línea",
   "course_keyword_lab": "Laboratorio",
   "course_keyword_quiz": "Cuestionario",
