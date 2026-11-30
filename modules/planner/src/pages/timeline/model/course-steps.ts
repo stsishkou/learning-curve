@@ -1,4 +1,4 @@
-import { deadlineChange, isSession, type Plan, type PlanChange } from '@lc/plan-domain'
+import { deadlineChange, deadlineOf, isSession, type Plan, type PlanChange } from '@lc/plan-domain'
 
 /** What the draft does to one course. A move and a finish-by day exclude each other: they are Reschedule's two modes. */
 export interface CourseEdit {
@@ -46,7 +46,7 @@ export function courseSteps(plan: Plan, calendar: string, edit: CourseEdit, toda
     const resume = plan.events
       .filter((e) => e.calendar === calendar && isSession(e) && !e.done)
       .reduce((first, e) => (e.start.slice(0, 10) < first ? e.start.slice(0, 10) : first), today)
-    const follows = edit.deadline === undefined && !edit.deadlineStays
+    const follows = edit.deadline === undefined && !edit.deadlineStays && deadlineOf(plan, calendar) !== null
     steps.push({
       type: 'events.shift',
       calendars: [calendar],

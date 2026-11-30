@@ -18,6 +18,12 @@ describe('courseSteps', () => {
     ])
   })
 
+  test('a course without a deadline has none to take along', () => {
+    const [step] = courseSteps(plan, 'pypy', { move: 7 }, '2026-12-10')
+    expect(step).toMatchObject({ type: 'events.shift', calendars: ['pypy'], days: 7 })
+    expect(step).not.toHaveProperty('deadlines')
+  })
+
   test('a deadline that stays', () => {
     expect(courseSteps(plan, 'certs', { move: 14, deadlineStays: true }, '2026-12-10')).toEqual([shift])
   })
