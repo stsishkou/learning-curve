@@ -308,6 +308,54 @@ export const MoveFromTheTimeline: Story = {
   },
 }
 
+const certsMilestone = fixturePlan.events.find((e) => e.calendar === 'certs' && e.kind === 'milestone')?.uid ?? ''
+/** The date field, not the checkbox whose label starts with the same word */
+const deadlineField = (body: ReturnType<typeof within>) =>
+  body.getByLabelText(new RegExp(`^${m.reschedule_deadline()}`), { selector: 'input[type="date"]' })
+const certsLater = { type: 'events.shift', calendars: ['certs'], from: FROM, days: 14 }
+
+/** A course with a deadline moves with it: the field shows the day it goes to and one shift stores both. */
+export const MoveWithTheDeadline: Story = {
+  args: { preset: { calendar: 'certs', mode: 'move', days: 14 } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole('checkbox', { name: m.timeline_deadline_moves() })).toBeChecked()
+    await expect(deadlineField(body)).toHaveValue('2027-01-13')
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.onApply).toHaveBeenCalledWith([{ ...certsLater, deadlines: true }])
+  },
+}
+
+/** Unticked, the sessions move and the deadline stays on its day. */
+export const MoveLeavesTheDeadline: Story = {
+  args: { preset: { calendar: 'certs', mode: 'move', days: 14 } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('checkbox', { name: m.timeline_deadline_moves() }))
+    await expect(deadlineField(body)).toHaveValue('2026-12-30')
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.onApply).toHaveBeenCalledWith([certsLater])
+  },
+}
+
+/** A deadline typed in the field is the one stored: it no longer follows the move. */
+export const TypedDeadlineWinsOverTheMove: Story = {
+  args: { preset: { calendar: 'certs', mode: 'move', days: 14 } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const box = await body.findByRole('checkbox', { name: m.timeline_deadline_moves() })
+    await fireEvent.change(deadlineField(body), {
+      target: { value: '2027-02-01' },
+    })
+    await waitFor(() => expect(box).not.toBeChecked())
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'event.patch', uid: certsMilestone, patch: { start: '2027-02-01T00:00', end: '2027-02-01T00:00' } },
+      certsLater,
+    ])
+  },
+}
+
 /** Only the deadline changes: Move stores it alone when nothing is shifted. */
 export const DeadlineAlone: Story = {
   play: async ({ args, canvasElement }) => {

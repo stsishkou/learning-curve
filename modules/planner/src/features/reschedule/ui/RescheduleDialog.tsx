@@ -104,6 +104,7 @@ function RescheduleForm({
   const [mode, setMode] = useState<Mode>(preset?.mode === 'rebalance' && rebalance ? 'rebalance' : 'move')
   const [days, setDays] = useState(preset?.mode === 'move' ? (preset.days ?? 7) : 7)
   const [hours, setHours] = useState(0)
+  const [moveDeadline, setMoveDeadline] = useState(true)
   // From the course's own rhythm, so that each other choice reads as faster or slower than now.
   const [rhythm, setRhythm] = useState<Rhythm>(() => rhythmNow(plan, preset?.calendar, initial))
   // null follows the Deadline field, the day before it, or else the course's last session.
@@ -151,7 +152,15 @@ function RescheduleForm({
   )
 
   const count = shiftTargets(plan, { calendars: calendars.length ? calendars : undefined, from }).length
-  const deadlineStep = calendar ? deadlineChange(plan, calendar, deadline || null) : null
+  const shifting = count > 0 && (days !== 0 || hours !== 0)
+  const hasDeadline = plan.events.some(
+    (e) => e.kind === 'milestone' && (!calendars.length || calendars.includes(e.calendar)),
+  )
+  // A deadline goes with the days of a move, as one shift; any other deadline is a step of its own.
+  const canFollow = !rebalancing && shifting && days !== 0 && hasDeadline
+  const follows = canFollow && moveDeadline
+  const stored = calendar ? deadlineOf(plan, calendar) : null
+  const deadlineStep = calendar && !follows ? deadlineChange(plan, calendar, deadline || null) : null
   const shift = useMemo<PlanChange>(
     () => ({
       type: 'events.shift',
@@ -159,10 +168,10 @@ function RescheduleForm({
       from,
       ...(days ? { days } : {}),
       ...(hours ? { hours } : {}),
+      ...(follows ? { deadlines: true } : {}),
     }),
-    [calendars, from, days, hours],
+    [calendars, from, days, hours, follows],
   )
-  const shifting = count > 0 && (days !== 0 || hours !== 0)
   const step = rebalancing ? moves : shifting ? shift : null
   const preview = useMemo(() => (step ? previewUpdate(plan, [step]) : null), [plan, step])
   const warnings = preview?.warnings ?? []
@@ -177,6 +186,7 @@ function RescheduleForm({
     const [only] = next.length === 1 ? next : []
     setCalendars(next)
     setDeadline(only ? (deadlineOf(plan, only) ?? '') : '')
+    setMoveDeadline(true)
     setRhythm(rhythmNow(plan, only, from))
     setFinishBy(null)
   }
@@ -247,10 +257,13 @@ function RescheduleForm({
                 <input
                   className={INPUT}
                   type="date"
-                  value={deadline}
+                  value={follows && stored ? addDays(stored, days) : deadline}
                   min={from}
                   aria-describedby={`${ids}-deadline`}
-                  onChange={(e) => setDeadline(e.target.value)}
+                  onChange={(e) => {
+                    setDeadline(e.target.value)
+                    setMoveDeadline(false)
+                  }}
                 />
               </label>
               <p id={`${ids}-deadline`} className={HINT}>
@@ -374,6 +387,20 @@ function RescheduleForm({
                 />
               </label>
             </div>
+            {canFollow && (
+              <label className="flex items-center gap-2 text-[13.5px]">
+                <input
+                  type="checkbox"
+                  checked={moveDeadline}
+                  onChange={(e) => {
+                    setMoveDeadline(e.target.checked)
+                    // The field goes back to the plan's deadline, so that ticking it moves that one.
+                    if (e.target.checked) setDeadline(stored ?? '')
+                  }}
+                />
+                {m.timeline_deadline_moves()}
+              </label>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => fill(0, 1)}>{m.reschedule_hour_later()}</Button>
               <Button onClick={() => fill(0, -1)}>{m.reschedule_hour_earlier()}</Button>
