@@ -62,3 +62,11 @@ export function courseSteps(plan: Plan, calendar: string, edit: CourseEdit, toda
 export function fixedDeadlines(courses: ReadonlyMap<string, CourseEdit>): Set<string> {
   return new Set([...courses].filter(([, edit]) => edit.deadlineStays || edit.deadline !== undefined).map(([id]) => id))
 }
+
+/**
+ * The patch that makes `day` the course's deadline in the draft. The day the plan already has asks nothing, unless
+ * the course moves: then it is how the deadline is told to stay.
+ */
+export function deadlineEdit(stored: string | null, edit: CourseEdit | undefined, day: string): CourseEdit {
+  return { deadline: day === stored && !edit?.move ? undefined : day }
+}

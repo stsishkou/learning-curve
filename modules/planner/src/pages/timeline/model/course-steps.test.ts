@@ -2,7 +2,7 @@ import { deadlineEvent } from '@lc/plan-domain'
 import { fixturePlan as plan } from '@lc/plan-domain/fixtures'
 import { describe, expect, test } from 'vitest'
 
-import { courseSteps, fixedDeadlines, mergeEdit } from './course-steps'
+import { courseSteps, deadlineEdit, fixedDeadlines, mergeEdit } from './course-steps'
 
 const milestone = deadlineEvent(plan, 'certs')?.uid ?? ''
 const shift = { type: 'events.shift', calendars: ['certs'], from: '2026-12-02', days: 14 }
@@ -77,4 +77,18 @@ test('fixedDeadlines names the courses whose deadline does not follow their move
     ['d', { deadline: null }],
   ])
   expect([...fixedDeadlines(courses)]).toEqual(['b', 'c', 'd'])
+})
+
+describe('deadlineEdit', () => {
+  test('another day is the deadline the draft sets', () => {
+    expect(deadlineEdit('2026-12-30', undefined, '2027-01-05')).toEqual({ deadline: '2027-01-05' })
+  })
+
+  test('the stored day again asks nothing of a course that does not move', () => {
+    expect(deadlineEdit('2026-12-30', { deadline: '2027-01-05' }, '2026-12-30')).toEqual({ deadline: undefined })
+  })
+
+  test('the stored day keeps the deadline of a course that moves', () => {
+    expect(deadlineEdit('2026-12-30', { move: 7 }, '2026-12-30')).toEqual({ deadline: '2026-12-30' })
+  })
 })

@@ -1,6 +1,14 @@
 import { m } from '@lc/i18n/messages'
 import { hiddenCalendarIds, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
-import { calendarLanes, compareLanes, laneMoveBounds, lanesRange, movedSessions } from '@lc/plan-domain/insights'
+import {
+  calendarLanes,
+  clampLaneMove,
+  compareLanes,
+  laneMoveBounds,
+  laneStartMove,
+  lanesRange,
+  movedSessions,
+} from '@lc/plan-domain/insights'
 import { Hint, PAGE_TITLE, PAGE_WIDTH, PageHeading, useFullscreen, useShortcuts } from '@lc/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -8,7 +16,7 @@ import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons } from '../../../shared/ui'
 import { TimelineChart, type LaneEditing } from '../../../widgets/timeline-lanes'
-import { fixedDeadlines, type CourseEdit } from '../model/course-steps'
+import { deadlineEdit, fixedDeadlines, type CourseEdit } from '../model/course-steps'
 import { useTimelineDraft } from '../model/use-timeline-draft'
 import { CoursePanel } from './CoursePanel'
 import { AppliedBar, DraftBar } from './DraftBar'
@@ -104,7 +112,14 @@ export function TimelinePage(props: Props) {
     const bounds = boundsOf(calendar)
     if (!bounds) return
     const move = (draft.courses.get(calendar)?.move ?? 0) + days
-    change(calendar, { move: Math.min(bounds.max, Math.max(bounds.min, move)) })
+    change(calendar, { move: clampLaneMove(bounds, move) })
+  }
+
+  /** Has the course go on in the week of the day: the move is counted from where the plan has it. */
+  function startOn(calendar: string, day: string) {
+    const course = before.find((lane) => lane.calendar.id === calendar)
+    const move = course && today !== null ? laneStartMove(course, day, today) : null
+    if (move !== null) change(calendar, { move })
   }
 
   function change(calendar: string, patch: CourseEdit | null) {
@@ -119,7 +134,7 @@ export function TimelinePage(props: Props) {
     ...(editable && {
       onMove: moveBy,
       onDeadline: (calendar: string, day: string) =>
-        change(calendar, { deadline: day === laneOf(calendar)?.deadline ? undefined : day }),
+        change(calendar, deadlineEdit(laneOf(calendar)?.deadline ?? null, draft.courses.get(calendar), day)),
       ...(rebalance && { onFinish: (calendar: string, day: string) => change(calendar, { finishBy: day }) }),
     }),
   }
@@ -212,6 +227,7 @@ export function TimelinePage(props: Props) {
                 today={today}
                 bounds={boundsOf(selected)}
                 onEdit={editable && selected !== null ? (patch) => change(selected, patch) : undefined}
+                onStartOn={editable && selected !== null ? (day) => startOn(selected, day) : undefined}
                 canRebalance={rebalance !== undefined}
                 onMore={editable && selected !== null ? () => setMore(selected) : undefined}
                 onClose={() => setSelected(null)}

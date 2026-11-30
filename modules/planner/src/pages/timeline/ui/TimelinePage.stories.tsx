@@ -689,3 +689,78 @@ export const IconsOnly: Story = {
     )
   },
 }
+
+const certsDeadline = deadlineOf(plan, 'certs') ?? ''
+const certsMilestone = plan.events.find((e) => e.calendar === 'certs' && e.kind === 'milestone')?.uid ?? ''
+const certsResume =
+  plan.events
+    .filter((e) => e.calendar === 'certs' && isSession(e) && !e.done)
+    .map((e) => e.start.slice(0, 10))
+    .toSorted()
+    .at(0) ?? today
+/** The shift a move of the certs course by a week is stored as, the missed sessions with the rest */
+const certsWeekLater = {
+  type: 'events.shift',
+  calendars: ['certs'],
+  from: certsResume < today ? certsResume : today,
+  days: 7,
+}
+
+async function applyDraft(canvas: HTMLElement) {
+  const apply = await applyButton(canvas)
+  await waitFor(() => expect(apply).toBeEnabled())
+  await userEvent.click(apply)
+}
+
+/** A course moved a week takes its deadline along: the panel shows the day it goes to, and one shift stores both. */
+export const MoveTakesTheDeadline: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    const moved = fmtDay(parseLocal(`${addDays(certsDeadline, 7)}T00:00`))
+    await waitFor(() => expect(panel(canvasElement).getByText(moved)).toBeVisible())
+    await expect(panel(canvasElement).getByRole('checkbox', { name: m.timeline_deadline_moves() })).toBeChecked()
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([{ ...certsWeekLater, deadlines: true }]))
+  },
+}
+
+/** With "The deadline moves too" off the sessions move and the deadline stays where it is. */
+export const DeadlineStays: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    await userEvent.click(panel(canvasElement).getByRole('checkbox', { name: m.timeline_deadline_moves() }))
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([certsWeekLater]))
+  },
+}
+
+/** Remove deadline takes the course's deadline off, as a draft like any other change. */
+export const RemoveDeadline: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.timeline_remove_deadline() }))
+    await waitFor(() => expect(panel(canvasElement).getByLabelText(m.reschedule_deadline())).toHaveValue(''))
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'event.remove', uid: certsMilestone }]))
+  },
+}
+
+/** Start on a day moves the course by whole weeks into the week of that day. */
+export const StartOnADay: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, LLM)
+    const field = panel(canvasElement).getByLabelText(m.timeline_start_on())
+    const resume = ahead('hfllm').at(0)?.start.slice(0, 10) ?? today
+    await expect(field).toHaveValue(resume)
+    await fireEvent.change(field, { target: { value: addDays(resume, 21) } })
+    await waitFor(() => expect(field).toHaveValue(addDays(resume, 21)))
+    await applyDraft(canvasElement)
+    await waitFor(() =>
+      expect(args.onChangeAll).toHaveBeenCalledWith([
+        { type: 'events.shift', calendars: ['hfllm'], from: today, days: 21 },
+      ]),
+    )
+  },
+}
