@@ -1,20 +1,11 @@
 import { m } from '@lc/i18n/messages'
-import { deadlineChange, type Plan, type PlanChange } from '@lc/plan-domain'
+import type { Plan, PlanChange } from '@lc/plan-domain'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import { rebalanceChange } from '@lc/plan-domain/rebalance'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { finishByRequest, type Rebalance } from '../../../features/reschedule'
-
-/** What the draft does to one course. A move and a finish-by day exclude each other: they are Reschedule's two modes. */
-export interface CourseEdit {
-  /** Days the open sessions from today on move by; whole weeks */
-  move?: number | undefined
-  /** The day the course is re-balanced to finish by, `YYYY-MM-DD` */
-  finishBy?: string | undefined
-  /** The course's new deadline, `YYYY-MM-DD` */
-  deadline?: string | undefined
-}
+import { courseSteps, mergeEdit, type CourseEdit } from './course-steps'
 
 type Courses = [calendar: string, edit: CourseEdit][]
 
@@ -34,21 +25,6 @@ interface Options {
   rebalance?: Rebalance | undefined
 }
 
-/** A patch over an edit: a key present in it replaces the old value, `undefined` clears it. */
-function merge(old: CourseEdit = {}, patch: CourseEdit): CourseEdit | null {
-  let move = 'move' in patch ? patch.move : old.move
-  let finishBy = 'finishBy' in patch ? patch.finishBy : old.finishBy
-  const deadline = 'deadline' in patch ? patch.deadline : old.deadline
-  if ('move' in patch && move) finishBy = undefined
-  if ('finishBy' in patch && finishBy) move = undefined
-  const next: CourseEdit = {
-    ...(move ? { move } : {}),
-    ...(finishBy ? { finishBy } : {}),
-    ...(deadline ? { deadline } : {}),
-  }
-  return Object.keys(next).length ? next : null
-}
-
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /** The changes of one course, worked out on the plan the courses before it leave. */
@@ -59,11 +35,9 @@ async function changesOf(
   today: string,
   rebalance: Rebalance | undefined,
 ): Promise<PlanChange[]> {
-  const own: PlanChange[] = []
-  const step = edit.deadline ? deadlineChange(plan, calendar, edit.deadline) : null
-  if (step) own.push(step)
-  if (edit.move) own.push({ type: 'events.shift', calendars: [calendar], from: today, days: edit.move })
-  else if (edit.finishBy && rebalance) {
+  const own = courseSteps(plan, calendar, edit, today)
+  if (edit.move) return own
+  if (edit.finishBy && rebalance) {
     const base = own.length ? previewUpdate(plan, own).after : plan
     const result = await rebalance(base, finishByRequest(base, { calendar, from: today, finishBy: edit.finishBy }))
     const { unplaced } = result.report
@@ -122,7 +96,7 @@ export function useTimelineDraft({ plan, today, rebalance }: Options) {
     set: (calendar: string, patch: CourseEdit | null) =>
       setCourses((prev) => {
         const at = prev.findIndex(([id]) => id === calendar)
-        const next = patch === null ? null : merge(prev[at]?.[1], patch)
+        const next = patch === null ? null : mergeEdit(prev[at]?.[1], patch)
         if (at < 0) return next ? [...prev, [calendar, next]] : prev
         return next ? prev.map((entry, i) => (i === at ? [calendar, next] : entry)) : prev.filter((_, i) => i !== at)
       }),

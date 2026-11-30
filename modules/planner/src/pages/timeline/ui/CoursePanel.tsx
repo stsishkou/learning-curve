@@ -5,7 +5,7 @@ import { laneSpare, type CalendarLane, type LaneChange } from '@lc/plan-domain/i
 import { Button, calendarColor, Dot, FIELD, INPUT, X } from '@lc/ui'
 
 import { RuleWarningList } from '../../../shared/ui'
-import type { CourseEdit } from '../model/use-timeline-draft'
+import type { CourseEdit } from '../model/course-steps'
 
 interface Props {
   /** The picked course as the plan has it */
