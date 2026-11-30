@@ -310,8 +310,10 @@ export const MoveFromTheTimeline: Story = {
 
 const certsMilestone = fixturePlan.events.find((e) => e.calendar === 'certs' && e.kind === 'milestone')?.uid ?? ''
 /** The date field, not the checkbox whose label starts with the same word */
-const deadlineField = (body: ReturnType<typeof within>) =>
-  body.getByLabelText(new RegExp(`^${m.reschedule_deadline()}`), { selector: 'input[type="date"]' })
+const deadlineField = (canvasElement: HTMLElement) =>
+  within(canvasElement.ownerDocument.body).getByLabelText(new RegExp(`^${m.reschedule_deadline()}`), {
+    selector: 'input[type="date"]',
+  })
 const certsLater = { type: 'events.shift', calendars: ['certs'], from: FROM, days: 14 }
 
 /** A course with a deadline moves with it: the field shows the day it goes to and one shift stores both. */
@@ -320,7 +322,7 @@ export const MoveWithTheDeadline: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await expect(await body.findByRole('checkbox', { name: m.timeline_deadline_moves() })).toBeChecked()
-    await expect(deadlineField(body)).toHaveValue('2027-01-13')
+    await expect(deadlineField(canvasElement)).toHaveValue('2027-01-13')
     await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalledWith([{ ...certsLater, deadlines: true }])
   },
@@ -332,7 +334,7 @@ export const MoveLeavesTheDeadline: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('checkbox', { name: m.timeline_deadline_moves() }))
-    await expect(deadlineField(body)).toHaveValue('2026-12-30')
+    await expect(deadlineField(canvasElement)).toHaveValue('2026-12-30')
     await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalledWith([certsLater])
   },
@@ -344,7 +346,7 @@ export const TypedDeadlineWinsOverTheMove: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const box = await body.findByRole('checkbox', { name: m.timeline_deadline_moves() })
-    await fireEvent.change(deadlineField(body), {
+    await fireEvent.change(deadlineField(canvasElement), {
       target: { value: '2027-02-01' },
     })
     await waitFor(() => expect(box).not.toBeChecked())
