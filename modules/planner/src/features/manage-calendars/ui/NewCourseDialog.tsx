@@ -119,8 +119,8 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
     }
   }, [plan, shown, now])
   const hours = modules.reduce((sum, module) => sum + moduleHours(module), 0)
-  const labs = modules.filter((module) => module.lab).length
-  const unknown = modules.filter((module) => !module.lab && module.minutes === null).length
+  const labs = modules.filter((module) => module.kind === 'lab').length
+  const unknown = modules.filter((module) => module.kind !== 'lab' && module.minutes === null).length
   const ready = outcome !== null && outcome.sessions.length > 0 && outcome.preview.problem === null && !taken && !busy
 
   function toggleDay(day: number) {

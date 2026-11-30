@@ -41,7 +41,7 @@ const input = (more: Partial<CourseInput> = {}): CourseInput => ({
   color: '#0f8fc4',
   labels: [],
   link: '',
-  modules: [{ title: 'Intro', minutes: 150, lab: false }],
+  modules: [{ title: 'Intro', minutes: 150, kind: 'study' }],
   firstDay: '2026-11-30',
   weekdays: [1, 3],
   start: '19:00',
@@ -74,10 +74,10 @@ test('a Google Skills path copied from its page gives its modules, lengths and l
     '1 hour',
   ].join('\n')
   expect(parseModules(text)).toEqual([
-    { title: 'Accelerate Agent Development with Antigravity and Agents CLI', minutes: null, lab: false },
-    { title: 'Build with the Managed Agents API on Gemini platform', minutes: 150, lab: false },
-    { title: 'Accelerate Development with Antigravity', minutes: 105, lab: true },
-    { title: 'Upgrade to the Latest Gemini Models', minutes: 60, lab: false },
+    { title: 'Accelerate Agent Development with Antigravity and Agents CLI', minutes: null, kind: 'study' },
+    { title: 'Build with the Managed Agents API on Gemini platform', minutes: 150, kind: 'study' },
+    { title: 'Accelerate Development with Antigravity', minutes: 105, kind: 'lab' },
+    { title: 'Upgrade to the Latest Gemini Models', minutes: 60, kind: 'study' },
   ])
 })
 
@@ -90,11 +90,48 @@ test('one module a line takes its length after a dash, a colon or in brackets', 
     'Wrap-up',
   ].join('\n')
   expect(parseModules(text)).toEqual([
-    { title: 'Intro', minutes: 150, lab: false },
-    { title: 'Model Armor: Securing AI Deployments', minutes: 90, lab: false },
-    { title: 'Deploy an agent', minutes: 90, lab: true },
-    { title: 'Memory', minutes: 45, lab: false },
-    { title: 'Wrap-up', minutes: null, lab: false },
+    { title: 'Intro', minutes: 150, kind: 'study' },
+    { title: 'Model Armor: Securing AI Deployments', minutes: 90, kind: 'study' },
+    { title: 'Deploy an agent', minutes: 90, kind: 'lab' },
+    { title: 'Memory', minutes: 45, kind: 'study' },
+    { title: 'Wrap-up', minutes: null, kind: 'study' },
+  ])
+})
+
+test('Quiz, Test, Тест or Квиз before a title makes a quiz; Exam or Экзамен makes an exam', () => {
+  const text = [
+    'Quiz: Agents basics — 30m',
+    'Тест: Инструменты',
+    'Test - Memory',
+    'Квиз: Память (15m)',
+    'Exam: Professional ML Engineer — 2h',
+    'Экзамен — Финал',
+    'Testing agents — 1h',
+  ].join('\n')
+  expect(parseModules(text)).toEqual([
+    { title: 'Agents basics', minutes: 30, kind: 'quiz' },
+    { title: 'Инструменты', minutes: null, kind: 'quiz' },
+    { title: 'Memory', minutes: null, kind: 'quiz' },
+    { title: 'Память', minutes: 15, kind: 'quiz' },
+    { title: 'Professional ML Engineer', minutes: 120, kind: 'exam' },
+    { title: 'Финал', minutes: null, kind: 'exam' },
+    { title: 'Testing agents', minutes: 60, kind: 'study' },
+  ])
+})
+
+test('a quiz and an exam are one session each, as long as the list says or an hour', () => {
+  const course = input({
+    modules: [
+      { title: 'Checks', minutes: 20, kind: 'quiz' },
+      { title: 'Final', minutes: 150, kind: 'exam' },
+      { title: 'Retake', minutes: null, kind: 'exam' },
+    ],
+  })
+  const sessions = planCourse(planOf(), course, NOW).change.sessions
+  expect(sessions.map((s) => [s.title, (parseLocal(s.end) - parseLocal(s.start)) / 3_600_000, s.kind])).toEqual([
+    ['Agents — Тест: Checks', 1, 'quiz'],
+    ['Agents — Экзамен: Final', 3, 'exam'],
+    ['Agents — Экзамен: Retake', 1, 'exam'],
   ])
 })
 
@@ -102,9 +139,9 @@ test('a module becomes one-hour sessions rounded up and numbered; a lab is one t
   const course = input({
     link: 'https://example.com/course',
     modules: [
-      { title: 'Intro', minutes: 150, lab: false },
-      { title: 'Badge', minutes: 90, lab: true },
-      { title: 'Recap', minutes: null, lab: false },
+      { title: 'Intro', minutes: 150, kind: 'study' },
+      { title: 'Badge', minutes: 90, kind: 'lab' },
+      { title: 'Recap', minutes: null, kind: 'study' },
     ],
   })
   expect(slots(planOf(), course)).toEqual([
@@ -133,7 +170,7 @@ test('sessions take only free time, skip holidays and start after the time alrea
 test('the weekly budget and the day limit hold', () => {
   const plan = planOf([busy('full', '2026-11-30T09:00', '2026-11-30T19:00')], { dayLimit: 11 })
   // Ten hours on Monday leave one under the day limit, and two under the budget of the week.
-  expect(slots(plan, input({ modules: [{ title: 'Intro', minutes: 240, lab: false }] }))).toEqual([
+  expect(slots(plan, input({ modules: [{ title: 'Intro', minutes: 240, kind: 'study' }] }))).toEqual([
     '2026-11-30T19:00–20:00 Agents — Intro (1/4)',
     '2026-12-02T19:00–20:00 Agents — Intro (2/4)',
     '2026-12-07T19:00–20:00 Agents — Intro (3/4)',

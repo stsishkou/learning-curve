@@ -1,15 +1,16 @@
 import type { NewSession, PlanChange } from './changes'
 import { DAY, HOUR, mondayOf, parseLocal, toLocalString, weekday, ymd } from './dates'
+import type { SessionKind } from './kinds'
 import { occurrences } from './occurrences'
 import { studyHoursOn } from './rules'
 import type { Plan } from './types'
 import { weeklyHours } from './weekly-hours'
 
-/** One module of a pasted course: its title, its length when the list gave one, and whether it is a lab. */
+/** One module of a pasted course: its title, its length when the list gave one, and what it is. */
 export interface CourseModule {
   title: string
   minutes: number | null
-  lab: boolean
+  kind: SessionKind
 }
 
 const HOURS = String.raw`(\d+(?:[.,]\d+)?)\s*(?:h|hrs?|hours?|ч|час(?:а|ов)?)\.?`
@@ -23,7 +24,12 @@ const TITLE_PAREN_LENGTH = new RegExp(String.raw`^(.*?\S)\s*\((${LENGTH})\)$`, '
 const NOISE = /^(?:\d+\s*%|course|pace|award_star|completed|in progress|not started|\S+ icon\s*\S+)$/i
 // A skill badge is the hands-on lab that ends a course.
 const LAB_MARK = /^(?:skill badge|lab|lab icon\s*lab)$/i
-const LAB_PREFIX = /^(?:lab|лаба|skill badge)\s*[:—–-]\s*/i
+// The word before a title that says what the module is: "Lab: …", "Тест — …", "Exam - …".
+const KIND_PREFIXES: [Exclude<SessionKind, 'study'>, RegExp][] = [
+  ['lab', /^(?:lab|лаба|skill badge)\s*[:—–-]\s*/i],
+  ['quiz', /^(?:quiz|test|тест|квиз)\s*[:—–-]\s*/i],
+  ['exam', /^(?:exam|экзамен)\s*[:—–-]\s*/i],
+]
 const BULLET = /^[-*•]\s+/
 
 function minutesOf(text: string): number | null {
@@ -41,7 +47,8 @@ function titleAndLength(line: string): [string, number | null] {
 /**
  * The modules of a course from pasted text: a Google Skills path copied from its page (a title line, then a length
  * line such as "2 hours 30 minutes"; "Skill badge" before a title makes it a lab), or one module per line
- * ("Title — 2h 30m", "Lab: Title — 2h"). A module whose length is not given has none.
+ * ("Title — 2h 30m", "Lab: Title — 2h", "Quiz: Title", "Exam: Title — 2h"). A module whose length is not given has
+ * none.
  */
 export function parseModules(text: string): CourseModule[] {
   const modules: CourseModule[] = []
@@ -63,10 +70,11 @@ export function parseModules(text: string): CourseModule[] {
       continue
     }
     const [title, minutes] = titleAndLength(line)
+    const [marked, prefix] = KIND_PREFIXES.find(([, word]) => word.test(title)) ?? ['study', null]
     const module: CourseModule = {
-      title: title.replace(LAB_PREFIX, '').trim(),
+      title: (prefix ? title.replace(prefix, '') : title).trim(),
       minutes,
-      lab: lab || LAB_PREFIX.test(title),
+      kind: lab ? 'lab' : marked,
     }
     lab = false
     modules.push(module)
@@ -116,13 +124,15 @@ interface Block {
   title: string
   description: string
   hours: number
-  lab: boolean
+  kind: SessionKind
 }
 
 /** The hours a module takes in the plan: two for a lab, otherwise its length rounded up, an hour when not given. */
-export function moduleHours({ minutes, lab }: CourseModule): number {
-  return lab ? LAB_HOURS : Math.max(1, Math.ceil((minutes ?? 60) / 60))
+export function moduleHours({ minutes, kind }: CourseModule): number {
+  return kind === 'lab' ? LAB_HOURS : Math.max(1, Math.ceil((minutes ?? 60) / 60))
 }
+
+const TEST_WORDS = { quiz: 'Тест', exam: 'Экзамен' } as const
 
 const spoken = (minutes: number) => {
   const hours = Math.floor(minutes / 60)
@@ -138,15 +148,25 @@ function courseBlocks(input: CourseInput): Block[] {
   const blocks: Block[] = []
   let labs = 0
   for (const module of input.modules) {
-    const { title, minutes, lab } = module
+    const { title, minutes, kind } = module
     const length = minutes === null ? '' : ` (${spoken(minutes)})`
-    if (lab) {
+    if (kind === 'lab') {
       labs += 1
       blocks.push({
         title: `${short} — Лаба ${labs}: ${title}`,
         description: describe(`${title}${length}: один блок без перерыва.`),
         hours: moduleHours(module),
-        lab: true,
+        kind,
+      })
+      continue
+    }
+    // A test is taken in one sitting, however long.
+    if (kind !== 'study') {
+      blocks.push({
+        title: `${short} — ${TEST_WORDS[kind]}: ${title}`,
+        description: describe(`${title}${length}.`),
+        hours: moduleHours(module),
+        kind,
       })
       continue
     }
@@ -156,7 +176,7 @@ function courseBlocks(input: CourseInput): Block[] {
         title: parts > 1 ? `${short} — ${title} (${part}/${parts})` : `${short} — ${title}`,
         description: describe(parts > 1 ? `${title}${length}, часть ${part} из ${parts}.` : `${title}${length}.`),
         hours: 1,
-        lab: false,
+        kind,
       })
     }
   }
@@ -216,7 +236,7 @@ export function planCourse(plan: Plan, input: CourseInput, now: number): CourseP
         description: block.description,
         availability: 'busy',
       }
-      if (block.lab) session.kind = 'lab'
+      if (block.kind !== 'study') session.kind = block.kind
       sessions.push(session)
       taken.push({ s, e })
       added.set(week, inWeek + block.hours)
