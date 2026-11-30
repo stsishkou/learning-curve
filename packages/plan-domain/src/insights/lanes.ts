@@ -1,8 +1,8 @@
-import { DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
+import { addDays, DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import type { PlanDiff } from '../core/diff'
 import { isSession } from '../core/progress'
-import type { Plan, PlanCalendar } from '../core/types'
+import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 
 export type LaneSessionState = 'done' | 'open' | 'missed'
 
@@ -25,11 +25,22 @@ export interface CalendarLane {
   total: number
   /** The day of the first session that is not done; null when all are done */
   openFrom: string | null
+  /** The days without a session between the last done one and `openFrom`, once there are `PAUSE_DAYS` of them */
+  pause: { from: string; to: string } | null
 }
 
 const MIN_DAYS = 28
+// A shorter gap is a course's own rhythm, not a break in it.
+const PAUSE_DAYS = 14
 // Room after the latest end or deadline, so that it too can be dragged later.
 const ROOM_DAYS = 14
+
+function pauseBefore(events: PlanEvent[], open: PlanEvent): CalendarLane['pause'] {
+  const resume = open.start.slice(0, 10)
+  const last = events.findLast((e) => e.done && e.start < open.start)?.start.slice(0, 10)
+  if (last === undefined || parseLocal(resume) - parseLocal(last) < PAUSE_DAYS * DAY) return null
+  return { from: addDays(last, 1), to: addDays(resume, -1) }
+}
 
 /**
  * A lane for every shown calendar that has sessions and still has something ahead: a session not done, or a deadline
@@ -63,6 +74,7 @@ export function calendarLanes(plan: Plan, now: number | null, hidden: ReadonlySe
         done: sessions.filter((s) => s.state === 'done').length,
         total: sessions.length,
         openFrom: open ? open.start.slice(0, 10) : null,
+        pause: open ? pauseBefore(events, open) : null,
       },
     ]
   })
@@ -99,14 +111,31 @@ export function laneSpare(lane: CalendarLane): number | null {
 const MAX_MOVE = 364
 
 /**
- * How far, in whole weeks of days, the course's sessions from `today` on may move: back no further than today, forward
- * no further than one shift allows. Null when nothing from today on is left to move.
+ * How far, in whole weeks of days, the sessions of the course that are not done may move, the missed ones with the
+ * rest: `min` is the least move that has the first of them on `today` or later, so it is above 0 for a course that
+ * is behind; `max` is what one shift allows. A move is 0 or within them. Null when nothing is left to move.
  */
 export function laneMoveBounds(lane: CalendarLane, today: string): { min: number; max: number } | null {
-  const first = lane.sessions.find((s) => s.state !== 'done' && s.day >= today)
-  if (!first) return null
-  const back = Math.min(MAX_MOVE, Math.floor(daysBetween(today, first.day) / 7) * 7)
-  return { min: back === 0 ? 0 : -back, max: MAX_MOVE }
+  if (lane.openFrom === null) return null
+  const weeks = Math.ceil(daysBetween(lane.openFrom, today) / 7)
+  return { min: weeks === 0 ? 0 : weeks * 7, max: MAX_MOVE }
+}
+
+/** `move` as the bounds allow it: 0 stays, and a move short of a least move above 0 becomes that move. */
+export function clampLaneMove({ min, max }: { min: number; max: number }, move: number): number {
+  if (move === 0 || (min > 0 && move < 0)) return 0
+  return Math.min(max, Math.max(min, move))
+}
+
+/**
+ * The move that has the course go on in the week of `day`, each session on its weekday, as its bounds allow. Null
+ * when nothing is left to move.
+ */
+export function laneStartMove(lane: CalendarLane, day: string, today: string): number | null {
+  const bounds = laneMoveBounds(lane, today)
+  if (!bounds || lane.openFrom === null) return null
+  const weeks = Math.round((mondayOf(dayOf(day)) - mondayOf(dayOf(lane.openFrom))) / DAY)
+  return Math.min(bounds.max, Math.max(bounds.min, weeks))
 }
 
 /** The sessions an update gives another time. */

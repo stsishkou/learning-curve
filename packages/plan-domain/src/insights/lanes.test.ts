@@ -1,13 +1,22 @@
 import { describe, expect, test } from 'vitest'
 
 import type { PlanChange } from '../core/changes'
-import { DAY, parseLocal } from '../core/dates'
+import { addDays, DAY, parseLocal, toLocalString } from '../core/dates'
 import { deadlineEvent } from '../core/deadlines'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { previewUpdate } from '../protocol/update'
-import { calendarLanes, compareLanes, laneMoveBounds, laneSpare, lanesRange, movedSessions } from './lanes'
+import {
+  calendarLanes,
+  clampLaneMove,
+  compareLanes,
+  laneMoveBounds,
+  laneSpare,
+  laneStartMove,
+  lanesRange,
+  movedSessions,
+} from './lanes'
 
 const NONE: ReadonlySet<string> = new Set()
 const certs = fixturePlan.events
@@ -147,7 +156,7 @@ describe('compareLanes', () => {
 describe('laneMoveBounds', () => {
   const lane = laneOf(fixturePlan, fixtureNow, 'certs')
 
-  test('the open sessions move back no further than today, in whole weeks', () => {
+  test('a course ahead moves back no further than today, in whole weeks', () => {
     expect(lane?.openFrom).toBe('2026-12-02')
     expect(lane && laneMoveBounds(lane, '2026-12-02')?.min).toBe(0)
     expect(lane && laneMoveBounds(lane, '2026-11-29')?.min).toBe(0)
@@ -155,11 +164,79 @@ describe('laneMoveBounds', () => {
     expect(lane && laneMoveBounds(lane, '2026-11-18')?.min).toBe(-14)
   })
 
-  test('they move forward at most the 52 weeks one shift allows', () => {
+  test('it moves forward at most the 52 weeks one shift allows', () => {
     expect(lane && laneMoveBounds(lane, '2026-12-02')?.max).toBe(364)
   })
 
-  test('a course with nothing left from today on cannot move', () => {
-    expect(lane && laneMoveBounds(lane, '2026-12-24')).toBeNull()
+  test('a course behind moves forward at least to today', () => {
+    expect(lane && laneMoveBounds(lane, '2026-12-24')).toEqual({ min: 28, max: 364 })
+    expect(lane && laneMoveBounds(lane, '2026-12-03')?.min).toBe(7)
+  })
+
+  test('a course with nothing left to do cannot move', () => {
+    const done = laneOf(
+      withEvents((e) => (e.calendar === 'certs' ? { ...e, done: true } : e)),
+      fixtureNow,
+      'certs',
+    )
+    expect(done?.openFrom).toBeNull()
+    expect(done && laneMoveBounds(done, '2026-12-02')).toBeNull()
+  })
+})
+
+describe('clampLaneMove', () => {
+  test('keeps 0 and jumps the gap under a positive least move', () => {
+    const bounds = { min: 28, max: 364 }
+    expect([0, 7, 21, 28, 35, -7, 400].map((n) => clampLaneMove(bounds, n))).toEqual([0, 28, 28, 28, 35, 0, 364])
+  })
+
+  test('stops at the bounds of a course ahead', () => {
+    expect([-21, -14, -7, 0, 371].map((n) => clampLaneMove({ min: -14, max: 364 }, n))).toEqual([-14, -14, -7, 0, 364])
+  })
+})
+
+describe('laneStartMove', () => {
+  const lane = laneOf(fixturePlan, fixtureNow, 'certs')
+
+  test('puts the resume day into the picked week', () => {
+    expect(lane && laneStartMove(lane, '2027-01-07', '2026-11-25')).toBe(35)
+    expect(lane && laneStartMove(lane, '2026-12-04', '2026-11-25')).toBe(0)
+  })
+
+  test('not before today', () => {
+    expect(lane && laneStartMove(lane, '2026-11-01', '2026-11-25')).toBe(-7)
+  })
+
+  test('a course behind starts in the first week it can', () => {
+    expect(lane && laneStartMove(lane, '2026-12-24', '2026-12-24')).toBe(28)
+    expect(lane && laneStartMove(lane, '2026-12-03', '2026-12-03')).toBe(7)
+  })
+})
+
+/** The fixture with the certs sessions that are not done `days` later */
+const later = (days: number) =>
+  withEvents((e) =>
+    e.calendar === 'certs' && isSession(e) && !e.done
+      ? {
+          ...e,
+          start: toLocalString(parseLocal(e.start) + days * DAY),
+          end: toLocalString(parseLocal(e.end) + days * DAY),
+        }
+      : e,
+  )
+
+describe('pause', () => {
+  const lastDone = certs.findLast((e) => e.done)?.start.slice(0, 10) ?? ''
+  test('none while the next session follows the last done one within two weeks', () => {
+    expect(lastDone).not.toBe('')
+    expect(laneOf(fixturePlan, fixtureNow, 'certs')?.pause).toBeNull()
+  })
+
+  test('from the day after the last done session to the day before the resume day', () => {
+    expect(laneOf(later(28), fixtureNow, 'certs')?.pause).toEqual({ from: addDays(lastDone, 1), to: '2026-12-29' })
+  })
+
+  test('none for a course with nothing done', () => {
+    expect(laneOf(fixturePlan, fixtureNow, 'pypy')?.pause).toBeNull()
   })
 })
