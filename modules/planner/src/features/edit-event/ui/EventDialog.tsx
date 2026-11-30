@@ -9,6 +9,7 @@ import {
   hm,
   isCustomEvent,
   isSession,
+  isSessionKind,
   freeSlots,
   nowMinsk,
   overlapping,
@@ -522,6 +523,7 @@ export function EventDialog({
           initial={draft}
           calendars={offered}
           chooseAvailability
+          kind="study"
           overlaps={overlaps}
           error={error}
           onSubmit={(values) => void run({ type: 'event.add', event: values }, 'close')}
@@ -538,6 +540,8 @@ export function EventDialog({
           calendars={offered}
           allDay={event.allDay}
           recurring={Boolean(event.rrule)}
+          // A repeat is a habit, never a course session.
+          kind={isSessionKind(event.kind) && !event.rrule ? event.kind : undefined}
           overlaps={event.availability === 'free' ? undefined : overlaps}
           error={error}
           onSubmit={({ availability: _unchanged, ...patch }) =>

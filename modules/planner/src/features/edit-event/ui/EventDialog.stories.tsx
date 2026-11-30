@@ -458,6 +458,85 @@ export const NewEvent: Story = {
   },
 }
 
+const study = pick((e) => isSession(e) && e.kind === 'study' && !e.done && parseLocal(e.start) > fixtureNow)
+const newDraft = {
+  calendar: 'pypy',
+  title: '',
+  start: '2026-12-04T15:00',
+  end: '2026-12-04T16:00',
+  description: '',
+  availability: 'busy' as const,
+}
+
+/** A session's type: an ordinary session, or a lab, a quiz or an exam, which the deadline runway marks. */
+export const ChangeTheKind: Story = {
+  args: { event: study },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    const kind = await body.findByLabelText(m.field_kind())
+    await expect(kind).toHaveValue('study')
+    await expect(kind).toHaveAccessibleDescription(m.field_kind_hint())
+    await userEvent.selectOptions(kind, m.kind_option_exam())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'event.patch') throw new Error('not an event.patch')
+    await expect(change.uid).toBe(study.uid)
+    await expect(change.patch?.kind).toBe('exam')
+  },
+}
+
+/** Saving an edit that leaves the type alone does not send it. */
+export const AnEditLeavesTheKindOut: Story = {
+  args: { event: study },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await userEvent.click(await body.findByRole('button', { name: m.save() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'event.patch' || !change.patch) throw new Error('not an event.patch')
+    await expect(change.uid).toBe(study.uid)
+    await expect(Object.keys(change.patch)).not.toContain('kind')
+  },
+}
+
+/** A new event can start as a quiz. */
+export const NewQuiz: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(m.field_title()), 'PyPy — Тест: декораторы')
+    await userEvent.selectOptions(body.getByLabelText(m.field_kind()), m.kind_option_quiz())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'event.add') throw new Error('not an event.add')
+    await expect(change.event).toMatchObject({ title: 'PyPy — Тест: декораторы', kind: 'quiz' })
+  },
+}
+
+/** Free time is not study, so it has no type to choose. */
+export const FreeTimeHasNoKind: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    // The dialog grows in: the field is there before it can be seen.
+    await waitFor(() => expect(body.getByLabelText(m.field_kind())).toBeVisible())
+    await userEvent.click(body.getByLabelText(m.field_free_time()))
+    await expect(body.queryByLabelText(m.field_kind())).toBeNull()
+  },
+}
+
+/** A deadline is not a session: its type stays. */
+export const ADeadlineHasNoKind: Story = {
+  args: { event: pick((e) => e.kind === 'milestone') },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await body.findByLabelText(m.field_title())
+    await expect(body.queryByLabelText(m.field_kind())).toBeNull()
+  },
+}
+
 // The key goes through the browser: Testing Library's own Enter looks for a submit button inside the form only, and
 // would miss the one in the button row that `form` ties to it.
 async function pressEnter() {
