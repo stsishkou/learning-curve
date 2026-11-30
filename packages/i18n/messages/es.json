@@ -455,7 +455,7 @@
   "timeline_keys": "Las flechas lo mueven un día, Re Pág y Av Pág una semana, Inicio y Fin a los extremos. Intro aplica, Escape cancela.",
   "timeline_finish_by": "Terminar antes del {day}",
   "help_timeline_title": "Cronograma",
-  "help_timeline": "Cada curso en su color, de su primera a su última sesión: un punto es una sesión, relleno si está hecha, con un anillo rojo si se perdió. ◆ es la fecha límite del curso, el rayado es el margen antes de ella y el rojo después, el retraso.\nArrastra un curso para mover sus sesiones abiertas por semanas, su final para reequilibrarlo hacia un nuevo fin, ◆ para mover la fecha límite; o elige un curso y cámbialo en el panel. Los cambios se reúnen en un borrador dibujado sobre el plan tal como está: una línea discontinua muestra dónde estaba el curso. Revisa el borrador y luego aplícalo o descártalo.",
+  "help_timeline": "Cada curso en su color, de su primera a su última sesión: un punto es una sesión, relleno si está hecha, con un anillo rojo si se perdió. ◆ es la fecha límite del curso, el rayado es el margen antes de ella y el rojo después, el retraso.\nArrastra un curso para mover por semanas sus sesiones sin hacer, con las perdidas y su fecha límite, su final para reequilibrarlo hacia un nuevo fin, ◆ para mover la fecha límite; o elige un curso y cámbialo en el panel. Los cambios se reúnen en un borrador dibujado sobre el plan tal como está: una línea discontinua muestra dónde estaba el curso. Revisa el borrador y luego aplícalo o descártalo.",
   "reschedule_study_hours": "Horas de estudio",
   "reschedule_study_from": "Inicio de las horas de estudio",
   "reschedule_study_to": "Fin de las horas de estudio",
