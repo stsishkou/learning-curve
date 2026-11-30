@@ -214,7 +214,7 @@ The changes you can use:
 | \`session.continue\` | Adds another sitting of the session \`uid\` at \`start\`–\`end\`, linked to it; its latest done sitting is marked unfinished |
 | \`event.remove\` | Moves the event \`uid\` to the trash (restorable for 30 days) |
 | \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step |
-| \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all |
+| \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all; with \`deadlines: true\` their deadlines move by the same days |
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
@@ -269,6 +269,8 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
 
 - **Time off or a late start**: \`events.shift\` from the first affected day, then check that nothing landed on a
   holiday or a weekend and fix those with \`events.move\`.
+- **A whole course starts later or earlier**: \`events.shift\` of its calendar by whole weeks with
+  \`deadlines: true\`, so its deadline keeps its distance from the last session.
 - **Studying at another time of day**: \`events.shift\` with \`hours\` (whole or half, negative for earlier). A session
   that would cross midnight stops the change: shift fewer sessions or move that one with \`events.move\`.
 - **More or fewer sessions a day, or finishing a course by a date**: re-balancing works out the days and times, in

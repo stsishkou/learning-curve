@@ -97,7 +97,8 @@ export type PlanChange =
   | { type: 'trash.empty'; events?: string[] | undefined; calendars?: string[] | undefined }
   /**
    * Moves every session that is not done and starts on `from` (`YYYY-MM-DD`) or later by days, hours or both, in the
-   * `calendars` named or in all of them: the way to catch up after time off, or to study later in the day
+   * `calendars` named or in all of them: the way to catch up after time off, or to study later in the day. With
+   * `deadlines`, the deadlines of those calendars move by the same days, whatever their date
    */
   | {
       type: 'events.shift'
@@ -106,6 +107,7 @@ export type PlanChange =
       from: string
       days?: number | undefined
       hours?: number | undefined
+      deadlines?: true | undefined
     }
   /** Puts several sessions into new slots as one step: a catch-up scenario, or the re-balance of `calendar` */
   | {
@@ -363,12 +365,16 @@ export function parseChange(input: unknown): PlanChange {
           calendars.every((id): id is string => typeof id === 'string' && id !== '') &&
           new Set(calendars).size === calendars.length)
       if (!valid) return fail('calendars must be a list of calendar ids, each once; leave it out for all')
+      const { deadlines = false } = input
+      if (typeof deadlines !== 'boolean') return fail('deadlines must be true or left out')
+      if (deadlines && days === undefined) return fail('deadlines needs days')
       return {
         type: 'events.shift',
         calendars,
         from,
         days,
         hours,
+        ...(deadlines ? { deadlines: true } : {}),
       }
     }
     case 'events.move': {
@@ -744,6 +750,13 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         }
         return { uid: event.uid, patch: { start: toLocalString(start), end: toLocalString(end) } }
       })
+      if (change.deadlines) {
+        for (const event of applyEdits(base, next).plan.events) {
+          if (event.kind !== 'milestone' || (change.calendars && !change.calendars.includes(event.calendar))) continue
+          const midnight = toLocalString(parseLocal(event.start) + days * DAY)
+          patches.push({ uid: event.uid, patch: { start: midnight, end: midnight } })
+        }
+      }
       return patches.reduce(
         (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
         next,

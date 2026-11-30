@@ -7,7 +7,7 @@ import { planStats } from '../insights/stats'
 import { UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from '../protocol/schema'
 import { parseUpdate, previewUpdate } from '../protocol/update'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
-import { DAY, parseLocal, toLocalString, toMinsk } from './dates'
+import { addDays, DAY, parseLocal, toLocalString, toMinsk } from './dates'
 import { deadlineOf } from './deadlines'
 import { applyEdits, emptyEdits, parseEdits, shownPlan, type PlanEdits } from './edits'
 import { weekOutcomes, weekReview } from './goals'
@@ -57,6 +57,15 @@ const shift = (by: { days?: number; hours?: number }): Extract<PlanChange, { typ
 })
 const firstSessionOf = (calendar: string) =>
   base.events.find((e) => e.calendar === calendar && isSession(e) && e.start >= '2026-11-23')
+/** A second deadline of the certs calendar, on `day` */
+const milestoneOn = (day: string): PlanChange => ({
+  type: 'event.add',
+  event: {
+    ...session({ calendar: 'certs', start: `${day}T00:00`, end: `${day}T00:00` }),
+    availability: 'free',
+    kind: 'milestone',
+  },
+})
 const parseShift = (by: object) => () => parseChange({ type: 'events.shift', from: '2026-11-23', ...by })
 
 /**
@@ -824,6 +833,46 @@ describe('several sessions', () => {
     const title = find(base, NEXT)?.title ?? ''
     expect(() => apply([shift({ hours: 1 })], late)).toThrow(`"${title}" would cross midnight`)
     expect(() => apply([shift({ hours: -13 })])).toThrow(/would cross midnight/)
+  })
+
+  test('events.shift with deadlines moves the deadline of each calendar named by the same days', () => {
+    const before = deadlineOf(planOf(emptyEdits()), 'certs') ?? ''
+    const plan = planOf(apply([{ ...shift({ days: 14 }), deadlines: true }]))
+    expect(before).not.toBe('')
+    expect(deadlineOf(plan, 'certs')).toBe(addDays(before, 14))
+  })
+
+  test('events.shift without deadlines leaves them', () => {
+    const plan = planOf(apply([shift({ days: 14 })]))
+    expect(deadlineOf(plan, 'certs')).toBe(deadlineOf(planOf(emptyEdits()), 'certs'))
+  })
+
+  test('a deadline already passed moves with the sessions after it', () => {
+    const early = apply([milestoneOn('2026-11-01')])
+    const plan = planOf(apply([{ ...shift({ days: 7 }), deadlines: true }], early))
+    expect(deadlineOf(plan, 'certs')).toBe('2026-11-08')
+  })
+
+  test('every milestone of the calendar moves', () => {
+    const before = deadlineOf(planOf(emptyEdits()), 'certs') ?? ''
+    const two = apply([milestoneOn('2026-11-01')])
+    const plan = planOf(apply([{ ...shift({ days: 7 }), deadlines: true }], two))
+    const days = plan.events.filter((e) => e.calendar === 'certs' && e.kind === 'milestone').map((e) => e.start)
+    expect(days.toSorted()).toEqual(['2026-11-08T00:00', `${addDays(before, 7)}T00:00`])
+  })
+
+  test('with days and hours the deadline moves by the days and stays at midnight', () => {
+    const before = deadlineOf(planOf(emptyEdits()), 'certs') ?? ''
+    const plan = planOf(apply([{ ...shift({ days: 7, hours: 1 }), deadlines: true }]))
+    const moved = plan.events.find((e) => e.calendar === 'certs' && e.kind === 'milestone')
+    expect([moved?.start, moved?.end]).toEqual([`${addDays(before, 7)}T00:00`, `${addDays(before, 7)}T00:00`])
+  })
+
+  test('deadlines needs days, and is true or left out', () => {
+    expect(parseShift({ hours: 1, deadlines: true })).toThrow('deadlines needs days')
+    expect(parseShift({ days: 1, deadlines: 'yes' })).toThrow('deadlines must be true or left out')
+    expect(parseShift({ days: 1, deadlines: false })()).not.toHaveProperty('deadlines')
+    expect(parseShift({ days: 1, deadlines: true })()).toMatchObject({ days: 1, deadlines: true })
   })
 
   test('events.shift refuses when nothing would move', () => {
