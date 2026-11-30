@@ -1,7 +1,7 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { addDays, DAY, parseLocal, type RuleWarning } from '@lc/plan-domain'
-import { clampLaneMove, laneSpare, type CalendarLane, type LaneChange } from '@lc/plan-domain/insights'
+import { laneSpare, stepLaneMove, type CalendarLane, type LaneChange } from '@lc/plan-domain/insights'
 import { Button, calendarColor, Dot, FIELD, INPUT, X } from '@lc/ui'
 
 import { RuleWarningList } from '../../../shared/ui'
@@ -90,7 +90,8 @@ export function CoursePanel(props: Props) {
   // What the draft makes of the deadline: the day it sets, none when it removes it, else where a move takes it.
   const deadline = edit?.deadline === undefined ? (after ?? lane).deadline : edit.deadline
   const move = edit?.move ?? 0
-  const allowed = (next: number) => bounds !== null && clampLaneMove(bounds, next) === next
+  const earlier = bounds ? stepLaneMove(bounds, move, -1) : move
+  const later = bounds ? stepLaneMove(bounds, move, 1) : move
   const resume = (after ?? lane).openFrom
   return (
     <section
@@ -157,10 +158,10 @@ export function CoursePanel(props: Props) {
               {move ? ` · ${weeksText(move)}` : ''}
             </span>
             <div className="flex flex-wrap gap-2 *:flex-1">
-              <Button disabled={!allowed(move - 7)} onClick={() => onEdit({ move: move - 7 })}>
+              <Button disabled={earlier === move} onClick={() => onEdit({ move: earlier })}>
                 {m.timeline_earlier_week()}
               </Button>
-              <Button disabled={!allowed(move + 7)} onClick={() => onEdit({ move: move + 7 })}>
+              <Button disabled={later === move} onClick={() => onEdit({ move: later })}>
                 {m.timeline_later_week()}
               </Button>
             </div>

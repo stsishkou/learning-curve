@@ -11,6 +11,7 @@ export {
   clampLaneMove,
   laneMoveBounds,
   laneStartMove,
+  stepLaneMove,
   laneSpare,
   lanesRange,
   movedSessions,

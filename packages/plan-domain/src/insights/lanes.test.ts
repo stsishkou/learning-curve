@@ -15,6 +15,7 @@ import {
   laneSpare,
   laneStartMove,
   lanesRange,
+  stepLaneMove,
   movedSessions,
 } from './lanes'
 
@@ -192,6 +193,26 @@ describe('clampLaneMove', () => {
 
   test('stops at the bounds of a course ahead', () => {
     expect([-21, -14, -7, 0, 371].map((n) => clampLaneMove({ min: -14, max: 364 }, n))).toEqual([-14, -14, -7, 0, 364])
+  })
+})
+
+describe('stepLaneMove', () => {
+  const behind = { min: 14, max: 364 }
+
+  test('a week later from rest takes a course behind to its least move, and on from there by weeks', () => {
+    expect(stepLaneMove(behind, 0, 1)).toBe(14)
+    expect(stepLaneMove(behind, 14, 1)).toBe(21)
+    expect(stepLaneMove(behind, 364, 1)).toBe(364)
+  })
+
+  test('a week earlier from the least move is no move, and there it stays', () => {
+    expect(stepLaneMove(behind, 21, -1)).toBe(14)
+    expect(stepLaneMove(behind, 14, -1)).toBe(0)
+    expect(stepLaneMove(behind, 0, -1)).toBe(0)
+  })
+
+  test('a course ahead steps by weeks down to its bound', () => {
+    expect([7, 0, -7, -14].map((move) => stepLaneMove({ min: -14, max: 364 }, move, -1))).toEqual([0, -7, -14, -14])
   })
 })
 

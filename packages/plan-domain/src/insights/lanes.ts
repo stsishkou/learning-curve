@@ -128,6 +128,16 @@ export function clampLaneMove({ min, max }: { min: number; max: number }, move: 
 }
 
 /**
+ * `move` a week later (`by` 1) or earlier (-1), over the moves the bounds leave out: from no move a course behind
+ * goes straight to its least move, and from there back to none. The same `move` when there is nowhere to go.
+ */
+export function stepLaneMove(bounds: { min: number; max: number }, move: number, by: 1 | -1): number {
+  const next = move + by * 7
+  if (by < 0 && next > 0 && next < bounds.min) return 0
+  return clampLaneMove(bounds, next)
+}
+
+/**
  * The move that has the course go on in the week of `day`, each session on its weekday, as its bounds allow. Null
  * when nothing is left to move.
  */

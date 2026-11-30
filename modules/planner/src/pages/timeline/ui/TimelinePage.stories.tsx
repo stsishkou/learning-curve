@@ -764,3 +764,42 @@ export const StartOnADay: Story = {
     )
   },
 }
+
+const lag = Math.round((parseLocal(certsResume) - parseLocal(addDays(today, -10))) / DAY)
+/** The certs course ten days behind: what is not done starts ten days before today */
+const behindPlan: Plan = {
+  ...plan,
+  events: plan.events.map((e) =>
+    e.calendar === 'certs' && isSession(e) && !e.done
+      ? {
+          ...e,
+          start: toLocalString(parseLocal(e.start) - lag * DAY),
+          end: toLocalString(parseLocal(e.end) - lag * DAY),
+        }
+      : e,
+  ),
+}
+
+/**
+ * A course ten days behind cannot move by one week, which would leave missed sessions in the past: "A week later"
+ * takes it the two weeks that bring them all ahead, and "A week earlier" then puts it back.
+ */
+export const WeekButtonsOfACourseBehind: Story = {
+  args: { view: viewOf(behindPlan, 'owner') },
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    const earlier = panel(canvasElement).getByRole('button', { name: m.timeline_earlier_week() })
+    await expect(earlier).toBeDisabled()
+    await laterWeek(canvasElement)
+    await waitFor(() => expect(earlier).toBeEnabled())
+    await userEvent.click(earlier)
+    await waitFor(() => expect(draftBar(canvasElement)).toBeNull())
+    await laterWeek(canvasElement)
+    await applyDraft(canvasElement)
+    await waitFor(() =>
+      expect(args.onChangeAll).toHaveBeenCalledWith([
+        { type: 'events.shift', calendars: ['certs'], from: addDays(today, -10), days: 14, deadlines: true },
+      ]),
+    )
+  },
+}
