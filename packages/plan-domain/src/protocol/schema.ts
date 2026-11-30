@@ -85,9 +85,9 @@ const EVENT: Schema = {
     end: { ...LOCAL_TIME, description: `${String(LOCAL_TIME.description)} After \`start\`, on the same day.` },
     description: DESCRIPTION,
     kind: {
-      enum: ['study', 'lab', 'buffer', 'personal', 'milestone', 'review'],
+      enum: ['study', 'lab', 'quiz', 'exam', 'buffer', 'personal', 'milestone', 'review'],
       description:
-        '"study": an ordinary session of a course. "lab": a hands-on session with a timer that cannot be paused, so it is never split. "buffer": spare time to catch up. "personal": not study at all. "milestone": a deadline, usually an all-day event. "review": a short repetition of a finished module.',
+        '"study": an ordinary session of a course. "lab": a hands-on session with a timer that cannot be paused, so it is never split. "quiz" and "exam": a session that ends in a test; with labs they are the checkpoints of a course. "buffer": spare time to catch up. "personal": not study at all. "milestone": a deadline, usually an all-day event. "review": a short repetition of a finished module.',
     },
     availability: AVAILABILITY,
     allDay: { type: 'boolean', description: 'true for an event that takes a day and has no time, such as a deadline.' },
@@ -261,10 +261,10 @@ const NEW_SESSION_PROPERTIES: Schema = {
   description: DESCRIPTION,
   availability: { ...AVAILABILITY, default: 'busy' },
   kind: {
-    enum: ['study', 'lab', 'milestone'],
+    enum: ['study', 'lab', 'quiz', 'exam', 'milestone'],
     default: 'study',
     description:
-      '"lab" for a hands-on session that cannot be paused: give it one whole block. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. Leave out for an ordinary session.',
+      '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. Leave out for an ordinary session.',
   },
   rrule: {
     ...RRULE,
@@ -341,6 +341,11 @@ const CHANGES: Schema[] = [
           start: LOCAL_TIME,
           end: LOCAL_TIME,
           calendar: { type: 'string', description: 'Moves the event to another calendar: its `id`.' },
+          kind: {
+            enum: ['study', 'lab', 'quiz', 'exam'],
+            description:
+              'Makes a session an ordinary one or a checkpoint: a lab, a quiz or an exam. Only a session changes its kind; a deadline, a review, spare time and a personal event keep theirs.',
+          },
           done: {
             type: 'boolean',
             description: 'Marks a session finished or not. Only when the person said so.',

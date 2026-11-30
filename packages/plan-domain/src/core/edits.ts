@@ -1,4 +1,5 @@
 import { parseLocal, weekday } from './dates'
+import { isSessionKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import type { Plan, PlanCalendar, PlanEvent, WeekNote } from './types'
@@ -24,6 +25,7 @@ export type EventPatch = Partial<
     | 'paced'
     | 'rrule'
     | 'skip'
+    | 'kind'
   >
 >
 
@@ -150,6 +152,10 @@ export function parsePatch(value: unknown): EventPatch | null {
     if (value.paced !== true) return null
     patch.paced = true
   }
+  if (value.kind !== undefined) {
+    if (!isSessionKind(value.kind)) return null
+    patch.kind = value.kind
+  }
   if (value.actual !== undefined) {
     if (!minutes(value.actual, 5)) return null
     patch.actual = value.actual
@@ -197,7 +203,8 @@ export function parseCalendarPatch(value: unknown): CalendarPatch | null {
 
 /** Reads an event created in the viewer; returns null when it is not a complete, well-formed event. */
 export function parseAddedEvent(value: unknown): PlanEvent | null {
-  const patch = parsePatch(value)
+  // Any kind is stored here; a patch reads only the ones a session can take.
+  const patch = parsePatch(isRecord(value) ? { ...value, kind: undefined } : value)
   if (!isRecord(value) || !patch || typeof value.uid !== 'string' || !value.uid) return null
   const { title, start, end, calendar } = patch
   if (!title || !start || !end || !calendar) return null
@@ -226,7 +233,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
     kind:
       value.availability === 'free' || value.kind === 'personal'
         ? 'personal'
-        : value.kind === 'review' || value.kind === 'lab'
+        : value.kind === 'review' || isSessionKind(value.kind)
           ? value.kind
           : 'study',
     availability: value.availability === 'free' ? 'free' : 'busy',
@@ -354,7 +361,8 @@ function parseWeekNote(raw: unknown): WeekNote | null {
 }
 
 /** Why a patched event cannot be saved, or null when it is fine. */
-export function patchProblem(event: PlanEvent, patch: EventPatch): 'order' | null {
+export function patchProblem(event: PlanEvent, patch: EventPatch): 'order' | 'kind' | null {
+  if (patch.kind !== undefined && !isSessionKind(event.kind)) return 'kind'
   const merged = { ...event, ...patch }
   const start = parseLocal(merged.start)
   const end = parseLocal(merged.end)

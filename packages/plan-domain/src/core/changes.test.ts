@@ -8,10 +8,12 @@ import { UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from '../protocol/schema'
 import { parseUpdate, previewUpdate } from '../protocol/update'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
 import { addDays, DAY, parseLocal, toLocalString, toMinsk } from './dates'
-import { deadlineOf } from './deadlines'
+import { deadlineEvent, deadlineOf } from './deadlines'
+import { changedFields } from './diff'
 import { applyEdits, emptyEdits, parseEdits, shownPlan, type PlanEdits } from './edits'
 import { weekOutcomes, weekReview } from './goals'
 import { emptyHistory, recordChange } from './history'
+import { isCheckpoint } from './kinds'
 import { countsTwice, groupByLabel, planLabels } from './labels'
 import { courseProgress, doneWithoutTime, isSession } from './progress'
 import { TRASH_DAYS, purgeTrash, trashOf } from './trash'
@@ -176,6 +178,72 @@ describe('event.patch', () => {
     expect(find(planOf(done), SESSION)).toMatchObject({ done: true, actual: 75 })
     const undone = apply([{ type: 'event.patch', uid: SESSION, patch: { done: false } }], done)
     expect(find(planOf(undone), SESSION)?.actual).toBeUndefined()
+  })
+})
+
+describe('checkpoints', () => {
+  const ONLY_SESSIONS = 'Only a session (study, lab, quiz or exam) changes its kind'
+
+  test('labs, quizzes and exams are checkpoints; other sessions and deadlines are not', () => {
+    const kinds = ['study', 'lab', 'quiz', 'exam', 'review', 'buffer', 'personal', 'milestone'] as const
+    expect(kinds.filter((kind) => isCheckpoint({ kind }))).toEqual(['lab', 'quiz', 'exam'])
+  })
+
+  test('a quiz and an exam are added as sessions and keep their kind in the edits file', () => {
+    const edits = apply([
+      { type: 'event.add', event: session({ title: 'Journey — Тест: агенты', kind: 'quiz' }) },
+      { type: 'event.add', event: session({ start: '2026-12-04T10:00', end: '2026-12-04T12:00', kind: 'exam' }) },
+    ])
+    const plan = planOf(parseEdits(structuredClone(edits)))
+    const read = edits.added.map((e) => find(plan, e.uid))
+    expect(read.map((e) => e && [e.kind, isSession(e)])).toEqual([
+      ['quiz', true],
+      ['exam', true],
+    ])
+  })
+
+  test('a session changes its kind, and the change goes when it is changed back', () => {
+    expect(find(base, SESSION)?.kind).toBe('study')
+    const edits = apply([{ type: 'event.patch', uid: SESSION, patch: { kind: 'exam' } }])
+    expect(find(planOf(edits), SESSION)?.kind).toBe('exam')
+    expect(apply([{ type: 'event.patch', uid: SESSION, patch: { kind: 'study' } }], edits).events).toEqual({})
+  })
+
+  test('an added session changes its kind', () => {
+    const edits = apply([{ type: 'event.add', event: session() }])
+    const patched = apply([{ type: 'event.patch', uid: added(edits).uid, patch: { kind: 'quiz' } }], edits)
+    expect(added(patched).kind).toBe('quiz')
+  })
+
+  test('a deadline and a personal event keep their kind', () => {
+    const deadline = deadlineEvent(base, 'certs')?.uid ?? ''
+    expect(() => apply([{ type: 'event.patch', uid: deadline, patch: { kind: 'lab' } }])).toThrow(ONLY_SESSIONS)
+    expect(() => apply([{ type: 'event.patch', uid: GYM, patch: { kind: 'quiz' } }])).toThrow(ONLY_SESSIONS)
+  })
+
+  test('a stored patch that would turn a deadline into a session is left out', () => {
+    const deadline = deadlineEvent(base, 'certs')?.uid ?? ''
+    const edits = parseEdits({ ...emptyEdits(), events: { [deadline]: { kind: 'lab', title: 'Сдать' } } })
+    expect(find(planOf(edits), deadline)).toMatchObject({ kind: 'milestone', title: find(base, deadline)?.title })
+  })
+
+  test('parseChange reads a kind a session can take and refuses any other', () => {
+    expect(parseChange({ type: 'event.patch', uid: SESSION, patch: { kind: 'quiz' } })).toEqual({
+      type: 'event.patch',
+      uid: SESSION,
+      patch: { kind: 'quiz' },
+    })
+    expect(() => parseChange({ type: 'event.patch', uid: SESSION, patch: { kind: 'milestone' } })).toThrow(
+      /wrong type or format/,
+    )
+    expect(parseChange({ type: 'event.add', event: session({ kind: 'exam' }) })).toMatchObject({
+      event: { kind: 'exam' },
+    })
+  })
+
+  test('a change of kind is a change a person sees', () => {
+    const before = itemAt(base.events)
+    expect(changedFields(before, { ...before, kind: 'quiz' })).toEqual(['kind'])
   })
 })
 

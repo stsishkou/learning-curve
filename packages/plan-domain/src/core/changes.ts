@@ -22,6 +22,7 @@ import {
   type PlanEdits,
 } from './edits'
 import { weekReview } from './goals'
+import { isSessionKind, type SessionKind } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
 import { PLAIN_WEEKLY_RULE, weekdaysOf } from './recurrence'
@@ -39,10 +40,11 @@ export interface NewEvent {
   /** `free` events do not count toward the weekly budget */
   availability: 'busy' | 'free'
   /**
-   * `lab` for a hands-on session that cannot be paused; a session is `study` when this is left out. `milestone` is
-   * the calendar's deadline: all day and free, with `start` and `end` both at 00:00 of its day
+   * `lab` for a hands-on session that cannot be paused, `quiz` and `exam` for the other checkpoints of a course; a
+   * session is `study` when this is left out. `milestone` is the calendar's deadline: all day and free, with `start`
+   * and `end` both at 00:00 of its day
    */
-  kind?: 'study' | 'lab' | 'milestone'
+  kind?: SessionKind | 'milestone'
   /**
    * Makes the event repeat every week on the named days, e.g. `FREQ=WEEKLY;BYDAY=TU,TH`. `start` is the first
    * repeat and must fall on one of those days. A repeat is a habit, never a course session: it cannot be marked done
@@ -153,12 +155,17 @@ export const SPLIT_PARTS_MAX = 8
 /** A change that cannot be applied; `message` is safe to show. */
 export class PlanChangeError extends Error {}
 
+const PATCH_PROBLEMS = {
+  order: 'The event must end after it starts',
+  kind: 'Only a session (study, lab, quiz or exam) changes its kind',
+} as const
+
 const fail = (message: string): never => {
   throw new PlanChangeError(message)
 }
 
 function parseNewSession(raw: unknown): NewSession {
-  const patch = parsePatch(isRecord(raw) ? { ...raw, rrule: undefined, calendar: undefined } : raw)
+  const patch = parsePatch(isRecord(raw) ? { ...raw, rrule: undefined, calendar: undefined, kind: undefined } : raw)
   if (!isRecord(raw) || !patch?.title || !patch.start || !patch.end) {
     return fail('A new event needs a title, a start and an end, with times like 2026-11-23T12:00')
   }
@@ -169,7 +176,7 @@ function parseNewSession(raw: unknown): NewSession {
     description: patch.description ?? '',
     availability: raw.availability === 'free' ? 'free' : 'busy',
   }
-  if (raw.kind === 'lab') event.kind = 'lab'
+  if (isSessionKind(raw.kind) && raw.kind !== 'study') event.kind = raw.kind
   if (raw.kind === 'milestone') {
     if (patch.start !== patch.end || !patch.start.endsWith('T00:00')) {
       return fail(`"${patch.title}": a milestone starts and ends at 00:00 of its day`)
@@ -504,6 +511,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const current = next.added.find((e) => e.uid === uid)
       if (current) {
         if (!patch) return next
+        if (patch.kind !== undefined && !isSessionKind(current.kind)) fail(PATCH_PROBLEMS.kind)
         const { rrule, skip, ...fields } = patch
         // Only an event that repeats can change its days or skip one.
         const repeat = current.rrule ? { ...(rrule ? { rrule } : {}), ...(skip ? { skip } : {}) } : {}
@@ -533,8 +541,8 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const earlier = next.events[uid] ?? {}
       const merged: EventPatch = { ...(patch.actual === undefined ? earlier : withoutRecord(earlier)), ...patch }
       // Keep only what differs from the original event, so the edits list real changes.
-      for (const key of ['title', 'description', 'start', 'end', 'calendar', 'rrule'] as const) {
-        // oxlint-disable-next-line typescript/no-dynamic-delete -- the key is one of the six names above
+      for (const key of ['title', 'description', 'start', 'end', 'calendar', 'rrule', 'kind'] as const) {
+        // oxlint-disable-next-line typescript/no-dynamic-delete -- the key is one of the names above
         if (merged[key] === original[key]) delete merged[key]
       }
       if (!(merged.done ?? original.done)) forgetFinish(merged)
@@ -545,7 +553,8 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (!merged.done === !original.done) delete merged.done
       if (!merged.skip?.length || !original.rrule) delete merged.skip
       if (!original.rrule) delete merged.rrule
-      if (patchProblem(original, merged)) fail('The event must end after it starts')
+      const problem = patchProblem(original, merged)
+      if (problem) fail(PATCH_PROBLEMS[problem])
       if (Object.keys(merged).length) next.events[uid] = merged
       else next.events = without(next.events, uid)
       break

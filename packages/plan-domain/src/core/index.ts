@@ -142,6 +142,7 @@ export {
   type Lane,
   type Occurrence,
 } from './occurrences'
+export { SESSION_KINDS, isCheckpoint, isSessionKind, type SessionKind } from './kinds'
 export {
   courseProgress,
   doneWithoutTime,

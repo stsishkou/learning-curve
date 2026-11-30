@@ -5,7 +5,7 @@ export interface PlanDiff {
   added: PlanEvent[]
   /** In `base` only */
   removed: PlanEvent[]
-  /** Same uid, and something a person would see differs: time, title, calendar, progress, repeats or notes */
+  /** Same uid, and something a person would see differs: time, title, calendar, kind, progress, repeats or notes */
   changed: { before: PlanEvent; after: PlanEvent }[]
 }
 
@@ -15,6 +15,7 @@ const KEYS = [
   'end',
   'calendar',
   'allDay',
+  'kind',
   'availability',
   'done',
   'actual',

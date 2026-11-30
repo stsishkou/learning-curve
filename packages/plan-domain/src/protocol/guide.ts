@@ -176,6 +176,9 @@ ${weekLines(plan, now).join('\n')}
   takes several sessions, number them at the end: \`GE Agent Dev — ADK: tools (2/3)\`. Use the same short name for
   every session of a course; for a course that is in the plan, the one listed above.
 - A lab: \`<Course short name> — Лаба N: <name>\`, with \`"kind": "lab"\`.
+- A quiz or an exam: \`<Course short name> — Тест: <name>\` with \`"kind": "quiz"\`, \`<Course short name> — Экзамен:
+  <name>\` with \`"kind": "exam"\`. Labs, quizzes and exams are the checkpoints of a course: its countdown strip marks
+  them. To make a session one, or an ordinary session again, patch its \`kind\`.
 - Anything else has a plain name: \`Спортзал\`, \`Бассейн\`.
 - A session's \`description\` has three parts on separate lines: \`Course: <URL>\`, \`Module: <URL>\`, then a goal of
   one to three lines ending with \`Done: <how to tell it is finished>\`. Use the real URLs the person gave or the
