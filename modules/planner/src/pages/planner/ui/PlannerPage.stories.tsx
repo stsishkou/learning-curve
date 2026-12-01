@@ -832,3 +832,30 @@ export const UnfinishedDroppedOnTheGrid: Story = {
     await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(rest)
   },
 }
+
+/**
+ * After a change the bar that offers to take it back floats for a moment; the toolbar's Undo names the same change
+ * in its hint, so nothing is lost when the bar has gone.
+ */
+export const UndoNamesTheChange: Story = {
+  globals: DESKTOP,
+  args: { plan: stoppedHost(fn(async () => {})), abilities: { focus: fn() } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const undo = canvas.getByRole('group', { name: m.history() })
+    await expect(within(undo).getByRole('button', { name: m.undo() })).toHaveAttribute('data-tip', m.undo())
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    const bar = await waitFor(() => {
+      const found = canvas.getAllByRole('status').find((el) => getComputedStyle(el).position === 'fixed')
+      if (!found) throw new Error('no undo bar')
+      return found
+    })
+    const label = bar.firstElementChild?.textContent ?? ''
+    await expect(label).not.toBe('')
+    await expect(within(undo).getByRole('button', { name: m.undo() })).toHaveAttribute(
+      'data-tip',
+      m.undo_named({ change: label }),
+    )
+  },
+}

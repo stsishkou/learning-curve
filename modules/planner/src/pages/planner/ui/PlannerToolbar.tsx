@@ -35,7 +35,17 @@ interface Props {
   /** Present when the plan can be edited */
   onNewEvent?: (() => void) | undefined
   /** Present when the plan can be edited: `can` says whether there is a step to take */
-  history?: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void } | undefined
+  history?:
+    | {
+        canUndo: boolean
+        canRedo: boolean
+        undo: () => void
+        redo: () => void
+        /** The change each would act on, named in its hint */
+        undoLabel?: string | undefined
+        redoLabel?: string | undefined
+      }
+    | undefined
   /** The calendar chips, on the second row */
   children: ReactNode
   /** Shown at the end of the second row, on a phone too */
@@ -160,7 +170,7 @@ export function PlannerToolbar({
                 type="button"
                 className={STEP}
                 aria-label={m.undo()}
-                data-tip={m.undo()}
+                data-tip={history.undoLabel ? m.undo_named({ change: history.undoLabel }) : m.undo()}
                 disabled={!history.canUndo}
                 onClick={history.undo}
               >
@@ -170,7 +180,7 @@ export function PlannerToolbar({
                 type="button"
                 className={STEP}
                 aria-label={m.redo()}
-                data-tip={m.redo()}
+                data-tip={history.redoLabel ? m.redo_named({ change: history.redoLabel }) : m.redo()}
                 disabled={!history.canRedo}
                 onClick={history.redo}
               >

@@ -84,6 +84,7 @@ import { InsightTabs } from './InsightTabs'
 import { OverdueBar } from './OverdueBar'
 import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
+import { RuleWarningBar } from './RuleWarningBar'
 import { UndoBar } from './UndoBar'
 
 /** The part of the view kept in the URL, and how to change it */
@@ -540,6 +541,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             {quiet.saveError}
           </p>
         )}
+        <RuleWarningBar warnings={session.lastWarnings} onDismiss={session.dismissWarnings} />
         {canEdit && overdue.length > 0 && !overdueHidden && (
           <OverdueBar
             count={overdue.length}
@@ -595,6 +597,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
         {canEdit && fromApps.length > 0 && seenApps.unseen ? (
           <UndoBar
+            notice
             label={takenLabel(fromApps)}
             onUndo={() => quiet.back(fromApps.length)}
             onHistory={() => dialogs.show('history')}
@@ -604,7 +607,6 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           quiet.lastStep && (
             <UndoBar
               label={quiet.lastStep.label}
-              warnings={quiet.lastStep.warnings}
               onUndo={quiet.undo}
               onHistory={() => dialogs.show('history')}
               onDismiss={session.dismissLastStep}

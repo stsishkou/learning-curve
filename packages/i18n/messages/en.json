@@ -1456,5 +1456,7 @@
   "timeline_load": "Hours a week",
   "timeline_load_week": "Week of {date}: {hours} of {budget}",
   "timeline_load_was": "was {hours}",
-  "timeline_legend_over": "week over the budget"
+  "timeline_legend_over": "week over the budget",
+  "undo_named": "Undo: {change}",
+  "redo_named": "Redo: {change}"
 }

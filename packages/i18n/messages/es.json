@@ -1456,5 +1456,7 @@
   "timeline_load": "Horas por semana",
   "timeline_load_week": "Semana del {date}: {hours} de {budget}",
   "timeline_load_was": "antes {hours}",
-  "timeline_legend_over": "semana por encima del presupuesto"
+  "timeline_legend_over": "semana por encima del presupuesto",
+  "undo_named": "Deshacer: {change}",
+  "redo_named": "Rehacer: {change}"
 }

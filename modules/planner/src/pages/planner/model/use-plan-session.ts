@@ -67,7 +67,7 @@ export function usePlanSession({
   const [pending, setPending] = useState<PlanChange[]>([])
   // True after a change, until the person dismisses the bar that offers to take it back.
   const [justChanged, setJustChanged] = useState(false)
-  // The rules the last change broke, for that bar. A done session changed is not one: the person did it on purpose.
+  // The rules the last change broke, said until closed. A done session changed is not one: the person did it on purpose.
   const [warnings, setWarnings] = useState<RuleWarning[]>([])
 
   const plan = useMemo(() => {
@@ -134,6 +134,7 @@ export function usePlanSession({
   const go = useCallback(
     async (cursor: number) => {
       setJustChanged(false)
+      setWarnings([])
       if (!file) return onTravel(cursor)
       const moved = travel(file.history, cursor)
       const edits = historyEdits(moved)
@@ -165,6 +166,7 @@ export function usePlanSession({
     /** The rules of the plan that step broke; they stopped nothing */
     lastWarnings: warnings,
     dismissLastStep: () => setJustChanged(false),
+    dismissWarnings: () => setWarnings([]),
     file: file
       ? { name: file.name, origin: file.origin, changes: edited.size + Object.keys(file.edits.calendars).length }
       : null,
