@@ -3,50 +3,14 @@ import { DAY, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { isRecord } from '../core/edits'
 import { isSession } from '../core/progress'
-import type { Plan, PlanEvent } from '../core/types'
-import { studyWeekdays } from './room'
+import { defaultStudyHours, studyTimeOf } from '../core/study-time'
+import { clockMinutes, isHalfHourClock, parseStudyTime } from '../core/study-window'
+import type { Plan, PlanEvent, StudyWindow } from '../core/types'
 import { RHYTHMS, type RebalanceRequest, type RebalanceTarget } from './types'
 
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/
-const HOUR_TEXT = /^(?:[01]\d|2[0-3]):[03]0$|^24:00$/
-const SHARE = 0.9
-const FALLBACK_HOURS = { from: '10:00', to: '18:00' }
 
 const isDay = (text: string) => DAY_TEXT.test(text) && ymd(parseLocal(`${text}T00:00`)) === text
-const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
-const clock = (total: number) =>
-  `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-
-/**
- * The smallest window of the day that holds the start and the end of at least nine in ten open weekday sessions:
- * the hours the person keeps for study, not stretched by the odd session put in the evening by hand. Its edges are
- * on the half-hour grid. A day limit set in the plan caps its length: the window starts where it would and ends
- * once it holds that many hours.
- */
-export function defaultStudyHours(plan: Plan): { from: string; to: string } {
-  const window = usualHours(plan)
-  const limit = plan.meta.dayLimit
-  if (!limit) return window
-  const from = minutes(window.from)
-  return { from: window.from, to: clock(Math.min(minutes(window.to), from + Math.ceil(limit * 2) * 30)) }
-}
-
-function usualHours(plan: Plan): { from: string; to: string } {
-  const spans = plan.events
-    .filter((e) => isSession(e) && !e.done && weekday(parseLocal(e.start)) % 6 !== 0)
-    .map((e) => ({ s: minutes(e.start.slice(11)), e: minutes(e.end.slice(11)) || 24 * 60 }))
-  if (!spans.length) return FALLBACK_HOURS
-  const needed = Math.ceil(SHARE * spans.length)
-  let best: { s: number; e: number } | null = null
-  for (const s of new Set(spans.map((x) => x.s))) {
-    for (const e of new Set(spans.map((x) => x.e))) {
-      if (e <= s || (best && (e - s > best.e - best.s || (e - s === best.e - best.s && s >= best.s)))) continue
-      if (spans.filter((x) => x.s >= s && x.e <= e).length >= needed) best = { s, e }
-    }
-  }
-  if (!best) return FALLBACK_HOURS
-  return { from: clock(Math.floor(best.s / 30) * 30), to: clock(Math.min(24 * 60, Math.ceil(best.e / 30) * 30)) }
-}
 
 const sameNumber = (a: number, b: number) => Math.abs(a - b) < 1e-9
 
@@ -63,7 +27,7 @@ function target(value: unknown): RebalanceTarget {
 /** A re-balance request as it comes from the dialog or a tool, checked against the plan it is for. */
 export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequest {
   if (!isRecord(value)) throw new Error('The request must be an object')
-  const { calendar, from, deadline, hours, overBudget } = value
+  const { calendar, from, deadline, overBudget } = value
   if (typeof calendar !== 'string' || !plan.calendars.some((c) => c.id === calendar)) {
     throw new Error(`Unknown calendar "${String(calendar)}"`)
   }
@@ -77,18 +41,47 @@ export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequ
     throw new Error('The deadline mode needs a deadline: type one, or add a milestone to the calendar')
   }
   if (due !== null && due <= from) throw new Error('The deadline must come after the first day')
-  let window = defaultStudyHours(plan)
+  return { calendar, from, deadline, target: aim, overBudget: overBudget === true, windows: windowsOf(value, plan) }
+}
+
+const isWeekday = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6
+
+/**
+ * The study time of one re-balance: `windows` as given; or the plan's study time, on the weekdays `days` names
+ * instead of its own, at the hours `hours` names instead of each day's own. A day the plan has no window for takes
+ * the plan's usual hours.
+ */
+function windowsOf(value: Record<string, unknown>, plan: Plan): StudyWindow[] {
+  const { hours, days, windows } = value
+  if (windows !== undefined) {
+    const given = parseStudyTime(windows)
+    if (!given) throw new Error('windows must name each weekday once, with hours like 11:00 to 14:30')
+    return given
+  }
+  let every: { from: string; to: string } | null = null
   if (hours !== undefined) {
     if (!isRecord(hours) || typeof hours.from !== 'string' || typeof hours.to !== 'string') {
       throw new Error('Study hours must look like 11:00 or 11:30')
     }
-    if (!HOUR_TEXT.test(hours.from) || !HOUR_TEXT.test(hours.to)) {
+    if (!isHalfHourClock(hours.from) || !isHalfHourClock(hours.to)) {
       throw new Error('Study hours must look like 11:00 or 11:30')
     }
-    if (minutes(hours.from) >= minutes(hours.to)) throw new Error('The study hours must end after they start')
-    window = { from: hours.from, to: hours.to }
+    if (clockMinutes(hours.from) >= clockMinutes(hours.to)) throw new Error('The study hours must end after they start')
+    every = { from: hours.from, to: hours.to }
   }
-  return { calendar, from, deadline, target: aim, overBudget: overBudget === true, hours: window }
+  const own = studyTimeOf(plan)
+  let on = own.map((w) => w.day)
+  if (days !== undefined) {
+    const named = Array.isArray(days) ? days.filter(isWeekday) : []
+    if (!Array.isArray(days) || !named.length || named.length !== days.length) {
+      throw new Error('days must list weekdays as numbers, 0 for Sunday to 6 for Saturday')
+    }
+    on = [...new Set(named)]
+  }
+  const usual = defaultStudyHours(plan)
+  const built = on.map((day) => ({ day, ...(every ?? own.find((w) => w.day === day) ?? usual) }))
+  return parseStudyTime(built) ?? own
 }
 
 /**
@@ -109,18 +102,18 @@ export const movingSessions = (plan: Plan, request: Pick<RebalanceRequest, 'cale
 
 /**
  * How many of the calendar's open sessions it has per study day now, from its first open session on `from` or later
- * to its last, counting study days as a re-balance does; null for fewer than two sessions.
+ * to its last, counting the plan's study days; null for fewer than two sessions, or when none of those days is one.
  */
 export function currentRhythm(plan: Plan, calendar: string, from: string): number | null {
   const sessions = movingSessions(plan, { calendar, from })
   const [first] = sessions
   const last = sessions.at(-1)
   if (!first || !last || sessions.length < 2) return null
-  const isStudyWeekday = studyWeekdays(sessions)
+  const studied = new Set(studyTimeOf(plan).map((w) => w.day))
   const holidays = blockedDays(plan)
   let days = 0
   for (let d = startOfDay(parseLocal(first.start)); d <= parseLocal(last.start); d += DAY) {
-    if (!holidays.has(ymd(d)) && isStudyWeekday(weekday(d))) days++
+    if (!holidays.has(ymd(d)) && studied.has(weekday(d))) days++
   }
   return days ? sessions.length / days : null
 }

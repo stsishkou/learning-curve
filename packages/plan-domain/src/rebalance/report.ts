@@ -13,6 +13,7 @@ export interface ReportInput {
   provenBest: boolean
   gap: number
   budget: number
+  dayLimit?: number | undefined
 }
 
 const round = (hours: number) => Math.round(hours * 100) / 100
@@ -32,8 +33,9 @@ function runs(mondays: string[]): { from: string; to: string }[] {
 
 /**
  * What the re-balance gives and why it cannot give more: the finish, the heaviest week and day, the weeks over the
- * budget, and the binding facts in the room (full weeks, days away, a deadline too close, a lab without a two-hour
- * block, the limit of the horizon, a search stopped by its time limit).
+ * budget, the binding facts in the room (full weeks, days off, days at the day limit, a deadline too close, a lab
+ * without a two-hour block, the limit of the horizon, a search stopped by its time limit), and for each moved
+ * session what was wrong with the slot it left.
  */
 export function reportOf(input: ReportInput): RebalanceReport {
   const { request, room, sessions, slots, moves, provenBest, gap, budget } = input
@@ -70,6 +72,13 @@ export function reportOf(input: ReportInput): RebalanceReport {
   }
   const away = room.daysOff.filter((day) => day <= until)
   if (away.length) reasons.push({ kind: 'days-off', days: away })
+  const limit = room.days.filter(
+    (d) => d.limited && d.day <= until && (perDay.get(d.day) ?? 0) >= d.cap - 1e-9 && d.cap > 0,
+  )
+  const full = room.days.filter((d) => d.limited && d.day <= until && d.cap === 0)
+  if (input.dayLimit !== undefined && (limit.length || full.length)) {
+    reasons.push({ kind: 'day-limit', hours: input.dayLimit, days: [...limit, ...full].map((d) => d.day).toSorted() })
+  }
   if (late && deadline !== null) {
     reasons.push({ kind: 'late', placed: placed.length - late, total: sessions.length, deadline })
   }
@@ -91,5 +100,6 @@ export function reportOf(input: ReportInput): RebalanceReport {
     unplaced,
     provenBest,
     reasons,
+    causes: Object.fromEntries(moves.map((move) => [move.uid, room.causes.get(move.uid) ?? 'pace'])),
   }
 }

@@ -1,4 +1,4 @@
-import type { RebalanceResult } from '@lc/plan-domain/rebalance'
+import type { RebalanceAnswer } from '@lc/plan-domain/rebalance'
 import { parseRebalanceInput } from '@lc/plan-service'
 import { createServerFn } from '@tanstack/react-start'
 
@@ -12,6 +12,6 @@ import { services } from './services'
  */
 export const rebalancePlan = createServerFn({ method: 'POST' })
   .validator(parseRebalanceInput)
-  .handler(async ({ data }): Promise<RebalanceResult> =>
-    unwrap(await services.rebalance.rebalance(actorOf(), data.plan, data.request)),
+  .handler(async ({ data }): Promise<RebalanceAnswer> =>
+    unwrap(await services.rebalance.rebalance(actorOf(), data.plan, data.request, data.options)),
   )

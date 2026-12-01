@@ -84,13 +84,17 @@ export function parseFileRename(input: unknown): { id: string; name: string } {
   return { id: text(id, 'id'), name: text(name, 'name') }
 }
 
-/** The plan in view and a re-balance request for one of its calendars, checked against that plan. */
-export function parseRebalanceInput(input: unknown): { plan: Plan; request: RebalanceRequest } {
+/**
+ * The plan in view and a re-balance request for one of its calendars, checked against that plan; `options`: the ways
+ * to get more from it are wanted too.
+ */
+export function parseRebalanceInput(input: unknown): { plan: Plan; request: RebalanceRequest; options: boolean } {
   if (typeof input !== 'object' || input === null || !('plan' in input) || !isPlan(input.plan)) {
     throw new Error('A plan is required')
   }
   const request = 'request' in input ? input.request : undefined
-  return { plan: input.plan, request: parseRebalanceRequest(request, input.plan) }
+  const options = 'options' in input && input.options === true
+  return { plan: input.plan, request: parseRebalanceRequest(request, input.plan), options }
 }
 
 /** A calendar app the plan can be kept in, named in a route or a request. */

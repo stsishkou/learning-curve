@@ -62,6 +62,15 @@ export interface PlanEvent {
   from?: string
 }
 
+/** Hours of one weekday kept for study */
+export interface StudyWindow {
+  /** The weekday, 0 = Sunday */
+  day: number
+  /** `HH:MM` on the half-hour grid; `to` may be `24:00` */
+  from: string
+  to: string
+}
+
 export interface PlanMeta {
   title: string
   version: number
@@ -74,6 +83,11 @@ export interface PlanMeta {
   countdown?: string
   /** The most hours of study in one day; without it, no limit */
   dayLimit?: number
+  /**
+   * The weekdays and hours kept for study, one window a weekday at most; a weekday not named is not a study day.
+   * Without it: Monday to Friday, at the hours the sessions keep (`studyTimeOf`)
+   */
+  studyTime?: StudyWindow[]
 }
 
 /** A week as the person reviewed it: their note, and the week's numbers when the review was saved. */

@@ -1,0 +1,34 @@
+import { expect, test } from 'vitest'
+
+import { WORK_DAYS, windowsOn } from '../core/study-time'
+import { roomierRequests } from './options'
+import type { RebalanceRequest } from './types'
+
+const request: RebalanceRequest = {
+  calendar: 'c',
+  from: '2026-12-07',
+  target: { mode: 'rhythm', perDay: 1 },
+  overBudget: false,
+  windows: [...windowsOn([1, 2, 3, 4], { from: '19:00', to: '22:00' }), { day: 5, from: '10:00', to: '13:00' }],
+}
+
+test('each wider request adds room in one way, and a weekend day takes the hours most study days keep', () => {
+  const wider = roomierRequests(request)
+  expect(wider.map((w) => w.kind)).toEqual(['over-budget', 'saturday', 'weekend', 'longer-days'])
+  const [over, saturday, weekend, longer] = wider.map((w) => w.request)
+  expect(over).toEqual({ ...request, overBudget: true })
+  expect(saturday?.windows).toEqual([...request.windows, { day: 6, from: '19:00', to: '22:00' }])
+  expect(weekend?.windows.slice(-2)).toEqual(windowsOn([6, 0], { from: '19:00', to: '22:00' }))
+  expect(longer?.windows.map((w) => w.to)).toEqual(['23:00', '23:00', '23:00', '23:00', '14:00'])
+})
+
+test('a way the request already uses is not offered again', () => {
+  const full: RebalanceRequest = {
+    ...request,
+    overBudget: true,
+    windows: windowsOn([...WORK_DAYS, 6, 0], { from: '00:00', to: '24:00' }),
+  }
+  expect(roomierRequests(full)).toEqual([])
+  const saturdays = { ...request, windows: windowsOn([6], { from: '10:00', to: '12:00' }) }
+  expect(roomierRequests(saturdays).map((w) => w.kind)).toEqual(['over-budget', 'weekend', 'longer-days'])
+})

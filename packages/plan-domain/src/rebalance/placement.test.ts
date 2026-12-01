@@ -20,7 +20,15 @@ const session = (n: number, start: string, end: string, kind: PlanEvent['kind'] 
 function day(from: string, to: string): RoomDay {
   const slots: number[] = []
   for (let t = parseLocal(`2026-12-07T${from}`); t < parseLocal(`2026-12-07T${to}`); t += HALF_HOUR) slots.push(t)
-  return { day: '2026-12-07', week: '2026-12-07', index: 1, slots, cap: slots.length / 2, lab: slots.length >= 4 }
+  return {
+    day: '2026-12-07',
+    week: '2026-12-07',
+    index: 1,
+    slots,
+    cap: slots.length / 2,
+    lab: slots.length >= 4,
+    limited: false,
+  }
 }
 
 const ownOf = (...events: PlanEvent[]): Room['own'] =>

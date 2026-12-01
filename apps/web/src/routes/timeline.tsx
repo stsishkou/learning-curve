@@ -17,7 +17,8 @@ export const Route = createFileRoute('/timeline')({
 })
 
 // Outside the component: the page works its draft out again whenever this changes.
-const rebalance = async (plan: Plan, request: RebalanceRequest) => rebalancePlan({ data: { plan, request } })
+const rebalance = async (plan: Plan, request: RebalanceRequest, options = false) =>
+  rebalancePlan({ data: { plan, request, options } })
 
 function TimelineRoute() {
   const router = useRouter()

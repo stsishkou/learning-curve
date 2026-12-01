@@ -190,8 +190,11 @@ export {
   type PlanEvent,
   type PlanMeta,
   type SessionMove,
+  type StudyWindow,
   type QueueItem,
 } from './types'
+export { defaultStudyHours, studyTimeOf, windowsOn, WORK_DAYS } from './study-time'
+export { parseStudyTime, sameStudyTime } from './study-window'
 export { ruleWarnings, warningText, type RuleWarning } from './rules'
 export {
   FILE_NAME_MAX,

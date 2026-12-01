@@ -23,14 +23,14 @@ const roomHours = (e: PlanEvent) => Math.ceil((parseLocal(e.end) - parseLocal(e.
  * where a session that changes day goes first. A tie goes to the earlier start.
  */
 function usualStarts(plan: Plan, request: RebalanceRequest): Map<number, number> {
-  const open = minutesOf(request.hours.from)
-  const close = minutesOf(request.hours.to)
+  const windows = new Map(request.windows.map((w) => [w.day, { open: minutesOf(w.from), close: minutesOf(w.to) }]))
   const counts = new Map<number, Map<number, number>>()
   for (const e of plan.events) {
     if (e.calendar !== request.calendar || !isSession(e) || e.kind === 'review') continue
     const start = parseLocal(e.start)
     const offset = Math.round((start - startOfDay(start)) / HALF_HOUR) * HALF_HOUR
-    if (offset < open || offset + (parseLocal(e.end) - start) > close) continue
+    const window = windows.get(weekday(start))
+    if (!window || offset < window.open || offset + (parseLocal(e.end) - start) > window.close) continue
     const day = counts.get(weekday(start)) ?? new Map<number, number>()
     day.set(offset, (day.get(offset) ?? 0) + 1)
     counts.set(weekday(start), day)
@@ -109,5 +109,8 @@ export async function planRebalance(
     return slot && (slot.start !== e.start || slot.end !== e.end) ? [slot] : []
   })
   const { provenBest, gap } = solved
-  return { moves, report: reportOf({ request, room, sessions, slots, moves, provenBest, gap, budget }) }
+  return {
+    moves,
+    report: reportOf({ request, room, sessions, slots, moves, provenBest, gap, budget, dayLimit: plan.meta.dayLimit }),
+  }
 }

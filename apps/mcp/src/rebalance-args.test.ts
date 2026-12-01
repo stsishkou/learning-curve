@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, buildPlan } from '@lc/plan-content'
 import { DAY, HOUR, parseLocal, toLocalString, weekday, type Plan, type PlanEvent } from '@lc/plan-domain'
-import { defaultStudyHours } from '@lc/plan-domain/rebalance'
+import { WORK_DAYS, defaultStudyHours, windowsOn } from '@lc/plan-domain/rebalance'
 import { describe, expect, test } from 'vitest'
 
 import { requestFromTool } from './rebalance-args'
@@ -65,7 +65,7 @@ describe('requestFromTool', () => {
       deadline: undefined,
       target: { mode: 'rhythm', perDay: 0.5 },
       overBudget: false,
-      hours: defaultStudyHours(plan),
+      windows: windowsOn(WORK_DAYS, defaultStudyHours(plan)),
     })
     expect(
       requestFromTool(
@@ -76,6 +76,7 @@ describe('requestFromTool', () => {
           deadline: '2027-02-16',
           overBudget: true,
           hoursTo: '15:00',
+          days: [1, 3, 6],
         },
         plan,
       ),
@@ -83,7 +84,7 @@ describe('requestFromTool', () => {
       target: { mode: 'deadline' },
       deadline: '2027-02-16',
       overBudget: true,
-      hours: { from: defaultStudyHours(plan).from, to: '15:00' },
+      windows: windowsOn([1, 3, 6], { from: defaultStudyHours(plan).from, to: '15:00' }),
     })
   })
 

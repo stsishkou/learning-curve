@@ -93,3 +93,14 @@ test('no sooner slot is named when the first free one is inside the budget', () 
   const from = parseLocal('2026-12-21T08:00')
   expect(freeSlots(crowded, { from, length: HOUR, preferHour: 14 }).sooner).toBeNull()
 })
+
+test('a plan with a study time is offered only its days and hours, a weekend day included when it names one', () => {
+  const saturdays: Plan = {
+    ...fixturePlan,
+    meta: { ...fixturePlan.meta, studyTime: [{ day: 6, from: '15:00', to: '17:00' }] },
+  }
+  const slot = nextFreeSlot(saturdays, { from: fixtureNow, length: HOUR })
+  expect(slot && weekday(slot.s)).toBe(6)
+  expect(slot && slot.s - startOfDay(slot.s)).toBe(15 * HOUR)
+  expect(nextFreeSlot(saturdays, { from: fixtureNow, length: 3 * HOUR })).toBeNull()
+})

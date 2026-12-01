@@ -3,6 +3,8 @@ import {
   movingSessions,
   planRebalance,
   roomOf,
+  windowsOn,
+  WORK_DAYS,
   type RebalanceRequest,
   type RebalanceTarget,
 } from '@lc/plan-domain/rebalance'
@@ -65,7 +67,7 @@ const ask = (target: RebalanceTarget, deadline?: string): RebalanceRequest => ({
   deadline,
   target,
   overBudget: false,
-  hours: { from: '11:00', to: '14:00' },
+  windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
 })
 
 const rebalance = (on: Plan, request: RebalanceRequest) => planRebalance(on, request, NOW, [], solveLp)
@@ -116,7 +118,8 @@ describe('the worked example of docs/rebalancing.md', () => {
       late: 0,
       unplaced: 0,
       provenBest: true,
-      reasons: [],
+      reasons: [{ kind: 'days-off', days: ['2027-01-07'] }],
+      causes: { s3: 'pace', s4: 'pace', s5: 'pace', s6: 'pace' },
     })
   })
 
@@ -130,7 +133,13 @@ describe('the worked example of docs/rebalancing.md', () => {
       { uid: 's6', ...at('2027-01-19', '11:00', '12:00') },
     ])
     expect(report).toMatchObject({ finish: '2027-01-19', finishBefore: '2027-01-20', peakWeek: 5, peakDay: 2 })
-    expect(report).toMatchObject({ moved: 5, late: 0, unplaced: 0, provenBest: true, reasons: [] })
+    expect(report).toMatchObject({
+      moved: 5,
+      late: 0,
+      unplaced: 0,
+      provenBest: true,
+      reasons: [{ kind: 'days-off', days: ['2027-01-07'] }],
+    })
   })
 
   test('asking the same again moves nothing', async () => {

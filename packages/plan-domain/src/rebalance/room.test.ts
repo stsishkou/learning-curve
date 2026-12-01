@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import type { BusyBlock } from '../core/busy'
 import { parseLocal, weekday } from '../core/dates'
+import { WORK_DAYS, windowsOn } from '../core/study-time'
 import type { Plan, PlanEvent } from '../core/types'
 import { movingSessions } from './request'
 import { roomOf } from './room'
@@ -47,7 +48,7 @@ const request = (overrides: Partial<RebalanceRequest> = {}): RebalanceRequest =>
   from: '2026-12-07',
   target: { mode: 'rhythm', perDay: 1 },
   overBudget: false,
-  hours: { from: '11:00', to: '14:00' },
+  windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
   ...overrides,
 })
 
@@ -61,6 +62,8 @@ const at = (...times: string[]) => times.map((t) => parseLocal(t))
 
 const course = [event('c', '2026-12-07T11:00', '2026-12-07T12:00'), event('c', '2026-12-09T11:00', '2026-12-09T12:00')]
 const busyTuesday = plan([...course, event('o', '2026-12-08T12:00', '2026-12-08T13:00')])
+
+const weekdaysOf = (r: ReturnType<typeof room>) => new Set(r.days.map((d) => weekday(parseLocal(`${d.day}T00:00`))))
 
 describe('roomOf', () => {
   test("starts at the course's first open session when that comes after the first day", () => {
@@ -79,14 +82,16 @@ describe('roomOf', () => {
   })
 
   test('a day has room for a lab when two free hours follow each other', () => {
-    expect(dayOf(room(busyTuesday, { hours: { from: '11:00', to: '15:00' } }), '2026-12-08')?.lab).toBe(true)
+    expect(
+      dayOf(room(busyTuesday, { windows: windowsOn(WORK_DAYS, { from: '11:00', to: '15:00' }) }), '2026-12-08')?.lab,
+    ).toBe(true)
   })
 
   test("the moving sessions' own slots are free", () => {
     expect(dayOf(room(busyTuesday), '2026-12-07')).toMatchObject({ index: 1, cap: 3, lab: true })
   })
 
-  test('the study days are the weekdays, without holidays and days taken whole by the busy calendar', () => {
+  test('the study days are the weekdays named, without holidays and days taken whole by the busy calendar', () => {
     const trip: BusyBlock = {
       title: 'Trip',
       s: parseLocal('2026-12-10T00:00'),
@@ -95,21 +100,70 @@ describe('roomOf', () => {
     }
     const r = room(plan(course, ['2026-12-09']), {}, [trip])
     expect(r.days.slice(0, 4).map((d) => d.day)).toEqual(['2026-12-07', '2026-12-08', '2026-12-11', '2026-12-14'])
-    expect(r.daysOff).toEqual(['2026-12-10'])
+    expect(r.daysOff).toEqual(['2026-12-09', '2026-12-10'])
   })
 
-  test('a calendar studied only on Saturdays keeps to Saturdays', () => {
-    const saturdays = plan([
-      event('c', '2026-12-12T11:00', '2026-12-12T12:00'),
-      event('c', '2026-12-19T11:00', '2026-12-19T12:00'),
+  test('a day a busy all-day event of the plan covers is a day off', () => {
+    const leave = event('personal', '2026-12-08T00:00', '2026-12-10T00:00', { allDay: true })
+    const r = room(plan([...course, leave]))
+    expect(r.days.slice(0, 2).map((d) => d.day)).toEqual(['2026-12-07', '2026-12-10'])
+    expect(r.daysOff).toEqual(['2026-12-08', '2026-12-09'])
+  })
+
+  const saturdays = plan([
+    event('c', '2026-12-12T11:00', '2026-12-12T12:00'),
+    event('c', '2026-12-19T11:00', '2026-12-19T12:00'),
+  ])
+
+  test('a weekend day is a study day only when the request names it, whatever days the sessions are on', () => {
+    expect([...weekdaysOf(room(saturdays))].toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4, 5])
+    expect(room(saturdays).causes.get(saturdays.events.at(-1)?.uid ?? '')).toBe('not-study-day')
+    const named = room(saturdays, { windows: windowsOn([6], { from: '11:00', to: '14:00' }) })
+    expect([...weekdaysOf(named)]).toEqual([6])
+    expect(named.causes.size).toBe(0)
+  })
+
+  test('each weekday keeps its own hours', () => {
+    const r = room(busyTuesday, {
+      windows: [
+        { day: 1, from: '11:00', to: '12:00' },
+        { day: 3, from: '19:00', to: '21:00' },
+      ],
+    })
+    expect(r.days.slice(0, 2).map((d) => [d.day, d.cap])).toEqual([
+      ['2026-12-07', 1],
+      ['2026-12-09', 2],
     ])
-    const r = room(saturdays)
-    expect(r.days.length).toBeGreaterThan(0)
-    expect(r.days.every((d) => weekday(parseLocal(`${d.day}T00:00`)) === 6)).toBe(true)
+    expect(dayOf(r, '2026-12-09')?.slots[0]).toBe(parseLocal('2026-12-09T19:00'))
   })
 
-  test('a weekday calendar takes no weekend', () => {
-    expect(room(busyTuesday).days.some((d) => weekday(parseLocal(`${d.day}T00:00`)) % 6 === 0)).toBe(false)
+  test('under a day limit a day holds what the limit leaves after the other study of that day', () => {
+    const other = event('o', '2026-12-08T15:00', '2026-12-08T16:30')
+    const limited = plan([...course, other])
+    const r = room({ ...limited, meta: { ...limited.meta, dayLimit: 2 } })
+    expect(dayOf(r, '2026-12-07')).toMatchObject({ cap: 2, limited: true, lab: true })
+    expect(dayOf(r, '2026-12-08')).toMatchObject({ cap: 0.5, limited: true, lab: false })
+  })
+
+  test('says what is wrong with the slot a session has', () => {
+    const sessions = [
+      event('c', '2026-12-07T07:00', '2026-12-07T08:00'),
+      event('c', '2026-12-08T12:00', '2026-12-08T13:00'),
+      event('c', '2026-12-09T11:00', '2026-12-09T12:00'),
+      event('c', '2026-12-10T20:00', '2026-12-10T21:00'),
+      event('c', '2026-12-11T11:00', '2026-12-11T12:00'),
+      event('c', '2026-12-13T11:00', '2026-12-13T12:00'),
+    ]
+    const clash = event('o', '2026-12-08T12:30', '2026-12-08T13:30')
+    const r = room(plan([...sessions, clash], ['2026-12-09']))
+    expect(sessions.map((e) => r.causes.get(e.uid))).toEqual([
+      'past',
+      'taken',
+      'day-off',
+      'outside-hours',
+      undefined,
+      'not-study-day',
+    ])
   })
 
   test('a session outside the study hours is room for itself only', () => {

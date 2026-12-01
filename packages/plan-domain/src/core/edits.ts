@@ -2,7 +2,8 @@ import { parseLocal, weekday } from './dates'
 import { isSessionKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
-import type { Plan, PlanCalendar, PlanEvent, WeekNote } from './types'
+import { parseStudyTime } from './study-window'
+import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote } from './types'
 
 /** Fields of an event that can be changed in the viewer. Times are Europe/Minsk wall-clock strings. */
 export type EventPatch = Partial<
@@ -91,6 +92,8 @@ export interface PlanEdits {
   budget?: number
   /** The most hours of study in one day, when set in the viewer */
   dayLimit?: number
+  /** The weekdays and hours kept for study, when set in the viewer */
+  studyTime?: StudyWindow[]
 }
 
 export const emptyEdits = (): PlanEdits => ({
@@ -296,6 +299,8 @@ export function parseEdits(value: unknown): PlanEdits {
   if (budget !== null) edits.budget = budget
   const dayLimit = halfHours(value.dayLimit, DAY_LIMIT_RANGE)
   if (dayLimit !== null) edits.dayLimit = dayLimit
+  const studyTime = parseStudyTime(value.studyTime)
+  if (studyTime) edits.studyTime = studyTime
   const order = idList(value.order)
   if (order.length) edits.order = order
   const hidden = idList(value.hidden)
@@ -433,6 +438,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     weeklyBudgetHours: edits.budget ?? plan.meta.weeklyBudgetHours,
     ...(edits.countdown ? { countdown: edits.countdown } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
+    ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
   }
   const weekNotes = edits.weekNotes?.length ? { weekNotes: edits.weekNotes } : {}
   return { plan: { ...plan, meta, calendars: shown, events, ...weekNotes }, orphans }

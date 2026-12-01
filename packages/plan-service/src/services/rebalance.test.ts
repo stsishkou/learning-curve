@@ -39,6 +39,17 @@ test("rebalance uses the actor's busy time", async () => {
   expect(read).toHaveBeenCalledWith(ADDRESS, FROM, FROM + 367 * DAY)
 })
 
+test('the options come only when they are asked for', async () => {
+  const { rebalance } = createPlanServices(createMemoryPorts())
+  const plain = await rebalance.rebalance(LOCAL_ACTOR, fixtureBase, request)
+  expect(plain.ok && 'options' in plain.value).toBe(false)
+  // Nothing moves past the end of the plan, so no way of adding room does better.
+  expect(await rebalance.rebalance(LOCAL_ACTOR, fixtureBase, request, true)).toMatchObject({
+    ok: true,
+    value: { options: [] },
+  })
+})
+
 test('a calendar that does not answer leaves the busy time out, and none is read without an address', async () => {
   const memory = createMemoryPorts({ busyFeed: { url: ADDRESS, fixed: false } })
   const read = vi.fn(memory.busy.read).mockRejectedValue(new Error('The calendar answered 404'))

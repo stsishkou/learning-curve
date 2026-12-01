@@ -120,10 +120,13 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'plan.countdown': { type: 'plan.countdown', calendar: 'hfllm' },
   'plan.budget': { type: 'plan.budget', hours: 10 },
   'plan.dayLimit': { type: 'plan.dayLimit', hours: 3 },
+  'plan.studyTime': { type: 'plan.studyTime', windows: [{ day: 1, from: '19:00', to: '22:00' }] },
   'reviews.plan': { type: 'reviews.plan', reviews: [session({ title: 'Review' })] },
   'course.add': { type: 'course.add', name: 'New course', color: '#0A7F5A', sessions: [courseSession] },
   'events.add': { type: 'events.add', events: [session(), session({ title: 'Extra 2' })] },
 }
+
+const refuseStudyTime = (value: unknown) => () => parseChange({ type: 'plan.studyTime', windows: value })
 
 describe('every kind of change', () => {
   test.each(Object.values(EXAMPLES))('$type survives a trip through JSON, as the history stores it', (change) => {
@@ -835,6 +838,22 @@ describe('settings', () => {
     expect(() => parseChange({ type: 'plan.budget', hours: 0 })).toThrow(/hours/)
     expect(() => parseChange({ type: 'plan.dayLimit', hours: 20 })).toThrow(/hours/)
     expect(() => parseUpdate({ changes: [{ type: 'plan.budget', hours: 10 }] })).toThrow()
+  })
+
+  test('the study time is kept Monday first and given up with null', () => {
+    const windows = [
+      { day: 6, from: '10:00', to: '13:00' },
+      { day: 1, from: '19:00', to: '22:30' },
+    ]
+    const parsed = parseChange({ type: 'plan.studyTime', windows })
+    expect(parsed).toEqual({ type: 'plan.studyTime', windows: windows.toReversed() })
+    const set = apply([parsed])
+    expect(planOf(set).meta.studyTime).toEqual(windows.toReversed())
+    expect(planOf(apply([{ type: 'plan.studyTime', windows: null }], set)).meta.studyTime).toBeUndefined()
+    expect(refuseStudyTime([])).toThrow(/windows/)
+    expect(refuseStudyTime([{ day: 1, from: '19:15', to: '22:00' }])).toThrow(/windows/)
+    expect(refuseStudyTime([{ day: 1, from: '22:00', to: '19:00' }])).toThrow(/windows/)
+    expect(refuseStudyTime([windows[0], windows[0]])).toThrow(/windows/)
   })
 })
 

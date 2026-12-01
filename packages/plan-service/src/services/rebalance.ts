@@ -1,5 +1,5 @@
 import { DAY, parseLocal, toMinsk, type BusyBlock, type Plan, type UserId } from '@lc/plan-domain'
-import { planRebalance, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
+import { planRebalance, rebalanceOptions, type RebalanceAnswer, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 import type { Actor } from '../actor'
 import type { PlanFailure } from '../failure'
@@ -15,12 +15,16 @@ export interface RebalanceService {
    * dialog applies the moves as an ordinary change. One request at a time: a solve takes the server's thread. A
    * request still waiting when a newer one comes is dropped and rejects with `Superseded`, since the dialog keeps
    * only the newest answer. Answers `signed-out` or `not-found` as the plan's own reads do.
+   *
+   * With `withOptions` the answer also lists the ways to get more from the re-balance (weeks over the budget, weekend
+   * days, longer days), each solved: several solves instead of one.
    */
   readonly rebalance: (
     actor: Actor,
     plan: Plan,
     request: RebalanceRequest,
-  ) => Promise<Result<RebalanceResult, PlanFailure>>
+    withOptions?: boolean,
+  ) => Promise<Result<RebalanceAnswer, PlanFailure>>
 }
 
 /** The longest horizon of a re-balance, in days, over which the busy time is read */
@@ -43,13 +47,15 @@ export function createRebalanceService(ports: PlanPorts): RebalanceService {
   }
 
   return {
-    rebalance: (actor, plan, request) => {
+    rebalance: (actor, plan, request, withOptions = false) => {
       const now = toMinsk(ports.clock.now())
-      return queue(async (): Promise<Result<RebalanceResult, PlanFailure>> => {
+      return queue(async (): Promise<Result<RebalanceAnswer, PlanFailure>> => {
         const place = await placeOf(ports, actor)
         if (!place.ok) return place
         const busy = await busyFrom(place.value.owner, request.from)
-        return ok(await planRebalance(plan, request, now, busy, ports.solve))
+        const result = await planRebalance(plan, request, now, busy, ports.solve)
+        if (!withOptions) return ok(result)
+        return ok({ ...result, options: await rebalanceOptions(plan, request, result.report, now, busy, ports.solve) })
       })
     },
   }

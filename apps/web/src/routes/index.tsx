@@ -51,7 +51,8 @@ const shellCommands = (open: (to: '/dashboard' | '/focus' | '/timeline') => void
 ]
 
 // Outside the component, so the dialog does not ask again each time the route renders.
-const rebalance = async (plan: Plan, request: RebalanceRequest) => rebalancePlan({ data: { plan, request } })
+const rebalance = async (plan: Plan, request: RebalanceRequest, options = false) =>
+  rebalancePlan({ data: { plan, request, options } })
 
 function PlannerRoute() {
   const navigate = Route.useNavigate()

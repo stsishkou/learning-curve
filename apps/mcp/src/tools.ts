@@ -75,7 +75,7 @@ export const TOOLS = [
     name: 'rebalance_calendar',
     title: 'Re-balance a calendar',
     description:
-      'Works out new days and times for the sessions of one calendar from a day on, keeping the order of the course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar\'s milestone unless one is given), inside the study hours and the weekly budget, around holidays, other events and the person\'s busy time. Nothing is stored. The answer is an `update` (an events.move with reason "rebalance"; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, and the reasons nothing better exists. It can take several seconds.',
+      "Works out new days and times for the sessions of one calendar from a day on, keeping the order of the course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\"; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. It can take several seconds.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -110,6 +110,20 @@ export const TOOLS = [
           description: 'The study hours start, "HH:MM" on the half hour. The usual hours of the plan when left out.',
         },
         hoursTo: { type: 'string', pattern: HOUR, description: 'The study hours end, "HH:MM" on the half hour.' },
+        days: {
+          type: 'array',
+          minItems: 1,
+          uniqueItems: true,
+          items: { type: 'integer', minimum: 0, maximum: 6 },
+          description:
+            "The weekdays sessions may go on in this one re-balance, 0 for Sunday to 6 for Saturday. The plan's study days (`meta.studyTime`; Monday to Friday when it names none) when left out. Name a weekend day only when the person agreed to study on it.",
+        },
+        options: {
+          type: 'boolean',
+          default: false,
+          description:
+            'Also work out what would give more: weeks over the budget, Saturday, the whole weekend, an hour more a day. Each comes back in `options` with its own report, best first, only when it finishes sooner or places more sessions. Several times slower.',
+        },
       },
     },
     annotations: { readOnlyHint: true, openWorldHint: false },

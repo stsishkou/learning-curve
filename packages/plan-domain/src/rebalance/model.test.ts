@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { parseLocal } from '../core/dates'
+import { WORK_DAYS, windowsOn } from '../core/study-time'
 import type { PlanEvent } from '../core/types'
 import type { LpModel, LpTerm } from './lp'
 import { buildModel, earliestDays, reachOf, readDays, rhythmDays, targetDays } from './model'
@@ -31,6 +32,7 @@ const roomDay = (index: number, day: string, week: string, cap: number, lab: boo
   slots: [],
   cap,
   lab,
+  limited: false,
 })
 
 const own = (start: string, end: string, outside = false) => ({
@@ -54,6 +56,7 @@ const room: Room = {
   ]),
   deadline: '2026-12-15',
   daysOff: [],
+  causes: new Map(),
   own: new Map([
     ['s1', own('2026-12-07T11:00', '2026-12-07T12:00')],
     ['s2', own('2026-12-14T11:00', '2026-12-14T13:00')],
@@ -66,7 +69,7 @@ const request = (overrides: Partial<RebalanceRequest> = {}): RebalanceRequest =>
   from: '2026-12-07',
   target: { mode: 'deadline' },
   overBudget: false,
-  hours: { from: '11:00', to: '14:00' },
+  windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
   ...overrides,
 })
 
@@ -82,6 +85,7 @@ const plainRoom = (count: number, change: (d: RoomDay) => RoomDay = (d) => d): R
   weeks: new Map([['2027-01-04', { left: 100, fixed: 0 }]]),
   deadline: null,
   daysOff: [],
+  causes: new Map(),
   own: new Map(),
 })
 

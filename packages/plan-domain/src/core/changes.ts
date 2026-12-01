@@ -27,8 +27,9 @@ import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
 import { PLAIN_WEEKLY_RULE, repeatEnd, weekdaysOf } from './recurrence'
 import { groupKey } from './sitting-state'
+import { parseStudyTime } from './study-window'
 import { deleteFromTrash, purgeTrash } from './trash'
-import type { Plan, PlanEvent, SessionMove, WeekNote } from './types'
+import type { Plan, PlanEvent, SessionMove, StudyWindow, WeekNote } from './types'
 
 /** What a new event needs; the uid is assigned when the change is applied. */
 export interface NewEvent {
@@ -142,6 +143,8 @@ export type PlanChange =
   | { type: 'plan.budget'; hours: number }
   /** The most hours of study in one day; null: no limit */
   | { type: 'plan.dayLimit'; hours: number | null }
+  /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
+  | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
   /** Adds the review sessions of one finished module, as one step */
   | { type: 'reviews.plan'; reviews: NewEvent[] }
   /** Adds a course as one step: a new calendar with that name and color, and its sessions in it */
@@ -295,6 +298,12 @@ export function parseChange(input: unknown): PlanChange {
       const hours = halfHours(input.hours, DAY_LIMIT_RANGE)
       if (hours === null) return fail(`hours must be ${DAY_LIMIT_RANGE.min} to ${DAY_LIMIT_RANGE.max}, or null`)
       return { type: 'plan.dayLimit', hours }
+    }
+    case 'plan.studyTime': {
+      if (input.windows === null) return { type: 'plan.studyTime', windows: null }
+      const windows = parseStudyTime(input.windows)
+      if (!windows) return fail('windows must name each weekday once, with hours like 19:00 to 22:30, or be null')
+      return { type: 'plan.studyTime', windows }
     }
     case 'calendar.save': {
       const color = text('color')
@@ -487,6 +496,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     ...(edits.weekNotes ? { weekNotes: [...edits.weekNotes] } : {}),
     ...(edits.budget ? { budget: edits.budget } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
+    ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
   }
   const { removed } = next
   const removedAt = new Date(now).toISOString()
@@ -763,6 +773,10 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     case 'plan.dayLimit':
       if (change.hours === null) delete next.dayLimit
       else next.dayLimit = change.hours
+      break
+    case 'plan.studyTime':
+      if (change.windows === null) delete next.studyTime
+      else next.studyTime = change.windows
       break
     case 'events.shift': {
       const unknown = change.calendars?.find((id) => !calendarExists(id))

@@ -198,6 +198,30 @@ export const PLAN_SCHEMA: Schema = {
           description:
             'Most hours of study one day may hold, counted as for the weekly budget. Without it, no limit. Do not make a day longer unless the person asked for that.',
         },
+        studyTime: {
+          type: 'array',
+          minItems: 1,
+          description:
+            'The weekdays and hours the person keeps for study, one entry a weekday at most. A weekday not listed is not a study day: do not put a session on it, a Saturday or a Sunday included, unless the person asked for that day. Without it: Monday to Friday.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['day', 'from', 'to'],
+            properties: {
+              day: {
+                type: 'integer',
+                minimum: 0,
+                maximum: 6,
+                description: 'The weekday: 0 for Sunday to 6 for Saturday.',
+              },
+              from: { type: 'string', description: 'Start of the study hours, "HH:MM" on the half hour.' },
+              to: {
+                type: 'string',
+                description: 'End of the study hours, "HH:MM" on the half hour; "24:00" for midnight.',
+              },
+            },
+          },
+        },
       },
     },
     calendars: {

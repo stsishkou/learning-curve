@@ -97,9 +97,13 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
         }
         case 'rebalance_calendar': {
           const request = requestFromTool(args, plan)
-          const result = unwrap(await services.rebalance.rebalance(actor, plan, request))
+          const result = unwrap(await services.rebalance.rebalance(actor, plan, request, args.options === true))
           const change = rebalanceChange(result, request.calendar)
-          return json({ update: change ? { changes: [change] } : null, report: result.report })
+          return json({
+            update: change ? { changes: [change] } : null,
+            report: result.report,
+            ...(result.options ? { options: result.options } : {}),
+          })
         }
         default:
           return refused(`Unknown tool "${params.name}"`)

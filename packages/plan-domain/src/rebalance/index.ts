@@ -8,9 +8,14 @@ export {
   type OrderedSolution,
   type Solve,
 } from './lp'
-export { currentRhythm, defaultStudyHours, nearestRhythm, parseRebalanceRequest } from './request'
+export { defaultStudyHours, studyTimeOf, windowsOn, WORK_DAYS } from '../core/study-time'
+export { currentRhythm, nearestRhythm, parseRebalanceRequest } from './request'
 export {
   RHYTHMS,
+  type MoveCause,
+  type RebalanceAnswer,
+  type RebalanceOption,
+  type RebalanceOptionKind,
   type RebalanceReason,
   type RebalanceReport,
   type RebalanceRequest,
@@ -18,6 +23,7 @@ export {
   type RebalanceTarget,
 } from './types'
 export { MAX_SESSIONS, planRebalance } from './plan'
+export { rebalanceOptions, roomierRequests } from './options'
 export { rebalanceChange } from './change'
 export { movingSessions } from './request'
 export { roomOf, type Room, type RoomDay } from './room'

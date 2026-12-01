@@ -1,6 +1,7 @@
 import { MIN_LOGGED } from '../core/accuracy'
 import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { isSession, plannedHours } from '../core/progress'
+import { studyTimeOf } from '../core/study-time'
 import type { Plan, PlanEvent } from '../core/types'
 import { weeklyHours } from '../core/weekly-hours'
 import { accuracyReport } from '../insights/accuracy-report'
@@ -42,6 +43,12 @@ function calendarLines(plan: Plan): string[] {
     return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${hidden}): ${facts}`
   })
 }
+
+/** The study days with their hours, in words: `Monday 11:00–14:00, Tuesday 11:00–14:00`. */
+const studyDays = (plan: Plan) =>
+  studyTimeOf(plan)
+    .map((w) => `${WEEKDAYS[w.day] ?? ''} ${w.from}–${w.to}`)
+    .join(', ')
 
 function weekLines(plan: Plan, now: number): string[] {
   const hours = weeklyHours(plan)
@@ -145,8 +152,9 @@ ${weekLines(plan, now).join('\n')}
 1. **Budget.** A week holds at most ${meta.weeklyBudgetHours} h of study. Busy, timed events that do not repeat count; \`free\`
    events and repeats (the gym) do not. Do not fill a week past the budget unless the person asks for it, and say
    so in \`summary\` when you do.${meta.dayLimit ? ` A day holds at most ${meta.dayLimit} h of study, counted the same way (\`meta.dayLimit\`); a longer day comes back as a \`day\` warning.` : ''}
-2. **Days off.** No sessions on \`meta.holidays\`${meta.holidays.length ? ` (${meta.holidays.join(', ')})` : ''}. Weekends are free unless the person studies on them
-   already or asks for it.
+2. **Days off.** No sessions on \`meta.holidays\`${meta.holidays.length ? ` (${meta.holidays.join(', ')})` : ''}. Study only on the person's study
+   days, ${studyDays(plan)}: a session never goes on another weekday, a Saturday or a Sunday included, unless the
+   person asks for that day.
 3. **Sessions.** A session is 1 hour, or 2 hours for a lab. It starts and ends on the same day, on the hour or the
    half hour. Do not put two busy events at the same time: read the events of that day first, repeats included.
 4. **Where sessions go.** Follow the slots the course's sessions already use (look at their start times). For a
@@ -281,7 +289,9 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   that would cross midnight stops the change: shift fewer sessions or move that one with \`events.move\`.
 - **More or fewer sessions a day, or finishing a course by a date**: re-balancing works out the days and times, in
   the planner's Reschedule dialog or with the \`rebalance_calendar\` tool. Its result is an \`events.move\` with
-  \`reason: "rebalance"\`, previewed and applied like any update.
+  \`reason: "rebalance"\`, previewed and applied like any update. It keeps to the study days and hours, the days off,
+  the budget and the day limit, and says why each session moved; called with \`options: true\` the tool also says
+  what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose.
 - **A course is dropped**: \`event.remove\` for each session that is not done. Removing a calendar is left to the
   person.
 - **Renaming**: \`event.patch\` with \`title\`, keeping the naming pattern.
