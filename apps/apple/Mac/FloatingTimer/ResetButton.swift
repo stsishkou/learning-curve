@@ -10,6 +10,8 @@ struct ResetButton: View {
     var calm: Bool
     /// Armed from the start and standing still, for a picture of it
     var posed = false
+    /// In the menu, on a window's ground and not on the timer's dark body: there red is free to mean danger
+    var plain = false
     var reset: @MainActor () -> Void
     @State private var armed = false
     @State private var left = 1.0
@@ -23,12 +25,16 @@ struct ResetButton: View {
             if armed { reset() }
             armed.toggle()
         }
-        .buttonStyle(RoundButtonStyle(fill: hot ? .white : Color(white: 0.24), ink: hot ? .red : .white, size: 20))
+        .buttonStyle(
+            plain
+                ? RoundButtonStyle(fill: hot ? .red : Color.primary.opacity(0.1), ink: hot ? .white : .primary, size: 22)
+                : RoundButtonStyle(fill: hot ? .white : Color(white: 0.24), ink: hot ? .red : .white, size: 20)
+        )
         .rotationEffect(.degrees(calm ? 0 : turn))
         .overlay {
             Circle()
                 .trim(from: 0, to: posed ? 0.65 : left)
-                .stroke(.red, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                .stroke(plain ? Color.white : .red, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .padding(1.75)
                 .opacity(hot ? 1 : 0)

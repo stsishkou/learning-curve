@@ -12,6 +12,7 @@ struct SessionRow: View {
     var named = true
     /// The plan's clock now, `YYYY-MM-DDTHH:mm`
     var clock = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var watch: FocusWatch? { model.focus.snapshot?.state.watch }
     private var timed: Bool { watch?.uid == session.uid }
@@ -65,7 +66,14 @@ struct SessionRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if session.state == .open { press }
+            if session.state == .open {
+                if timed {
+                    ResetButton(
+                        locked: model.focus.waiting || !model.focus.canCommand, calm: reduceMotion, plain: true
+                    ) { model.press(.reset) }
+                }
+                press
+            }
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 8)

@@ -14,6 +14,8 @@ struct FloatingTimerView: View {
     var resetting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var beating = false
+    /// Closed a moment ago: the timer shrinks away before its window goes
+    @State private var leaving = false
 
     /// The window never changes its size with the face or the place: the timer moves inside it, so nothing jumps
     /// while it grows, shrinks or turns into another face. The room left over is clear and lets clicks through.
@@ -93,12 +95,7 @@ struct FloatingTimerView: View {
         return content
             .overlay(alignment: near) {
                 if closing != nil, scene.hovered {
-                    Button("Hide the timer", systemImage: "xmark") {
-                        model.settings.floating = false
-                        model.summoned = false
-                    }
-                    .buttonStyle(RoundButtonStyle(fill: Color(white: 0.24), size: 20))
-                    .help(Text("Hide the timer"))
+                    CloseButton(going: leaving, calm: scene.calm, close: leave)
                     .padding(under ? .bottom : .top, rise)
                     .padding(left ? .leading : .trailing, side)
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
@@ -123,9 +120,26 @@ struct FloatingTimerView: View {
             .animation(.smooth(duration: 0.38), value: scene.hovered)
             .animation(.smooth(duration: 0.38), value: scene.open)
             .animation(.easeInOut(duration: 0.4), value: scene.tint)
-            .scaleEffect(swell, anchor: place?.anchor ?? .center)
+            .scaleEffect(leaving && !scene.calm ? 0.5 : swell, anchor: place?.anchor ?? .center)
+            .opacity(leaving ? 0 : 1)
+            .animation(.easeIn(duration: 0.22), value: leaving)
             .animation(.spring(response: 0.34, dampingFraction: 0.6), value: scene.hovered)
             .animation(.spring(response: 0.3, dampingFraction: 0.55), value: scene.armed)
+    }
+
+    private func leave() {
+        guard !leaving else { return }
+        leaving = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(240))
+            model.settings.floating = false
+            model.summoned = false
+            // Once the window is gone the timer is whole again, unseen, for the next time it is shown.
+            try? await Task.sleep(for: .milliseconds(150))
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { leaving = false }
+        }
     }
 
     @ViewBuilder
