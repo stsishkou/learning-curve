@@ -96,6 +96,7 @@ Its `src/` is cut into areas, each with its own `index.ts` and its own entry in 
 | `./ics` | `ics` | `.ics` text and the import how-to | core |
 | `./sync` | `sync` | what is written to a calendar app, what an edit there means, each app's event format | core, protocol, ics |
 | `./rebalance` | `rebalance` | the room, the neutral `LpModel`, placement, the report | core |
+| `./focus` | `focus` | the shared stopwatch: its state and commands, the rhythm, the Focus queue, what Finish logs, the protocol a device speaks | core |
 | `./fixtures` | `fixtures` | a frozen copy of the generated plan, for tests and stories | anything in the package |
 
 `protocol` imports `insights` because the guide reports accuracy. The fixtures are a JSON file, not the courses, so editing
@@ -240,6 +241,10 @@ A folder with its own public entry is the default. It becomes a package only whe
   `data/sync.json`, written only by `plan-data/fs`; the rules that compute it are pure, in `plan-domain/core`
   (`revisions.ts`). A calendar app's tokens and client are in `data/local.json`. An edit made in an app reaches the plan only
   as a `PlanChange` stored by the plan service with the app as its source, a history step like any other.
+- **A screen for the stopwatch** (the Focus page, a desktop or watch app) speaks one protocol: `GET /api/focus` for the
+  snapshot, `POST /api/focus` for a press, `GET /api/focus/events` for changes. Its types, parser, JSON Schema and fixtures
+  are in `plan-domain/src/focus`; the rules run in `FocusService`, so a screen draws and keeps time and decides nothing. A
+  new kind of press is a member of `FocusCommand` with its case in `reduceFocus`, the parser, the schema and a fixture.
 - **A shared dependency version**: the `catalog` in `pnpm-workspace.yaml`, referenced as `catalog:`.
 - **A backend** comes in as another directory under `apps/` with its own `Dockerfile`. Nx runs any project with a
   `package.json` or `project.json`, so a Python service takes part in `nx affected` like the TypeScript ones. A contract
@@ -252,6 +257,7 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/plan.json` | `pnpm run plan` and `plan-data/fs` | yes; generated, never hand-edited |
 | `packages/plan-data/data/edits.json` | `plan-data/fs` | yes; the owner's manual edits |
 | `packages/plan-data/data/history.json` | `plan-data/fs` | no; undo and redo steps |
+| `packages/plan-data/data/focus.json` | `plan-data/fs`, for the web server only | no; the shared stopwatch, its rhythm and the place in it |
 | `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets and the busy-feed address |

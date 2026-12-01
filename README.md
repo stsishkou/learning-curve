@@ -129,7 +129,8 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
 - **Reminders**: `⋮` → `Reminders` shows a system notification ten minutes before each start, while the planner
   is open in a tab.
 - **Focus**: `/focus` (the `Focus` tab) is one session and a stopwatch. `Finish` marks the session done and logs
-  the time it really took, in quarter-hour steps; the stopwatch survives a reload. The timer has five faces, chosen
+  the time it really took, in quarter-hour steps. The stopwatch is kept by the server, so every window and
+  device that shows it shows the same one, and it survives a reload. The timer has five faces, chosen
   behind the hourglass button on the card with the break rhythm (25 + 5, 50 + 10, your own minutes, or none): a
   pixel hourglass in the course's colour, a grid of one square a minute, a strip of sand, a ring, or the digits
   alone. The hourglass and the ring count down the planned session or the work block, so their big number is the
@@ -436,6 +437,9 @@ The plan is described so that a model can change it without guessing. Three docu
 | `GET /api/plan-schema` | `{ plan, update }`: both JSON Schemas |
 | `GET /api/plan-accuracy` | How logged times compare with the plan, per course and kind, with each course's finish range; `?calendar=` keeps one course |
 | `POST /api/plan-update` | Takes an update as JSON or as the text of a chat answer; `?dry=1` only reports what it would do. 422 names the change at fault, 403 on a read-only host |
+| `GET /api/focus` | The shared Focus stopwatch and today's queue: everything a screen draws |
+| `POST /api/focus` | One press (`start`, `pause`, `reset`, `finish`, `restore`, `rhythm`, `break`, `skip`) naming the revision it saw; 409 with the current snapshot when the stopwatch moved meanwhile |
+| `GET /api/focus/events` | Server-sent events: the snapshot again after every change of the stopwatch or the plan |
 | `pnpm run mcp` | An MCP server over stdio: tools `get_guide`, `get_plan`, `get_accuracy`, `preview_update`, `apply_update`, `rebalance_calendar`; resources `plan://guide`, `plan://plan`, `plan://schema/plan`, `plan://schema/update`; prompt `change_plan` |
 
 `rebalance_calendar` works out a re-balance of one calendar and changes nothing itself. It returns the moves as
