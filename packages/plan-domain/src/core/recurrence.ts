@@ -15,11 +15,26 @@ export const WEEKLY_RULE = /^FREQ=WEEKLY(?:;[A-Z]+=[A-Z0-9,]+)*$/
 export const PLAIN_WEEKLY_RULE =
   /^FREQ=WEEKLY;BYDAY=(?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*(?:;UNTIL=\d{8}T205959Z)?$/
 
-/** A weekly rule on these weekdays (0 = Sunday), through `until` (`YYYY-MM-DD`) when it is given. */
-export const weeklyRule = (days: readonly number[], until?: string): string =>
-  `FREQ=WEEKLY;BYDAY=${MONDAY_FIRST.filter((d) => days.includes(d))
+/**
+ * A weekly rule on these weekdays (0 = Sunday), through `until` (`YYYY-MM-DD`) when it is given. Whatever else the
+ * rule `from` says (an interval, the first day of its week) is kept.
+ */
+export function weeklyRule(days: readonly number[], until?: string, from = 'FREQ=WEEKLY'): string {
+  const byDay = `BYDAY=${MONDAY_FIRST.filter((d) => days.includes(d))
     .map((d) => CODES[d])
-    .join(',')}${until ? `;UNTIL=${until.replaceAll('-', '')}T205959Z` : ''}`
+    .join(',')}`
+  const [freq = 'FREQ=WEEKLY', ...rest] = from.split(';').filter((part) => !/^(?:BYDAY|UNTIL)=/.test(part))
+  return [freq, ...rest, ...(until ? [`UNTIL=${until.replaceAll('-', '')}T205959Z`] : [])]
+    .toSpliced(
+      Math.max(
+        1,
+        from.split(';').findIndex((part) => part.startsWith('BYDAY=')),
+      ),
+      0,
+      byDay,
+    )
+    .join(';')
+}
 
 /** The last day a rule repeats on, `YYYY-MM-DD`, or null when it has no end. A UTC instant is read in Minsk. */
 export function untilOf(rrule: string): string | null {

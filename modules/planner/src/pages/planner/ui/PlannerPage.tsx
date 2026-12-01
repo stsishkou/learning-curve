@@ -296,7 +296,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       ? occurrences(plan, nav.monthGridStart, nav.monthGridStart + nav.monthWeeks * 7 * DAY, hidden).filter(kept)
       : []
   const gridItems = weekItems.filter(
-    (o) => o.s >= nav.grid.start && o.s < nav.grid.start + nav.grid.days * DAY && kept(o),
+    // What began before these days and reaches into them is shown too.
+    (o) => o.e > nav.grid.start && o.s < nav.grid.start + nav.grid.days * DAY && kept(o),
   )
   const yearItems = useMemo(
     () => (view === 'year' ? occurrences(plan, Date.UTC(nav.year, 0, 1), Date.UTC(nav.year + 1, 0, 1), hidden) : []),

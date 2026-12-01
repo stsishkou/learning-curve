@@ -100,7 +100,8 @@ export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCom
   const day = startOfDay(toMinsk(now))
   // A repeat is written once in the plan, on its first day: the row carries the hours of today's.
   const today = occurrences(plan, day, day + DAY, hiddenCalendarIds(plan)).map(({ s, e, ...event }) =>
-    row({ ...event, start: toLocalString(s), end: toLocalString(e) }),
+    // What began on an earlier day is on today from its first minute: a screen sorts the day's rows by their start.
+    row({ ...event, start: toLocalString(Math.max(s, day)), end: toLocalString(e) }),
   )
   const current = sessionToTime(lists, {
     now: toMinsk(now),

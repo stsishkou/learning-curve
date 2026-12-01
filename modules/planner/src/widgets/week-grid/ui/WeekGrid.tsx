@@ -486,8 +486,11 @@ export function WeekGrid({
 
   function pointerDown(e: PointerEvent<HTMLElement>, o: Occurrence, wanted: Mode) {
     if (!onMove || e.button !== 0) return
-    const column = e.currentTarget.closest('[data-day]')
+    const column = e.currentTarget.closest<HTMLElement>('[data-day]')
     if (!column) return
+    // An event that reaches past one day is placed by its first day and moved in its card: a drag of a later day's
+    // chip would land it days away, and a drag inside one day's hours would cut it at midnight.
+    if (wanted === 'day' ? column.dataset.day !== ymd(o.s) : startOfDay(o.e - 1) > startOfDay(o.s)) return
     e.stopPropagation()
     const touch = e.pointerType === 'touch'
     // The edges are too thin for a finger: there it always moves, and the length is changed in the event card.

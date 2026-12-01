@@ -1103,6 +1103,22 @@ export const ASeriesGetsAnEnd: Story = {
   },
 }
 
+/** A series moved to start on another weekday repeats on that day too: the rule is stored with it. */
+export const ASeriesStartedOnAnotherDayRepeatsOnIt: Story = {
+  args: { event: gym, day: null },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    // 2 December 2026 is a Wednesday; the fixture's series is on Tuesdays and Thursdays.
+    await setField(await body.findByLabelText(m.field_start_date()), '2026-12-02')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(patchOf(args)).toMatchObject({
+      start: `2026-12-02T${gym.start.slice(11)}`,
+      rrule: 'FREQ=WEEKLY;BYDAY=TU,WE,TH',
+    })
+  },
+}
+
 /** A series that is saved with its rule untouched keeps the rule it has, whatever its form. */
 export const AnEditLeavesTheRuleOut: Story = {
   args: { event: gym, day: null },

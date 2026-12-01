@@ -99,6 +99,34 @@ describe('the snapshot', () => {
     expect(rows.every((row) => row.labels.join() === 'Google,Cert' && row.calendarName === calendar.name)).toBe(true)
   })
 
+  test('an event that began on an earlier day is on today from the start of today', () => {
+    const [calendar] = fixturePlan.calendars
+    if (!calendar) throw new Error('the fixture plan has no calendar')
+    const away: PlanEvent = {
+      uid: 'trip',
+      calendar: calendar.id,
+      title: 'trip',
+      start: '2026-11-30T00:00',
+      end: '2026-12-05T00:00',
+      description: '',
+      kind: 'personal',
+      availability: 'busy',
+      allDay: true,
+    }
+    const night: PlanEvent = {
+      ...away,
+      uid: 'night',
+      allDay: false,
+      start: '2026-12-01T22:00',
+      end: '2026-12-02T01:00',
+    }
+    const { today } = focusSnapshot({ ...fixturePlan, events: [away, night] }, EMPTY_FOCUS, NOW, true)
+    expect(today.map((row) => [row.uid, row.start])).toEqual([
+      ['trip', '2026-12-02T00:00'],
+      ['night', '2026-12-02T00:00'],
+    ])
+  })
+
   test('today lists everything on the day by start: what is done, what is open and what is no session', () => {
     const [calendar] = fixturePlan.calendars
     if (!calendar) throw new Error('the fixture plan has no calendar')

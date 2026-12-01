@@ -969,3 +969,41 @@ export const CardMoveInsideTheWeekStays: Story = {
     await expect(args.url.onSearchChange).not.toHaveBeenCalledWith(expect.anything(), expect.anything())
   },
 }
+
+const awayPlan: Plan = {
+  ...fixturePlan,
+  events: [
+    ...fixturePlan.events,
+    {
+      uid: 'away@learning-curve',
+      calendar: itemAt(fixturePlan.calendars).id,
+      title: 'Отпуск',
+      start: '2026-11-26T00:00',
+      end: '2026-12-03T00:00',
+      description: '',
+      kind: 'personal',
+      availability: 'busy',
+      allDay: true,
+    },
+  ],
+}
+
+/** Days away that began last week are still on this week's days, and on a single day of them. */
+export const AnEventFromLastWeekIsStillShown: Story = {
+  args: {
+    plan: {
+      view: { ...viewOf('owner', fixtureEdited), plan: awayPlan },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const days = () =>
+      [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column])')]
+        .filter((cell) => cell.textContent.includes('Отпуск'))
+        .map((cell) => cell.dataset.day)
+    await waitFor(() => expect(days()).toEqual(['2026-11-30', '2026-12-01', '2026-12-02']))
+  },
+}

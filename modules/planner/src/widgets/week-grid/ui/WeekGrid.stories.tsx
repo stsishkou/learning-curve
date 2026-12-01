@@ -733,3 +733,41 @@ export const AnOvernightEventShowsOnBothDays: Story = {
     await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }))
   },
 }
+
+const pull = async (card: HTMLElement) => {
+  const { x, y } = card.getBoundingClientRect()
+  await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 6 })
+  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 30, clientY: y + 6 })
+  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 60, clientY: y + 30 })
+  await fireEvent.pointerUp(window, { ...MOUSE, clientX: x + 60, clientY: y + 30 })
+}
+
+/** Only the chip on the first day carries a multi-day event: pulled by a later one, it would land days away. */
+export const ALaterDayChipDoesNotDrag: Story = {
+  args: { items: weekWith(extra({ allDay: true })) },
+  play: async ({ args, canvasElement }) => {
+    const chip = [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-day="2026-12-02"]:not([data-column]) button'),
+    ].find((button) => button.textContent.includes('Поездка'))
+    if (!chip) throw new Error('no chip on the second day')
+    await pull(chip)
+    await expect(args.onMove).not.toHaveBeenCalled()
+    await userEvent.click(chip)
+    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }))
+  },
+}
+
+/** An event that crosses midnight is moved in its card: a drag in one day's hours would cut it at midnight. */
+export const AnOvernightEventIsNotDragged: Story = {
+  args: {
+    items: weekWith(extra({ title: 'Ночной деплой', start: '2026-12-01T22:00', end: '2026-12-02T01:00' })),
+  },
+  play: async ({ args, canvasElement }) => {
+    const card = [...canvasElement.querySelectorAll<HTMLElement>('[data-day="2026-12-01"][data-column] button')].find(
+      (button) => button.textContent.includes('Ночной деплой'),
+    )
+    if (!card) throw new Error('no card on the first day')
+    await pull(card)
+    await expect(args.onMove).not.toHaveBeenCalled()
+  },
+}

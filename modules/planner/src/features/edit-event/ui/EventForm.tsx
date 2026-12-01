@@ -120,7 +120,8 @@ export function EventForm({
   const keptEnd = allDay && initial.end === initial.start && lastDay === date
   const end = whole ? (keptEnd ? start : `${addDays(lastDay, 1)}T00:00`) : `${endDate}T${to}`
   const firstWeekday = weekday(parseLocal(start))
-  const rule = repeats && (isNew || ruleChanged) ? weeklyRule([...days, firstWeekday], until || undefined) : undefined
+  const rule =
+    repeats && (isNew || ruleChanged) ? weeklyRule([...days, firstWeekday], until || undefined, rrule) : undefined
 
   const values: EventFormValues = {
     title: title.trim(),
@@ -149,6 +150,9 @@ export function EventForm({
   function moveStart(next: string) {
     setEndDate(addDays(endDate, (parseLocal(next) - parseLocal(date)) / DAY))
     setDate(next)
+    // A series that starts on another weekday repeats on it: the rule has to say so, or calendars count a day the
+    // plan does not.
+    if (rrule !== undefined && weekday(parseLocal(next)) !== weekday(parseLocal(date))) setRuleChanged(true)
   }
 
   function toggleDay(day: number) {

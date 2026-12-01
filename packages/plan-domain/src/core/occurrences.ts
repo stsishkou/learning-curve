@@ -36,7 +36,7 @@ export function occurrences(plan: Plan, from: number, to: number, hidden: Readon
       const timeOfDay = s - startOfDay(s)
       const last = Math.min(to, repeatEnd(ev.rrule))
       // A repeat that began before the range may still reach into it.
-      const first = Math.max(startOfDay(from) - Math.floor((duration - 1) / DAY) * DAY, startOfDay(s))
+      const first = Math.max(startOfDay(from) - Math.floor((timeOfDay + duration - 1) / DAY) * DAY, startOfDay(s))
       for (let d = first; d < last; d += DAY) {
         if (days.has(weekday(d)) && !ev.skip?.includes(ymd(d)) && d + timeOfDay + duration > from)
           out.push({ ...ev, s: d + timeOfDay, e: d + timeOfDay + duration })

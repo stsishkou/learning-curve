@@ -17,6 +17,7 @@ import { isCheckpoint } from './kinds'
 import { countsTwice, groupByLabel, planLabels } from './labels'
 import { allDaySpan, daysOf, occurrences } from './occurrences'
 import { courseProgress, doneWithoutTime, isSession } from './progress'
+import { weeklyRule } from './recurrence'
 import { TRASH_DAYS, purgeTrash, trashOf } from './trash'
 import type { Plan, PlanEvent } from './types'
 
@@ -1198,6 +1199,26 @@ describe('a repeat with an end', () => {
   test('an end before the first repeat, or one that is no date, is refused', () => {
     expect(addRepeat(gym, 'FREQ=WEEKLY;BYDAY=TU;UNTIL=20261130T205959Z')).toThrow(/ends before its first repeat/)
     expect(addRepeat(gym, 'FREQ=WEEKLY;BYDAY=TU;UNTIL=soon')).toThrow(/rrule must look like/)
+  })
+
+  test('a night repeat that began yesterday reaches into today', () => {
+    const night = {
+      ...gym,
+      title: 'Смена',
+      start: '2026-11-29T23:00',
+      end: '2026-11-30T01:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=SU',
+    }
+    const plan = planOf(apply([{ type: 'event.add', event: night }]))
+    const monday = between(plan, '2026-12-07T00:00', '2026-12-08T00:00').filter((o) => o.title === 'Смена')
+    expect(monday.map((o) => ymd(o.s))).toEqual(['2026-12-06'])
+  })
+
+  test('a rule rewritten with new days keeps what else it said', () => {
+    expect(weeklyRule([2, 3], '2026-12-31', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;UNTIL=20261201T205959Z;WKST=MO')).toBe(
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,WE;WKST=MO;UNTIL=20261231T205959Z',
+    )
+    expect(weeklyRule([2], undefined, 'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261201T205959Z')).toBe('FREQ=WEEKLY;BYDAY=TU')
   })
 
   test('a repeating all-day event that spans days keeps its length', () => {
