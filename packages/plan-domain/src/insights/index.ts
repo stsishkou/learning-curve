@@ -21,6 +21,7 @@ export {
   type LaneSession,
   type LaneSessionState,
 } from './lanes'
+export { weekLoads, type WeekLoad } from './week-load'
 export { studyStreak, type StudyDay, type StudyStreak } from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
 export { finishRange, paceForecast, type FinishRange, type PaceForecast, type RangeOptions } from './forecast'
