@@ -19,6 +19,18 @@ import Testing
         #expect(MinskDay.of(now - 3 * 3_600_000) == "2026-12-01")
     }
 
+    @Test func aRowRunsWhileTheClockIsInsideItsHours() {
+        #expect(MinskDay.local(now) == "2026-12-02T01:30")
+        var row = session("a", "2026-12-02T01:00")
+        row.end = "2026-12-02T02:00"
+        #expect(row.runs(at: "2026-12-02T01:00"))
+        #expect(row.runs(at: "2026-12-02T01:59"))
+        #expect(!row.runs(at: "2026-12-02T02:00"))
+        #expect(!row.runs(at: "2026-12-02T00:59"))
+        row.allDay = true
+        #expect(!row.runs(at: "2026-12-02T01:30"))
+    }
+
     @Test func byDayNamesWhatIsNear() {
         let list = [
             session("a", "2026-11-30T12:00"), session("b", "2026-12-01T12:00"), session("c", "2026-12-02T12:00"),

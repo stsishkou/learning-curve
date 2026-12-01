@@ -1,6 +1,8 @@
 import FocusKit
 import SwiftUI
 
+/// One event of the list, in words: what it is, when, in which calendar, what became of it, and the one thing that
+/// can be done with it.
 struct SessionRow: View {
     let session: FocusSession
     let model: AppModel
@@ -8,6 +10,8 @@ struct SessionRow: View {
     var dated = false
     /// The calendar is named in the row: its group does not say it
     var named = true
+    /// The plan's clock now, `YYYY-MM-DDTHH:mm`
+    var clock = ""
 
     private var watch: FocusWatch? { model.focus.snapshot?.state.watch }
     private var timed: Bool { watch?.uid == session.uid }
@@ -15,8 +19,14 @@ struct SessionRow: View {
     /// Another session's stopwatch runs: starting this one would drop its time
     private var blocked: Bool { !timed && watch?.startedAt != nil }
     private var color: Color { Color(hex: session.color) ?? .secondary }
-    /// Behind the person: done or given up
-    private var past: Bool { session.state == .done || session.state == .skipped }
+    /// Behind the person: done, given up, or something of the day that is over
+    private var past: Bool {
+        switch session.state {
+        case .done, .skipped: true
+        case .event: !session.allDay && !clock.isEmpty && session.end <= clock
+        case .open: false
+        }
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -24,12 +34,12 @@ struct SessionRow: View {
                 .fill(color.opacity(past ? 0.35 : 1))
                 .frame(width: 4)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: session.topic)
                     .fontWeight(timed ? .semibold : .regular)
                     .strikethrough(session.state == .skipped)
                     .foregroundStyle(past ? .secondary : .primary)
-                    .lineLimit(2)
+                    .lineLimit(3)
                 HStack(spacing: 6) {
                     if timed { elapsed }
                     Group {
@@ -43,56 +53,65 @@ struct SessionRow: View {
                         }
                     }
                     .foregroundStyle(.secondary)
+                    mark
                 }
                 .font(.caption)
                 if named, !session.calendarName.isEmpty {
                     Text(verbatim: session.calendarName)
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
             }
-            Spacer(minLength: 8)
-            trailing
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if session.state == .open { press }
         }
-        .padding(.vertical, 5)
-        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
         .background(color.opacity(timed ? 0.16 : 0), in: .rect(cornerRadius: 8))
         // The colour bar takes the height of the text beside it.
         .fixedSize(horizontal: false, vertical: true)
         .help(Text(verbatim: session.title))
     }
 
-    /// What can be done with the row, or what became of it. Something that is no session has nothing here.
+    /// What became of the row, or that its hours are now, in a word
     @ViewBuilder
-    private var trailing: some View {
+    private var mark: some View {
         switch session.state {
-        case .open:
-            Button(
-                running ? "Pause" : timed ? "Resume" : "Start",
-                systemImage: running ? "pause.circle.fill" : "play.circle.fill"
-            ) {
-                model.press(running ? .pause : .start(uid: session.uid))
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .font(.title2)
-            .foregroundStyle(timed ? color : .secondary)
-            .disabled(blocked || model.focus.waiting || !model.focus.canCommand)
-            .help(blocked ? Text("Another session is being timed") : Text(verbatim: ""))
         case .done:
-            Image(systemName: "checkmark.circle.fill")
-                .font(.title2)
+            Label("Done", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
-                .accessibilityLabel(Text("Done"))
         case .skipped:
-            Image(systemName: "xmark.circle")
-                .font(.title2)
-                .foregroundStyle(.tertiary)
-                .accessibilityLabel(Text("Skipped"))
-        case .event:
-            EmptyView()
+            Label("Skipped", systemImage: "xmark.circle")
+                .foregroundStyle(.secondary)
+        case .open, .event:
+            if session.runs(at: clock) {
+                Text("Now")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(color, in: .capsule)
+            }
         }
+    }
+
+    /// The button says what it does: an icon alone was a guess.
+    private var press: some View {
+        Button {
+            model.press(running ? .pause : .start(uid: session.uid))
+        } label: {
+            Label(
+                running ? "Pause" : timed ? "Resume" : "Start",
+                systemImage: running ? "pause.fill" : "play.fill"
+            )
+            .frame(minWidth: 62)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .tint(timed ? color : nil)
+        .disabled(blocked || model.focus.waiting || !model.focus.canCommand)
+        .help(blocked ? Text("Another session is being timed") : Text(verbatim: ""))
     }
 
     private var elapsed: some View {

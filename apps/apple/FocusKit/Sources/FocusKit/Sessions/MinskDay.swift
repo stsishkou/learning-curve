@@ -22,4 +22,11 @@ public enum MinskDay {
     }
 
     public static func after(_ now: Double) -> String { of(now + whole) }
+
+    /// `YYYY-MM-DDTHH:mm` of `now`, as the plan writes its hours
+    public static func local(_ now: Double) -> String {
+        let shifted = now + offset
+        let minutes = Int(((shifted - (shifted / whole).rounded(.down) * whole) / 60_000).rounded(.down))
+        return of(now) + String(format: "T%02d:%02d", minutes / 60, minutes % 60)
+    }
 }

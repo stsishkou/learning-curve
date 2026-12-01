@@ -8,7 +8,7 @@ struct SessionList: View {
     var grouping: SessionGrouping
     @State var opened = false
 
-    private static let tallest: CGFloat = 520
+    private static let tallest: CGFloat = 560
 
     var body: some View {
         if let snapshot = model.focus.snapshot {
@@ -37,7 +37,29 @@ struct SessionList: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+        } else {
+            waiting
         }
+    }
+
+    /// Nothing has come from the planner yet: the list says so and offers another try, not an empty space.
+    private var waiting: some View {
+        let focus = model.focus
+        return VStack(spacing: 8) {
+            Image(systemName: focus.offline || focus.unreadable ? "wifi.slash" : "arrow.triangle.2.circlepath")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            StatusLines(model: model)
+                .multilineTextAlignment(.center)
+            if focus.offline || focus.unreadable {
+                Button("Try again", systemImage: "arrow.clockwise") {
+                    Task { await focus.refresh() }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
     }
 
     private func rows(_ snapshot: FocusSnapshot) -> some View {
@@ -52,7 +74,8 @@ struct SessionList: View {
                             session: session,
                             model: model,
                             dated: grouping != .day || group.heading == .missed,
-                            named: grouping != .calendar
+                            named: grouping != .calendar,
+                            clock: MinskDay.local(snapshot.now)
                         )
                     }
                 }

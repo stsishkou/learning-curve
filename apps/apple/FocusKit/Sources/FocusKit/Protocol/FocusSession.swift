@@ -19,6 +19,11 @@ public struct FocusSession: Codable, Equatable, Identifiable, Sendable {
 
     public var id: String { uid }
 
+    /// The clock, written as the plan writes it, is inside the row's hours
+    public func runs(at local: String) -> Bool {
+        !allDay && start <= local && local < end
+    }
+
     /// The title without the course it opens with: a plan's titles are `<Course> — <Topic>`, and in a list of one
     /// course's sessions the course is the part that never changes.
     public var topic: String {

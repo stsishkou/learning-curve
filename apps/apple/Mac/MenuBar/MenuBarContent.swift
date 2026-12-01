@@ -13,7 +13,7 @@ struct MenuBarContent: View {
         @Bindable var settings = model.settings
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Sessions")
+                Text("Plan")
                     .font(.headline)
                 Spacer()
                 Picker("Grouping", selection: $settings.grouping) {
@@ -26,7 +26,18 @@ struct MenuBarContent: View {
                 .fixedSize()
             }
             SessionList(model: model, grouping: showing ?? settings.grouping, opened: opened)
-            StatusLines(model: model)
+            if model.focus.snapshot != nil {
+                HStack {
+                    StatusLines(model: model)
+                    if model.focus.offline || model.focus.unreadable {
+                        Spacer()
+                        Button("Try again", systemImage: "arrow.clockwise") {
+                            Task { await model.focus.refresh() }
+                        }
+                        .controlSize(.small)
+                    }
+                }
+            }
             Divider()
             Picker("Face", selection: $settings.face) {
                 ForEach(FaceKind.allCases) { face in
@@ -46,7 +57,7 @@ struct MenuBarContent: View {
             }
         }
         .padding(14)
-        .frame(width: 400)
+        .frame(width: 520)
         .task { await model.focus.refresh() }
     }
 }
