@@ -23,14 +23,12 @@ interface Props {
 /**
  * One chip per calendar. A click hides or shows the calendar; a double click or Alt+click leaves it as the only
  * one, and the same again brings the others back; the eye that appears on a chip under the pointer does the same
- * for those who do not know the gesture. The component keeps no state: the page owns the hidden set.
+ * for those who do not know the gesture. The chips stay on one line: the row they are put in scrolls. The component
+ * keeps no state: the page owns the hidden set.
  */
 export function CalendarFilter({ calendars, hidden, onToggle, onSolo, onShowAll, onManage }: Props) {
   return (
-    <div
-      className="-mx-3 flex w-[calc(100%+24px)] min-w-0 flex-none [scrollbar-width:none] gap-1.5 overflow-x-auto px-3 md:mx-0 md:w-auto md:flex-1 md:flex-wrap md:overflow-visible md:px-0"
-      aria-label={m.calendars()}
-    >
+    <div className="flex flex-none gap-1.5" aria-label={m.calendars()}>
       {calendars.map((c) => (
         <span key={c.id} className="group/chip relative inline-flex shrink-0">
           <button
@@ -42,8 +40,9 @@ export function CalendarFilter({ calendars, hidden, onToggle, onSolo, onShowAll,
             onClick={(e) => (e.altKey ? onSolo(c.id) : onToggle(c.id))}
             onDoubleClick={() => onSolo(c.id)}
           >
-            <Dot className="size-2.5 group-aria-[pressed=false]:bg-transparent group-aria-[pressed=false]:shadow-[inset_0_0_0_2px_var(--c)]" />
-            {c.name}
+            <Dot className="size-2.5 flex-none group-aria-[pressed=false]:bg-transparent group-aria-[pressed=false]:shadow-[inset_0_0_0_2px_var(--c)]" />
+            {/* A long name is cut so more calendars fit the line; the eye's hint names it in full. */}
+            <span className="max-w-[26ch] truncate">{c.name}</span>
           </button>
           {/* Laid over the end of the chip so the row does not reflow; a touch screen has no hover and keeps the double tap. */}
           <button

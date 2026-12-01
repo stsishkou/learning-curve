@@ -1458,5 +1458,6 @@
   "timeline_load_was": "antes {hours}",
   "timeline_legend_over": "semana por encima del presupuesto",
   "undo_named": "Deshacer: {change}",
-  "redo_named": "Rehacer: {change}"
+  "redo_named": "Rehacer: {change}",
+  "notices_waiting": "Esperan respuesta: {count}"
 }

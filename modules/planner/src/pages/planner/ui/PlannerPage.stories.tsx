@@ -488,7 +488,10 @@ export const FillTimes: Story = {
       actual: { [first.uid]: (parseLocal(first.end) - parseLocal(first.start)) / 60_000 },
     })
     await expect(args.url.onSearchChange).toHaveBeenCalledWith({ fill: undefined })
-    await expect(await body.findByText(m.unlogged_bar({ count: unlogged.length - 1 }))).toBeVisible()
+    // Alone it is a bar of its own, among others a part of the line they fold into.
+    await waitFor(() =>
+      expect(region(canvasElement, 'notices')).toHaveTextContent(m.unlogged_bar({ count: unlogged.length - 1 })),
+    )
   },
 }
 
@@ -857,5 +860,51 @@ export const UndoNamesTheChange: Story = {
       'data-tip',
       m.undo_named({ change: label }),
     )
+  },
+}
+
+const top = (el: HTMLElement) => el.getBoundingClientRect().top
+const row = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-row="${name}"]`)
+
+/**
+ * Everything that drives the calendar is one bar that touches it: the view, the period, the zoom, the work week and
+ * the whole day. The calendars are one line above it, and what waits for an answer is above them both.
+ */
+export const OneBarOnTheGrid: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const controls = row(canvasElement, 'controls')
+    const filters = row(canvasElement, 'filters')
+    const notices = region(canvasElement, 'notices')
+    const body = region(canvasElement, 'body')
+    if (!controls || !filters || !notices || !body) throw new Error('a part of the page is missing')
+    const bar = within(controls)
+    await expect(bar.getByRole('button', { name: m.view_week() })).toBeVisible()
+    await expect(bar.getByRole('button', { name: m.zoom_in() })).toBeVisible()
+    await expect(bar.getByRole('button', { name: m.work_week() })).toBeVisible()
+    await expect(bar.getByRole('button', { name: m.full_day() })).toBeVisible()
+    await expect(bar.getByRole('button', { name: m.go_today() })).toBeVisible()
+    await expect(top(notices)).toBeLessThanOrEqual(top(filters))
+    await expect(top(filters)).toBeLessThan(top(controls))
+    await expect(top(body) - controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(16)
+    // One line of calendars, however many there are: it scrolls sideways instead of pushing the calendar down.
+    await expect(filters.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await expect(within(filters).getByRole('button', { name: 'Gemini Certs' })).toBeVisible()
+  },
+}
+
+/** Several things waiting for an answer take one line until it is opened; one alone is shown as it is. */
+export const NoticesFoldIntoOneLine: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const fold = await within(notices).findByRole('button', { expanded: false })
+    await expect(fold).toHaveTextContent(m.unlogged_bar({ count: unlogged.length }))
+    await expect(within(notices).queryByRole('button', { name: m.unlogged_fill() })).toBeNull()
+    await expect(notices.getBoundingClientRect().height).toBeLessThanOrEqual(56)
+    await userEvent.click(fold)
+    await expect(fold).toHaveAttribute('aria-expanded', 'true')
+    await expect(within(notices).getByRole('button', { name: m.unlogged_fill() })).toBeVisible()
   },
 }

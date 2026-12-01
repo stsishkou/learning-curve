@@ -1478,5 +1478,6 @@
   "timeline_load_was": "было {hours}",
   "timeline_legend_over": "неделя сверх бюджета",
   "undo_named": "Отменить: {change}",
-  "redo_named": "Вернуть: {change}"
+  "redo_named": "Вернуть: {change}",
+  "notices_waiting": "Ждут ответа: {count}"
 }

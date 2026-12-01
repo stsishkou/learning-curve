@@ -46,13 +46,13 @@ interface Props {
         redoLabel?: string | undefined
       }
     | undefined
-  /** The calendar chips, on the second row */
+  /** The label and calendar filters: one line above the bar */
   children: ReactNode
-  /** Shown at the end of the second row, on a phone too */
+  /** Shown at the end of the calendars' line, on a phone too */
   summary?: ReactNode
   /**
-   * Keeps the toolbar at the top while the page scrolls. For the expanded calendar, where the page header is
-   * gone and the toolbar is the only way to another view or period.
+   * Keeps the bar at the top while the page scrolls. For the expanded calendar, where the page header is gone and
+   * the bar is the only way to another view or period.
    */
   pinned?: boolean
   /** Present where the browser can fill the whole screen */
@@ -63,14 +63,22 @@ interface Props {
   attention?: boolean | undefined
 }
 
-// The negative margins take the bar to the edges of the page padding, as the page header does.
+// The negative margins take the bar to the edges of the page padding while it sticks; from `lg` the page does not
+// scroll and the bar stays where it is, on the calendar.
 const PINNED =
-  'z-20 -mx-3 -mt-3.5 border-b border-line-soft bg-bg/90 px-3 py-2.5 backdrop-blur-md md:-mx-5 md:-mt-5 md:px-5 md:py-3 max-lg:sticky max-lg:top-0'
+  'z-20 max-lg:sticky max-lg:top-0 max-lg:-mx-3 max-lg:border-b max-lg:border-line-soft max-lg:bg-bg/90 max-lg:px-3 max-lg:py-2.5 max-lg:backdrop-blur-md md:max-lg:-mx-5 md:max-lg:px-5'
 const PRESSED = 'aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg'
+// Below the widest screens the bar keeps to one row: these buttons show their icon and keep their word for readers
+// and the tooltip, the way the icons-only mode does.
+const COMPACT =
+  'relative max-2xl:px-2.5 max-2xl:[&>.lc-label]:sr-only max-2xl:[&>.lc-label]:top-0 max-2xl:[&>.lc-label]:left-0'
 const STEP =
   'grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
 
-/** Two rows above the calendar: which view and period, search and editing; then the calendars and how they show. */
+/**
+ * The calendars on one line, then one bar that touches the calendar: which view and period, how it shows (zoom, work
+ * week, whole day), search and editing. Nothing else stands between the bar and the days it drives.
+ */
 export function PlannerToolbar({
   nav,
   mod,
@@ -89,11 +97,20 @@ export function PlannerToolbar({
   const timeGrid = nav.view === 'week' || nav.view === 'day'
   return (
     // The single column may not grow with its content: the calendar chips scroll inside their row instead.
-    <div
-      ref={pinned ? stickyTop : undefined}
-      className={`mb-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 print:hidden ${pinned ? PINNED : ''}`}
-    >
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+    <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 print:hidden">
+      {/* One line whatever the number of calendars: it scrolls sideways and never pushes the calendar down. */}
+      <div
+        data-row="filters"
+        className="flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin]"
+      >
+        {children}
+        {summary !== undefined && summary !== false && <div className="ml-auto flex-none pl-2">{summary}</div>}
+      </div>
+      <div
+        ref={pinned ? stickyTop : undefined}
+        data-row="controls"
+        className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 ${pinned ? PINNED : ''}`}
+      >
         <Segmented
           label={m.view()}
           value={nav.view}
@@ -154,10 +171,56 @@ export function PlannerToolbar({
             <Button onClick={nav.today}>{m.go_today()}</Button>
           </div>
         )}
+        <div role="group" aria-label={m.view()} className="hidden items-center gap-1.5 md:flex">
+          {timeGrid && (
+            <div role="group" aria-label={m.time_scale()} className="flex gap-1.5">
+              <button
+                type="button"
+                className={STEP}
+                aria-label={m.zoom_out()}
+                data-tip={m.zoom_out()}
+                disabled={!nav.canZoomOut}
+                onClick={nav.zoomOut}
+              >
+                <ZoomOut size={16} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className={STEP}
+                aria-label={m.zoom_in()}
+                data-tip={m.zoom_in()}
+                disabled={!nav.canZoomIn}
+                onClick={nav.zoomIn}
+              >
+                <ZoomIn size={16} aria-hidden />
+              </button>
+            </div>
+          )}
+          {nav.view === 'week' && (
+            <Button
+              className={`flex items-center gap-1.5 ${PRESSED} ${COMPACT}`}
+              aria-pressed={nav.workWeek}
+              icon={<Briefcase size={15} aria-hidden />}
+              label={m.work_week()}
+              data-tip={m.work_week_hint()}
+              onClick={nav.toggleWorkWeek}
+            />
+          )}
+          {timeGrid && (
+            <Button
+              className={`flex items-center gap-1.5 ${PRESSED} ${COMPACT}`}
+              aria-pressed={nav.fullDay}
+              icon={<Clock size={15} aria-hidden />}
+              label={m.full_day()}
+              data-tip={m.full_day_hint()}
+              onClick={nav.toggleFullDay}
+            />
+          )}
+        </div>
         <div className="ml-auto flex items-center gap-1.5">
           <Hint title={m.help_event_title()} text={m.help_event()} />
           <Button
-            className="hidden items-center gap-2 text-muted md:flex"
+            className={`hidden items-center gap-2 text-muted md:flex ${COMPACT}`}
             icon={<Search size={15} aria-hidden />}
             label={m.search()}
             onClick={onSearch}
@@ -201,65 +264,16 @@ export function PlannerToolbar({
           {history && <Hint title={m.help_history_title()} text={m.help_history()} className="max-md:hidden" />}
           <Menu label={m.more_actions()} items={menu} dot={attention} />
           <Hint title={m.help_more_title()} text={m.help_more()} />
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {children}
-        <div className="ml-auto flex items-center gap-3">
-          {summary}
-          <div role="group" aria-label={m.view()} className="hidden gap-1.5 md:flex">
-            {timeGrid && (
-              <div role="group" aria-label={m.time_scale()} className="flex gap-1.5">
-                <button
-                  type="button"
-                  className={STEP}
-                  aria-label={m.zoom_out()}
-                  data-tip={m.zoom_out()}
-                  disabled={!nav.canZoomOut}
-                  onClick={nav.zoomOut}
-                >
-                  <ZoomOut size={16} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  className={STEP}
-                  aria-label={m.zoom_in()}
-                  data-tip={m.zoom_in()}
-                  disabled={!nav.canZoomIn}
-                  onClick={nav.zoomIn}
-                >
-                  <ZoomIn size={16} aria-hidden />
-                </button>
-              </div>
-            )}
-            {nav.view === 'week' && (
-              <Button
-                className={`flex items-center gap-1.5 ${PRESSED}`}
-                aria-pressed={nav.workWeek}
-                icon={<Briefcase size={15} aria-hidden />}
-                label={m.work_week()}
-                data-tip={m.work_week_hint()}
-                onClick={nav.toggleWorkWeek}
-              />
-            )}
-            {timeGrid && (
-              <Button
-                className={`flex items-center gap-1.5 ${PRESSED}`}
-                aria-pressed={nav.fullDay}
-                icon={<Clock size={15} aria-hidden />}
-                label={m.full_day()}
-                data-tip={m.full_day_hint()}
-                onClick={nav.toggleFullDay}
-              />
-            )}
+          <div className="hidden items-center gap-1.5 md:flex">
             {panels && <Menu label={m.side_panels()} icon={<PanelRight size={17} aria-hidden />} items={panels} />}
-            {/* The app's bar has Expand and Full screen; the pinned toolbar takes its place at the top. */}
+            {/* The app's bar has Expand and Full screen; where it is gone the pinned bar has them. */}
             {pinned && (
               <ScreenButtons
                 expanded={nav.expanded}
                 expandHint={m.expand_hint()}
                 onToggleExpanded={nav.toggleExpanded}
                 fullscreen={fullscreen}
+                className={COMPACT}
               />
             )}
           </div>

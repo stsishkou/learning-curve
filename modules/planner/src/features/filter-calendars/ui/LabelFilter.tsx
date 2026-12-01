@@ -37,7 +37,7 @@ export function LabelFilter({ calendars, hidden, onOnly, onShowAll }: Props) {
   ]
 
   return (
-    <div className="-mx-3 w-[calc(100%+24px)] basis-full [scrollbar-width:none] overflow-x-auto px-3 text-[13px] whitespace-nowrap md:mx-0 md:w-auto md:px-0">
+    <div className="flex-none text-[13px] whitespace-nowrap">
       <Segmented
         label={m.labels()}
         value={value}
