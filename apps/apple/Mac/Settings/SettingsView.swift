@@ -36,10 +36,9 @@ struct SettingsView: View {
                 }
             }
             Section("Timer") {
-                Picker("Face", selection: $settings.face) {
-                    ForEach(FaceKind.allCases) { face in
-                        Text(face.name).tag(face)
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Face")
+                    FacePicker(face: $settings.face)
                 }
                 Toggle("Keep the face still", isOn: $settings.still)
                 Toggle("Show the floating timer", isOn: $settings.floating)

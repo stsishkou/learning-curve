@@ -38,12 +38,6 @@ struct MenuBarContent: View {
                 }
             }
             Divider()
-            Picker("Face", selection: $settings.face) {
-                ForEach(FaceKind.allCases) { face in
-                    Text(face.name).tag(face)
-                }
-            }
-            .pickerStyle(.segmented)
             Toggle("Show the floating timer", isOn: $settings.floating)
             HStack {
                 Button("Settings…") {
