@@ -148,6 +148,15 @@ export function laneStartMove(lane: CalendarLane, day: string, today: string): n
   return Math.min(bounds.max, Math.max(bounds.min, weeks))
 }
 
+/**
+ * The move that has the course go on exactly on `day`, or today when `day` is past: for a course that is laid out
+ * again afterwards, so its weekdays need not be kept. Null when nothing is left to move.
+ */
+export function laneStartDay(lane: CalendarLane, day: string, today: string): number | null {
+  if (lane.openFrom === null) return null
+  return Math.min(MAX_MOVE, daysBetween(lane.openFrom, day < today ? today : day))
+}
+
 /** The sessions an update gives another time. */
 export function movedSessions(diff: PlanDiff): Set<string> {
   return new Set(

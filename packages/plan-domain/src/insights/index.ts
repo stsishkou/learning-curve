@@ -10,6 +10,7 @@ export {
   compareLanes,
   clampLaneMove,
   laneMoveBounds,
+  laneStartDay,
   laneStartMove,
   stepLaneMove,
   laneSpare,

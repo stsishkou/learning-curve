@@ -13,6 +13,7 @@ import {
   compareLanes,
   laneMoveBounds,
   laneSpare,
+  laneStartDay,
   laneStartMove,
   lanesRange,
   stepLaneMove,
@@ -245,6 +246,29 @@ const later = (days: number) =>
         }
       : e,
   )
+
+describe('laneStartDay', () => {
+  const lane = laneOf(fixturePlan, fixtureNow, 'certs')
+
+  test('the days from the resume day to the picked day', () => {
+    expect(lane && laneStartDay(lane, '2027-01-07', '2026-11-25')).toBe(36)
+    expect(lane && laneStartDay(lane, '2026-12-02', '2026-11-25')).toBe(0)
+  })
+
+  test('not before today, and no further than one shift goes', () => {
+    expect(lane && laneStartDay(lane, '2026-11-01', '2026-11-25')).toBe(-7)
+    expect(lane && laneStartDay(lane, '2028-06-01', '2026-11-25')).toBe(364)
+  })
+
+  test('null when nothing is left to move', () => {
+    const done = laneOf(
+      withEvents((e) => (e.calendar === 'certs' ? { ...e, done: true } : e)),
+      fixtureNow,
+      'certs',
+    )
+    expect(done && laneStartDay(done, '2027-01-07', '2026-11-25')).toBeNull()
+  })
+})
 
 describe('pause', () => {
   const lastDone = certs.findLast((e) => e.done)?.start.slice(0, 10) ?? ''
