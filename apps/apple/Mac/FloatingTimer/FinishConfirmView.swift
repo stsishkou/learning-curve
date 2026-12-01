@@ -22,7 +22,7 @@ struct FinishConfirmView: View {
             }
             Button("Not now") { model.focus.dismissConfirm() }
                 .buttonStyle(.borderless)
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(.secondary)
         }
         .controlSize(.small)
         .disabled(model.focus.waiting)

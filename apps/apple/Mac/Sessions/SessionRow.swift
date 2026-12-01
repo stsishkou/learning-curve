@@ -67,12 +67,16 @@ struct SessionRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if session.state == .open {
-                // The button keeps its room in every row: one that came and went with the stopwatch would rewrap
-                // the title beside it, and the whole list would jump.
-                // Out of sight it is still within the keyboard's reach, and a reset is the whole stopwatch's.
-                ResetButton(
-                    locked: !timed || model.focus.waiting || !model.focus.canCommand, calm: reduceMotion, plain: true
-                ) { model.press(.reset) }
+                // The buttons keep their room in every row: ones that came and went with the stopwatch would
+                // rewrap the title beside them, and the whole list would jump.
+                Group {
+                    // Out of sight it is still within the keyboard's reach, and a reset is the whole stopwatch's.
+                    ResetButton(
+                        locked: !timed || model.focus.waiting || !model.focus.canCommand, calm: reduceMotion,
+                        plain: true
+                    ) { model.press(.reset) }
+                    finish
+                }
                 .opacity(timed ? 1 : 0)
                 .allowsHitTesting(timed)
                 .accessibilityHidden(!timed)
@@ -129,6 +133,16 @@ struct SessionRow: View {
         .tint(timed ? color : nil)
         .disabled(blocked || model.focus.waiting || !model.focus.canCommand)
         .help(blocked ? Text("Another session is being timed") : Text(verbatim: ""))
+    }
+
+    /// Logs the run. The floating timer has the same button, but the timer may be hidden.
+    private var finish: some View {
+        let reading = model.focus.reading()
+        let early = reading?.kind == .rest || (reading?.elapsed ?? 0) < 1000
+        return Button("Finish", systemImage: "checkmark") { model.press(.finish(nil)) }
+            .buttonStyle(RoundButtonStyle(fill: Color.primary.opacity(0.1), ink: .primary, size: 22))
+            .disabled(!timed || early || model.focus.waiting || !model.focus.canCommand)
+            .help(Text("Finish"))
     }
 
     private var elapsed: some View {

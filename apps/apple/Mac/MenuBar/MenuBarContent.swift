@@ -31,6 +31,13 @@ struct MenuBarContent: View {
                 .fixedSize()
             }
             SessionList(model: model, grouping: showing ?? settings.grouping)
+            // The question is the floating timer's too, but the timer may be hidden.
+            if let confirm = model.focus.confirm {
+                FinishConfirmView(model: model, confirm: confirm)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quinary, in: .rect(cornerRadius: 10))
+            }
             if model.focus.snapshot != nil {
                 HStack {
                     StatusLines(model: model)
