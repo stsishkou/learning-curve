@@ -15,9 +15,11 @@ import { join } from 'node:path'
 import { setTimeout as later } from 'node:timers/promises'
 
 import { emptyEdits, parsePlanId, parseUserId } from '@lc/plan-domain'
+import { EMPTY_FOCUS } from '@lc/plan-domain/focus'
 import { parseCalendarSync } from '@lc/plan-domain/sync'
 import { CalendarAuthError, DEFAULT_PLAN, LOCAL_OWNER } from '@lc/plan-service'
 import {
+  describeFocusStore,
   describePlanLibrary,
   describePlanRepository,
   describePrivateSettings,
@@ -59,6 +61,29 @@ describePlanLibrary('fs library of another owner', () =>
 )
 describeSyncStateStore('fs sync state', () => Promise.resolve({ store: seededPorts().syncState, plan: DEFAULT_PLAN }))
 describePrivateSettings('fs settings', () => Promise.resolve({ settings: seededPorts().settings, owner: LOCAL_OWNER }))
+describeFocusStore('fs focus', () => Promise.resolve({ store: seededPorts().focus, owner: LOCAL_OWNER }))
+
+test.each([
+  ['an empty file', ''],
+  ['broken JSON', '{"revision": 3,'],
+  ['a state that cannot be read', '{"revision":"x"}'],
+])('focus.json holding %s reads as the empty state, and the next write replaces it', async (_name, text) => {
+  const dir = seededDir()
+  writeFileSync(join(dir, 'focus.json'), text)
+  const { focus } = portsIn(dir)
+  expect(await focus.read(LOCAL_OWNER)).toEqual(EMPTY_FOCUS)
+  const next = { ...EMPTY_FOCUS, revision: 1 }
+  expect(await focus.write(LOCAL_OWNER, next, 0)).toEqual({ ok: true, value: undefined })
+  expect(await portsIn(dir).focus.read(LOCAL_OWNER)).toEqual(next)
+})
+
+test('another person’s focus state is kept in their own folder', async () => {
+  const dir = seededDir()
+  const someone = parseUserId('someone')
+  await portsIn(dir).focus.write(someone, { ...EMPTY_FOCUS, revision: 1 }, 0)
+  expect(existsSync(join(dir, 'people', 'someone', 'focus.json'))).toBe(true)
+  expect(existsSync(join(dir, 'focus.json'))).toBe(false)
+})
 
 test('a directory with no plan.json reads as the bundled plan and cannot be written', async () => {
   const ports = portsIn(freshDir())

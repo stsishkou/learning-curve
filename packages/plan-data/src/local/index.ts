@@ -9,6 +9,7 @@ import { googleConnector } from '../google'
 import { solveLp } from '../highs'
 import { icalBusyReader } from '../ical'
 import { outlookConnector } from '../outlook'
+import { createProcessFeed } from './feed'
 
 /** The environment variables that set a calendar app's OAuth client on a host */
 const CLIENT_VARIABLES: Readonly<Record<CalendarProvider, { readonly id: string; readonly secret: string }>> = {
@@ -63,6 +64,8 @@ export function localPorts(options: { readonly dir: string; readonly env: Env })
     library: fs.library,
     syncState: fs.syncState,
     settings: fs.settings,
+    focus: fs.focus,
+    focusFeed: createProcessFeed(),
     busy: icalBusyReader,
     solve: solveLp,
     connectors,
