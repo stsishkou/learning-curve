@@ -8,6 +8,7 @@ import {
   shiftTargets,
   type Plan,
   type PlanChange,
+  type StudyWindow,
 } from '@lc/plan-domain'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import {
@@ -16,15 +17,19 @@ import {
   movingSessions,
   nearestRhythm,
   rebalanceChange,
+  studyTimeOf,
+  type MoveCause,
+  type RebalanceAnswer,
+  type RebalanceOption,
   type RebalanceReason,
+  type RebalanceReport,
   type RebalanceRequest,
-  type RebalanceResult,
 } from '@lc/plan-domain/rebalance'
 import { Button, FIELD, INPUT, Modal, Segmented } from '@lc/ui'
 import { useId, useMemo, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { PlanDiffList, RuleWarningList } from '../../../shared/ui'
+import { PlanDiffList, RuleWarningList, StudyTimeEditor, studyTimeProblem, studyTimeText } from '../../../shared/ui'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
@@ -112,7 +117,9 @@ function RescheduleForm({
   const [aim, setAim] = useState<Aim>(
     preset?.mode === 'rebalance' && preset.finishBy !== undefined ? 'finish' : 'rhythm',
   )
-  const [study, setStudy] = useState(() => defaultStudyHours(plan))
+  const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
+  // The request the options were asked for with the button: another request has to be asked about again.
+  const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -131,7 +138,7 @@ function RescheduleForm({
     ? (RHYTHM_OPTIONS.find((p) => p.key === rhythmNow(plan, calendar, from))?.label() ?? null)
     : null
   const request = useMemo<RebalanceRequest | null>(() => {
-    if (!rebalancing || !calendar || !from || study.from >= study.to) return null
+    if (!rebalancing || !calendar || !from || studyTimeProblem(windows)) return null
     if (aim === 'rhythm') {
       return {
         calendar,
@@ -139,13 +146,22 @@ function RescheduleForm({
         deadline: due || undefined,
         target: { mode: 'rhythm', perDay },
         overBudget,
-        hours: study,
+        windows,
       }
     }
-    return finishable ? finishByRequest(plan, { calendar, from, finishBy: finish, overBudget, hours: study }) : null
-  }, [plan, rebalancing, calendar, from, due, aim, finish, finishable, perDay, overBudget, study])
+    return finishable ? finishByRequest(plan, { calendar, from, finishBy: finish, overBudget, windows }) : null
+  }, [plan, rebalancing, calendar, from, due, aim, finish, finishable, perDay, overBudget, windows])
   const outcome = useRebalance(rebalance, plan, request, open)
   const { result } = outcome
+  // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks.
+  const short = result !== null && !outcome.working && (result.report.unplaced > 0 || result.report.late > 0)
+  const comparing = request !== null && (short || compared === JSON.stringify(request))
+  const more = useRebalance(rebalance, plan, comparing ? request : null, open, true)
+  const notes = useMemo(
+    () =>
+      Object.fromEntries(Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, causeText(cause)])),
+    [result],
+  )
   const moves = useMemo<PlanChange | null>(
     () => (result ? rebalanceChange(result, calendar) : null),
     [result, calendar],
@@ -176,8 +192,20 @@ function RescheduleForm({
   const preview = useMemo(() => (step ? previewUpdate(plan, [step]) : null), [plan, step])
   const warnings = preview?.warnings ?? []
   const moved = preview && preview.diff.changed.length > 0 && (
-    <PlanDiffList diff={preview.diff} after={preview.after} before={plan} labels={LABELS} />
+    <PlanDiffList
+      diff={preview.diff}
+      after={preview.after}
+      before={plan}
+      labels={LABELS}
+      notes={rebalancing ? notes : undefined}
+    />
   )
+
+  /** Takes the room an option adds, for this re-balance: the plan's own study time and budget stay as they are. */
+  function use(option: RebalanceOption) {
+    setWindows(option.request.windows)
+    setOverBudget(option.request.overBudget)
+  }
   const ready = rebalancing
     ? request !== null && !outcome.working && result?.report.unplaced === 0 && (moves !== null || deadlineStep !== null)
     : shifting || deadlineStep !== null
@@ -320,35 +348,37 @@ function RescheduleForm({
                   </p>
                 </div>
               )}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <div className="flex items-center gap-2 text-[13px] text-muted">
-                  <span className="whitespace-nowrap">{m.reschedule_study_hours()}</span>
-                  <input
-                    className={`${INPUT} w-auto`}
-                    type="time"
-                    step={1800}
-                    value={study.from}
-                    required
-                    aria-label={m.reschedule_study_from()}
-                    onChange={(e) => setStudy((s) => ({ ...s, from: e.target.value }))}
-                  />
-                  –
-                  <input
-                    className={`${INPUT} w-auto`}
-                    type="time"
-                    step={1800}
-                    value={study.to}
-                    required
-                    aria-label={m.reschedule_study_to()}
-                    onChange={(e) => setStudy((s) => ({ ...s, to: e.target.value }))}
-                  />
+              <details className="rounded-xl border border-line-soft px-3 py-2">
+                <summary className="cursor-pointer text-[13.5px] font-medium">
+                  {m.reschedule_study_time({ text: studyTimeText(windows) || '—' })}
+                </summary>
+                <div className="mt-2 grid gap-2">
+                  <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
+                  <p className={HINT}>{m.reschedule_study_time_hint()}</p>
                 </div>
-                <label className={CHECK}>
-                  <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
-                  {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
-                </label>
-              </div>
+              </details>
+              {studyTimeProblem(windows) && (
+                <p className="text-[13px] text-today-ink" role="alert">
+                  {studyTimeProblem(windows)}
+                </p>
+              )}
+              <label className={CHECK}>
+                <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
+                {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
+              </label>
               {request && <Summary {...outcome} />}
+              {request && result && !outcome.working && (
+                <Options
+                  answer={comparing ? more.result : null}
+                  working={comparing && more.working}
+                  base={result.report}
+                  budget={plan.meta.weeklyBudgetHours}
+                  // A course spread up to a day ends on that day whatever room it gets: there is nothing sooner to ask for.
+                  canAsk={aim === 'rhythm'}
+                  onAsk={() => setCompared(JSON.stringify(request))}
+                  onUse={use}
+                />
+              )}
               {moved}
               <RuleWarningList warnings={warnings} />
             </>
@@ -426,7 +456,7 @@ function RescheduleForm({
 }
 
 /** When the course ends then, how heavy it gets, and why nothing better exists. */
-function Summary({ result, working, error }: { result: RebalanceResult | null; working: boolean; error: string }) {
+function Summary({ result, working, error }: { result: RebalanceAnswer | null; working: boolean; error: string }) {
   if (error) {
     return (
       <p className="text-[13px] text-today-ink" role="alert">
@@ -487,6 +517,13 @@ function reasonText(reason: RebalanceReason): string {
       const shown = reason.days.slice(0, 6).map((day) => fmtShort(dayOf(day)))
       return m.reschedule_reason_days_off({ days: `${shown.join(', ')}${reason.days.length > 6 ? ', …' : ''}` })
     }
+    case 'day-limit': {
+      const shown = reason.days.slice(0, 6).map((day) => fmtShort(dayOf(day)))
+      return m.reschedule_reason_day_limit({
+        hours: fmtHours(reason.hours),
+        days: `${shown.join(', ')}${reason.days.length > 6 ? ', …' : ''}`,
+      })
+    }
     case 'late':
       return m.reschedule_reason_late({
         placed: reason.placed,
@@ -502,4 +539,98 @@ function reasonText(reason: RebalanceReason): string {
     default:
       return reason satisfies never
   }
+}
+
+/** Why a session left its slot, in the person's language. */
+function causeText(cause: MoveCause): string {
+  switch (cause) {
+    case 'not-study-day':
+      return m.reschedule_cause_not_study_day()
+    case 'day-off':
+      return m.reschedule_cause_day_off()
+    case 'outside-hours':
+      return m.reschedule_cause_outside_hours()
+    case 'taken':
+      return m.reschedule_cause_taken()
+    case 'past':
+      return m.reschedule_cause_past()
+    case 'pace':
+      return m.reschedule_cause_pace()
+    default:
+      return cause satisfies never
+  }
+}
+
+/** What an option would bring, in a line: the end, what fits, and how heavy the weeks get. */
+const brings = ({ report }: RebalanceOption) =>
+  [
+    report.finish ? m.reschedule_option_ends({ day: fmtDay(dayOf(report.finish)) }) : null,
+    report.unplaced ? m.reschedule_unplaced({ count: report.unplaced }) : m.reschedule_option_all_fit(),
+    report.late ? m.reschedule_late({ count: report.late }) : null,
+    m.reschedule_peak({ hours: fmtHours(report.peakWeek) }),
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
+
+interface OptionsProps {
+  /** The answer with the options in it; null until they are asked for */
+  answer: RebalanceAnswer | null
+  working: boolean
+  /** The report the options are compared with */
+  base: RebalanceReport
+  budget: number
+  /** The person may ask for the options when they are not shown by themselves */
+  canAsk: boolean
+  onAsk: () => void
+  onUse: (option: RebalanceOption) => void
+}
+
+/** What the person could give the course to get more from the re-balance, each with what it would bring. */
+function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: OptionsProps) {
+  if (working) {
+    return (
+      <p className="text-[13px] text-muted" role="status">
+        {m.reschedule_options_working()}
+      </p>
+    )
+  }
+  if (!answer?.options) {
+    // Nothing to ask about a calendar with nothing to move.
+    return canAsk && (base.moved || base.unplaced) ? (
+      <div>
+        <Button onClick={onAsk}>{m.reschedule_options_ask()}</Button>
+      </div>
+    ) : null
+  }
+  if (!answer.options.length) return <p className="text-[13px] text-muted">{m.reschedule_options_none()}</p>
+  const label = (option: RebalanceOption) => {
+    switch (option.kind) {
+      case 'over-budget':
+        return m.reschedule_option_over_budget({ hours: budget })
+      case 'saturday':
+        return m.reschedule_option_saturday()
+      case 'weekend':
+        return m.reschedule_option_weekend()
+      case 'longer-days':
+        return m.reschedule_option_longer_days()
+      default:
+        return option.kind satisfies never
+    }
+  }
+  return (
+    <section className="grid gap-1.5 rounded-xl border border-line-soft px-3 py-2">
+      <h3 className="text-[13.5px] font-medium">{m.reschedule_options()}</h3>
+      <ul className="grid gap-1.5">
+        {answer.options.map((option) => (
+          <li key={option.kind} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+            <span className="min-w-0 flex-1">
+              <b className="font-medium text-ink">{label(option)}</b>
+              <span className="block text-muted">{brings(option)}</span>
+            </span>
+            <Button onClick={() => onUse(option)}>{m.reschedule_option_use()}</Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
 }

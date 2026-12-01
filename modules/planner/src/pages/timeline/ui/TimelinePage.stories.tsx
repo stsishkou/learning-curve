@@ -98,6 +98,7 @@ function resultFor(calendar: string, days: number): RebalanceResult {
       unplaced: 0,
       provenBest: true,
       reasons: [],
+      causes: {},
     },
   }
 }

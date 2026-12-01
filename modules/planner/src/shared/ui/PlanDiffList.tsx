@@ -13,6 +13,8 @@ interface Props {
   before: Plan
   /** Headings of the three groups, each given the number of events in it */
   labels: { added: (count: number) => string; removed: (count: number) => string; changed: (count: number) => string }
+  /** Why a changed event changed, by uid, in the person's language: shown under its row */
+  notes?: Record<string, string> | undefined
 }
 
 const colorOf = (p: Plan, id: string) => p.calendars.find((c) => c.id === id)?.color
@@ -38,7 +40,7 @@ export function changeText(was: PlanEvent, now: PlanEvent): string {
 }
 
 /** The events one plan adds, removes and changes compared with another, as three folding groups. */
-export function PlanDiffList({ diff, after, before, labels }: Props) {
+export function PlanDiffList({ diff, after, before, labels, notes }: Props) {
   return (
     <div className="grid gap-2">
       <Group tone="text-done-ink" sign="+" label={labels.added(diff.added.length)} count={diff.added.length}>
@@ -53,7 +55,13 @@ export function PlanDiffList({ diff, after, before, labels }: Props) {
       </Group>
       <Group tone="text-focus" sign="~" label={labels.changed(diff.changed.length)} count={diff.changed.length}>
         {diff.changed.slice(0, SHOWN).map(({ before: was, after: now }) => (
-          <Row key={now.uid} color={colorOf(after, now.calendar)} title={now.title} detail={changeText(was, now)} />
+          <Row
+            key={now.uid}
+            color={colorOf(after, now.calendar)}
+            title={now.title}
+            detail={changeText(was, now)}
+            note={notes?.[now.uid]}
+          />
         ))}
       </Group>
     </div>
@@ -82,12 +90,20 @@ function Group({ tone, sign, label, count, children }: GroupProps) {
   )
 }
 
-function Row({ color, title, detail }: { color: string | undefined; title: string; detail: string }) {
+interface RowProps {
+  color: string | undefined
+  title: string
+  detail: string
+  note?: string | undefined
+}
+
+function Row({ color, title, detail, note }: RowProps) {
   return (
-    <li className="flex items-baseline gap-2" style={calendarColor(color)}>
+    <li className="flex flex-wrap items-baseline gap-x-2" style={calendarColor(color)}>
       <Dot className="size-2 -translate-y-px" />
       <span className="min-w-0 flex-1 truncate">{title}</span>
       <em className="flex-none text-[12.5px] text-muted not-italic tabular-nums">{detail}</em>
+      {note && <span className="w-full pl-4 text-[12px] text-muted">{note}</span>}
     </li>
   )
 }

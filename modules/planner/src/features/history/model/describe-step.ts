@@ -2,6 +2,8 @@ import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, type HistoryStep } from '@lc/plan-domain'
 
+import { studyTimeText } from '../../../shared/ui'
+
 const sign = (n: number) => (n < 0 ? '−' : '+')
 
 /** `+1 d 2 h`, `−1 h`: the hours carry a sign of their own only when they go the other way. */
@@ -74,6 +76,10 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return m.history_budget({ hours: fmtHours(change.hours) })
     case 'plan.dayLimit':
       return change.hours === null ? m.history_day_limit_off() : m.history_day_limit({ hours: fmtHours(change.hours) })
+    case 'plan.studyTime':
+      return change.windows === null
+        ? m.history_study_time_off()
+        : m.history_study_time({ text: studyTimeText(change.windows) })
     case 'plan.countdown':
       return subject ? m.history_countdown({ name: subject }) : m.history_countdown_nearest()
     case 'reviews.plan':

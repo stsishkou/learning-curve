@@ -1,9 +1,19 @@
 import { m } from '@lc/i18n/messages'
-import { BUDGET_RANGE, DAY_LIMIT_RANGE, type Plan, type PlanChange } from '@lc/plan-domain'
+import {
+  BUDGET_RANGE,
+  DAY_LIMIT_RANGE,
+  defaultStudyHours,
+  sameStudyTime,
+  studyTimeOf,
+  type Plan,
+  type PlanChange,
+  type StudyWindow,
+} from '@lc/plan-domain'
 import { Button, FIELD, INPUT, Modal } from '@lc/ui'
 import { useId, useState, type SubmitEvent } from 'react'
 
 import { REMINDER_LEADS, useKept } from '../../../shared/lib'
+import { StudyTimeEditor, studyTimeProblem } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -30,18 +40,25 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
   const { weeklyBudgetHours, dayLimit } = plan.meta
   const [budget, setBudget] = useState(String(weeklyBudgetHours))
   const [limit, setLimit] = useState(dayLimit === undefined ? '' : String(dayLimit))
+  const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
   const [lead, setLead] = useState(reminder?.lead ?? 0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
+    const problem = onApply ? studyTimeProblem(windows) : null
+    if (problem) {
+      setError(problem)
+      return
+    }
     if (reminder && lead !== reminder.lead) reminder.setLead(lead)
     const changes: PlanChange[] = []
     const hours = Number(budget)
     if (onApply && hours !== weeklyBudgetHours) changes.push({ type: 'plan.budget', hours })
     const nextLimit = limit.trim() === '' ? null : Number(limit)
     if (onApply && nextLimit !== (dayLimit ?? null)) changes.push({ type: 'plan.dayLimit', hours: nextLimit })
+    if (onApply && !sameStudyTime(windows, studyTimeOf(plan))) changes.push({ type: 'plan.studyTime', windows })
     if (!onApply || !changes.length) {
       onClose()
       return
@@ -119,6 +136,11 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
                 {m.settings_day_limit_hint({ min: DAY_LIMIT_RANGE.min, max: DAY_LIMIT_RANGE.max })}
               </p>
             </div>
+            <fieldset className={FIELD} aria-describedby={`${ids}-study-hint`}>
+              <legend>{m.settings_study_time()}</legend>
+              <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
+              <p id={`${ids}-study-hint`}>{m.settings_study_time_hint()}</p>
+            </fieldset>
           </>
         )}
         {reminder && (

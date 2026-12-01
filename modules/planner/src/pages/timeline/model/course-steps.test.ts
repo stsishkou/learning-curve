@@ -115,7 +115,10 @@ describe('courseChanges', () => {
       const moves = first
         ? [{ uid: first.uid, start: `${first.start.slice(0, 10)}T20:00`, end: `${first.start.slice(0, 10)}T21:00` }]
         : []
-      return { moves, report: { ...report, moved: moves.length, late: 0, unplaced, provenBest: true, reasons: [] } }
+      return {
+        moves,
+        report: { ...report, moved: moves.length, late: 0, unplaced, provenBest: true, reasons: [], causes: {} },
+      }
     }
     return { asked, rebalance }
   }

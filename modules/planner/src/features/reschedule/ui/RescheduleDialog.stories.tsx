@@ -37,6 +37,7 @@ const report = (overrides: Partial<RebalanceReport> = {}): RebalanceReport => ({
   unplaced: 0,
   provenBest: true,
   reasons: [],
+  causes: {},
   ...overrides,
 })
 const result = (overrides: Partial<RebalanceReport> = {}): RebalanceResult => ({ moves, report: report(overrides) })
