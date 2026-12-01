@@ -4,9 +4,10 @@ import SwiftUI
 struct GridFace: View {
     var reading: Reading
     var compact: Bool
+    var tint: Color
 
     var body: some View {
-        let style = FaceStyle(reading, compact: compact)
+        let style = FaceStyle(reading, compact: compact, tint: tint)
         // The menu bar has room for a few squares only: each then stands for a share of the block.
         let count = compact ? 9 : max(1, Int((reading.length / 60_000).rounded()))
         let grid = FaceMath.cells(minutes: count)

@@ -8,6 +8,7 @@ final class FloatingPanelController {
     private unowned let model: AppModel
     private var panel: FloatingPanel?
     private let placeKey = "FloatingTimer"
+    private let hover = PanelHover()
 
     init(model: AppModel) {
         self.model = model
@@ -38,12 +39,15 @@ final class FloatingPanelController {
     }
 
     private func make() -> FloatingPanel {
-        let hosting = NSHostingController(rootView: FloatingTimerView(model: model))
+        let hosting = NSHostingController(rootView: FloatingTimerView(model: model, hover: hover))
         hosting.sizingOptions = [.preferredContentSize]
+        hosting.view.wantsLayer = true
+        hosting.view.layer?.backgroundColor = .clear
+        hover.watch(hosting.view)
         let panel = FloatingPanel(content: hosting)
         if !panel.setFrameUsingName(placeKey), let screen = NSScreen.main {
             let area = screen.visibleFrame
-            panel.setFrameTopLeftPoint(NSPoint(x: area.maxX - 210, y: area.maxY - 20))
+            panel.setFrameTopLeftPoint(NSPoint(x: area.maxX - 190, y: area.maxY - 20))
         }
         panel.setFrameAutosaveName(placeKey)
         return panel

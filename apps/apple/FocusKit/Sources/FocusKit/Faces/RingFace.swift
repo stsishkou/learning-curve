@@ -5,13 +5,14 @@ struct RingFace: View {
     var reading: Reading
     var still: Bool
     var compact: Bool
+    var tint: Color
 
     var body: some View {
-        let style = FaceStyle(reading, compact: compact)
+        let style = FaceStyle(reading, compact: compact, tint: tint)
         let left = 1 - FaceMath.shown(fraction: reading.fraction, length: reading.length, still: still)
         Canvas { context, size in
             let width = min(size.width, size.height)
-            let line = compact ? width * 0.19 : width * 0.09
+            let line = compact ? width * 0.19 : width * 0.085
             let radius = (width - line) / 2
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             let circle = Path { path in

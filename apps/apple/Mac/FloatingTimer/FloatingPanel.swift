@@ -5,7 +5,7 @@ import AppKit
 final class FloatingPanel: NSPanel {
     init(content: NSViewController) {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 190, height: 190),
+            contentRect: NSRect(x: 0, y: 0, width: 164, height: 164),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -15,10 +15,10 @@ final class FloatingPanel: NSPanel {
         // A click on Pause must not take the keyboard from the app being worked in; a text field still may.
         becomesKeyOnlyIfNeeded = true
         hidesOnDeactivate = false
-        isMovableByWindowBackground = true
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        // The card draws its own shadow: the system one frames the whole rectangle like an ordinary window.
+        hasShadow = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         animationBehavior = .utilityWindow
     }

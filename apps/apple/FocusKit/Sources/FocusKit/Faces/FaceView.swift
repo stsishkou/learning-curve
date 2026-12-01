@@ -7,19 +7,21 @@ public struct FaceView: View {
     private let reading: Reading
     private let still: Bool
     private let compact: Bool
+    private let tint: Color
 
-    public init(kind: FaceKind, reading: Reading, still: Bool, compact: Bool = false) {
+    public init(kind: FaceKind, reading: Reading, still: Bool, compact: Bool = false, tint: Color = .accentColor) {
         self.kind = kind
         self.reading = reading
         self.still = still
         self.compact = compact
+        self.tint = tint
     }
 
     public var body: some View {
         Group {
             switch kind {
-            case .ring: RingFace(reading: reading, still: still, compact: compact)
-            case .grid: GridFace(reading: reading, compact: compact)
+            case .ring: RingFace(reading: reading, still: still, compact: compact, tint: tint)
+            case .grid: GridFace(reading: reading, compact: compact, tint: tint)
             case .digits: EmptyView()
             }
         }

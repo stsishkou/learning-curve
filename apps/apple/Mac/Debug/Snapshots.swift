@@ -12,7 +12,14 @@ enum Snapshots {
         return Task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
-                write(FloatingTimerView(model: model), to: directory.appending(path: "timer.png"))
+                // Over a mid grey, as over somebody's desktop.
+                let desk = Color(white: 0.55)
+                write(FloatingTimerView(model: model, hover: PanelHover()), to: directory.appending(path: "timer.png"), over: desk)
+                write(
+                    FloatingTimerView(model: model, hover: PanelHover(inside: true)),
+                    to: directory.appending(path: "timer-hover.png"),
+                    over: desk
+                )
                 write(MenuBarContent(model: model), to: directory.appending(path: "menu.png"))
                 write(MenuBarLabel(model: model).padding(4), to: directory.appending(path: "label.png"))
                 write(SettingsView(model: model), to: directory.appending(path: "settings.png"))
@@ -20,8 +27,8 @@ enum Snapshots {
         }
     }
 
-    private static func write(_ view: some View, to url: URL) {
-        let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+    private static func write(_ view: some View, to url: URL, over: Color = Color(nsColor: .windowBackgroundColor)) {
+        let host = NSHostingView(rootView: view.background(over))
         host.frame = NSRect(origin: .zero, size: host.fittingSize)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = host
