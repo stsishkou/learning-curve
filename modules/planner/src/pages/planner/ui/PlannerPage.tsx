@@ -266,7 +266,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const [scoping, setScoping] = useState(false)
   const askScope = (asked: { o: Occurrence; slot: { s: number; e: number } | null }) => {
     setScoped(asked)
-    setScoping(true)
+    // After the click that ends the drag: it would land on the dialog's backdrop and close it at once.
+    window.setTimeout(() => setScoping(true))
   }
   const removeInGrid = (o: Occurrence) => {
     if (o.rrule) askScope({ o, slot: null })
