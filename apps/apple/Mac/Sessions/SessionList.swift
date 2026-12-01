@@ -1,8 +1,8 @@
 import FocusKit
 import SwiftUI
 
-/// The open sessions in groups. The queue of the day comes first; the rest of the plan opens on request, and the
-/// list scrolls once it is taller than the menu may be.
+/// The day as the plan holds it and the sessions still open, in groups. The rest of the plan opens on request, and
+/// the list scrolls once it is taller than the menu may be.
 struct SessionList: View {
     let model: AppModel
     var grouping: SessionGrouping
@@ -12,7 +12,7 @@ struct SessionList: View {
 
     var body: some View {
         if let snapshot = model.focus.snapshot {
-            if snapshot.queue.isEmpty {
+            if snapshot.queue.isEmpty, snapshot.today.isEmpty {
                 Text("No open sessions.")
                     .foregroundStyle(.secondary)
             } else {
@@ -41,7 +41,7 @@ struct SessionList: View {
     }
 
     private func rows(_ snapshot: FocusSnapshot) -> some View {
-        let sessions = opened ? snapshot.queue + snapshot.more : snapshot.queue
+        let sessions = SessionGroup.listed(snapshot, opened: opened)
         let groups = SessionGroup.groups(sessions, by: grouping, now: snapshot.now)
         return VStack(alignment: .leading, spacing: 12) {
             ForEach(groups) { group in

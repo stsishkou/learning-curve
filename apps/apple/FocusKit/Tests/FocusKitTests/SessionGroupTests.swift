@@ -69,6 +69,34 @@ import Testing
         #expect(row.topic == "Course — ")
     }
 
+    @Test func theListIsTheDayAndTheQueueByStartWithNoRowTwice() throws {
+        var snapshot: FocusSnapshot = try Fixtures.decode("snapshot-idle")
+        var done = session("done", "2026-12-02T09:00")
+        done.state = .done
+        var gym = session("gym", "2026-12-02T18:00")
+        gym.state = .event
+        snapshot.queue = [session("missed", "2026-11-30T12:00"), session("open", "2026-12-02T14:00")]
+        snapshot.more = [session("later", "2026-12-05T12:00")]
+        snapshot.today = [done, session("open", "2026-12-02T14:00"), gym]
+        #expect(SessionGroup.listed(snapshot, opened: false).map(\.uid) == ["missed", "done", "open", "gym"])
+        #expect(SessionGroup.listed(snapshot, opened: true).map(\.uid) == ["missed", "done", "open", "gym", "later"])
+    }
+
+    @Test func aRowFromAnOlderServerIsAnOpenSession() throws {
+        let old = Data(
+            ##"{"uid":"a","title":"A","calendar":"c","calendarName":"C","labels":[],"color":"#000000","start":"2026-12-02T12:00","end":"2026-12-02T13:00","planned":60}"##
+                .utf8
+        )
+        let row = try JSONDecoder().decode(FocusSession.self, from: old)
+        #expect(row.state == .open)
+        #expect(!row.allDay)
+    }
+
+    @Test func theFixtureListsToday() throws {
+        let snapshot: FocusSnapshot = try Fixtures.decode("snapshot-idle")
+        #expect(!snapshot.today.isEmpty)
+    }
+
     @Test func nothingGivesNoGroups() {
         for grouping in SessionGrouping.allCases {
             #expect(SessionGroup.groups([], by: grouping, now: now).isEmpty)

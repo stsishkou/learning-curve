@@ -15,22 +15,32 @@ struct SessionRow: View {
     /// Another session's stopwatch runs: starting this one would drop its time
     private var blocked: Bool { !timed && watch?.startedAt != nil }
     private var color: Color { Color(hex: session.color) ?? .secondary }
+    /// Behind the person: done or given up
+    private var past: Bool { session.state == .done || session.state == .skipped }
 
     var body: some View {
         HStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 2)
-                .fill(color)
+                .fill(color.opacity(past ? 0.35 : 1))
                 .frame(width: 4)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: session.topic)
                     .fontWeight(timed ? .semibold : .regular)
+                    .strikethrough(session.state == .skipped)
+                    .foregroundStyle(past ? .secondary : .primary)
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     if timed { elapsed }
-                    HStack(spacing: 0) {
-                        Text(verbatim: "\(when) · ")
-                        Text("\(Int(session.planned)) min")
+                    Group {
+                        if session.allDay {
+                            Text("All day")
+                        } else {
+                            HStack(spacing: 0) {
+                                Text(verbatim: "\(when) · ")
+                                Text("\(Int(session.planned)) min")
+                            }
+                        }
                     }
                     .foregroundStyle(.secondary)
                 }
@@ -43,6 +53,21 @@ struct SessionRow: View {
                 }
             }
             Spacer(minLength: 8)
+            trailing
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 6)
+        .background(color.opacity(timed ? 0.16 : 0), in: .rect(cornerRadius: 8))
+        // The colour bar takes the height of the text beside it.
+        .fixedSize(horizontal: false, vertical: true)
+        .help(Text(verbatim: session.title))
+    }
+
+    /// What can be done with the row, or what became of it. Something that is no session has nothing here.
+    @ViewBuilder
+    private var trailing: some View {
+        switch session.state {
+        case .open:
             Button(
                 running ? "Pause" : timed ? "Resume" : "Start",
                 systemImage: running ? "pause.circle.fill" : "play.circle.fill"
@@ -55,13 +80,19 @@ struct SessionRow: View {
             .foregroundStyle(timed ? color : .secondary)
             .disabled(blocked || model.focus.waiting || !model.focus.canCommand)
             .help(blocked ? Text("Another session is being timed") : Text(verbatim: ""))
+        case .done:
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.green)
+                .accessibilityLabel(Text("Done"))
+        case .skipped:
+            Image(systemName: "xmark.circle")
+                .font(.title2)
+                .foregroundStyle(.tertiary)
+                .accessibilityLabel(Text("Skipped"))
+        case .event:
+            EmptyView()
         }
-        .padding(.vertical, 5)
-        .padding(.horizontal, 6)
-        .background(color.opacity(timed ? 0.16 : 0), in: .rect(cornerRadius: 8))
-        // The colour bar takes the height of the text beside it.
-        .fixedSize(horizontal: false, vertical: true)
-        .help(Text(verbatim: session.title))
     }
 
     private var elapsed: some View {

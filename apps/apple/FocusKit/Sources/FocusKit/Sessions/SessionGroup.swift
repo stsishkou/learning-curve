@@ -3,6 +3,14 @@ public struct SessionGroup: Equatable, Identifiable, Sendable {
     public var heading: SessionHeading
     public var sessions: [FocusSession]
 
+    /// What a list shows: the day as the plan holds it and the sessions still open, by start, no row twice. Opened,
+    /// it goes on past the queue.
+    public static func listed(_ snapshot: FocusSnapshot, opened: Bool) -> [FocusSession] {
+        var seen: Set<String> = []
+        let rows = snapshot.today + snapshot.queue + (opened ? snapshot.more : [])
+        return rows.filter { seen.insert($0.uid).inserted }.sorted { $0.start < $1.start }
+    }
+
     /// `sessions` cut by `grouping`, each group where its first session stood; `now` is the server's clock, epoch ms.
     public static func groups(_ sessions: [FocusSession], by grouping: SessionGrouping, now: Double) -> [SessionGroup] {
         var groups: [SessionGroup] = []
