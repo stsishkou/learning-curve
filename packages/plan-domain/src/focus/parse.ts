@@ -1,0 +1,130 @@
+import { isGlassMode, type FocusRhythm, type Sitting } from './blocks'
+import type { FinishAs, FocusCommand } from './commands'
+import type { FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
+import { EMPTY_FOCUS, type FocusState, type FocusWatch } from './state'
+
+/** The least and the most minutes a session's time may take, as `loggedMinutes` keeps them */
+const RECALLED = { min: 5, max: 24 * 60 } as const
+
+type Fields = Readonly<Record<string, unknown>>
+
+const isFields = (value: unknown): value is Fields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+const isMoment = (value: unknown): value is number | null => value === null || isCount(value)
+
+function watchOf(value: unknown): FocusWatch | null {
+  if (!isFields(value)) return null
+  const { uid, startedAt, banked, began } = value
+  if (typeof uid !== 'string' || uid === '') return null
+  if (!isMoment(startedAt) || !isCount(banked) || !isCount(began)) return null
+  return { uid, startedAt, banked, began }
+}
+
+function rhythmOfFields(value: unknown): FocusRhythm | null {
+  if (!isFields(value)) return null
+  const { mode, work, rest } = value
+  return isGlassMode(mode) && isCount(work) && isCount(rest) ? { mode, work, rest } : null
+}
+
+function sittingOf(value: unknown): Sitting | null {
+  if (!isFields(value)) return null
+  const { uid, from, restUntil, rest } = value
+  if (typeof uid !== 'string' || !isCount(from) || !isMoment(restUntil) || !isCount(rest)) return null
+  return { uid, from, restUntil, rest }
+}
+
+function finishAs(value: unknown): FinishAs | undefined {
+  if (value === undefined || value === 'measured') return value
+  const recalled = isFields(value) ? value['recalled'] : undefined
+  if (!Number.isInteger(recalled) || !isCount(recalled) || recalled < RECALLED.min || recalled > RECALLED.max) {
+    throw new Error(`recalled must be whole minutes from ${RECALLED.min} to ${RECALLED.max}`)
+  }
+  return { recalled }
+}
+
+/** A command read from outside. Throws an `Error` whose message names the field at fault. */
+export function parseFocusCommand(input: unknown): FocusCommand {
+  if (!isFields(input)) throw new Error('A command must be an object')
+  const { revision, at, type } = input
+  if (!Number.isInteger(revision) || !isCount(revision)) throw new Error('revision must be a whole number')
+  if (!isCount(at)) throw new Error('at must be a moment in epoch ms')
+  const head = { revision, at }
+  switch (type) {
+    case 'start': {
+      const { uid } = input
+      if (typeof uid !== 'string' || uid === '') throw new Error('uid must name a session')
+      return { ...head, type, uid }
+    }
+    case 'pause':
+    case 'reset':
+    case 'break':
+    case 'skip':
+      return { ...head, type }
+    case 'finish': {
+      const as = finishAs(input['as'])
+      return as === undefined ? { ...head, type } : { ...head, type, as }
+    }
+    case 'restore': {
+      const watch = watchOf(input['watch'])
+      if (!watch) throw new Error('watch must be a stopwatch: uid, startedAt, banked, began')
+      return { ...head, type, watch }
+    }
+    case 'rhythm': {
+      const rhythm = rhythmOfFields(input['rhythm'])
+      if (!rhythm) throw new Error('rhythm must have a mode (session, short, long, custom), work and rest')
+      return { ...head, type, rhythm }
+    }
+    default:
+      throw new Error('type must be start, pause, reset, finish, restore, rhythm, break or skip')
+  }
+}
+
+/** A state that is whole, or null: `parseFocusState` turns null into the empty state, a snapshot refuses it. */
+function stateOf(input: unknown): FocusState | null {
+  if (!isFields(input)) return null
+  const { revision } = input
+  const rhythm = rhythmOfFields(input['rhythm'])
+  if (!Number.isInteger(revision) || !isCount(revision) || !rhythm) return null
+  const watch = input['watch'] === null ? null : watchOf(input['watch'])
+  const sitting = input['sitting'] === null ? null : sittingOf(input['sitting'])
+  if ((input['watch'] !== null && !watch) || (input['sitting'] !== null && !sitting)) return null
+  return { revision, watch, rhythm, sitting }
+}
+
+/** A stored state, read leniently: one that cannot be read whole is the empty state, as if none was stored. */
+export const parseFocusState = (input: unknown): FocusState => stateOf(input) ?? EMPTY_FOCUS
+
+function sessionOf(value: unknown): FocusSession | null {
+  if (!isFields(value)) return null
+  const { uid, title, calendar, color, start, end, planned } = value
+  if (typeof uid !== 'string' || uid === '' || typeof title !== 'string' || typeof calendar !== 'string') return null
+  if (typeof color !== 'string' || typeof start !== 'string' || typeof end !== 'string' || !isCount(planned))
+    return null
+  return { uid, title, calendar, color, start, end, planned }
+}
+
+function blockOfFields(value: unknown): FocusBlock | null {
+  if (!isFields(value)) return null
+  const { kind, length, from, until, key } = value
+  if (kind !== 'work' && kind !== 'rest') return null
+  if (!isCount(length) || !isCount(from) || !isMoment(until) || typeof key !== 'string') return null
+  return { kind, length, from, until, key }
+}
+
+/** A snapshot read from outside, by a screen. Throws an `Error` whose message names the field at fault. */
+export function parseFocusSnapshot(input: unknown): FocusSnapshot {
+  if (!isFields(input)) throw new Error('A snapshot must be an object')
+  const { now, current, canCommand } = input
+  const state = stateOf(input['state'])
+  if (!state) throw new Error('state must be a stopwatch state')
+  if (!isCount(now)) throw new Error('now must be a moment in epoch ms')
+  const rows = input['queue']
+  const queue = Array.isArray(rows) ? rows.map(sessionOf) : null
+  if (!queue || queue.some((row) => row === null)) throw new Error('queue must list sessions')
+  if (current !== null && typeof current !== 'string') throw new Error('current must be a uid or null')
+  const block = input['block'] === null ? null : blockOfFields(input['block'])
+  if (input['block'] !== null && !block) throw new Error('block must be a work or rest block, or null')
+  if (typeof canCommand !== 'boolean') throw new Error('canCommand must be true or false')
+  return { state, now, queue: queue.flatMap((row) => row ?? []), current, block, canCommand }
+}

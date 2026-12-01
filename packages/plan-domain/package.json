@@ -10,6 +10,7 @@
     "./ics": "./src/ics/index.ts",
     "./sync": "./src/sync/index.ts",
     "./rebalance": "./src/rebalance/index.ts",
+    "./focus": "./src/focus/index.ts",
     "./fixtures": "./src/fixtures/index.ts"
   },
   "scripts": {

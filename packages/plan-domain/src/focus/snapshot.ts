@@ -1,0 +1,99 @@
+import { parseLocal, toMinsk, type Plan, type PlanEvent } from '../core'
+import { blockOf } from './blocks'
+import { focusQueue, sessionToTime } from './queue'
+import { elapsedAt, type FocusState } from './state'
+
+const MINUTE = 60_000
+
+/** A session as a row of the queue shows it */
+export interface FocusSession {
+  uid: string
+  title: string
+  /** The calendar's id */
+  calendar: string
+  /** The calendar's colour, as the plan holds it */
+  color: string
+  /** Minsk wall-clock, `YYYY-MM-DDTHH:mm` */
+  start: string
+  end: string
+  /** Planned minutes */
+  planned: number
+}
+
+/** The block under way, as data: a screen works out how much of it has run from its own reading of the time. */
+export interface FocusBlock {
+  kind: 'work' | 'rest'
+  /** ms of the whole block */
+  length: number
+  /** Stopwatch ms at which a work block began; for a rest, where work stopped */
+  from: number
+  /** Epoch ms when a rest ends; null at work */
+  until: number | null
+  /** Names the block: a new one turns the glass over */
+  key: string
+}
+
+/** Everything a screen needs to draw the stopwatch and the queue, so it holds no rule of its own. */
+export interface FocusSnapshot {
+  state: FocusState
+  /** The server's clock when this was made: a screen measures against it, not against its own */
+  now: number
+  /** Today's list as the Focus page shows it, the timed session included */
+  queue: FocusSession[]
+  /** The uid the page would time now; null when no session is open */
+  current: string | null
+  /** null when nothing is timed */
+  block: FocusBlock | null
+  /** false for a reader and on a read-only host: the state is then empty */
+  canCommand: boolean
+}
+
+const plannedMs = (event: PlanEvent) => parseLocal(event.end) - parseLocal(event.start)
+
+/** The snapshot of `plan` and `state` at `now`, UTC epoch ms. */
+export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCommand: boolean): FocusSnapshot {
+  const { watch } = state
+  const lists = focusQueue(plan, toMinsk(now))
+  const timed = watch ? plan.events.find((e) => e.uid === watch.uid) : undefined
+  const listed = timed && !lists.queue.includes(timed) ? [timed, ...lists.queue] : lists.queue
+  const colors = new Map(plan.calendars.map((c) => [c.id, c.color]))
+  const current = sessionToTime(lists, {
+    now: toMinsk(now),
+    picked: undefined,
+    timed: watch?.uid ?? null,
+    running: watch !== null && watch.startedAt !== null,
+  })
+  const block = watch
+    ? blockOf({
+        rhythm: state.rhythm,
+        sitting: state.sitting,
+        uid: watch.uid,
+        planned: timed ? plannedMs(timed) : 0,
+        elapsed: elapsedAt(watch, now),
+        now,
+      })
+    : null
+  const own = watch && state.sitting?.uid === watch.uid ? state.sitting : null
+  return {
+    state,
+    now,
+    queue: listed.map((e) => ({
+      uid: e.uid,
+      title: e.title,
+      calendar: e.calendar,
+      color: colors.get(e.calendar) ?? '',
+      start: e.start,
+      end: e.end,
+      planned: plannedMs(e) / MINUTE,
+    })),
+    current: current?.uid ?? null,
+    block: block && {
+      kind: block.kind,
+      length: block.length,
+      from: block.kind === 'work' ? elapsedAt(watch, now) - block.run : (own?.from ?? 0),
+      until: block.kind === 'rest' ? (own?.restUntil ?? null) : null,
+      key: block.key,
+    },
+    canCommand,
+  }
+}

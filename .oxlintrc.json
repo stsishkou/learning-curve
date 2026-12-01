@@ -242,7 +242,9 @@
                   "../rebalance",
                   "../rebalance/**",
                   "../fixtures",
-                  "../fixtures/**"
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
                 ],
                 "message": "core imports no other area: the areas of plan-domain depend one way."
               }
@@ -273,9 +275,44 @@
                   "../rebalance",
                   "../rebalance/**",
                   "../fixtures",
-                  "../fixtures/**"
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
                 ],
                 "message": "insights may import only core: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/focus/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../insights",
+                  "../insights/**",
+                  "../protocol",
+                  "../protocol/**",
+                  "../ics",
+                  "../ics/**",
+                  "../sync",
+                  "../sync/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**"
+                ],
+                "message": "focus may import only core: the areas of plan-domain depend one way."
               }
             ]
           }
@@ -302,7 +339,9 @@
                   "../rebalance",
                   "../rebalance/**",
                   "../fixtures",
-                  "../fixtures/**"
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
                 ],
                 "message": "protocol may import only core, insights: the areas of plan-domain depend one way."
               }
@@ -333,7 +372,9 @@
                   "../rebalance",
                   "../rebalance/**",
                   "../fixtures",
-                  "../fixtures/**"
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
                 ],
                 "message": "ics may import only core: the areas of plan-domain depend one way."
               }
@@ -360,7 +401,9 @@
                   "../rebalance",
                   "../rebalance/**",
                   "../fixtures",
-                  "../fixtures/**"
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
                 ],
                 "message": "sync may import only core, protocol, ics: the areas of plan-domain depend one way."
               }
@@ -391,7 +434,9 @@
                   "../sync",
                   "../sync/**",
                   "../fixtures",
-                  "../fixtures/**"
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
                 ],
                 "message": "rebalance may import only core: the areas of plan-domain depend one way."
               }

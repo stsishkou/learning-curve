@@ -1,0 +1,195 @@
+// The types, the parser, the schema and the fixtures describe one protocol; a Swift client decodes the same fixtures.
+// These tests fail when they drift.
+import { Ajv2020 } from 'ajv/dist/2020.js'
+import { describe, expect, test } from 'vitest'
+
+import { toMinsk } from '../core'
+import { fixtureNow, fixturePlan, itemAt } from '../fixtures'
+import { reduceFocus } from './commands'
+import commands from './fixtures/commands.json'
+import idle from './fixtures/snapshot-idle.json'
+import reader from './fixtures/snapshot-reader.json'
+import resting from './fixtures/snapshot-resting.json'
+import runningSnapshot from './fixtures/snapshot-running.json'
+import transitions from './fixtures/transitions.json'
+import { parseFocusCommand, parseFocusSnapshot, parseFocusState } from './parse'
+import { focusQueue } from './queue'
+import { FOCUS_COMMAND_SCHEMA, FOCUS_SNAPSHOT_SCHEMA } from './schema'
+import { focusSnapshot } from './snapshot'
+import { EMPTY_FOCUS, type FocusState } from './state'
+
+const ajv = new Ajv2020({ allErrors: true, strict: false })
+const validSnapshot = ajv.compile(FOCUS_SNAPSHOT_SCHEMA)
+const validCommand = ajv.compile(FOCUS_COMMAND_SCHEMA)
+
+const MINUTE = 60_000
+/** `fixtureNow` is Minsk wall-clock; the server's clock is UTC, three hours behind */
+const NOW = fixtureNow - 3 * 60 * MINUTE
+const first = itemAt(focusQueue(fixturePlan, fixtureNow).queue)
+const running: FocusState = {
+  ...EMPTY_FOCUS,
+  revision: 3,
+  rhythm: { mode: 'short', work: 30, rest: 5 },
+  watch: { uid: first.uid, startedAt: NOW - 10 * MINUTE, banked: 2 * MINUTE, began: NOW - 20 * MINUTE },
+  sitting: { uid: first.uid, from: 4 * MINUTE, restUntil: null, rest: 0 },
+}
+
+describe('the snapshot', () => {
+  test('the clock of the fixtures is the one the tests assume', () => {
+    expect(toMinsk(NOW)).toBe(fixtureNow)
+  })
+
+  test.each([
+    ['idle', idle],
+    ['running', runningSnapshot],
+    ['resting', resting],
+    ['reader', reader],
+  ])('the %s fixture fits the schema', (_name, fixture) => {
+    expect(validSnapshot(fixture), JSON.stringify(validSnapshot.errors)).toBe(true)
+  })
+
+  test('the fixtures are what the plan and a state give', () => {
+    expect(focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true)).toEqual(idle)
+    expect(focusSnapshot(fixturePlan, running, NOW, true)).toEqual(runningSnapshot)
+    expect(focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, false)).toEqual(reader)
+  })
+
+  test('an idle snapshot lists the queue, names the session to time and has no block', () => {
+    const snapshot = focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true)
+    expect(snapshot.queue).toHaveLength(6)
+    expect(snapshot.block).toBeNull()
+    expect(snapshot.current).not.toBeNull()
+    const row = itemAt(snapshot.queue)
+    expect(row).toEqual({
+      uid: first.uid,
+      title: first.title,
+      calendar: first.calendar,
+      color: fixturePlan.calendars.find((c) => c.id === first.calendar)?.color,
+      start: first.start,
+      end: first.end,
+      planned: 120,
+    })
+  })
+
+  test('a work block says where on the stopwatch it began', () => {
+    const { block, current } = focusSnapshot(fixturePlan, running, NOW, true)
+    expect(current).toBe(first.uid)
+    expect(block).toEqual({
+      kind: 'work',
+      length: 25 * MINUTE,
+      from: 4 * MINUTE,
+      until: null,
+      key: `${first.uid}:work:${4 * MINUTE}`,
+    })
+  })
+
+  test('a rest block says when it ends', () => {
+    const state: FocusState = {
+      ...running,
+      watch: { uid: first.uid, startedAt: null, banked: 25 * MINUTE, began: NOW - 30 * MINUTE },
+      sitting: { uid: first.uid, from: 25 * MINUTE, restUntil: NOW + 3 * MINUTE, rest: 5 * MINUTE },
+    }
+    const snapshot = focusSnapshot(fixturePlan, state, NOW, true)
+    expect(snapshot).toEqual(resting)
+    expect(snapshot.block).toEqual({
+      kind: 'rest',
+      length: 5 * MINUTE,
+      from: 25 * MINUTE,
+      until: NOW + 3 * MINUTE,
+      key: `${first.uid}:rest:${NOW + 3 * MINUTE}`,
+    })
+  })
+
+  test('a timed session the queue does not reach is listed first', () => {
+    const far = itemAt(focusQueue(fixturePlan, fixtureNow).open, 20)
+    const state: FocusState = { ...EMPTY_FOCUS, watch: { uid: far.uid, startedAt: NOW, banked: 0, began: NOW } }
+    const snapshot = focusSnapshot(fixturePlan, state, NOW, true)
+    expect(itemAt(snapshot.queue).uid).toBe(far.uid)
+    expect(snapshot.queue).toHaveLength(7)
+    expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
+  })
+})
+
+describe('a snapshot read from outside', () => {
+  test.each([
+    ['idle', idle],
+    ['running', runningSnapshot],
+    ['resting', resting],
+    ['reader', reader],
+  ])('the %s fixture parses to itself', (_name, fixture) => {
+    expect(parseFocusSnapshot(structuredClone(fixture))).toEqual(fixture)
+  })
+
+  test.each([
+    ['nothing', null, /snapshot/],
+    ['no state', { ...idle, state: undefined }, /state/],
+    ['a state that cannot be read', { ...idle, state: { ...idle.state, revision: 'x' } }, /state/],
+    ['a queue that is not a list', { ...idle, queue: 'none' }, /queue/],
+    ['a row with no uid', { ...idle, queue: [{ title: 'x' }] }, /queue/],
+    ['a block of no known kind', { ...runningSnapshot, block: { ...runningSnapshot.block, kind: 'nap' } }, /block/],
+    ['no clock', { ...idle, now: 'now' }, /now/],
+  ])('%s is refused', (_name, input, message) => {
+    expect(() => parseFocusSnapshot(input)).toThrow(message)
+  })
+})
+
+describe('a command', () => {
+  test('every fixture fits the schema and parses to itself', () => {
+    expect(commands.length).toBeGreaterThanOrEqual(10)
+    for (const command of commands) {
+      expect(validCommand(command), JSON.stringify(validCommand.errors)).toBe(true)
+      expect(parseFocusCommand(command)).toEqual(command)
+    }
+  })
+
+  test.each([
+    ['an unknown type', { type: 'dance', revision: 1, at: 5 }, /type/],
+    ['no revision', { type: 'pause', at: 5 }, /revision/],
+    ['no moment', { type: 'pause', revision: 1 }, /at/],
+    ['a uid that is not text', { type: 'start', uid: 7, revision: 1, at: 5 }, /uid/],
+    ['recalled minutes under 5', { type: 'finish', as: { recalled: 4 }, revision: 1, at: 5 }, /recalled/],
+    ['recalled minutes over a day', { type: 'finish', as: { recalled: 1441 }, revision: 1, at: 5 }, /recalled/],
+    [
+      'a rhythm of no known mode',
+      { type: 'rhythm', rhythm: { mode: 'x', work: 1, rest: 1 }, revision: 1, at: 5 },
+      /mode/,
+    ],
+    [
+      'a stopwatch with negative time',
+      { type: 'restore', watch: { uid: 'a', startedAt: null, banked: -1, began: 1 }, revision: 1, at: 5 },
+      /watch/,
+    ],
+    ['something that is not an object', 'pause', /command/],
+  ])('with %s is refused, by the parser and by the schema', (_name, input, message) => {
+    expect(() => parseFocusCommand(input)).toThrow(message)
+    expect(validCommand(input)).toBe(false)
+  })
+})
+
+describe('a transition', () => {
+  test('every fixture gives its state after', () => {
+    const kinds = new Set(transitions.map((t) => t.command.type))
+    expect([...kinds].toSorted()).toEqual(['break', 'pause', 'reset', 'skip', 'start'])
+    for (const { name, state, command, at, after } of transitions) {
+      const parsed = parseFocusCommand(command)
+      if (parsed.type === 'finish') throw new Error(`${name}: finish is not a transition`)
+      expect(reduceFocus(parseFocusState(state), parsed, at), name).toEqual(after)
+    }
+  })
+})
+
+describe('a stored state', () => {
+  test('reads back as written', () => {
+    expect(parseFocusState(structuredClone(running))).toEqual(running)
+  })
+
+  test.each([
+    ['nothing', null],
+    ['text', 'focus'],
+    ['a revision that is not a number', { ...running, revision: 'x' }],
+    ['negative banked time', { ...running, watch: { ...running.watch, banked: -5 } }],
+    ['an unknown mode', { ...running, rhythm: { mode: 'never', work: 1, rest: 1 } }],
+  ])('%s reads as the empty state', (_name, input) => {
+    expect(parseFocusState(input)).toEqual(EMPTY_FOCUS)
+  })
+})
