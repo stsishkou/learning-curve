@@ -1463,5 +1463,9 @@
   "timeline_legend_over": "week over the budget",
   "undo_named": "Undo: {change}",
   "redo_named": "Redo: {change}",
-  "notices_waiting": "Waiting for you: {count}"
+  "notices_waiting": "Waiting for you: {count}",
+  "focus_waiting": "Waiting for the planner…",
+  "focus_offline": "No connection to the planner. The timer keeps counting; your last press is sent when it is back.",
+  "focus_finish_unsent": "no connection to the planner. Nothing was logged: press Finish again.",
+  "focus_changed_elsewhere": "The timer was changed on another device."
 }

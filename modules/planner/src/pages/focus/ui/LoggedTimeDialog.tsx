@@ -1,11 +1,11 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
+import type { LongRun } from '@lc/plan-domain/focus'
 import { Button, FIELD, INPUT, Modal } from '@lc/ui'
 import { useState } from 'react'
 
 import { useKept } from '../../../shared/lib'
 import { TimeChoices } from '../../../shared/ui'
-import type { LongRun } from '../model/finish'
 
 const MINUTE = 60_000
 const LEAST = 5

@@ -1,19 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-
 import {
   blockOf,
   clampMinutes,
-  GLASS_DEFAULTS,
-  parseSettings,
-  parseSitting,
   REST_MINUTES,
   rhythmOf,
   WORK_MINUTES,
-  type GlassFace,
+  type FocusRhythm,
   type GlassMode,
-  type GlassSettings,
   type Sitting,
-} from './blocks'
+} from '@lc/plan-domain/focus'
+import { useEffect, useRef, useState } from 'react'
+
+import { GLASS_DEFAULTS, parseSettings, parseSitting, type GlassFace, type GlassSettings } from './blocks'
 import { chime, unlockSound } from './sound'
 import { useClock, useWake } from './use-clock'
 import type { Stopwatch } from './use-stopwatch'
@@ -39,6 +36,14 @@ function store(key: string, value: string | null) {
   }
 }
 
+/** The rhythm this browser kept before the server held it; null when it kept none. */
+export function readLocalRhythm(): FocusRhythm | null {
+  const raw = load(SETTINGS_KEY)
+  if (raw === null) return null
+  const { mode, work, rest } = parseSettings(raw)
+  return { mode, work, rest }
+}
+
 /**
  * The page's clock and the glass of the session `uid` over the stopwatch. The glass holds the whole planned session
  * or a work block of the rhythm; when a block runs out it chimes once. Taking a break counts the rest down on the
@@ -55,18 +60,27 @@ export function useGlass(uid: string | null, planned: number, watch: Stopwatch) 
     setReady(true)
   }, [])
 
+  const { shared } = watch
+  // The rhythm and the place in it are the server's when the stopwatch is; the face and still mode stay this screen's.
+  const effective: GlassSettings = shared ? { ...settings, ...shared.state.rhythm } : settings
+  const placed = shared ? shared.state.sitting : sitting
+  // A break ends at a moment of the server's clock, which this page's may not agree with.
+  const offset = shared?.offset ?? 0
   const timed = uid !== null && watch.timed === uid
   const running = timed && watch.running
-  const own = uid !== null && sitting?.uid === uid ? sitting : null
+  const own = uid !== null && placed?.uid === uid ? placed : null
   const restUntil = own?.restUntil ?? null
   const { now, refresh } = useClock(running || restUntil !== null)
   const elapsed = timed ? watch.elapsedAt(now) : 0
-  const block = blockOf({ settings, sitting, uid: uid ?? '', planned, elapsed, now })
-  const rhythm = rhythmOf(settings)
+  const block = blockOf({ rhythm: effective, sitting: placed, uid: uid ?? '', planned, elapsed, now: now + offset })
+  const rhythm = rhythmOf(effective)
   const ended = block.run >= block.length
   const moving = !ended && (block.kind === 'rest' || running)
   // While the stopwatch runs, the moment the block ends does not move: it is set once.
-  useWake(moving ? (block.kind === 'rest' ? restUntil : now + block.length - block.run) : null, refresh)
+  useWake(
+    moving ? (block.kind === 'rest' ? restUntil && restUntil - offset : now + block.length - block.run) : null,
+    refresh,
+  )
 
   // Only an end seen happening chimes: a reload that finds the glass empty does not.
   const seen = useRef<{ key: string; ended: boolean } | null>(null)
@@ -95,7 +109,7 @@ export function useGlass(uid: string | null, planned: number, watch: Stopwatch) 
 
   return {
     ready: ready && watch.ready,
-    settings,
+    settings: effective,
     /** Epoch ms that `elapsed` and `block` were worked out for */
     now,
     /** The stopwatch's time for the session */
@@ -114,34 +128,50 @@ export function useGlass(uid: string | null, planned: number, watch: Stopwatch) 
     out: rhythm === null && ended,
     choose: (mode: GlassMode) => {
       unlockSound()
+      if (shared) {
+        void shared.press({ type: 'rhythm', rhythm: { ...shared.state.rhythm, mode } })
+        return
+      }
       save({ ...settings, mode })
       turn(null)
     },
     /** The minutes of the custom rhythm, kept within their ranges */
-    setMinutes: (part: { work?: number; rest?: number }) =>
-      save({
-        ...settings,
-        work: part.work === undefined ? settings.work : clampMinutes(part.work, WORK_MINUTES),
-        rest: part.rest === undefined ? settings.rest : clampMinutes(part.rest, REST_MINUTES),
-      }),
+    setMinutes: (part: { work?: number; rest?: number }) => {
+      const minutes = {
+        work: part.work === undefined ? effective.work : clampMinutes(part.work, WORK_MINUTES),
+        rest: part.rest === undefined ? effective.rest : clampMinutes(part.rest, REST_MINUTES),
+      }
+      if (shared) void shared.press({ type: 'rhythm', rhythm: { mode: effective.mode, ...minutes } })
+      else save({ ...settings, ...minutes })
+    },
     toggleStill: () => save({ ...settings, still: !settings.still }),
     setFace: (face: GlassFace) => save({ ...settings, face }),
-    /** Starts the break: the page pauses the stopwatch */
+    /** Starts the break: the stopwatch stands while it lasts */
     take: () => {
       if (!rhythm) return
       unlockSound()
+      if (shared) {
+        void shared.press({ type: 'break' })
+        return
+      }
+      watch.pause()
       turn(rhythm.rest)
     },
     /** Works on through the break: the glass turns for another block */
     skip: () => {
       unlockSound()
-      turn(null)
+      if (shared) void shared.press({ type: 'skip' })
+      else turn(null)
     },
     /** Called as the stopwatch starts or resumes: whatever was left of a break is given up */
     resume: () => {
       unlockSound()
-      if (own && own.restUntil !== null) keep({ ...own, restUntil: null })
+      // The server ends the break itself as it takes the start.
+      if (!shared && own && own.restUntil !== null) keep({ ...own, restUntil: null })
     },
-    reset: () => keep(null),
+    /** Forgets the place in the rhythm; the server forgets its own as the stopwatch is reset or finished */
+    reset: () => {
+      if (!shared) keep(null)
+    },
   }
 }

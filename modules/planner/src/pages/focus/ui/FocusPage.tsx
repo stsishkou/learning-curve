@@ -7,7 +7,6 @@ import {
   groupOf,
   hiddenCalendarIds,
   hm,
-  isSession,
   likelyLength,
   likelySitting,
   nowMinsk,
@@ -21,6 +20,15 @@ import {
   type PlanEvent,
   type SessionGroup,
 } from '@lc/plan-domain'
+import {
+  finishRecord,
+  focusQueue,
+  longRun,
+  loggedMinutes,
+  sessionToTime,
+  type FinishAs,
+  type LongRun,
+} from '@lc/plan-domain/focus'
 import {
   Button,
   calendarColor,
@@ -46,11 +54,12 @@ import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import { CountdownRing, MinuteGrid } from '../../../widgets/watch-faces'
 import type { GlassFace } from '../model/blocks'
-import { finishedIn, finishRecord, longRun, loggedMinutes, type LongRun } from '../model/finish'
+import { finishedIn } from '../model/finish'
 import { readoutOf } from '../model/readout'
 import { busyForRest } from '../model/rest-busy'
 import { useArrival } from '../model/use-arrival'
 import { useGlass } from '../model/use-glass'
+import { useSharedWatch, type FocusSource } from '../model/use-shared-watch'
 import { useStartAsked } from '../model/use-start-asked'
 import { useStopwatch, type StopwatchState } from '../model/use-stopwatch'
 import { useTitleLead } from '../model/use-title-lead'
@@ -76,6 +85,11 @@ interface Props {
   onExpandedChange?: ((expanded: boolean) => void) | undefined
   /** Present when the host can read the person's own calendar: the rest of a session is booked clear of it */
   busy?: BusySource | undefined
+  /**
+   * Present when the host reaches the server's stopwatch: it is then the one every screen shows. Without it, or
+   * where the caller may not command, the stopwatch is kept in this browser
+   */
+  focus?: FocusSource | undefined
   /** The host asks to start the stopwatch on `session` as the page opens, as Continue now on the planner does */
   startNow?: boolean | undefined
   /** Called once the page has acted on `startNow`, started or not: the host drops it, so a reload does not start it */
@@ -83,10 +97,6 @@ interface Props {
 }
 
 const MINUTE = 60_000
-/** How many sessions the queue lists */
-const QUEUE = 6
-/** How many of the queue's places sessions missed on earlier days may take, so today's still show */
-const MISSED = 3
 const URL_PATTERN = /https?:\/\/\S+/
 
 const two = (value: number) => String(value).padStart(2, '0')
@@ -168,7 +178,8 @@ type Rest = { kind: 'open' } | { kind: 'booked'; at: number; minutes: number } |
 /** A long run Finish asks about before it logs it, with the change that logs it as measured */
 interface Asking {
   event: PlanEvent
-  measured: PlanChange
+  /** null when the server holds the stopwatch: it logs the run itself */
+  measured: PlanChange | null
   minutes: number
   run: LongRun
 }
@@ -181,7 +192,8 @@ export function FocusPage(props: Props) {
   const { expanded = false, onExpandedChange, busy: ownCalendar, startNow = false, onStartHandled } = props
   const clock = useNow()
   const now = fixed ?? clock
-  const watch = useStopwatch()
+  const shared = useSharedWatch(props.focus)
+  const watch = useStopwatch(shared)
   // Without a host that keeps the choice, the page keeps it itself.
   const [own, setOwn] = useState<string | undefined>(undefined)
   const picked = wanted ?? own
@@ -200,31 +212,11 @@ export function FocusPage(props: Props) {
     return () => clearTimeout(timer)
   }, [undo])
 
-  const open = plan.events
-    .filter((e) => isSession(e) && !e.done)
-    .toSorted((a, b) => parseLocal(a.start) - parseLocal(b.start))
   const today = now === null ? null : startOfDay(now)
-  // A calendar hidden from the list stays out of the queue; a stopwatch already running on one keeps its session.
+  const { open, queue } = focusQueue(plan, now)
   const parked = hiddenCalendarIds(plan)
-  const shown = open.filter((e) => !parked.has(e.calendar))
-  // Sessions missed on earlier days first, the most recent of them, so the backlog is in sight; then today on.
-  const missed = today === null ? [] : shown.filter((e) => parseLocal(e.end) <= today).slice(-MISSED)
-  const ahead = today === null ? shown : shown.filter((e) => parseLocal(e.start) >= today)
-  const queue = [...missed, ...ahead].slice(0, QUEUE)
-  const inProgress = now === null ? undefined : queue.find((e) => parseLocal(e.start) <= now && now < parseLocal(e.end))
-  const upcoming = now === null ? undefined : queue.find((e) => parseLocal(e.end) > now)
   const byUid = (uid: string | null | undefined) => open.find((e) => e.uid === uid)
-  // A running stopwatch keeps its session whatever was picked since: its time must not be dropped by a link.
-  // Paused time comes next to the pick, so a reload does not switch away from it.
-  const session =
-    (watch.running ? byUid(watch.timed) : undefined) ??
-    byUid(picked) ??
-    byUid(watch.timed) ??
-    inProgress ??
-    upcoming ??
-    queue[0] ??
-    open[0] ??
-    null
+  const session = sessionToTime({ open, queue }, { now, picked, timed: watch.timed, running: watch.running })
   // The picked session is listed even when the queue of the day does not reach it.
   const listed = session && !queue.includes(session) ? [session, ...queue] : queue
 
@@ -252,6 +244,8 @@ export function FocusPage(props: Props) {
   // One booked sitting at a time: a group with a sitting booked goes on in that one, not in a new one.
   const waiting = openGroups(plan, parked).filter((g) => !g.next)
   const running = watch.running && watch.timed === session?.uid
+  // A press sent to the server and not answered yet: the stopwatch's buttons take no other.
+  const held = shared?.waiting ?? false
   const glass = useGlass(session?.uid ?? null, planned, watch)
   const { elapsed, block, rhythm, settings } = glass
   const { face } = settings
@@ -325,6 +319,7 @@ export function FocusPage(props: Props) {
           onChoose={glass.choose}
           onMinutes={glass.setMinutes}
           onToggleStill={glass.toggleStill}
+          held={held}
         />
       )}
       <Hint title={m.help_focus_title()} text={m.help_focus()} />
@@ -363,7 +358,54 @@ export function FocusPage(props: Props) {
     }
   }
 
+  /**
+   * Finish where the server holds the stopwatch: it works out the record, logs it and clears the stopwatch for every
+   * screen. A long run comes back as a question, answered by sending Finish again with `as`.
+   */
+  async function finishShared(event: PlanEvent, as?: FinishAs) {
+    if (!shared) return
+    const plannedMinutes = (parseLocal(event.end) - parseLocal(event.start)) / MINUTE
+    const alike = referenceClass(plan, event)
+    setBusy(true)
+    setError('')
+    const reply = await shared.press(as === undefined ? { type: 'finish' } : { type: 'finish', as })
+    setBusy(false)
+    if (!reply) {
+      setError(m.save_failed({ reason: m.focus_finish_unsent() }))
+      return
+    }
+    if (reply.problem !== undefined) {
+      setError(m.save_failed({ reason: reply.problem }))
+      return
+    }
+    if (reply.confirm) {
+      const { minutes, overnight } = reply.confirm
+      setAsking({ event, measured: null, minutes, run: { overnight } })
+      return
+    }
+    setAsking(null)
+    if (!reply.finished) return
+    const { minutes, paused, cleared } = reply.finished
+    pick(undefined)
+    setNote('')
+    setLogged({
+      uid: event.uid,
+      title: event.title,
+      minutes,
+      planned: plannedMinutes,
+      ratio: minutes / plannedMinutes,
+      paused,
+      typical: alike && { ratio: alike.typical.ratio, count: alike.count },
+      rest: null,
+    })
+    setUndo({ kept: cleared })
+  }
+
   function finish(event: PlanEvent) {
+    if (shared) {
+      void finishShared(event)
+      return
+    }
     const at = Date.now()
     const began = watch.began ?? at - elapsed
     const record = finishRecord(elapsed, began, at)
@@ -776,19 +818,21 @@ export function FocusPage(props: Props) {
                           className="flex items-center gap-1.5"
                           icon={<Coffee size={16} aria-hidden />}
                           label={m.focus_break_take()}
-                          onClick={() => {
-                            watch.pause()
-                            glass.take()
-                          }}
+                          disabled={held}
+                          onClick={glass.take}
                         />
-                        <Button onClick={glass.skip}>{m.focus_break_skip()}</Button>
+                        <Button disabled={held} onClick={glass.skip}>
+                          {m.focus_break_skip()}
+                        </Button>
                       </>
                     ) : (
                       <>
                         <span className="flex items-center gap-1.5 px-2 text-[14px] font-medium">
                           <Coffee size={16} aria-hidden /> {m.focus_break_on()}
                         </span>
-                        <Button onClick={() => start(session.uid)}>{m.focus_break_end()}</Button>
+                        <Button disabled={held} onClick={() => start(session.uid)}>
+                          {m.focus_break_end()}
+                        </Button>
                       </>
                     )}
                   </div>
@@ -800,6 +844,7 @@ export function FocusPage(props: Props) {
                       className="flex items-center gap-1.5"
                       icon={<Pause size={16} aria-hidden />}
                       label={m.focus_pause()}
+                      disabled={held}
                       onClick={watch.pause}
                     />
                   ) : (
@@ -808,13 +853,14 @@ export function FocusPage(props: Props) {
                       className="flex items-center gap-1.5"
                       icon={<Play size={16} aria-hidden />}
                       label={elapsed ? m.focus_resume() : m.focus_start()}
+                      disabled={held}
                       onClick={() => start(session.uid)}
                     />
                   )}
                   {canEdit && (
                     <Button
                       className="flex items-center gap-1.5 border-done text-done-ink"
-                      disabled={busy || !elapsed}
+                      disabled={busy || held || !elapsed}
                       icon={<Check size={16} aria-hidden />}
                       label={m.focus_finish({ time: fmtDuration(loggedMinutes(elapsed) * MINUTE) })}
                       onClick={() => finish(session)}
@@ -824,7 +870,7 @@ export function FocusPage(props: Props) {
                     className="grid place-items-center px-2.5"
                     aria-label={m.focus_reset()}
                     data-tip={m.focus_reset()}
-                    disabled={!elapsed}
+                    disabled={!elapsed || held}
                     onClick={reset}
                   >
                     <RotateCcw size={16} aria-hidden />
@@ -875,6 +921,17 @@ export function FocusPage(props: Props) {
                 </button>
               )}
               {!logged && note && <span className="text-muted">{note}</span>}
+              {shared?.offline && (
+                <span className="text-today-ink" role="status">
+                  {m.focus_offline()}
+                </span>
+              )}
+              {shared && !shared.offline && shared.waiting && <span className="text-muted">{m.focus_waiting()}</span>}
+              {shared?.conflicted && !shared.waiting && (
+                <span className="text-muted" role="status">
+                  {m.focus_changed_elsewhere()}
+                </span>
+              )}
             </p>
           </div>
         </section>
@@ -921,7 +978,9 @@ export function FocusPage(props: Props) {
         busy={busy}
         error={error}
         onLog={(minutes) => {
-          if (asking) {
+          if (asking && shared) {
+            void finishShared(asking.event, { recalled: minutes })
+          } else if (asking) {
             const { event } = asking
             void log(event, { type: 'event.patch', uid: event.uid, patch: { done: true, actual: minutes } }, minutes)
           } else if (logged) {
@@ -929,7 +988,8 @@ export function FocusPage(props: Props) {
           }
         }}
         onLogAll={() => {
-          if (asking) void log(asking.event, asking.measured, asking.minutes)
+          if (asking && shared) void finishShared(asking.event, 'measured')
+          else if (asking?.measured) void log(asking.event, asking.measured, asking.minutes)
         }}
         onClose={() => {
           setAsking(null)

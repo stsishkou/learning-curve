@@ -1,6 +1,7 @@
+import type { Block } from '@lc/plan-domain/focus'
 import { describe, expect, it } from 'vitest'
 
-import type { Block, GlassFace } from './blocks'
+import type { GlassFace } from './blocks'
 import { readoutOf } from './readout'
 
 const MINUTE = 60_000

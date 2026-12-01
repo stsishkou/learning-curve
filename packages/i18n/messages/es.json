@@ -1463,5 +1463,9 @@
   "timeline_legend_over": "semana por encima del presupuesto",
   "undo_named": "Deshacer: {change}",
   "redo_named": "Rehacer: {change}",
-  "notices_waiting": "Esperan respuesta: {count}"
+  "notices_waiting": "Esperan respuesta: {count}",
+  "focus_waiting": "Esperando al planificador…",
+  "focus_offline": "Sin conexión con el planificador. El temporizador sigue; la última pulsación se enviará al volver.",
+  "focus_finish_unsent": "sin conexión con el planificador. No se registró nada: pulsa Terminar otra vez.",
+  "focus_changed_elsewhere": "El temporizador se cambió en otro dispositivo."
 }

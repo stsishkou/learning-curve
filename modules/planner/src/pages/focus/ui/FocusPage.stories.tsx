@@ -16,6 +16,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { focusSnapshot, EMPTY_FOCUS, reduceFocus, type FocusCommand, type FocusState } from '@lc/plan-domain/focus'
 import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
@@ -23,6 +24,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { planSummary } from '../../../shared/lib'
 import { sittingLabel } from '../../../shared/ui'
+import type { FocusSource } from '../model/use-shared-watch'
 import { FocusPage } from './FocusPage'
 
 /** Keeps `expanded` the way the app keeps it in the URL. */
@@ -1073,5 +1075,183 @@ export const SittingOfTheRestAtThePace: Story = {
     const line = m.focus_like_course({ ratio: fmtRatio(1.25), count: like.count, time: fmtDuration(50 * MINUTE) })
     await expect(await within(canvasElement).findByText(asRead(line))).toBeVisible()
     await expect(canvasElement.querySelector<HTMLElement>('[data-tick="typical"]')?.style.left).toBe('100%')
+  },
+}
+
+/**
+ * A server's stopwatch for a story: it answers a press from the domain's own reducer. `answers: false` never
+ * answers, `online: false` reports the stream as down and cannot be reached, `failures` is how many presses are
+ * lost on the way first while the stream stays up.
+ */
+function fakeFocus(
+  options: {
+    answers?: boolean
+    online?: boolean
+    failures?: number
+    /** Only this many presses are answered; the rest hang */
+    answered?: number
+    /** A press of this kind never reaches the server */
+    failing?: FocusCommand['type']
+  } = {},
+): FocusSource & { sent: string[] } {
+  const { answers = true, online = true, failing } = options
+  let failures = options.failures ?? 0
+  let answered = options.answered ?? Number.POSITIVE_INFINITY
+  let state: FocusState = EMPTY_FOCUS
+  const snapshot = () => focusSnapshot(fixturePlan, state, Date.now(), true)
+  const sent: string[] = []
+  return {
+    sent,
+    initial: snapshot(),
+    send: (command) => {
+      sent.push(command.type)
+      if (!online) return Promise.reject(new Error('offline'))
+      if (failures > 0) {
+        failures -= 1
+        return Promise.reject(new Error('offline'))
+      }
+      if (command.type === failing) return Promise.reject(new Error('offline'))
+      if (!answers || answered <= 0) return new Promise(() => {})
+      answered -= 1
+      if (command.type !== 'finish') state = reduceFocus(state, command, command.at)
+      return Promise.resolve({ snapshot: snapshot() })
+    },
+    subscribe: (_onSnapshot, onOnline) => {
+      onOnline(online)
+      return () => {}
+    },
+  }
+}
+
+/**
+ * With a source from the host the stopwatch is the server's: a press is sent to it and shows at once, and nothing
+ * is kept in the browser.
+ */
+export const SharedStopwatch: Story = {
+  args: { focus: fakeFocus() },
+  beforeEach: fresh,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: START }))
+    await expect(await canvas.findByRole('button', { name: PAUSE })).toBeEnabled()
+    await expect(stored('learning-curve:focus')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
+    await expect(await canvas.findByRole('button', { name: START })).toBeEnabled()
+    await expect(args.onChange).not.toHaveBeenCalled()
+  },
+}
+
+/** Until the server answers, the press shows and the stopwatch's buttons take no other. */
+export const SharedStopwatchWaits: Story = {
+  args: { focus: fakeFocus({ answers: false }) },
+  beforeEach: fresh,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: START }))
+    await expect(await canvas.findByRole('button', { name: PAUSE })).toBeDisabled()
+    await expect(canvas.getByText(m.focus_waiting())).toBeVisible()
+  },
+}
+
+/** With the server out of reach the timer keeps counting, the press waits, and the page says so. */
+export const SharedStopwatchOffline: Story = {
+  args: { focus: fakeFocus({ online: false }) },
+  beforeEach: fresh,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: START }))
+    await expect(await canvas.findByText(m.focus_offline())).toBeVisible()
+    await expect(canvas.getByRole('button', { name: PAUSE })).toBeDisabled()
+  },
+}
+
+/** A stopwatch the page kept in the browser before it was shared is handed to the server once, and forgotten here. */
+export const SharedStopwatchTakesOverTheBrowsers: Story = {
+  args: { focus: fakeFocus() },
+  beforeEach: () => {
+    // The digits stand alone, so they count up.
+    const clear = hiddenGlass()
+    timing(25 * MINUTE)
+    return clear
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(timerOf(canvasElement)).toHaveTextContent(stopwatch(25 * MINUTE)))
+    await expect(stored('learning-curve:focus')).toBeNull()
+  },
+}
+
+/**
+ * A press lost on the way while the stream stayed up is sent again by itself: the page does not wait for the stream
+ * to drop and come back.
+ */
+export const SharedStopwatchSendsALostPressAgain: Story = {
+  args: { focus: fakeFocus({ failures: 1 }) },
+  beforeEach: fresh,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: START }))
+    await expect(await canvas.findByRole('button', { name: PAUSE })).toBeDisabled()
+    await waitFor(() => expect(canvas.getByRole('button', { name: PAUSE })).toBeEnabled(), { timeout: 6000 })
+    await expect(canvas.queryByText(m.focus_offline())).toBeNull()
+    await expect(args.focus && 'sent' in args.focus ? args.focus.sent : []).toEqual(['start', 'start'])
+  },
+}
+
+/** While a press waits no other is taken, so nothing that would send one can be pressed: it would vanish unsaid. */
+export const SharedStopwatchWaitingTakesNoOtherPress: Story = {
+  args: { focus: fakeFocus({ answered: 1 }) },
+  beforeEach: () => {
+    const clear = hiddenGlass()
+    timing(25 * MINUTE)
+    return clear
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(timerOf(canvasElement)).toHaveTextContent(stopwatch(25 * MINUTE)))
+    const reset = canvas.getByRole('button', { name: m.focus_reset() })
+    await waitFor(() => expect(reset).toBeEnabled())
+    await userEvent.click(canvas.getByRole('button', { name: START }))
+    await expect(await canvas.findByText(m.focus_waiting())).toBeVisible()
+    await expect(reset).toBeDisabled()
+    await userEvent.click(canvas.getByRole('button', { name: m.focus_settings() }))
+    await expect(await canvas.findByRole('button', { name: m.focus_breaks_short() })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: m.focus_face_ring() })).toBeEnabled()
+  },
+}
+
+/** The rhythm chosen in this browser before the stopwatch was shared goes to a server that was never told one. */
+const rhythmless = fakeFocus()
+export const SharedStopwatchTakesOverTheRhythm: Story = {
+  args: { focus: rhythmless },
+  beforeEach: () => {
+    clearFocus()
+    localStorage.setItem('learning-curve:focus-breaks', JSON.stringify({ mode: 'short', face: 'none' }))
+    return clearFocus
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(rhythmless.sent).toEqual(['rhythm']))
+    await userEvent.click(canvas.getByRole('button', { name: m.focus_settings() }))
+    await expect(await canvas.findByRole('button', { name: m.focus_breaks_short() })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  },
+}
+
+/** A Finish that did not reach the server is not sent again by itself, and the page says that, not the opposite. */
+export const SharedStopwatchFinishThatDidNotArrive: Story = {
+  args: { focus: fakeFocus({ failing: 'finish' }) },
+  beforeEach: fresh,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: START }))
+    const finish = await canvas.findByRole('button', { name: FINISH })
+    // Nothing can be finished until a second has been timed.
+    await waitFor(() => expect(finish).toBeEnabled(), { timeout: 3000 })
+    await userEvent.click(finish)
+    await expect(await canvas.findByText(m.save_failed({ reason: m.focus_finish_unsent() }))).toBeVisible()
+    await expect(canvas.queryByText(m.focus_offline())).toBeNull()
+    await expect(canvas.getByRole('button', { name: PAUSE })).toBeEnabled()
   },
 }

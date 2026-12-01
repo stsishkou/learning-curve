@@ -1,4 +1,6 @@
-import { runsOut, type Block, type GlassFace } from './blocks'
+import type { Block } from '@lc/plan-domain/focus'
+
+import { runsOut, type GlassFace } from './blocks'
 
 /**
  * What the big digits count: the stopwatch up, or down what is left of the session (then up what is over it), of

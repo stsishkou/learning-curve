@@ -1,4 +1,7 @@
+import { elapsedAt as sharedElapsedAt, stoppedAt } from '@lc/plan-domain/focus'
 import { useEffect, useState } from 'react'
+
+import type { SharedHandle } from './use-shared-watch'
 
 const FOCUS_KEY = 'learning-curve:focus'
 
@@ -39,14 +42,30 @@ function write(saved: StopwatchState | null) {
   }
 }
 
+/** The stopwatch the page kept before it was shared; read once, to hand it to the server. */
+export const readLocalWatch = (): StopwatchState | null => read()
+
+/** Forgets the browser's own stopwatch and its place in the rhythm, once the server holds them. */
+export function clearLocalWatch() {
+  write(null)
+  try {
+    localStorage.removeItem('learning-curve:focus-glass')
+  } catch {
+    // ignore: nothing was kept
+  }
+}
+
 export type Stopwatch = ReturnType<typeof useStopwatch>
 
 /**
  * A stopwatch for one thing at a time, named by `uid`. It keeps the moment it was started, not a count, so it is
  * right after a reload, a sleeping laptop or a tab left in the background. `timed` is the uid it holds time for;
  * the page's clock asks it for the time at a moment with `elapsedAt`.
+ *
+ * With `shared`, it is the one stopwatch the server holds for every screen: the same interface, each press sent to
+ * the server. Without, it is kept in this browser, as on a host where the caller may not command.
  */
-export function useStopwatch() {
+export function useStopwatch(shared: SharedHandle | null = null) {
   const [saved, setSaved] = useState<StopwatchState | null>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -60,6 +79,22 @@ export function useStopwatch() {
   }
   const elapsedAt = (at: number) =>
     saved ? saved.banked + (saved.startedAt === null ? 0 : Math.max(0, at - saved.startedAt)) : 0
+  if (shared) {
+    const { watch } = shared.state
+    return {
+      ready: true,
+      timed: watch?.uid ?? null,
+      running: watch !== null && watch.startedAt !== null,
+      began: watch?.began ?? null,
+      elapsedAt: (at: number) => sharedElapsedAt(watch, at + shared.offset),
+      start: (uid: string) => void shared.press({ type: 'start', uid }),
+      pause: () => void shared.press({ type: 'pause' }),
+      reset: () => void shared.press({ type: 'reset' }),
+      snapshot: (): StopwatchState | null => watch && stoppedAt(watch, Date.now() + shared.offset),
+      restore: (state: StopwatchState) => void shared.press({ type: 'restore', watch: state }),
+      shared,
+    }
+  }
   return {
     /** The stored state has been read: until then the stopwatch shows nothing */
     ready,
@@ -83,5 +118,7 @@ export function useStopwatch() {
     snapshot: (): StopwatchState | null => saved && { ...saved, banked: elapsedAt(Date.now()), startedAt: null },
     /** Holds what `snapshot` gave again */
     restore: (state: StopwatchState) => keep(state),
+    /** The server's stopwatch behind this one; null when it is kept in this browser */
+    shared: null,
   }
 }
