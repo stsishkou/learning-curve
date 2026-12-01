@@ -10,6 +10,7 @@ import {
   isSession,
   mondayOf,
   moveOccurrence,
+  moveRepeats,
   nextFreeSlot,
   nowMinsk,
   occurrences,
@@ -17,6 +18,7 @@ import {
   planLabels,
   planStart,
   removeOccurrence,
+  removeRepeats,
   shownPlan,
   startOfDay,
   toLocalString,
@@ -27,6 +29,7 @@ import {
   type Occurrence,
   type Plan,
   type PlanEvent,
+  type RepeatScope,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
@@ -64,6 +67,7 @@ import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
 import { appName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
+import { RepeatScopeDialog } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { MonthGrid } from '../../../widgets/month-grid'
@@ -254,7 +258,25 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // A done session made longer or shorter may mean the time it took rather than a new plan: the page asks which.
   const moveInGrid = (o: Occurrence, slot: { s: number; e: number }) => {
     if (o.done && isSession(o) && slot.e - slot.s !== o.e - o.s) setResized({ event: o, slot })
+    else if (o.rrule) askScope({ o, slot })
     else quiet.change(moveOccurrence(o, slot))
+  }
+  // A repeat moved or removed in a calendar waits for the answer: this one, this and the following, or all.
+  const [scoped, setScoped] = useState<{ o: Occurrence; slot: { s: number; e: number } | null } | null>(null)
+  const [scoping, setScoping] = useState(false)
+  const askScope = (asked: { o: Occurrence; slot: { s: number; e: number } | null }) => {
+    setScoped(asked)
+    setScoping(true)
+  }
+  const removeInGrid = (o: Occurrence) => {
+    if (o.rrule) askScope({ o, slot: null })
+    else quiet.change(removeOccurrence(o))
+  }
+  const pickScope = (scope: RepeatScope) => {
+    setScoping(false)
+    if (!scoped) return
+    const { o, slot } = scoped
+    quiet.change(slot ? moveRepeats(o, slot, scope) : removeRepeats(o, ymd(o.s), scope))
   }
   // An event moved from its card to a day that is not on screen takes the calendar along.
   const follow = (day: number) => {
@@ -708,7 +730,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               now={now}
               onSelect={select}
               onMove={canEdit ? moveInGrid : undefined}
-              onRemove={canEdit ? (o) => quiet.change(removeOccurrence(o)) : undefined}
+              onRemove={canEdit ? removeInGrid : undefined}
               onCreate={canEdit ? drafting.begin : undefined}
               draft={drafting.slot}
               secondZone={secondZone}
@@ -729,7 +751,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               now={now}
               onSelect={select}
               onPickDay={nav.showWeek}
-              onMove={canEdit ? (o, slot) => quiet.change(moveOccurrence(o, slot)) : undefined}
+              onMove={canEdit ? moveInGrid : undefined}
               onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
             />
           )}
@@ -910,6 +932,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }}
       />
       <ResizedDoneDialog resized={resized} onChange={session.change} onClose={() => setResized(null)} />
+      {scoped && (
+        <RepeatScopeDialog
+          what={scoping ? (scoped.slot ? 'change' : 'remove') : null}
+          day={ymd(scoped.o.s)}
+          onPick={pickScope}
+          onClose={() => setScoping(false)}
+        />
+      )}
       <LogDoneDialog
         plan={wholePlan}
         uids={logDone}

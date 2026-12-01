@@ -75,7 +75,15 @@ export {
   type PlanHistory,
   type StepSource,
 } from './history'
-export { moveOccurrence, removeOccurrence, skipDay } from './occurrence-changes'
+export {
+  REPEAT_SCOPES,
+  moveOccurrence,
+  moveRepeats,
+  removeOccurrence,
+  removeRepeats,
+  skipDay,
+  type RepeatScope,
+} from './occurrence-changes'
 export { parseQuickEvent, type QuickEvent } from './quick-event'
 export {
   countOf,

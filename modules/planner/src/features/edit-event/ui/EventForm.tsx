@@ -430,7 +430,6 @@ export function EventForm({
         )}
       </div>
       {!whole && !free && end > start && <OverlapNote overlaps={overlaps?.(start, end) ?? []} />}
-      {rrule !== undefined && <p className="text-[13px] text-muted">{m.recurring_hint()}</p>}
       {isNew && !whole && (
         <label className={CHECK}>
           <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} />

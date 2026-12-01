@@ -14,7 +14,7 @@ import {
   nowMinsk,
   overlapping,
   parseLocal,
-  skipDay,
+  removeRepeats,
   splitInHalves,
   toLocalString,
   type BusyBlock,
@@ -25,6 +25,7 @@ import {
   type Plan,
   type EventPatch,
   type PlanChange,
+  type RepeatScope,
   type PlanEvent,
   type SessionGroup,
 } from '@lc/plan-domain'
@@ -48,8 +49,9 @@ import {
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { ratioOf, useKept } from '../../../shared/lib'
-import { PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
+import { PartMark, RepeatScopeDialog, SittingBar, sittingLabel } from '../../../shared/ui'
 import { repeatText } from '../model/repeat-text'
+import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
 import { useEventExpanded } from '../model/use-event-expanded'
 import { EventForm } from './EventForm'
 import { EventMoveTo } from './EventMoveTo'
@@ -99,6 +101,8 @@ function eventLink(uid: string): string {
   url.searchParams.set('event', uid)
   return url.toString()
 }
+
+type Scoped = { what: 'remove' } | { what: 'change'; values: RepeatValues }
 
 interface Props {
   /** The whole plan, hidden calendars included: a free slot and the overlap warning count their sessions too */
@@ -170,6 +174,9 @@ export function EventDialog({
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // A change to a repeat that waits for the answer: this one, this and the following, or all.
+  const [pending, setPending] = useState<Scoped | null>(null)
+  const [scoping, setScoping] = useState(false)
   const [free, setFree] = useState<({ uid: string } & FreeSlots) | null>(null)
   const [linked, setLinked] = useState(false)
   /** The session whose Mark done asks for its time */
@@ -212,6 +219,19 @@ export function EventDialog({
     } finally {
       setBusy(false)
     }
+  }
+
+  function ask(scoped: Scoped) {
+    setPending(scoped)
+    setScoping(true)
+  }
+
+  function pickScope(scope: RepeatScope) {
+    setScoping(false)
+    if (!event || !day || !pending) return
+    const change =
+      pending.what === 'remove' ? removeRepeats(event, day, scope) : scopedSave(event, day, pending.values, scope)
+    void run(change, 'close')
   }
 
   /** The day goes to the page once the move is stored: a refused one must not take the calendar anywhere. */
@@ -273,6 +293,11 @@ export function EventDialog({
         ? m.event_all_day({ date: fmtDay(s) })
         : `${fmtDay(s)} ${hm(s)}–${hm(e)}`
   }
+  const series = event?.series ? plan.events.find((e) => e.uid === event.series) : undefined
+  const movedFrom =
+    series && event?.seriesDay
+      ? m.repeat_moved_note({ name: series.title, date: fmtDay(parseLocal(`${event.seriesDay}T00:00`)) })
+      : ''
   const courseUrl = event?.description.match(URL_PATTERN)?.[0]
   const halves = event ? splitInHalves(event) : null
   // A sitting may lie in its session's own slot, as one continued right after the session stopped: not a clash.
@@ -344,6 +369,7 @@ export function EventDialog({
             <Dot className="size-2.5" />
             {calendar?.name}, {when}
             {event.availability === 'free' ? `, ${m.event_free()}` : ''}
+            {movedFrom && <span className="basis-full text-[12.5px]">{movedFrom}</span>}
             {event.done && (
               <span className="rounded-md border border-current px-[5px] text-[11.5px] text-done-ink">{m.done()}</span>
             )}
@@ -361,16 +387,14 @@ export function EventDialog({
                 <Button
                   className="grid place-items-center px-2.5 text-today-ink"
                   disabled={busy}
-                  aria-label={event.rrule ? m.delete_series() : m.delete_event()}
-                  data-tip={`${event.rrule ? m.delete_series() : m.delete_event()}. ${m.delete_event_hint()}`}
-                  onClick={() => void run({ type: 'event.remove', uid: event.uid }, 'close')}
+                  aria-label={m.delete_event()}
+                  data-tip={`${m.delete_event()}. ${m.delete_event_hint()}`}
+                  onClick={() => {
+                    if (event.rrule && day) ask({ what: 'remove' })
+                    else void run({ type: 'event.remove', uid: event.uid }, 'close')
+                  }}
                 >
                   <Trash2 size={16} aria-hidden />
-                </Button>
-              )}
-              {canEdit && event.rrule && day && (
-                <Button disabled={busy} onClick={() => void run(skipDay(event, day), 'close')}>
-                  {m.skip_day({ date: fmtDay(parseLocal(day)) })}
                 </Button>
               )}
               {canEdit && edited && !isCustomEvent(event) && (
@@ -544,7 +568,8 @@ export function EventDialog({
           key={event.uid}
           id={formId}
           expanded={big}
-          initial={{ ...event }}
+          // A repeat is edited as the one that was opened: which repeats the change is for is asked on Save.
+          initial={event.rrule && day ? { ...event, ...repeatOn(event, day) } : { ...event }}
           calendars={offered}
           allDay={event.allDay}
           rrule={event.rrule}
@@ -552,9 +577,10 @@ export function EventDialog({
           kind={isSessionKind(event.kind) && !event.rrule ? event.kind : undefined}
           overlaps={event.availability === 'free' ? undefined : overlaps}
           error={error}
-          onSubmit={({ availability: _unchanged, allDay: _kept, ...patch }) =>
-            void run({ type: 'event.patch', uid: event.uid, patch })
-          }
+          onSubmit={({ availability: _unchanged, allDay: _kept, ...patch }) => {
+            if (event.rrule && day) ask({ what: 'change', values: patch })
+            else void run({ type: 'event.patch', uid: event.uid, patch })
+          }}
           onProblem={setError}
         />
       )}
@@ -719,6 +745,16 @@ export function EventDialog({
             </p>
           )}
         </>
+      )}
+      {event && day && (
+        <RepeatScopeDialog
+          what={scoping ? (pending?.what ?? null) : null}
+          day={day}
+          // A new rule cannot belong to one repeat alone.
+          scopes={pending?.what === 'change' && pending.values.rrule ? ['following', 'all'] : undefined}
+          onPick={pickScope}
+          onClose={() => setScoping(false)}
+        />
       )}
     </Modal>
   )

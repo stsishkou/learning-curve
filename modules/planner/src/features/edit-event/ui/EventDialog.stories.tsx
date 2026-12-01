@@ -1106,6 +1106,55 @@ export const EditingADeadlineKeepsItsEnd: Story = {
 
 const gym = pick((e) => Boolean(e.rrule))
 
+/** Deleting a repeat asks which repeats go: this one, this and the following ones, or all of them. */
+export const DeletingARepeatAsksWhichOnes: Story = {
+  args: { event: gym, day: '2026-12-03' },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.delete_event() }))
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(await body.findByRole('button', { name: new RegExp(m.repeat_scope_following()) }))
+    await expect(args.onChange.mock.lastCall?.[0]).toEqual({
+      type: 'event.following',
+      uid: gym.uid,
+      day: '2026-12-03',
+      patch: null,
+    })
+  },
+}
+
+/** A repeat is edited as the one that was opened, and Save asks which repeats the change is for. */
+export const SavingARepeatAsksWhichOnes: Story = {
+  args: { event: gym, day: '2026-12-03' },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await expect(body.getByLabelText(m.field_start_date())).toHaveValue('2026-12-03')
+    await setField(body.getByLabelText(m.field_title()), 'Бассейн')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await userEvent.click(await body.findByRole('button', { name: new RegExp(m.repeat_scope_this()) }))
+    await expect(args.onChange.mock.lastCall?.[0]).toMatchObject({
+      type: 'event.detach',
+      uid: gym.uid,
+      day: '2026-12-03',
+      fields: { title: 'Бассейн' },
+    })
+  },
+}
+
+/** A new rule cannot belong to one repeat alone: only the following ones or all of them are offered. */
+export const ANewRuleIsNotForOneRepeat: Story = {
+  args: { event: gym, day: '2026-12-03' },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await setField(body.getByLabelText(m.repeat_every()), '2')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await body.findByRole('button', { name: new RegExp(m.repeat_scope_following()) })
+    await expect(body.queryByRole('button', { name: new RegExp(`^${m.repeat_scope_this()}`) })).toBeNull()
+  },
+}
+
 /** The days of a series and its last day are changed where the rest of it is. */
 export const ASeriesGetsAnEnd: Story = {
   args: { event: gym, day: null },

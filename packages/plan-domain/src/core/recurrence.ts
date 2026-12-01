@@ -154,27 +154,30 @@ export function followingOf(series: PlanEvent, day: string): PlanEvent {
   }
 }
 
+/** The rule with the weekday `from` replaced by `to` (0 = Sunday); the rest of it stays. */
+export function swapDay(rrule: string, from: number, to: number): string {
+  const days = new Set(weekdaysOf(rrule))
+  days.delete(from)
+  days.add(to)
+  const byDay = `BYDAY=${MONDAY_FIRST.filter((d) => days.has(d))
+    .map((d) => CODES[d])
+    .join(',')}`
+  return rrule.replace(/BYDAY=[A-Z,]+/, byDay)
+}
+
 /**
  * The patch that moves a repeating event as a whole series: the repeat that was at `from` now runs `s`–`e`
  * (wall-clock ms). The time of day and the length change for every repeat; a move to another day replaces
  * that weekday in the rule.
  */
 export function moveSeries(event: PlanEvent, from: number, s: number, e: number): EventPatch {
-  const days = new Set(weekdaysOf(event.rrule ?? ''))
-  days.delete(weekday(from))
-  days.add(weekday(s))
+  const rrule = swapDay(event.rrule ?? 'FREQ=WEEKLY;BYDAY=MO', weekday(from), weekday(s))
+  const days = new Set(weekdaysOf(rrule))
   // Calendars count the first date as a repeat even when the rule does not name its weekday.
   let first = startOfDay(parseLocal(event.start))
   while (!days.has(weekday(first))) first += DAY
   const time = s - startOfDay(s)
-  const byDay = `BYDAY=${MONDAY_FIRST.filter((d) => days.has(d))
-    .map((d) => CODES[d])
-    .join(',')}`
-  return {
-    start: toLocalString(first + time),
-    end: toLocalString(first + time + (e - s)),
-    rrule: (event.rrule ?? 'FREQ=WEEKLY;BYDAY=MO').replace(/BYDAY=[A-Z,]+/, byDay),
-  }
+  return { start: toLocalString(first + time), end: toLocalString(first + time + (e - s)), rrule }
 }
 
 /**
