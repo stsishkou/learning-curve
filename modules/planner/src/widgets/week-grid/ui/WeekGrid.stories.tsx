@@ -6,6 +6,7 @@ import {
   mondayOf,
   occurrences,
   parseLocal,
+  startOfDay,
   toLocalString,
   ymd,
   type EventKind,
@@ -547,5 +548,105 @@ export const LoneSittingSelected: Story = {
     await expect(card?.textContent).toMatch(partText())
     await expect(canvasElement.querySelector('[data-thread]')).toBeNull()
     await expect(canvasElement.querySelector('[data-sitting-thread]')).toBeNull()
+  },
+}
+
+const turned = fn<(day: number) => void>()
+const movedAway = fn<NonNullable<ComponentProps<typeof WeekGrid>['onMove']>>()
+
+/** Stands in for the page: the grid shows the period it asks for. */
+function Turning(props: ComponentProps<typeof WeekGrid>) {
+  const [weekStart, setWeekStart] = useState(props.weekStart)
+  return (
+    <WeekGrid
+      {...props}
+      weekStart={weekStart}
+      items={week(weekStart)}
+      onTurn={(day) => {
+        turned(day)
+        setWeekStart(mondayOf(day))
+      }}
+    />
+  )
+}
+
+const MOUSE = { pointerId: 1, pointerType: 'mouse', button: 0 }
+const timedCard = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-column] button[data-key]')
+const lastColumn = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[data-column]')].at(-1)
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * An event held at the right edge of the days turns the week, and the drop lands in the week that came: one move,
+ * on the day under the pointer, with the event's own length.
+ */
+export const DragHeldAtTheEdgeTurns: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    movedAway.mockClear()
+    const card = timedCard(canvasElement)
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    await expect(card && edge).toBeTruthy()
+    if (!card || !edge) return
+    const { x, y } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
+    // Only swung past the edge so far: nothing turns at once.
+    await pause(150)
+    await expect(turned).not.toHaveBeenCalled()
+    await waitFor(() => expect(canvasElement.querySelector('[data-turn="forward"]')).not.toBeNull())
+    await waitFor(() => expect(turned).toHaveBeenCalledExactlyOnceWith(fixtureWeek + 7 * DAY), { timeout: 1500 })
+    // The event is not among the next week's: it is drawn from the drag, on the day it is held over.
+    await waitFor(() => expect(canvasElement.querySelector('[data-carried]')).not.toBeNull())
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
+    await fireEvent.pointerUp(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
+    await expect(movedAway).toHaveBeenCalledOnce()
+    const [occurrence, slot] = movedAway.mock.calls[0] ?? []
+    await expect(slot && startOfDay(slot.s)).toBe(fixtureWeek + 13 * DAY)
+    await expect(slot && occurrence && slot.e - slot.s).toBe(occurrence && occurrence.e - occurrence.s)
+    await expect(slot && occurrence && (slot.s - occurrence.s) % DAY).toBe(0)
+    await expect(canvasElement.querySelector('[data-turn]')).toBeNull()
+  },
+}
+
+/** Escape gives the drag up: nothing moves, and the week it was picked up in is shown again. */
+export const EscapeReturnsToTheStart: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    movedAway.mockClear()
+    const card = timedCard(canvasElement)
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    if (!card || !edge) throw new Error('no card to drag')
+    const { x, y } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
+    await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    await expect(mondayOf(turned.mock.calls.at(-1)?.[0] ?? 0)).toBe(fixtureWeek)
+    await fireEvent.pointerUp(window, MOUSE)
+    await expect(movedAway).not.toHaveBeenCalled()
+  },
+}
+
+/** Changing an event's length never turns the week, however long its edge is held at the side. */
+export const ResizeNeverTurns: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    const handle = canvasElement.querySelector<HTMLElement>('[data-column] button[data-key] > span.bottom-0.cursor-ns-resize')
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    if (!handle || !edge) throw new Error('no edge to drag')
+    const { x, y } = handle.getBoundingClientRect()
+    await fireEvent.pointerDown(handle, { ...MOUSE, clientX: x + 5, clientY: y + 1 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 30 })
+    await pause(700)
+    await expect(turned).not.toHaveBeenCalled()
+    await fireEvent.pointerUp(window, MOUSE)
   },
 }

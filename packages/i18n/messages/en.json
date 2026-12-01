@@ -325,6 +325,8 @@
   "nudge_longer": "30 minutes longer",
   "move_to": "Move",
   "move_past_midnight": "The event would end after midnight",
+  "turn_soon_back": "Hold to go earlier",
+  "turn_soon_forward": "Hold to go later",
   "shortcut_move_event": "Move the focused event",
   "shortcut_resize_event": "Change the length of the focused event",
   "shortcut_delete_event": "Remove the focused event (a repeat is skipped)",

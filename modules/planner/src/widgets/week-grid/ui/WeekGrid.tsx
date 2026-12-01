@@ -35,7 +35,7 @@ import {
   type PointerEvent,
 } from 'react'
 
-import { eventKey, linkedGroups, useFillHeight, useJustDone } from '../../../shared/lib'
+import { eventKey, linkedGroups, useEdgeTurn, useFillHeight, useJustDone } from '../../../shared/lib'
 import { DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
 import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
@@ -81,6 +81,11 @@ interface Props {
   carried?: PlanEvent | null | undefined
   /** Called with the start (wall-clock ms) of the slot `carried` was dropped on; its length stays */
   onDropIn?: ((start: number) => void) | undefined
+  /**
+   * Present when a dragged event may leave the days on screen: called with a day of the period to show, the next
+   * or the previous one while the event is held at an edge, and the one the drag began in when it is given up.
+   */
+  onTurn?: ((day: number) => void) | undefined
 }
 
 export interface DraftSlot {
@@ -165,10 +170,18 @@ interface Press {
   /** false while a finger waits out the long press */
   armed: boolean
   timer?: number
+  /** The window hears the pointer: the event's own button is gone once the period turns under it */
+  wide: boolean
+  /** The period was turned under this drag */
+  turned: boolean
 }
 
 interface Drag {
   key: string
+  /** The event itself: after a turn it is not among the events of the days on screen */
+  o: Occurrence
+  /** Its own day is not on screen, so it is drawn on the day it is held over */
+  away: boolean
   /** new wall-clock ms while the pointer is down */
   s: number
   e: number
@@ -192,6 +205,26 @@ interface Reach {
   view: string
   top: number
   bottom: number
+}
+
+interface Heard {
+  move: (e: globalThis.PointerEvent) => void
+  up: () => void
+  cancel: () => void
+  key: (e: globalThis.KeyboardEvent) => void
+}
+function listen(heard: Heard, on: boolean) {
+  if (on) {
+    window.addEventListener('pointermove', heard.move)
+    window.addEventListener('pointerup', heard.up)
+    window.addEventListener('pointercancel', heard.cancel)
+    window.addEventListener('keydown', heard.key)
+    return
+  }
+  window.removeEventListener('pointermove', heard.move)
+  window.removeEventListener('pointerup', heard.up)
+  window.removeEventListener('pointercancel', heard.cancel)
+  window.removeEventListener('keydown', heard.key)
 }
 
 const keyOf = eventKey
@@ -226,6 +259,7 @@ export function WeekGrid({
   selectedKey = null,
   carried = null,
   onDropIn,
+  onTurn,
 }: Props) {
   const justDone = useJustDone(items)
   const timed = items.filter((o) => !o.allDay)
@@ -340,6 +374,13 @@ export function WeekGrid({
   })
 
   const [drag, setDrag] = useState<Drag | null>(null)
+  const columnsNow = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-column]') ?? [])]
+  /** The day column at `x`, px from the left of the window: the first or the last one for a pointer beyond them */
+  const columnAt = (x: number) => {
+    const all = columnsNow()
+    return all.find((c) => x < c.getBoundingClientRect().right) ?? all.at(-1)
+  }
+  const turn = useEdgeTurn()
   // A stretch being drawn on an empty part of a day: `anchor` is where the pointer went down.
   const [drawn, setDrawn] = useState<{ anchor: number; s: number; e: number } | null>(null)
   const drawing = useRef<Drawing | null>(null)
@@ -453,7 +494,7 @@ export function WeekGrid({
     const touch = e.pointerType === 'touch'
     // The edges are too thin for a finger: there it always moves, and the length is changed in the event card.
     const mode = touch && wanted !== 'day' ? 'move' : wanted
-    const begin = () => setDrag({ key: keyOf(o), s: o.s, e: o.e, shiftX: 0 })
+    const begin = () => setDrag({ key: keyOf(o), o, away: false, s: o.s, e: o.e, shiftX: 0 })
     const card = (e.currentTarget.closest('button') ?? e.currentTarget).getBoundingClientRect()
     const next: Press = {
       o,
@@ -468,10 +509,13 @@ export function WeekGrid({
       columnWidth: column.getBoundingClientRect().width,
       moved: false,
       armed: !touch,
+      wide: !touch,
+      turned: false,
     }
     press.current = next
     if (!touch) {
       e.currentTarget.setPointerCapture(e.pointerId)
+      hear(true)
       begin()
       return
     }
@@ -492,22 +536,34 @@ export function WeekGrid({
     const day = startOfDay(o.s)
     const first = day + firstHour * HOUR
     const last = day + lastHour * HOUR
+    // The column it was pressed in goes with its week: any column of the days on screen has the same hours.
+    if (!p.column.isConnected) {
+      const column = columnAt(p.at.x)
+      if (!column) return
+      p.column = column
+      edge.start({ column, place: placeDrag, pull: pullOfDrag })
+    }
     const shift = snap(timeAt(p.column, p.at.y) - p.t0)
     let { s, e } = o
     let shiftX = 0
+    let away = false
     if (mode === 'resize') e = clamp(o.e + shift, o.s + SNAP, last)
     else if (mode === 'resize-start') s = clamp(o.s + shift, first, o.e - SNAP)
     else {
-      const dayIndex = (day - firstDay) / DAY
-      const dayShift = clamp(Math.round((p.at.x - p.x) / p.columnWidth), -dayIndex, columns - 1 - dayIndex)
+      // The day is the column under the pointer, whatever days are on screen by now.
+      const over = columnAt(p.at.x)
+      const target = over ? parseLocal(`${over.dataset.day ?? ymd(day)}T00:00`) : day
       const length = o.e - o.s
       const start = mode === 'day' ? o.s : clamp(o.s + shift, first, last - length)
-      s = start + dayShift * DAY
-      e = start + length + dayShift * DAY
-      shiftX = dayShift * p.columnWidth
+      s = target + (start - day)
+      e = s + length
+      away = day < firstDay || day >= firstDay + columns * DAY
+      shiftX = ((target - day) / DAY) * p.columnWidth
     }
     setDrag((prev) =>
-      prev?.s === s && prev.e === e && prev.shiftX === shiftX ? prev : { key: keyOf(o), s, e, shiftX },
+      prev?.s === s && prev.e === e && prev.shiftX === shiftX && prev.away === away
+        ? prev
+        : { key: keyOf(o), o, away, s, e, shiftX },
     )
   }
 
@@ -521,7 +577,7 @@ export function WeekGrid({
     return { edge: way < 0 ? p.at.y - p.above : p.at.y + p.below, way }
   }
 
-  function pointerMove(e: PointerEvent<HTMLElement>) {
+  function pointerMove(e: { clientX: number; clientY: number }) {
     const p = press.current
     if (!p) return
     const dx = e.clientX - p.x
@@ -536,6 +592,20 @@ export function WeekGrid({
       p.moved = true
       edge.start({ column: p.column, place: placeDrag, pull: pullOfDrag })
     }
+    // Only a mouse or a pen turns the period: a finger's drag ends when the card it holds leaves the page.
+    if (onTurn && p.wide && p.mode === 'move') {
+      const all = columnsNow()
+      const box = scroller.current?.getBoundingClientRect()
+      const from = all.at(0)?.getBoundingClientRect().left
+      const to = all.at(-1)?.getBoundingClientRect().right
+      if (box && from !== undefined && to !== undefined) {
+        turn.track(e.clientX, Math.max(from, box.left), Math.min(to, box.right), (direction) => {
+          p.turned = true
+          const { weekStart: firstDay, dayCount: columns } = geometry.current
+          onTurn(firstDay + direction * (columns === 1 ? 1 : 7) * DAY)
+        })
+      }
+    }
     placeDrag()
   }
 
@@ -543,19 +613,46 @@ export function WeekGrid({
     window.clearTimeout(press.current?.timer)
     press.current = null
     edge.stop()
+    turn.stop()
+    hear(false)
     setDrag(null)
   }
 
-  function pointerUp(o: Occurrence) {
+  function pointerUp() {
     const p = press.current
     const dropped = drag
     release()
     if (!p?.moved || !dropped) return
+    const { o } = p
     suppressClick.current = true
     // Cleared on a timer too, in case the browser sends no click after this drag.
     window.setTimeout(() => (suppressClick.current = false), 50)
     if (dropped.s !== o.s || dropped.e !== o.e) onMove?.(o, { s: dropped.s, e: dropped.e })
   }
+
+  /** Escape gives the drag up: the event stays where it was, and so does the period it was picked up in. */
+  function giveUp() {
+    const p = press.current
+    if (!p) return
+    release()
+    if (p.turned) onTurn?.(startOfDay(p.o.s))
+  }
+
+  // The window's listeners are the same functions from press to drop, and call what the last render made.
+  const live = useRef({ pointerMove, pointerUp, release, giveUp })
+  useLayoutEffect(() => {
+    live.current = { pointerMove, pointerUp, release, giveUp }
+  })
+  const [heard] = useState<Heard>(() => ({
+    move: (e: globalThis.PointerEvent) => live.current.pointerMove(e),
+    up: () => live.current.pointerUp(),
+    cancel: () => live.current.release(),
+    key: (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') live.current.giveUp()
+    },
+  }))
+  const hear = (on: boolean) => listen(heard, on)
+  useEffect(() => () => listen(heard, false), [heard])
 
   /** Alt + arrows move the focused event, with Shift they change its length, Delete removes it. */
   function keyDown(e: KeyboardEvent<HTMLElement>, o: Occurrence) {
@@ -589,9 +686,16 @@ export function WeekGrid({
     'data-key': keyOf(o),
     'data-slot': `${o.title}@${o.s}`,
     onPointerDown: (ev: PointerEvent<HTMLElement>) => pointerDown(ev, o, mode),
-    onPointerMove: pointerMove,
-    onPointerUp: () => pointerUp(o),
-    onPointerCancel: release,
+    // A mouse is heard by the window from the press on; these are for a finger.
+    onPointerMove: (ev: PointerEvent<HTMLElement>) => {
+      if (!press.current?.wide) pointerMove(ev)
+    },
+    onPointerUp: () => {
+      if (!press.current?.wide) pointerUp()
+    },
+    onPointerCancel: () => {
+      if (!press.current?.wide) release()
+    },
     onKeyDown: (ev: KeyboardEvent<HTMLElement>) => keyDown(ev, o),
     onClick: () => {
       if (suppressClick.current) suppressClick.current = false
@@ -742,6 +846,7 @@ export function WeekGrid({
               <div
                 key={d}
                 data-day={ymd(d)}
+                data-column
                 className={`relative border-r border-line-soft select-none last:border-r-0 ${isWeekend(d) ? WEEKEND : ''}`}
                 style={{ height }}
                 onPointerDown={(e) => drawStart(e, d)}
@@ -915,6 +1020,22 @@ export function WeekGrid({
                     ),
                   ]
                 })}
+                {drag?.away && startOfDay(drag.s) === d && (
+                  <div
+                    data-carried
+                    className={`${EVENT} ${EVENT_BUSY} pointer-events-none inset-x-1 z-3 opacity-85 ring-2 ring-focus`}
+                    style={{
+                      ...calendarColor(colorOf(drag.o.calendar)),
+                      top: ((drag.s - d) / HOUR - minH) * hourHeight + 1,
+                      height: Math.max(22, ((drag.e - drag.s) / HOUR) * hourHeight - 3),
+                    }}
+                  >
+                    <b className="block truncate font-semibold">{shortTitle(drag.o)}</b>
+                    <small className="tabular-nums">
+                      {hm(drag.s)}–{hm(drag.e)}
+                    </small>
+                  </div>
+                )}
                 {[drawn && { ...drawn, title: '', calendar: '' }, dropping, draft]
                   .flatMap((slot) => (slot !== null && slot.e > slot.s && startOfDay(slot.s) === d ? [slot] : []))
                   .slice(0, 1)
@@ -955,6 +1076,19 @@ export function WeekGrid({
           )}
         </div>
       </div>
+      {turn.waiting !== 0 && (
+        <>
+          <div
+            aria-hidden
+            data-turn={turn.waiting < 0 ? 'back' : 'forward'}
+            className={`pointer-events-none absolute inset-y-0 z-7 w-8 bg-focus motion-safe:animate-[lc-turn_500ms_linear_both] motion-reduce:opacity-40 ${turn.waiting < 0 ? 'rounded-l-2xl' : 'right-0 rounded-r-2xl'}`}
+            style={turn.waiting < 0 ? { left: gutter } : undefined}
+          />
+          <span role="status" className="sr-only">
+            {turn.waiting < 0 ? m.turn_soon_back() : m.turn_soon_forward()}
+          </span>
+        </>
+      )}
       {/* Over the grid, not under it: the grid already ends where the window does. */}
       {!items.length && (
         <div className="pointer-events-none absolute inset-x-4 top-24 mx-auto w-fit max-w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-center text-[13.5px] text-muted shadow-card">

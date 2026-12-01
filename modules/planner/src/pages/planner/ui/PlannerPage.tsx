@@ -700,6 +700,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               selectedKey={selectedKey}
               carried={carried}
               onDropIn={canEdit ? dropCarried : undefined}
+              onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
             />
           )}
           {view === 'month' && (

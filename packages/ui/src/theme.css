@@ -246,6 +246,15 @@ html:active-view-transition-type(lc-forward) {
 html:active-view-transition-type(lc-back) {
   --lc-slide: -100%;
 }
+/* The edge a dragged event is held at fills while it waits to turn the period. */
+@keyframes lc-turn {
+  from {
+    opacity: 0.08;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
 @keyframes lc-slide-out {
   to {
     translate: calc(var(--lc-slide) * -1) 0;
