@@ -62,3 +62,18 @@ test('an event read from Google names its plan event, and a repeat its day', () 
   expect(remoteOfGoogle(cancelled)).toMatchObject({ uid: repeat.uid, cancelled: true, day: '2026-12-08' })
   expect(remoteOfGoogle({ ...cancelled, originalStartTime: {} })).toBeNull()
 })
+
+test('an all-day repeat goes to Google with its skipped days and its last day as dates', () => {
+  const dayOff = {
+    ...repeat,
+    start: '2026-12-07T00:00',
+    end: '2026-12-08T00:00',
+    allDay: true,
+    rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20261228T205959Z',
+    skip: ['2026-12-14'],
+  }
+  expect(googleBody(dayOff.uid, writtenOf(dayOff), TZ).recurrence).toEqual([
+    'RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261228',
+    'EXDATE;VALUE=DATE:20261214',
+  ])
+})

@@ -1,5 +1,6 @@
 import { parseLocal, ymd } from '../core/dates'
 import { allDaySpan } from '../core/occurrences'
+import { wholeDayRule } from '../core/recurrence'
 import { hashText, type Revisions } from '../core/revisions'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 
@@ -110,8 +111,14 @@ export function buildICS(calendar: PlanCalendar, events: PlanEvent[], tz: string
     } else {
       lines.push(`DTSTART;TZID=${tz}:${compact(e.start)}`, `DTEND;TZID=${tz}:${compact(e.end)}`)
     }
-    if (e.rrule) lines.push(`RRULE:${e.rrule}`)
-    for (const day of e.skip ?? []) lines.push(`EXDATE;TZID=${tz}:${compact(`${day}T${e.start.slice(11, 16)}`)}`)
+    if (e.rrule) lines.push(`RRULE:${e.allDay ? wholeDayRule(e.rrule) : e.rrule}`)
+    for (const day of e.skip ?? []) {
+      lines.push(
+        e.allDay
+          ? `EXDATE;VALUE=DATE:${day.replaceAll('-', '')}`
+          : `EXDATE;TZID=${tz}:${compact(`${day}T${e.start.slice(11, 16)}`)}`,
+      )
+    }
     const finished = options.markDone === true && e.done === true && !e.skipped
     lines.push(`SUMMARY:${escapeText(finished ? `✓ ${e.title}` : e.title)}`)
     const description = [finished ? tookNote(e) : '', e.description].filter(Boolean).join('\n\n')

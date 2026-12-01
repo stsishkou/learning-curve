@@ -1,6 +1,7 @@
 // How the plan looks in Google Calendar: the event a plan event becomes there, and what an event read from Google
 // says in the terms of `calendar-sync.ts`.
 import { toLocalString, toMinsk } from '../core/dates'
+import { wholeDayRule } from '../core/recurrence'
 import type { RemoteEvent, Written } from './calendar-sync'
 
 /** What the app asks Google for: the calendars it makes and their events, nothing else in the account */
@@ -102,8 +103,12 @@ export function googleBody(uid: string, written: Written, timeZone: string): Goo
   if (written.repeat) {
     const at = written.start.slice(11, 16).replace(':', '')
     body.recurrence = [
-      `RRULE:${written.repeat.rule}`,
-      ...written.repeat.skip.map((day) => `EXDATE;TZID=${timeZone}:${day.replaceAll('-', '')}T${at}00`),
+      `RRULE:${written.allDay ? wholeDayRule(written.repeat.rule) : written.repeat.rule}`,
+      ...written.repeat.skip.map((day) =>
+        written.allDay
+          ? `EXDATE;VALUE=DATE:${day.replaceAll('-', '')}`
+          : `EXDATE;TZID=${timeZone}:${day.replaceAll('-', '')}T${at}00`,
+      ),
     ]
   }
   return body

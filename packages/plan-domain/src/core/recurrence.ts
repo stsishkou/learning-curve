@@ -45,6 +45,15 @@ export function untilOf(rrule: string): string | null {
   return ymd(toMinsk(parseLocal(`${date}T${time.slice(0, 2)}:${time.slice(2, 4)}`)))
 }
 
+/**
+ * The rule as it is written beside a whole-day start: its last day as a date, since RFC 5545 wants `UNTIL` in the
+ * value type of the start and Google documents only that form for an all-day series.
+ */
+export function wholeDayRule(rrule: string): string {
+  const until = untilOf(rrule)
+  return until ? rrule.replace(/UNTIL=[^;]+/, `UNTIL=${until.replaceAll('-', '')}`) : rrule
+}
+
 /** The first moment after a rule's last day, wall-clock ms; `Infinity` when it has no end. */
 export const repeatEnd = (rrule: string): number => {
   const until = untilOf(rrule)
