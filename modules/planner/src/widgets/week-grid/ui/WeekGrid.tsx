@@ -35,7 +35,15 @@ import {
   type PointerEvent,
 } from 'react'
 
-import { eventKey, linkedGroups, useEdgeTurn, useFillHeight, useJustDone } from '../../../shared/lib'
+import {
+  eventKey,
+  linkedGroups,
+  listen,
+  useEdgeTurn,
+  useFillHeight,
+  useJustDone,
+  type Heard,
+} from '../../../shared/lib'
 import { DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
 import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
@@ -205,26 +213,6 @@ interface Reach {
   view: string
   top: number
   bottom: number
-}
-
-interface Heard {
-  move: (e: globalThis.PointerEvent) => void
-  up: () => void
-  cancel: () => void
-  key: (e: globalThis.KeyboardEvent) => void
-}
-function listen(heard: Heard, on: boolean) {
-  if (on) {
-    window.addEventListener('pointermove', heard.move)
-    window.addEventListener('pointerup', heard.up)
-    window.addEventListener('pointercancel', heard.cancel)
-    window.addEventListener('keydown', heard.key)
-    return
-  }
-  window.removeEventListener('pointermove', heard.move)
-  window.removeEventListener('pointerup', heard.up)
-  window.removeEventListener('pointercancel', heard.cancel)
-  window.removeEventListener('keydown', heard.key)
 }
 
 const keyOf = eventKey
@@ -644,10 +632,10 @@ export function WeekGrid({
     live.current = { pointerMove, pointerUp, release, giveUp }
   })
   const [heard] = useState<Heard>(() => ({
-    move: (e: globalThis.PointerEvent) => live.current.pointerMove(e),
+    move: (e) => live.current.pointerMove(e),
     up: () => live.current.pointerUp(),
     cancel: () => live.current.release(),
-    key: (e: globalThis.KeyboardEvent) => {
+    key: (e) => {
       if (e.key === 'Escape') live.current.giveUp()
     },
   }))

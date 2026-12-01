@@ -597,7 +597,8 @@ export const DragHeldAtTheEdgeTurns: Story = {
     await pause(150)
     await expect(turned).not.toHaveBeenCalled()
     await waitFor(() => expect(canvasElement.querySelector('[data-turn="forward"]')).not.toBeNull())
-    await waitFor(() => expect(turned).toHaveBeenCalledExactlyOnceWith(fixtureWeek + 7 * DAY), { timeout: 1500 })
+    await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await expect(turned).toHaveBeenCalledWith(fixtureWeek + 7 * DAY)
     // The event is not among the next week's: it is drawn from the drag, on the day it is held over.
     await waitFor(() => expect(canvasElement.querySelector('[data-carried]')).not.toBeNull())
     await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
@@ -639,7 +640,9 @@ export const ResizeNeverTurns: Story = {
   render: (args) => <Turning {...args} />,
   play: async ({ canvasElement }) => {
     turned.mockClear()
-    const handle = canvasElement.querySelector<HTMLElement>('[data-column] button[data-key] > span.bottom-0.cursor-ns-resize')
+    const handle = canvasElement.querySelector<HTMLElement>(
+      '[data-column] button[data-key] > span.bottom-0.cursor-ns-resize',
+    )
     const edge = lastColumn(canvasElement)?.getBoundingClientRect()
     if (!handle || !edge) throw new Error('no edge to drag')
     const { x, y } = handle.getBoundingClientRect()

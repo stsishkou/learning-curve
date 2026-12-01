@@ -4,6 +4,7 @@ import {
   mondayOf,
   occurrences,
   parseLocal,
+  startOfDay,
   startOfMonth,
   toLocalString,
   type Plan,
@@ -11,6 +12,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
 
 import { MonthGrid } from './MonthGrid'
@@ -204,5 +206,70 @@ export const DragCarriesTheChip: Story = {
     await expect(carried.textContent).toBe(chip.textContent)
     await fireEvent.pointerUp(chip, { ...pointer, clientX: start.x + 270, clientY: start.y + 175 })
     await expect(canvasElement.querySelector('[data-carried]')).toBeNull()
+  },
+}
+
+const monthTurned = fn<(day: number) => void>()
+const droppedAway = fn<NonNullable<ComponentProps<typeof MonthGrid>['onMove']>>()
+
+/** Stands in for the page: the grid shows the month it asks for. */
+function TurningMonth(props: ComponentProps<typeof MonthGrid>) {
+  const [monthStart, setMonthStart] = useState(props.monthStart)
+  const gridStart = mondayOf(monthStart)
+  const weeks = Math.ceil((startOfMonth(monthStart, 1) - gridStart) / (7 * DAY))
+  return (
+    <MonthGrid
+      {...props}
+      monthStart={monthStart}
+      gridStart={gridStart}
+      weeks={weeks}
+      items={occurrences(fixturePlan, gridStart, gridStart + weeks * 7 * DAY, new Set())}
+      onTurn={(day) => {
+        monthTurned(day)
+        setMonthStart(startOfMonth(day))
+      }}
+    />
+  )
+}
+
+/**
+ * A chip held at the bottom of the weeks turns the month, and the drop lands on the day under the pointer in the
+ * month that came, at the event's own time.
+ */
+export const ChipHeldAtTheBottomTurns: Story = {
+  args: { onMove: droppedAway },
+  render: (args) => <TurningMonth {...args} />,
+  play: async ({ args, canvasElement }) => {
+    monthTurned.mockClear()
+    droppedAway.mockClear()
+    const chip = chipOf(canvasElement, ORDINARY)
+    const cells = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')]
+    const bottom = cells.at(-1)?.getBoundingClientRect().bottom
+    if (!chip || bottom === undefined) throw new Error('no chip to drag')
+    const start = chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 12, clientY: start.y + 40 })
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 12, clientY: bottom - 6 })
+    await waitFor(() => expect(canvasElement.querySelector('[data-turn="forward"]')).not.toBeNull())
+    await expect(monthTurned).not.toHaveBeenCalled()
+    await waitFor(() => expect(monthTurned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await expect(startOfMonth(monthTurned.mock.calls[0]?.[0] ?? 0)).toBe(startOfMonth(args.monthStart, 1))
+    // Away from the edge, over a day of the month that came.
+    const target = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(
+        `[data-month-day="${startOfMonth(args.monthStart, 1) + 9 * DAY}"]`,
+      )
+      if (!found) throw new Error('the next month is not drawn')
+      return found
+    })
+    const at = target.getBoundingClientRect()
+    await fireEvent.pointerMove(window, { ...pointer, clientX: at.x + 20, clientY: at.y + 20 })
+    await fireEvent.pointerUp(window, { ...pointer, clientX: at.x + 20, clientY: at.y + 20 })
+    await expect(droppedAway).toHaveBeenCalledOnce()
+    const [occurrence, slot] = droppedAway.mock.calls[0] ?? []
+    await expect(slot && startOfDay(slot.s)).toBe(startOfMonth(args.monthStart, 1) + 9 * DAY)
+    await expect(slot && occurrence && (slot.s - occurrence.s) % DAY).toBe(0)
+    await expect(canvasElement.querySelector('[data-turn]')).toBeNull()
   },
 }

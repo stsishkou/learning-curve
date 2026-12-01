@@ -7,6 +7,7 @@ import {
   groupKey,
   hm,
   startOfDay,
+  startOfMonth,
   ymd,
   type Occurrence,
   type Plan,
@@ -14,9 +15,9 @@ import {
   type SessionGroup,
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Link2 } from '@lc/ui'
-import { useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 
-import { eventKey, linkedGroups } from '../../../shared/lib'
+import { eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -30,6 +31,9 @@ const SISTER = 'ring-2 ring-(--c)'
 const FADED = 'opacity-35'
 
 interface Press {
+  o: Occurrence
+  /** The month was turned under this drag */
+  turned: boolean
   x: number
   y: number
   moved: boolean
@@ -40,6 +44,8 @@ interface Press {
 
 interface Drag {
   key: string
+  /** The event itself: after a turn it is not among the events of the month on screen */
+  o: Occurrence
   /** The day under the pointer */
   target: number
   /** The top left corner of the carried chip, px from the grid's */
@@ -64,10 +70,27 @@ interface Props {
   onPickDay: (day: number) => void
   /** Present when the plan can be edited: called with the new slot (wall-clock ms) of an event dropped on a day */
   onMove?: ((o: Occurrence, slot: { s: number; e: number }) => void) | undefined
+  /**
+   * Present when a dragged event may leave the month on screen: called with a day of the month to show, the next
+   * or the previous one while the event is held at the bottom or the top, and its own when the drag is given up.
+   */
+  onTurn?: ((day: number) => void) | undefined
 }
 
 /** A month at a glance: every day with its first events; the day number opens that week. */
-export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSelect, onPickDay, onMove }: Props) {
+export function MonthGrid({
+  plan,
+  monthStart,
+  gridStart,
+  weeks,
+  items,
+  now,
+  onSelect,
+  onPickDay,
+  onMove,
+  onTurn,
+}: Props) {
+  const turn = useEdgeTurn()
   const [drag, setDrag] = useState<Drag | null>(null)
   const groups = useMemo(() => linkedGroups(plan), [plan])
   const [pointed, setPointed] = useState<string | null>(null)
@@ -78,30 +101,80 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
   // The click that follows a drag must not open the event dialog.
   const suppressClick = useRef(false)
 
-  function pointerMove(e: PointerEvent<HTMLElement>, o: Occurrence) {
+  // The window's listeners are the same functions from press to drop, and call what the last render made.
+  const shownMonth = useRef(monthStart)
+  const live = useRef({ pointerMove, pointerUp, release, giveUp })
+  useLayoutEffect(() => {
+    shownMonth.current = monthStart
+    live.current = { pointerMove, pointerUp, release, giveUp }
+  })
+  const [heard] = useState<Heard>(() => ({
+    move: (e) => live.current.pointerMove(e),
+    up: () => live.current.pointerUp(),
+    cancel: () => live.current.release(),
+    key: (e) => {
+      if (e.key === 'Escape') live.current.giveUp()
+    },
+  }))
+  const hear = (on: boolean) => listen(heard, on)
+  useEffect(() => () => listen(heard, false), [heard])
+
+  function pointerMove(e: { clientX: number; clientY: number }) {
     const p = press.current
     if (!p) return
     if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_THRESHOLD) return
     // The chip lands elsewhere with a new key and gets no pointerleave: its hover would come back with it.
     if (!p.moved) setPointed(null)
     p.moved = true
+    const { o } = p
     const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-month-day]')
-    const target = cell ? Number(cell.dataset.monthDay) : startOfDay(o.s)
     const origin = grid.current?.getBoundingClientRect() ?? { left: 0, top: 0 }
     const at = { x: e.clientX - origin.left - p.grab.x, y: e.clientY - origin.top - p.grab.y }
-    setDrag({ key: eventKey(o), target, at, width: p.width })
+    // Past the weeks, where the month turns, there is no day under the pointer: the last one stays.
+    setDrag((prev) => ({
+      key: eventKey(o),
+      o,
+      target: cell ? Number(cell.dataset.monthDay) : (prev?.target ?? startOfDay(o.s)),
+      at,
+      width: p.width,
+    }))
+    const cells = [...(grid.current?.querySelectorAll('[data-month-day]') ?? [])]
+    const view = box.current?.getBoundingClientRect()
+    const from = cells.at(0)?.getBoundingClientRect().top
+    const to = cells.at(-1)?.getBoundingClientRect().bottom
+    if (!onTurn || !view || from === undefined || to === undefined) return
+    turn.track(e.clientY, Math.max(from, view.top), Math.min(to, view.bottom), (direction) => {
+      p.turned = true
+      // The middle of the month: a day every view of that month holds.
+      onTurn(startOfMonth(shownMonth.current, direction) + 14 * DAY)
+    })
   }
 
-  function pointerUp(o: Occurrence) {
-    const moved = press.current?.moved
-    const target = drag?.target
+  function release() {
     press.current = null
+    turn.stop()
+    hear(false)
     setDrag(null)
-    if (!moved) return
+  }
+
+  function pointerUp() {
+    const p = press.current
+    const target = drag?.target
+    release()
+    if (!p?.moved) return
     suppressClick.current = true
     window.setTimeout(() => (suppressClick.current = false), 50)
+    const { o } = p
     const shift = (target ?? startOfDay(o.s)) - startOfDay(o.s)
     if (shift) onMove?.(o, { s: o.s + shift, e: o.e + shift })
+  }
+
+  /** Escape gives the drag up: the event stays where it was, and its month is shown again. */
+  function giveUp() {
+    const p = press.current
+    if (!p) return
+    release()
+    if (p.turned) onTurn?.(startOfDay(p.o.s))
   }
 
   const today = now === null ? null : startOfDay(now)
@@ -115,8 +188,8 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart + i * DAY)
 
   // While a chip is dragged, the day under the pointer shows it where it would land.
-  const dragged = drag ? items.find((o) => eventKey(o) === drag.key) : undefined
-  const shift = dragged && drag ? drag.target - startOfDay(dragged.s) : 0
+  const dragged = drag?.o
+  const shift = drag ? drag.target - startOfDay(drag.o.s) : 0
   const landing = dragged && shift ? { ...dragged, s: dragged.s + shift, e: dragged.e + shift } : null
   function rowsOf(day: number, list: Occurrence[]): { o: Occurrence; preview: boolean }[] {
     const rows = list.map((o) => ({ o, preview: false }))
@@ -210,19 +283,16 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
                         if (!onMove || e.button !== 0 || e.pointerType === 'touch') return
                         e.currentTarget.setPointerCapture(e.pointerId)
                         const rect = e.currentTarget.getBoundingClientRect()
+                        hear(true)
                         press.current = {
+                          o,
+                          turned: false,
                           x: e.clientX,
                           y: e.clientY,
                           moved: false,
                           grab: { x: e.clientX - rect.left, y: e.clientY - rect.top },
                           width: rect.width,
                         }
-                      }}
-                      onPointerMove={(e) => pointerMove(e, o)}
-                      onPointerUp={() => pointerUp(o)}
-                      onPointerCancel={() => {
-                        press.current = null
-                        setDrag(null)
                       }}
                       onClick={() => {
                         if (suppressClick.current) suppressClick.current = false
@@ -259,14 +329,31 @@ export function MonthGrid({ plan, monthStart, gridStart, weeks, items, now, onSe
           )
         })}
         {thread && <MonthThread grid={grid} parts={parts} color={colorOf(thread.calendar)} />}
-        {dragged && drag && (
+        {turn.waiting !== 0 && (
+          <>
+            <div
+              aria-hidden
+              data-turn={turn.waiting < 0 ? 'back' : 'forward'}
+              className={`pointer-events-none absolute inset-x-0 z-10 h-8 bg-focus motion-safe:animate-[lc-turn_500ms_linear_both] motion-reduce:opacity-40 ${turn.waiting < 0 ? 'top-9' : 'bottom-0 rounded-b-2xl'}`}
+            />
+            <span role="status" className="sr-only">
+              {turn.waiting < 0 ? m.turn_soon_back() : m.turn_soon_forward()}
+            </span>
+          </>
+        )}
+        {drag && (
           <div
             data-carried
             aria-hidden
             className={`${CHIP} pointer-events-none absolute z-20 bg-surface shadow-[0_8px_20px_rgb(10_16_30/0.2)] ring-2 ring-focus`}
-            style={{ ...calendarColor(colorOf(dragged.calendar)), left: drag.at.x, top: drag.at.y, width: drag.width }}
+            style={{
+              ...calendarColor(colorOf(drag.o.calendar)),
+              left: drag.at.x,
+              top: drag.at.y,
+              width: drag.width,
+            }}
           >
-            <ChipBody o={dragged} group={groups.get(groupKey(dragged))} />
+            <ChipBody o={drag.o} group={groups.get(groupKey(drag.o))} />
           </div>
         )}
       </div>

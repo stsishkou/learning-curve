@@ -714,6 +714,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onSelect={select}
               onPickDay={nav.showWeek}
               onMove={canEdit ? (o, slot) => quiet.change(moveOccurrence(o, slot)) : undefined}
+              onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
             />
           )}
           {view === 'year' && (
