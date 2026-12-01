@@ -50,6 +50,7 @@ import { ratioOf, useKept } from '../../../shared/lib'
 import { PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
 import { useEventExpanded } from '../model/use-event-expanded'
 import { EventForm } from './EventForm'
+import { EventMoveTo } from './EventMoveTo'
 import { EventNudge } from './EventNudge'
 import { OverlapNote, type Overlap } from './OverlapNote'
 import { SpentTime } from './SpentTime'
@@ -609,6 +610,17 @@ export function EventDialog({
           )}
           {canEdit && (
             <EventNudge
+              event={event}
+              day={day}
+              disabled={busy}
+              onMove={(patch, landed) => {
+                onDayChange?.(landed)
+                void run({ type: 'event.patch', uid: event.uid, patch })
+              }}
+            />
+          )}
+          {canEdit && (!event.rrule || (!event.allDay && day !== null)) && (
+            <EventMoveTo
               event={event}
               day={day}
               disabled={busy}

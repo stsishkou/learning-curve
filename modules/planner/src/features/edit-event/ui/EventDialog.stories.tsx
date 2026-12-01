@@ -18,7 +18,7 @@ import {
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { sittingLabel } from '../../../shared/ui'
 import { EVENT_EXPANDED_KEY } from '../model/use-event-expanded'
@@ -863,5 +863,59 @@ export const NarrowingKeepsFocus: Story = {
       if (style === null) frame.removeAttribute('style')
       else frame.setAttribute('style', style)
     }
+  },
+}
+
+const LATER = 9 * 24 * 60 * MINUTE
+const dateOf = (t: number) => toLocalString(t).slice(0, 10)
+
+/** The card sends an event to any date in one step: nothing is stored until Move, and the length stays. */
+export const MoveToADate: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const date = await body.findByLabelText(m.field_date())
+    await expect(body.queryByRole('button', { name: m.move_to() })).toBeNull()
+    const start = parseLocal(upcoming.start) + LATER
+    await fireEvent.change(date, { target: { value: dateOf(start) } })
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.move_to() }))
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: upcoming.uid,
+      patch: { start: toLocalString(start), end: toLocalString(parseLocal(upcoming.end) + LATER) },
+    })
+    await expect(args.onDayChange).toHaveBeenCalledWith(dateOf(start))
+  },
+}
+
+/** Enter in the time field moves it as the button does. */
+export const MoveToATime: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const time = await body.findByLabelText(m.field_start())
+    await fireEvent.change(time, { target: { value: '06:15' } })
+    await userEvent.type(time, '{Enter}')
+    const start = parseLocal(`${upcoming.start.slice(0, 10)}T06:15`)
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: upcoming.uid,
+      patch: {
+        start: toLocalString(start),
+        end: toLocalString(start + parseLocal(upcoming.end) - parseLocal(upcoming.start)),
+      },
+    })
+  },
+}
+
+/** A timed event stays inside one day: a start that would carry its end past midnight is refused. */
+export const MovePastMidnightRefused: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const time = await body.findByLabelText(m.field_start())
+    await fireEvent.change(time, { target: { value: '23:45' } })
+    await expect(body.getByRole('alert')).toHaveTextContent(m.move_past_midnight())
+    await expect(body.queryByRole('button', { name: m.move_to() })).toBeNull()
+    await userEvent.type(time, '{Enter}')
+    await expect(args.onChange).not.toHaveBeenCalled()
   },
 }

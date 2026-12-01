@@ -323,6 +323,8 @@
   "nudge_length": "Duración",
   "nudge_shorter": "30 minutos menos",
   "nudge_longer": "30 minutos más",
+  "move_to": "Mover",
+  "move_past_midnight": "El evento terminaría después de medianoche",
   "shortcut_move_event": "Mover el evento enfocado",
   "shortcut_resize_event": "Cambiar la duración del evento enfocado",
   "shortcut_delete_event": "Eliminar el evento enfocado (una repetición se omite)",
