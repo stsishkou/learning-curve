@@ -640,6 +640,28 @@
         }
       }
     },
+    "Floating timer": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавающий таймер"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floating timer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporizador flotante"
+          }
+        }
+      }
+    },
     "Grid": {
       "localizations": {
         "ru": {

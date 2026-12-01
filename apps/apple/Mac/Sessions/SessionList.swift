@@ -24,6 +24,7 @@ struct SessionList: View {
                     .foregroundStyle(.secondary)
             } else {
                 let aim = snapshot.state.watch?.uid ?? snapshot.current
+                let order = sessions.map(\.uid)
                 // The height is stated, not left to what the window offers: a menu-bar window offers a list that can
                 // scroll no room at all, and the list would be there with nothing of it in sight.
                 ScrollViewReader { proxy in
@@ -34,7 +35,10 @@ struct SessionList: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .frame(height: min(measured > 0 ? measured : Self.guess(sessions), Self.tallest))
-                    .task(id: aim) {
+                    .animation(.smooth(duration: 0.3), value: order)
+                    // Only as the menu opens: a list that moved by itself under the pointer, after a press in
+                    // it, would be a jump.
+                    .task {
                         // After the rows were laid out: before that there is nowhere to scroll to.
                         try? await Task.sleep(for: .milliseconds(80))
                         if let aim, !Task.isCancelled { proxy.scrollTo(aim, anchor: .center) }

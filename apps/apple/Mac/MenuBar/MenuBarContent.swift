@@ -38,13 +38,17 @@ struct MenuBarContent: View {
                 }
             }
             Divider()
-            Toggle("Show the floating timer", isOn: $settings.floating)
             HStack {
                 Button("Settings…") {
                     // An app without a Dock icon is not in front: its window would open behind the others.
                     NSApplication.shared.activate()
                     openSettings()
                 }
+                // A button that stays pressed, not a checkbox: it shows and hides a thing on the screen, as the
+                // timer's own cross does, and is no setting to tick.
+                Toggle("Floating timer", systemImage: "pip", isOn: $settings.floating)
+                    .toggleStyle(.button)
+                    .help(Text("Show the floating timer"))
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
             }

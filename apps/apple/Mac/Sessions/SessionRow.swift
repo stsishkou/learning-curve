@@ -38,7 +38,6 @@ struct SessionRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: session.topic)
-                    .fontWeight(timed ? .semibold : .regular)
                     .strikethrough(session.state == .skipped)
                     .foregroundStyle(past ? .secondary : .primary)
                     .lineLimit(3)
@@ -67,11 +66,15 @@ struct SessionRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if session.state == .open {
-                if timed {
-                    ResetButton(
-                        locked: model.focus.waiting || !model.focus.canCommand, calm: reduceMotion, plain: true
-                    ) { model.press(.reset) }
-                }
+                // The button keeps its room in every row: one that came and went with the stopwatch would rewrap
+                // the title beside it, and the whole list would jump.
+                ResetButton(
+                    locked: model.focus.waiting || !model.focus.canCommand, calm: reduceMotion, plain: true
+                ) { model.press(.reset) }
+                .opacity(timed ? 1 : 0)
+                .allowsHitTesting(timed)
+                .accessibilityHidden(!timed)
+                .animation(.smooth(duration: 0.2), value: timed)
                 press
             }
         }
