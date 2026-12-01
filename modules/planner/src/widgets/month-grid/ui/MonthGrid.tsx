@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import {
   countsToBudget,
   DAY,
+  daysOf,
   durationHours,
   groupKey,
   hm,
@@ -203,8 +204,7 @@ export function MonthGrid({
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color ?? '#888'
   const byDay = new Map<number, Occurrence[]>()
   for (const o of items) {
-    const day = startOfDay(o.s)
-    byDay.set(day, [...(byDay.get(day) ?? []), o])
+    for (const day of daysOf(o)) byDay.set(day, [...(byDay.get(day) ?? []), o])
   }
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart + i * DAY)
 
@@ -249,7 +249,10 @@ export function MonthGrid({
           const list = byDay.get(d) ?? []
           const outside = new Date(d).getUTCMonth() !== month
           const off = plan.meta.holidays.includes(ymd(d))
-          const study = list.reduce((sum, o) => (countsToBudget(o) ? sum + durationHours(o) : sum), 0)
+          const study = list.reduce(
+            (sum, o) => (startOfDay(o.s) === d && countsToBudget(o) ? sum + durationHours(o) : sum),
+            0,
+          )
           const weekend = new Date(d).getUTCDay() % 6 === 0
           return (
             <div
@@ -301,7 +304,8 @@ export function MonthGrid({
                       className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${drag?.key === eventKey(o) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''}`}
                       style={calendarColor(colorOf(o.calendar))}
                       onPointerDown={(e) => {
-                        if (!onMove || e.button !== 0 || e.pointerType === 'touch') return
+                        // Only the chip on the event's first day carries it: the others open it.
+                        if (!onMove || e.button !== 0 || e.pointerType === 'touch' || startOfDay(o.s) !== d) return
                         e.currentTarget.setPointerCapture(e.pointerId)
                         const rect = e.currentTarget.getBoundingClientRect()
                         hear(true)
@@ -334,7 +338,7 @@ export function MonthGrid({
                         onBlur: () => setFocused(null),
                       })}
                     >
-                      <ChipBody o={o} group={group} />
+                      <ChipBody o={o} group={group} continued={startOfDay(o.s) !== d} />
                     </button>
                   )
                 })}
@@ -384,11 +388,20 @@ export function MonthGrid({
   )
 }
 
-function ChipBody({ o, group }: { o: Occurrence; group: SessionGroup | undefined }) {
+function ChipBody({
+  o,
+  group,
+  continued = false,
+}: {
+  o: Occurrence
+  group: SessionGroup | undefined
+  /** On a later day of an event that began before it: the time belongs to the first day */
+  continued?: boolean
+}) {
   return (
     <>
       <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''}`} />
-      {!o.allDay && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
+      {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
       <span
         className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
       >

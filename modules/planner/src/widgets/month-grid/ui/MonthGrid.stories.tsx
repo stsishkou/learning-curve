@@ -7,6 +7,7 @@ import {
   startOfDay,
   startOfMonth,
   toLocalString,
+  ymd,
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
@@ -297,5 +298,28 @@ export const DropRightAfterATurn: Story = {
     await expect(droppedAway).toHaveBeenCalledOnce()
     const [, slot] = droppedAway.mock.calls[0] ?? []
     await expect(slot && slot.s >= mondayOf(next)).toBe(true)
+  },
+}
+
+const trip: PlanEvent = {
+  uid: 'trip@learning-curve',
+  calendar: itemAt(fixturePlan.calendars).id,
+  title: 'Поездка',
+  start: '2026-12-01T00:00',
+  end: '2026-12-04T00:00',
+  description: '',
+  kind: 'personal',
+  availability: 'busy',
+  allDay: true,
+}
+
+/** An all-day event of three days has its chip on each of them. */
+export const AMultiDayEventFillsItsDays: Story = {
+  args: month(0, { ...fixturePlan, events: [...fixturePlan.events, trip] }),
+  play: async ({ canvasElement }) => {
+    const days = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')]
+      .filter((cell) => cell.textContent.includes('Поездка'))
+      .map((cell) => ymd(Number(cell.dataset.monthDay)))
+    await expect(days).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
   },
 }

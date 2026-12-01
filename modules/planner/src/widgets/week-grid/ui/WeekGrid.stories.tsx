@@ -679,3 +679,57 @@ export const DragAlongTheEdgeDoesNotTurn: Story = {
     await fireEvent.pointerUp(window, MOUSE)
   },
 }
+
+const extra = (fields: Partial<PlanEvent>): PlanEvent => ({
+  uid: 'extra@learning-curve',
+  calendar: itemAt(fixturePlan.calendars).id,
+  title: 'Поездка',
+  start: '2026-12-01T00:00',
+  end: '2026-12-04T00:00',
+  description: '',
+  kind: 'personal',
+  availability: 'busy',
+  ...fields,
+})
+const weekWith = (event: PlanEvent) =>
+  occurrences({ ...fixturePlan, events: [...fixturePlan.events, event] }, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
+const daysWith = (canvasElement: HTMLElement, selector: string, title: string) =>
+  [...canvasElement.querySelectorAll<HTMLElement>(selector)]
+    .filter((cell) => cell.textContent.includes(title))
+    .map((cell) => cell.dataset.day)
+
+/** An all-day event of three days is shown on each of them. */
+export const AMultiDayEventFillsItsDays: Story = {
+  args: { items: weekWith(extra({ allDay: true })) },
+  play: async ({ canvasElement }) => {
+    await expect(daysWith(canvasElement, '[data-day]:not([data-column])', 'Поездка')).toEqual([
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+    ])
+  },
+}
+
+/** An event that crosses midnight is drawn on both days: to the end of the first, and from the top of the second. */
+export const AnOvernightEventShowsOnBothDays: Story = {
+  args: {
+    items: weekWith(extra({ title: 'Ночной деплой', start: '2026-12-01T22:00', end: '2026-12-02T01:00' })),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expect(daysWith(canvasElement, '[data-column]', 'Ночной деплой')).toEqual(['2026-12-01', '2026-12-02'])
+    const rest = canvasElement.querySelector<HTMLElement>('[data-continued]')
+    const column = rest?.closest<HTMLElement>('[data-column]')
+    if (!rest || !column) throw new Error('the second day has no part of the event')
+    // A card sits a few pixels inside its slot.
+    await expect(rest.getBoundingClientRect().top - column.getBoundingClientRect().top).toBeLessThan(8)
+    const first = [...canvasElement.querySelectorAll<HTMLElement>('[data-day="2026-12-01"][data-column] button')].find(
+      (button) => button.textContent.includes('Ночной деплой'),
+    )
+    const firstColumn = first?.closest<HTMLElement>('[data-column]')
+    if (!first || !firstColumn) throw new Error('the first day has no part of the event')
+    // A card rises a few pixels into place: the part may not run on into the hours of the next day.
+    await expect(first.getBoundingClientRect().bottom).toBeLessThan(firstColumn.getBoundingClientRect().bottom + 8)
+    await userEvent.click(rest)
+    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }))
+  },
+}

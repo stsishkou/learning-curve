@@ -273,8 +273,10 @@ export function WeekGrid({
   let minH = 8
   let maxH = 15
   for (const o of timed) {
-    minH = Math.min(minH, new Date(o.s).getUTCHours())
-    maxH = Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
+    // An event that crosses midnight runs to the end of one day and from the top of the next.
+    const overnight = startOfDay(o.e - 1) > startOfDay(o.s)
+    minH = overnight ? 0 : Math.min(minH, new Date(o.s).getUTCHours())
+    maxH = overnight ? 24 : Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
   }
   const firstBusyHour = minH
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -807,7 +809,7 @@ export function WeekGrid({
                       </span>
                     ))}
                   {allDay
-                    .filter((o) => o.s === d)
+                    .filter((o) => o.s <= d && d < o.e)
                     .map((o) => {
                       const dragged = drag?.key === keyOf(o) ? drag : null
                       return (
@@ -816,7 +818,7 @@ export function WeekGrid({
                           type="button"
                           className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''}`}
                           style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
-                          data-tip={`${fmtDay(o.s)}: ${o.title}`}
+                          data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
                           {...handlers(o, 'day')}
                         >
                           {o.title}
@@ -913,6 +915,31 @@ export function WeekGrid({
                       </div>
                     )
                   })}
+                {timed
+                  .filter((o) => startOfDay(o.s) < d && o.e > d && drag?.key !== keyOf(o))
+                  .map((o) => (
+                    // The rest of an event that began on an earlier day: it opens the event, and only its first
+                    // part is dragged.
+                    <button
+                      key={`rest-${keyOf(o)}`}
+                      type="button"
+                      data-continued
+                      className={`${EVENT} ${o.done ? EVENT_DONE : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY}`}
+                      style={{
+                        ...calendarColor(colorOf(o.calendar)),
+                        top: -minH * hourHeight + 1,
+                        height: Math.max(22, ((Math.min(o.e, d + DAY) - d) / HOUR) * hourHeight - 3),
+                        left: 4,
+                        width: 'calc(100% - 8px)',
+                      }}
+                      onClick={() => onSelect(o)}
+                    >
+                      <b className="block font-semibold">{shortTitle(o)}</b>
+                      <small className="text-muted tabular-nums">
+                        {hm(o.s)}–{hm(o.e)}
+                      </small>
+                    </button>
+                  ))}
                 {dayItems.map((o) => {
                   const dragged = drag?.key === keyOf(o) ? drag : null
                   const s = dragged?.s ?? o.s
@@ -932,7 +959,7 @@ export function WeekGrid({
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
-                        height: Math.max(22, ((e - s) / HOUR) * hourHeight - 3),
+                        height: Math.max(22, ((Math.min(e, startOfDay(s) + DAY) - s) / HOUR) * hourHeight - 3),
                         left,
                         width,
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
