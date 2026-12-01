@@ -75,8 +75,9 @@ final class PanelHover: NSResponder {
         // The body changes under the pointer: a tab opens into a whole timer of another shape. Where the pointer
         // came on stays part of it, or the timer would close under a pointer that never moved, and open again.
         if inside, let entry, entry.contains(point) { return true }
-        // A little slack once inside, so the body's own swelling does not shake the pointer off its edge.
-        let area = zone.insetBy(dx: inside ? -6 : 0, dy: inside ? -6 : 0)
+        // A little slack once inside, so the body's own swelling does not shake the pointer off its edge, and the
+        // small buttons standing out of its corners stay under it.
+        let area = zone.insetBy(dx: inside ? -9 : 0, dy: inside ? -9 : 0)
         guard round, area.width > 0, area.height > 0 else { return area.contains(point) }
         let x = (point.x - area.midX) / (area.width / 2)
         let y = (point.y - area.midY) / (area.height / 2)

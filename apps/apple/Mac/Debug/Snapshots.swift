@@ -26,6 +26,18 @@ enum Snapshots {
                         )
                     }
                 }
+                for face in FaceKind.allCases {
+                    for place in [nil, Cling.left, .right, .topLeft, .bottomRight] {
+                        write(
+                            FloatingTimerView(
+                                model: model, hover: PanelHover(fixed: true), cling: ClingState(fixed: place),
+                                wearing: face, resetting: true
+                            ),
+                            to: directory.appending(path: "reset-\(face.rawValue)-\(place?.rawValue ?? "free").png"),
+                            over: desk
+                        )
+                    }
+                }
                 for (face, place) in zip(FaceKind.allCases, [Cling.left, .right, .topLeft, .bottomRight]) {
                     for hovered in [false, true] {
                         write(

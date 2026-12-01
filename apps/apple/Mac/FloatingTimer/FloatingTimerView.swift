@@ -10,6 +10,8 @@ struct FloatingTimerView: View {
     let cling: ClingState
     /// A face other than the chosen one, for a picture of it
     var wearing: FaceKind?
+    /// The reset button armed, for a picture of it
+    var resetting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var beating = false
 
@@ -81,25 +83,31 @@ struct FloatingTimerView: View {
         // On the right the corner of the timer is the corner of the screen: the button goes to the other side.
         let left = place.map { !$0.onLeft } ?? false
         let side: CGFloat = closing == .ring ? 8 : closing == .hourglass ? 44 : place == nil ? -6 : 4
+        // The pill is all time and buttons: its corner buttons stand outside it, on the side away from the screen's
+        // edge when it hangs from the top.
+        let pill = closing == .digits
+        let rise: CGFloat = closing == .ring ? 8 : place == nil || pill ? -6 : 4
+        let under = pill && place?.atTop == true
+        let near = Alignment(horizontal: left ? .leading : .trailing, vertical: under ? .bottom : .top)
+        let far = Alignment(horizontal: left ? .trailing : .leading, vertical: under ? .bottom : .top)
         return content
-            .overlay(alignment: left ? .topLeading : .topTrailing) {
-                if let closing, scene.hovered {
+            .overlay(alignment: near) {
+                if closing != nil, scene.hovered {
                     Button("Hide the timer", systemImage: "xmark") {
                         model.settings.floating = false
                         model.summoned = false
                     }
                     .buttonStyle(RoundButtonStyle(fill: Color(white: 0.24), size: 20))
                     .help(Text("Hide the timer"))
-                    .padding(.top, closing == .ring ? 8 : place == nil ? -6 : 4)
+                    .padding(under ? .bottom : .top, rise)
                     .padding(left ? .leading : .trailing, side)
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
             }
-            .overlay(alignment: left ? .topTrailing : .topLeading) {
-                if let closing, scene.hovered, scene.timed {
-                    ResetButton(locked: scene.locked) { scene.press(.reset) }
-                        // The pill is all time and buttons: its corner button stands above it wherever it is.
-                        .padding(.top, closing == .ring ? 8 : place == nil || closing == .digits ? -6 : 4)
+            .overlay(alignment: far) {
+                if closing != nil, scene.hovered, scene.timed {
+                    ResetButton(locked: scene.locked, calm: scene.calm, posed: resetting) { scene.press(.reset) }
+                        .padding(under ? .bottom : .top, rise)
                         .padding(left ? .trailing : .leading, side)
                         .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
