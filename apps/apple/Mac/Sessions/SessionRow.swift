@@ -69,8 +69,9 @@ struct SessionRow: View {
             if session.state == .open {
                 // The button keeps its room in every row: one that came and went with the stopwatch would rewrap
                 // the title beside it, and the whole list would jump.
+                // Out of sight it is still within the keyboard's reach, and a reset is the whole stopwatch's.
                 ResetButton(
-                    locked: model.focus.waiting || !model.focus.canCommand, calm: reduceMotion, plain: true
+                    locked: !timed || model.focus.waiting || !model.focus.canCommand, calm: reduceMotion, plain: true
                 ) { model.press(.reset) }
                 .opacity(timed ? 1 : 0)
                 .allowsHitTesting(timed)

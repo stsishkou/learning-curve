@@ -15,6 +15,12 @@ struct MenuBarContent: View {
                 Text("Plan")
                     .font(.headline)
                 Spacer()
+                // A button that stays pressed, not a checkbox: it shows and hides a thing on the screen, as the
+                // timer's own cross does, and is no setting to tick.
+                Toggle("Floating timer", systemImage: "pip", isOn: $settings.floating)
+                    .toggleStyle(.button)
+                    .labelStyle(.iconOnly)
+                    .help(Text("Show the floating timer"))
                 Picker("Grouping", selection: $settings.grouping) {
                     ForEach(SessionGrouping.allCases) { grouping in
                         Text(grouping.name).tag(grouping)
@@ -44,13 +50,10 @@ struct MenuBarContent: View {
                     NSApplication.shared.activate()
                     openSettings()
                 }
-                // A button that stays pressed, not a checkbox: it shows and hides a thing on the screen, as the
-                // timer's own cross does, and is no setting to tick.
-                Toggle("Floating timer", systemImage: "pip", isOn: $settings.floating)
-                    .toggleStyle(.button)
-                    .help(Text("Show the floating timer"))
+                .keyboardShortcut(",")
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
+                    .keyboardShortcut("q")
             }
         }
         .padding(14)

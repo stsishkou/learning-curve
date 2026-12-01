@@ -55,6 +55,7 @@ struct SessionList: View {
                 Link(destination: model.settings.base) {
                     Label("Open the planner", systemImage: "arrow.up.forward")
                 }
+                .pointerStyle(.link)
             }
             .font(.callout)
         } else {
