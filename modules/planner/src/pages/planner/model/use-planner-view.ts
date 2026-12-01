@@ -12,6 +12,7 @@ import {
 } from '@lc/plan-domain'
 
 import type { PlannerSearch, PlannerView, PlannerZoom } from './search'
+import { slideTo, type SlideHint } from './slide'
 
 function defaultWeek(plan: Plan) {
   const now = nowMinsk()
@@ -29,7 +30,11 @@ const ZOOM: (PlannerZoom | undefined)[] = ['compact', undefined, 'large']
 const HOUR_HEIGHT = { compact: 40, normal: 56, large: 84 }
 
 /** What the URL says is on screen, as dates, and the ways to move it. */
-export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange: (patch: PlannerSearch) => void) {
+export function usePlannerView(
+  plan: Plan,
+  search: PlannerSearch,
+  onSearchChange: (patch: PlannerSearch, hint?: SlideHint) => void,
+) {
   const view: PlannerView = search.view ?? 'week'
   const expanded = search.expanded === true
   const fullDay = search.fullDay === true
@@ -56,8 +61,24 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
     week: ymd(mondayOf(day)),
     day: view === 'day' ? ymd(day) : undefined,
   })
+  /** The days on screen, for telling which way another day lies. The year and the list do not slide. */
+  const shown =
+    view === 'day'
+      ? { start: dayStart, days: 1 }
+      : view === 'week'
+        ? { start: weekStart, days: 7 }
+        : view === 'month'
+          ? { start: monthStart, days: (startOfMonth(monthStart, 1) - monthStart) / DAY }
+          : null
+  const hintTo = (day: number, live = false): SlideHint | undefined => {
+    const slide = shown && slideTo(shown, day)
+    if (!slide) return undefined
+    return { slide, axis: view === 'month' ? 'y' : 'x', ...(live && { live }) }
+  }
+  const change = (patch: PlannerSearch, hint: SlideHint | undefined) =>
+    hint ? onSearchChange(patch, hint) : onSearchChange(patch)
   /** Shows the period that holds `day`, in the view that is on screen */
-  const goTo = (day: number) => onSearchChange(periodOf(day))
+  const goTo = (day: number, live = false) => change(periodOf(day), hintTo(day, live))
   const zoomBy = (direction: 1 | -1) => {
     const next = Math.max(0, Math.min(ZOOM.length - 1, ZOOM.indexOf(search.zoom) + direction))
     onSearchChange({ zoom: ZOOM[next] })
@@ -99,8 +120,14 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
     periodOf,
     goTo,
     /** One period back or forward: a day, a week, a month or a year, as the view has it */
-    step: (direction: 1 | -1) => goTo(steps[view](direction)),
-    today: () => onSearchChange({ week: undefined, day: undefined }),
+    step: (direction: 1 | -1, live = false) => goTo(steps[view](direction), live),
+    /** Which way the calendar would go to show `day`, or undefined when it is on screen */
+    hintTo,
+    today: () => {
+      const week = defaultWeek(plan)
+      const day = view === 'day' ? (today >= week && today < week + 7 * DAY ? today : week) : week + 3 * DAY
+      change({ week: undefined, day: undefined }, hintTo(day))
+    },
     show: (next: PlannerView) => onSearchChange({ view: next, day: next === 'day' ? search.day : undefined }),
     /** Opens one day in the day view */
     showDay: (day: number) => onSearchChange({ view: 'day', day: ymd(day), week: ymd(mondayOf(day)) }),

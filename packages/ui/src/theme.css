@@ -227,6 +227,53 @@
 ::view-transition-new(lc-calendar) {
   animation-duration: 180ms;
 }
+/* A step in time slides the way it goes: the next week comes from the right, the next month from below. The box
+   clips both pictures, so neither passes over the side panel. */
+::view-transition-group(lc-calendar) {
+  overflow: clip;
+}
+html:active-view-transition-type(lc-slide) {
+  &::view-transition-old(lc-calendar) {
+    animation: 260ms ease-in-out both lc-slide-out;
+  }
+  &::view-transition-new(lc-calendar) {
+    animation: 260ms ease-in-out both lc-slide-in;
+  }
+}
+html:active-view-transition-type(lc-forward) {
+  --lc-slide: 100%;
+}
+html:active-view-transition-type(lc-back) {
+  --lc-slide: -100%;
+}
+@keyframes lc-slide-out {
+  to {
+    translate: calc(var(--lc-slide) * -1) 0;
+  }
+}
+@keyframes lc-slide-in {
+  from {
+    translate: var(--lc-slide) 0;
+  }
+}
+html:active-view-transition-type(lc-axis-y) {
+  &::view-transition-old(lc-calendar) {
+    animation-name: lc-slide-out-y;
+  }
+  &::view-transition-new(lc-calendar) {
+    animation-name: lc-slide-in-y;
+  }
+}
+@keyframes lc-slide-out-y {
+  to {
+    translate: 0 calc(var(--lc-slide) * -1);
+  }
+}
+@keyframes lc-slide-in-y {
+  from {
+    translate: 0 var(--lc-slide);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

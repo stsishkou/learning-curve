@@ -74,6 +74,7 @@ import { YearGrid } from '../../../widgets/year-grid'
 import { buildActions, type DialogName } from '../model/build-actions'
 import { toCommands, toMenuItem, toMenuItems, toShortcutRows, toShortcuts } from '../model/planner-actions'
 import type { PlannerSearch } from '../model/search'
+import type { SlideHint } from '../model/slide'
 import { useDialogFlags } from '../model/use-dialog-flags'
 import { useEventDraft } from '../model/use-event-draft'
 import { usePlanSession, type PlannerPlan } from '../model/use-plan-session'
@@ -94,7 +95,8 @@ export interface PlannerUrl {
   /** The week, the view, the open event */
   search: PlannerSearch
   /** Merges the given keys into the URL; `undefined` removes a key. */
-  onSearchChange: (patch: PlannerSearch) => void
+  /** `hint` says which way the period goes, for a host that animates the change */
+  onSearchChange: (patch: PlannerSearch, hint?: SlideHint) => void
 }
 
 /** What the host may be able to do beyond the plan itself; each one the host lacks is left out and its controls hide */

@@ -85,9 +85,10 @@ function Host(props: ComponentProps<typeof PlannerPage>) {
       }}
       url={{
         search,
-        onSearchChange: (patch) => {
+        onSearchChange: (patch, hint) => {
           setSearch((prev) => ({ ...prev, ...patch }))
-          url.onSearchChange(patch)
+          if (hint) url.onSearchChange(patch, hint)
+          else url.onSearchChange(patch)
         },
       }}
     />
@@ -906,5 +907,32 @@ export const NoticesFoldIntoOneLine: Story = {
     await userEvent.click(fold)
     await expect(fold).toHaveAttribute('aria-expanded', 'true')
     await expect(within(notices).getByRole('button', { name: m.unlogged_fill() })).toBeVisible()
+  },
+}
+
+/** A step in time says which way it goes, so the host can slide the calendar that way. */
+export const PeriodChangeNamesItsDirection: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: m.next_period() }))
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(
+      { week: ymd(fixtureWeek + 7 * DAY), day: undefined },
+      { slide: 'forward', axis: 'x' },
+    )
+    await userEvent.click(canvas.getByRole('button', { name: m.previous_period() }))
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(
+      { week: ymd(fixtureWeek), day: undefined },
+      { slide: 'back', axis: 'x' },
+    )
+  },
+}
+
+/** The month's weeks are stacked, so its step slides up and down. */
+export const MonthStepSlidesVertically: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(fixtureWeek), view: 'month' }) },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: m.next_period() }))
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(expect.anything(), { slide: 'forward', axis: 'y' })
   },
 }

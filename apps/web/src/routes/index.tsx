@@ -87,12 +87,18 @@ function PlannerRoute() {
       url={{
         search: Route.useSearch(),
         // The same page with another week, view or open event: the router would otherwise scroll it back to the top.
-        onSearchChange: (patch) =>
+        onSearchChange: (patch, hint) =>
           void navigate({
             search: (prev) => ({ ...prev, ...patch }),
             resetScroll: false,
-            // Another view or period fades in; opening an event must not, or the grid would blink under its card.
-            viewTransition: 'view' in patch || 'week' in patch || 'day' in patch,
+            // Another view or period fades in, or slides the way it goes; opening an event must not, or the grid
+            // would blink under its card. A period turned under a drag changes in place: a transition freezes the
+            // page while the pointer is down.
+            viewTransition: hint?.live
+              ? false
+              : hint
+                ? { types: ['lc-slide', `lc-${hint.slide}`, `lc-axis-${hint.axis}`] }
+                : 'view' in patch || 'week' in patch || 'day' in patch,
           }),
       }}
       abilities={{
