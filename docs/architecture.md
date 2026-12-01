@@ -245,6 +245,9 @@ A folder with its own public entry is the default. It becomes a package only whe
   snapshot, `POST /api/focus` for a press, `GET /api/focus/events` for changes. Its types, parser, JSON Schema and fixtures
   are in `plan-domain/src/focus`; the rules run in `FocusService`, so a screen draws and keeps time and decides nothing. A
   new kind of press is a member of `FocusCommand` with its case in `reduceFocus`, the parser, the schema and a fixture.
+  The Mac app in `apps/apple` is such a screen, in Swift: it has a `project.json` and no `package.json`, so Nx can run
+  it (`swift-test`, `xcode-build`) while pnpm and the layer check do not see it. Its `FocusKit` package decodes the
+  same fixtures, so a change to the protocol goes into `plan-domain/src/focus` and `apps/apple/FocusKit` together.
 - **A shared dependency version**: the `catalog` in `pnpm-workspace.yaml`, referenced as `catalog:`.
 - **A backend** comes in as another directory under `apps/` with its own `Dockerfile`. Nx runs any project with a
   `package.json` or `project.json`, so a Python service takes part in `nx affected` like the TypeScript ones. A contract

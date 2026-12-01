@@ -22,3 +22,9 @@ packages/plan-data/data/library/
 packages/plan-data/data/sync.json
 packages/plan-data/data/sync.lock
 .claude/worktrees
+
+# Apple build products
+apps/apple/**/.build/
+apps/apple/**/.swiftpm/
+apps/apple/**/xcuserdata/
+apps/apple/DerivedData/

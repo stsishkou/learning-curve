@@ -70,6 +70,7 @@ Each app starts on its own; there is no command that starts them all. Day to day
 | The guide's test host (`apps/docs-harness`) | `pnpm --filter @lc/docs-harness dev` | http://localhost:4320 |
 | The component stand (`apps/stand`) | `pnpm run stand` | http://localhost:6006 |
 | The MCP server (`apps/mcp`) | `pnpm run mcp`, usually started by the assistant through `.mcp.json` | stdio |
+| The Mac app (`apps/apple`) | `pnpm exec nx run @lc/apple:xcode-build`, then open `apps/apple/DerivedData/Build/Products/Debug/LearningCurve.app`: see [apps/apple/README.md](apps/apple/README.md) | the menu bar |
 
 In development the planner's docs button loads the guide's remote from port 4310 (`DOCS_REMOTE_URL` sets another
 address), so it works only while the guide's preview runs. The planner and the MCP server read and write the same
@@ -464,6 +465,7 @@ apps/mcp/                    the MCP server over stdio
 apps/docs/                   the guide: a static site and the docs remote
 apps/docs-harness/           a minimal host that tests the docs remote
 apps/stand/                  the component stand (Storybook)
+apps/apple/                  the Mac menu-bar app that shows the shared stopwatch (Swift; built with Xcode, not pnpm)
 modules/planner/             planner, timeline and focus pages, Feature-Sliced layers inside
 modules/calendar-export/     export dialog
 modules/dashboard/           progress page
