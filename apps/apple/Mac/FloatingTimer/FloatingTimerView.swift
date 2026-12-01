@@ -80,6 +80,7 @@ struct FloatingTimerView: View {
         let swell = scene.armed ? 0.9 : scene.calm ? 1 : scene.hovered && place == nil ? 1.035 : pulse ? 1.04 : 1
         // On the right the corner of the timer is the corner of the screen: the button goes to the other side.
         let left = place.map { !$0.onLeft } ?? false
+        let side: CGFloat = closing == .ring ? 8 : closing == .hourglass ? 44 : place == nil ? -6 : 4
         return content
             .overlay(alignment: left ? .topLeading : .topTrailing) {
                 if let closing, scene.hovered {
@@ -90,11 +91,17 @@ struct FloatingTimerView: View {
                     .buttonStyle(RoundButtonStyle(fill: Color(white: 0.24), size: 20))
                     .help(Text("Hide the timer"))
                     .padding(.top, closing == .ring ? 8 : place == nil ? -6 : 4)
-                    .padding(
-                        left ? .leading : .trailing,
-                        closing == .ring ? 8 : closing == .hourglass ? 44 : place == nil ? -6 : 4
-                    )
+                    .padding(left ? .leading : .trailing, side)
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: left ? .topTrailing : .topLeading) {
+                if let closing, scene.hovered, scene.timed {
+                    ResetButton(locked: scene.locked) { scene.press(.reset) }
+                        // The pill is all time and buttons: its corner button stands above it wherever it is.
+                        .padding(.top, closing == .ring ? 8 : place == nil || closing == .digits ? -6 : 4)
+                        .padding(left ? .trailing : .leading, side)
+                        .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
