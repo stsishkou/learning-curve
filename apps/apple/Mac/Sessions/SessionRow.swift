@@ -13,6 +13,7 @@ struct SessionRow: View {
     /// The plan's clock now, `YYYY-MM-DDTHH:mm`
     var clock = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered = false
 
     private var watch: FocusWatch? { model.focus.snapshot?.state.watch }
     private var timed: Bool { watch?.uid == session.uid }
@@ -81,6 +82,9 @@ struct SessionRow: View {
         .padding(.vertical, 6)
         .padding(.horizontal, 8)
         .background(color.opacity(timed ? 0.16 : 0), in: .rect(cornerRadius: 8))
+        .background(.quinary.opacity(hovered ? 1 : 0), in: .rect(cornerRadius: 8))
+        .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovered)
         // The colour bar takes the height of the text beside it.
         .fixedSize(horizontal: false, vertical: true)
         .help(Text(verbatim: session.title))

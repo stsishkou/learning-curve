@@ -10,7 +10,11 @@ struct SessionList: View {
     /// How tall the rows are, once they were laid out
     @State private var measured: CGFloat = 0
 
-    private static let tallest: CGFloat = 560
+    /// No taller than the screen leaves once the rest of the menu is in it: a menu that ran off the bottom would
+    /// take Settings and Quit with it.
+    private var tallest: CGFloat {
+        min(560, max(200, (NSScreen.main?.visibleFrame.height ?? 800) - 180))
+    }
 
     /// A height to stand at until the rows were measured
     private static func guess(_ sessions: [FocusSession]) -> CGFloat { CGFloat(sessions.count) * 72 }
@@ -28,20 +32,17 @@ struct SessionList: View {
                 // The height is stated, not left to what the window offers: a menu-bar window offers a list that can
                 // scroll no room at all, and the list would be there with nothing of it in sight.
                 ScrollViewReader { proxy in
-                    ScrollView {
+                    ThinScrollView {
                         rows(sessions, snapshot)
-                            .padding(.trailing, measured > Self.tallest ? 10 : 0)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(height: min(measured > 0 ? measured : Self.guess(sessions), Self.tallest))
+                    .frame(height: min(measured > 0 ? measured : Self.guess(sessions), tallest))
                     .animation(.smooth(duration: 0.3), value: order)
                     // Only as the menu opens: a list that moved by itself under the pointer, after a press in
-                    // it, would be a jump.
-                    .task {
-                        // After the rows were laid out: before that there is nowhere to scroll to.
-                        try? await Task.sleep(for: .milliseconds(80))
-                        if let aim, !Task.isCancelled { proxy.scrollTo(aim, anchor: .center) }
+                    // it, would be a jump. And only once the rows were laid out: before that there is nowhere
+                    // to scroll to.
+                    .task(id: measured > 0) {
+                        if measured > 0, let aim { proxy.scrollTo(aim, anchor: .center) }
                     }
                 }
             }
