@@ -1,17 +1,31 @@
 import FocusKit
 import SwiftUI
 
-/// The window under the menu-bar item: today's sessions and the few things set often.
+/// The window under the menu-bar item: the open sessions and the few things set often.
 struct MenuBarContent: View {
     let model: AppModel
+    /// A grouping other than the chosen one, and the list opened, for a picture of them
+    var showing: SessionGrouping?
+    var opened = false
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var settings = model.settings
         VStack(alignment: .leading, spacing: 10) {
-            Text("Today")
-                .font(.headline)
-            SessionList(model: model)
+            HStack {
+                Text("Sessions")
+                    .font(.headline)
+                Spacer()
+                Picker("Grouping", selection: $settings.grouping) {
+                    ForEach(SessionGrouping.allCases) { grouping in
+                        Text(grouping.name).tag(grouping)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+            }
+            SessionList(model: model, grouping: showing ?? settings.grouping, opened: opened)
             StatusLines(model: model)
             Divider()
             Picker("Face", selection: $settings.face) {
@@ -32,7 +46,7 @@ struct MenuBarContent: View {
             }
         }
         .padding(14)
-        .frame(width: 340)
+        .frame(width: 400)
         .task { await model.focus.refresh() }
     }
 }

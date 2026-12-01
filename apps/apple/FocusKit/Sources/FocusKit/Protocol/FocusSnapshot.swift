@@ -4,6 +4,8 @@ public struct FocusSnapshot: Codable, Equatable, Sendable {
     /// The server's clock when this was made: a screen measures against it, not against its own
     public var now: Double
     public var queue: [FocusSession]
+    /// The open sessions after the queue, by start
+    public var more: [FocusSession]
     /// The uid the page would time now
     public var current: String?
     public var block: FocusBlock?

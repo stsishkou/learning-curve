@@ -14,6 +14,7 @@ final class AppSettings {
     var sound: Bool { didSet { store.set(sound, forKey: Key.sound) } }
     /// The floating timer is shown while something is timed
     var floating: Bool { didSet { store.set(floating, forKey: Key.floating) } }
+    var grouping: SessionGrouping { didSet { store.set(grouping.rawValue, forKey: Key.grouping) } }
 
     private enum Key {
         static let address = "address"
@@ -22,6 +23,7 @@ final class AppSettings {
         static let aboveFullScreen = "aboveFullScreen"
         static let sound = "sound"
         static let floating = "floating"
+        static let grouping = "grouping"
     }
 
     init(store: UserDefaults = .standard) {
@@ -33,6 +35,7 @@ final class AppSettings {
         aboveFullScreen = store.bool(forKey: Key.aboveFullScreen)
         sound = store.bool(forKey: Key.sound)
         floating = store.bool(forKey: Key.floating)
+        grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day
     }
 
     /// The server to talk to: the address as typed when it is one, the local planner otherwise.

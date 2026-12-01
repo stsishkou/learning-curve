@@ -24,7 +24,13 @@ enum Snapshots {
                         )
                     }
                 }
-                write(MenuBarContent(model: model), to: directory.appending(path: "menu.png"))
+                for grouping in SessionGrouping.allCases {
+                    write(
+                        MenuBarContent(model: model, showing: grouping),
+                        to: directory.appending(path: "menu-\(grouping.rawValue).png")
+                    )
+                }
+                write(MenuBarContent(model: model, opened: true), to: directory.appending(path: "menu-opened.png"))
                 write(MenuBarLabel(model: model).padding(4), to: directory.appending(path: "label.png"))
                 write(SettingsView(model: model), to: directory.appending(path: "settings.png"))
             }
