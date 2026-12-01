@@ -49,10 +49,23 @@ enum Snapshots {
                 write(MenuBarContent(model: model, opened: true), to: directory.appending(path: "menu-opened.png"))
                 write(MenuBarLabel(model: model).padding(4), to: directory.appending(path: "label.png"))
                 write(SettingsView(model: model), to: directory.appending(path: "settings.png"))
+                // The menu-bar window offers its content less room than a picture does: a list that gives way
+                // then is empty on the screen and whole in the picture. The three heights must agree.
+                let menu = NSHostingController(rootView: MenuBarContent(model: model))
+                let sizes = [
+                    "ideal \(menu.view.fittingSize)",
+                    "squeezed \(menu.sizeThatFits(in: CGSize(width: 520, height: 0)))",
+                    "roomy \(menu.sizeThatFits(in: CGSize(width: 520, height: 2000)))",
+                ]
+                try? sizes.joined(separator: "\n").write(
+                    to: directory.appending(path: "menu-sizes.txt"), atomically: true, encoding: .utf8
+                )
             }
         }
     }
 
+    /// The app's real windows as they stand, the menu's among them once it was opened: a view drawn apart from its
+    /// window is laid out by other rules than the window's.
     private static func write(_ view: some View, to url: URL, over: Color = Color(nsColor: .windowBackgroundColor)) {
         let host = NSHostingView(rootView: view.background(over))
         host.frame = NSRect(origin: .zero, size: host.fittingSize)

@@ -8,7 +8,15 @@ struct SessionList: View {
     var grouping: SessionGrouping
     @State var opened = false
 
+    /// How tall the rows are, once they were laid out
+    @State private var measured: CGFloat = 0
+
     private static let tallest: CGFloat = 560
+
+    /// A height to stand at until the rows were measured
+    private static func guess(_ snapshot: FocusSnapshot, opened: Bool) -> CGFloat {
+        CGFloat(SessionGroup.listed(snapshot, opened: opened).count) * 72
+    }
 
     var body: some View {
         if let snapshot = model.focus.snapshot {
@@ -16,11 +24,15 @@ struct SessionList: View {
                 Text("No open sessions.")
                     .foregroundStyle(.secondary)
             } else {
-                ViewThatFits(in: .vertical) {
+                // The height is stated, not left to what the window offers: a menu-bar window offers a list that can
+                // scroll no room at all, and the list would be there with nothing of it in sight.
+                ScrollView {
                     rows(snapshot)
-                    ScrollView { rows(snapshot).padding(.trailing, 10) }
+                        .padding(.trailing, measured > Self.tallest ? 10 : 0)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
                 }
-                .frame(maxHeight: Self.tallest)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: min(measured > 0 ? measured : Self.guess(snapshot, opened: opened), Self.tallest))
                 // Under the list, not at its end: it must not scroll out of reach.
                 if !snapshot.more.isEmpty {
                     Button {
