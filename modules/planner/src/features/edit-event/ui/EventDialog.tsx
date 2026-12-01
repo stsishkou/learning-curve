@@ -49,6 +49,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { ratioOf, useKept } from '../../../shared/lib'
 import { PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
+import { repeatText } from '../model/repeat-text'
 import { useEventExpanded } from '../model/use-event-expanded'
 import { EventForm } from './EventForm'
 import { EventMoveTo } from './EventMoveTo'
@@ -267,7 +268,7 @@ export function EventDialog({
     const s = parseLocal(event.start)
     const e = parseLocal(event.end)
     when = event.rrule
-      ? m.event_recurring({ from: hm(s), to: hm(e), date: fmtDay(s) })
+      ? m.event_recurring({ rule: repeatText(event.rrule), from: hm(s), to: hm(e), date: fmtDay(s) })
       : event.allDay
         ? m.event_all_day({ date: fmtDay(s) })
         : `${fmtDay(s)} ${hm(s)}–${hm(e)}`

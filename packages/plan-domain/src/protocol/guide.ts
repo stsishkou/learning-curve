@@ -253,8 +253,9 @@ A repeat is for a habit or a standing appointment: the gym, a weekly call. Add i
 
 ${code(habit)}
 
-- The only form is \`FREQ=WEEKLY;BYDAY=\` and two-letter days (\`MO TU WE TH FR SA SU\`). A repeat that ends adds
-  \`;UNTIL=20270301T205959Z\`: the last day, then \`T205959Z\`. No \`COUNT\` or \`INTERVAL\`.
+- The only form is \`FREQ=WEEKLY;BYDAY=\` and two-letter days (\`MO TU WE TH FR SA SU\`). Every second week is
+  \`FREQ=WEEKLY;INTERVAL=2;BYDAY=SA\`: the weeks are counted from the week of \`start\`. A repeat that ends adds
+  either \`;UNTIL=20270301T205959Z\` (the last day, then \`T205959Z\`) or \`;COUNT=6\` (the number of repeats).
 - Days without study (a trip, a day off, sick leave): one event with \`"allDay": true\`, \`start\` at 00:00 of the
   first day and \`end\` at 00:00 after the last. Busy, it keeps sessions off those days and leaves the weekly budget
   as it is; ask the person what to do with the sessions already there.

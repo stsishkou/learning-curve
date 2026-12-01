@@ -77,7 +77,17 @@ export {
 } from './history'
 export { moveOccurrence, removeOccurrence, skipDay } from './occurrence-changes'
 export { parseQuickEvent, type QuickEvent } from './quick-event'
-export { movePatch, repeatEnd, untilOf, weekdaysOf, weeklyRule } from './recurrence'
+export {
+  countOf,
+  intervalOf,
+  movePatch,
+  repeatDays,
+  repeatEnd,
+  untilOf,
+  weekdaysOf,
+  weeklyRule,
+  type RepeatShape,
+} from './recurrence'
 export {
   goalsBetween,
   moduleGoals,

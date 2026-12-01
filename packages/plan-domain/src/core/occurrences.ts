@@ -1,5 +1,5 @@
-import { DAY, HOUR, parseLocal, startOfDay, weekday, ymd } from './dates'
-import { repeatEnd, weekdaysOf } from './recurrence'
+import { DAY, HOUR, parseLocal, startOfDay } from './dates'
+import { repeatDays } from './recurrence'
 import type { Plan, PlanEvent } from './types'
 
 export interface Occurrence extends PlanEvent {
@@ -24,22 +24,19 @@ export function daysOf(span: { s: number; e: number }): number[] {
   return days
 }
 
-/** Events (including weekly RRULE repeats and all-day items) that overlap [from, to). */
+/** Events (including the repeats of a weekly rule and all-day items) that overlap [from, to). */
 export function occurrences(plan: Plan, from: number, to: number, hidden: ReadonlySet<string>): Occurrence[] {
   const out: Occurrence[] = []
   for (const ev of plan.events) {
     if (hidden.has(ev.calendar)) continue
     const { s, e } = ev.allDay ? allDaySpan(ev) : { s: parseLocal(ev.start), e: parseLocal(ev.end) }
     if (ev.rrule) {
-      const days = new Set(weekdaysOf(ev.rrule))
       const duration = e - s
       const timeOfDay = s - startOfDay(s)
-      const last = Math.min(to, repeatEnd(ev.rrule))
       // A repeat that began before the range may still reach into it.
-      const first = Math.max(startOfDay(from) - Math.floor((timeOfDay + duration - 1) / DAY) * DAY, startOfDay(s))
-      for (let d = first; d < last; d += DAY) {
-        if (days.has(weekday(d)) && !ev.skip?.includes(ymd(d)) && d + timeOfDay + duration > from)
-          out.push({ ...ev, s: d + timeOfDay, e: d + timeOfDay + duration })
+      const first = startOfDay(from) - Math.floor((timeOfDay + duration - 1) / DAY) * DAY
+      for (const d of repeatDays(ev, first, to)) {
+        if (d + timeOfDay + duration > from) out.push({ ...ev, s: d + timeOfDay, e: d + timeOfDay + duration })
       }
     } else if (ev.allDay) {
       if (s < to && e > startOfDay(from)) out.push({ ...ev, s, e })

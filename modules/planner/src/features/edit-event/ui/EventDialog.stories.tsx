@@ -1030,6 +1030,7 @@ export const AWeeklyRepeatWithAnEndSaves: Story = {
     await expect(itemAt(days, 4)).toHaveAttribute('aria-pressed', 'true')
     await expect(itemAt(days, 4)).toBeDisabled()
     await userEvent.click(itemAt(days, 1))
+    await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
     await setField(body.getByLabelText(m.repeat_until()), '2026-12-31')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({
@@ -1052,6 +1053,21 @@ export const AWeeklyRepeatWithoutAnEnd: Story = {
   },
 }
 
+/** Every second week, a number of times: the rule says both, and the dialog reads it back in words. */
+export const ARepeatEveryOtherWeekAFewTimes: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Бассейн')
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    await setField(body.getByLabelText(m.repeat_every()), '2')
+    await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_count())
+    await setField(body.getByLabelText(m.repeat_count()), '6')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args).rrule).toBe('FREQ=WEEKLY;INTERVAL=2;BYDAY=FR;COUNT=6')
+  },
+}
+
 /** A repeat that ends before it begins is refused. */
 export const ARepeatMayNotEndBeforeItStarts: Story = {
   args: { event: null, draft: newDraft },
@@ -1059,6 +1075,7 @@ export const ARepeatMayNotEndBeforeItStarts: Story = {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Бассейн')
     await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
     await setField(body.getByLabelText(m.repeat_until()), '2026-12-01')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_repeat_until())
@@ -1097,6 +1114,7 @@ export const ASeriesGetsAnEnd: Story = {
     await userEvent.click(await body.findByRole('button', { name: m.edit() }))
     await body.findByRole('group', { name: m.repeat_days() })
     await expect(body.queryByLabelText(m.field_repeat())).toBeNull()
+    await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
     await setField(body.getByLabelText(m.repeat_until()), '2027-03-01')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(patchOf(args).rrule).toBe(`${gym.rrule ?? ''};UNTIL=20270301T205959Z`)

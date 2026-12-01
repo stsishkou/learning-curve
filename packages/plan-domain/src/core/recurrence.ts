@@ -9,31 +9,55 @@ const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
 export const WEEKLY_RULE = /^FREQ=WEEKLY(?:;[A-Z]+=[A-Z0-9,]+)*$/
 
 /**
- * The only rule a new event may carry: every week on the named days, with an optional last day written as the UTC
- * instant of its last second in Minsk (`UNTIL=20261210T205959Z`), the form calendars expect beside a timed start.
+ * The only rule a new event may carry: every week, or every few weeks (`INTERVAL=2`), on the named days. It may end
+ * on a last day, written as the UTC instant of its last second in Minsk (`UNTIL=20261210T205959Z`), the form
+ * calendars expect beside a timed start, or after a number of repeats (`COUNT=10`).
  */
 export const PLAIN_WEEKLY_RULE =
-  /^FREQ=WEEKLY;BYDAY=(?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*(?:;UNTIL=\d{8}T205959Z)?$/
+  /^FREQ=WEEKLY(?:;INTERVAL=(?:[2-9]|[1-4]\d|5[0-2]))?;BYDAY=(?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*(?:;UNTIL=\d{8}T205959Z|;COUNT=[1-9]\d{0,2})?$/
+
+/** How a weekly rule is spaced and where it ends */
+export interface RepeatShape {
+  /** The last day, `YYYY-MM-DD` */
+  until?: string | undefined
+  /** How many repeats there are in all; `until` wins when both are given */
+  count?: number | undefined
+  /** Every this many weeks; the rule's own when left out */
+  interval?: number | undefined
+}
+
+/** Every how many weeks a rule repeats. */
+export const intervalOf = (rrule: string): number => Math.max(1, Number(rrule.match(/INTERVAL=(\d+)/)?.[1] ?? 1))
+
+/** How many repeats a rule has in all, or null when it does not count them. */
+export function countOf(rrule: string): number | null {
+  const count = Number(rrule.match(/COUNT=(\d+)/)?.[1] ?? 0)
+  return count > 0 ? count : null
+}
 
 /**
- * A weekly rule on these weekdays (0 = Sunday), through `until` (`YYYY-MM-DD`) when it is given. Whatever else the
- * rule `from` says (an interval, the first day of its week) is kept.
+ * A weekly rule on these weekdays (0 = Sunday), ending as `shape` says or never. Whatever else the rule `from`
+ * says (the first day of its week) is kept.
  */
-export function weeklyRule(days: readonly number[], until?: string, from = 'FREQ=WEEKLY'): string {
-  const byDay = `BYDAY=${MONDAY_FIRST.filter((d) => days.includes(d))
-    .map((d) => CODES[d])
-    .join(',')}`
-  const [freq = 'FREQ=WEEKLY', ...rest] = from.split(';').filter((part) => !/^(?:BYDAY|UNTIL)=/.test(part))
-  return [freq, ...rest, ...(until ? [`UNTIL=${until.replaceAll('-', '')}T205959Z`] : [])]
-    .toSpliced(
-      Math.max(
-        1,
-        from.split(';').findIndex((part) => part.startsWith('BYDAY=')),
-      ),
-      0,
-      byDay,
-    )
-    .join(';')
+export function weeklyRule(days: readonly number[], shape: RepeatShape = {}, from = 'FREQ=WEEKLY'): string {
+  const every = shape.interval ?? intervalOf(from)
+  const [freq = 'FREQ=WEEKLY', ...rest] = from
+    .split(';')
+    .filter((part) => !/^(?:BYDAY|UNTIL|COUNT|INTERVAL)=/.test(part))
+  const end = shape.until
+    ? [`UNTIL=${shape.until.replaceAll('-', '')}T205959Z`]
+    : shape.count
+      ? [`COUNT=${shape.count}`]
+      : []
+  return [
+    freq,
+    ...(every > 1 ? [`INTERVAL=${every}`] : []),
+    `BYDAY=${MONDAY_FIRST.filter((d) => days.includes(d))
+      .map((d) => CODES[d])
+      .join(',')}`,
+    ...rest,
+    ...end,
+  ].join(';')
 }
 
 /** The last day a rule repeats on, `YYYY-MM-DD`, or null when it has no end. A UTC instant is read in Minsk. */
@@ -66,6 +90,32 @@ export const weekdaysOf = (rrule: string): number[] =>
     .split(',')
     .map((code) => CODES.indexOf(code))
     .filter((day) => day !== -1)
+
+const WEEK = 7 * DAY
+const weekOf = (day: number) => day - ((weekday(day) + 6) % 7) * DAY
+
+/**
+ * 00:00 of the days in [`from`, `to`) a repeating event happens on: its weekdays, in every week its interval names
+ * counting from the week of its start, up to its last day or its count, less the days it skips.
+ */
+export function repeatDays(event: Pick<PlanEvent, 'start' | 'rrule' | 'skip'>, from: number, to: number): number[] {
+  if (!event.rrule) return []
+  const days = new Set(weekdaysOf(event.rrule))
+  const every = intervalOf(event.rrule)
+  const count = countOf(event.rrule)
+  const first = startOfDay(parseLocal(event.start))
+  const begin = startOfDay(from)
+  const last = Math.min(to, repeatEnd(event.rrule))
+  const out: number[] = []
+  let left = count ?? Infinity
+  // A counted rule is walked from its first day: the repeats before the range use up the count, skipped or not.
+  for (let d = count === null ? Math.max(first, begin) : first; d < last && left > 0; d += DAY) {
+    if (!days.has(weekday(d)) || Math.round((weekOf(d) - weekOf(first)) / WEEK) % every !== 0) continue
+    left--
+    if (d >= begin && !event.skip?.includes(ymd(d))) out.push(d)
+  }
+  return out
+}
 
 /**
  * The patch that moves a repeating event as a whole series: the repeat that was at `from` now runs `s`–`e`

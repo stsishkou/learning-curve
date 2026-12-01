@@ -3,7 +3,7 @@
 // changed in a calendar other than the main one, so the app keeps the id of each event and reads its calendars whole:
 // an event that is gone was deleted, a repeat that is gone was cancelled.
 import { DAY, parseLocal, startOfDay, toLocalString, toMinsk, weekday, ymd } from '../core/dates'
-import { repeatEnd, weekdaysOf } from '../core/recurrence'
+import { repeatDays } from '../core/recurrence'
 import type { Plan } from '../core/types'
 import { writtenHash, writtenOf, type RemoteEvent, type SyncState, type Written } from './calendar-sync'
 
@@ -173,13 +173,7 @@ export const isGoneRepeat = (id: string) => id.includes('#')
 function plannedDays(plan: Plan, uid: string, from: string, to: string): string[] {
   const event = plan.events.find((e) => e.uid === uid)
   if (!event?.rrule) return []
-  const days = new Set(weekdaysOf(event.rrule))
-  const first = Math.max(parseLocal(from), startOfDay(parseLocal(event.start)))
-  const out: string[] = []
-  for (let d = first; d < Math.min(parseLocal(to), repeatEnd(event.rrule)); d += DAY) {
-    if (days.has(weekday(d)) && !event.skip?.includes(ymd(d))) out.push(ymd(d))
-  }
-  return out
+  return repeatDays(event, parseLocal(from), parseLocal(to)).map(ymd)
 }
 
 /**

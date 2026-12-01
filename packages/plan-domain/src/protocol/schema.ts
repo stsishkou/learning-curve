@@ -44,10 +44,15 @@ const LABELS: Schema = {
 
 const RRULE: Schema = {
   type: 'string',
-  pattern: '^FREQ=WEEKLY;BYDAY=(MO|TU|WE|TH|FR|SA|SU)(,(MO|TU|WE|TH|FR|SA|SU))*(;UNTIL=[0-9]{8}T205959Z)?$',
+  pattern:
+    '^FREQ=WEEKLY(;INTERVAL=([2-9]|[1-4][0-9]|5[0-2]))?;BYDAY=(MO|TU|WE|TH|FR|SA|SU)(,(MO|TU|WE|TH|FR|SA|SU))*(;UNTIL=[0-9]{8}T205959Z|;COUNT=[1-9][0-9]{0,2})?$',
   description:
-    'Makes the event repeat every week on the named days. Only this form is understood: "FREQ=WEEKLY;BYDAY=" and two-letter days, then, for a repeat that ends, ";UNTIL=" with the last day and "T205959Z" (the end of that day in Minsk). No COUNT or INTERVAL. `start` and `end` give the first repeat and the time of day of all of them.',
-  examples: ['FREQ=WEEKLY;BYDAY=TU,TH', 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20270301T205959Z'],
+    'Makes the event repeat on the named days of every week, or of every few weeks with ";INTERVAL=2" (weeks are counted from the week of `start`). Only this form is understood: "FREQ=WEEKLY", the optional interval, ";BYDAY=" and two-letter days, then, for a repeat that ends, either ";UNTIL=" with the last day and "T205959Z" (the end of that day in Minsk) or ";COUNT=" with the number of repeats. `start` and `end` give the first repeat and the time of day of all of them.',
+  examples: [
+    'FREQ=WEEKLY;BYDAY=TU,TH',
+    'FREQ=WEEKLY;BYDAY=MO;UNTIL=20270301T205959Z',
+    'FREQ=WEEKLY;INTERVAL=2;BYDAY=SA;COUNT=6',
+  ],
 }
 
 const TITLE: Schema = {

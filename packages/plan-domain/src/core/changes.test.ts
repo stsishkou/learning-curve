@@ -1215,6 +1215,32 @@ describe('a repeat with an end', () => {
     ])
   })
 
+  test('every second week counts its weeks from the week of the first repeat', () => {
+    const rule = 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH'
+    expect(days(planOf(apply([{ type: 'event.add', event: { ...gym, rrule: rule } }])))).toEqual([
+      '2026-12-01',
+      '2026-12-03',
+      '2026-12-15',
+      '2026-12-17',
+      '2026-12-29',
+    ])
+  })
+
+  test('a counted repeat stops after its number, and a skipped day still uses one up', () => {
+    const counted = apply([{ type: 'event.add', event: { ...gym, rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;COUNT=3' } }])
+    expect(days(planOf(counted))).toEqual(['2026-12-01', '2026-12-03', '2026-12-08'])
+    const uid = planOf(counted).events.find((e) => e.title === gym.title)?.uid ?? ''
+    const skipped = apply([{ type: 'event.patch', uid, patch: { skip: ['2026-12-03'] } }], counted)
+    expect(days(planOf(skipped))).toEqual(['2026-12-01', '2026-12-08'])
+    const late = occurrences(planOf(counted), parseLocal('2026-12-07T00:00'), parseLocal('2026-12-31T00:00'), new Set())
+    expect(late.filter((o) => o.title === gym.title).map((o) => ymd(o.s))).toEqual(['2026-12-08'])
+  })
+
+  test('a count beside a last day, or an interval of one, is refused', () => {
+    expect(addRepeat(gym, 'FREQ=WEEKLY;BYDAY=TU;UNTIL=20261210T205959Z;COUNT=3')).toThrow(/rrule must look like/)
+    expect(addRepeat(gym, 'FREQ=WEEKLY;INTERVAL=1;BYDAY=TU')).toThrow(/rrule must look like/)
+  })
+
   test('an end before the first repeat, or one that is no date, is refused', () => {
     expect(addRepeat(gym, 'FREQ=WEEKLY;BYDAY=TU;UNTIL=20261130T205959Z')).toThrow(/ends before its first repeat/)
     expect(addRepeat(gym, 'FREQ=WEEKLY;BYDAY=TU;UNTIL=soon')).toThrow(/rrule must look like/)
@@ -1233,11 +1259,16 @@ describe('a repeat with an end', () => {
     expect(monday.map((o) => ymd(o.s))).toEqual(['2026-12-06'])
   })
 
+  test('a rule is rewritten with its interval and its end', () => {
+    expect(weeklyRule([2], { interval: 2, count: 6 })).toBe('FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=6')
+    expect(weeklyRule([2], { interval: 1 }, 'FREQ=WEEKLY;INTERVAL=3;BYDAY=TU;COUNT=6')).toBe('FREQ=WEEKLY;BYDAY=TU')
+  })
+
   test('a rule rewritten with new days keeps what else it said', () => {
-    expect(weeklyRule([2, 3], '2026-12-31', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;UNTIL=20261201T205959Z;WKST=MO')).toBe(
-      'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,WE;WKST=MO;UNTIL=20261231T205959Z',
-    )
-    expect(weeklyRule([2], undefined, 'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261201T205959Z')).toBe('FREQ=WEEKLY;BYDAY=TU')
+    expect(
+      weeklyRule([2, 3], { until: '2026-12-31' }, 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;UNTIL=20261201T205959Z;WKST=MO'),
+    ).toBe('FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,WE;WKST=MO;UNTIL=20261231T205959Z')
+    expect(weeklyRule([2], {}, 'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261201T205959Z')).toBe('FREQ=WEEKLY;BYDAY=TU')
   })
 
   test('a repeating all-day event that spans days keeps its length', () => {

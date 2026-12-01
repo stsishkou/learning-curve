@@ -5,6 +5,8 @@ import {
   SESSION_KINDS,
   addDays,
   allDaySpan,
+  countOf,
+  intervalOf,
   isSessionKind,
   parseLocal,
   untilOf,
@@ -43,6 +45,8 @@ const KIND_OPTIONS: Record<SessionKind, () => string> = {
 }
 
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
+const ENDS = ['never', 'until', 'count'] as const
+type Ends = (typeof ENDS)[number]
 const A_SUNDAY = parseLocal('2026-11-22T00:00')
 const PRESETS = [m.preset_vacation, m.preset_day_off, m.preset_sick, m.preset_busy]
 
@@ -108,6 +112,11 @@ export function EventForm({
   const [repeats, setRepeats] = useState(rrule !== undefined)
   const [days, setDays] = useState<number[]>(rrule ? weekdaysOf(rrule) : [])
   const [until, setUntil] = useState(rrule ? (untilOf(rrule) ?? '') : '')
+  const [every, setEvery] = useState(rrule ? intervalOf(rrule) : 1)
+  const [count, setCount] = useState(rrule ? (countOf(rrule) ?? 10) : 10)
+  const [ends, setEnds] = useState<Ends>(
+    rrule && untilOf(rrule) ? 'until' : rrule && countOf(rrule) ? 'count' : 'never',
+  )
   // A rule read from another calendar may say more than this form shows: it is rewritten only when it was changed.
   const [ruleChanged, setRuleChanged] = useState(false)
   // Free time is not study, and neither is a day without hours or a habit: none is a session to give a type.
@@ -120,8 +129,12 @@ export function EventForm({
   const keptEnd = allDay && initial.end === initial.start && lastDay === date
   const end = whole ? (keptEnd ? start : `${addDays(lastDay, 1)}T00:00`) : `${endDate}T${to}`
   const firstWeekday = weekday(parseLocal(start))
-  const rule =
-    repeats && (isNew || ruleChanged) ? weeklyRule([...days, firstWeekday], until || undefined, rrule) : undefined
+  const shape = {
+    interval: every,
+    ...(ends === 'until' && until ? { until } : {}),
+    ...(ends === 'count' ? { count } : {}),
+  }
+  const rule = repeats && (isNew || ruleChanged) ? weeklyRule([...days, firstWeekday], shape, rrule) : undefined
 
   const values: EventFormValues = {
     title: title.trim(),
@@ -155,9 +168,13 @@ export function EventForm({
     if (rrule !== undefined && weekday(parseLocal(next)) !== weekday(parseLocal(date))) setRuleChanged(true)
   }
 
-  function toggleDay(day: number) {
-    setDays(days.includes(day) ? days.filter((other) => other !== day) : [...days, day])
+  function changeRule(change: () => void) {
+    change()
     setRuleChanged(true)
+  }
+
+  function toggleDay(day: number) {
+    changeRule(() => setDays(days.includes(day) ? days.filter((other) => other !== day) : [...days, day]))
   }
 
   function submit(e: SubmitEvent) {
@@ -170,7 +187,7 @@ export function EventForm({
       onProblem(m.error_time_order())
       return
     }
-    if (repeats && until && until < date) {
+    if (repeats && ends === 'until' && until && until < date) {
       onProblem(m.error_repeat_until())
       return
     }
@@ -325,18 +342,67 @@ export function EventForm({
             {repeats && (
               <>
                 <label className={FIELD}>
-                  {m.repeat_until()}
+                  {m.repeat_every()}
                   <input
                     className={CONTROL}
-                    type="date"
-                    value={until}
+                    type="number"
+                    min={1}
+                    max={52}
+                    step={1}
+                    required
+                    value={every}
                     onChange={(e) => {
-                      setUntil(e.target.value)
-                      setRuleChanged(true)
+                      const weeks = e.target.valueAsNumber
+                      if (Number.isInteger(weeks) && weeks >= 1 && weeks <= 52) changeRule(() => setEvery(weeks))
                     }}
                   />
                 </label>
-                <div className={`${FIELD} ${isNew ? 'md:col-span-2' : ''}`}>
+                <label className={FIELD}>
+                  {m.repeat_ends()}
+                  <select
+                    className={CONTROL}
+                    value={ends}
+                    onChange={(e) => {
+                      const next = ENDS.find((option) => option === e.target.value)
+                      if (next) changeRule(() => setEnds(next))
+                    }}
+                  >
+                    <option value="never">{m.repeat_ends_never()}</option>
+                    <option value="until">{m.repeat_ends_until()}</option>
+                    <option value="count">{m.repeat_ends_count()}</option>
+                  </select>
+                </label>
+                {ends === 'until' && (
+                  <label className={FIELD}>
+                    {m.repeat_until()}
+                    <input
+                      className={CONTROL}
+                      type="date"
+                      required
+                      value={until}
+                      onChange={(e) => changeRule(() => setUntil(e.target.value))}
+                    />
+                  </label>
+                )}
+                {ends === 'count' && (
+                  <label className={FIELD}>
+                    {m.repeat_count()}
+                    <input
+                      className={CONTROL}
+                      type="number"
+                      min={1}
+                      max={999}
+                      step={1}
+                      required
+                      value={count}
+                      onChange={(e) => {
+                        const times = e.target.valueAsNumber
+                        if (Number.isInteger(times) && times >= 1 && times <= 999) changeRule(() => setCount(times))
+                      }}
+                    />
+                  </label>
+                )}
+                <div className={`${FIELD} md:col-span-2`}>
                   <span>{m.repeat_days()}</span>
                   <div
                     role="group"
