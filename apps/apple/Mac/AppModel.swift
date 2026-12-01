@@ -39,6 +39,8 @@ final class AppModel {
         panel.follow()
         status.follow()
         followHotKey()
+        alerts.answer = { [weak self] in self?.answer($0) }
+        alerts.listen()
         background = [
             Task { [weak self] in
                 while !Task.isCancelled {
@@ -106,6 +108,15 @@ final class AppModel {
         summoned = true
         let (model, uid) = (focus, FocusLink.session(from: url))
         Task { await model.open(session: uid) }
+    }
+
+    private func answer(_ answer: BlockAnswer) {
+        switch answer {
+        case .takeBreak: press(.takeBreak)
+        case .later: press(.skip)
+        case .finish: press(.finish(nil))
+        case .work: if let session { press(.start(uid: session.uid)) }
+        }
     }
 
     private func followHotKey() {
