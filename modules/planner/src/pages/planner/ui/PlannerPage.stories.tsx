@@ -12,6 +12,7 @@ import {
   historyEdits,
   historyView,
   isSession,
+  mondayOf,
   nowMinsk,
   occurrences,
   parseLocal,
@@ -934,5 +935,37 @@ export const MonthStepSlidesVertically: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: m.next_period() }))
     await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(expect.anything(), { slide: 'forward', axis: 'y' })
+  },
+}
+
+const stoppedStart = parseLocal(itemAt(fixturePlan.events.filter((e) => e.uid === STOPPED)).start)
+
+/** An event sent from its card to a day that is not on screen takes the calendar there; the card stays open. */
+export const CardMoveTakesTheWeekAlong: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(mondayOf(stoppedStart)), event: STOPPED }) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const target = mondayOf(stoppedStart) + 9 * DAY
+    await fireEvent.change(await body.findByLabelText(m.field_date()), { target: { value: ymd(target) } })
+    await userEvent.click(body.getByRole('button', { name: m.move_to() }))
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith(
+      { week: ymd(mondayOf(target)), day: undefined },
+      { slide: 'forward', axis: 'x' },
+    )
+    await expect(body.getByRole('dialog')).toBeVisible()
+  },
+}
+
+/** A move inside the week on screen leaves the calendar where it is. */
+export const CardMoveInsideTheWeekStays: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(mondayOf(stoppedStart)), event: STOPPED }) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const other = startOfDay(stoppedStart) === mondayOf(stoppedStart) ? stoppedStart + DAY : stoppedStart - DAY
+    await fireEvent.change(await body.findByLabelText(m.field_date()), { target: { value: ymd(other) } })
+    await userEvent.click(body.getByRole('button', { name: m.move_to() }))
+    await expect(args.url.onSearchChange).not.toHaveBeenCalledWith(expect.anything(), expect.anything())
   },
 }

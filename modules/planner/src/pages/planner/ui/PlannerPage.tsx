@@ -254,6 +254,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     if (o.done && isSession(o) && slot.e - slot.s !== o.e - o.s) setResized({ event: o, slot })
     else quiet.change(moveOccurrence(o, slot))
   }
+  // An event moved from its card to a day that is not on screen takes the calendar along.
+  const follow = (day: number) => {
+    if (nav.hintTo(day)) nav.goTo(day)
+  }
   // Which repeat of a repeating event was opened, `YYYY-MM-DD`: the URL only names the series.
   const [pickedDay, setPickedDay] = useState<string | null>(null)
 
@@ -800,7 +804,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={wholePlan}
         event={selected}
         day={pickedDay}
-        onDayChange={setPickedDay}
+        onDayChange={(day) => {
+          setPickedDay(day)
+          follow(parseLocal(`${day}T00:00`))
+        }}
         draft={drafting.draft}
         edited={selected !== null && session.edited.has(selected.uid)}
         canEdit={canEdit}
@@ -809,7 +816,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           drafting.clear()
           if (search.event) onSearchChange({ event: undefined })
         }}
-        onDraftChange={drafting.show}
+        onDraftChange={(draft) => {
+          drafting.show(draft)
+          follow(startOfDay(parseLocal(draft.start)))
+        }}
         busy={taken.blocks}
         anchor={dialogAnchor}
         onFocus={onFocus}
