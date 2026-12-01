@@ -1111,6 +1111,7 @@
   "timeline_finish_by_deadline": "Закончить к дедлайну",
   "timeline_reset_course": "Сбросить курс",
   "timeline_more": "Другие варианты…",
+  "timeline_finish_before_start": "Финиш раньше начала",
   "timeline_start_on": "Начать с",
   "timeline_deadline_moves": "Дедлайн сдвигается вместе с курсом",
   "timeline_remove_deadline": "Убрать дедлайн",

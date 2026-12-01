@@ -1,11 +1,9 @@
-import { m } from '@lc/i18n/messages'
 import type { Plan, PlanChange } from '@lc/plan-domain'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
-import { rebalanceChange } from '@lc/plan-domain/rebalance'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { finishByRequest, type Rebalance } from '../../../features/reschedule'
-import { courseSteps, mergeEdit, type CourseEdit } from './course-steps'
+import type { Rebalance } from '../../../features/reschedule'
+import { courseChanges, mergeEdit, type CourseEdit } from './course-steps'
 
 type Courses = [calendar: string, edit: CourseEdit][]
 
@@ -27,27 +25,6 @@ interface Options {
 
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
-/** The changes of one course, worked out on the plan the courses before it leave. */
-async function changesOf(
-  plan: Plan,
-  calendar: string,
-  edit: CourseEdit,
-  today: string,
-  rebalance: Rebalance | undefined,
-): Promise<PlanChange[]> {
-  const own = courseSteps(plan, calendar, edit, today)
-  if (edit.move) return own
-  if (edit.finishBy && rebalance) {
-    const base = own.length ? previewUpdate(plan, own).after : plan
-    const result = await rebalance(base, finishByRequest(base, { calendar, from: today, finishBy: edit.finishBy }))
-    const { unplaced } = result.report
-    if (unplaced > 0) throw new Error(m.reschedule_unplaced({ count: unplaced }))
-    const moves = rebalanceChange(result, calendar)
-    if (moves) own.push(moves)
-  }
-  return own
-}
-
 /**
  * The timeline's draft: what the person asked of each course, in the order the courses were first touched, worked
  * out into the plan changes that would do it, and previewed. Nothing here stores anything. While a re-balance is
@@ -68,7 +45,7 @@ export function useTimelineDraft({ plan, today, rebalance }: Options) {
       for (const [calendar, edit] of courses) {
         try {
           // oxlint-disable-next-line no-await-in-loop -- each course is worked out on the plan the ones before it leave
-          const own = await changesOf(current, calendar, edit, day, rebalance)
+          const own = await courseChanges(current, calendar, edit, day, rebalance)
           changes.push(...own)
           if (own.length) current = previewUpdate(current, own).after
         } catch (err) {

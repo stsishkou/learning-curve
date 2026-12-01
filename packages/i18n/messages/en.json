@@ -1117,6 +1117,7 @@
   "timeline_finish_by_deadline": "Finish by the deadline",
   "timeline_reset_course": "Reset this course",
   "timeline_more": "More options…",
+  "timeline_finish_before_start": "The finish is before the start",
   "timeline_start_on": "Start on",
   "timeline_deadline_moves": "The deadline moves too",
   "timeline_remove_deadline": "Remove deadline",

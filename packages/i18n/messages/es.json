@@ -1117,6 +1117,7 @@
   "timeline_finish_by_deadline": "Terminar para la fecha límite",
   "timeline_reset_course": "Restablecer el curso",
   "timeline_more": "Más opciones…",
+  "timeline_finish_before_start": "El final es anterior al inicio",
   "timeline_start_on": "Empezar el",
   "timeline_deadline_moves": "La fecha límite se mueve también",
   "timeline_remove_deadline": "Quitar la fecha límite",

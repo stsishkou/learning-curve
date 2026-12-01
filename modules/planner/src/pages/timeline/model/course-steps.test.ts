@@ -1,8 +1,10 @@
+import { m } from '@lc/i18n/messages'
 import { deadlineEvent } from '@lc/plan-domain'
 import { fixturePlan as plan } from '@lc/plan-domain/fixtures'
+import type { RebalanceRequest, RebalanceResult } from '@lc/plan-domain/rebalance'
 import { describe, expect, test } from 'vitest'
 
-import { courseSteps, deadlineEdit, fixedDeadlines, mergeEdit } from './course-steps'
+import { courseChanges, courseSteps, deadlineEdit, fixedDeadlines, mergeEdit, resumeDay } from './course-steps'
 
 const milestone = deadlineEvent(plan, 'certs')?.uid ?? ''
 const shift = { type: 'events.shift', calendars: ['certs'], from: '2026-12-02', days: 14 }
@@ -52,9 +54,10 @@ describe('courseSteps', () => {
 })
 
 describe('mergeEdit', () => {
-  test('a move and a finish-by day replace each other', () => {
-    expect(mergeEdit({ finishBy: '2027-02-01' }, { move: 7 })).toEqual({ move: 7 })
-    expect(mergeEdit({ move: 7 }, { finishBy: '2027-02-01' })).toEqual({ finishBy: '2027-02-01' })
+  test('a move and a finish-by day stand together', () => {
+    expect(mergeEdit({ finishBy: '2027-02-01' }, { move: 7 })).toEqual({ move: 7, finishBy: '2027-02-01' })
+    expect(mergeEdit({ move: 7 }, { finishBy: '2027-02-01' })).toEqual({ move: 7, finishBy: '2027-02-01' })
+    expect(mergeEdit({ move: 7, finishBy: '2027-02-01' }, { finishBy: undefined })).toEqual({ move: 7 })
   })
 
   test('a removed deadline is kept', () => {
@@ -90,5 +93,60 @@ describe('deadlineEdit', () => {
 
   test('the stored day keeps the deadline of a course that moves', () => {
     expect(deadlineEdit('2026-12-30', { move: 7 }, '2026-12-30')).toEqual({ deadline: '2026-12-30' })
+  })
+})
+
+describe('courseChanges', () => {
+  const report = { finish: null, finishBefore: null, deadline: null, peakWeek: 0, peakDay: 0, overWeeks: [] }
+  /** A solver that keeps what it was asked and moves the course's first session an hour later */
+  function solver(unplaced = 0) {
+    const asked: RebalanceRequest[] = []
+    const rebalance = async (shown: typeof plan, request: RebalanceRequest): Promise<RebalanceResult> => {
+      await Promise.resolve()
+      asked.push(request)
+      const first = shown.events.find((e) => e.calendar === request.calendar && !e.done && e.kind !== 'milestone')
+      const moves = first
+        ? [{ uid: first.uid, start: `${first.start.slice(0, 10)}T20:00`, end: `${first.start.slice(0, 10)}T21:00` }]
+        : []
+      return { moves, report: { ...report, moved: moves.length, late: 0, unplaced, provenBest: true, reasons: [] } }
+    }
+    return { asked, rebalance }
+  }
+
+  test('the course resumes on its first session that is not done', () => {
+    expect(resumeDay(plan, 'certs')).toBe('2026-12-02')
+  })
+
+  test('a start and a finish: the shift, then the re-balance from the day the shift leaves', async () => {
+    const { asked, rebalance } = solver()
+    const changes = await courseChanges(plan, 'certs', { move: 14, finishBy: '2027-02-01' }, '2026-12-10', rebalance)
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toMatchObject({ calendar: 'certs', from: '2026-12-16', deadline: '2027-02-02' })
+    expect(changes.map((change) => change.type)).toEqual(['events.shift', 'events.move'])
+    expect(changes[0]).toEqual({ ...shift, deadlines: true })
+  })
+
+  test('a finish alone is re-balanced from today', async () => {
+    const { asked, rebalance } = solver()
+    const changes = await courseChanges(plan, 'certs', { finishBy: '2027-02-01' }, '2026-12-10', rebalance)
+    expect(asked[0]?.from).toBe('2026-12-10')
+    expect(changes.map((change) => change.type)).toEqual(['events.move'])
+  })
+
+  test('a finish before the start is refused before the solver is asked', async () => {
+    const { asked, rebalance } = solver()
+    const work = courseChanges(plan, 'certs', { move: 14, finishBy: '2026-12-10' }, '2026-12-10', rebalance)
+    await expect(work).rejects.toThrow(m.timeline_finish_before_start())
+    expect(asked).toHaveLength(0)
+  })
+
+  test('sessions without room are the reason it fails', async () => {
+    const work = courseChanges(plan, 'certs', { finishBy: '2027-02-01' }, '2026-12-10', solver(3).rebalance)
+    await expect(work).rejects.toThrow(m.reschedule_unplaced({ count: 3 }))
+  })
+
+  test('without a solver a move is the shift alone', async () => {
+    const changes = await courseChanges(plan, 'certs', { move: 14, finishBy: '2027-02-01' }, '2026-12-10', undefined)
+    expect(changes).toEqual([{ ...shift, deadlines: true }])
   })
 })
