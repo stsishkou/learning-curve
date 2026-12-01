@@ -1,3 +1,4 @@
+import { blockedDays } from '../core/blocked-days'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
@@ -92,7 +93,7 @@ function push(plan: Plan, now: number): CatchUpScenario {
   const sources = [...behind, ...targets]
 
   // Past the last planned day the plan goes on with the weekdays of its last week.
-  const holidays = new Set(plan.meta.holidays)
+  const holidays = blockedDays(plan)
   const tail = (targets.length ? targets : behind).slice(-7)
   const lastDay = parseLocal(`${tail.at(-1) ?? today}T00:00`)
   const pattern = new Set(

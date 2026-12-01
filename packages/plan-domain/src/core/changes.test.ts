@@ -7,7 +7,7 @@ import { planStats } from '../insights/stats'
 import { UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from '../protocol/schema'
 import { parseUpdate, previewUpdate } from '../protocol/update'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
-import { addDays, DAY, parseLocal, toLocalString, toMinsk } from './dates'
+import { addDays, DAY, parseLocal, toLocalString, toMinsk, ymd } from './dates'
 import { deadlineEvent, deadlineOf } from './deadlines'
 import { changedFields } from './diff'
 import { applyEdits, emptyEdits, parseEdits, shownPlan, type PlanEdits } from './edits'
@@ -15,6 +15,7 @@ import { weekOutcomes, weekReview } from './goals'
 import { emptyHistory, recordChange } from './history'
 import { isCheckpoint } from './kinds'
 import { countsTwice, groupByLabel, planLabels } from './labels'
+import { allDaySpan, daysOf, occurrences } from './occurrences'
 import { courseProgress, doneWithoutTime, isSession } from './progress'
 import { TRASH_DAYS, purgeTrash, trashOf } from './trash'
 import type { Plan, PlanEvent } from './types'
@@ -1127,5 +1128,84 @@ describe('session.continue', () => {
     expect(() => parseChange({ ...continued, end: undefined })).toThrow(/end/)
     expect(() => apply([{ ...continued, end: '2026-11-26T17:30' }])).toThrow(/end after/)
     expect(() => apply([{ ...continued, end: continued.start }])).toThrow(/end after/)
+  })
+})
+
+const between = (plan: Plan, from: string, to: string) => occurrences(plan, parseLocal(from), parseLocal(to), new Set())
+
+const week = (plan: Plan) => between(plan, '2026-11-30T00:00', '2026-12-07T00:00')
+const addRepeat = (event: NewEvent, rrule: string) => () =>
+  parseChange({ type: 'event.add', event: { ...event, rrule } })
+
+describe('all-day, multi-day and overnight events', () => {
+  const trip = { ...session(), title: 'Поездка', allDay: true, start: '2026-12-01T00:00', end: '2026-12-04T00:00' }
+
+  test('a three-day all-day event covers its three days', () => {
+    const o = week(planOf(apply([{ type: 'event.add', event: trip }]))).find((x) => x.title === 'Поездка')
+    expect(o && daysOf(o).map(ymd)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
+  })
+
+  test('a multi-day event that began before the range is still listed', () => {
+    const plan = planOf(apply([{ type: 'event.add', event: trip }]))
+    expect(between(plan, '2026-12-03T00:00', '2026-12-04T00:00').some((x) => x.title === 'Поездка')).toBe(true)
+    expect(between(plan, '2026-12-04T00:00', '2026-12-05T00:00').some((x) => x.title === 'Поездка')).toBe(false)
+  })
+
+  test('an all-day event whose end equals its start is that one day', () => {
+    expect(daysOf(allDaySpan({ start: '2026-12-25T00:00', end: '2026-12-25T00:00' })).map(ymd)).toEqual(['2026-12-25'])
+  })
+
+  test('an all-day event starts and ends at 00:00, after its start', () => {
+    const message = 'an all-day event starts at 00:00 of its first day and ends at 00:00 after its last'
+    expect(() => parseChange({ type: 'event.add', event: { ...trip, start: '2026-12-01T09:00' } })).toThrow(message)
+    expect(() => parseChange({ type: 'event.add', event: { ...trip, end: '2026-12-01T00:00' } })).toThrow(message)
+  })
+
+  test('an overnight event is valid and touches both days', () => {
+    const late = { ...session(), title: 'Ночной деплой', start: '2026-12-01T22:00', end: '2026-12-02T01:00' }
+    const o = week(planOf(apply([{ type: 'event.add', event: late }]))).find((x) => x.title === 'Ночной деплой')
+    expect(o && daysOf(o).map(ymd)).toEqual(['2026-12-01', '2026-12-02'])
+  })
+
+  test('an all-day event survives a trip through the edits file', () => {
+    const edits = apply([{ type: 'event.add', event: trip }])
+    expect(parseEdits(structuredClone(edits)).added.at(-1)?.allDay).toBe(true)
+  })
+})
+
+describe('a repeat with an end', () => {
+  const gym = {
+    ...session(),
+    title: 'Бассейн',
+    start: '2026-12-01T19:00',
+    end: '2026-12-01T20:00',
+    rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261210T205959Z',
+  }
+  const days = (plan: Plan) =>
+    occurrences(plan, parseLocal('2026-11-30T00:00'), parseLocal('2026-12-31T00:00'), new Set())
+      .filter((o) => o.title === gym.title)
+      .map((o) => ymd(o.s))
+
+  test('repeats through its last day and not after', () => {
+    expect(days(planOf(apply([{ type: 'event.add', event: gym }])))).toEqual([
+      '2026-12-01',
+      '2026-12-03',
+      '2026-12-08',
+      '2026-12-10',
+    ])
+  })
+
+  test('an end before the first repeat, or one that is no date, is refused', () => {
+    expect(addRepeat(gym, 'FREQ=WEEKLY;BYDAY=TU;UNTIL=20261130T205959Z')).toThrow(/ends before its first repeat/)
+    expect(addRepeat(gym, 'FREQ=WEEKLY;BYDAY=TU;UNTIL=soon')).toThrow(/rrule must look like/)
+  })
+
+  test('a repeating all-day event that spans days keeps its length', () => {
+    const camp = { ...gym, title: 'Сборы', allDay: true, start: '2026-12-05T00:00', end: '2026-12-07T00:00' }
+    const plan = planOf(apply([{ type: 'event.add', event: { ...camp, rrule: 'FREQ=WEEKLY;BYDAY=SA' } }]))
+    const first = occurrences(plan, parseLocal('2026-12-05T00:00'), parseLocal('2026-12-08T00:00'), new Set()).find(
+      (o) => o.title === 'Сборы',
+    )
+    expect(first && daysOf(first).map(ymd)).toEqual(['2026-12-05', '2026-12-06'])
   })
 })

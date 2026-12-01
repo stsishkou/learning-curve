@@ -41,6 +41,12 @@ const remote = (uid: string, edit: Partial<RemoteEvent> = {}): RemoteEvent => {
   return { id: `id-${uid}`, uid, etag: 'edited', cancelled: false, summary, start, end, ...edit }
 }
 
+test('an all-day event is written from its first day to the day after its last', () => {
+  const trip = { ...session, allDay: true, start: '2026-12-01T00:00', end: '2026-12-04T00:00' }
+  expect(writtenOf(trip)).toMatchObject({ start: '2026-12-01', end: '2026-12-04', allDay: true })
+  expect(writtenOf({ ...trip, end: trip.start })).toMatchObject({ start: '2026-12-01', end: '2026-12-02' })
+})
+
 test('a skipped session is written as free time, without the ✓ of a done one', () => {
   const written = writtenOf({ ...session, done: true, skipped: true })
   expect(written.summary).toBe(session.title)

@@ -250,6 +250,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.estimate) event.estimate = patch.estimate
   if (patch.from) event.from = patch.from
   if (patch.paced) event.paced = true
+  if (value.allDay === true) event.allDay = true
   if (patch.rrule) event.rrule = patch.rrule
   if (patch.rrule && patch.skip?.length) event.skip = patch.skip
   return patchProblem(event, {}) ? null : event

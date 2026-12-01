@@ -1,4 +1,5 @@
-import { parseLocal } from '../core/dates'
+import { parseLocal, ymd } from '../core/dates'
+import { allDaySpan } from '../core/occurrences'
 import { hashText, type Revisions } from '../core/revisions'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 
@@ -38,10 +39,7 @@ export const tookNote = (e: PlanEvent) =>
 
 const compact = (local: string) => local.replaceAll(/[-:]/g, '').slice(0, 15).padEnd(15, '0') // 2026-11-23T12:00 → 20261123T120000
 
-function nextDate(day: string): string {
-  const d = new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(4, 6)) - 1, Number(day.slice(6, 8)) + 1))
-  return d.toISOString().slice(0, 10).replaceAll('-', '')
-}
+const dateOf = (t: number) => ymd(t).replaceAll('-', '')
 
 const fileStem = (name: string) =>
   name
@@ -107,8 +105,8 @@ export function buildICS(calendar: PlanCalendar, events: PlanEvent[], tz: string
     const revision = options.revisions?.[e.uid]
     if (revision) lines.push(`SEQUENCE:${revision.seq}`, `LAST-MODIFIED:${utc(revision.modified)}`)
     if (e.allDay) {
-      const day = e.start.slice(0, 10).replaceAll('-', '')
-      lines.push(`DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${nextDate(day)}`)
+      const span = allDaySpan(e)
+      lines.push(`DTSTART;VALUE=DATE:${dateOf(span.s)}`, `DTEND;VALUE=DATE:${dateOf(span.e)}`)
     } else {
       lines.push(`DTSTART;TZID=${tz}:${compact(e.start)}`, `DTEND;TZID=${tz}:${compact(e.end)}`)
     }

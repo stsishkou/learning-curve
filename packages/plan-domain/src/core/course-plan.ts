@@ -1,3 +1,4 @@
+import { blockedDays } from './blocked-days'
 import type { NewSession, PlanChange } from './changes'
 import { DAY, HOUR, mondayOf, parseLocal, toLocalString, weekday, ymd } from './dates'
 import type { SessionKind } from './kinds'
@@ -214,10 +215,10 @@ function firstFree(from: number, length: number, taken: { s: number; e: number }
  */
 export function planCourse(plan: Plan, input: CourseInput, now: number): CoursePlan {
   const blocks = courseBlocks(input)
-  const { weeklyBudgetHours: budget, dayLimit, holidays } = plan.meta
+  const { weeklyBudgetHours: budget, dayLimit } = plan.meta
   const planned = weeklyHours(plan)
   const added = new Map<string, number>()
-  const off = new Set(holidays)
+  const off = blockedDays(plan)
   const first = parseLocal(`${input.firstDay}T00:00`)
   const sessions: NewSession[] = []
   let next = 0

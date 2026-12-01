@@ -77,7 +77,7 @@ export {
 } from './history'
 export { moveOccurrence, removeOccurrence, skipDay } from './occurrence-changes'
 export { parseQuickEvent, type QuickEvent } from './quick-event'
-export { movePatch, weekdaysOf } from './recurrence'
+export { movePatch, repeatEnd, untilOf, weekdaysOf, weeklyRule } from './recurrence'
 export {
   goalsBetween,
   moduleGoals,
@@ -142,7 +142,10 @@ export {
   planStart,
   type Lane,
   type Occurrence,
+  allDaySpan,
+  daysOf,
 } from './occurrences'
+export { blockedDays } from './blocked-days'
 export { SESSION_KINDS, isCheckpoint, isSessionKind, type SessionKind } from './kinds'
 export {
   courseProgress,

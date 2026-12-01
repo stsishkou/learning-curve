@@ -44,10 +44,10 @@ const LABELS: Schema = {
 
 const RRULE: Schema = {
   type: 'string',
-  pattern: '^FREQ=WEEKLY;BYDAY=(MO|TU|WE|TH|FR|SA|SU)(,(MO|TU|WE|TH|FR|SA|SU))*$',
+  pattern: '^FREQ=WEEKLY;BYDAY=(MO|TU|WE|TH|FR|SA|SU)(,(MO|TU|WE|TH|FR|SA|SU))*(;UNTIL=[0-9]{8}T205959Z)?$',
   description:
-    'Makes the event repeat every week on the named days, without an end. Only this form is understood: "FREQ=WEEKLY;BYDAY=" and two-letter days. No UNTIL, COUNT or INTERVAL. `start` and `end` give the first repeat and the time of day of all of them.',
-  examples: ['FREQ=WEEKLY;BYDAY=TU,TH'],
+    'Makes the event repeat every week on the named days. Only this form is understood: "FREQ=WEEKLY;BYDAY=" and two-letter days, then, for a repeat that ends, ";UNTIL=" with the last day and "T205959Z" (the end of that day in Minsk). No COUNT or INTERVAL. `start` and `end` give the first repeat and the time of day of all of them.',
+  examples: ['FREQ=WEEKLY;BYDAY=TU,TH', 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20270301T205959Z'],
 }
 
 const TITLE: Schema = {
@@ -257,9 +257,18 @@ export const PLAN_SCHEMA: Schema = {
 const NEW_SESSION_PROPERTIES: Schema = {
   title: TITLE,
   start: LOCAL_TIME,
-  end: { ...LOCAL_TIME, description: 'When it ends: after `start`, on the same day. Sessions are 1 or 2 hours.' },
+  end: {
+    ...LOCAL_TIME,
+    description:
+      'When it ends: after `start`. Sessions are 1 or 2 hours on one day; an event that is not a session may end on a later day.',
+  },
   description: DESCRIPTION,
   availability: { ...AVAILABILITY, default: 'busy' },
+  allDay: {
+    type: 'boolean',
+    description:
+      'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget. With "availability": "free" it is only a marker.',
+  },
   kind: {
     enum: ['study', 'lab', 'quiz', 'exam', 'milestone'],
     default: 'study',

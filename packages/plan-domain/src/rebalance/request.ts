@@ -1,3 +1,4 @@
+import { blockedDays } from '../core/blocked-days'
 import { DAY, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { isRecord } from '../core/edits'
@@ -116,7 +117,7 @@ export function currentRhythm(plan: Plan, calendar: string, from: string): numbe
   const last = sessions.at(-1)
   if (!first || !last || sessions.length < 2) return null
   const isStudyWeekday = studyWeekdays(sessions)
-  const holidays = new Set(plan.meta.holidays)
+  const holidays = blockedDays(plan)
   let days = 0
   for (let d = startOfDay(parseLocal(first.start)); d <= parseLocal(last.start); d += DAY) {
     if (!holidays.has(ymd(d)) && isStudyWeekday(weekday(d))) days++

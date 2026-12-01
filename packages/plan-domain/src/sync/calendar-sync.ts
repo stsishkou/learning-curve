@@ -3,9 +3,10 @@
 // (`google-sync.ts`, `outlook-sync.ts`). The plan stays the source of truth: an edit made in a calendar app reaches it
 // as a change, like one made in the planner, and Undo takes it back.
 import { parseChange, type PlanChange } from '../core/changes'
-import { DAY, parseLocal, toLocalString, ymd } from '../core/dates'
+import { parseLocal, toLocalString, ymd } from '../core/dates'
 import type { EventPatch } from '../core/edits'
 import { skipDay } from '../core/occurrence-changes'
+import { allDaySpan } from '../core/occurrences'
 import { isDone } from '../core/progress'
 import { hashText } from '../core/revisions'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
@@ -38,7 +39,7 @@ export function writtenOf(event: PlanEvent): Written {
     summary: isDone(event) ? `${DONE}${event.title}` : event.title,
     description: [tookNote(event), event.description].filter(Boolean).join('\n\n'),
     start: event.allDay ? day : event.start,
-    end: event.allDay ? ymd(parseLocal(day) + DAY) : event.end,
+    end: event.allDay ? ymd(allDaySpan(event).e) : event.end,
     allDay: event.allDay === true,
     free: done || event.availability === 'free',
   }

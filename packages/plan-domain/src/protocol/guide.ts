@@ -245,8 +245,11 @@ A repeat is for a habit or a standing appointment: the gym, a weekly call. Add i
 
 ${code(habit)}
 
-- The only form is \`FREQ=WEEKLY;BYDAY=\` and two-letter days (\`MO TU WE TH FR SA SU\`). It has no end: no \`UNTIL\`,
-  \`COUNT\` or \`INTERVAL\`.
+- The only form is \`FREQ=WEEKLY;BYDAY=\` and two-letter days (\`MO TU WE TH FR SA SU\`). A repeat that ends adds
+  \`;UNTIL=20270301T205959Z\`: the last day, then \`T205959Z\`. No \`COUNT\` or \`INTERVAL\`.
+- Days without study (a trip, a day off, sick leave): one event with \`"allDay": true\`, \`start\` at 00:00 of the
+  first day and \`end\` at 00:00 after the last. Busy, it keeps sessions off those days and leaves the weekly budget
+  as it is; ask the person what to do with the sessions already there.
 - \`start\` and \`end\` are the first repeat; it must fall on one of the named days.
 - Use \`"availability": "free"\` when it should not block study time; leave it out when it does.
 - **A course session is never a repeat.** A repeat cannot be marked done and does not count toward progress.

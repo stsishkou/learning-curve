@@ -1,4 +1,4 @@
-import { DAY, parseLocal, startOfDay, toLocalString, weekday } from './dates'
+import { DAY, parseLocal, startOfDay, toLocalString, toMinsk, weekday, ymd } from './dates'
 import type { EventPatch } from './edits'
 import type { PlanEvent } from './types'
 
@@ -8,8 +8,33 @@ const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
 /** A weekly rule the viewer can read and rewrite: it must name its weekdays. */
 export const WEEKLY_RULE = /^FREQ=WEEKLY(?:;[A-Z]+=[A-Z0-9,]+)*$/
 
-/** The only rule a new event may carry: every week on the named days, without an end, a count or an interval. */
-export const PLAIN_WEEKLY_RULE = /^FREQ=WEEKLY;BYDAY=(?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*$/
+/**
+ * The only rule a new event may carry: every week on the named days, with an optional last day written as the UTC
+ * instant of its last second in Minsk (`UNTIL=20261210T205959Z`), the form calendars expect beside a timed start.
+ */
+export const PLAIN_WEEKLY_RULE =
+  /^FREQ=WEEKLY;BYDAY=(?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*(?:;UNTIL=\d{8}T205959Z)?$/
+
+/** A weekly rule on these weekdays (0 = Sunday), through `until` (`YYYY-MM-DD`) when it is given. */
+export const weeklyRule = (days: readonly number[], until?: string): string =>
+  `FREQ=WEEKLY;BYDAY=${MONDAY_FIRST.filter((d) => days.includes(d))
+    .map((d) => CODES[d])
+    .join(',')}${until ? `;UNTIL=${until.replaceAll('-', '')}T205959Z` : ''}`
+
+/** The last day a rule repeats on, `YYYY-MM-DD`, or null when it has no end. A UTC instant is read in Minsk. */
+export function untilOf(rrule: string): string | null {
+  const [, day, time, utc] = rrule.match(/UNTIL=(\d{8})(?:T(\d{6})(Z)?)?/) ?? []
+  if (!day) return null
+  const date = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}`
+  if (!time || !utc) return date
+  return ymd(toMinsk(parseLocal(`${date}T${time.slice(0, 2)}:${time.slice(2, 4)}`)))
+}
+
+/** The first moment after a rule's last day, wall-clock ms; `Infinity` when it has no end. */
+export const repeatEnd = (rrule: string): number => {
+  const until = untilOf(rrule)
+  return until ? parseLocal(until) + DAY : Infinity
+}
 
 /** Weekdays of a weekly RRULE, 0 = Sunday. */
 export const weekdaysOf = (rrule: string): number[] =>

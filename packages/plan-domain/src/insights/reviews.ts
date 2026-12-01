@@ -1,3 +1,4 @@
+import { blockedDays } from '../core/blocked-days'
 import type { NewEvent } from '../core/changes'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
 import { occurrences } from '../core/occurrences'
@@ -52,6 +53,7 @@ function freeSlot(plan: Plan, day: number, preferred: number, taken: number[]): 
  */
 export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
   const today = startOfDay(now)
+  const blocked = blockedDays(plan)
   const modules = new Map<string, PlanEvent[]>()
   for (const e of plan.events) {
     if (!isSession(e) || e.kind === 'review') continue
@@ -74,7 +76,7 @@ export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
     const taken: number[] = []
     const reviews = REVIEW_GAPS.map((gap, i): NewEvent => {
       let day = today + gap * DAY
-      while (plan.meta.holidays.includes(ymd(day))) day += DAY
+      while (blocked.has(ymd(day))) day += DAY
       const start = freeSlot(plan, day, preferred, taken)
       taken.push(start)
       return {

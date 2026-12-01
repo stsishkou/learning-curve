@@ -1,3 +1,4 @@
+import { blockedDays } from './blocked-days'
 import type { BusyBlock } from './busy'
 import { DAY, HOUR, mondayOf, startOfDay, weekday, ymd } from './dates'
 import { occurrences } from './occurrences'
@@ -52,8 +53,9 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
   const first = Math.ceil(after / STEP) * STEP
   const preferred = options.preferHour
   let sooner: FreeSlots['sooner'] = null
+  const blocked = blockedDays(plan)
   for (let day = startOfDay(after); day < startOfDay(after) + days * DAY; day += DAY) {
-    if (weekday(day) % 6 === 0 || plan.meta.holidays.includes(ymd(day))) continue
+    if (weekday(day) % 6 === 0 || blocked.has(ymd(day))) continue
     const week = mondayOf(day)
     const before = planned[ymd(week)] ?? 0
     const own = except?.study && mondayOf(except.s) === week ? (except.e - except.s) / HOUR : 0

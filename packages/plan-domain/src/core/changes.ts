@@ -25,7 +25,7 @@ import { weekReview } from './goals'
 import { isSessionKind, type SessionKind } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
-import { PLAIN_WEEKLY_RULE, weekdaysOf } from './recurrence'
+import { PLAIN_WEEKLY_RULE, repeatEnd, weekdaysOf } from './recurrence'
 import { groupKey } from './sitting-state'
 import { deleteFromTrash, purgeTrash } from './trash'
 import type { Plan, PlanEvent, SessionMove, WeekNote } from './types'
@@ -46,10 +46,16 @@ export interface NewEvent {
    */
   kind?: SessionKind | 'milestone'
   /**
-   * Makes the event repeat every week on the named days, e.g. `FREQ=WEEKLY;BYDAY=TU,TH`. `start` is the first
-   * repeat and must fall on one of those days. A repeat is a habit, never a course session: it cannot be marked done
+   * Makes the event repeat every week on the named days, e.g. `FREQ=WEEKLY;BYDAY=TU,TH`, through a last day when
+   * the rule ends with one (`;UNTIL=20261210T205959Z`). `start` is the first repeat and must fall on one of those
+   * days. A repeat is a habit, never a course session: it cannot be marked done
    */
   rrule?: string
+  /**
+   * An event without hours: `start` is 00:00 of its first day and `end` 00:00 of the day after its last. Busy, it
+   * keeps study off those days and leaves the weekly budget as it is
+   */
+  allDay?: boolean | undefined
 }
 
 /** A session of a course that is being added: its calendar is the course itself. */
@@ -192,7 +198,21 @@ function parseNewSession(raw: unknown): NewSession {
     if (!weekdaysOf(rrule).includes(weekday(parseLocal(patch.start)))) {
       return fail(`"${patch.title}": the first repeat must start on one of the days of its rrule`)
     }
+    if (repeatEnd(rrule) <= parseLocal(patch.start)) {
+      return fail(`"${patch.title}": the repeat ends before its first repeat`)
+    }
     event.rrule = rrule
+  }
+  if (raw.allDay !== undefined && typeof raw.allDay !== 'boolean') {
+    return fail(`"${patch.title}": allDay is true or false`)
+  }
+  if (raw.allDay === true) {
+    if (!patch.start.endsWith('T00:00') || !patch.end.endsWith('T00:00') || patch.end <= patch.start) {
+      return fail(
+        `"${patch.title}": an all-day event starts at 00:00 of its first day and ends at 00:00 after its last`,
+      )
+    }
+    event.allDay = true
   }
   return event
 }
@@ -479,11 +499,12 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
   ) => {
     if (!calendarExists(event.calendar)) fail(`Unknown calendar "${event.calendar}"`)
     if (!LOCAL_TIME.test(event.start) || !LOCAL_TIME.test(event.end)) fail('Times must look like 2026-11-23T12:00')
+    const { allDay, ...fields } = event
     const created: PlanEvent = {
-      ...event,
+      ...fields,
       uid: `${newId('custom')}@learning-curve`,
       kind,
-      ...(kind === 'milestone' ? { allDay: true } : {}),
+      ...(kind === 'milestone' || allDay ? { allDay: true } : {}),
     }
     if (patchProblem(created, {})) fail('The event must end after it starts')
     next.added.push(created)

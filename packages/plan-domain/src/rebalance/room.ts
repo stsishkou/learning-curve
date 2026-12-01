@@ -1,3 +1,4 @@
+import { blockedDays } from '../core/blocked-days'
 import type { BusyBlock } from '../core/busy'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
@@ -90,7 +91,7 @@ export function roomOf(
   const close = minutesOf(request.hours.to)
 
   const isStudyWeekday = studyWeekdays(sessions)
-  const holidays = new Set(plan.meta.holidays)
+  const holidays = blockedDays(plan)
   const away = new Set<string>()
   for (const block of busy) {
     if (block.allDay) for (let d = startOfDay(block.s); d < block.e; d += DAY) away.add(ymd(d))

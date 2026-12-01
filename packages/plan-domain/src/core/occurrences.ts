@@ -1,5 +1,5 @@
 import { DAY, HOUR, parseLocal, startOfDay, weekday, ymd } from './dates'
-import { weekdaysOf } from './recurrence'
+import { repeatEnd, weekdaysOf } from './recurrence'
 import type { Plan, PlanEvent } from './types'
 
 export interface Occurrence extends PlanEvent {
@@ -8,24 +8,41 @@ export interface Occurrence extends PlanEvent {
   e: number
 }
 
+/**
+ * The days an all-day event covers, as wall-clock ms: from 00:00 of its first day to 00:00 after its last. A deadline
+ * stored with its end equal to its start is that one day.
+ */
+export function allDaySpan(event: { start: string; end: string }): { s: number; e: number } {
+  const s = startOfDay(parseLocal(event.start))
+  return { s, e: Math.max(startOfDay(parseLocal(event.end)), s + DAY) }
+}
+
+/** 00:00 of every day a span touches. */
+export function daysOf(span: { s: number; e: number }): number[] {
+  const days: number[] = []
+  for (let d = startOfDay(span.s); d < Math.max(span.e, span.s + 1); d += DAY) days.push(d)
+  return days
+}
+
 /** Events (including weekly RRULE repeats and all-day items) that overlap [from, to). */
 export function occurrences(plan: Plan, from: number, to: number, hidden: ReadonlySet<string>): Occurrence[] {
   const out: Occurrence[] = []
   for (const ev of plan.events) {
     if (hidden.has(ev.calendar)) continue
-    const s = parseLocal(ev.start)
-    const e = parseLocal(ev.end)
+    const { s, e } = ev.allDay ? allDaySpan(ev) : { s: parseLocal(ev.start), e: parseLocal(ev.end) }
     if (ev.rrule) {
       const days = new Set(weekdaysOf(ev.rrule))
       const duration = e - s
       const timeOfDay = s - startOfDay(s)
-      for (let d = Math.max(startOfDay(from), startOfDay(s)); d < to; d += DAY) {
-        if (days.has(weekday(d)) && !ev.skip?.includes(ymd(d)))
+      const last = Math.min(to, repeatEnd(ev.rrule))
+      // A repeat that began before the range may still reach into it.
+      const first = Math.max(startOfDay(from) - Math.floor((duration - 1) / DAY) * DAY, startOfDay(s))
+      for (let d = first; d < last; d += DAY) {
+        if (days.has(weekday(d)) && !ev.skip?.includes(ymd(d)) && d + timeOfDay + duration > from)
           out.push({ ...ev, s: d + timeOfDay, e: d + timeOfDay + duration })
       }
     } else if (ev.allDay) {
-      const d = startOfDay(s)
-      if (d >= startOfDay(from) && d < to) out.push({ ...ev, s: d, e: d + DAY })
+      if (s < to && e > startOfDay(from)) out.push({ ...ev, s, e })
     } else if (s < to && e > from) {
       out.push({ ...ev, s, e })
     }
@@ -36,12 +53,12 @@ export function occurrences(plan: Plan, from: number, to: number, hidden: Readon
 const NO_CALENDARS: ReadonlySet<string> = new Set()
 
 /**
- * The busy, timed events that share time with a slot (wall-clock ms), in every calendar. `exceptUid` leaves the
- * event itself out when the slot is its own. Free time and all-day events block nothing, so they are not listed.
+ * The busy events that share time with a slot (wall-clock ms), in every calendar: timed ones, and all-day ones on
+ * the days they cover. `exceptUid` leaves the event itself out when the slot is its own. Free time blocks nothing.
  */
 export const overlapping = (plan: Plan, slot: { s: number; e: number }, exceptUid?: string): Occurrence[] =>
   occurrences(plan, slot.s, slot.e, NO_CALENDARS).filter(
-    (o) => o.uid !== exceptUid && !o.allDay && o.availability !== 'free' && o.s < slot.e && slot.s < o.e,
+    (o) => o.uid !== exceptUid && o.availability !== 'free' && o.s < slot.e && slot.s < o.e,
   )
 
 export const durationHours = (o: Occurrence) => (o.e - o.s) / HOUR
