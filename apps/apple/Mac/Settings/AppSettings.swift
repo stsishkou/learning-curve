@@ -17,6 +17,9 @@ final class AppSettings {
     /// The floating timer clings to the sides and corners of the screen
     var magicClinger: Bool { didSet { store.set(magicClinger, forKey: Key.magicClinger) } }
     var grouping: SessionGrouping { didSet { store.set(grouping.rawValue, forKey: Key.grouping) } }
+    /// How many days after today the menu lists
+    var ahead: Int { didSet { store.set(ahead, forKey: Key.ahead) } }
+    static let reaches = [0, 3, 7, 14]
 
     private enum Key {
         static let address = "address"
@@ -27,11 +30,12 @@ final class AppSettings {
         static let floating = "floating"
         static let grouping = "grouping"
         static let magicClinger = "magicClinger"
+        static let ahead = "ahead"
     }
 
     init(store: UserDefaults = .standard) {
         self.store = store
-        store.register(defaults: [Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true])
+        store.register(defaults: [Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
         still = store.bool(forKey: Key.still)
@@ -39,6 +43,7 @@ final class AppSettings {
         sound = store.bool(forKey: Key.sound)
         floating = store.bool(forKey: Key.floating)
         magicClinger = store.bool(forKey: Key.magicClinger)
+        ahead = Self.reaches.contains(store.integer(forKey: Key.ahead)) ? store.integer(forKey: Key.ahead) : 7
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day
     }
 

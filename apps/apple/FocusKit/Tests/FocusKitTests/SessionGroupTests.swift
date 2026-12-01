@@ -90,8 +90,25 @@ import Testing
         snapshot.queue = [session("missed", "2026-11-30T12:00"), session("open", "2026-12-02T14:00")]
         snapshot.more = [session("later", "2026-12-05T12:00")]
         snapshot.today = [done, session("open", "2026-12-02T14:00"), gym]
-        #expect(SessionGroup.listed(snapshot, opened: false).map(\.uid) == ["missed", "done", "open", "gym"])
-        #expect(SessionGroup.listed(snapshot, opened: true).map(\.uid) == ["missed", "done", "open", "gym", "later"])
+        snapshot.now = now
+        #expect(SessionGroup.listed(snapshot, ahead: 0).map(\.uid) == ["missed", "done", "open", "gym"])
+        #expect(SessionGroup.listed(snapshot, ahead: 2).map(\.uid) == ["missed", "done", "open", "gym"])
+        #expect(SessionGroup.listed(snapshot, ahead: 3).map(\.uid) == ["missed", "done", "open", "gym", "later"])
+    }
+
+    @Test func theListSaysWhenThePlanGoesOnPastIt() throws {
+        var snapshot: FocusSnapshot = try Fixtures.decode("snapshot-idle")
+        snapshot.now = now
+        snapshot.queue = [session("open", "2026-12-02T14:00")]
+        snapshot.more = [session("later", "2026-12-05T12:00")]
+        snapshot.today = []
+        #expect(SessionGroup.goesOn(snapshot, ahead: 2))
+        #expect(!SessionGroup.goesOn(snapshot, ahead: 3))
+    }
+
+    @Test func aDayAheadIsCountedInMinsk() {
+        #expect(MinskDay.of(now, ahead: 0) == "2026-12-02")
+        #expect(MinskDay.of(now, ahead: 30) == "2027-01-01")
     }
 
     @Test func aRowFromAnOlderServerIsAnOpenSession() throws {

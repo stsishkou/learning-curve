@@ -4,9 +4,8 @@ import SwiftUI
 /// The window under the menu-bar item: the open sessions and the few things set often.
 struct MenuBarContent: View {
     let model: AppModel
-    /// A grouping other than the chosen one, and the list opened, for a picture of them
+    /// A grouping other than the chosen one, for a picture of it
     var showing: SessionGrouping?
-    var opened = false
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -25,7 +24,7 @@ struct MenuBarContent: View {
                 .pickerStyle(.menu)
                 .fixedSize()
             }
-            SessionList(model: model, grouping: showing ?? settings.grouping, opened: opened)
+            SessionList(model: model, grouping: showing ?? settings.grouping)
             if model.focus.snapshot != nil {
                 HStack {
                     StatusLines(model: model)

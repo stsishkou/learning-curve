@@ -3,12 +3,19 @@ public struct SessionGroup: Equatable, Identifiable, Sendable {
     public var heading: SessionHeading
     public var sessions: [FocusSession]
 
-    /// What a list shows: the day as the plan holds it and the sessions still open, by start, no row twice. Opened,
-    /// it goes on past the queue.
-    public static func listed(_ snapshot: FocusSnapshot, opened: Bool) -> [FocusSession] {
+    /// What a list shows: the day as the plan holds it, the sessions still open, and the plan's next `ahead` days,
+    /// by start, no row twice.
+    public static func listed(_ snapshot: FocusSnapshot, ahead: Int) -> [FocusSession] {
         var seen: Set<String> = []
-        let rows = snapshot.today + snapshot.queue + (opened ? snapshot.more : [])
+        let last = MinskDay.of(snapshot.now, ahead: ahead)
+        let rows = snapshot.today + snapshot.queue + snapshot.more.filter { $0.start.prefix(10) <= last }
         return rows.filter { seen.insert($0.uid).inserted }.sorted { $0.start < $1.start }
+    }
+
+    /// The plan has sessions after the last day the list shows
+    public static func goesOn(_ snapshot: FocusSnapshot, ahead: Int) -> Bool {
+        let last = MinskDay.of(snapshot.now, ahead: ahead)
+        return snapshot.more.contains { $0.start.prefix(10) > last }
     }
 
     /// `sessions` cut by `grouping`, each group where its first session stood; `now` is the server's clock, epoch ms.

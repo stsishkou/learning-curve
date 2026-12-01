@@ -46,7 +46,6 @@ enum Snapshots {
                         to: directory.appending(path: "menu-\(grouping.rawValue).png")
                     )
                 }
-                write(MenuBarContent(model: model, opened: true), to: directory.appending(path: "menu-opened.png"))
                 write(MenuBarLabel(model: model).padding(4), to: directory.appending(path: "label.png"))
                 write(SettingsView(model: model), to: directory.appending(path: "settings.png"))
                 // The menu-bar window offers its content less room than a picture does: a list that gives way

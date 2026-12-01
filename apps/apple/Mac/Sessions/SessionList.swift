@@ -1,12 +1,11 @@
 import FocusKit
 import SwiftUI
 
-/// The day as the plan holds it and the sessions still open, in groups. The rest of the plan opens on request, and
-/// the list scrolls once it is taller than the menu may be.
+/// The day as the plan holds it, the sessions still open and the days ahead, in groups: one list that scrolls once
+/// it is taller than the menu may be, and stands at the session of the moment. What lies further is the planner's.
 struct SessionList: View {
     let model: AppModel
     var grouping: SessionGrouping
-    @State var opened = false
 
     /// How tall the rows are, once they were laid out
     @State private var measured: CGFloat = 0
@@ -14,41 +13,45 @@ struct SessionList: View {
     private static let tallest: CGFloat = 560
 
     /// A height to stand at until the rows were measured
-    private static func guess(_ snapshot: FocusSnapshot, opened: Bool) -> CGFloat {
-        CGFloat(SessionGroup.listed(snapshot, opened: opened).count) * 72
-    }
+    private static func guess(_ sessions: [FocusSession]) -> CGFloat { CGFloat(sessions.count) * 72 }
 
     var body: some View {
         if let snapshot = model.focus.snapshot {
-            if snapshot.queue.isEmpty, snapshot.today.isEmpty {
+            let ahead = model.settings.ahead
+            let sessions = SessionGroup.listed(snapshot, ahead: ahead)
+            if sessions.isEmpty {
                 Text("No open sessions.")
                     .foregroundStyle(.secondary)
             } else {
+                let aim = snapshot.state.watch?.uid ?? snapshot.current
                 // The height is stated, not left to what the window offers: a menu-bar window offers a list that can
                 // scroll no room at all, and the list would be there with nothing of it in sight.
-                ScrollView {
-                    rows(snapshot)
-                        .padding(.trailing, measured > Self.tallest ? 10 : 0)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(measured > 0 ? measured : Self.guess(snapshot, opened: opened), Self.tallest))
-                // Under the list, not at its end: it must not scroll out of reach.
-                if !snapshot.more.isEmpty {
-                    Button {
-                        opened.toggle()
-                    } label: {
-                        if opened {
-                            Label("Show fewer", systemImage: "chevron.up")
-                        } else {
-                            Label("Show \(snapshot.more.count) more", systemImage: "chevron.down")
-                        }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        rows(sessions, snapshot)
+                            .padding(.trailing, measured > Self.tallest ? 10 : 0)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
                     }
-                    .buttonStyle(.borderless)
-                    .font(.callout)
-                    .frame(maxWidth: .infinity)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(height: min(measured > 0 ? measured : Self.guess(sessions), Self.tallest))
+                    .task(id: aim) {
+                        // After the rows were laid out: before that there is nowhere to scroll to.
+                        try? await Task.sleep(for: .milliseconds(80))
+                        if let aim, !Task.isCancelled { proxy.scrollTo(aim, anchor: .center) }
+                    }
                 }
             }
+            HStack {
+                if SessionGroup.goesOn(snapshot, ahead: ahead) {
+                    Text("The plan goes on in the planner.")
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Link(destination: model.settings.base) {
+                    Label("Open the planner", systemImage: "arrow.up.forward")
+                }
+            }
+            .font(.callout)
         } else {
             waiting
         }
@@ -74,8 +77,7 @@ struct SessionList: View {
         .padding(.vertical, 28)
     }
 
-    private func rows(_ snapshot: FocusSnapshot) -> some View {
-        let sessions = SessionGroup.listed(snapshot, opened: opened)
+    private func rows(_ sessions: [FocusSession], _ snapshot: FocusSnapshot) -> some View {
         let groups = SessionGroup.groups(sessions, by: grouping, now: snapshot.now)
         return VStack(alignment: .leading, spacing: 12) {
             ForEach(groups) { group in
