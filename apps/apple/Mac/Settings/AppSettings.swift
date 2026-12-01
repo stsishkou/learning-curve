@@ -20,6 +20,8 @@ final class AppSettings {
     /// How many days after today the menu lists
     var ahead: Int { didSet { store.set(ahead, forKey: Key.ahead) } }
     static let reaches = [0, 3, 7, 14]
+    /// ⌃⌥P starts and pauses from any app
+    var hotKey: Bool { didSet { store.set(hotKey, forKey: Key.hotKey) } }
     /// The menu-bar item shows the time beside the face
     var showsTime: Bool { didSet { store.set(showsTime, forKey: Key.showsTime) } }
 
@@ -34,13 +36,14 @@ final class AppSettings {
         static let magicClinger = "magicClinger"
         static let ahead = "ahead"
         static let showsTime = "showsTime"
+        static let hotKey = "hotKey"
     }
 
     init(store: UserDefaults = .standard) {
         self.store = store
         store.register(defaults: [
             Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7,
-            Key.showsTime: true,
+            Key.showsTime: true, Key.hotKey: true,
         ])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
@@ -51,6 +54,7 @@ final class AppSettings {
         magicClinger = store.bool(forKey: Key.magicClinger)
         ahead = Self.reaches.contains(store.integer(forKey: Key.ahead)) ? store.integer(forKey: Key.ahead) : 7
         showsTime = store.bool(forKey: Key.showsTime)
+        hotKey = store.bool(forKey: Key.hotKey)
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day
     }
 

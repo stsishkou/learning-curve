@@ -22,6 +22,7 @@ final class AppModel {
     @ObservationIgnored private let alerts = BlockAlerts()
     @ObservationIgnored private lazy var panel = FloatingPanelController(model: self)
     @ObservationIgnored private lazy var status = StatusItemController(model: self)
+    @ObservationIgnored private let hotKey = GlobalHotKey()
 
     private init() {
         connected = settings.base
@@ -37,6 +38,7 @@ final class AppModel {
         follow()
         panel.follow()
         status.follow()
+        followHotKey()
         background = [
             Task { [weak self] in
                 while !Task.isCancelled {
@@ -104,6 +106,22 @@ final class AppModel {
         summoned = true
         let (model, uid) = (focus, FocusLink.session(from: url))
         Task { await model.open(session: uid) }
+    }
+
+    private func followHotKey() {
+        let wanted = withObservationTracking {
+            settings.hotKey
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followHotKey() }
+        }
+        if wanted {
+            hotKey.register { [weak self] in
+                guard let self, let press = mainPress else { return }
+                self.press(press)
+            }
+        } else {
+            hotKey.unregister()
+        }
     }
 
     private func follow() {

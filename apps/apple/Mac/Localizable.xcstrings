@@ -1542,6 +1542,28 @@
         }
       }
     },
+    "Start and pause with ⌃⌥P": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старт и пауза по ⌃⌥P"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start and pause with ⌃⌥P"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar y pausar con ⌃⌥P"
+          }
+        }
+      }
+    },
     "Take a break": {
       "localizations": {
         "ru": {
@@ -2110,6 +2132,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabajo: %lld min"
+          }
+        }
+      }
+    },
+    "Works in any app.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Работает в любом приложении."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works in any app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona en cualquier app."
           }
         }
       }

@@ -49,6 +49,10 @@ struct SettingsView: View {
                     Text("Dragged to a side or a corner of the screen, the timer clings there and shrinks; the pointer opens it.")
                 }
                 Toggle("Chime when a block ends", isOn: $settings.sound)
+                Toggle(isOn: $settings.hotKey) {
+                    Text("Start and pause with ⌃⌥P")
+                    Text("Works in any app.")
+                }
             }
             Section("Breaks") {
                 RhythmSettingsView(model: model)
