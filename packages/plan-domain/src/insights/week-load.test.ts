@@ -44,3 +44,16 @@ test('a week the draft empties stays, with no hours', () => {
 test('the same plan as the draft changes nothing', () => {
   expect(weekLoads(plan, later(0)).every((w) => w.was === null)).toBe(true)
 })
+
+test('the same sessions summed in another order are not a change', () => {
+  const lengths = [20, 50, 10, 35]
+  const odd: Plan = {
+    ...plan,
+    events: plan.events.map((e, i) =>
+      e.allDay ? e : { ...e, end: toLocalString(parseLocal(e.start) + (lengths[i % lengths.length] ?? 20) * 60_000) },
+    ),
+  }
+  const reordered: Plan = { ...odd, events: odd.events.toReversed() }
+  expect(weeklyHours(reordered)).not.toEqual(weeklyHours(odd))
+  expect(weekLoads(odd, reordered).every((w) => w.was === null)).toBe(true)
+})

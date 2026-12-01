@@ -206,7 +206,7 @@ export function TimelineChart({
         aria-label={m.timeline_days()}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller has to take focus to be scrolled
         tabIndex={0}
-        className={`overflow-x-auto overscroll-x-contain border-t ${height === undefined ? '' : 'min-h-0 flex-1'} border-line-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${zoom === 'fit' ? '' : '[&_[data-axis]]:cursor-grab [&_[data-track]]:cursor-grab'} ${pan.panning ? 'select-none [&_*]:cursor-grabbing!' : ''}`}
+        className={`overflow-x-auto overscroll-x-contain border-t ${height === undefined ? '' : 'min-h-0 flex-1'} border-line-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${zoom === 'fit' ? '' : '[&_[data-axis]]:cursor-grab [&_[data-load]]:cursor-grab [&_[data-track]]:cursor-grab'} ${pan.panning ? 'select-none [&_*]:cursor-grabbing!' : ''}`}
         onPointerDown={pan.onPointerDown}
       >
         {/* As wide as the days, not the view: the names only stay over the days while they are inside this box. */}

@@ -727,3 +727,47 @@ export const LoadNumbersWhereTheyFit: Story = {
     await waitFor(() => expect(row.querySelectorAll('[data-hours]').length).toBeGreaterThan(0))
   },
 }
+
+const halfBudget = (heaviest?.hours ?? 2) / 2
+
+/**
+ * A week far over the budget is cut at the top of the row: it is marked as cut and keeps its number on the whole
+ * plan too, where the other weeks have none, and the tick of what it had stays inside the bars.
+ */
+export const HeavyWeekIsCut: Story = {
+  args: { ...chartOf(fixturePlan, fixtureNow, weekLater), load: { weeks: loads, budget: halfBudget } },
+  decorators: [(Story) => <div className="w-[640px]">{Story()}</div>],
+  play: async ({ canvasElement }) => {
+    const row = within(chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
+    const cell = row.querySelector<HTMLElement>(`[data-week="${heaviest?.week ?? ''}"]`)
+    await waitFor(() => expect(cell?.querySelector('[data-hours]')).not.toBeNull())
+    await expect(cell).toHaveAttribute('data-cut')
+    const calm = loads.find((w) => w.hours > 0 && w.hours <= halfBudget)
+    const calmCell = row.querySelector<HTMLElement>(`[data-week="${calm?.week ?? ''}"]`)
+    await expect(calmCell).not.toBeNull()
+    await expect(calmCell).not.toHaveAttribute('data-cut')
+    await expect(calmCell?.querySelector('[data-hours]')).toBeNull()
+    const budgetLine = row.querySelector('[data-budget]')?.parentElement?.getBoundingClientRect()
+    for (const tick of row.querySelectorAll<HTMLElement>('[data-was]')) {
+      // oxlint-disable-next-line no-await-in-loop -- one assertion per tick
+      await expect(tick.getBoundingClientRect().top).toBeGreaterThanOrEqual((budgetLine?.top ?? 0) - 0.5)
+    }
+  },
+}
+
+/** The load row is grabbed and dragged to scroll the days, as the axis above it is. */
+export const DragTheLoadToPan: Story = {
+  args: { load: { weeks: weekLoads(fixturePlan), budget: fixturePlan.meta.weeklyBudgetHours } },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const box = scroller(canvasElement)
+    await userEvent.click(region.getByRole('button', { name: m.timeline_zoom_month() }))
+    box.scrollLeft = 300
+    const row = region.getByRole('group', { name: m.timeline_load() })
+    const at = { pointerId: 1, pointerType: 'mouse', button: 0, isPrimary: true, clientX: 700, clientY: 10 }
+    await fireEvent.pointerDown(row, at)
+    await fireEvent.pointerMove(box, { ...at, clientX: 600 })
+    await fireEvent.pointerUp(box, { ...at, clientX: 600 })
+    await expect(box.scrollLeft).toBe(400)
+  },
+}

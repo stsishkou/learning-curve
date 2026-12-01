@@ -18,6 +18,9 @@ interface Props {
 
 // A week narrower than this has no room for its number: the bar and the tooltip say it.
 const NUMBER_PX = 30
+// A week over the budget keeps its number down to this width: its bar may be cut, and then only the number tells
+// one such week from another.
+const OVER_NUMBER_PX = 14
 // The budget stands at two thirds of the row whatever the heaviest week: a bar far over it is cut at the top, where
 // its number says the rest, so the weeks within the budget stay tall enough to compare.
 const TOP = 1.5
@@ -31,7 +34,7 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
     return from + 7 * DAY > scale.start && from < scale.end ? [{ ...week, from }] : []
   })
   const share = (hours: number) => `${Math.min(1, hours / (budget * TOP)) * 100}%`
-  const numbered = pxPerDay * 7 >= NUMBER_PX
+  const weekPx = pxPerDay * 7
   return (
     <>
       <div className="sticky top-12 left-0 z-30 flex min-w-0 flex-col justify-center border-b border-line bg-surface px-3 md:px-4">
@@ -43,10 +46,12 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
       <div
         role="group"
         aria-label={m.timeline_load()}
+        data-load
         className="sticky top-12 z-[25] h-12 overflow-hidden border-b border-line bg-surface"
       >
         {shown.map((week) => {
           const over = week.hours > budget
+          const cut = week.hours > budget * TOP
           const label = [
             m.timeline_load_week({ date: fmtShort(week.from), hours: fmtHours(week.hours), budget: fmtHours(budget) }),
             ...(week.was === null ? [] : [m.timeline_load_was({ hours: fmtHours(week.was) })]),
@@ -59,10 +64,11 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
               data-tip={label}
               data-week={week.week}
               data-over={over ? '' : undefined}
+              data-cut={cut ? '' : undefined}
               className="absolute inset-y-0 overflow-hidden hover:bg-surface-2"
               style={span(scale, week.from, week.from + 7 * DAY)}
             >
-              {numbered && (
+              {weekPx >= (over ? OVER_NUMBER_PX : NUMBER_PX) && (
                 <span
                   data-hours
                   className={`absolute inset-x-0 top-0.5 text-center text-[10.5px]/[14px] tabular-nums ${over ? 'font-semibold text-today-ink' : 'text-muted'}`}
@@ -75,8 +81,14 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
                   className={`absolute inset-x-0 bottom-0 rounded-t-sm ${over ? 'bg-today' : 'bg-muted/50'}`}
                   style={{ height: share(week.hours) }}
                 />
+                {/* A gap near the top: the bar goes on above the row. */}
+                {cut && <i className="absolute inset-x-0 top-1 h-0.5 bg-surface" />}
                 {week.was !== null && (
-                  <i data-was className="absolute inset-x-0 h-0.5 bg-focus" style={{ bottom: share(week.was) }} />
+                  <i
+                    data-was
+                    className="absolute inset-x-0 h-0.5 bg-focus"
+                    style={{ bottom: `min(${share(week.was)}, 100% - 2px)` }}
+                  />
                 )}
               </span>
             </div>

@@ -14,7 +14,11 @@ export function usePan() {
     const box = e.currentTarget
     const { target } = e
     if (e.pointerType !== 'mouse' || e.button !== 0 || box.scrollWidth <= box.clientWidth) return
-    if (!(target instanceof Element) || !target.closest('[data-track], [data-axis]') || target.closest(PRESSABLE)) {
+    if (
+      !(target instanceof Element) ||
+      !target.closest('[data-track], [data-axis], [data-load]') ||
+      target.closest(PRESSABLE)
+    ) {
       return
     }
     // No text selection and no focus ring while the days are dragged.
