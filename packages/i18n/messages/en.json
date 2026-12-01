@@ -465,7 +465,7 @@
   "timeline_start_day": "Start {day}",
   "timeline_finish_stays": "finish stays {day}",
   "help_timeline_title": "Timeline",
-  "help_timeline": "Each course in its colour, from its first to its last session: a dot is a session, a filled one is done, one with a red ring was missed. ◆ is the course's deadline, hatching is the spare time before it, red after it is late.\nDrag a course to move its sessions that are not done by weeks, the missed ones and its deadline with them, its start to begin later and still finish on the same day, its end to re-balance it towards a new finish, ◆ to move the deadline; or pick a course and change it on the panel. Changes gather in a draft drawn over the plan as it is: a dashed line shows where the course was. Review the draft, then apply or discard it.",
+  "help_timeline": "Each course in its colour, from its first to its last session: a dot is a session, a filled one is done, one with a red ring was missed. ◆ is the course's deadline, hatching is the spare time before it, red after it is late. Under the months every week has its study hours against the budget: a red bar is a week over it, and a blue tick is where the week stood before the draft.\nDrag a course to move its sessions that are not done by weeks, the missed ones and its deadline with them, its start to begin later and still finish on the same day, its end to re-balance it towards a new finish, ◆ to move the deadline; or pick a course and change it on the panel. Changes gather in a draft drawn over the plan as it is: a dashed line shows where the course was. Review the draft, then apply or discard it.",
   "reschedule_study_hours": "Study hours",
   "reschedule_study_from": "Study hours start",
   "reschedule_study_to": "Study hours end",
@@ -1452,5 +1452,9 @@
   "sitting_list": "Sittings",
   "sitting_row_done": "{minutes} min done",
   "sitting_row_booked": "booked",
-  "focus_start_held": "The stopwatch is still timing “{title}”: finish or reset it first"
+  "focus_start_held": "The stopwatch is still timing “{title}”: finish or reset it first",
+  "timeline_load": "Hours a week",
+  "timeline_load_week": "Week of {date}: {hours} of {budget}",
+  "timeline_load_was": "was {hours}",
+  "timeline_legend_over": "week over the budget"
 }

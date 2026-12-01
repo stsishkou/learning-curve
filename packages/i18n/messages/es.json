@@ -465,7 +465,7 @@
   "timeline_start_day": "Inicio {day}",
   "timeline_finish_stays": "el final sigue el {day}",
   "help_timeline_title": "Cronograma",
-  "help_timeline": "Cada curso en su color, de su primera a su última sesión: un punto es una sesión, relleno si está hecha, con un anillo rojo si se perdió. ◆ es la fecha límite del curso, el rayado es el margen antes de ella y el rojo después, el retraso.\nArrastra un curso para mover por semanas sus sesiones sin hacer, con las perdidas y su fecha límite, su inicio para empezar más tarde y terminar el mismo día, su final para reequilibrarlo hacia un nuevo fin, ◆ para mover la fecha límite; o elige un curso y cámbialo en el panel. Los cambios se reúnen en un borrador dibujado sobre el plan tal como está: una línea discontinua muestra dónde estaba el curso. Revisa el borrador y luego aplícalo o descártalo.",
+  "help_timeline": "Cada curso en su color, de su primera a su última sesión: un punto es una sesión, relleno si está hecha, con un anillo rojo si se perdió. ◆ es la fecha límite del curso, el rayado es el margen antes de ella y el rojo después, el retraso. Bajo los meses cada semana tiene sus horas de estudio frente al presupuesto: una barra roja es una semana por encima de él y una marca azul, dónde estaba la semana antes del borrador.\nArrastra un curso para mover por semanas sus sesiones sin hacer, con las perdidas y su fecha límite, su inicio para empezar más tarde y terminar el mismo día, su final para reequilibrarlo hacia un nuevo fin, ◆ para mover la fecha límite; o elige un curso y cámbialo en el panel. Los cambios se reúnen en un borrador dibujado sobre el plan tal como está: una línea discontinua muestra dónde estaba el curso. Revisa el borrador y luego aplícalo o descártalo.",
   "reschedule_study_hours": "Horas de estudio",
   "reschedule_study_from": "Inicio de las horas de estudio",
   "reschedule_study_to": "Fin de las horas de estudio",
@@ -1452,5 +1452,9 @@
   "sitting_list": "Sesiones",
   "sitting_row_done": "{minutes} min hechos",
   "sitting_row_booked": "reservada",
-  "focus_start_held": "El cronómetro aún mide «{title}»: termínala o reinícialo primero"
+  "focus_start_held": "El cronómetro aún mide «{title}»: termínala o reinícialo primero",
+  "timeline_load": "Horas por semana",
+  "timeline_load_week": "Semana del {date}: {hours} de {budget}",
+  "timeline_load_was": "antes {hours}",
+  "timeline_legend_over": "semana por encima del presupuesto"
 }

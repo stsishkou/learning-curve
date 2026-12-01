@@ -8,6 +8,7 @@ import {
   laneStartDay,
   laneStartMove,
   lanesRange,
+  weekLoads,
   movedSessions,
 } from '@lc/plan-domain/insights'
 import { Hint, PAGE_TITLE, PAGE_WIDTH, PageHeading, useFullscreen, useShortcuts } from '@lc/ui'
@@ -77,6 +78,13 @@ export function TimelinePage(props: Props) {
   const moved = useMemo(() => (preview ? movedSessions(preview.diff) : NONE), [preview])
   const changes = useMemo(() => compareLanes(before, after, moved), [before, after, moved])
   const range = useMemo(() => lanesRange([...before, ...after], now), [before, after, now])
+  const load = useMemo(
+    () => ({
+      weeks: weekLoads(plan, preview?.after ?? null),
+      budget: (preview?.after ?? plan).meta.weeklyBudgetHours,
+    }),
+    [plan, preview],
+  )
   const dirty = draft.courses.size > 0
   const fixed = fixedDeadlines(draft.courses)
   const fullscreen = useFullscreen()
@@ -229,6 +237,7 @@ export function TimelinePage(props: Props) {
               working={draft.working}
               edit={edit}
               fixedDeadlines={fixed}
+              load={load}
             />
           </div>
           {lane && (

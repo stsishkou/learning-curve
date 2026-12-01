@@ -873,3 +873,15 @@ export const FinishByTheDeadlineAfterAMove: Story = {
     )
   },
 }
+
+/** The weekly load under the axis follows the draft: a moved course takes its hours to other weeks. */
+export const LoadFollowsTheDraft: Story = {
+  play: async ({ canvasElement }) => {
+    const row = within(await chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
+    await waitFor(() => expect(row.querySelectorAll('[data-week]').length).toBeGreaterThan(0))
+    await expect(row.querySelectorAll('[data-was]').length).toBe(0)
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    await waitFor(() => expect(row.querySelectorAll('[data-was]').length).toBeGreaterThan(0))
+  },
+}

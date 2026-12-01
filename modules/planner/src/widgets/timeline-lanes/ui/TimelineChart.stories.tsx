@@ -1,8 +1,8 @@
-import { fmtDay, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { addDays, DAY, isSession, parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
-import { calendarLanes, compareLanes, lanesRange, movedSessions } from '@lc/plan-domain/insights'
+import { calendarLanes, compareLanes, lanesRange, movedSessions, weekLoads } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -663,5 +663,67 @@ export const NoStartHandleWithoutIt: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(chart(canvasElement)).getByRole('button', { name: LLM })).toBeVisible()
     await expect(startOf(canvasElement)).toBeNull()
+  },
+}
+
+const weekLater: PlanChange[] = [{ type: 'events.shift', calendars: ['certs'], from: '2026-11-30', days: 7 }]
+const drafted = previewUpdate(fixturePlan, weekLater, fixtureNow).after
+const loads = weekLoads(fixturePlan, drafted)
+const heaviest = loads.toSorted((a, b) => b.hours - a.hours).at(0)
+const tightBudget = (heaviest?.hours ?? 1) - 1
+
+/**
+ * Under the axis every week has its study hours against the budget: a week over it stands out, and one the draft
+ * changes keeps a tick where it stood and says what it had.
+ */
+export const WeeklyLoad: Story = {
+  args: { ...chartOf(fixturePlan, fixtureNow, weekLater), load: { weeks: loads, budget: tightBudget } },
+  play: async ({ canvasElement }) => {
+    const row = within(chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
+    const week = (day: string) => row.querySelector<HTMLElement>(`[data-week="${day}"]`)
+    await expect(week(heaviest?.week ?? '')).toHaveAttribute('data-over')
+    const calm = loads.find((w) => w.hours > 0 && w.hours <= tightBudget && week(w.week))
+    await expect(week(calm?.week ?? '')).not.toHaveAttribute('data-over')
+    const changed = loads.find((w) => w.was !== null && week(w.week))
+    const cell = week(changed?.week ?? '')
+    await expect(cell?.querySelector('[data-was]')).not.toBeNull()
+    await expect(cell?.getAttribute('aria-label')).toContain(
+      m.timeline_load_was({ hours: fmtHours(changed?.was ?? 0) }),
+    )
+    const same = loads.find((w) => w.was === null && week(w.week))
+    await expect(week(same?.week ?? '')?.querySelector('[data-was]')).toBeNull()
+    // Every cell keeps inside the track, the week an edge of the drawn days cuts included.
+    const track = row.getBoundingClientRect()
+    for (const el of row.querySelectorAll<HTMLElement>('[data-week]')) {
+      const box = el.getBoundingClientRect()
+      // oxlint-disable-next-line no-await-in-loop -- one assertion per week
+      await expect(box.left >= track.left - 1 && box.right <= track.right + 1).toBe(true)
+    }
+    const legend = within(within(chart(canvasElement)).getByRole('list', { name: m.timeline_legend() }))
+    await expect(legend.getByText(m.timeline_legend_over())).toBeVisible()
+  },
+}
+
+/** A host that hands no load gets the lanes as before, without the row. */
+export const NoLoadWithoutIt: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(within(chart(canvasElement)).queryByRole('group', { name: m.timeline_load() })).toBeNull()
+  },
+}
+
+/** Zoomed to weeks a cell has room for its number; on the whole plan a narrow one has only its bar. */
+export const LoadNumbersWhereTheyFit: Story = {
+  args: {
+    ...chartOf(fixturePlan),
+    load: { weeks: weekLoads(fixturePlan), budget: fixturePlan.meta.weeklyBudgetHours },
+  },
+  decorators: [(Story) => <div className="w-[320px]">{Story()}</div>],
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const row = region.getByRole('group', { name: m.timeline_load() })
+    await waitFor(() => expect(row.querySelectorAll('[data-week]').length).toBeGreaterThan(0))
+    await expect(row.querySelectorAll('[data-hours]').length).toBe(0)
+    await userEvent.click(region.getByRole('button', { name: m.timeline_zoom_week() }))
+    await waitFor(() => expect(row.querySelectorAll('[data-hours]').length).toBeGreaterThan(0))
   },
 }
