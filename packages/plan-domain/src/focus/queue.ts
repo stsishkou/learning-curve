@@ -4,12 +4,16 @@ import { hiddenCalendarIds, isSession, parseLocal, startOfDay, type Plan, type P
 const QUEUE = 6
 /** How many of the queue's places sessions missed on earlier days may take, so today's still show */
 const MISSED = 3
+/** How many sessions past the queue a screen may ask to see */
+const MORE = 40
 
 /** The sessions Focus offers: every one not done, and the short list of the day. */
 export interface FocusQueue {
   /** Every session not done, by start */
   open: PlanEvent[]
   queue: PlanEvent[]
+  /** What follows the queue from today on, for a screen that lets the list be opened further */
+  more: PlanEvent[]
 }
 
 /**
@@ -27,7 +31,8 @@ export function focusQueue(plan: Plan, now: number | null): FocusQueue {
   // Sessions missed on earlier days first, the most recent of them, so the backlog is in sight; then today on.
   const missed = today === null ? [] : shown.filter((e) => parseLocal(e.end) <= today).slice(-MISSED)
   const ahead = today === null ? shown : shown.filter((e) => parseLocal(e.start) >= today)
-  return { open, queue: [...missed, ...ahead].slice(0, QUEUE) }
+  const queue = [...missed, ...ahead].slice(0, QUEUE)
+  return { open, queue, more: ahead.filter((e) => !queue.includes(e)).slice(0, MORE) }
 }
 
 /** What decides the session to time besides the queue */
@@ -46,7 +51,7 @@ export interface FocusChoice {
  * dropped by a link. Paused time comes next to the pick, so a reload does not switch away from it. Then the clock.
  */
 export function sessionToTime(
-  { open, queue }: FocusQueue,
+  { open, queue }: Pick<FocusQueue, 'open' | 'queue'>,
   { now, picked, timed, running }: FocusChoice,
 ): PlanEvent | null {
   const byUid = (uid: string | null | undefined) => open.find((e) => e.uid === uid)

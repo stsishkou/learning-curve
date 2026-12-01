@@ -39,32 +39,37 @@ const STATE = {
 
 const local = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$' } as const
 
+const SESSIONS = {
+  type: 'array',
+  items: {
+    type: 'object',
+    required: ['uid', 'title', 'calendar', 'calendarName', 'labels', 'color', 'start', 'end', 'planned'],
+    additionalProperties: false,
+    properties: {
+      uid: { type: 'string', minLength: 1 },
+      title: { type: 'string' },
+      calendar: { type: 'string' },
+      calendarName: { type: 'string' },
+      labels: { type: 'array', items: { type: 'string' } },
+      color: { type: 'string' },
+      start: local,
+      end: local,
+      planned: count,
+    },
+  },
+} as const
+
 /** `GET /api/focus`, the `focus` event of `/api/focus/events`, and `snapshot` in an answer to a command */
 export const FOCUS_SNAPSHOT_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
-  required: ['state', 'now', 'queue', 'current', 'block', 'canCommand'],
+  required: ['state', 'now', 'queue', 'more', 'current', 'block', 'canCommand'],
   additionalProperties: false,
   properties: {
     state: STATE,
     now: count,
-    queue: {
-      type: 'array',
-      items: {
-        type: 'object',
-        required: ['uid', 'title', 'calendar', 'color', 'start', 'end', 'planned'],
-        additionalProperties: false,
-        properties: {
-          uid: { type: 'string', minLength: 1 },
-          title: { type: 'string' },
-          calendar: { type: 'string' },
-          color: { type: 'string' },
-          start: local,
-          end: local,
-          planned: count,
-        },
-      },
-    },
+    queue: SESSIONS,
+    more: SESSIONS,
     current: { type: ['string', 'null'] },
     block: {
       anyOf: [

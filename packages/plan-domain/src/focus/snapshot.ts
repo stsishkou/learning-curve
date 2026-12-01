@@ -11,6 +11,9 @@ export interface FocusSession {
   title: string
   /** The calendar's id */
   calendar: string
+  calendarName: string
+  /** The calendar's labels, such as a provider or a program; a screen may group by them */
+  labels: string[]
   /** The calendar's colour, as the plan holds it */
   color: string
   /** Minsk wall-clock, `YYYY-MM-DDTHH:mm` */
@@ -40,6 +43,8 @@ export interface FocusSnapshot {
   now: number
   /** Today's list as the Focus page shows it, the timed session included */
   queue: FocusSession[]
+  /** The open sessions after the queue, by start: a screen shows them when asked for more */
+  more: FocusSession[]
   /** The uid the page would time now; null when no session is open */
   current: string | null
   /** null when nothing is timed */
@@ -56,7 +61,21 @@ export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCom
   const lists = focusQueue(plan, toMinsk(now))
   const timed = watch ? plan.events.find((e) => e.uid === watch.uid) : undefined
   const listed = timed && !lists.queue.includes(timed) ? [timed, ...lists.queue] : lists.queue
-  const colors = new Map(plan.calendars.map((c) => [c.id, c.color]))
+  const calendars = new Map(plan.calendars.map((c) => [c.id, c]))
+  const row = (e: PlanEvent): FocusSession => {
+    const calendar = calendars.get(e.calendar)
+    return {
+      uid: e.uid,
+      title: e.title,
+      calendar: e.calendar,
+      calendarName: calendar?.name ?? '',
+      labels: [...(calendar?.labels ?? [])],
+      color: calendar?.color ?? '',
+      start: e.start,
+      end: e.end,
+      planned: plannedMs(e) / MINUTE,
+    }
+  }
   const current = sessionToTime(lists, {
     now: toMinsk(now),
     picked: undefined,
@@ -77,15 +96,8 @@ export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCom
   return {
     state,
     now,
-    queue: listed.map((e) => ({
-      uid: e.uid,
-      title: e.title,
-      calendar: e.calendar,
-      color: colors.get(e.calendar) ?? '',
-      start: e.start,
-      end: e.end,
-      planned: plannedMs(e) / MINUTE,
-    })),
+    queue: listed.map(row),
+    more: lists.more.filter((e) => e !== timed).map(row),
     current: current?.uid ?? null,
     block: block && {
       kind: block.kind,

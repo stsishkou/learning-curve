@@ -60,15 +60,41 @@ describe('the snapshot', () => {
     expect(snapshot.block).toBeNull()
     expect(snapshot.current).not.toBeNull()
     const row = itemAt(snapshot.queue)
+    const calendar = fixturePlan.calendars.find((c) => c.id === first.calendar)
     expect(row).toEqual({
       uid: first.uid,
       title: first.title,
       calendar: first.calendar,
-      color: fixturePlan.calendars.find((c) => c.id === first.calendar)?.color,
+      calendarName: calendar?.name,
+      labels: calendar?.labels ?? [],
+      color: calendar?.color,
       start: first.start,
       end: first.end,
       planned: 120,
     })
+  })
+
+  test('the sessions after the queue follow it in more, by start, and none is listed twice', () => {
+    const { queue, more } = focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true)
+    expect(more.length).toBeGreaterThan(0)
+    expect(more.length).toBeLessThanOrEqual(40)
+    const listed = new Set(queue.map((row) => row.uid))
+    expect(more.filter((row) => listed.has(row.uid))).toEqual([])
+    expect(more.map((row) => row.start)).toEqual(more.map((row) => row.start).toSorted())
+    expect(itemAt(more).start >= itemAt(queue, queue.length - 1).start).toBe(true)
+  })
+
+  test('a session of a labelled calendar carries its labels', () => {
+    const [calendar] = fixturePlan.calendars
+    if (!calendar) throw new Error('the fixture plan has no calendar')
+    const labelled = {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c) => (c.id === calendar.id ? { ...c, labels: ['Google', 'Cert'] } : c)),
+    }
+    const { queue, more } = focusSnapshot(labelled, EMPTY_FOCUS, NOW, true)
+    const rows = [...queue, ...more].filter((row) => row.calendar === calendar.id)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((row) => row.labels.join() === 'Google,Cert' && row.calendarName === calendar.name)).toBe(true)
   })
 
   test('a work block says where on the stopwatch it began', () => {
@@ -126,6 +152,7 @@ describe('a snapshot read from outside', () => {
     ['a state that cannot be read', { ...idle, state: { ...idle.state, revision: 'x' } }, /state/],
     ['a queue that is not a list', { ...idle, queue: 'none' }, /queue/],
     ['a row with no uid', { ...idle, queue: [{ title: 'x' }] }, /queue/],
+    ['more that is not a list', { ...idle, more: 7 }, /more/],
     ['a block of no known kind', { ...runningSnapshot, block: { ...runningSnapshot.block, kind: 'nap' } }, /block/],
     ['no clock', { ...idle, now: 'now' }, /now/],
   ])('%s is refused', (_name, input, message) => {
