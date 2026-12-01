@@ -135,6 +135,15 @@ const EVENT: Schema = {
       description:
         'The `uid` of the session this one continues or was split from. Kept by the app: read it, never send it.',
     },
+    series: {
+      type: 'string',
+      description:
+        'The `uid` of the repeating event this one was a repeat of, before it was moved or changed alone. Kept by the app: read it, never send it.',
+    },
+    seriesDay: {
+      ...DAY,
+      description: 'The day that repeat was on in its series. Kept by the app: read it, never send it.',
+    },
     measured: {
       const: true,
       description:
@@ -423,8 +432,42 @@ const CHANGES: Schema[] = [
   change(
     'event.detach',
     'Moves one repeat of a repeating event and leaves the others: the repeat on `day` is skipped and an event of its own runs from `start` to `end`.',
-    { uid: UID, day: DAY, start: LOCAL_TIME, end: LOCAL_TIME },
+    {
+      uid: UID,
+      day: DAY,
+      start: LOCAL_TIME,
+      end: LOCAL_TIME,
+      fields: {
+        type: 'object',
+        additionalProperties: false,
+        description: 'What differs for this one repeat. Left out, it keeps what the series says.',
+        properties: { title: TITLE, description: { type: 'string' }, calendar: { type: 'string' } },
+      },
+    },
     ['uid', 'day', 'start', 'end'],
+  ),
+  change(
+    'event.following',
+    'Changes a repeating event from its repeat on `day` on, and leaves the repeats before it: the series ends the day before, and a new series starts on `day` with the `patch` applied. `patch: null` stops the series on that day. On the first repeat the whole series changes or goes.',
+    {
+      uid: UID,
+      day: DAY,
+      patch: {
+        type: ['object', 'null'],
+        additionalProperties: false,
+        description:
+          'What the repeats from `day` on get. `start` and `end` are the first of them: give both to change the hour, on `day` or on the day the first of them moves to.',
+        properties: {
+          title: TITLE,
+          description: { type: 'string' },
+          calendar: { type: 'string' },
+          start: LOCAL_TIME,
+          end: LOCAL_TIME,
+          rrule: RRULE,
+        },
+      },
+    },
+    ['uid', 'day', 'patch'],
   ),
   change(
     'event.split',
@@ -562,6 +605,7 @@ export const UPDATE_CHANGE_TYPES = [
   'event.add',
   'event.patch',
   'event.detach',
+  'event.following',
   'event.split',
   'session.continue',
   'event.remove',

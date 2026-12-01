@@ -25,7 +25,15 @@ import { weekReview } from './goals'
 import { isSessionKind, type SessionKind } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
-import { PLAIN_WEEKLY_RULE, repeatEnd, weekdaysOf } from './recurrence'
+import {
+  PLAIN_WEEKLY_RULE,
+  endedBefore,
+  followingOf,
+  repeatEnd,
+  repeatsBefore,
+  repeatsOn,
+  weekdaysOf,
+} from './recurrence'
 import { groupKey } from './sitting-state'
 import { parseStudyTime } from './study-window'
 import { deleteFromTrash, purgeTrash } from './trash'
@@ -63,6 +71,21 @@ export interface NewEvent {
 export type NewSession = Omit<NewEvent, 'calendar'>
 
 /** One change a person makes to the plan in the viewer. The same value is applied in the browser and stored by the server. */
+/** What one repeat may have of its own once it leaves its series */
+export const REPEAT_FIELDS = ['title', 'description', 'calendar'] as const
+export type RepeatFields = Partial<Pick<PlanEvent, (typeof REPEAT_FIELDS)[number]>>
+
+/** What a series may change from one repeat on */
+export const FOLLOWING_FIELDS = ['title', 'description', 'calendar', 'start', 'end', 'rrule'] as const
+export type FollowingPatch = Partial<Pick<PlanEvent, (typeof FOLLOWING_FIELDS)[number]>>
+
+/** `patch` when it names nothing but `fields`, else null. */
+function only<K extends keyof EventPatch>(patch: EventPatch | null, fields: readonly K[]): Pick<EventPatch, K> | null {
+  if (!patch) return null
+  const allowed: readonly string[] = fields
+  return Object.keys(patch).every((key) => allowed.includes(key)) ? patch : null
+}
+
 export type PlanChange =
   /** `null` drops the manual changes of a generated event */
   | { type: 'event.patch'; uid: string; patch: EventPatch | null }
@@ -71,9 +94,17 @@ export type PlanChange =
   | { type: 'event.remove'; uid: string }
   /**
    * Moves one repeat of a series and leaves the others where they are: the repeat on `day` (`YYYY-MM-DD`) is
-   * skipped and an event of its own takes its place at `start`–`end`
+   * skipped and an event of its own takes its place at `start`–`end`, with the `fields` that differ for it. The new
+   * event remembers its series and its day there
    */
-  | { type: 'event.detach'; uid: string; day: string; start: string; end: string }
+  | { type: 'event.detach'; uid: string; day: string; start: string; end: string; fields?: RepeatFields | undefined }
+  /**
+   * Changes a series from its repeat on `day` (`YYYY-MM-DD`) on: the series ends the day before, and a new series
+   * starts on `day` with the `patch` applied, whose `start` and `end` are its first repeat. `patch: null` stops the
+   * series there, and takes along the repeats moved alone from that day on. On the first repeat it is the whole
+   * series that changes or goes
+   */
+  | { type: 'event.following'; uid: string; day: string; patch: FollowingPatch | null }
   /**
    * Splits a session into parts that add up to its length: the first part keeps the event and its uid, the others
    * are new events with the same title and notes
@@ -315,7 +346,20 @@ export function parseChange(input: unknown): PlanChange {
       const [day, start, end] = [text('day'), text('start'), text('end')]
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail('day must look like 2026-11-23')
       if (!LOCAL_TIME.test(start) || !LOCAL_TIME.test(end)) return fail('Times must look like 2026-11-23T12:00')
-      return { type: 'event.detach', uid: text('uid'), day, start, end }
+      if (input.fields === undefined) return { type: 'event.detach', uid: text('uid'), day, start, end }
+      const fields = only(parsePatch(input.fields), REPEAT_FIELDS)
+      return fields
+        ? { type: 'event.detach', uid: text('uid'), day, start, end, fields }
+        : fail(`fields may carry ${REPEAT_FIELDS.join(', ')}`)
+    }
+    case 'event.following': {
+      const day = text('day')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail('day must look like 2026-11-23')
+      if (input.patch === null) return { type: 'event.following', uid: text('uid'), day, patch: null }
+      const patch = only(parsePatch(input.patch), FOLLOWING_FIELDS)
+      return patch
+        ? { type: 'event.following', uid: text('uid'), day, patch }
+        : fail(`patch may carry ${FOLLOWING_FIELDS.join(', ')}`)
     }
     case 'event.split': {
       const { parts } = input
@@ -614,12 +658,18 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     case 'event.detach': {
       const series = applyEdits(base, next).plan.events.find((e) => e.uid === change.uid && e.rrule)
       if (!series) return fail(`Unknown repeating event "${change.uid}"`)
+      if (change.fields?.calendar && !calendarExists(change.fields.calendar)) {
+        fail(`Unknown calendar "${change.fields.calendar}"`)
+      }
       const { rrule: _rule, skip = [], done: _done, ...copy } = series
       const single: PlanEvent = {
         ...copy,
+        ...change.fields,
         uid: `${newId('custom')}@learning-curve`,
         start: change.start,
         end: change.end,
+        series: series.uid,
+        seriesDay: change.day,
       }
       if (patchProblem(single, {})) fail('The event must end after it starts')
       const skipped = applyChange(
@@ -651,12 +701,49 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       }
       return split
     }
+    case 'event.following': {
+      const { uid, day, patch } = change
+      const shown = applyEdits(base, next).plan.events
+      const series = shown.find((e) => e.uid === uid && e.rrule)
+      if (!series?.rrule) return fail(`Unknown repeating event "${uid}"`)
+      if (!repeatsOn(series, day)) fail(`"${series.title}" has no repeat on ${day}`)
+      if (repeatsBefore(series, day) === 0) {
+        return applyChange(base, next, patch ? { type: 'event.patch', uid, patch } : { type: 'event.remove', uid }, now)
+      }
+      const head = {
+        rrule: endedBefore(series.rrule, day),
+        skip: series.skip?.filter((skipped) => skipped < day) ?? [],
+      }
+      const ended = applyChange(base, next, { type: 'event.patch', uid, patch: head }, now)
+      if (!patch) {
+        for (const moved of shown) {
+          if (moved.series === uid && (moved.seriesDay ?? '') >= day) ended.removed.events[moved.uid] = removedAt
+        }
+        return ended
+      }
+      if (patch.calendar && !calendarExists(patch.calendar)) fail(`Unknown calendar "${patch.calendar}"`)
+      const { done: _done, ...rest } = followingOf(series, day)
+      const tail: PlanEvent = { ...rest, ...patch, uid: `${newId('custom')}@learning-curve` }
+      if (patchProblem(tail, {})) fail('The event must end after it starts')
+      if (!weekdaysOf(tail.rrule ?? '').includes(weekday(parseLocal(tail.start)))) {
+        fail(`"${tail.title}": the first repeat must start on one of the days of its rrule`)
+      }
+      if (repeatEnd(tail.rrule ?? '') <= parseLocal(tail.start)) {
+        fail(`"${tail.title}": the repeat ends before its first repeat`)
+      }
+      ended.added.push(tail)
+      return ended
+    }
     case 'event.remove': {
       const { uid } = change
       if (!next.added.some((e) => e.uid === uid) && !base.events.some((e) => e.uid === uid)) {
         fail(`Unknown event "${uid}"`)
       }
       removed.events[uid] = removedAt
+      // The repeats moved alone are still repeats of the series: they go with it, and come back with it.
+      for (const moved of applyEdits(base, next).plan.events) {
+        if (moved.series === uid) removed.events[moved.uid] = removedAt
+      }
       break
     }
     case 'calendar.save': {

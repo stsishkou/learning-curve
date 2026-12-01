@@ -60,6 +60,10 @@ export interface PlanEvent {
   estimate?: number
   /** The uid of the session this one was split from */
   from?: string
+  /** The uid of the repeating event this one was a repeat of, before it was moved or changed alone */
+  series?: string
+  /** The day that repeat was on in its series, `YYYY-MM-DD` */
+  seriesDay?: string
 }
 
 /** Hours of one weekday kept for study */

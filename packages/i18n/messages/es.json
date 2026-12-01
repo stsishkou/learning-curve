@@ -420,6 +420,8 @@
   "history_unfinished": "Sigue la próxima vez: {name}",
   "history_skipped": "Día omitido: {name}",
   "history_moved": "Movido: {name}",
+  "history_following": "Cambiado desde aquí: {name}",
+  "history_following_stopped": "Ya no se repite: {name}",
   "redo": "Rehacer",
   "dashboard": "Progreso",
   "dash_until": "plan hasta {date}",

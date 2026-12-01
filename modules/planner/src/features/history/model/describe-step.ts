@@ -50,6 +50,8 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return m.history_shifted({ amount: shiftAmount(change.days, change.hours), name: subject || m.shift_all() })
     case 'event.detach':
       return m.history_moved({ name: subject })
+    case 'event.following':
+      return change.patch ? m.history_following({ name: subject }) : m.history_following_stopped({ name: subject })
     case 'event.split':
       return m.history_split({ name: subject, count: change.parts.length })
     case 'events.move':

@@ -23,6 +23,8 @@ export type EventPatch = Partial<
     | 'skipped'
     | 'estimate'
     | 'from'
+    | 'series'
+    | 'seriesDay'
     | 'paced'
     | 'rrule'
     | 'skip'
@@ -33,8 +35,11 @@ export type EventPatch = Partial<
 /** What the stopwatch records with a time it measured. Only `session.finish` writes it; a patch never may. */
 export const STOPWATCH_FIELDS = ['measured', 'began', 'paused'] as const
 
-/** What the app keeps about where a session came from: its first planned length and the session it was split from. */
-export const ORIGIN_FIELDS = ['estimate', 'from'] as const
+/**
+ * What the app keeps about where an event came from: its first planned length, the session it was split from, and
+ * the series and day it was a repeat of.
+ */
+export const ORIGIN_FIELDS = ['estimate', 'from', 'series', 'seriesDay'] as const
 
 /** `fields` without the stopwatch's record: a time set any other way was not measured. */
 export const withoutRecord = <T extends EventPatch>({
@@ -183,6 +188,12 @@ export function parsePatch(value: unknown): EventPatch | null {
     if (typeof value.from !== 'string' || !value.from) return null
     patch.from = value.from
   }
+  if (value.series !== undefined || value.seriesDay !== undefined) {
+    if (typeof value.series !== 'string' || !value.series) return null
+    if (typeof value.seriesDay !== 'string' || !DATE.test(value.seriesDay)) return null
+    patch.series = value.series
+    patch.seriesDay = value.seriesDay
+  }
   if (value.rrule !== undefined) {
     if (typeof value.rrule !== 'string' || !WEEKLY_RULE.test(value.rrule) || !value.rrule.includes('BYDAY=')) {
       return null
@@ -252,6 +263,10 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.done && patch.skipped) event.skipped = true
   if (patch.estimate) event.estimate = patch.estimate
   if (patch.from) event.from = patch.from
+  if (patch.series && patch.seriesDay) {
+    event.series = patch.series
+    event.seriesDay = patch.seriesDay
+  }
   if (patch.paced) event.paced = true
   if (value.allDay === true) event.allDay = true
   if (patch.rrule) event.rrule = patch.rrule
@@ -406,6 +421,8 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
       if (!patch || patchProblem(event, patch)) return event
       const next = { ...event, ...patch }
       delete next.from
+      delete next.series
+      delete next.seriesDay
       // A generated session's first length is the one it is generated with.
       const planned = lengthOf(event)
       if (lengthOf(next) === planned) delete next.estimate

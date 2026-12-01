@@ -79,6 +79,7 @@ export { moveOccurrence, removeOccurrence, skipDay } from './occurrence-changes'
 export { parseQuickEvent, type QuickEvent } from './quick-event'
 export {
   countOf,
+  followingOf,
   intervalOf,
   movePatch,
   repeatDays,

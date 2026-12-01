@@ -55,6 +55,7 @@ function subjectOf(plan: Plan, change: PlanChange): string {
       return change.event.title
     case 'event.patch':
     case 'event.detach':
+    case 'event.following':
     case 'event.split':
     case 'event.remove':
     case 'session.finish':

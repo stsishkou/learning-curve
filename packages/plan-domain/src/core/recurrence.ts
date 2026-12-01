@@ -1,4 +1,4 @@
-import { DAY, parseLocal, startOfDay, toLocalString, toMinsk, weekday, ymd } from './dates'
+import { DAY, addDays, parseLocal, startOfDay, toLocalString, toMinsk, weekday, ymd } from './dates'
 import type { EventPatch } from './edits'
 import type { PlanEvent } from './types'
 
@@ -98,7 +98,11 @@ const weekOf = (day: number) => day - ((weekday(day) + 6) % 7) * DAY
  * 00:00 of the days in [`from`, `to`) a repeating event happens on: its weekdays, in every week its interval names
  * counting from the week of its start, up to its last day or its count, less the days it skips.
  */
-export function repeatDays(event: Pick<PlanEvent, 'start' | 'rrule' | 'skip'>, from: number, to: number): number[] {
+export function repeatDays(
+  event: { start: string; rrule?: string | undefined; skip?: string[] | undefined },
+  from: number,
+  to: number,
+): number[] {
   if (!event.rrule) return []
   const days = new Set(weekdaysOf(event.rrule))
   const every = intervalOf(event.rrule)
@@ -115,6 +119,39 @@ export function repeatDays(event: Pick<PlanEvent, 'start' | 'rrule' | 'skip'>, f
     if (d >= begin && !event.skip?.includes(ymd(d))) out.push(d)
   }
   return out
+}
+
+/** How many repeats a series has before `day` (`YYYY-MM-DD`), the ones it skips included. */
+export const repeatsBefore = (event: Pick<PlanEvent, 'start' | 'rrule'>, day: string): number =>
+  repeatDays({ start: event.start, rrule: event.rrule }, parseLocal(event.start), parseLocal(`${day}T00:00`)).length
+
+/** Whether a series has a repeat on `day` (`YYYY-MM-DD`), skipped or not. */
+export function repeatsOn(event: Pick<PlanEvent, 'start' | 'rrule'>, day: string): boolean {
+  const at = parseLocal(`${day}T00:00`)
+  return repeatDays({ start: event.start, rrule: event.rrule }, at, at + DAY).length === 1
+}
+
+/** The rule of a series that stops the day before `day` (`YYYY-MM-DD`). */
+export const endedBefore = (rrule: string, day: string): string =>
+  weeklyRule(weekdaysOf(rrule), { until: addDays(day, -1) }, rrule)
+
+/**
+ * A series from its repeat on `day` (`YYYY-MM-DD`) on, as a series of its own under the same uid: it starts on that
+ * day, keeps the days it skips from there, and counts only the repeats the first part has not used.
+ */
+export function followingOf(series: PlanEvent, day: string): PlanEvent {
+  const rrule = series.rrule ?? ''
+  const shift = parseLocal(`${day}T00:00`) - startOfDay(parseLocal(series.start))
+  const count = countOf(rrule)
+  const { skip, ...rest } = series
+  const kept = skip?.filter((skipped) => skipped >= day) ?? []
+  return {
+    ...rest,
+    start: toLocalString(parseLocal(series.start) + shift),
+    end: toLocalString(parseLocal(series.end) + shift),
+    rrule: count ? weeklyRule(weekdaysOf(rrule), { count: count - repeatsBefore(series, day) }, rrule) : rrule,
+    ...(kept.length ? { skip: kept } : {}),
+  }
 }
 
 /**

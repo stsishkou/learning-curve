@@ -7,7 +7,7 @@ import { planStats } from '../insights/stats'
 import { UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from '../protocol/schema'
 import { parseUpdate, previewUpdate } from '../protocol/update'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
-import { addDays, DAY, parseLocal, toLocalString, toMinsk, ymd } from './dates'
+import { addDays, DAY, hm, parseLocal, toLocalString, toMinsk, ymd } from './dates'
 import { deadlineEvent, deadlineOf } from './deadlines'
 import { changedFields } from './diff'
 import { applyEdits, emptyEdits, parseEdits, shownPlan, type PlanEdits } from './edits'
@@ -87,6 +87,12 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
       { start: '2026-11-23T12:00', end: '2026-11-23T12:30' },
       { start: '2026-11-26T18:00', end: '2026-11-26T18:30' },
     ],
+  },
+  'event.following': {
+    type: 'event.following',
+    uid: GYM,
+    day: '2026-12-03',
+    patch: { start: '2026-12-03T18:00', end: '2026-12-03T20:00' },
   },
   'event.detach': {
     type: 'event.detach',
@@ -474,6 +480,11 @@ describe('adding events', () => {
   })
 })
 
+const gymDays = (plan: Plan) =>
+  occurrences(plan, parseLocal('2026-11-30T00:00'), parseLocal('2026-12-12T00:00'), new Set())
+    .filter((o) => o.title === 'Спортзал')
+    .map((o) => `${ymd(o.s)} ${hm(o.s)}`)
+
 describe('repeats', () => {
   test('event.detach moves one repeat and leaves the series', () => {
     const edits = apply([EXAMPLES['event.detach']])
@@ -482,6 +493,61 @@ describe('repeats', () => {
     const single = added(edits)
     expect(single).toMatchObject({ title: 'Спортзал', start: '2026-11-26T18:00', end: '2026-11-26T20:00' })
     expect(single.rrule).toBeUndefined()
+  })
+
+  test('a repeat moved alone remembers its series and its day, and takes its own title', () => {
+    const edits = apply([{ ...EXAMPLES['event.detach'], fields: { title: 'Бассейн' } }])
+    expect(added(edits)).toMatchObject({ title: 'Бассейн', series: GYM, seriesDay: '2026-11-26' })
+    expect(parseEdits(structuredClone(edits)).added.at(-1)).toMatchObject({ series: GYM })
+    expect(() => parseChange({ ...EXAMPLES['event.detach'], fields: { done: true } })).toThrow(/fields may carry/)
+  })
+
+  test('removing a series takes the repeats moved alone with it', () => {
+    const moved = apply([EXAMPLES['event.detach']])
+    const plan = planOf(apply([{ type: 'event.remove', uid: GYM }], moved))
+    expect(plan.events.filter((e) => e.title === 'Спортзал')).toEqual([])
+  })
+
+  test('event.following ends the series and starts a new one with the change', () => {
+    const edits = apply([EXAMPLES['event.following']])
+    const plan = planOf(edits)
+    expect(find(plan, GYM)?.rrule).toBe('FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20261202T205959Z')
+    expect(added(edits)).toMatchObject({
+      start: '2026-12-03T18:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=TU,TH',
+      kind: 'personal',
+    })
+    expect(gymDays(plan)).toEqual(['2026-12-01 08:30', '2026-12-03 18:00', '2026-12-08 18:00', '2026-12-10 18:00'])
+  })
+
+  test('event.following without a patch stops the series, with the repeats moved from then on', () => {
+    const moved = apply([
+      { ...EXAMPLES['event.detach'], day: '2026-12-08', start: '2026-12-09T18:00', end: '2026-12-09T20:00' },
+      { type: 'event.patch', uid: GYM, patch: { skip: ['2026-12-01', '2026-12-08', '2026-12-10'] } },
+    ])
+    const plan = planOf(apply([{ type: 'event.following', uid: GYM, day: '2026-12-03', patch: null }], moved))
+    expect(gymDays(plan)).toEqual([])
+    expect(find(plan, GYM)?.skip).toEqual(['2026-12-01'])
+  })
+
+  test('event.following on the first repeat changes the whole series', () => {
+    const first = find(base, GYM)?.start.slice(0, 10) ?? ''
+    const edits = apply([{ type: 'event.following', uid: GYM, day: first, patch: { title: 'Зал' } }])
+    expect(edits.added).toEqual([])
+    expect(find(planOf(edits), GYM)).toMatchObject({ title: 'Зал', rrule: 'FREQ=WEEKLY;BYDAY=TU,TH' })
+  })
+
+  test('event.following leaves a counted series the repeats it has not used', () => {
+    const counted = apply([{ type: 'event.patch', uid: GYM, patch: { rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;COUNT=6' } }])
+    const first = find(base, GYM)?.start.slice(0, 10) ?? ''
+    const day = addDays(first, 7)
+    const edits = apply([{ type: 'event.following', uid: GYM, day, patch: { title: 'Зал' } }], counted)
+    expect(added(edits).rrule).toBe('FREQ=WEEKLY;BYDAY=TU,TH;COUNT=4')
+  })
+
+  test('event.following refuses a day the series has no repeat on, and fields a series does not have', () => {
+    expect(() => apply([{ ...EXAMPLES['event.following'], day: '2026-12-04' }])).toThrow(/no repeat on/)
+    expect(() => parseChange({ ...EXAMPLES['event.following'], patch: { done: true } })).toThrow(/patch may carry/)
   })
 
   test('event.detach refuses an event that does not repeat', () => {

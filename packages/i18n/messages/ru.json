@@ -434,6 +434,8 @@
   "history_unfinished": "Продолжится в следующий раз: {name}",
   "history_skipped": "Пропущен день: {name}",
   "history_moved": "Перенесено: {name}",
+  "history_following": "Изменено с этого дня: {name}",
+  "history_following_stopped": "Больше не повторяется: {name}",
   "redo": "Вернуть",
   "dashboard": "Прогресс",
   "dash_until": "план до {date}",
