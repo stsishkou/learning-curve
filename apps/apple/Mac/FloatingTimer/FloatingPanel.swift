@@ -5,7 +5,7 @@ import AppKit
 final class FloatingPanel: NSPanel {
     init(content: NSViewController) {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 164, height: 164),
+            contentRect: NSRect(x: 0, y: 0, width: 312, height: 196),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -22,6 +22,9 @@ final class FloatingPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         animationBehavior = .utilityWindow
     }
+
+    // A timer that clings to a side is put exactly there, and may be dragged partly off the screen on its way.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
     // The minutes of a long run are typed here.
     override var canBecomeKey: Bool { true }

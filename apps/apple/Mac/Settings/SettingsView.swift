@@ -31,6 +31,10 @@ struct SettingsView: View {
                 Toggle("Keep the face still", isOn: $settings.still)
                 Toggle("Show the floating timer", isOn: $settings.floating)
                 Toggle("Float above full-screen apps", isOn: $settings.aboveFullScreen)
+                Toggle(isOn: $settings.magicClinger) {
+                    Text("Magic clinger")
+                    Text("Dragged to a side or a corner of the screen, the timer clings there and shrinks; the pointer opens it.")
+                }
                 Toggle("Chime when a block ends", isOn: $settings.sound)
             }
             Section("Breaks") {

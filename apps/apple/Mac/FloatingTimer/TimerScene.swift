@@ -9,6 +9,10 @@ struct TimerScene {
     /// Something is on the stopwatch
     var timed: Bool
     var hovered: Bool
+    /// Dragged within reach of a place it would cling to
+    var armed: Bool
+    /// Held by a side or a corner of the screen
+    var clung: Bool
     /// The buttons are out: under the pointer, or because the moment needs an answer
     var open: Bool
     var still: Bool

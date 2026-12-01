@@ -14,6 +14,8 @@ final class AppSettings {
     var sound: Bool { didSet { store.set(sound, forKey: Key.sound) } }
     /// The floating timer is shown while something is timed
     var floating: Bool { didSet { store.set(floating, forKey: Key.floating) } }
+    /// The floating timer clings to the sides and corners of the screen
+    var magicClinger: Bool { didSet { store.set(magicClinger, forKey: Key.magicClinger) } }
     var grouping: SessionGrouping { didSet { store.set(grouping.rawValue, forKey: Key.grouping) } }
 
     private enum Key {
@@ -24,17 +26,19 @@ final class AppSettings {
         static let sound = "sound"
         static let floating = "floating"
         static let grouping = "grouping"
+        static let magicClinger = "magicClinger"
     }
 
     init(store: UserDefaults = .standard) {
         self.store = store
-        store.register(defaults: [Key.aboveFullScreen: true, Key.sound: true, Key.floating: true])
+        store.register(defaults: [Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
         still = store.bool(forKey: Key.still)
         aboveFullScreen = store.bool(forKey: Key.aboveFullScreen)
         sound = store.bool(forKey: Key.sound)
         floating = store.bool(forKey: Key.floating)
+        magicClinger = store.bool(forKey: Key.magicClinger)
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day
     }
 

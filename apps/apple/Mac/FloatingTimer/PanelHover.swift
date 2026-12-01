@@ -11,7 +11,8 @@ final class PanelHover: NSResponder {
     @ObservationIgnored let fixed: Bool
     @ObservationIgnored private weak var view: NSView?
     @ObservationIgnored private var point: CGPoint?
-    @ObservationIgnored private var zone: CGRect?
+    /// Where the timer is drawn, in the window's top-left coordinates
+    @ObservationIgnored private(set) var zone: CGRect?
     @ObservationIgnored private var round = false
 
     init(fixed inside: Bool? = nil) {

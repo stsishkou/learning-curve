@@ -8,6 +8,7 @@ final class AppModel {
     static let shared = AppModel()
 
     let settings = AppSettings()
+    let cling = ClingState()
     private(set) var focus: FocusModel
     /// Moves once a second: a view that reads it is drawn again with the time
     private(set) var tick = 0

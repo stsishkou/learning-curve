@@ -18,8 +18,24 @@ enum Snapshots {
                 for face in FaceKind.allCases {
                     for hovered in [false, true] {
                         write(
-                            FloatingTimerView(model: model, hover: PanelHover(fixed: hovered), wearing: face),
+                            FloatingTimerView(
+                                model: model, hover: PanelHover(fixed: hovered), cling: ClingState(fixed: nil), wearing: face
+                            ),
                             to: directory.appending(path: "timer-\(face.rawValue)\(hovered ? "-hover" : "").png"),
+                            over: desk
+                        )
+                    }
+                }
+                for (face, place) in zip(FaceKind.allCases, [Cling.left, .right, .topLeft, .bottomRight]) {
+                    for hovered in [false, true] {
+                        write(
+                            FloatingTimerView(
+                                model: model, hover: PanelHover(fixed: hovered), cling: ClingState(fixed: place),
+                                wearing: face
+                            ),
+                            to: directory.appending(
+                                path: "clung-\(place.rawValue)-\(face.rawValue)\(hovered ? "-hover" : "").png"
+                            ),
                             over: desk
                         )
                     }

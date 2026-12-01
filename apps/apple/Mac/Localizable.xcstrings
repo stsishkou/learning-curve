@@ -420,6 +420,28 @@
         }
       }
     },
+    "Dragged to a side or a corner of the screen, the timer clings there and shrinks; the pointer opens it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если подтащить таймер к боковому краю или углу экрана, он прилипнет и уменьшится; под указателем раскрывается."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dragged to a side or a corner of the screen, the timer clings there and shrinks; the pointer opens it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al arrastrarlo a un lado o a una esquina de la pantalla, el temporizador se pega y se encoge; el puntero lo abre."
+          }
+        }
+      }
+    },
     "End the break": {
       "localizations": {
         "ru": {
@@ -746,6 +768,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrados %lld min"
+          }
+        }
+      }
+    },
+    "Magic clinger": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Волшебная липучка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magic clinger"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pegado mágico"
           }
         }
       }

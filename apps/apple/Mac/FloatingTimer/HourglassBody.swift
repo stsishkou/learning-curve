@@ -18,7 +18,8 @@ struct HourglassBody: View {
                 FaceView(kind: .hourglass, reading: scene.reading, still: scene.still, tint: scene.tint)
             }
             .frame(width: Self.glass.width, height: Self.glass.height)
-            .rotationEffect(.degrees(scene.hovered && !scene.calm ? -9 : 0))
+            // Against a side there is no room to tip: the glass would leave the screen.
+            .rotationEffect(.degrees(scene.hovered && !scene.calm && !scene.clung ? -9 : 0))
             belt
         }
         .frame(width: scene.busy ? Self.room : Self.glass.width, height: Self.glass.height)

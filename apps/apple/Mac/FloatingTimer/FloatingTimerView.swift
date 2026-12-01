@@ -3,38 +3,51 @@ import SwiftUI
 
 /// The floating timer: nothing but the face on the desktop, each face in a body of its own. The pointer wakes it,
 /// each body in its own way, and the buttons of the moment come out. A block that ran out does not wait for the
-/// pointer.
+/// pointer. Clinging to a side or a corner of the screen it shrinks to a tab or a wedge until it is looked at.
 struct FloatingTimerView: View {
     let model: AppModel
     let hover: PanelHover
+    let cling: ClingState
     /// A face other than the chosen one, for a picture of it
     var wearing: FaceKind?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var beating = false
 
-    /// Room around the body for its glow and its swelling, which a clear window would clip into a box
-    private static let margin: CGFloat = 24
+    /// The window never changes its size with the face or the place: the timer moves inside it, so nothing jumps
+    /// while it grows, shrinks or turns into another face. The room left over is clear and lets clicks through.
+    static let canvas = CGSize(width: 312, height: 196)
 
     var body: some View {
         let _ = model.tick
         let focus = model.focus
         let face = wearing ?? model.settings.face
+        let place = cling.place
         let scene = scene(face)
-        VStack(spacing: 8) {
-            figure(face, scene)
-                .id(face)
-                .transition(.blurReplace)
-            if let confirm = focus.confirm {
-                TimerBubble(tint: scene.tint) { FinishConfirmView(model: model, confirm: confirm) }
-                    .transition(.scale(scale: 0.8, anchor: .top).combined(with: .opacity))
-            } else if speaks {
-                TimerBubble(tint: scene.tint) { StatusLines(model: model) }
-                    .transition(.scale(scale: 0.8, anchor: .top).combined(with: .opacity))
+        // What has to be answered opens the timer without the pointer.
+        let small = place != nil && !hover.inside && !scene.reading.over && focus.confirm == nil
+        VStack(alignment: place.map { $0.onLeft ? .leading : .trailing } ?? .center, spacing: 8) {
+            if place?.atBottom == true { bubble(scene) }
+            ZStack(alignment: place?.alignment ?? .center) {
+                Color.clear
+                if small, let place {
+                    dressed(ClungTimer(scene: scene, place: place, face: face), scene, place: place, round: false)
+                        .transition(.scale(scale: 0.45, anchor: place.anchor).combined(with: .opacity))
+                } else {
+                    dressed(shape(face, scene), scene, place: place, round: face == .ring, closing: face)
+                        .id(face)
+                        .transition(
+                            place.map { AnyTransition.scale(scale: 0.45, anchor: $0.anchor).combined(with: .opacity) }
+                                ?? AnyTransition(.blurReplace)
+                        )
+                }
             }
+            .frame(width: Self.canvas.width, height: Self.canvas.height)
+            if place?.atBottom != true { bubble(scene) }
         }
-        .padding(Self.margin)
         .environment(\.colorScheme, .dark)
         .animation(.smooth(duration: 0.4), value: face)
+        .animation(.spring(response: 0.42, dampingFraction: 0.72), value: small)
+        .animation(.spring(response: 0.42, dampingFraction: 0.72), value: place)
         .animation(.spring(response: 0.35, dampingFraction: 0.75), value: focus.confirm != nil)
         .animation(.spring(response: 0.35, dampingFraction: 0.75), value: speaks)
         .onAppear {
@@ -42,38 +55,62 @@ struct FloatingTimerView: View {
         }
     }
 
-    private func figure(_ face: FaceKind, _ scene: TimerScene) -> some View {
+    @ViewBuilder
+    private func bubble(_ scene: TimerScene) -> some View {
+        if let confirm = model.focus.confirm {
+            TimerBubble(tint: scene.tint) { FinishConfirmView(model: model, confirm: confirm) }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+                .transition(.scale(scale: 0.8, anchor: .top).combined(with: .opacity))
+        } else if speaks {
+            TimerBubble(tint: scene.tint) { StatusLines(model: model) }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+                .transition(.scale(scale: 0.8, anchor: .top).combined(with: .opacity))
+        }
+    }
+
+    /// What every form of the timer shares: it is dragged by its whole body, tells where it is drawn, glows, and
+    /// answers the pointer and the pull of a place. `closing` names the face of a whole timer, which can be hidden.
+    private func dressed(
+        _ content: some View, _ scene: TimerScene, place: Cling?, round: Bool, closing: FaceKind? = nil
+    ) -> some View {
         // The still setting quiets what moves by itself, not what answers the pointer.
         let pulse = beating && scene.reading.over && !scene.still
-        let swell = scene.calm ? 1 : scene.hovered ? 1.035 : pulse ? 1.04 : 1
-        return shape(face, scene)
-            .overlay(alignment: .topTrailing) {
-                if scene.hovered {
+        let swell = scene.armed ? 0.9 : scene.calm ? 1 : scene.hovered && place == nil ? 1.035 : pulse ? 1.04 : 1
+        // On the right the corner of the timer is the corner of the screen: the button goes to the other side.
+        let left = place.map { !$0.onLeft } ?? false
+        return content
+            .overlay(alignment: left ? .topLeading : .topTrailing) {
+                if let closing, scene.hovered {
                     Button("Hide the timer", systemImage: "xmark") {
                         model.settings.floating = false
                         model.summoned = false
                     }
                     .buttonStyle(RoundButtonStyle(fill: Color(white: 0.24), size: 20))
                     .help(Text("Hide the timer"))
-                    .padding(.top, face == .ring ? 8 : -6)
-                    .padding(.trailing, face == .ring ? 8 : face == .hourglass ? 44 : -6)
+                    .padding(.top, closing == .ring ? 8 : place == nil ? -6 : 4)
+                    .padding(
+                        left ? .leading : .trailing,
+                        closing == .ring ? 8 : closing == .hourglass ? 44 : place == nil ? -6 : 4
+                    )
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                hover.place(frame, round: face == .ring)
+                hover.place(frame, round: round)
             }
             .gesture(WindowDragGesture())
             .allowsWindowActivationEvents(true)
             .help(Text(verbatim: session?.title ?? ""))
             .accessibilityElement(children: .contain)
-            .shadow(color: scene.tint.opacity(0.45), radius: 7)
+            .shadow(color: scene.tint.opacity(scene.armed ? 0.95 : 0.45), radius: scene.armed ? 9 : 7)
             .animation(.smooth(duration: 0.38), value: scene.hovered)
             .animation(.smooth(duration: 0.38), value: scene.open)
             .animation(.easeInOut(duration: 0.4), value: scene.tint)
-            .scaleEffect(swell)
+            .scaleEffect(swell, anchor: place?.anchor ?? .center)
             .animation(.spring(response: 0.34, dampingFraction: 0.6), value: scene.hovered)
-            .frame(width: face == .digits ? DigitsPill.room.width : face == .hourglass ? HourglassBody.room : nil)
+            .animation(.spring(response: 0.3, dampingFraction: 0.55), value: scene.armed)
     }
 
     @ViewBuilder
@@ -96,6 +133,8 @@ struct FloatingTimerView: View {
             tint: tint(reading),
             timed: timed,
             hovered: hover.inside,
+            armed: cling.armed != nil,
+            clung: cling.place != nil,
             // What has to be answered shows without the pointer.
             open: hover.inside || reading.over || !timed,
             still: model.settings.still,
@@ -127,7 +166,7 @@ struct FloatingTimerView: View {
     private func tint(_ reading: Reading) -> Color {
         if reading.kind == .rest { return .green }
         if reading.over { return .orange }
-        return session.flatMap { Color(hex: $0.color) } ?? .accentColor
+        return session.flatMap { Color(hex: $0.color)?.lifted } ?? .accentColor
     }
 
     private func actions(_ reading: Reading, timed: Bool) -> [TimerAction] {
