@@ -1,6 +1,7 @@
 import type { PlanPorts } from '../ports'
 import { createBusyService, type BusyService } from './busy'
 import { createCalendarSyncService, type CalendarSyncService } from './calendar-sync/service'
+import { createFocusService, type FocusService } from './focus'
 import { createLibraryService, type LibraryService } from './library'
 import { createPlanService, type PlanService } from './plans'
 import { createRebalanceService, type RebalanceService } from './rebalance'
@@ -12,6 +13,7 @@ export interface PlanServices {
   readonly busy: BusyService
   readonly rebalance: RebalanceService
   readonly calendars: CalendarSyncService
+  readonly focus: FocusService
 }
 
 /** Builds the services from their ports. Called once by each composition root: the web app, the MCP server, a script. */
@@ -21,11 +23,17 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     ports,
     createPlanService(ports, () => undefined),
   )
+  const plans = createPlanService(ports, (actor) => {
+    void calendars.syncAll(actor)
+    // Only the owner saves a plan, and their screens list its sessions.
+    if (actor.kind === 'person') ports.focusFeed.publish(actor.userId)
+  })
   return {
-    plans: createPlanService(ports, (actor) => void calendars.syncAll(actor)),
+    plans,
     library: createLibraryService(ports),
     busy: createBusyService(ports),
     rebalance: createRebalanceService(ports),
     calendars,
+    focus: createFocusService(ports, plans),
   }
 }

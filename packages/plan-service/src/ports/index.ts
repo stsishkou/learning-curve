@@ -4,6 +4,7 @@ import type { Solve } from '@lc/plan-domain/rebalance'
 import type { BusyFeedReader } from './busy'
 import type { CalendarConnector, CalendarSignIn, CalendarTokens } from './calendar'
 import type { Clock } from './clock'
+import type { FocusFeed, FocusStore } from './focus'
 import type { HostRules } from './host'
 import type { PlanLibrary } from './library'
 import type { PlanRepository } from './plans'
@@ -22,6 +23,7 @@ export {
   type Saved,
 } from './calendar'
 export type { Clock } from './clock'
+export type { FocusFeed, FocusStore } from './focus'
 export type { HostRules } from './host'
 export type { PlanLibrary } from './library'
 export type { PlanRepository, PlanRevision, PlanSummary, PlanWrite, StoredPlan } from './plans'
@@ -38,6 +40,8 @@ export interface PlanPorts {
   readonly library: PlanLibrary
   readonly syncState: SyncStateStore
   readonly settings: PrivateSettings
+  readonly focus: FocusStore
+  readonly focusFeed: FocusFeed
   readonly busy: BusyFeedReader
   /** The LP solver a re-balance runs on */
   readonly solve: Solve

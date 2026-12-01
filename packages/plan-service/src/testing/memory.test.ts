@@ -5,6 +5,8 @@ import { describe, expect, test } from 'vitest'
 import { DEFAULT_PLAN, LOCAL_OWNER } from '../actor'
 import {
   createMemoryPorts,
+  describeFocusFeed,
+  describeFocusStore,
   describePlanLibrary,
   describePlanRepository,
   describePrivateSettings,
@@ -23,6 +25,9 @@ describeSyncStateStore('memory SyncStateStore', () =>
 describePrivateSettings('memory PrivateSettings', () =>
   Promise.resolve({ settings: createMemoryPorts().settings, owner: LOCAL_OWNER }),
 )
+
+describeFocusStore('memory FocusStore', () => Promise.resolve({ store: createMemoryPorts().focus, owner: LOCAL_OWNER }))
+describeFocusFeed('memory FocusFeed', () => createMemoryPorts().focusFeed)
 
 describe('createMemoryPorts', () => {
   test('holds the default plan of the local owner with no edits and no history', async () => {

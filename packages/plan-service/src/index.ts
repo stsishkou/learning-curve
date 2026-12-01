@@ -24,6 +24,8 @@ export {
   type CalendarSignIn,
   type CalendarTokens,
   type Clock,
+  type FocusFeed,
+  type FocusStore,
   type HostRules,
   type OAuthConfig,
   type PlanLibrary,
@@ -42,6 +44,7 @@ export { fail, ok, type Result } from './result'
 export type { BusyFeed, BusyService } from './services/busy'
 export type { CalendarSignInFailure, CalendarStatus, CalendarSyncService } from './services/calendar-sync/service'
 export { createPlanServices, type PlanServices } from './services/create'
+export type { FocusReply, FocusService } from './services/focus'
 export type { LibraryService, PlanFileSave } from './services/library'
 export type { PlanFeed, PlanRebuild, PlanService } from './services/plans'
 export type { RebalanceService } from './services/rebalance'

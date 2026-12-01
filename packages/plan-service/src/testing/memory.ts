@@ -12,6 +12,7 @@ import {
   type UserId,
 } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
+import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
 import type { Solve } from '@lc/plan-domain/rebalance'
 import { parseCalendarSync, type CalendarSync } from '@lc/plan-domain/sync'
 
@@ -97,6 +98,8 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
   const syncs = new Map<string, CalendarSync>()
   const syncTails = new Map<PlanId, Promise<void>>()
   const addresses = new Map<UserId, string>()
+  const focuses = new Map<UserId, FocusState>()
+  const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
   const fixed = options.busyFeed?.fixed ?? false
   const { now } = options
@@ -163,6 +166,33 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         if (url === null) addresses.delete(who)
         else addresses.set(who, url)
         return Promise.resolve()
+      },
+    },
+    focus: {
+      read: (who) => Promise.resolve(structuredClone(focuses.get(who) ?? EMPTY_FOCUS)),
+      write: (who, next, expected) => {
+        if ((focuses.get(who) ?? EMPTY_FOCUS).revision !== expected) return Promise.resolve(fail('conflict'))
+        focuses.set(who, structuredClone(next))
+        return Promise.resolve(ok(undefined))
+      },
+    },
+    focusFeed: {
+      publish: (who) => {
+        for (const listener of listeners.get(who) ?? []) {
+          try {
+            listener()
+          } catch {
+            // one listener's failure is not another's
+          }
+        }
+      },
+      subscribe: (who, listener) => {
+        const mine = listeners.get(who) ?? new Set<() => void>()
+        listeners.set(who, mine)
+        // A wrapper, so the same function subscribed twice is two listeners.
+        const own = () => listener()
+        mine.add(own)
+        return () => void mine.delete(own)
       },
     },
     busy: {

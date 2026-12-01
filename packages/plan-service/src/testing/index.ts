@@ -1,3 +1,4 @@
+export { describeFocusFeed, describeFocusStore } from './contracts/focus'
 export { describePlanLibrary } from './contracts/library'
 export { describePlanRepository } from './contracts/plans'
 export { describePrivateSettings } from './contracts/settings'

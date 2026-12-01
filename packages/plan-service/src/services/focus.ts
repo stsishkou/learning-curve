@@ -1,0 +1,182 @@
+import { isSession, type Plan, type UserId } from '@lc/plan-domain'
+import {
+  EMPTY_FOCUS,
+  finishStep,
+  focusSnapshot,
+  reduceFocus,
+  type FocusCommand,
+  type FocusSnapshot,
+  type FocusState,
+  type FocusWatch,
+} from '@lc/plan-domain/focus'
+
+import type { Actor } from '../actor'
+import type { PlanFailure } from '../failure'
+import type { PlanPorts, PlanRevision } from '../ports'
+import { fail, ok, type Result } from '../result'
+import { placeOf } from './place'
+import type { PlanService } from './plans'
+
+/** How often a watched plan's revision is read, to notice a write by another process */
+const PLAN_POLL_MS = 3_000
+
+/** What a command comes to. */
+export interface FocusReply {
+  readonly snapshot: FocusSnapshot
+  /** A finish that logged: the session, what was logged, and the stopwatch as it stood, for an undo */
+  readonly finished?: {
+    readonly uid: string
+    readonly minutes: number
+    readonly paused: number
+    readonly cleared: FocusWatch
+  }
+  /** A finish of a long run that logged nothing yet: send it again saying how to log it */
+  readonly confirm?: { readonly minutes: number; readonly overnight: boolean }
+}
+
+/** One person's stopwatch, the same on every screen that shows it. */
+export interface FocusService {
+  /**
+   * The stopwatch and today's queue for anyone who may read the plan. Only the plan's owner where it can be written
+   * has a shared stopwatch: anyone else is given the empty state and `canCommand: false`.
+   */
+  readonly view: (actor: Actor) => Promise<Result<FocusSnapshot, PlanFailure>>
+  /**
+   * Applies one press. `conflict` when the state moved since the revision the command names; `forbidden` for anyone
+   * who may not command; `invalid` for a finish of a session that is no longer open, the stopwatch kept.
+   */
+  readonly command: (actor: Actor, command: FocusCommand) => Promise<Result<FocusReply, PlanFailure>>
+  /** Calls `listener` with a fresh snapshot after every change of the state or the plan; the answer stops it. */
+  readonly watch: (
+    actor: Actor,
+    listener: (snapshot: FocusSnapshot) => void,
+  ) => Promise<Result<() => void, PlanFailure>>
+}
+
+interface Opened {
+  readonly plan: Plan
+  /** The person whose stopwatch this is; null for a caller who may not command */
+  readonly owner: UserId | null
+}
+
+const NOT_OPEN: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is no longer open' }
+
+export function createFocusService(ports: PlanPorts, plans: PlanService): FocusService {
+  async function open(actor: Actor): Promise<Result<Opened, PlanFailure>> {
+    const view = await plans.view(actor)
+    if (!view.ok) return view
+    const owner = view.value.access === 'owner' && actor.kind === 'person' ? actor.userId : null
+    return ok({ plan: view.value.plan, owner })
+  }
+
+  const snapshotOf = (plan: Plan, state: FocusState, canCommand: boolean) =>
+    focusSnapshot(plan, state, ports.clock.now(), canCommand)
+
+  const view: FocusService['view'] = async (actor) => {
+    const opened = await open(actor)
+    if (!opened.ok) return opened
+    const { plan, owner } = opened.value
+    return ok(snapshotOf(plan, owner === null ? EMPTY_FOCUS : await ports.focus.read(owner), owner !== null))
+  }
+
+  /** Stores `next` over the state read at `expected`, tells the watchers, and answers the snapshot after it. */
+  async function stored(
+    actor: Actor,
+    owner: UserId,
+    next: FocusState,
+    expected: number,
+  ): Promise<Result<FocusSnapshot, PlanFailure>> {
+    const written = await ports.focus.write(owner, next, expected)
+    if (!written.ok) return fail({ kind: 'conflict' })
+    ports.focusFeed.publish(owner)
+    return view(actor)
+  }
+
+  // A plan may move without a publish: the MCP server and `pnpm run plan` write it from other processes.
+  const watched = new Map<UserId, { count: number; seen: PlanRevision | null; actor: Actor }>()
+  let timer: ReturnType<typeof setInterval> | null = null
+  const revisionOf = async (actor: Actor): Promise<PlanRevision | null> => {
+    const revision = await plans.revision(actor)
+    return revision.ok ? revision.value : null
+  }
+  async function poll(): Promise<void> {
+    for (const [owner, entry] of watched) {
+      const now = await revisionOf(entry.actor)
+      if (now === entry.seen) continue
+      entry.seen = now
+      ports.focusFeed.publish(owner)
+    }
+  }
+
+  return {
+    view,
+
+    command: async (actor, command) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      if (owner === null) return fail({ kind: 'forbidden' })
+      const state = await ports.focus.read(owner)
+      if (command.revision !== state.revision) return fail({ kind: 'conflict' })
+      // A device's clock may be off either way: the press lies between the last start and the present.
+      const at = Math.min(ports.clock.now(), Math.max(command.at, state.watch?.startedAt ?? command.at))
+
+      const isOpen = (uid: string) => plan.events.some((e) => e.uid === uid && isSession(e) && !e.done)
+      // Timing what is not an open session leaves a stopwatch that no finish can log.
+      if (command.type === 'start' && !isOpen(command.uid)) return fail(NOT_OPEN)
+
+      if (command.type !== 'finish') {
+        const snapshot = await stored(actor, owner, reduceFocus(state, command, at), state.revision)
+        return snapshot.ok ? ok({ snapshot: snapshot.value }) : snapshot
+      }
+      if (!state.watch) return ok({ snapshot: snapshotOf(plan, state, true) })
+      const { uid } = state.watch
+      const session = plan.events.find((e) => e.uid === uid && isSession(e) && !e.done)
+      if (!session) return fail(NOT_OPEN)
+      const step = finishStep(state, session, command.as, at)
+      if (step.kind === 'idle') return ok({ snapshot: snapshotOf(plan, state, true) })
+      if (step.kind === 'confirm') {
+        const snapshot = await stored(actor, owner, step.next, state.revision)
+        if (!snapshot.ok) return snapshot
+        return ok({ snapshot: snapshot.value, confirm: { minutes: step.minutes, overnight: step.run.overnight } })
+      }
+      // The time is logged before the stopwatch lets go of it: a failed save must not lose the run.
+      const logged = await plans.apply(actor, [step.change])
+      if (!logged.ok) return logged
+      const snapshot = await stored(actor, owner, step.next, state.revision)
+      if (!snapshot.ok) return snapshot
+      const paused = step.change.type === 'session.finish' ? step.change.paused : 0
+      return ok({ snapshot: snapshot.value, finished: { uid, minutes: step.minutes, paused, cleared: step.cleared } })
+    },
+
+    watch: async (actor, listener) => {
+      const place = await placeOf(ports, actor)
+      if (!place.ok) return place
+      const { owner } = place.value
+      const entry = watched.get(owner) ?? { count: 0, seen: await revisionOf(actor), actor }
+      entry.count += 1
+      watched.set(owner, entry)
+      timer ??= setInterval(() => void poll(), PLAN_POLL_MS)
+      let live = true
+      const unsubscribe = ports.focusFeed.subscribe(owner, () => {
+        void (async () => {
+          // A publish for a plan saved here: the timer need not tell of it again.
+          entry.seen = await revisionOf(actor)
+          const snapshot = await view(actor)
+          if (snapshot.ok && live) listener(snapshot.value)
+        })()
+      })
+      return ok(() => {
+        if (!live) return
+        live = false
+        unsubscribe()
+        entry.count -= 1
+        if (entry.count === 0) watched.delete(owner)
+        if (watched.size === 0 && timer !== null) {
+          clearInterval(timer)
+          timer = null
+        }
+      })
+    },
+  }
+}
