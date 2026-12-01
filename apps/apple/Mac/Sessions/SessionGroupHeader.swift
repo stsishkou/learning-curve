@@ -12,7 +12,6 @@ struct SessionGroupHeader: View {
             Spacer(minLength: 8)
             Text(verbatim: "\(group.sessions.count)")
                 .monospacedDigit()
-                .foregroundStyle(.tertiary)
         }
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(.secondary)

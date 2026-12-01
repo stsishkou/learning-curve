@@ -17,6 +17,7 @@ struct TimerControls: View {
                     .buttonStyle(
                         RoundButtonStyle(
                             fill: action.primary ? scene.tint : .white.opacity(0.18),
+                            ink: action.primary ? scene.tint.ink : .white,
                             size: scene.actions.count > 2 ? 28 : 34
                         )
                     )

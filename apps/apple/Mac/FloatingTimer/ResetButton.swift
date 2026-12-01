@@ -27,7 +27,7 @@ struct ResetButton: View {
         }
         .buttonStyle(
             plain
-                ? RoundButtonStyle(fill: hot ? .red : Color.primary.opacity(0.1), ink: hot ? .white : .primary, size: 22)
+                ? RoundButtonStyle(fill: hot ? .red : Color.primary.opacity(0.2), ink: hot ? .white : .primary, size: 24)
                 : RoundButtonStyle(fill: hot ? .white : Color(white: 0.24), ink: hot ? .red : .white, size: 20)
         )
         .rotationEffect(.degrees(calm ? 0 : turn))

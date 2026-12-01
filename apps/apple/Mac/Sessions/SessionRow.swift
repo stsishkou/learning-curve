@@ -102,7 +102,7 @@ struct SessionRow: View {
             if named, !session.calendarName.isEmpty {
                 Text(verbatim: session.calendarName)
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
         }
@@ -146,9 +146,7 @@ struct SessionRow: View {
             )
             .frame(minWidth: 62)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .tint(timed ? color : nil)
+        .buttonStyle(PressButtonStyle(fill: timed ? color : Color.primary.opacity(0.14), ink: timed ? color.ink : .primary))
         .disabled(blocked || model.focus.waiting || !model.focus.canCommand)
         .help(blocked ? Text("Another session is being timed") : Text(verbatim: ""))
     }
@@ -158,7 +156,7 @@ struct SessionRow: View {
         let reading = model.focus.reading()
         let early = reading?.kind == .rest || (reading?.elapsed ?? 0) < 1000
         return Button("Finish", systemImage: "checkmark") { model.press(.finish(nil)) }
-            .buttonStyle(RoundButtonStyle(fill: Color.primary.opacity(0.1), ink: .primary, size: 22))
+            .buttonStyle(RoundButtonStyle(fill: Color.primary.opacity(0.2), ink: .primary, size: 24))
             .disabled(!timed || early || model.focus.waiting || !model.focus.canCommand)
             .help(Text("Finish"))
     }
@@ -169,7 +167,6 @@ struct SessionRow: View {
         return Text(verbatim: TimeText.clock(model.focus.reading()?.elapsed ?? 0))
             .fontWeight(.semibold)
             .monospacedDigit()
-            .foregroundStyle(color)
     }
 
     /// `2026-12-02T12:00`–`13:00` as `12:00–13:00`, with `02.12` before it when the row is dated; the plan's
