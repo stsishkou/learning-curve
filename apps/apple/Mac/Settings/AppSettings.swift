@@ -60,4 +60,9 @@ final class AppSettings {
 
     /// The server to talk to: the address as typed when it is one, the local planner otherwise.
     var base: URL { ServerAddress.parse(address) ?? ServerAddress.fallback }
+
+    /// The planner with the dialog of the event `uid` open
+    func planner(event uid: String) -> URL {
+        base.appending(queryItems: [URLQueryItem(name: "event", value: uid)])
+    }
 }

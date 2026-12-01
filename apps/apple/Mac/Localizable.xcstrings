@@ -464,6 +464,28 @@
         }
       }
     },
+    "Copy the title": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать название"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the title"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar el título"
+          }
+        }
+      }
+    },
     "Digits": {
       "localizations": {
         "ru": {
@@ -1168,6 +1190,28 @@
         }
       }
     },
+    "Open in the planner": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть в планировщике"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in the planner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en el planificador"
+          }
+        }
+      }
+    },
     "Open the planner": {
       "localizations": {
         "ru": {
@@ -1186,6 +1230,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir el planificador"
+          }
+        }
+      }
+    },
+    "Opens the session in the planner": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает занятие в планировщике"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the session in the planner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la sesión en el planificador"
           }
         }
       }

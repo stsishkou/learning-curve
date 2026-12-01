@@ -13,6 +13,7 @@ struct SessionRow: View {
     /// The plan's clock now, `YYYY-MM-DDTHH:mm`
     var clock = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
     @State private var hovered = false
 
     private var watch: FocusWatch? { model.focus.snapshot?.state.watch }
@@ -33,39 +34,19 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(color.opacity(past ? 0.35 : 1))
-                .frame(width: 4)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: session.topic)
-                    .strikethrough(session.state == .skipped)
-                    .foregroundStyle(past ? .secondary : .primary)
-                    .lineLimit(3)
-                HStack(spacing: 6) {
-                    if timed { elapsed }
-                    Group {
-                        if session.allDay {
-                            Text("All day")
-                        } else {
-                            HStack(spacing: 0) {
-                                Text(verbatim: "\(when) · ")
-                                Text("\(Int(session.planned)) min")
-                            }
-                        }
-                    }
-                    .foregroundStyle(.secondary)
-                    mark
+            // The row itself is a way to the planner: its words are the button, the buttons beside them stay apart.
+            Button(action: open) {
+                HStack(spacing: 10) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(color.opacity(past ? 0.35 : 1))
+                        .frame(width: 4)
+                        .accessibilityHidden(true)
+                    words
                 }
-                .font(.caption)
-                if named, !session.calendarName.isEmpty {
-                    Text(verbatim: session.calendarName)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(2)
-                }
+                .contentShape(.rect)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens the session in the planner"))
             if session.state == .open {
                 // The buttons keep their room in every row: ones that came and went with the stopwatch would
                 // rewrap the title beside them, and the whole list would jump.
@@ -89,10 +70,47 @@ struct SessionRow: View {
         .background(color.opacity(timed ? 0.16 : 0), in: .rect(cornerRadius: 8))
         .background(.quinary.opacity(hovered ? 1 : 0), in: .rect(cornerRadius: 8))
         .onHover { hovered = $0 }
+        .contextMenu { SessionMenu(session: session, model: model) }
         .animation(.easeOut(duration: 0.12), value: hovered)
         // The colour bar takes the height of the text beside it.
         .fixedSize(horizontal: false, vertical: true)
         .help(Text(verbatim: session.title))
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: session.topic)
+                .strikethrough(session.state == .skipped)
+                .foregroundStyle(past ? .secondary : .primary)
+                .lineLimit(3)
+            HStack(spacing: 6) {
+                if timed { elapsed }
+                Group {
+                    if session.allDay {
+                        Text("All day")
+                    } else {
+                        HStack(spacing: 0) {
+                            Text(verbatim: "\(when) · ")
+                            Text("\(Int(session.planned)) min")
+                        }
+                    }
+                }
+                .foregroundStyle(.secondary)
+                mark
+            }
+            .font(.caption)
+            if named, !session.calendarName.isEmpty {
+                Text(verbatim: session.calendarName)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func open() {
+        openURL(model.settings.planner(event: session.uid))
     }
 
     /// What became of the row, or that its hours are now, in a word

@@ -115,6 +115,7 @@ struct FloatingTimerView: View {
             .gesture(WindowDragGesture())
             .allowsWindowActivationEvents(true)
             .help(Text(verbatim: session?.title ?? ""))
+            .contextMenu { TimerMenu(scene: scene, model: model, hide: leave) }
             .accessibilityElement(children: .contain)
             .shadow(color: scene.tint.opacity(scene.armed ? 0.95 : 0.45), radius: scene.armed ? 9 : 7)
             .animation(.smooth(duration: 0.38), value: scene.hovered)
