@@ -18,7 +18,8 @@ struct SessionRow: View {
     private var running: Bool { timed && watch?.startedAt != nil }
     /// Another session's stopwatch runs: starting this one would drop its time
     private var blocked: Bool { !timed && watch?.startedAt != nil }
-    private var color: Color { Color(hex: session.color) ?? .secondary }
+    @Environment(\.colorScheme) private var scheme
+    private var color: Color { Color(hex: session.color)?.shown(in: scheme) ?? .secondary }
     /// Behind the person: done, given up, or something of the day that is over
     private var past: Bool {
         switch session.state {
@@ -88,7 +89,7 @@ struct SessionRow: View {
             if session.runs(at: clock) {
                 Text("Now")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(color.ink)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(color, in: .capsule)

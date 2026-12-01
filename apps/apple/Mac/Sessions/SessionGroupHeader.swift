@@ -4,6 +4,7 @@ import SwiftUI
 /// The line over a group of sessions: the day, the calendar or the label they share, and how many they are.
 struct SessionGroupHeader: View {
     let group: SessionGroup
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 6) {
@@ -27,7 +28,7 @@ struct SessionGroupHeader: View {
         case .day(let day): Text(verbatim: Self.written(day))
         case .calendar(let name, let color, let labels):
             Circle()
-                .fill(Color(hex: color) ?? .secondary)
+                .fill(Color(hex: color)?.shown(in: scheme) ?? .secondary)
                 .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             Text(verbatim: name)
