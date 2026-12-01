@@ -33,6 +33,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
+  type RefObject,
 } from 'react'
 
 import {
@@ -45,6 +46,7 @@ import {
   type Heard,
 } from '../../../shared/lib'
 import { DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
+import { fillHours } from '../model/fill'
 import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
 import { SittingThread } from './SittingThread'
@@ -106,6 +108,8 @@ export interface DraftSlot {
 }
 
 const DEFAULT_HOUR_HEIGHT = 56
+/** Where `PlannerPage` gives the calendar card the height the window has left */
+const LAID_TO_WINDOW = '(min-width: 1024px)'
 /** Narrowest a day column gets before the grid scrolls sideways, in px */
 const MIN_COLUMN = 101
 const GUTTER = 52
@@ -237,11 +241,40 @@ const wayOf = (from: number, to: number) => Math.sign(to - from)
  * keyboard. On a touch screen a long press picks an event up. Held at the top or the bottom of the visible hours, a
  * dragged event first scrolls the hidden ones in and then makes the day longer.
  */
+/**
+ * The px the hours have between the rows above them and the bottom of the card, where the page is laid out to the
+ * window's height. Undefined where the page scrolls instead: there the grid is as tall as its hours.
+ */
+function useHoursRoom(
+  box: RefObject<HTMLElement | null>,
+  scroller: RefObject<HTMLElement | null>,
+  hours: RefObject<HTMLElement | null>,
+): number | undefined {
+  const [room, setRoom] = useState<number>()
+  useLayoutEffect(() => {
+    const measure = () => {
+      const [outer, inner, first] = [box.current, scroller.current, hours.current]
+      if (!outer || !inner || !first) return
+      const head = first.getBoundingClientRect().top - inner.getBoundingClientRect().top + inner.scrollTop
+      const bar = inner.offsetHeight - inner.clientHeight
+      // Rounded down: a part of a px over the card would bring a scroll bar.
+      const free = Math.floor(outer.getBoundingClientRect().height - head - bar)
+      setRoom(window.matchMedia(LAID_TO_WINDOW).matches && free > 0 ? free : undefined)
+    }
+    measure()
+    // The rows above the hours grow with an all-day event: the grid inside the scroller changes height with them.
+    const observer = new ResizeObserver(measure)
+    for (const node of [box.current, scroller.current?.firstElementChild]) if (node) observer.observe(node)
+    return () => observer.disconnect()
+  }, [box, scroller, hours])
+  return room
+}
+
 export function WeekGrid({
   plan,
   weekStart,
   dayCount = 7,
-  hourHeight = DEFAULT_HOUR_HEIGHT,
+  hourHeight: scale = DEFAULT_HOUR_HEIGHT,
   fullDay = false,
   items,
   now,
@@ -296,6 +329,14 @@ export function WeekGrid({
     minH = 0
     maxH = 24
   }
+  const frame = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const hoursTop = useRef<HTMLDivElement>(null)
+  const room = useHoursRoom(frame, scroller, hoursTop)
+  const filled = fillHours({ minH, maxH, hourHeight: scale }, room)
+  const { hourHeight } = filled
+  minH = filled.minH
+  maxH = filled.maxH
   const height = (maxH - minH) * hourHeight
   const hours = Array.from({ length: maxH - minH - 1 }, (_, i) => minH + 1 + i)
   const gutter = secondZone ? GUTTER_TWO_ZONES : GUTTER
@@ -324,7 +365,6 @@ export function WeekGrid({
   }
 
   // On a narrow screen only some days fit: start at today when it is in this week.
-  const scroller = useRef<HTMLDivElement>(null)
   // Next to the side panel the grid is as tall as its card and scrolls inside itself. On one column the page
   // scrolls, and only the full day is cut to the screen: it is too tall for a page.
   const maxHeight = useFillHeight(scroller, fullDay, { maxWidth: 960 })
@@ -727,7 +767,7 @@ export function WeekGrid({
   })
 
   return (
-    <div className="relative lg:h-full">
+    <div ref={frame} className="relative lg:h-full">
       <div
         ref={scroller}
         className={`snap-x overflow-auto rounded-2xl lg:max-h-full ${fullDay ? 'max-lg:max-h-[70dvh]' : ''}`}
@@ -833,7 +873,11 @@ export function WeekGrid({
             </>
           )}
 
-          <div className={`${PINNED} relative rounded-bl-2xl border-r border-line-soft`} style={{ height }}>
+          <div
+            ref={hoursTop}
+            className={`${PINNED} relative rounded-bl-2xl border-r border-line-soft`}
+            style={{ height }}
+          >
             {hours.map((h) => (
               <span
                 key={h}
@@ -859,7 +903,8 @@ export function WeekGrid({
                 key={d}
                 data-day={ymd(d)}
                 data-column
-                className={`relative border-r border-line-soft select-none last:border-r-0 ${isWeekend(d) ? WEEKEND : ''}`}
+                // Clipped at the last hour: the dot of the present moment, minutes before it, would add a scroll.
+                className={`relative overflow-y-clip border-r border-line-soft select-none last:border-r-0 ${isWeekend(d) ? WEEKEND : ''}`}
                 style={{ height }}
                 onPointerDown={(e) => drawStart(e, d)}
                 onPointerMove={drawMove}
