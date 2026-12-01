@@ -919,3 +919,218 @@ export const MovePastMidnightRefused: Story = {
     await expect(args.onChange).not.toHaveBeenCalled()
   },
 }
+
+const newEventForm = async (canvasElement: HTMLElement) => {
+  const body = within(canvasElement.ownerDocument.body)
+  await waitFor(() => expect(body.getByLabelText(m.field_title())).toBeVisible())
+  return body
+}
+const setField = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
+const addedEvent = (args: { onChange: { mock: { lastCall?: [PlanChange, ...unknown[]] | undefined } } }) => {
+  const change = args.onChange.mock.lastCall?.[0]
+  if (change?.type !== 'event.add') throw new Error('not an event.add')
+  return change.event
+}
+
+/** All day: the hours go, the dates stay, and the event counts as busy time unless the person says otherwise. */
+export const AllDayShowsDates: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await expect(body.getByLabelText(m.field_start_time())).toHaveValue('15:00')
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await expect(body.queryByLabelText(m.field_start_time())).toBeNull()
+    await expect(body.queryByLabelText(m.field_end_time())).toBeNull()
+    await expect(body.getByLabelText(m.field_start_date())).toHaveValue('2026-12-04')
+    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await expect(body.getByLabelText(m.field_count_busy())).toBeChecked()
+    await expect(body.queryByLabelText(m.field_kind())).toBeNull()
+  },
+}
+
+/** A trip of three days is one event: from its first day to its last. */
+export const AMultiDayEventSaves: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Поездка')
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await setField(body.getByLabelText(m.field_end_date()), '2026-12-06')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args)).toMatchObject({
+      title: 'Поездка',
+      allDay: true,
+      start: '2026-12-04T00:00',
+      end: '2026-12-07T00:00',
+      availability: 'busy',
+    })
+  },
+}
+
+/** Vacation, a day off, sick leave: one press names the days. */
+export const APresetNamesTheDays: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await userEvent.click(body.getByRole('button', { name: m.preset_vacation() }))
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args)).toMatchObject({ title: m.preset_vacation(), allDay: true, availability: 'busy' })
+  },
+}
+
+/** 22:00 to 01:00 is one event that ends on the next day. */
+export const AnOvernightEventSaves: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Ночной деплой')
+    await setField(body.getByLabelText(m.field_start_time()), '22:00')
+    await setField(body.getByLabelText(m.field_end_date()), '2026-12-05')
+    await setField(body.getByLabelText(m.field_end_time()), '01:00')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args)).toMatchObject({ start: '2026-12-04T22:00', end: '2026-12-05T01:00' })
+  },
+}
+
+/** The one mistake a date or a time can make: an end that is not after the start. */
+export const AnEndBeforeTheStartIsRefused: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Dentist')
+    await setField(body.getByLabelText(m.field_end_time()), '14:00')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(await body.findByRole('alert')).toHaveTextContent(m.error_time_order())
+    await expect(args.onChange).not.toHaveBeenCalled()
+  },
+}
+
+/** Moving the start keeps the length: the end moves by the same days. */
+export const TheEndDateFollowsTheStart: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await setField(body.getByLabelText(m.field_end_date()), '2026-12-05')
+    await setField(body.getByLabelText(m.field_start_date()), '2026-12-07')
+    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-08')
+  },
+}
+
+/** A repeat is set up in the form: every week on the days pressed, until a day or without an end. */
+export const AWeeklyRepeatWithAnEndSaves: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Бассейн')
+    await expect(body.queryByRole('group', { name: m.repeat_days() })).toBeNull()
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    const days = within(body.getByRole('group', { name: m.repeat_days() })).getAllByRole('button')
+    // 4 December 2026 is a Friday: the day of the first repeat is always one of the days.
+    await expect(itemAt(days, 4)).toHaveAttribute('aria-pressed', 'true')
+    await expect(itemAt(days, 4)).toBeDisabled()
+    await userEvent.click(itemAt(days, 1))
+    await setField(body.getByLabelText(m.repeat_until()), '2026-12-31')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args)).toMatchObject({
+      start: '2026-12-04T15:00',
+      rrule: 'FREQ=WEEKLY;BYDAY=TU,FR;UNTIL=20261231T205959Z',
+    })
+  },
+}
+
+/** Without an end the rule has none, and a repeat is no session, so it has no type. */
+export const AWeeklyRepeatWithoutAnEnd: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Бассейн')
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    await expect(body.queryByLabelText(m.field_kind())).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args).rrule).toBe('FREQ=WEEKLY;BYDAY=FR')
+  },
+}
+
+/** A repeat that ends before it begins is refused. */
+export const ARepeatMayNotEndBeforeItStarts: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Бассейн')
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    await setField(body.getByLabelText(m.repeat_until()), '2026-12-01')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(await body.findByRole('alert')).toHaveTextContent(m.error_repeat_until())
+    await expect(args.onChange).not.toHaveBeenCalled()
+  },
+}
+
+const deadline = pick((e) => e.kind === 'milestone')
+const patchOf = (args: { onChange: { mock: { lastCall?: [PlanChange, ...unknown[]] | undefined } } }) => {
+  const change = args.onChange.mock.lastCall?.[0]
+  if (change?.type !== 'event.patch' || !change.patch) throw new Error('not an event.patch')
+  return change.patch
+}
+
+/** A deadline is stored with its end on its start: an edit that leaves the day alone leaves that form too. */
+export const EditingADeadlineKeepsItsEnd: Story = {
+  args: { event: deadline },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await userEvent.type(await body.findByLabelText(m.field_title()), '!')
+    await expect(body.queryByRole('switch', { name: m.field_all_day() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(patchOf(args)).toMatchObject({ start: deadline.start, end: deadline.start })
+    await expect(Object.keys(patchOf(args))).not.toContain('allDay')
+  },
+}
+
+const gym = pick((e) => Boolean(e.rrule))
+
+/** The days of a series and its last day are changed where the rest of it is. */
+export const ASeriesGetsAnEnd: Story = {
+  args: { event: gym, day: null },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await body.findByRole('group', { name: m.repeat_days() })
+    await expect(body.queryByLabelText(m.field_repeat())).toBeNull()
+    await setField(body.getByLabelText(m.repeat_until()), '2027-03-01')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(patchOf(args).rrule).toBe(`${gym.rrule ?? ''};UNTIL=20270301T205959Z`)
+  },
+}
+
+/** A series that is saved with its rule untouched keeps the rule it has, whatever its form. */
+export const AnEditLeavesTheRuleOut: Story = {
+  args: { event: gym, day: null },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await userEvent.type(await body.findByLabelText(m.field_title()), '!')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(Object.keys(patchOf(args))).not.toContain('rrule')
+  },
+}
+
+/** On a phone every control of the form is a full target. */
+export const FormTargetsOnAPhone: Story = {
+  args: { event: null, draft: newDraft },
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    const targets = [
+      body.getByLabelText(m.field_start_date()),
+      body.getByLabelText(m.field_start_time()),
+      body.getByLabelText(m.field_end_date()),
+      body.getByLabelText(m.field_end_time()),
+      body.getByLabelText(m.field_repeat()),
+      ...within(body.getByRole('group', { name: m.repeat_days() })).getAllByRole('button'),
+    ]
+    // The layout size: the box on screen is still scaled down while the dialog grows in.
+    for (const target of targets) await expect(target.offsetHeight).toBeGreaterThanOrEqual(44)
+  },
+}

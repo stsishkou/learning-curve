@@ -517,7 +517,7 @@ export function EventDialog({
     <Modal
       open={kept.open}
       anchor={big ? undefined : anchor}
-      size={big ? 'wide' : 'normal'}
+      size={big || !event || editing ? 'wide' : 'normal'}
       closeLabel={m.close()}
       onClose={close}
       {...frame}
@@ -529,7 +529,7 @@ export function EventDialog({
           id={formId}
           initial={draft}
           calendars={offered}
-          chooseAvailability
+          isNew
           kind="study"
           overlaps={overlaps}
           error={error}
@@ -546,12 +546,12 @@ export function EventDialog({
           initial={{ ...event }}
           calendars={offered}
           allDay={event.allDay}
-          recurring={Boolean(event.rrule)}
+          rrule={event.rrule}
           // A repeat is a habit, never a course session.
           kind={isSessionKind(event.kind) && !event.rrule ? event.kind : undefined}
           overlaps={event.availability === 'free' ? undefined : overlaps}
           error={error}
-          onSubmit={({ availability: _unchanged, ...patch }) =>
+          onSubmit={({ availability: _unchanged, allDay: _kept, ...patch }) =>
             void run({ type: 'event.patch', uid: event.uid, patch })
           }
           onProblem={setError}

@@ -495,7 +495,8 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
   /** One more event created in the viewer */
   const add = (
     event: NewEvent,
-    kind: PlanEvent['kind'] = event.kind ?? (event.availability === 'free' ? 'personal' : 'study'),
+    // Days without hours are time away from study, busy or not: never a session of a course.
+    kind: PlanEvent['kind'] = event.kind ?? (event.availability === 'free' || event.allDay ? 'personal' : 'study'),
   ) => {
     if (!calendarExists(event.calendar)) fail(`Unknown calendar "${event.calendar}"`)
     if (!LOCAL_TIME.test(event.start) || !LOCAL_TIME.test(event.end)) fail('Times must look like 2026-11-23T12:00')
