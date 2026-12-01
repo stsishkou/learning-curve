@@ -7,13 +7,7 @@ struct LearningCurveApp: App {
     @State private var model = AppModel.shared
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuBarContent(model: model)
-        } label: {
-            MenuBarLabel(model: model)
-        }
-        .menuBarExtraStyle(.window)
-
+        // The menu-bar item is AppKit's (`StatusItemController`): this scene is the app's only one.
         Settings {
             SettingsView(model: model)
         }

@@ -1,12 +1,11 @@
 import FocusKit
 import SwiftUI
 
-/// The window under the menu-bar item: the open sessions and the few things set often.
+/// The popover under the menu-bar item: the open sessions and the few things set often.
 struct MenuBarContent: View {
     let model: AppModel
     /// A grouping other than the chosen one, for a picture of it
     var showing: SessionGrouping?
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var settings = model.settings
@@ -52,12 +51,8 @@ struct MenuBarContent: View {
             }
             Divider()
             HStack {
-                Button("Settings…") {
-                    // An app without a Dock icon is not in front: its window would open behind the others.
-                    NSApplication.shared.activate()
-                    openSettings()
-                }
-                .keyboardShortcut(",")
+                Button("Settings…", action: SettingsOpener.open)
+                    .keyboardShortcut(",")
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
                     .keyboardShortcut("q")

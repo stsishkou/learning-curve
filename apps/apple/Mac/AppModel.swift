@@ -21,6 +21,7 @@ final class AppModel {
     @ObservationIgnored private var announcer = BlockAnnouncer()
     @ObservationIgnored private let alerts = BlockAlerts()
     @ObservationIgnored private lazy var panel = FloatingPanelController(model: self)
+    @ObservationIgnored private lazy var status = StatusItemController(model: self)
 
     private init() {
         connected = settings.base
@@ -35,6 +36,7 @@ final class AppModel {
         guard background.isEmpty else { return }
         follow()
         panel.follow()
+        status.follow()
         background = [
             Task { [weak self] in
                 while !Task.isCancelled {
@@ -73,6 +75,27 @@ final class AppModel {
     func press(_ press: FocusPress) {
         let model = focus
         Task { await model.press(press) }
+    }
+
+    /// The session the stopwatch holds, or the one the page would time now
+    var session: FocusSession? {
+        guard let snapshot = focus.snapshot else { return nil }
+        let uid = snapshot.state.watch?.uid ?? snapshot.current
+        return snapshot.queue.first { $0.uid == uid }
+    }
+
+    /// What one press does now, as the floating timer's first button would: pause what runs, otherwise start the
+    /// session of the moment, go on with it or end its break.
+    var mainPress: FocusPress? {
+        guard let session, let reading = focus.reading() else { return nil }
+        let timed = focus.snapshot?.state.watch != nil
+        return timed && reading.kind != .rest && reading.running ? .pause : .start(uid: session.uid)
+    }
+
+    /// A run of work is on the stopwatch, long enough to log
+    var canFinish: Bool {
+        guard focus.snapshot?.state.watch != nil, let reading = focus.reading() else { return false }
+        return reading.kind != .rest && reading.elapsed >= 1000
     }
 
     func open(_ url: URL) {

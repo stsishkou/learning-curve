@@ -58,7 +58,15 @@ enum Snapshots {
                         to: directory.appending(path: "menu-\(grouping.rawValue).png")
                     )
                 }
-                write(MenuBarLabel(model: model).padding(4), to: directory.appending(path: "label.png"))
+                let label = StatusLabel(model: model)
+                write(
+                    HStack(spacing: 4) {
+                        if let image = label.image { Image(nsImage: image) }
+                        if let time = label.time { Text(verbatim: time).monospacedDigit() }
+                    }
+                    .padding(4),
+                    to: directory.appending(path: "label.png")
+                )
                 write(SettingsView(model: model), to: directory.appending(path: "settings.png"))
                 // The menu-bar window offers its content less room than a picture does: a list that gives way
                 // then is empty on the screen and whole in the picture. The three heights must agree.

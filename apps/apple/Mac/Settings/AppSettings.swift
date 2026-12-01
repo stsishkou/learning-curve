@@ -20,6 +20,8 @@ final class AppSettings {
     /// How many days after today the menu lists
     var ahead: Int { didSet { store.set(ahead, forKey: Key.ahead) } }
     static let reaches = [0, 3, 7, 14]
+    /// The menu-bar item shows the time beside the face
+    var showsTime: Bool { didSet { store.set(showsTime, forKey: Key.showsTime) } }
 
     private enum Key {
         static let address = "address"
@@ -31,11 +33,15 @@ final class AppSettings {
         static let grouping = "grouping"
         static let magicClinger = "magicClinger"
         static let ahead = "ahead"
+        static let showsTime = "showsTime"
     }
 
     init(store: UserDefaults = .standard) {
         self.store = store
-        store.register(defaults: [Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7])
+        store.register(defaults: [
+            Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7,
+            Key.showsTime: true,
+        ])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
         still = store.bool(forKey: Key.still)
@@ -44,6 +50,7 @@ final class AppSettings {
         floating = store.bool(forKey: Key.floating)
         magicClinger = store.bool(forKey: Key.magicClinger)
         ahead = Self.reaches.contains(store.integer(forKey: Key.ahead)) ? store.integer(forKey: Key.ahead) : 7
+        showsTime = store.bool(forKey: Key.showsTime)
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day
     }
 

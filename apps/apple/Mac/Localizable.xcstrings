@@ -1476,6 +1476,28 @@
         }
       }
     },
+    "Show the time in the menu bar": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать время в строке меню"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the time in the menu bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el tiempo en la barra de menús"
+          }
+        }
+      }
+    },
     "Skipped": {
       "localizations": {
         "ru": {

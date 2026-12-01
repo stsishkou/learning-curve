@@ -23,6 +23,7 @@ struct SettingsView: View {
                 }
             }
             Section("Menu") {
+                Toggle("Show the time in the menu bar", isOn: $settings.showsTime)
                 Picker("Sessions ahead", selection: $settings.ahead) {
                     Text("Today only").tag(0)
                     Text("3 days").tag(3)
