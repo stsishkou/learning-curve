@@ -14,6 +14,8 @@ final class PanelHover: NSResponder {
     /// Where the timer is drawn, in the window's top-left coordinates
     @ObservationIgnored private(set) var zone: CGRect?
     @ObservationIgnored private var round = false
+    /// The body as it was when the pointer came onto it
+    @ObservationIgnored private var entry: CGRect?
 
     init(fixed inside: Bool? = nil) {
         self.inside = inside ?? false
@@ -63,11 +65,16 @@ final class PanelHover: NSResponder {
     private func settle() {
         guard !fixed else { return }
         let now = point.map(contains) ?? false
-        if now != inside { inside = now }
+        guard now != inside else { return }
+        entry = now ? zone : nil
+        inside = now
     }
 
     private func contains(_ point: CGPoint) -> Bool {
         guard let zone else { return true }
+        // The body changes under the pointer: a tab opens into a whole timer of another shape. Where the pointer
+        // came on stays part of it, or the timer would close under a pointer that never moved, and open again.
+        if inside, let entry, entry.contains(point) { return true }
         // A little slack once inside, so the body's own swelling does not shake the pointer off its edge.
         let area = zone.insetBy(dx: inside ? -6 : 0, dy: inside ? -6 : 0)
         guard round, area.width > 0, area.height > 0 else { return area.contains(point) }
