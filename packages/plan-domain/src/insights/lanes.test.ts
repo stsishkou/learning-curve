@@ -175,6 +175,12 @@ describe('laneMoveBounds', () => {
     expect(lane && laneMoveBounds(lane, '2026-12-03')?.min).toBe(7)
   })
 
+  test('a course that is laid out again may start on any day from today', () => {
+    expect(lane && laneMoveBounds(lane, '2026-12-12', true)).toEqual({ min: 10, max: 364 })
+    expect(lane && laneMoveBounds(lane, '2026-11-28', true)?.min).toBe(-4)
+    expect(lane && laneMoveBounds(lane, '2026-12-02', true)?.min).toBe(0)
+  })
+
   test('a course with nothing left to do cannot move', () => {
     const done = laneOf(
       withEvents((e) => (e.calendar === 'certs' ? { ...e, done: true } : e)),

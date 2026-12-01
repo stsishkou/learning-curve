@@ -113,12 +113,14 @@ const MAX_MOVE = 364
 /**
  * How far, in whole weeks of days, the sessions of the course that are not done may move, the missed ones with the
  * rest: `min` is the least move that has the first of them on `today` or later, so it is above 0 for a course that
- * is behind; `max` is what one shift allows. A move is 0 or within them. Null when nothing is left to move.
+ * is behind; `max` is what one shift allows. A move is 0 or within them. Null when nothing is left to move. `exact`
+ * is for a course that is laid out again after the move: it need not keep its weekdays, so `min` is counted in days.
  */
-export function laneMoveBounds(lane: CalendarLane, today: string): { min: number; max: number } | null {
+export function laneMoveBounds(lane: CalendarLane, today: string, exact = false): { min: number; max: number } | null {
   if (lane.openFrom === null) return null
-  const weeks = Math.ceil(daysBetween(lane.openFrom, today) / 7)
-  return { min: weeks === 0 ? 0 : weeks * 7, max: MAX_MOVE }
+  const days = daysBetween(lane.openFrom, today)
+  const min = exact ? days : Math.ceil(days / 7) * 7
+  return { min: min === 0 ? 0 : min, max: MAX_MOVE }
 }
 
 /** `move` as the bounds allow it: 0 stays, and a move short of a least move above 0 becomes that move. */

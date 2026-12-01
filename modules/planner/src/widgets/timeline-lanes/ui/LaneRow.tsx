@@ -208,7 +208,8 @@ export function LaneRow(props: Props) {
             onMove={onMove && ((days) => onMove(calendar.id, days))}
           />
         )}
-        {handles && onStart && moving.length > 0 && lane.openFrom !== null && (
+        {/* A course that ended before today has no day left to start on and still finish when it did. */}
+        {handles && onStart && moving.length > 0 && lane.openFrom !== null && end > handles.today && (
           <StartHandle
             {...handles}
             describedBy={keysHint}

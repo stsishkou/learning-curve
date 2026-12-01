@@ -22,8 +22,10 @@ export interface CourseEdit {
  * to ask of the course.
  */
 export function mergeEdit(old: CourseEdit = {}, patch: CourseEdit): CourseEdit | null {
-  const move = 'move' in patch ? patch.move : old.move
   const finishBy = 'finishBy' in patch ? patch.finishBy : old.finishBy
+  const asked = 'move' in patch ? patch.move : old.move
+  // Only a course that is laid out again may move by odd days: without a finish-by day each session keeps its weekday.
+  const move = asked && !finishBy ? Math.ceil(asked / 7) * 7 : asked
   const deadline = 'deadline' in patch ? patch.deadline : old.deadline
   const stays = 'deadlineStays' in patch ? patch.deadlineStays : old.deadlineStays
   const next: CourseEdit = {

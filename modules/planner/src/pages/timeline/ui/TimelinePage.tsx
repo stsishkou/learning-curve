@@ -105,7 +105,9 @@ export function TimelinePage(props: Props) {
     before.find((lane) => lane.calendar.id === calendar) ?? after.find((lane) => lane.calendar.id === calendar) ?? null
   const boundsOf = (calendar: string | null) => {
     const course = laneOf(calendar)
-    return course && today !== null ? laneMoveBounds(course, today) : null
+    // A course the draft lays out again to a finish may start on any day.
+    const exact = calendar !== null && Boolean(draft.courses.get(calendar)?.finishBy)
+    return course && today !== null ? laneMoveBounds(course, today, exact) : null
   }
 
   /** Adds to the course's move, kept within its bounds: drags add up, and no shift may pass them. */

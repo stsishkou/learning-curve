@@ -855,3 +855,21 @@ export const StartAndFinishTogether: Story = {
     ])
   },
 }
+
+/**
+ * "Finish by the deadline" aims at the deadline the plan has, also after a move has carried it along in the draft:
+ * with a finish asked for, the deadline stays where it is.
+ */
+export const FinishByTheDeadlineAfterAMove: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.timeline_finish_by_deadline() }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ calendar: 'certs', deadline: certsDeadline }),
+      ),
+    )
+  },
+}

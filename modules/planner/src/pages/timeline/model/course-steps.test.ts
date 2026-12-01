@@ -60,6 +60,12 @@ describe('mergeEdit', () => {
     expect(mergeEdit({ move: 7, finishBy: '2027-02-01' }, { finishBy: undefined })).toEqual({ move: 7 })
   })
 
+  test('a move by odd days goes back to whole weeks, not before its day, once the finish-by day is gone', () => {
+    expect(mergeEdit({ move: 10, finishBy: '2027-02-01' }, { finishBy: undefined })).toEqual({ move: 14 })
+    expect(mergeEdit({ move: -3, finishBy: '2027-02-01' }, { finishBy: undefined })).toBeNull()
+    expect(mergeEdit({ move: 14, finishBy: '2027-02-01' }, { finishBy: undefined })).toEqual({ move: 14 })
+  })
+
   test('a removed deadline is kept', () => {
     expect(mergeEdit(undefined, { deadline: null })).toEqual({ deadline: null })
     expect(mergeEdit({ deadline: null }, { deadline: undefined })).toBeNull()

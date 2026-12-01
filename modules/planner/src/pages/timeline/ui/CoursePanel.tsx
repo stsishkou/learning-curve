@@ -93,6 +93,9 @@ export function CoursePanel(props: Props) {
   const earlier = bounds ? stepLaneMove(bounds, move, -1) : move
   const later = bounds ? stepLaneMove(bounds, move, 1) : move
   const resume = (after ?? lane).openFrom
+  // The deadline as the plan or the draft sets it, not where a move would carry it: a finish asked for keeps it there.
+  const ownDeadline = edit?.deadline === undefined ? lane.deadline : edit.deadline
+  const earliestFinish = resume !== null && today !== null && resume > today ? resume : today
   return (
     <section
       aria-label={m.timeline_course()}
@@ -190,12 +193,12 @@ export function CoursePanel(props: Props) {
                   type="date"
                   className={INPUT}
                   value={edit?.finishBy ?? ''}
-                  min={resume ?? today ?? undefined}
+                  min={earliestFinish ?? undefined}
                   onChange={(e) => onEdit({ finishBy: e.target.value || undefined })}
                 />
               </label>
-              {deadline && (
-                <Button onClick={() => onEdit({ finishBy: addDays(deadline, -1) })}>
+              {ownDeadline && (
+                <Button onClick={() => onEdit({ finishBy: addDays(ownDeadline, -1) })}>
                   {m.timeline_finish_by_deadline()}
                 </Button>
               )}
