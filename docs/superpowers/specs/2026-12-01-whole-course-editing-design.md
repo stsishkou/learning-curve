@@ -120,7 +120,9 @@ one; it sets `deadlines`. The Deadline field then shows the moved day and editin
 
 A draft entry may hold both a move and a finish-by day. They are worked out in order: the deadline step, the shift,
 then the re-balance from the shifted resume day to the finish-by day. With a finish-by day set, **Start on** takes
-the exact day (the re-balance lays the sessions out again, so weekdays need not be kept).
+the exact day (the re-balance lays the sessions out again, so weekdays need not be kept). Beside a finish-by day a
+move does not take the deadline along: the end of the course is the day asked for, so the deadline has nothing to
+follow (decided while building, 2026-12-01).
 
 A **start handle** on the remaining segment (a `slider`, as the finish handle): dragging it keeps the finish and sets
 the start, which is a move plus a finish-by on the day the course ended before the drag. It shows only where the host

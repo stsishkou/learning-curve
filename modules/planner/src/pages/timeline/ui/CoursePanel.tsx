@@ -214,7 +214,7 @@ export function CoursePanel(props: Props) {
                 }}
               />
             </label>
-            {lane.deadline !== null && move !== 0 && edit?.deadline === undefined && (
+            {lane.deadline !== null && move !== 0 && !edit?.finishBy && edit?.deadline === undefined && (
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"

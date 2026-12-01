@@ -56,7 +56,9 @@ export function courseSteps(plan: Plan, calendar: string, edit: CourseEdit, toda
   if (edit.move) {
     const first = resumeDay(plan, calendar)
     const resume = first !== null && first < today ? first : today
-    const follows = edit.deadline === undefined && !edit.deadlineStays && deadlineOf(plan, calendar) !== null
+    // A finish-by day fixes the end of the course: only a move that carries the end takes the deadline along.
+    const follows =
+      edit.deadline === undefined && !edit.deadlineStays && !edit.finishBy && deadlineOf(plan, calendar) !== null
     steps.push({
       type: 'events.shift',
       calendars: [calendar],
@@ -68,9 +70,16 @@ export function courseSteps(plan: Plan, calendar: string, edit: CourseEdit, toda
   return steps
 }
 
-/** The courses of a draft whose deadline does not follow their move: it stays, or the draft sets or removes it. */
+/**
+ * The courses of a draft whose deadline does not follow their move: it stays, the draft sets or removes it, or the
+ * course is given a finish, which the deadline has no part in.
+ */
 export function fixedDeadlines(courses: ReadonlyMap<string, CourseEdit>): Set<string> {
-  return new Set([...courses].filter(([, edit]) => edit.deadlineStays || edit.deadline !== undefined).map(([id]) => id))
+  return new Set(
+    [...courses]
+      .filter(([, edit]) => edit.deadlineStays || edit.finishBy || edit.deadline !== undefined)
+      .map(([id]) => id),
+  )
 }
 
 /**

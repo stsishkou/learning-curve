@@ -78,8 +78,9 @@ test('fixedDeadlines names the courses whose deadline does not follow their move
     ['b', { move: 7, deadlineStays: true as const }],
     ['c', { move: 7, deadline: '2027-01-01' }],
     ['d', { deadline: null }],
+    ['e', { move: 7, finishBy: '2027-02-01' }],
   ])
-  expect([...fixedDeadlines(courses)]).toEqual(['b', 'c', 'd'])
+  expect([...fixedDeadlines(courses)]).toEqual(['b', 'c', 'd', 'e'])
 })
 
 describe('deadlineEdit', () => {
@@ -123,7 +124,8 @@ describe('courseChanges', () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]).toMatchObject({ calendar: 'certs', from: '2026-12-16', deadline: '2027-02-02' })
     expect(changes.map((change) => change.type)).toEqual(['events.shift', 'events.move'])
-    expect(changes[0]).toEqual({ ...shift, deadlines: true })
+    // The finish is the one asked for, so the deadline has nothing to follow.
+    expect(changes[0]).toEqual(shift)
   })
 
   test('a finish alone is re-balanced from today', async () => {
@@ -147,6 +149,6 @@ describe('courseChanges', () => {
 
   test('without a solver a move is the shift alone', async () => {
     const changes = await courseChanges(plan, 'certs', { move: 14, finishBy: '2027-02-01' }, '2026-12-10', undefined)
-    expect(changes).toEqual([{ ...shift, deadlines: true }])
+    expect(changes).toEqual([shift])
   })
 })
