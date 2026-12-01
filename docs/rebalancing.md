@@ -31,6 +31,8 @@ This document is for a reader who wants to trust the result or change how it is 
 | 2. Which day: the solver | `packages/plan-data/src/highs/solver.ts` (`solveLp`, HiGHS) | `highs/solver.test.ts` |
 | 3. What time | `packages/plan-domain/src/rebalance/placement.ts` (`placeDay`) | `placement.test.ts` |
 | Report | `packages/plan-domain/src/rebalance/report.ts` (`reportOf`) | through `planRebalance` |
+| Options | `packages/plan-domain/src/rebalance/options.ts` (`rebalanceOptions`) | `options.test.ts`, `highs/rebalance.test.ts` |
+| Study time | `packages/plan-domain/src/core/study-time.ts` (`studyTimeOf`, `defaultStudyHours`), `core/study-window.ts` | `request.test.ts`, `changes.test.ts` |
 | All together | `packages/plan-domain/src/rebalance/index.ts` (`planRebalance`) | `packages/plan-data/src/highs/rebalance.test.ts`, `highs/rebalance.example.test.ts` |
 | The change it stores | `packages/plan-domain/src/rebalance/change.ts` (`rebalanceChange`) | `change.test.ts` |
 | Server, MCP | `packages/plan-service/src/services/rebalance.ts` (the use case, with the busy calendar and one request at a time through `queue.ts`), `apps/web/src/server/reschedule.ts`, `apps/mcp/src/server.ts` | `services/rebalance.test.ts`, `queue.test.ts` |
@@ -86,11 +88,18 @@ The request (`RebalanceRequest`) carries:
 - the target (`{ mode: 'rhythm', perDay }` with `perDay` one of `1/3, 1/2, 1, 3/2, 2, 3`, or `{ mode: 'deadline' }`);
 - optionally a deadline typed in the dialog (otherwise the calendar's own milestone, if any);
 - whether weeks may go over the budget;
-- the study hours.
+- the study time (`windows`): the weekdays sessions may go on, each with its hours.
 
-By default, the study hours are the smallest window, on the half-hour grid, that holds the start and the end of at
-least nine in ten open weekday sessions (`defaultStudyHours`). A couple of sessions moved to the evening by hand
-do not stretch it. A plan with no open weekday sessions falls back to 10:00–18:00.
+**The study time** is the plan's own (`meta.studyTime`, set in `Settings` → `Study days and hours` and stored by
+the `plan.studyTime` change) unless the request names other days or hours for this one re-balance. `studyTimeOf`
+reads it. A plan that sets none studies Monday to Friday, at the smallest window, on the half-hour grid, that holds
+the start and the end of at least nine in ten open weekday sessions (`defaultStudyHours`). A couple of sessions
+moved to the evening by hand do not stretch it, and a plan with no open weekday sessions falls back to
+10:00–18:00.
+
+`parseRebalanceRequest` accepts the study time in three forms: `windows` as they are; `days`, the weekdays to use
+instead of the plan's, each at the plan's hours for that day or at its usual hours; and `hours`, one window for
+every study day.
 
 ## Step 1: room
 
@@ -99,24 +108,27 @@ current slot of each moving session. A course that starts after the first day is
 session: a re-balance changes a course's rhythm and where it ends, never where it starts. A deadline it cannot meet
 from there shows as late; starting the course sooner is a move, made on its own.
 
-**Study days** are the weekdays. Saturday or Sunday counts only if the moving sessions already use that day. A
-course studied only at weekends keeps to the weekend days it uses and never spills into weekdays. Holidays are
-not study days. A day that the person's own calendar takes whole (an all-day busy block) is a day off: it is not a
-study day, and the report names it.
+**Study days** are the weekdays the study time has a window for, and no others. Where the sessions stand now
+does not matter: a session left on a Saturday does not make Saturday a study day, it is moved off it. A weekend
+day takes a session only when the person switched it on, in Settings or for this one re-balance.
+
+**Days off** are study weekdays without study: the plan's holidays, every day a busy all-day event of the plan
+covers (a trip, sick leave), and every day the person's own calendar takes whole. No session goes on one, and the
+report names them all.
 
 **A year.** The room covers the 366 days from the first day, at any rhythm and towards any deadline. A course kept
 to a few weekend days, or squeezed by full weeks, needs far more calendar days than it has sessions, and a
 deadline months ahead must be reachable. The program does not use all of it: step 2 keeps only
 [the days it needs](#the-days-the-program-needs).
 
-**Free slots.** These are the 30-minute starts inside the study hours where nothing busy is. The following block a
+**Free slots.** These are the 30-minute starts inside that weekday's study hours where nothing busy is. The following block a
 slot:
 
 - every occurrence of every other event (repeats included), unless it is marked `free`;
 - the busy time of the person's own calendar, when one is connected;
 - any slot that has already started.
 
-All-day plan events block nothing: they are markers.
+A busy all-day plan event makes its days days off, as above. A `free` one blocks nothing: it is a marker.
 
 The moving sessions' own slots count as free, since those sessions are the ones being placed.
 
@@ -125,6 +137,15 @@ by hand) keeps that slot as room for itself alone. It was put there on purpose a
 
 **Day room.** `cap_d` is half an hour for each free slot. `lab_d` says whether the day holds four free slots in a
 row, which is the two hours a lab needs. A session takes its length rounded up to the half hour.
+
+**The day limit.** When the plan sets one (`meta.dayLimit`), `cap_d` is also no more than the limit less the study
+already on that day in other calendars, counted as the week's budget counts it and rounded down to the half hour.
+A day under the limit by less than two hours takes no lab. `limited` marks the days where the limit, not the free
+time, is what the room stops at.
+
+**What is wrong with a slot.** For each moving session `roomOf` also notes what, if anything, rules out the slot
+it has (`causes`): it has passed, its weekday is not a study day, it is on a day off, it lies outside the study
+hours, or something else takes the time. The report turns this into the reason each moved session moved.
 
 **Week room.** `fixed_w` is the hours of everything else in week `w` that counts towards the weekly budget. That
 is every timed event that is busy and does not repeat, the same rule the week's load bar uses. The room left in
@@ -335,6 +356,11 @@ A session **moves** when its slot changes, in day or in time. `moves` lists only
 | `moved`, `late`, `unplaced` | sessions that move, that land on or after the deadline, that found no room |
 | `provenBest` | false when a level stopped at its time limit, or a later level failed |
 | `reasons` | the facts that bound the result |
+| `causes` | for each moved session, by uid, why it left its slot |
+
+A cause is what was wrong with the slot the session had: `past`, `not-study-day`, `day-off`, `outside-hours` or
+`taken`. A session whose slot was sound moved for the `pace`: the rhythm or the deadline asked for another day. The
+dialog shows the cause under each row of "What moves".
 
 At a rhythm, the deadline is not an aim, but `late` still counts the sessions that land after it.
 
@@ -344,7 +370,8 @@ The reasons, and when each one appears:
 |---|---|---|
 | `nothing-to-move` | no open sessions from the first day | "The calendar has no open sessions from this day on." |
 | `full-weeks` | the budget is hard and weeks up to the finish have no room left, as runs of weeks | "The weeks of … are full: widen the study hours or allow going over the budget to finish sooner." |
-| `days-off` | days taken whole by the person's calendar, up to the finish | "No free study hours on …" |
+| `days-off` | study weekdays without study up to the finish: holidays, busy all-day events of the plan, days the person's calendar takes whole | "Days off, so nothing goes there: …" |
+| `day-limit` | the plan has a day limit and days up to the finish are filled to it, or left no room by it | "The day limit of … is reached on …: a higher limit in Settings would finish sooner." |
 | `late` | sessions land on or after the deadline | "Fits … of … sessions before …: a later deadline, wider study hours, going over the budget or starting the course sooner with Move would help." |
 | `no-lab-block` | a lab is left out and no study day has two free hours in a row | "“…” needs two free hours in a row, and the study hours have none." |
 | `limit` | other sessions find no room within the year | "Some sessions find no room within a year: widen the study hours or allow going over the budget." |
@@ -355,6 +382,28 @@ dialog's Apply stays off and the MCP tool's `update` is null. Storing the rest w
 and leave it where it was, on top of whatever took its place. The dialog also lists the rule warnings that
 `previewUpdate` gives for the resulting `events.move`.
 
+## The options: what would give more
+
+A report says what bounds the result. The options say what the person could change about it. `rebalanceOptions`
+(`options.ts`) asks the same request again with more room, one way at a time:
+
+| Option | The request it asks |
+|---|---|
+| `over-budget` | weeks may go over the budget |
+| `saturday` | Saturday is a study day too, at the hours most study days keep |
+| `weekend` | Saturday and Sunday are |
+| `longer-days` | every study day ends an hour later |
+
+A way the request already uses is not tried. Each is solved in full, and only those that do better than the
+result are kept: fewer sessions without room, then fewer after the deadline, then an earlier end. They come best
+first, each with its own report and the request that gives it.
+
+Nothing is stored and the plan's study time does not change: taking an option re-balances once on those terms.
+In the dialog the options appear by themselves when a session finds no room or lands after the deadline, and
+behind `What would finish sooner?` at a rhythm. `Use` puts the option's days and budget switch into the form. The
+MCP tool returns them when called with `options: true`. They cost one solve each, so they are never worked out
+unasked for a result that meets its aim.
+
 ## What "balanced" guarantees
 
 Every guarantee below holds whenever the result is proven best. The last column names the test that checks it.
@@ -362,7 +411,8 @@ Every guarantee below holds whenever the result is proven best. The last column 
 | Guarantee | Why it holds | Test |
 |---|---|---|
 | **Order**: the sessions keep their order, and only the end of the course can be left out | `order`, `tail`, and step 3 placing a day's sessions in order | generated plans, `model.test.ts` |
-| **Room**: no session on another busy event, a holiday, a day off, a weekend the course does not use, busy time of the connected calendar, a slot that has passed, or outside the study hours (except its own slot there) | step 1, and step 3 placing only on free slots | `room.test.ts`, "never on another busy event, …" |
+| **Room**: no session on another busy event, a holiday, a day off, a weekday that is not a study day, busy time of the connected calendar, a slot that has passed, or outside the study hours (except its own slot there) | step 1, and step 3 placing only on free slots | `room.test.ts`, "never on another busy event, …" |
+| **Day limit**: no day holds more study than the plan's limit, counting the other calendars | `cap_d` in step 1 | "under a day limit no day holds more than the limit" |
 | **Budget**: no week over the budget unless allowed. When allowed, going over is used only as far as it serves the aim | `week_w`, and level 3 right after the aim it serves | generated plans, `model.test.ts` |
 | **Deadline**: every session before it whenever the room allows | level 2 towards a deadline, right after the left-out count | "towards a deadline, against every possible placement" |
 | **Gentlest rhythm**: towards a deadline, the slowest even rhythm that finishes in time, so no day holds more sessions than every placement that finishes in time needs | the targets, and level 4 | the brute force over every placement on small cases, "HF LLM towards a far deadline …" |
@@ -431,7 +481,7 @@ remove.
 | 8 | Thu 14 Jan | 11:00–14:00 | 3 | yes |
 | 9 | Fri 15 Jan | 11:00–14:00 | 3 | yes |
 
-The weekends are not study days, because the course uses none. The sessions' own slots count as free, which is
+The weekends are not study days, because the study time names Monday to Friday. The sessions' own slots count as free, which is
 why Monday 4 still has three hours. Each talk takes an hour of its week's budget. The weeks of 4 and 11 January
 have `fixed_w = 1` and `left_w = 5`; the week of 18 January has 6.
 
