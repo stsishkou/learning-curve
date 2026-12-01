@@ -7,6 +7,30 @@ Research behind it: `docs/time-off-research.md` (25 Nov: #1 days off as plan dat
 capacity, #5 holiday import) and `docs/time-off-categories-research.md` (categories, what each one changes, sync
 mapping). Line references there are from those dates; check them before relying on them.
 
+## Review of 1 December: what changed and what is built
+
+The owner asked again for repeats set up in the form, a wider form with aligned controls, a whole-day option and
+from–to ranges for busy time, vacation, sick leave and days off. The design below was read against the code as it
+stands, and these calls were made:
+
+- **Repeats moved forward.** The form had no way to create a repeat at all, so the weekly repeat with an optional
+  last day (C) is built with the form (stage 1), not after the list of days. A series edits its days and its last day
+  in the same place. Monthly repeats stay in stage 3.
+- **One window for an absence, for now.** With All day on, the form offers Vacation, Day off, Sick leave and Busy as
+  one-press names, and "Count as busy time" keeps study off the range. This covers a range of days before the list
+  of days (A) exists; what it does not do is A's part: kinds, the pro-rata budget, the streak, the open-ended sick
+  spell.
+- **The rule's end** is written as `UNTIL=YYYYMMDDT205959Z`, the last second of the day in Minsk as a UTC instant,
+  which calendars expect beside a timed start.
+- **An all-day event added in the form is `personal`**, busy or free: days away are never a session of a course.
+- **The time field (G) is not built**: the form keeps the browser's time inputs. It is the next thing to do in this
+  form.
+- **Asking on save (D) is not built**: a busy all-day event over open sessions warns of each overlap and moves
+  nothing.
+
+Built: B (model, the rule that blocks study, the form, the grids) and the weekly part of C for events. Not built:
+A, D, E, F, G, H, and monthly repeats.
+
 ## Why
 
 In the owner's words: "a days that must taken into account by rescheduling/re-balance processes, such as day of,
