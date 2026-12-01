@@ -273,3 +273,29 @@ export const ChipHeldAtTheBottomTurns: Story = {
     await expect(canvasElement.querySelector('[data-turn]')).toBeNull()
   },
 }
+
+/** Let go right after the month has turned, without another move: the day under the pointer is in the month shown. */
+export const DropRightAfterATurn: Story = {
+  args: { onMove: droppedAway },
+  render: (args) => <TurningMonth {...args} />,
+  play: async ({ args, canvasElement }) => {
+    monthTurned.mockClear()
+    droppedAway.mockClear()
+    const chip = chipOf(canvasElement, ORDINARY)
+    const bottom = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')].at(-1)?.getBoundingClientRect()
+    if (!chip || !bottom) throw new Error('no chip to drag')
+    const start = chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    const held = { ...pointer, clientX: start.x + 12, clientY: bottom.bottom - 40 }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 12, clientY: start.y + 40 })
+    await fireEvent.pointerMove(window, { ...held, clientY: bottom.bottom - 6 })
+    await waitFor(() => expect(monthTurned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    const next = startOfMonth(args.monthStart, 1)
+    await waitFor(() => expect(canvasElement.querySelector(`[data-month-day="${next + 9 * DAY}"]`)).not.toBeNull())
+    await fireEvent.pointerUp(window, { ...held, clientY: bottom.bottom - 6 })
+    await expect(droppedAway).toHaveBeenCalledOnce()
+    const [, slot] = droppedAway.mock.calls[0] ?? []
+    await expect(slot && slot.s >= mondayOf(next)).toBe(true)
+  },
+}

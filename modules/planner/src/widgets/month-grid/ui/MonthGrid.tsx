@@ -21,6 +21,9 @@ import { eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../.
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
+/** How far towards the top or the bottom, in px, a chip is pulled before resting inside the edge turns the month */
+const TURN_PULL = 24
+const TURN_ZONE = 32
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
 const CHIP = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none'
@@ -34,6 +37,10 @@ interface Press {
   o: Occurrence
   /** The month was turned under this drag */
   turned: boolean
+  /** A day in the middle of the month it was picked up in, to go back to */
+  home: number
+  /** Where the pointer was last */
+  at: { clientX: number; clientY: number }
   x: number
   y: number
   moved: boolean
@@ -118,6 +125,11 @@ export function MonthGrid({
   }))
   const hear = (on: boolean) => listen(heard, on)
   useEffect(() => () => listen(heard, false), [heard])
+  // Other days are under the pointer once the month has turned: the chip lands on the one it is held over now.
+  useEffect(() => {
+    const p = press.current
+    if (p?.moved) live.current.pointerMove(p.at)
+  }, [monthStart])
 
   function pointerMove(e: { clientX: number; clientY: number }) {
     const p = press.current
@@ -126,6 +138,7 @@ export function MonthGrid({
     // The chip lands elsewhere with a new key and gets no pointerleave: its hover would come back with it.
     if (!p.moved) setPointed(null)
     p.moved = true
+    p.at = { clientX: e.clientX, clientY: e.clientY }
     const { o } = p
     const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-month-day]')
     const origin = grid.current?.getBoundingClientRect() ?? { left: 0, top: 0 }
@@ -143,7 +156,12 @@ export function MonthGrid({
     const from = cells.at(0)?.getBoundingClientRect().top
     const to = cells.at(-1)?.getBoundingClientRect().bottom
     if (!onTurn || !view || from === undefined || to === undefined) return
-    turn.track(e.clientY, Math.max(from, view.top), Math.min(to, view.bottom), (direction) => {
+    // A chip of the first or the last week is inside the zone as it is picked up: only a pull towards the edge,
+    // or a pointer past it, counts as held there.
+    const dy = e.clientY - p.y
+    const top = Math.max(from, view.top) - (dy <= -TURN_PULL ? 0 : TURN_ZONE)
+    const bottom = Math.min(to, view.bottom) + (dy >= TURN_PULL ? 0 : TURN_ZONE)
+    turn.track(e.clientY, top, bottom, (direction) => {
       p.turned = true
       // The middle of the month: a day every view of that month holds.
       onTurn(startOfMonth(shownMonth.current, direction) + 14 * DAY)
@@ -174,7 +192,10 @@ export function MonthGrid({
     const p = press.current
     if (!p) return
     release()
-    if (p.turned) onTurn?.(startOfDay(p.o.s))
+    // The chip may still get the click of this press.
+    suppressClick.current = p.moved
+    window.setTimeout(() => (suppressClick.current = false), 50)
+    if (p.turned) onTurn?.(p.home)
   }
 
   const today = now === null ? null : startOfDay(now)
@@ -287,6 +308,8 @@ export function MonthGrid({
                         press.current = {
                           o,
                           turned: false,
+                          home: monthStart + 14 * DAY,
+                          at: { clientX: e.clientX, clientY: e.clientY },
                           x: e.clientX,
                           y: e.clientY,
                           moved: false,

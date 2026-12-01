@@ -182,6 +182,11 @@ interface Press {
   wide: boolean
   /** The period was turned under this drag */
   turned: boolean
+  /**
+   * ms past midnight the event starts at, kept from the first turn on: the next period has its own hours and its
+   * own scroll, so the pointer's height no longer says a time. From there the pointer only picks the day.
+   */
+  time?: number
 }
 
 interface Drag {
@@ -215,6 +220,9 @@ interface Reach {
   bottom: number
 }
 
+/** How far towards an edge of the days, in px, an event is pulled before resting inside the edge turns the period */
+const TURN_PULL = 24
+const TURN_ZONE = 32
 const keyOf = eventKey
 const NO_BUSY: BusyBlock[] = []
 const busyLabel = (b: BusyBlock) => b.title || m.busy_block()
@@ -269,8 +277,9 @@ export function WeekGrid({
     maxH = Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
   }
   const firstBusyHour = minH
+  const [drag, setDrag] = useState<Drag | null>(null)
   // The hours grow to hold the event being created or dropped in, so its block is never cut off by the last row.
-  for (const slot of [draft, dropping]) {
+  for (const slot of [draft, dropping, drag?.away ? drag : null]) {
     if (slot && slot.e > slot.s && slot.s >= weekStart && slot.s < weekStart + dayCount * DAY) {
       minH = Math.min(minH, new Date(slot.s).getUTCHours())
       maxH = Math.max(maxH, Math.ceil((slot.e - startOfDay(slot.e)) / HOUR) || 24)
@@ -361,7 +370,6 @@ export function WeekGrid({
     },
   })
 
-  const [drag, setDrag] = useState<Drag | null>(null)
   const columnsNow = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-column]') ?? [])]
   /** The day column at `x`, px from the left of the window: the first or the last one for a pointer beyond them */
   const columnAt = (x: number) => {
@@ -524,14 +532,7 @@ export function WeekGrid({
     const day = startOfDay(o.s)
     const first = day + firstHour * HOUR
     const last = day + lastHour * HOUR
-    // The column it was pressed in goes with its week: any column of the days on screen has the same hours.
-    if (!p.column.isConnected) {
-      const column = columnAt(p.at.x)
-      if (!column) return
-      p.column = column
-      edge.start({ column, place: placeDrag, pull: pullOfDrag })
-    }
-    const shift = snap(timeAt(p.column, p.at.y) - p.t0)
+    const shift = p.time === undefined ? snap(timeAt(p.column, p.at.y) - p.t0) : 0
     let { s, e } = o
     let shiftX = 0
     let away = false
@@ -542,7 +543,8 @@ export function WeekGrid({
       const over = columnAt(p.at.x)
       const target = over ? parseLocal(`${over.dataset.day ?? ymd(day)}T00:00`) : day
       const length = o.e - o.s
-      const start = mode === 'day' ? o.s : clamp(o.s + shift, first, last - length)
+      const start =
+        p.time !== undefined ? day + p.time : mode === 'day' ? o.s : clamp(o.s + shift, first, last - length)
       s = target + (start - day)
       e = s + length
       away = day < firstDay || day >= firstDay + columns * DAY
@@ -587,7 +589,16 @@ export function WeekGrid({
       const from = all.at(0)?.getBoundingClientRect().left
       const to = all.at(-1)?.getBoundingClientRect().right
       if (box && from !== undefined && to !== undefined) {
-        turn.track(e.clientX, Math.max(from, box.left), Math.min(to, box.right), (direction) => {
+        // An event of the first or the last day is inside the zone as it is picked up: only a pull towards the
+        // edge, or a pointer past it, counts as held there.
+        const left = Math.max(from, box.left) - (dx <= -TURN_PULL ? 0 : TURN_ZONE)
+        const right = Math.min(to, box.right) + (dx >= TURN_PULL ? 0 : TURN_ZONE)
+        turn.track(e.clientX, left, right, (direction) => {
+          if (p.time === undefined) {
+            const at = live.current.heldAt()
+            p.time = at === null ? p.o.s - startOfDay(p.o.s) : at - startOfDay(at)
+            edge.stop()
+          }
           p.turned = true
           const { weekStart: firstDay, dayCount: columns } = geometry.current
           onTurn(firstDay + direction * (columns === 1 ? 1 : 7) * DAY)
@@ -623,14 +634,22 @@ export function WeekGrid({
     const p = press.current
     if (!p) return
     release()
+    // The button may still get the click of this press.
+    suppressClick.current = p.moved
+    window.setTimeout(() => (suppressClick.current = false), 50)
     if (p.turned) onTurn?.(startOfDay(p.o.s))
   }
 
   // The window's listeners are the same functions from press to drop, and call what the last render made.
-  const live = useRef({ pointerMove, pointerUp, release, giveUp })
+  const heldAt = () => drag?.s ?? null
+  const live = useRef({ pointerMove, pointerUp, release, giveUp, placeDrag, heldAt })
   useLayoutEffect(() => {
-    live.current = { pointerMove, pointerUp, release, giveUp }
+    live.current = { pointerMove, pointerUp, release, giveUp, placeDrag, heldAt }
   })
+  // Other days are under the pointer once the period has turned: the event goes to the one it is held over now.
+  useEffect(() => {
+    live.current.placeDrag()
+  }, [weekStart, dayCount])
   const [heard] = useState<Heard>(() => ({
     move: (e) => live.current.pointerMove(e),
     up: () => live.current.pointerUp(),

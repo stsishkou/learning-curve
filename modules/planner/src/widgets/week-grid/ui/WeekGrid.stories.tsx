@@ -653,3 +653,29 @@ export const ResizeNeverTurns: Story = {
     await fireEvent.pointerUp(window, MOUSE)
   },
 }
+
+/**
+ * An event of the first or the last day is next to the edge as it is picked up: moved up and down there, it changes
+ * its time and the week stays.
+ */
+export const DragAlongTheEdgeDoesNotTurn: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    const columns = [...canvasElement.querySelectorAll<HTMLElement>('[data-column]')]
+    const first = columns.at(0)?.querySelector<HTMLElement>('button[data-key]')
+    const last = columns.at(-1)?.querySelector<HTMLElement>('button[data-key]')
+    const card = last ?? first
+    if (!card) throw new Error('no event on the first or the last day')
+    const box = card.getBoundingClientRect()
+    const x = last ? box.right - 8 : box.left + 8
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x, clientY: box.y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x, clientY: box.y + 30 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x, clientY: box.y + 60 })
+    await pause(700)
+    await expect(turned).not.toHaveBeenCalled()
+    await expect(canvasElement.querySelector('[data-turn]')).toBeNull()
+    await fireEvent.pointerUp(window, MOUSE)
+  },
+}

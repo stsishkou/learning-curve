@@ -23,6 +23,7 @@ import {
   type FreeSlots,
   type NewEvent,
   type Plan,
+  type EventPatch,
   type PlanChange,
   type PlanEvent,
   type SessionGroup,
@@ -210,6 +211,11 @@ export function EventDialog({
     } finally {
       setBusy(false)
     }
+  }
+
+  /** The day goes to the page once the move is stored: a refused one must not take the calendar anywhere. */
+  async function moveAndTell(uid: string, patch: EventPatch, landed: string) {
+    if (await run({ type: 'event.patch', uid, patch })) onDayChange?.(landed)
   }
 
   /** Books the rest of a session in the next free slot after its latest sitting, and goes on to that sitting. */
@@ -613,21 +619,16 @@ export function EventDialog({
               event={event}
               day={day}
               disabled={busy}
-              onMove={(patch, landed) => {
-                onDayChange?.(landed)
-                void run({ type: 'event.patch', uid: event.uid, patch })
-              }}
+              onMove={(patch, landed) => void moveAndTell(event.uid, patch, landed)}
             />
           )}
           {canEdit && (!event.rrule || (!event.allDay && day !== null)) && (
             <EventMoveTo
+              key={event.uid}
               event={event}
               day={day}
               disabled={busy}
-              onMove={(patch, landed) => {
-                onDayChange?.(landed)
-                void run({ type: 'event.patch', uid: event.uid, patch })
-              }}
+              onMove={(patch, landed) => void moveAndTell(event.uid, patch, landed)}
             />
           )}
           {canEdit && event.done && isSession(event) && (

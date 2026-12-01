@@ -68,7 +68,8 @@ export function usePlannerView(
       : view === 'week'
         ? { start: weekStart, days: 7 }
         : view === 'month'
-          ? { start: monthStart, days: (startOfMonth(monthStart, 1) - monthStart) / DAY }
+          ? // Every day the month's grid draws, the ends of its neighbours too: a day already drawn is not gone to.
+            { start: monthGridStart, days: monthWeeks * 7 }
           : null
   const hintTo = (day: number, live = false): SlideHint | undefined => {
     const slide = shown && slideTo(shown, day)

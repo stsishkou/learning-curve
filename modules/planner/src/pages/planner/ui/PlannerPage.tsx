@@ -32,7 +32,7 @@ import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
 import type { RebalanceRequest, RebalanceResult } from '@lc/plan-domain/rebalance'
 import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
 import { BusyFeedDialog, useBusy, type BusySource } from '../../../features/busy-overlay'
@@ -94,8 +94,10 @@ import { UndoBar } from './UndoBar'
 export interface PlannerUrl {
   /** The week, the view, the open event */
   search: PlannerSearch
-  /** Merges the given keys into the URL; `undefined` removes a key. */
-  /** `hint` says which way the period goes, for a host that animates the change */
+  /**
+   * Merges the given keys into the URL; `undefined` removes a key. `hint` says which way the period goes, for a
+   * host that animates the change.
+   */
   onSearchChange: (patch: PlannerSearch, hint?: SlideHint) => void
 }
 
@@ -258,6 +260,19 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const follow = (day: number) => {
     if (nav.hintTo(day)) nav.goTo(day)
   }
+  // A date typed by hand passes through other dates, and the title is typed in the same form: the calendar goes
+  // to the draft's day once it has stayed the same for a moment.
+  const draftDay = useRef<{ day: number; timer: number } | null>(null)
+  const followSoon = (day: number) => {
+    if (draftDay.current?.day === day) return
+    window.clearTimeout(draftDay.current?.timer)
+    draftDay.current = { day, timer: window.setTimeout(() => latestFollow.current(day), 700) }
+  }
+  const latestFollow = useRef(follow)
+  useEffect(() => {
+    latestFollow.current = follow
+  })
+  useEffect(() => () => window.clearTimeout(draftDay.current?.timer), [])
   // Which repeat of a repeating event was opened, `YYYY-MM-DD`: the URL only names the series.
   const [pickedDay, setPickedDay] = useState<string | null>(null)
 
@@ -820,7 +835,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }}
         onDraftChange={(draft) => {
           drafting.show(draft)
-          follow(startOfDay(parseLocal(draft.start)))
+          followSoon(startOfDay(parseLocal(draft.start)))
         }}
         busy={taken.blocks}
         anchor={dialogAnchor}
