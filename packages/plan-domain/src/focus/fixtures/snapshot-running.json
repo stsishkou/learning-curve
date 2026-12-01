@@ -30,7 +30,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-02T12:00",
       "end": "2026-12-02T14:00",
-      "planned": 120
+      "planned": 120,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-016@learning-curve",
@@ -41,7 +43,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-03T12:00",
       "end": "2026-12-03T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-017@learning-curve",
@@ -52,7 +56,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-03T13:00",
       "end": "2026-12-03T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-018@learning-curve",
@@ -63,7 +69,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-04T12:00",
       "end": "2026-12-04T14:00",
-      "planned": 120
+      "planned": 120,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-019@learning-curve",
@@ -74,7 +82,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-07T12:00",
       "end": "2026-12-07T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-020@learning-curve",
@@ -85,7 +95,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-07T13:00",
       "end": "2026-12-07T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     }
   ],
   "more": [
@@ -98,7 +110,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-08T12:00",
       "end": "2026-12-08T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-022@learning-curve",
@@ -109,7 +123,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-08T13:00",
       "end": "2026-12-08T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-023@learning-curve",
@@ -120,7 +136,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-09T12:00",
       "end": "2026-12-09T14:00",
-      "planned": 120
+      "planned": 120,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-024@learning-curve",
@@ -131,7 +149,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-10T12:00",
       "end": "2026-12-10T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-025@learning-curve",
@@ -142,7 +162,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-10T13:00",
       "end": "2026-12-10T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-026@learning-curve",
@@ -153,7 +175,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-11T12:00",
       "end": "2026-12-11T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-027@learning-curve",
@@ -164,7 +188,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-11T13:00",
       "end": "2026-12-11T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-028@learning-curve",
@@ -175,7 +201,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-14T12:00",
       "end": "2026-12-14T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-029@learning-curve",
@@ -186,7 +214,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-14T13:00",
       "end": "2026-12-14T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-030@learning-curve",
@@ -197,7 +227,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-15T12:00",
       "end": "2026-12-15T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-031@learning-curve",
@@ -208,7 +240,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-15T13:00",
       "end": "2026-12-15T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-032@learning-curve",
@@ -219,7 +253,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-16T12:00",
       "end": "2026-12-16T14:00",
-      "planned": 120
+      "planned": 120,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-033@learning-curve",
@@ -230,7 +266,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-17T12:00",
       "end": "2026-12-17T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-034@learning-curve",
@@ -241,7 +279,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-17T13:00",
       "end": "2026-12-17T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-035@learning-curve",
@@ -252,7 +292,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-18T12:00",
       "end": "2026-12-18T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-036@learning-curve",
@@ -263,7 +305,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-18T13:00",
       "end": "2026-12-18T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-037@learning-curve",
@@ -274,7 +318,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-21T12:00",
       "end": "2026-12-21T14:00",
-      "planned": 120
+      "planned": 120,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-038@learning-curve",
@@ -285,7 +331,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-22T12:00",
       "end": "2026-12-22T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-039@learning-curve",
@@ -296,7 +344,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-22T13:00",
       "end": "2026-12-22T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "certs-040@learning-curve",
@@ -307,7 +357,9 @@
       "color": "#2F5BEA",
       "start": "2026-12-23T12:00",
       "end": "2026-12-23T14:00",
-      "planned": 120
+      "planned": 120,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-001@learning-curve",
@@ -318,7 +370,9 @@
       "color": "#C98A0B",
       "start": "2027-01-04T11:00",
       "end": "2027-01-04T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-001@learning-curve",
@@ -329,7 +383,9 @@
       "color": "#14897A",
       "start": "2027-01-04T12:00",
       "end": "2027-01-04T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "pypy-001@learning-curve",
@@ -340,7 +396,9 @@
       "color": "#7A5AC8",
       "start": "2027-01-04T13:00",
       "end": "2027-01-04T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-002@learning-curve",
@@ -351,7 +409,9 @@
       "color": "#C98A0B",
       "start": "2027-01-05T11:00",
       "end": "2027-01-05T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-002@learning-curve",
@@ -362,7 +422,9 @@
       "color": "#14897A",
       "start": "2027-01-05T12:00",
       "end": "2027-01-05T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-003@learning-curve",
@@ -373,7 +435,9 @@
       "color": "#C98A0B",
       "start": "2027-01-06T11:00",
       "end": "2027-01-06T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-003@learning-curve",
@@ -384,7 +448,9 @@
       "color": "#14897A",
       "start": "2027-01-06T12:00",
       "end": "2027-01-06T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "pypy-002@learning-curve",
@@ -395,7 +461,9 @@
       "color": "#7A5AC8",
       "start": "2027-01-06T13:00",
       "end": "2027-01-06T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-004@learning-curve",
@@ -406,7 +474,9 @@
       "color": "#C98A0B",
       "start": "2027-01-08T11:00",
       "end": "2027-01-08T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-004@learning-curve",
@@ -417,7 +487,9 @@
       "color": "#14897A",
       "start": "2027-01-08T12:00",
       "end": "2027-01-08T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-005@learning-curve",
@@ -428,7 +500,9 @@
       "color": "#C98A0B",
       "start": "2027-01-11T11:00",
       "end": "2027-01-11T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-005@learning-curve",
@@ -439,7 +513,9 @@
       "color": "#14897A",
       "start": "2027-01-11T12:00",
       "end": "2027-01-11T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "pypy-003@learning-curve",
@@ -450,7 +526,9 @@
       "color": "#7A5AC8",
       "start": "2027-01-11T13:00",
       "end": "2027-01-11T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-006@learning-curve",
@@ -461,7 +539,9 @@
       "color": "#C98A0B",
       "start": "2027-01-12T11:00",
       "end": "2027-01-12T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-006@learning-curve",
@@ -472,7 +552,9 @@
       "color": "#14897A",
       "start": "2027-01-12T12:00",
       "end": "2027-01-12T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-007@learning-curve",
@@ -483,7 +565,9 @@
       "color": "#C98A0B",
       "start": "2027-01-13T11:00",
       "end": "2027-01-13T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-007@learning-curve",
@@ -494,7 +578,9 @@
       "color": "#14897A",
       "start": "2027-01-13T12:00",
       "end": "2027-01-13T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "pypy-004@learning-curve",
@@ -505,7 +591,9 @@
       "color": "#7A5AC8",
       "start": "2027-01-13T13:00",
       "end": "2027-01-13T14:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfllm-008@learning-curve",
@@ -516,7 +604,9 @@
       "color": "#C98A0B",
       "start": "2027-01-14T11:00",
       "end": "2027-01-14T12:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
     },
     {
       "uid": "hfagents-008@learning-curve",
@@ -527,7 +617,24 @@
       "color": "#14897A",
       "start": "2027-01-14T12:00",
       "end": "2027-01-14T13:00",
-      "planned": 60
+      "planned": 60,
+      "state": "open",
+      "allDay": false
+    }
+  ],
+  "today": [
+    {
+      "uid": "certs-015@learning-curve",
+      "title": "GE Agent Dev — Лаба 1: Accelerate Development with Antigravity",
+      "calendar": "certs",
+      "calendarName": "Gemini Certs",
+      "labels": [],
+      "color": "#2F5BEA",
+      "start": "2026-12-02T12:00",
+      "end": "2026-12-02T14:00",
+      "planned": 120,
+      "state": "open",
+      "allDay": false
     }
   ],
   "current": "certs-015@learning-curve",

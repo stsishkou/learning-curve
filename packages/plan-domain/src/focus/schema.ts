@@ -43,7 +43,19 @@ const SESSIONS = {
   type: 'array',
   items: {
     type: 'object',
-    required: ['uid', 'title', 'calendar', 'calendarName', 'labels', 'color', 'start', 'end', 'planned'],
+    required: [
+      'uid',
+      'title',
+      'calendar',
+      'calendarName',
+      'labels',
+      'color',
+      'start',
+      'end',
+      'planned',
+      'state',
+      'allDay',
+    ],
     additionalProperties: false,
     properties: {
       uid: { type: 'string', minLength: 1 },
@@ -55,6 +67,8 @@ const SESSIONS = {
       start: local,
       end: local,
       planned: count,
+      state: { enum: ['open', 'done', 'skipped', 'event'] },
+      allDay: { type: 'boolean' },
     },
   },
 } as const
@@ -63,13 +77,14 @@ const SESSIONS = {
 export const FOCUS_SNAPSHOT_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
-  required: ['state', 'now', 'queue', 'more', 'current', 'block', 'canCommand'],
+  required: ['state', 'now', 'queue', 'more', 'today', 'current', 'block', 'canCommand'],
   additionalProperties: false,
   properties: {
     state: STATE,
     now: count,
     queue: SESSIONS,
     more: SESSIONS,
+    today: SESSIONS,
     current: { type: ['string', 'null'] },
     block: {
       anyOf: [

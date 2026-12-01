@@ -1,11 +1,25 @@
-import { parseLocal, toMinsk, type Plan, type PlanEvent } from '../core'
+import {
+  DAY,
+  hiddenCalendarIds,
+  isSession,
+  occurrences,
+  parseLocal,
+  startOfDay,
+  toLocalString,
+  toMinsk,
+  type Plan,
+  type PlanEvent,
+} from '../core'
 import { blockOf } from './blocks'
 import { focusQueue, sessionToTime } from './queue'
 import { elapsedAt, type FocusState } from './state'
 
 const MINUTE = 60_000
 
-/** A session as a row of the queue shows it */
+/** What a row is: a session to time, one finished or given up, or something on the day that is no session */
+export type FocusRowState = 'open' | 'done' | 'skipped' | 'event'
+
+/** A session as a row of the queue shows it; in `today`, any event of the day */
 export interface FocusSession {
   uid: string
   title: string
@@ -21,6 +35,9 @@ export interface FocusSession {
   end: string
   /** Planned minutes */
   planned: number
+  /** Only an `open` row can be timed */
+  state: FocusRowState
+  allDay: boolean
 }
 
 /** The block under way, as data: a screen works out how much of it has run from its own reading of the time. */
@@ -45,6 +62,8 @@ export interface FocusSnapshot {
   queue: FocusSession[]
   /** The open sessions after the queue, by start: a screen shows them when asked for more */
   more: FocusSession[]
+  /** Everything on today's page of the plan, by start: sessions open or done, repeats, all-day marks */
+  today: FocusSession[]
   /** The uid the page would time now; null when no session is open */
   current: string | null
   /** null when nothing is timed */
@@ -74,8 +93,15 @@ export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCom
       start: e.start,
       end: e.end,
       planned: plannedMs(e) / MINUTE,
+      state: !isSession(e) ? 'event' : !e.done ? 'open' : e.skipped ? 'skipped' : 'done',
+      allDay: e.allDay === true,
     }
   }
+  const day = startOfDay(toMinsk(now))
+  // A repeat is written once in the plan, on its first day: the row carries the hours of today's.
+  const today = occurrences(plan, day, day + DAY, hiddenCalendarIds(plan)).map(({ s, e, ...event }) =>
+    row({ ...event, start: toLocalString(s), end: toLocalString(e) }),
+  )
   const current = sessionToTime(lists, {
     now: toMinsk(now),
     picked: undefined,
@@ -98,6 +124,7 @@ export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCom
     now,
     queue: listed.map(row),
     more: lists.more.filter((e) => e !== timed).map(row),
+    today,
     current: current?.uid ?? null,
     block: block && {
       kind: block.kind,

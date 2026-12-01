@@ -3,7 +3,7 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, test } from 'vitest'
 
-import { toMinsk } from '../core'
+import { toMinsk, type Plan, type PlanEvent } from '../core'
 import { fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { reduceFocus } from './commands'
 import commands from './fixtures/commands.json'
@@ -67,6 +67,8 @@ describe('the snapshot', () => {
       calendar: first.calendar,
       calendarName: calendar?.name,
       labels: calendar?.labels ?? [],
+      state: 'open',
+      allDay: false,
       color: calendar?.color,
       start: first.start,
       end: first.end,
@@ -95,6 +97,48 @@ describe('the snapshot', () => {
     const rows = [...queue, ...more].filter((row) => row.calendar === calendar.id)
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.every((row) => row.labels.join() === 'Google,Cert' && row.calendarName === calendar.name)).toBe(true)
+  })
+
+  test('today lists everything on the day by start: what is done, what is open and what is no session', () => {
+    const [calendar] = fixturePlan.calendars
+    if (!calendar) throw new Error('the fixture plan has no calendar')
+    const event = (uid: string, start: string, end: string, more: Partial<PlanEvent> = {}): PlanEvent => ({
+      uid,
+      calendar: calendar.id,
+      title: uid,
+      start,
+      end,
+      description: '',
+      kind: 'study',
+      availability: 'busy',
+      ...more,
+    })
+    const plan: Plan = {
+      ...fixturePlan,
+      calendars: [
+        ...fixturePlan.calendars,
+        { id: 'parked', name: 'Parked', color: '#000000', isNew: false, hidden: true },
+      ],
+      events: [
+        event('open', '2026-12-02T14:00', '2026-12-02T15:00'),
+        event('done', '2026-12-02T09:00', '2026-12-02T10:00', { done: true }),
+        event('skipped', '2026-12-02T10:00', '2026-12-02T11:00', { done: true, skipped: true }),
+        event('gym', '2026-11-04T18:00', '2026-11-04T19:00', { kind: 'personal', rrule: 'FREQ=WEEKLY;BYDAY=WE' }),
+        event('exam day', '2026-12-02T00:00', '2026-12-03T00:00', { kind: 'milestone', allDay: true }),
+        event('tomorrow', '2026-12-03T09:00', '2026-12-03T10:00'),
+        { ...event('hidden', '2026-12-02T11:00', '2026-12-02T12:00'), calendar: 'parked' },
+      ],
+    }
+    const { today } = focusSnapshot(plan, EMPTY_FOCUS, NOW, true)
+    expect(today.map((row) => [row.uid, row.state, row.start, row.allDay])).toEqual([
+      ['exam day', 'event', '2026-12-02T00:00', true],
+      ['done', 'done', '2026-12-02T09:00', false],
+      ['skipped', 'skipped', '2026-12-02T10:00', false],
+      ['open', 'open', '2026-12-02T14:00', false],
+      ['gym', 'event', '2026-12-02T18:00', false],
+    ])
+    expect(itemAt(today, 4).end).toBe('2026-12-02T19:00')
+    expect(validSnapshot(focusSnapshot(plan, EMPTY_FOCUS, NOW, true)), JSON.stringify(validSnapshot.errors)).toBe(true)
   })
 
   test('a work block says where on the stopwatch it began', () => {
@@ -153,6 +197,8 @@ describe('a snapshot read from outside', () => {
     ['a queue that is not a list', { ...idle, queue: 'none' }, /queue/],
     ['a row with no uid', { ...idle, queue: [{ title: 'x' }] }, /queue/],
     ['more that is not a list', { ...idle, more: 7 }, /more/],
+    ['today that is not a list', { ...idle, today: null }, /today/],
+    ['a row of no known state', { ...idle, queue: [{ ...idle.queue[0], state: 'lost' }] }, /queue/],
     ['a block of no known kind', { ...runningSnapshot, block: { ...runningSnapshot.block, kind: 'nap' } }, /block/],
     ['no clock', { ...idle, now: 'now' }, /now/],
   ])('%s is refused', (_name, input, message) => {

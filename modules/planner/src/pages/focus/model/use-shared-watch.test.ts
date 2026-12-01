@@ -15,6 +15,7 @@ const snapshot = (state: FocusState, now = T): FocusSnapshot => ({
   now,
   queue: [],
   more: [],
+  today: [],
   current: null,
   block: null,
   canCommand: true,

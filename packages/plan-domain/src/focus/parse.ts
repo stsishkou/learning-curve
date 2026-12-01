@@ -97,14 +97,16 @@ export const parseFocusState = (input: unknown): FocusState => stateOf(input) ??
 
 function sessionOf(value: unknown): FocusSession | null {
   if (!isFields(value)) return null
-  const { uid, title, calendar, calendarName, labels, color, start, end, planned } = value
+  const { uid, title, calendar, calendarName, labels, color, start, end, planned, state, allDay } = value
   if (typeof uid !== 'string' || uid === '' || typeof title !== 'string' || typeof calendar !== 'string') return null
   if (typeof calendarName !== 'string' || !Array.isArray(labels)) return null
   const named = labels.filter((label) => typeof label === 'string')
   if (named.length !== labels.length) return null
+  if (state !== 'open' && state !== 'done' && state !== 'skipped' && state !== 'event') return null
+  if (typeof allDay !== 'boolean') return null
   if (typeof color !== 'string' || typeof start !== 'string' || typeof end !== 'string' || !isCount(planned))
     return null
-  return { uid, title, calendar, calendarName, labels: named, color, start, end, planned }
+  return { uid, title, calendar, calendarName, labels: named, color, start, end, planned, state, allDay }
 }
 
 function blockOfFields(value: unknown): FocusBlock | null {
@@ -122,7 +124,7 @@ export function parseFocusSnapshot(input: unknown): FocusSnapshot {
   const state = stateOf(input['state'])
   if (!state) throw new Error('state must be a stopwatch state')
   if (!isCount(now)) throw new Error('now must be a moment in epoch ms')
-  const sessions = (field: 'queue' | 'more') => {
+  const sessions = (field: 'queue' | 'more' | 'today') => {
     const rows = input[field]
     const read = Array.isArray(rows) ? rows.map(sessionOf) : null
     if (!read || read.some((row) => row === null)) throw new Error(`${field} must list sessions`)
@@ -130,9 +132,10 @@ export function parseFocusSnapshot(input: unknown): FocusSnapshot {
   }
   const queue = sessions('queue')
   const more = sessions('more')
+  const today = sessions('today')
   if (current !== null && typeof current !== 'string') throw new Error('current must be a uid or null')
   const block = input['block'] === null ? null : blockOfFields(input['block'])
   if (input['block'] !== null && !block) throw new Error('block must be a work or rest block, or null')
   if (typeof canCommand !== 'boolean') throw new Error('canCommand must be true or false')
-  return { state, now, queue, more, current, block, canCommand }
+  return { state, now, queue, more, today, current, block, canCommand }
 }
