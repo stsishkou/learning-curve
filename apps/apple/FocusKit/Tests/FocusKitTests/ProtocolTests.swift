@@ -1,0 +1,55 @@
+import Foundation
+import Testing
+
+@testable import FocusKit
+
+@Suite struct ProtocolTests {
+    @Test func decodesEverySnapshot() throws {
+        let idle: FocusSnapshot = try Fixtures.decode("snapshot-idle")
+        #expect(idle.state.watch == nil)
+        #expect(idle.block == nil)
+        #expect(idle.canCommand)
+        #expect(idle.queue.first?.planned == 120)
+
+        let running: FocusSnapshot = try Fixtures.decode("snapshot-running")
+        #expect(running.state.watch?.startedAt == 1_796_203_800_000)
+        #expect(running.block?.kind == .work)
+        #expect(running.state.rhythm.mode == .short)
+
+        let resting: FocusSnapshot = try Fixtures.decode("snapshot-resting")
+        #expect(resting.block?.kind == .rest)
+        #expect(resting.state.watch?.banked == 1_500_000)
+        #expect(resting.block?.until == 1_796_204_580_000)
+
+        let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
+        #expect(!reader.canCommand)
+    }
+
+    @Test func commandsRoundTrip() throws {
+        let originals = try Fixtures.objects("commands")
+        let commands: [FocusCommand] = try Fixtures.decode("commands")
+        #expect(originals.count == 10)
+        #expect(commands.count == originals.count)
+        for (command, original) in zip(commands, originals) {
+            let written = try JSONSerialization.jsonObject(with: JSONEncoder().encode(command))
+            #expect(written as? NSDictionary == original)
+        }
+    }
+
+    @Test func nullsAreWritten() throws {
+        let idle: FocusSnapshot = try Fixtures.decode("snapshot-idle")
+        let text = String(decoding: try JSONEncoder().encode(idle.state), as: UTF8.self)
+        #expect(text.contains("\"watch\":null"))
+        #expect(text.contains("\"sitting\":null"))
+    }
+
+    @Test func replyDecodes() throws {
+        let snapshot = String(decoding: try Fixtures.data("snapshot-idle"), as: UTF8.self)
+        let body = """
+            {"ok":true,"snapshot":\(snapshot),"confirm":{"minutes":180,"overnight":false}}
+            """
+        let reply = try JSONDecoder().decode(FocusReply.self, from: Data(body.utf8))
+        #expect(reply.confirm == FocusConfirm(minutes: 180, overnight: false))
+        #expect(reply.finished == nil)
+    }
+}

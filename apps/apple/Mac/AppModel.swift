@@ -1,0 +1,97 @@
+import AppKit
+import FocusKit
+import Observation
+
+/// What the whole app shares: the settings, the stopwatch of the server they name, and the beat that redraws time.
+@Observable @MainActor
+final class AppModel {
+    static let shared = AppModel()
+
+    let settings = AppSettings()
+    private(set) var focus: FocusModel
+    /// Moves once a second: a view that reads it is drawn again with the time
+    private(set) var tick = 0
+    /// A link asked for the timer: it shows even with nothing timed, until it is hidden
+    var summoned = false
+
+    @ObservationIgnored private var connected: URL
+    @ObservationIgnored private var following: Task<Void, Never>?
+    @ObservationIgnored private var background: [Task<Void, Never>] = []
+    @ObservationIgnored private var announcer = BlockAnnouncer()
+    @ObservationIgnored private let alerts = BlockAlerts()
+    @ObservationIgnored private lazy var panel = FloatingPanelController(model: self)
+
+    private init() {
+        connected = settings.base
+        focus = AppModel.stopwatch(at: settings.base)
+    }
+
+    private static func stopwatch(at base: URL) -> FocusModel {
+        FocusModel(transport: FocusClient(base: base, token: { DeviceToken.read() }))
+    }
+
+    func start() {
+        guard background.isEmpty else { return }
+        follow()
+        panel.follow()
+        background = [
+            Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    self?.beat()
+                }
+            },
+            // The stream may have died quietly while the Mac slept or the app sat behind others.
+            Task { [weak self] in
+                let woke = NSWorkspace.shared.notificationCenter
+                    .notifications(named: NSWorkspace.didWakeNotification).map { _ in () }
+                for await _ in woke { await self?.focus.refresh() }
+            },
+            Task { [weak self] in
+                let active = NotificationCenter.default
+                    .notifications(named: NSApplication.didBecomeActiveNotification).map { _ in () }
+                for await _ in active { await self?.focus.refresh() }
+            },
+        ]
+        #if DEBUG
+        if let pictures = Snapshots.followIfAsked(self) { background.append(pictures) }
+        #endif
+    }
+
+    /// Follows the server the settings name now, when it is another than before.
+    func connect() {
+        let base = settings.base
+        guard base != connected else { return }
+        connected = base
+        following?.cancel()
+        focus = AppModel.stopwatch(at: base)
+        announcer = BlockAnnouncer()
+        follow()
+    }
+
+    func press(_ press: FocusPress) {
+        let model = focus
+        Task { await model.press(press) }
+    }
+
+    func open(_ url: URL) {
+        guard FocusLink.opens(url) else { return }
+        settings.floating = true
+        summoned = true
+        let (model, uid) = (focus, FocusLink.session(from: url))
+        Task { await model.open(session: uid) }
+    }
+
+    private func follow() {
+        let model = focus
+        following = Task { await model.run() }
+    }
+
+    private func beat() {
+        tick &+= 1
+        focus.tidy()
+        let reading = focus.reading() ?? .idle
+        guard let announcement = announcer.due(reading, key: focus.snapshot?.block?.key) else { return }
+        alerts.announce(announcement, sound: settings.sound)
+    }
+}

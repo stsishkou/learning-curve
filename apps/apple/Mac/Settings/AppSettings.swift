@@ -1,0 +1,40 @@
+import FocusKit
+import Foundation
+import Observation
+
+/// What this Mac alone decides. The rhythm is not here: it is the server's, the same on every screen.
+@Observable @MainActor
+final class AppSettings {
+    @ObservationIgnored private let store: UserDefaults
+
+    var address: String { didSet { store.set(address, forKey: Key.address) } }
+    var face: FaceKind { didSet { store.set(face.rawValue, forKey: Key.face) } }
+    var still: Bool { didSet { store.set(still, forKey: Key.still) } }
+    var aboveFullScreen: Bool { didSet { store.set(aboveFullScreen, forKey: Key.aboveFullScreen) } }
+    var sound: Bool { didSet { store.set(sound, forKey: Key.sound) } }
+    /// The floating timer is shown while something is timed
+    var floating: Bool { didSet { store.set(floating, forKey: Key.floating) } }
+
+    private enum Key {
+        static let address = "address"
+        static let face = "face"
+        static let still = "still"
+        static let aboveFullScreen = "aboveFullScreen"
+        static let sound = "sound"
+        static let floating = "floating"
+    }
+
+    init(store: UserDefaults = .standard) {
+        self.store = store
+        store.register(defaults: [Key.aboveFullScreen: true, Key.sound: true, Key.floating: true])
+        address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
+        face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
+        still = store.bool(forKey: Key.still)
+        aboveFullScreen = store.bool(forKey: Key.aboveFullScreen)
+        sound = store.bool(forKey: Key.sound)
+        floating = store.bool(forKey: Key.floating)
+    }
+
+    /// The server to talk to: the address as typed when it is one, the local planner otherwise.
+    var base: URL { ServerAddress.parse(address) ?? ServerAddress.fallback }
+}
