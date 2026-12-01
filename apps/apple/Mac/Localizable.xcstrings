@@ -508,6 +508,28 @@
         }
       }
     },
+    "Hourglass": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песочные часы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourglass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloj de arena"
+          }
+        }
+      }
+    },
     "Keep the face still": {
       "localizations": {
         "ru": {

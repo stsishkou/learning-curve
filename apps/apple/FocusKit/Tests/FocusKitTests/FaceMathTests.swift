@@ -24,6 +24,15 @@ import Testing
         #expect(FaceMath.lit(fraction: 0.999, of: 30) == 29)
     }
 
+    @Test func sandKeepsItsVolume() {
+        #expect(FaceMath.sand(fraction: 0) == FaceMath.Sand(top: 1, bottom: 0))
+        #expect(FaceMath.sand(fraction: 1) == FaceMath.Sand(top: 0, bottom: 1))
+        // A bulb narrows to the neck: three quarters of the sand stand half its height.
+        #expect(FaceMath.sand(fraction: 0.75) == FaceMath.Sand(top: 0.5, bottom: 0.5))
+        #expect(FaceMath.sand(fraction: 4) == FaceMath.Sand(top: 0, bottom: 1))
+        #expect(FaceMath.sand(fraction: -1) == FaceMath.Sand(top: 1, bottom: 0))
+    }
+
     @Test func stillShowsWholeMinutes() {
         // 12 min 40 s of a 25 min block
         #expect(FaceMath.shown(fraction: 760.0 / 1500, length: 1_500_000, still: true) == 720.0 / 1500)

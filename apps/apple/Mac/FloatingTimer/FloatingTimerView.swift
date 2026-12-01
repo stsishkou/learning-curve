@@ -43,7 +43,9 @@ struct FloatingTimerView: View {
     }
 
     private func figure(_ face: FaceKind, _ scene: TimerScene) -> some View {
-        let swell = scene.calm ? 1 : scene.hovered ? 1.035 : beating && scene.reading.over ? 1.04 : 1
+        // The still setting quiets what moves by itself, not what answers the pointer.
+        let pulse = beating && scene.reading.over && !scene.still
+        let swell = scene.calm ? 1 : scene.hovered ? 1.035 : pulse ? 1.04 : 1
         return shape(face, scene)
             .overlay(alignment: .topTrailing) {
                 if scene.hovered {
@@ -53,7 +55,8 @@ struct FloatingTimerView: View {
                     }
                     .buttonStyle(RoundButtonStyle(fill: Color(white: 0.24), size: 20))
                     .help(Text("Hide the timer"))
-                    .padding(face == .ring ? 8 : -6)
+                    .padding(.top, face == .ring ? 8 : -6)
+                    .padding(.trailing, face == .ring ? 8 : face == .hourglass ? 44 : -6)
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
             }
@@ -70,7 +73,7 @@ struct FloatingTimerView: View {
             .animation(.easeInOut(duration: 0.4), value: scene.tint)
             .scaleEffect(swell)
             .animation(.spring(response: 0.34, dampingFraction: 0.6), value: scene.hovered)
-            .frame(width: face == .digits ? DigitsPill.room.width : nil)
+            .frame(width: face == .digits ? DigitsPill.room.width : face == .hourglass ? HourglassBody.room : nil)
     }
 
     @ViewBuilder
@@ -78,6 +81,7 @@ struct FloatingTimerView: View {
         switch face {
         case .ring: RingOrb(scene: scene)
         case .grid: GridTile(scene: scene)
+        case .hourglass: HourglassBody(scene: scene)
         case .digits: DigitsPill(scene: scene)
         }
     }
@@ -95,7 +99,7 @@ struct FloatingTimerView: View {
             // What has to be answered shows without the pointer.
             open: hover.inside || reading.over || !timed,
             still: model.settings.still,
-            calm: reduceMotion || model.settings.still,
+            calm: reduceMotion,
             settled: hover.fixed,
             actions: actions(reading, timed: timed),
             locked: focus.waiting || !focus.canCommand,

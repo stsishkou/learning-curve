@@ -6,6 +6,7 @@ extension FaceKind {
         switch self {
         case .ring: "Ring"
         case .grid: "Grid"
+        case .hourglass: "Hourglass"
         case .digits: "Digits"
         }
     }

@@ -22,6 +22,7 @@ public struct FaceView: View {
             switch kind {
             case .ring: RingFace(reading: reading, still: still, compact: compact, tint: tint)
             case .grid: GridFace(reading: reading, still: still, compact: compact, tint: tint)
+            case .hourglass: HourglassFace(reading: reading, still: still, compact: compact, tint: tint)
             case .digits: EmptyView()
             }
         }

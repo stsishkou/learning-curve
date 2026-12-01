@@ -23,6 +23,18 @@ public enum FaceMath {
         min(count, max(0, Int((fraction * Double(count)).rounded(.down))))
     }
 
+    /// How high the sand stands in each bulb of an hourglass, as a share of the bulb
+    public struct Sand: Equatable, Sendable {
+        public var top: Double
+        public var bottom: Double
+    }
+
+    /// A bulb narrows to the neck like a cone drawn flat, so what it holds grows with the square of its height.
+    public static func sand(fraction: Double) -> Sand {
+        let top = (1 - min(1, max(0, fraction))).squareRoot()
+        return Sand(top: top, bottom: 1 - top)
+    }
+
     /// The fraction a face draws: in still mode it moves once a minute, not once a second.
     public static func shown(fraction: Double, length: Double, still: Bool) -> Double {
         guard still, length > 0, fraction < 1 else { return fraction }
