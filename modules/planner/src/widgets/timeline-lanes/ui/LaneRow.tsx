@@ -8,7 +8,7 @@ import type { CSSProperties } from 'react'
 import { clampPct, dayMs, type Scale, type Ticks } from '../lib/scale'
 import type { LaneEditing } from '../model/editing'
 import { BAND, signed, spareText, span } from './lane-parts'
-import { DeadlineHandle, FinishHandle, LaneBody } from './LaneHandles'
+import { DeadlineHandle, FinishHandle, LaneBody, StartHandle } from './LaneHandles'
 
 interface Props {
   /** The course as it is, or as the draft would leave it */
@@ -87,7 +87,7 @@ export function LaneRow(props: Props) {
   const pause = lane.pause && lane.openFrom !== null ? { from: dayMs(lane.pause.from), to: dayMs(lane.openFrom) } : null
   const bar = `${BAND} rounded-full bg-[color-mix(in_srgb,var(--c)_24%,var(--surface))] ${working ? 'motion-safe:animate-pulse' : ''}`
   const handles = edit && today !== null ? { lane, scale, today } : null
-  const { onFinish, onDeadline, onMove } = edit ?? {}
+  const { onStart, onFinish, onDeadline, onMove } = edit ?? {}
   const spare = laneSpare(lane)
   const before = change && showBefore ? change.before : null
   const oldDeadline = before?.deadline !== lane.deadline && before?.deadline ? dayMs(before.deadline) : null
@@ -206,6 +206,15 @@ export function LaneRow(props: Props) {
             selected={selected}
             onSelect={() => edit.onSelect(calendar.id)}
             onMove={onMove && ((days) => onMove(calendar.id, days))}
+          />
+        )}
+        {handles && onStart && moving.length > 0 && lane.openFrom !== null && (
+          <StartHandle
+            {...handles}
+            describedBy={keysHint}
+            from={lane.openFrom}
+            moving={moving.length}
+            onStart={(day) => onStart(calendar.id, day)}
           />
         )}
         {handles && onFinish && moving.length > 0 && (

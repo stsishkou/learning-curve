@@ -127,6 +127,69 @@ export function LaneBody({
   )
 }
 
+/**
+ * The start of what is left of a course, moved by days to ask for it to go on from the day it points at and finish
+ * when it does now. It lies before the day, so that on a short course it never covers the end.
+ */
+export function StartHandle({
+  lane,
+  scale,
+  today,
+  describedBy,
+  from,
+  moving,
+  onStart,
+}: SliderProps & { from: string; moving: number; onStart: (day: string) => void }) {
+  const first = dayMs(from)
+  const last = dayMs(lane.last)
+  const nudge = useNudge({
+    days: scale.days,
+    step: 1,
+    min: Math.round((today - first) / DAY),
+    max: Math.round((last - first) / DAY),
+    onCommit: (days) => onStart(addDays(from, days)),
+  })
+  const day = first + nudge.offset * DAY
+  const at = scale.at(day)
+  return (
+    <>
+      <span
+        role="slider"
+        tabIndex={0}
+        aria-label={m.timeline_start({ name: lane.calendar.name })}
+        aria-valuemin={valueOf(scale, Math.min(today, first))}
+        aria-valuemax={valueOf(scale, last)}
+        aria-valuenow={valueOf(scale, day)}
+        aria-valuetext={fmtDay(day)}
+        aria-describedby={describedBy}
+        className={`${HANDLE} z-10 -ml-6 flex items-center justify-end`}
+        style={{ left: `${clampPct(at)}%` }}
+        onPointerDown={nudge.onPointerDown}
+        onPointerMove={nudge.onPointerMove}
+        onPointerUp={nudge.onPointerUp}
+        onPointerCancel={nudge.onPointerCancel}
+        onKeyDown={nudge.onKeyDown}
+        onBlur={nudge.onBlur}
+      >
+        <i className="-mr-0.5 h-3.5 w-1 rounded-full bg-cal" />
+      </span>
+      {nudge.offset !== 0 && (
+        <>
+          <i
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-cal"
+            style={{ left: `${clampPct(at)}%` }}
+          />
+          <Tip at={at}>
+            {m.timeline_start_day({ day: fmtShort(day) })} · {m.timeline_finish_stays({ day: fmtShort(last) })} ·{' '}
+            {m.timeline_sessions({ count: moving })}
+          </Tip>
+        </>
+      )}
+    </>
+  )
+}
+
 /** The end of a course, moved by days to ask for a re-balance that finishes by the day it points at. */
 export function FinishHandle({
   lane,

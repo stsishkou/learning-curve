@@ -803,3 +803,55 @@ export const WeekButtonsOfACourseBehind: Story = {
     )
   },
 }
+
+const llmDays = ahead('hfllm').map((e) => e.start.slice(0, 10))
+const llmResume = llmDays.at(0) ?? today
+const llmLast = llmDays.at(-1) ?? today
+const startSlider = async (canvas: HTMLElement) =>
+  within(await chart(canvas)).getByRole('slider', { name: m.timeline_start({ name: 'Hugging Face: LLM Course' }) })
+
+/** The start dragged three days later keeps the finish: the solver lays the course out from the new start to its old last day. */
+export const StartHandleKeepsTheFinish: Story = {
+  play: async ({ args, canvasElement }) => {
+    const start = await startSlider(canvasElement)
+    start.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{Enter}')
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ calendar: 'hfllm', from: addDays(llmResume, 3), deadline: addDays(llmLast, 1) }),
+      ),
+    )
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([
+      { type: 'events.shift', calendars: ['hfllm'], from: today, days: 3 },
+      expect.objectContaining({ type: 'events.move' }),
+    ])
+  },
+}
+
+/** With a finish-by day set, Start on takes the very day: the course runs from one to the other. */
+export const StartAndFinishTogether: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, LLM)
+    await fireEvent.change(panel(canvasElement).getByLabelText(m.reschedule_finish_by()), {
+      target: { value: addDays(llmLast, 7) },
+    })
+    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_start_on()), {
+      target: { value: addDays(llmResume, 10) },
+    })
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ from: addDays(llmResume, 10), deadline: addDays(llmLast, 8) }),
+      ),
+    )
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([
+      { type: 'events.shift', calendars: ['hfllm'], from: today, days: 10 },
+      expect.objectContaining({ type: 'events.move' }),
+    ])
+  },
+}

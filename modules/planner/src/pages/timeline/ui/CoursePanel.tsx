@@ -155,7 +155,9 @@ export function CoursePanel(props: Props) {
           <div className="grid gap-1.5">
             <span className="text-[13px] text-muted">
               {m.timeline_move_by()}
-              {move ? ` · ${weeksText(move)}` : ''}
+              {move
+                ? ` · ${move % 7 === 0 ? weeksText(move) : m.timeline_delta_days({ days: `${move > 0 ? '+' : '−'}${Math.abs(move)}` })}`
+                : ''}
             </span>
             <div className="flex flex-wrap gap-2 *:flex-1">
               <Button disabled={earlier === move} onClick={() => onEdit({ move: earlier })}>
@@ -188,7 +190,7 @@ export function CoursePanel(props: Props) {
                   type="date"
                   className={INPUT}
                   value={edit?.finishBy ?? ''}
-                  min={today ?? undefined}
+                  min={resume ?? today ?? undefined}
                   onChange={(e) => onEdit({ finishBy: e.target.value || undefined })}
                 />
               </label>

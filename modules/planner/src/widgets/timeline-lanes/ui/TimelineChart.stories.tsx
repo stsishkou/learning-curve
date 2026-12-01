@@ -1,6 +1,6 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, isSession, parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
+import { addDays, DAY, isSession, parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { calendarLanes, compareLanes, lanesRange, movedSessions } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
@@ -623,5 +623,45 @@ export const WithTools: Story = {
   args: { tools: <button type="button">Host tool</button> },
   play: async ({ canvasElement }) => {
     await expect(within(chart(canvasElement)).getByRole('button', { name: 'Host tool' })).toBeVisible()
+  },
+}
+
+const llm = fixturePlan.events
+  .filter((e) => e.calendar === 'hfllm' && isSession(e) && !e.done)
+  .map((e) => e.start.slice(0, 10))
+  .toSorted()
+const llmResume = itemAt(llm, 0)
+const llmLast = itemAt(llm, llm.length - 1)
+const startOf = (canvasElement: HTMLElement) =>
+  within(chart(canvasElement)).queryByRole('slider', { name: m.timeline_start({ name: 'Hugging Face: LLM Course' }) })
+
+/**
+ * The start of a course is a slider like its end: the keys move it by days, the tip says the finish stays where it
+ * is, and Enter asks for the course to start on that day.
+ */
+export const StartByKeys: Story = {
+  args: { edit: { ...editing(), onStart: fn() } },
+  play: async ({ args, canvasElement }) => {
+    const start = startOf(canvasElement)
+    await expect(start).toHaveAccessibleDescription(m.timeline_keys())
+    start?.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+    await expect(start).toHaveAttribute('aria-valuetext', fmtDay(parseLocal(addDays(llmResume, 3))))
+    const tip = within(chart(canvasElement)).getByText(
+      m.timeline_finish_stays({ day: fmtShort(parseLocal(llmLast)) }),
+      { exact: false },
+    )
+    await expect(tip).toHaveTextContent(m.timeline_start_day({ day: fmtShort(parseLocal(addDays(llmResume, 3))) }))
+    await userEvent.keyboard('{Enter}')
+    await expect(args.edit?.onStart).toHaveBeenCalledWith('hfllm', addDays(llmResume, 3))
+  },
+}
+
+/** A host that cannot re-balance offers no start to drag: a start that keeps the finish needs the sessions laid out again. */
+export const NoStartHandleWithoutIt: Story = {
+  args: { edit: editing() },
+  play: async ({ canvasElement }) => {
+    await expect(within(chart(canvasElement)).getByRole('button', { name: LLM })).toBeVisible()
+    await expect(startOf(canvasElement)).toBeNull()
   },
 }

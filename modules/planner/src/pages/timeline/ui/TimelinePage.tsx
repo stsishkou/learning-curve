@@ -5,6 +5,7 @@ import {
   clampLaneMove,
   compareLanes,
   laneMoveBounds,
+  laneStartDay,
   laneStartMove,
   lanesRange,
   movedSessions,
@@ -115,11 +116,15 @@ export function TimelinePage(props: Props) {
     change(calendar, { move: clampLaneMove(bounds, move) })
   }
 
-  /** Has the course go on in the week of the day: the move is counted from where the plan has it. */
-  function startOn(calendar: string, day: string) {
+  /**
+   * Has the course go on from the day, the move counted from where the plan has it: the very day when it is laid
+   * out again to a finish, `finishBy` or the one the draft already has; else that day's week, so weekdays stay.
+   */
+  function startOn(calendar: string, day: string, finishBy = draft.courses.get(calendar)?.finishBy) {
     const course = before.find((lane) => lane.calendar.id === calendar)
-    const move = course && today !== null ? laneStartMove(course, day, today) : null
-    if (move !== null) change(calendar, { move })
+    if (!course || today === null) return
+    const move = finishBy ? laneStartDay(course, day, today) : laneStartMove(course, day, today)
+    if (move !== null) change(calendar, finishBy ? { move, finishBy } : { move })
   }
 
   function change(calendar: string, patch: CourseEdit | null) {
@@ -135,7 +140,16 @@ export function TimelinePage(props: Props) {
       onMove: moveBy,
       onDeadline: (calendar: string, day: string) =>
         change(calendar, deadlineEdit(laneOf(calendar)?.deadline ?? null, draft.courses.get(calendar), day)),
-      ...(rebalance && { onFinish: (calendar: string, day: string) => change(calendar, { finishBy: day }) }),
+      ...(rebalance && {
+        onFinish: (calendar: string, day: string) => change(calendar, { finishBy: day }),
+        // The finish stays: the one the draft asks for, or the day the course ends on as it is drawn.
+        onStart: (calendar: string, day: string) =>
+          startOn(
+            calendar,
+            day,
+            draft.courses.get(calendar)?.finishBy ?? after.find((lane) => lane.calendar.id === calendar)?.last,
+          ),
+      }),
     }),
   }
 
