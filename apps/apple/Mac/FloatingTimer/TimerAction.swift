@@ -1,8 +1,8 @@
 import FocusKit
 import SwiftUI
 
-/// One button inside the ring
-struct OrbAction: Identifiable {
+/// One button of the floating timer
+struct TimerAction: Identifiable {
     var title: LocalizedStringKey
     var symbol: String
     /// The one the moment asks for: it takes the session's colour

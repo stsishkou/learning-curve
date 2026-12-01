@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import FocusKit
 import SwiftUI
 
 /// Pictures of the app's views, written while it runs when it is launched with `-snapshots <folder>`. Looking at
@@ -14,12 +15,15 @@ enum Snapshots {
                 try? await Task.sleep(for: .seconds(2))
                 // Over a mid grey, as over somebody's desktop.
                 let desk = Color(white: 0.55)
-                write(FloatingTimerView(model: model, hover: PanelHover()), to: directory.appending(path: "timer.png"), over: desk)
-                write(
-                    FloatingTimerView(model: model, hover: PanelHover(inside: true)),
-                    to: directory.appending(path: "timer-hover.png"),
-                    over: desk
-                )
+                for face in FaceKind.allCases {
+                    for hovered in [false, true] {
+                        write(
+                            FloatingTimerView(model: model, hover: PanelHover(fixed: hovered), wearing: face),
+                            to: directory.appending(path: "timer-\(face.rawValue)\(hovered ? "-hover" : "").png"),
+                            over: desk
+                        )
+                    }
+                }
                 write(MenuBarContent(model: model), to: directory.appending(path: "menu.png"))
                 write(MenuBarLabel(model: model).padding(4), to: directory.appending(path: "label.png"))
                 write(SettingsView(model: model), to: directory.appending(path: "settings.png"))

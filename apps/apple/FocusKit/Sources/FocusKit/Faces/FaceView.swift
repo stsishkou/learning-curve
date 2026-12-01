@@ -21,7 +21,7 @@ public struct FaceView: View {
         Group {
             switch kind {
             case .ring: RingFace(reading: reading, still: still, compact: compact, tint: tint)
-            case .grid: GridFace(reading: reading, compact: compact, tint: tint)
+            case .grid: GridFace(reading: reading, still: still, compact: compact, tint: tint)
             case .digits: EmptyView()
             }
         }

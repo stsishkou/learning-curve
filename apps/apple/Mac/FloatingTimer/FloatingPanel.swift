@@ -17,7 +17,7 @@ final class FloatingPanel: NSPanel {
         hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear
-        // The card draws its own shadow: the system one frames the whole rectangle like an ordinary window.
+        // The timer draws its own glow: the system shadow frames the whole rectangle like an ordinary window.
         hasShadow = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         animationBehavior = .utilityWindow

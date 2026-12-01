@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// One square a minute of the block, lit as the minutes pass.
+/// One square a minute of the block, lit as the minutes pass. The minute being run fills from the bottom, so the
+/// face is never quite at rest.
 struct GridFace: View {
     var reading: Reading
+    var still: Bool
     var compact: Bool
     var tint: Color
 
@@ -12,6 +14,7 @@ struct GridFace: View {
         let count = compact ? 9 : max(1, Int((reading.length / 60_000).rounded()))
         let grid = FaceMath.cells(minutes: count)
         let lit = FaceMath.lit(fraction: reading.fraction, of: count)
+        let part = compact || still ? 0 : reading.fraction * Double(count) - Double(lit)
         Canvas { context, size in
             let gap = compact ? 1 : Metrics.gridGap
             let side = min(
@@ -31,6 +34,14 @@ struct GridFace: View {
                 )
                 let shape = Path(roundedRect: cell, cornerRadius: side * 0.2)
                 context.fill(shape, with: .color(index < lit ? style.ink : style.track))
+                guard index == lit, part > 0 else { continue }
+                var minute = context
+                minute.clip(to: shape)
+                let level = cell.height * part
+                minute.fill(
+                    Path(CGRect(x: cell.minX, y: cell.maxY - level, width: cell.width, height: level)),
+                    with: .color(style.ink)
+                )
             }
         }
     }
