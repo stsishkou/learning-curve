@@ -12,7 +12,7 @@ public struct FocusCommand: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, revision, at, uid, watch, rhythm
+        case type, revision, at, uid, watch, rhythm, pull
         case finishAs = "as"
     }
 
@@ -22,7 +22,9 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         at = try container.decode(Double.self, forKey: .at)
         let type = try container.decode(String.self, forKey: .type)
         switch type {
-        case "start": press = .start(uid: try container.decode(String.self, forKey: .uid))
+        case "start":
+            let uid = try container.decode(String.self, forKey: .uid)
+            press = try container.decodeIfPresent(Bool.self, forKey: .pull) == true ? .take(uid: uid) : .start(uid: uid)
         case "pause": press = .pause
         case "reset": press = .reset
         case "finish": press = .finish(try container.decodeIfPresent(FinishAs.self, forKey: .finishAs))
@@ -43,6 +45,10 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         case .start(let uid):
             try container.encode("start", forKey: .type)
             try container.encode(uid, forKey: .uid)
+        case .take(let uid):
+            try container.encode("start", forKey: .type)
+            try container.encode(uid, forKey: .uid)
+            try container.encode(true, forKey: .pull)
         case .pause: try container.encode("pause", forKey: .type)
         case .reset: try container.encode("reset", forKey: .type)
         case .finish(let how):

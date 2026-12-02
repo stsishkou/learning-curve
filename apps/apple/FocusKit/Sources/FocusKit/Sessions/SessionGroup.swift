@@ -3,6 +3,12 @@ public struct SessionGroup: Equatable, Identifiable, Sendable {
     public var heading: SessionHeading
     public var sessions: [FocusSession]
 
+    public init(id: String, heading: SessionHeading, sessions: [FocusSession]) {
+        self.id = id
+        self.heading = heading
+        self.sessions = sessions
+    }
+
     /// What a list shows: the day as the plan holds it, the sessions still open, and the plan's next `ahead` days,
     /// by start, no row twice.
     public static func listed(_ snapshot: FocusSnapshot, ahead: Int) -> [FocusSession] {

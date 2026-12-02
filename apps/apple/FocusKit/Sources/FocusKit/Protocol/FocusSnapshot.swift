@@ -13,6 +13,8 @@ public struct FocusSnapshot: Codable, Equatable, Sendable {
     public var block: FocusBlock?
     /// false for a reader and on a read-only host
     public var canCommand: Bool
+    /// How the day and the last two weeks stand against the plan; nil from a planner older than the app
+    public var progress: StudyProgress?
 }
 
 extension FocusSnapshot {
@@ -26,5 +28,6 @@ extension FocusSnapshot {
         current = try fields.decodeIfPresent(String.self, forKey: .current)
         block = try fields.decodeIfPresent(FocusBlock.self, forKey: .block)
         canCommand = try fields.decode(Bool.self, forKey: .canCommand)
+        progress = try fields.decodeIfPresent(StudyProgress.self, forKey: .progress)
     }
 }

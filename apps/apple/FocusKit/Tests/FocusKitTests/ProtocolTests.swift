@@ -23,12 +23,22 @@ import Testing
 
         let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
         #expect(!reader.canCommand)
+        #expect(reader.progress == nil)
+
+        let counted: FocusSnapshot = try Fixtures.decode("snapshot-progress")
+        #expect(counted.progress?.today == DayCount(planned: 180, done: 120, spent: 105, pulled: 0))
+        #expect(counted.progress?.week.budget == 720)
+        #expect(counted.progress?.dayLimit == nil)
+        #expect(counted.progress?.pace == 0.85)
+        #expect(counted.progress?.days.count == 14)
+        #expect(counted.progress?.days.last?.day == "2026-12-02")
     }
 
     @Test func commandsRoundTrip() throws {
         let originals = try Fixtures.objects("commands")
         let commands: [FocusCommand] = try Fixtures.decode("commands")
-        #expect(originals.count == 10)
+        #expect(originals.count == 11)
+        #expect(commands[1].press == .take(uid: "certs-015@learning-curve"))
         #expect(commands.count == originals.count)
         for (command, original) in zip(commands, originals) {
             let written = try JSONSerialization.jsonObject(with: JSONEncoder().encode(command))

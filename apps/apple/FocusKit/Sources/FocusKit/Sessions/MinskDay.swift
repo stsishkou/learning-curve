@@ -21,6 +21,18 @@ public enum MinskDay {
         return String(format: "%04d-%02d-%02d", year, month, day)
     }
 
+    /// Days since 1970 of the day written `YYYY-MM-DD`, to count the days between two of them; nil for anything else
+    public static func number(_ day: String) -> Int? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        let year = parts[1] <= 2 ? parts[0] - 1 : parts[0]
+        let era = (year >= 0 ? year : year - 399) / 400
+        let yearOfEra = year - era * 400
+        let dayOfYear = (153 * (parts[1] > 2 ? parts[1] - 3 : parts[1] + 9) + 2) / 5 + parts[2] - 1
+        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+        return era * 146_097 + dayOfEra - 719_468
+    }
+
     public static func after(_ now: Double) -> String { of(now, ahead: 1) }
 
     /// `YYYY-MM-DDTHH:mm` of `now`, as the plan writes its hours
