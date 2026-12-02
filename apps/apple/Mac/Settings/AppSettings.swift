@@ -9,6 +9,10 @@ final class AppSettings {
 
     var address: String { didSet { store.set(address, forKey: Key.address) } }
     var face: FaceKind { didSet { store.set(face.rawValue, forKey: Key.face) } }
+    /// Which way the time beside the face runs
+    var counting: TimeCounting { didSet { store.set(counting.rawValue, forKey: Key.counting) } }
+    /// The colour the floating timer wears at work
+    var tint: TimerTint { didSet { store.set(tint.rawValue, forKey: Key.tint) } }
     var still: Bool { didSet { store.set(still, forKey: Key.still) } }
     var aboveFullScreen: Bool { didSet { store.set(aboveFullScreen, forKey: Key.aboveFullScreen) } }
     var sound: Bool { didSet { store.set(sound, forKey: Key.sound) } }
@@ -32,6 +36,8 @@ final class AppSettings {
         static let address = "address"
         static let face = "face"
         static let still = "still"
+        static let counting = "counting"
+        static let tint = "tint"
         static let aboveFullScreen = "aboveFullScreen"
         static let sound = "sound"
         static let floating = "floating"
@@ -52,6 +58,8 @@ final class AppSettings {
         ])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
+        counting = store.string(forKey: Key.counting).flatMap(TimeCounting.init(rawValue:)) ?? .face
+        tint = store.string(forKey: Key.tint).flatMap(TimerTint.init(rawValue:)) ?? .calendar
         still = store.bool(forKey: Key.still)
         aboveFullScreen = store.bool(forKey: Key.aboveFullScreen)
         sound = store.bool(forKey: Key.sound)

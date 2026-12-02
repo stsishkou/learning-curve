@@ -159,7 +159,7 @@ struct FloatingTimerView: View {
         let timed = focus.snapshot?.state.watch != nil
         return TimerScene(
             reading: reading,
-            time: TimeText.clock(reading.shownTime(for: face)),
+            time: TimeText.clock(reading.shownTime(for: face, counting: model.settings.counting)),
             tint: tint(reading),
             timed: timed,
             hovered: hover.inside,
@@ -192,10 +192,12 @@ struct FloatingTimerView: View {
             || (focus.snapshot == nil && focus.offline)
     }
 
-    /// The session's calendar colour at work, green on a break, orange when a block ran out.
+    /// At work the colour chosen in Settings, by default the session's calendar's; green on a break, orange when a
+    /// block ran out.
     private func tint(_ reading: Reading) -> Color {
         if reading.kind == .rest { return .green }
         if reading.over { return .orange }
+        if let chosen = model.settings.tint.color { return chosen }
         return session.flatMap { Color(hex: $0.color)?.lifted } ?? .accentColor
     }
 

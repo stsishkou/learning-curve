@@ -24,7 +24,7 @@ struct StatusLabel {
             tooltip = spoken
             return
         }
-        let clock = TimeText.clock(reading.shownTime(for: settings.face))
+        let clock = TimeText.clock(reading.shownTime(for: settings.face, counting: settings.counting))
         time = settings.showsTime ? clock : nil
         image = Self.face(settings.face, reading, still: settings.still) ?? (settings.showsTime ? nil : plain)
         spoken = reading.running

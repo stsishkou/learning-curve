@@ -4,6 +4,8 @@ import SwiftUI
 /// The faces to choose from, each drawn small as the timer would wear it
 struct FacePicker: View {
     @Binding var face: FaceKind
+    var counting: TimeCounting = .face
+    var tint: Color = .accentColor
 
     /// A block of 25 minutes with ten of them run: enough for every face to show what it does
     private static let sample = Reading(
@@ -47,16 +49,16 @@ struct FacePicker: View {
     @ViewBuilder
     private func preview(_ kind: FaceKind) -> some View {
         if kind == .digits {
-            Text(verbatim: TimeText.clock(Self.sample.shownTime(for: kind)))
+            Text(verbatim: TimeText.clock(Self.sample.shownTime(for: kind, counting: counting)))
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 4)
-                .overlay { Capsule().strokeBorder(Color.accentColor, lineWidth: 1.5) }
+                .overlay { Capsule().strokeBorder(tint, lineWidth: 1.5) }
                 .fixedSize()
         } else {
-            FaceView(kind: kind, reading: Self.sample, still: true, tint: .accentColor)
+            FaceView(kind: kind, reading: Self.sample, still: true, tint: tint)
                 .frame(width: kind == .hourglass ? 32 : 44)
         }
     }

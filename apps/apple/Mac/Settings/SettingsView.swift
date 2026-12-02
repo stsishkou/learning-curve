@@ -42,7 +42,23 @@ struct SettingsView: View {
             Section("Timer") {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Face")
-                    FacePicker(face: $settings.face)
+                    FacePicker(face: $settings.face, counting: settings.counting, tint: settings.tint.color ?? .accentColor)
+                }
+                Picker(selection: $settings.counting) {
+                    Text("As the face reads").tag(TimeCounting.face)
+                    Text("Time passed").tag(TimeCounting.up)
+                    Text("Time left").tag(TimeCounting.down)
+                } label: {
+                    Text("Time shown")
+                    Text("A break always counts down. Past the end of a block the time passed is shown.")
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Colour")
+                    TintPicker(tint: $settings.tint)
+                    Text("The first one is the colour of the session's calendar. A break is green and a block that ran out is orange, whatever is chosen.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Toggle("Keep the face still", isOn: $settings.still)
                 Toggle("Show the floating timer", isOn: $settings.floating)

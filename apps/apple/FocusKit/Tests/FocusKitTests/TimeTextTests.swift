@@ -25,6 +25,17 @@ import Testing
         #expect(work.shownTime(for: .digits) == 600_000)
     }
 
+    @Test func theWayCanBeSetForEveryFace() {
+        let work = reading(.work, elapsed: 600_000, remaining: 900_000)
+        #expect(work.shownTime(for: .digits, counting: .down) == 900_000)
+        #expect(work.shownTime(for: .grid, counting: .down) == 900_000)
+        #expect(work.shownTime(for: .ring, counting: .up) == 600_000)
+        let late = reading(.work, elapsed: 4_000_000, remaining: 0)
+        #expect(late.shownTime(for: .digits, counting: .down) == 4_000_000)
+        let rest = reading(.rest, elapsed: 600_000, remaining: 120_000)
+        #expect(rest.shownTime(for: .digits, counting: .up) == 120_000)
+    }
+
     @Test func aBreakAlwaysCountsDown() {
         let rest = reading(.rest, elapsed: 600_000, remaining: 120_000)
         #expect(rest.shownTime(for: .grid) == 120_000)
