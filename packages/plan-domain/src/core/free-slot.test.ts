@@ -104,3 +104,21 @@ test('a plan with a study time is offered only its days and hours, a weekend day
   expect(slot && slot.s - startOfDay(slot.s)).toBe(15 * HOUR)
   expect(nextFreeSlot(saturdays, { from: fixtureNow, length: 3 * HOUR })).toBeNull()
 })
+
+test('a day with several windows offers each of them, and no slot spans the gap between two', () => {
+  const split: Plan = {
+    ...fixturePlan,
+    meta: {
+      ...fixturePlan.meta,
+      studyTime: [
+        { day: 6, from: '07:00', to: '08:00' },
+        { day: 6, from: '20:00', to: '22:00' },
+      ],
+    },
+  }
+  const hour = nextFreeSlot(split, { from: fixtureNow, length: HOUR })
+  expect(hour && hour.s - startOfDay(hour.s)).toBe(7 * HOUR)
+  const two = nextFreeSlot(split, { from: fixtureNow, length: 2 * HOUR })
+  expect(two && [weekday(two.s), two.s - startOfDay(two.s)]).toEqual([6, 20 * HOUR])
+  expect(nextFreeSlot(split, { from: fixtureNow, length: 3 * HOUR })).toBeNull()
+})

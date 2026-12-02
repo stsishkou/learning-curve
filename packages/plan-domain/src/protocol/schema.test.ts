@@ -120,6 +120,17 @@ test('the guide keeps one booked sitting per session: a sitting already booked i
   expect(rule).toMatch(/already has a sitting booked,\s+move it\s+with\s+`event\.patch`/)
 })
 
+test('a plan whose study day keeps several windows fits the schema, and the guide names each window', () => {
+  const studyTime = [
+    { day: 1, from: '07:00', to: '08:00' },
+    { day: 1, from: '20:00', to: '22:00' },
+    { day: 3, from: '11:00', to: '14:00' },
+  ]
+  const plan = { ...fixtureBase, meta: { ...fixtureBase.meta, studyTime } }
+  expect(validPlan(plan), JSON.stringify(validPlan.errors)).toBe(true)
+  expect(planGuide(plan, fixtureNow)).toContain('Monday 07:00–08:00 and 20:00–22:00, Wednesday 11:00–14:00')
+})
+
 test('`from` inside a new event is refused by the schema and dropped by the parser', () => {
   const update = {
     changes: [

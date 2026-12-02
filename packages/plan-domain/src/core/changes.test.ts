@@ -928,6 +928,28 @@ describe('settings', () => {
     expect(refuseStudyTime([{ day: 1, from: '22:00', to: '19:00' }])).toThrow(/windows/)
     expect(refuseStudyTime([windows[0], windows[0]])).toThrow(/windows/)
   })
+
+  test('a study day may keep several windows, earliest first, with a gap between each two', () => {
+    const day = [
+      { day: 1, from: '19:00', to: '22:00' },
+      { day: 1, from: '07:00', to: '08:00' },
+      { day: 1, from: '12:30', to: '13:30' },
+    ]
+    expect(parseChange({ type: 'plan.studyTime', windows: day })).toEqual({
+      type: 'plan.studyTime',
+      windows: [day[1], day[2], day[0]],
+    })
+    const overlapping = [
+      { day: 1, from: '07:00', to: '09:00' },
+      { day: 1, from: '08:30', to: '10:00' },
+    ]
+    const touching = [
+      { day: 1, from: '07:00', to: '08:00' },
+      { day: 1, from: '08:00', to: '09:00' },
+    ]
+    expect(refuseStudyTime(overlapping)).toThrow(/windows/)
+    expect(refuseStudyTime(touching)).toThrow(/windows/)
+  })
 })
 
 describe('several sessions', () => {

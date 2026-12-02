@@ -68,7 +68,7 @@ export interface PlanEvent {
   pulled?: string
 }
 
-/** Hours of one weekday kept for study */
+/** One stretch of a weekday kept for study; a weekday may keep several, with a gap between each two */
 export interface StudyWindow {
   /** The weekday, 0 = Sunday */
   day: number
@@ -90,7 +90,7 @@ export interface PlanMeta {
   /** The most hours of study in one day; without it, no limit */
   dayLimit?: number
   /**
-   * The weekdays and hours kept for study, one window a weekday at most; a weekday not named is not a study day.
+   * The weekdays and hours kept for study, one window or several a weekday; a weekday not named is not a study day.
    * Without it: Monday to Friday, at the hours the sessions keep (`studyTimeOf`)
    */
   studyTime?: StudyWindow[]

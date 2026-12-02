@@ -44,11 +44,12 @@ function calendarLines(plan: Plan): string[] {
   })
 }
 
-/** The study days with their hours, in words: `Monday 11:00–14:00, Tuesday 11:00–14:00`. */
-const studyDays = (plan: Plan) =>
-  studyTimeOf(plan)
-    .map((w) => `${WEEKDAYS[w.day] ?? ''} ${w.from}–${w.to}`)
-    .join(', ')
+/** The study days with their hours, in words: `Monday 07:00–08:00 and 20:00–22:00, Tuesday 11:00–14:00`. */
+function studyDays(plan: Plan): string {
+  const days = new Map<number, string[]>()
+  for (const w of studyTimeOf(plan)) days.set(w.day, [...(days.get(w.day) ?? []), `${w.from}–${w.to}`])
+  return [...days].map(([day, hours]) => `${WEEKDAYS[day] ?? ''} ${hours.join(' and ')}`).join(', ')
+}
 
 function weekLines(plan: Plan, now: number): string[] {
   const hours = weeklyHours(plan)

@@ -2,12 +2,15 @@ import { blockedDays } from './blocked-days'
 import type { BusyBlock } from './busy'
 import { DAY, HOUR, mondayOf, startOfDay, weekday, ymd } from './dates'
 import { occurrences } from './occurrences'
-import { clockMinutes } from './study-window'
+import { windowsByDay } from './study-window'
 import type { Plan } from './types'
 import { weeklyHours } from './weekly-hours'
 
 const STEP = HOUR / 2
+const MINUTE = HOUR / 60
 const NO_CALENDARS: ReadonlySet<string> = new Set()
+/** The hours a weekday offers in a plan that names no study time, as minutes of the day */
+const WORK_HOURS = [{ open: 8 * 60, close: 21 * 60 }]
 
 export interface FreeSlotOptions {
   /** Nothing earlier than this moment is offered, Minsk wall-clock ms */
@@ -23,12 +26,6 @@ export interface FreeSlotOptions {
   except?: { uid: string; s: number; e: number; study: boolean }
   /** Busy time of the person's own calendar */
   busy?: BusyBlock[]
-  /**
-   * The hours a slot may take, as hours of the day. Left out: the hours the plan keeps for study on that weekday,
-   * or 8 to 21 for a plan that names no study time
-   */
-  dayStart?: number
-  dayEnd?: number
   /** How many days ahead to look; four weeks when left out */
   days?: number
 }
@@ -47,13 +44,13 @@ export interface FreeSlots {
 
 /**
  * The first slots of the given length that are free: on a study day (a weekday the plan's study time names; Monday
- * to Friday for a plan that names none) that is not a day off, clear of every busy event (repeats included) and of
- * the person's own calendar. Each day is tried at the preferred hour first,
- * then at the times nearest to it in half-hour steps; without one, from morning to evening.
+ * to Friday from 8 to 21 for a plan that names none) that is not a day off, inside one of that day's study windows,
+ * clear of every busy event (repeats included) and of the person's own calendar. Each day is tried at the preferred
+ * hour first, then at the times nearest to it in half-hour steps; without one, from morning to evening.
  */
 export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
   const { from, length, except, busy = [], days = 28 } = options
-  const windows = plan.meta.studyTime
+  const windows = plan.meta.studyTime ? windowsByDay(plan.meta.studyTime) : null
   const planned = weeklyHours(plan)
   const after = except ? Math.max(from, except.s + 1) : from
   const first = Math.ceil(after / STEP) * STEP
@@ -61,11 +58,9 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
   let sooner: FreeSlots['sooner'] = null
   const blocked = blockedDays(plan)
   for (let day = startOfDay(after); day < startOfDay(after) + days * DAY; day += DAY) {
-    const window = windows?.find((w) => w.day === weekday(day))
-    if (windows ? !window : weekday(day) % 6 === 0) continue
+    const spans = windows ? windows.get(weekday(day)) : weekday(day) % 6 === 0 ? undefined : WORK_HOURS
+    if (!spans) continue
     if (blocked.has(ymd(day))) continue
-    const dayStart = options.dayStart ?? (window ? clockMinutes(window.from) / 60 : 8)
-    const dayEnd = options.dayEnd ?? (window ? clockMinutes(window.to) / 60 : 21)
     const week = mondayOf(day)
     const before = planned[ymd(week)] ?? 0
     const own = except?.study && mondayOf(except.s) === week ? (except.e - except.s) / HOUR : 0
@@ -79,9 +74,11 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
       ),
       ...busy.filter((b) => !b.allDay),
     ]
-    const starts = Array.from(
-      { length: Math.max(0, ((dayEnd - dayStart) * HOUR - length) / STEP + 1) },
-      (_, i) => day + dayStart * HOUR + i * STEP,
+    const starts = spans.flatMap(({ open, close }) =>
+      Array.from(
+        { length: Math.max(0, ((close - open) * MINUTE - length) / STEP + 1) },
+        (_, i) => day + open * MINUTE + i * STEP,
+      ),
     )
     if (preferred !== undefined) {
       const at = day + preferred * HOUR

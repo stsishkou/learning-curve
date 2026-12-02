@@ -16,9 +16,16 @@ export const isHalfHourClock = (text: string) => CLOCK.test(text)
 const weekOrder = (day: number) => (day + 6) % 7
 
 /**
- * Study windows as they are kept: one for a weekday at most, each on the half-hour grid and ending after it starts,
- * Monday first. Null for anything else, an empty list included: a plan without a study day has nowhere to put a
- * session.
+ * Two windows of one day that overlap or touch. Touching ones are refused too: a session across where they meet would
+ * fit the free time but lie in neither window.
+ */
+const meet = (a: StudyWindow, b: StudyWindow) =>
+  a.day === b.day && clockMinutes(a.from) <= clockMinutes(b.to) && clockMinutes(b.from) <= clockMinutes(a.to)
+
+/**
+ * Study windows as they are kept: each on the half-hour grid and ending after it starts, several on one weekday when
+ * there is a gap between each two, Monday first and each day's earliest first. Null for anything else, an empty list
+ * included: a plan without a study day has nowhere to put a session.
  */
 export function parseStudyTime(value: unknown): StudyWindow[] | null {
   if (!Array.isArray(value) || !value.length) return null
@@ -30,10 +37,21 @@ export function parseStudyTime(value: unknown): StudyWindow[] | null {
     if (typeof from !== 'string' || typeof to !== 'string' || !isHalfHourClock(from) || !isHalfHourClock(to)) {
       return null
     }
-    if (clockMinutes(from) >= clockMinutes(to) || windows.some((w) => w.day === day)) return null
-    windows.push({ day, from, to })
+    const window = { day, from, to }
+    if (clockMinutes(from) >= clockMinutes(to) || windows.some((w) => meet(w, window))) return null
+    windows.push(window)
   }
-  return windows.toSorted((a, b) => weekOrder(a.day) - weekOrder(b.day))
+  return windows.toSorted((a, b) => weekOrder(a.day) - weekOrder(b.day) || clockMinutes(a.from) - clockMinutes(b.from))
+}
+
+/** The windows of each weekday as minutes of the day, earliest first; a weekday that is not a study day is absent. */
+export function windowsByDay(windows: readonly StudyWindow[]): Map<number, { open: number; close: number }[]> {
+  const days = new Map<number, { open: number; close: number }[]>()
+  for (const w of windows) {
+    days.set(w.day, [...(days.get(w.day) ?? []), { open: clockMinutes(w.from), close: clockMinutes(w.to) }])
+  }
+  for (const spans of days.values()) spans.sort((a, b) => a.open - b.open)
+  return days
 }
 
 /** True when the two lists name the same windows. */

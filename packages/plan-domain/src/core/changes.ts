@@ -338,7 +338,9 @@ export function parseChange(input: unknown): PlanChange {
     case 'plan.studyTime': {
       if (input.windows === null) return { type: 'plan.studyTime', windows: null }
       const windows = parseStudyTime(input.windows)
-      if (!windows) return fail('windows must name each weekday once, with hours like 19:00 to 22:30, or be null')
+      if (!windows) {
+        return fail('windows must have hours like 19:00 to 22:30, with a gap between two of one weekday, or be null')
+      }
       return { type: 'plan.studyTime', windows }
     }
     case 'calendar.save': {

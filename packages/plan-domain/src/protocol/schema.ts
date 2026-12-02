@@ -221,7 +221,7 @@ export const PLAN_SCHEMA: Schema = {
           type: 'array',
           minItems: 1,
           description:
-            'The weekdays and hours the person keeps for study, one entry a weekday at most. A weekday not listed is not a study day: do not put a session on it, a Saturday or a Sunday included, unless the person asked for that day. Without it: Monday to Friday.',
+            'The weekdays and hours the person keeps for study. A weekday may have several entries (a morning, a lunch break, an evening), with a gap between each two; a session goes inside one of them. A weekday not listed is not a study day: do not put a session on it, a Saturday or a Sunday included, unless the person asked for that day. Without it: Monday to Friday.',
           items: {
             type: 'object',
             additionalProperties: false,
