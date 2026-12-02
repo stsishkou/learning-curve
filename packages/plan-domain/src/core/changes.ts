@@ -164,6 +164,11 @@ export type PlanChange =
    * first started (Minsk wall-clock) and the minutes it stood paused. Only the app sends it, never an update
    */
   | { type: 'session.finish'; uid: string; actual: number; began: string; paused: number }
+  /**
+   * Takes an open session of a later day to work on now: it moves to `start`–`end` and keeps the day it left, and
+   * `moves` slide the sessions after it in its course into the slots that frees. Only the app sends it, never an update
+   */
+  | { type: 'session.pull'; uid: string; start: string; end: string; moves: SessionMove[] }
   /** Adds another sitting of the session `uid` belongs to, linked to it, and marks its latest done sitting unfinished */
   | { type: 'session.continue'; uid: string; start: string; end: string }
   /** Gives the plan another name: the heading of the viewer and the names of the files it downloads */
@@ -513,6 +518,20 @@ export function parseChange(input: unknown): PlanChange {
       const [start, end] = [text('start'), text('end')]
       if (!LOCAL_TIME.test(start) || !LOCAL_TIME.test(end)) return fail('Times must look like 2026-11-23T12:00')
       return { type: 'session.continue', uid: text('uid'), start, end }
+    }
+    case 'session.pull': {
+      const slot = (value: unknown): SessionMove => {
+        if (!isRecord(value) || typeof value.uid !== 'string' || !value.uid) return fail('A move needs a uid')
+        const { uid, start, end } = value
+        if (typeof start !== 'string' || typeof end !== 'string' || !LOCAL_TIME.test(start) || !LOCAL_TIME.test(end)) {
+          return fail('Times must look like 2026-11-23T12:00')
+        }
+        return { uid, start, end }
+      }
+      const { moves = [] } = input
+      if (!Array.isArray(moves)) return fail('moves must be a list of sessions and their slots')
+      const { uid, start, end } = slot(input)
+      return { type: 'session.pull', uid, start, end, moves: moves.map(slot) }
     }
     default:
       return fail(`Unknown change "${input.type}"`)
@@ -920,6 +939,22 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const { uid, actual, began, paused } = change
       const patch: EventPatch = { done: true, actual, measured: true, began, ...(paused ? { paused } : {}) }
       return applyChange(base, next, { type: 'event.patch', uid, patch }, now)
+    }
+    case 'session.pull': {
+      const event =
+        applyEdits(base, next).plan.events.find((e) => e.uid === change.uid) ?? fail(`Unknown event "${change.uid}"`)
+      if (!isSession(event) || event.done) fail('Only a session that is not done is taken ahead')
+      if (change.start.slice(0, 10) >= event.start.slice(0, 10)) fail('A session is taken ahead to an earlier day')
+      // Taken ahead twice, it still left the day it was first planned on.
+      const pulled = event.pulled ?? event.start.slice(0, 10)
+      const patches: { uid: string; patch: EventPatch }[] = [
+        { uid: change.uid, patch: { start: change.start, end: change.end, pulled } },
+        ...change.moves.map(({ uid, start, end }) => ({ uid, patch: { start, end } })),
+      ]
+      return patches.reduce(
+        (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
+        next,
+      )
     }
     case 'session.continue': {
       const { events } = applyEdits(base, next).plan

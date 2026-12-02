@@ -10,16 +10,18 @@ export type FinishAs = 'measured' | { recalled: number }
  * One press on any screen. `revision` is the state's revision the screen saw; `at` is the moment of the press on the
  * server's clock, as the screen reckons it.
  */
-export type FocusCommand = { revision: number; at: number } & (
-  | { type: 'start'; uid: string }
-  | { type: 'pause' }
-  | { type: 'reset' }
-  | { type: 'finish'; as?: FinishAs }
-  | { type: 'restore'; watch: FocusWatch }
-  | { type: 'rhythm'; rhythm: FocusRhythm }
-  | { type: 'break' }
-  | { type: 'skip' }
-)
+export type FocusCommand = { revision: number; at: number } &
+  /** With `pull`, a session of a later day is first moved to now in the plan, and its course closes up behind it */
+  (
+    | { type: 'start'; uid: string; pull?: true }
+    | { type: 'pause' }
+    | { type: 'reset' }
+    | { type: 'finish'; as?: FinishAs }
+    | { type: 'restore'; watch: FocusWatch }
+    | { type: 'rhythm'; rhythm: FocusRhythm }
+    | { type: 'break' }
+    | { type: 'skip' }
+  )
 
 /** A new work block from the stopwatch's time at `at` */
 const turned = (watch: FocusWatch, at: number): Sitting => ({

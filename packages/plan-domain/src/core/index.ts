@@ -208,7 +208,9 @@ export {
   type PlanCalendar,
   type PlanEvent,
   type PlanMeta,
+  type ProgressDay,
   type SessionMove,
+  type StudyProgress,
   type StudyWindow,
   type QueueItem,
 } from './types'

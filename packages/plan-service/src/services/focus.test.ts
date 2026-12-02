@@ -202,6 +202,35 @@ test('a watcher hears of a plan written by another process within a few seconds,
   expect(vi.getTimerCount()).toBe(0)
 })
 
+test('a start that takes a session ahead moves it to now, closes its course up and times it', async () => {
+  const { send, ports } = setup()
+  const open = await openSessions(ports)
+  const ahead = open.filter((e) => e.start.slice(0, 10) > '2026-12-02')
+  const session = itemAt(ahead)
+  const next = itemAt(
+    ahead.filter((e) => e.calendar === session.calendar),
+    1,
+  )
+  const reply = value(await send({ type: 'start', uid: session.uid, pull: true }))
+  expect(reply.snapshot.state.watch).toMatchObject({ uid: session.uid, startedAt: NOW })
+  const after = await openSessions(ports)
+  expect(after.find((e) => e.uid === session.uid)).toMatchObject({
+    start: '2026-12-02T12:40',
+    pulled: session.start.slice(0, 10),
+  })
+  expect(after.find((e) => e.uid === next.uid)?.start).toBe(session.start)
+  expect(reply.snapshot.today.map((row) => row.uid)).toContain(session.uid)
+})
+
+test('a start that takes ahead a session of today only times it', async () => {
+  const { send, ports } = setup()
+  const before = await openSessions(ports)
+  const today = itemAt(before.filter((e) => e.start.startsWith('2026-12-02')))
+  value(await send({ type: 'start', uid: today.uid, pull: true }))
+  const after = await openSessions(ports)
+  expect(after.find((e) => e.uid === today.uid)).toEqual(today)
+})
+
 test('a start of something that is not an open session is refused and nothing is timed', async () => {
   const { services, send, ports } = setup()
   expect(await send({ type: 'start', uid: 'no-such-session' })).toMatchObject({

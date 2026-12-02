@@ -1,14 +1,16 @@
-import { isSession, type Plan, type UserId } from '@lc/plan-domain'
+import { isSession, toMinsk, type Plan, type UserId } from '@lc/plan-domain'
 import {
   EMPTY_FOCUS,
   finishStep,
   focusSnapshot,
+  pullStep,
   reduceFocus,
   type FocusCommand,
   type FocusSnapshot,
   type FocusState,
   type FocusWatch,
 } from '@lc/plan-domain/focus'
+import { studyProgress } from '@lc/plan-domain/insights'
 
 import type { Actor } from '../actor'
 import type { PlanFailure } from '../failure'
@@ -69,8 +71,10 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
     return ok({ plan: view.value.plan, owner })
   }
 
-  const snapshotOf = (plan: Plan, state: FocusState, canCommand: boolean) =>
-    focusSnapshot(plan, state, ports.clock.now(), canCommand)
+  const snapshotOf = (plan: Plan, state: FocusState, canCommand: boolean) => {
+    const now = ports.clock.now()
+    return focusSnapshot(plan, state, now, canCommand, studyProgress(plan, toMinsk(now)))
+  }
 
   const view: FocusService['view'] = async (actor) => {
     const opened = await open(actor)
@@ -125,6 +129,12 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
       // Timing what is not an open session leaves a stopwatch that no finish can log.
       if (command.type === 'start' && !isOpen(command.uid)) return fail(NOT_OPEN)
 
+      if (command.type === 'start' && command.pull) {
+        // The plan moves before the stopwatch starts: a failed save must not time a session that stayed behind.
+        const pull = pullStep(plan, command.uid, toMinsk(at))
+        const moved = pull ? await plans.apply(actor, [pull]) : null
+        if (moved && !moved.ok) return moved
+      }
       if (command.type !== 'finish') {
         const snapshot = await stored(actor, owner, reduceFocus(state, command, at), state.revision)
         return snapshot.ok ? ok({ snapshot: snapshot.value }) : snapshot

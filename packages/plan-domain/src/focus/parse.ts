@@ -1,3 +1,4 @@
+import type { ProgressDay, StudyProgress } from '../core'
 import { isGlassMode, type FocusRhythm, type Sitting } from './blocks'
 import type { FinishAs, FocusCommand } from './commands'
 import type { FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
@@ -54,7 +55,9 @@ export function parseFocusCommand(input: unknown): FocusCommand {
     case 'start': {
       const { uid } = input
       if (typeof uid !== 'string' || uid === '') throw new Error('uid must name a session')
-      return { ...head, type, uid }
+      const { pull } = input
+      if (pull !== undefined && pull !== true) throw new Error('pull must be true or left out')
+      return pull ? { ...head, type, uid, pull } : { ...head, type, uid }
     }
     case 'pause':
     case 'reset':
@@ -117,6 +120,38 @@ function blockOfFields(value: unknown): FocusBlock | null {
   return { kind, length, from, until, key }
 }
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const isDay = (value: unknown): value is string | null =>
+  value === null || (typeof value === 'string' && DAY.test(value))
+
+function progressOf(value: unknown): StudyProgress | null {
+  if (!isFields(value)) return null
+  const { today, week, dayLimit, pace, streak, planned, finish, days } = value
+  if (!isFields(today) || !isFields(week) || !Array.isArray(days)) return null
+  if (!isMoment(dayLimit) || !isMoment(pace) || !isCount(streak) || !isDay(planned) || !isDay(finish)) return null
+  if (!isCount(today['planned']) || !isCount(today['done']) || !isCount(today['spent']) || !isCount(today['pulled']))
+    return null
+  if (!isCount(week['planned']) || !isCount(week['done']) || !isCount(week['budget'])) return null
+  const rows: ProgressDay[] = []
+  for (const row of days) {
+    if (!isFields(row)) return null
+    const { day } = row
+    if (typeof day !== 'string' || !DAY.test(day)) return null
+    if (!isCount(row['planned']) || !isCount(row['done']) || !isCount(row['pulled'])) return null
+    rows.push({ day, planned: row['planned'], done: row['done'], pulled: row['pulled'] })
+  }
+  return {
+    today: { planned: today['planned'], done: today['done'], spent: today['spent'], pulled: today['pulled'] },
+    week: { planned: week['planned'], done: week['done'], budget: week['budget'] },
+    dayLimit,
+    pace,
+    streak,
+    planned,
+    finish,
+    days: rows,
+  }
+}
+
 /** A snapshot read from outside, by a screen. Throws an `Error` whose message names the field at fault. */
 export function parseFocusSnapshot(input: unknown): FocusSnapshot {
   if (!isFields(input)) throw new Error('A snapshot must be an object')
@@ -137,5 +172,7 @@ export function parseFocusSnapshot(input: unknown): FocusSnapshot {
   const block = input['block'] === null ? null : blockOfFields(input['block'])
   if (input['block'] !== null && !block) throw new Error('block must be a work or rest block, or null')
   if (typeof canCommand !== 'boolean') throw new Error('canCommand must be true or false')
-  return { state, now, queue, more, today, current, block, canCommand }
+  const progress = input['progress'] === undefined ? undefined : progressOf(input['progress'])
+  if (progress === null) throw new Error('progress must be the numbers of the day, the week and the last days')
+  return { state, now, queue, more, today, current, block, canCommand, ...(progress ? { progress } : {}) }
 }

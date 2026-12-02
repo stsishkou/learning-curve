@@ -9,6 +9,7 @@ import {
   toMinsk,
   type Plan,
   type PlanEvent,
+  type StudyProgress,
 } from '../core'
 import { blockOf } from './blocks'
 import { focusQueue, sessionToTime } from './queue'
@@ -70,12 +71,20 @@ export interface FocusSnapshot {
   block: FocusBlock | null
   /** false for a reader and on a read-only host: the state is then empty */
   canCommand: boolean
+  /** How the day and the last two weeks stand against the plan; absent from a planner older than the field */
+  progress?: StudyProgress
 }
 
 const plannedMs = (event: PlanEvent) => parseLocal(event.end) - parseLocal(event.start)
 
-/** The snapshot of `plan` and `state` at `now`, UTC epoch ms. */
-export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCommand: boolean): FocusSnapshot {
+/** The snapshot of `plan` and `state` at `now`, UTC epoch ms; `progress` is carried as given. */
+export function focusSnapshot(
+  plan: Plan,
+  state: FocusState,
+  now: number,
+  canCommand: boolean,
+  progress?: StudyProgress,
+): FocusSnapshot {
   const { watch } = state
   const lists = focusQueue(plan, toMinsk(now))
   const timed = watch ? plan.events.find((e) => e.uid === watch.uid) : undefined
@@ -135,5 +144,6 @@ export function focusSnapshot(plan: Plan, state: FocusState, now: number, canCom
       key: block.key,
     },
     canCommand,
+    ...(progress ? { progress } : {}),
   }
 }

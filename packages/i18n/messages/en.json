@@ -426,6 +426,7 @@
   "history_unfinished": "Continues next time: {name}",
   "history_skipped": "Day skipped: {name}",
   "history_moved": "Moved: {name}",
+  "history_pulled": "Taken ahead: {name}",
   "history_following": "Changed from here on: {name}",
   "history_following_stopped": "Stopped repeating: {name}",
   "redo": "Redo",

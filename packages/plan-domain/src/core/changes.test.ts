@@ -122,6 +122,13 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'events.done': { type: 'events.done', uids: [SESSION, NEXT], done: true, actual: { [SESSION]: 70 } },
   'session.finish': { type: 'session.finish', uid: SESSION, actual: 68, began: '2026-11-23T12:04', paused: 7 },
   'session.continue': { type: 'session.continue', uid: SESSION, start: '2026-11-26T18:00', end: '2026-11-26T18:35' },
+  'session.pull': {
+    type: 'session.pull',
+    uid: NEXT,
+    start: '2026-11-22T10:00',
+    end: '2026-11-22T12:00',
+    moves: [],
+  },
   'plan.rename': { type: 'plan.rename', title: 'Another plan' },
   'plan.countdown': { type: 'plan.countdown', calendar: 'hfllm' },
   'plan.budget': { type: 'plan.budget', hours: 10 },
@@ -1130,6 +1137,31 @@ const finish25 = (uid: string, began: string): PlanChange => ({
   actual: 25,
   began,
   paused: 0,
+})
+
+describe('session.pull', () => {
+  const pull = EXAMPLES['session.pull']
+
+  test('moves the session, keeps the day it left and slides the others', () => {
+    const next = find(planOf(emptyEdits()), NEXT)
+    const moves = [{ uid: SESSION, start: next?.start ?? '', end: next?.end ?? '' }]
+    const plan = planOf(apply([{ ...pull, uid: NEXT, moves }]))
+    expect(find(plan, NEXT)).toMatchObject({ start: pull.start, end: pull.end, pulled: next?.start.slice(0, 10) })
+    expect(find(plan, SESSION)).toMatchObject({ start: next?.start, end: next?.end })
+    expect(find(plan, SESSION)).not.toHaveProperty('pulled')
+  })
+
+  test('taken ahead again, it keeps the day it was first planned on', () => {
+    const first = find(planOf(emptyEdits()), NEXT)?.start.slice(0, 10)
+    const twice = apply([pull, { ...pull, start: '2026-11-21T10:00', end: '2026-11-21T12:00' }])
+    expect(find(planOf(twice), NEXT)).toMatchObject({ start: '2026-11-21T10:00', pulled: first })
+  })
+
+  test('a done session, a later slot and a mark sent in a patch are refused', () => {
+    expect(() => apply([{ type: 'events.done', uids: [NEXT], done: true }, pull])).toThrow(/not done/)
+    expect(() => apply([{ ...pull, start: '2027-01-01T10:00', end: '2027-01-01T12:00' }])).toThrow(/earlier day/)
+    expect(() => parseChange({ type: 'event.patch', uid: NEXT, patch: { pulled: '2026-11-24' } })).toThrow(/never sent/)
+  })
 })
 
 describe('session.continue', () => {

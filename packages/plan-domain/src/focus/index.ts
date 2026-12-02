@@ -13,6 +13,7 @@ export {
   type Sitting,
 } from './blocks'
 export { finishRecord, loggedMinutes, longRun, type FinishRecord, type LongRun } from './finish'
+export { pullStep } from './pull'
 export { focusQueue, sessionToTime, type FocusChoice, type FocusQueue } from './queue'
 export { finishStep, reduceFocus, type FinishAs, type FinishStep, type FocusCommand } from './commands'
 export { EMPTY_FOCUS, elapsedAt, stoppedAt, type FocusState, type FocusWatch } from './state'

@@ -64,6 +64,8 @@ export interface PlanEvent {
   series?: string
   /** The day that repeat was on in its series, `YYYY-MM-DD` */
   seriesDay?: string
+  /** The day the session stood on before it was taken ahead and worked on earlier, `YYYY-MM-DD` */
+  pulled?: string
 }
 
 /** Hours of one weekday kept for study */
@@ -132,6 +134,40 @@ export function isPlan(value: unknown): value is Plan {
     'events' in value &&
     Array.isArray(value.events)
   )
+}
+
+/** One day of study, in minutes */
+export interface ProgressDay {
+  /** `YYYY-MM-DD` */
+  day: string
+  /** The sessions the day holds, the ones taken ahead from a later day among them */
+  planned: number
+  /** Of those, the ones done, at their planned length */
+  done: number
+  /** Of the done ones, those taken ahead: work the day's own plan did not ask for */
+  pulled: number
+}
+
+/**
+ * How the person stands against the plan today: what a screen that shows only the day needs to say whether the day
+ * is done, how the last two weeks went and where that leads. Minutes, and days as `YYYY-MM-DD`.
+ */
+export interface StudyProgress {
+  /** Today's sessions: planned, done at their planned length, really spent on the done, and done ones taken ahead */
+  today: { planned: number; done: number; spent: number; pulled: number }
+  /** This week from Monday: planned, done, and what a week may hold */
+  week: { planned: number; done: number; budget: number }
+  /** The most a day may hold; null without a limit */
+  dayLimit: number | null
+  /** Real time per planned time of the logged sessions; null until enough are logged to say */
+  pace: number | null
+  /** Study days in a row with something done */
+  streak: number
+  /** The day of the last planned session, and the day the work runs out at this pace; null when nothing is left */
+  planned: string | null
+  finish: string | null
+  /** The last two weeks of days, today last */
+  days: ProgressDay[]
 }
 
 /** A course session before it gets a date. */

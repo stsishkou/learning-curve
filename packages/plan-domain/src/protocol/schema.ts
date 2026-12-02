@@ -144,6 +144,11 @@ const EVENT: Schema = {
       ...DAY,
       description: 'The day that repeat was on in its series. Kept by the app: read it, never send it.',
     },
+    pulled: {
+      ...DAY,
+      description:
+        'The day the session stood on before the person took it ahead and worked on it earlier. Kept by the app: read it, never send it.',
+    },
     measured: {
       const: true,
       description:

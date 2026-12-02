@@ -8,6 +8,7 @@ import { fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { reduceFocus } from './commands'
 import commands from './fixtures/commands.json'
 import idle from './fixtures/snapshot-idle.json'
+import withProgress from './fixtures/snapshot-progress.json'
 import reader from './fixtures/snapshot-reader.json'
 import resting from './fixtures/snapshot-resting.json'
 import runningSnapshot from './fixtures/snapshot-running.json'
@@ -169,6 +170,15 @@ describe('the snapshot', () => {
     expect(validSnapshot(focusSnapshot(plan, EMPTY_FOCUS, NOW, true)), JSON.stringify(validSnapshot.errors)).toBe(true)
   })
 
+  test('the progress is carried as given, fits the schema and parses to itself', () => {
+    const { progress } = withProgress
+    const snapshot = focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true, progress)
+    expect(snapshot).toEqual(withProgress)
+    expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
+    expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
+    expect(() => parseFocusSnapshot({ ...idle, progress: { ...progress, days: 'none' } })).toThrow(/progress/)
+  })
+
   test('a work block says where on the stopwatch it began', () => {
     const { block, current } = focusSnapshot(fixturePlan, running, NOW, true)
     expect(current).toBe(first.uid)
@@ -248,6 +258,7 @@ describe('a command', () => {
     ['no revision', { type: 'pause', at: 5 }, /revision/],
     ['no moment', { type: 'pause', revision: 1 }, /at/],
     ['a uid that is not text', { type: 'start', uid: 7, revision: 1, at: 5 }, /uid/],
+    ['a pull that is not true', { type: 'start', uid: 'a', pull: false, revision: 1, at: 5 }, /pull/],
     ['recalled minutes under 5', { type: 'finish', as: { recalled: 4 }, revision: 1, at: 5 }, /recalled/],
     ['recalled minutes over a day', { type: 'finish', as: { recalled: 1441 }, revision: 1, at: 5 }, /recalled/],
     [

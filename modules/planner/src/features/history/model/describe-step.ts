@@ -65,6 +65,8 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return m.history_done_many({ count: change.uids.length })
     case 'session.finish':
       return m.history_done({ name: subject })
+    case 'session.pull':
+      return m.history_pulled({ name: subject })
     case 'session.continue': {
       const start = parseLocal(change.start)
       return m.history_continued({

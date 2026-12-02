@@ -1,0 +1,93 @@
+import { expect, test } from 'vitest'
+
+import { parseLocal } from '../core/dates'
+import type { Plan, PlanEvent } from '../core/types'
+import { fixtureNow, fixturePlan } from '../fixtures'
+import { PROGRESS_DAYS, studyProgress } from './progress'
+
+const NOW = parseLocal('2026-12-02T18:00')
+
+const event = (uid: string, start: string, end: string, more: Partial<PlanEvent> = {}): PlanEvent => ({
+  uid,
+  calendar: 'course',
+  title: uid,
+  start,
+  end,
+  description: '',
+  kind: 'study',
+  availability: 'busy',
+  ...more,
+})
+
+const plan = (events: PlanEvent[], meta: Partial<Plan['meta']> = {}): Plan => ({
+  meta: {
+    title: 'Plan',
+    version: 1,
+    timezone: 'Europe/Minsk',
+    generated: '2026-11-01T00:00',
+    weeklyBudgetHours: 12,
+    holidays: [],
+    planEnd: '2026-12-31',
+    ...meta,
+  },
+  calendars: [
+    { id: 'course', name: 'Course', color: '#112233', isNew: false },
+    { id: 'parked', name: 'Parked', color: '#445566', isNew: false, hidden: true },
+  ],
+  events,
+})
+
+test('today counts what is planned, what is done, the time spent and the work taken ahead', () => {
+  const { today } = studyProgress(
+    plan([
+      event('own', '2026-12-02T14:00', '2026-12-02T15:00', { done: true, actual: 45 }),
+      event('ahead', '2026-12-02T16:00', '2026-12-02T17:00', { done: true, pulled: '2026-12-03' }),
+      event('open', '2026-12-02T19:00', '2026-12-02T20:30'),
+      event('skipped', '2026-12-02T09:00', '2026-12-02T10:00', { done: true, skipped: true }),
+      event('gym', '2026-12-02T20:00', '2026-12-02T21:00', { kind: 'personal' }),
+      event('hidden', '2026-12-02T10:00', '2026-12-02T11:00', { calendar: 'parked' }),
+    ]),
+    NOW,
+  )
+  expect(today).toEqual({ planned: 270, done: 120, spent: 105, pulled: 60 })
+})
+
+test('the days are the last two weeks with today last, and the week runs from Monday', () => {
+  const progress = studyProgress(
+    plan([
+      event('monday', '2026-11-30T14:00', '2026-11-30T15:00', { done: true }),
+      event('sunday before', '2026-11-29T14:00', '2026-11-29T15:00', { done: true }),
+      event('friday', '2026-12-04T14:00', '2026-12-04T16:00'),
+      event('long ago', '2026-11-01T14:00', '2026-11-01T15:00', { done: true }),
+    ]),
+    NOW,
+  )
+  expect(progress.days).toHaveLength(PROGRESS_DAYS)
+  expect(progress.days.at(0)?.day).toBe('2026-11-19')
+  expect(progress.days.at(-1)).toEqual({ day: '2026-12-02', planned: 0, done: 0, pulled: 0 })
+  expect(progress.days.find((d) => d.day === '2026-11-30')).toEqual({
+    day: '2026-11-30',
+    planned: 60,
+    done: 60,
+    pulled: 0,
+  })
+  expect(progress.week).toEqual({ planned: 180, done: 60, budget: 720 })
+})
+
+test('the day limit is in minutes, and no pace is given until enough sessions are logged', () => {
+  const few = studyProgress(plan([event('a', '2026-12-01T14:00', '2026-12-01T15:00', { done: true, actual: 30 })]), NOW)
+  expect(few.dayLimit).toBeNull()
+  expect(few.pace).toBeNull()
+  expect(studyProgress(plan([], { dayLimit: 2.5 }), NOW).dayLimit).toBe(150)
+})
+
+test('with nothing left there is no day to finish on', () => {
+  expect(studyProgress(plan([]), NOW)).toMatchObject({ planned: null, finish: null, streak: 0 })
+})
+
+test('the fixture plan has a day to finish on and a run of study days', () => {
+  const progress = studyProgress(fixturePlan, fixtureNow)
+  expect(progress.planned).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  expect(progress.finish).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  expect(progress.streak).toBeGreaterThan(0)
+})

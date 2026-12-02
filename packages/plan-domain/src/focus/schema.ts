@@ -73,6 +73,42 @@ const SESSIONS = {
   },
 } as const
 
+const day = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as const
+
+const PROGRESS = {
+  type: 'object',
+  required: ['today', 'week', 'dayLimit', 'pace', 'streak', 'planned', 'finish', 'days'],
+  additionalProperties: false,
+  properties: {
+    today: {
+      type: 'object',
+      required: ['planned', 'done', 'spent', 'pulled'],
+      additionalProperties: false,
+      properties: { planned: count, done: count, spent: count, pulled: count },
+    },
+    week: {
+      type: 'object',
+      required: ['planned', 'done', 'budget'],
+      additionalProperties: false,
+      properties: { planned: count, done: count, budget: count },
+    },
+    dayLimit: { type: ['number', 'null'], minimum: 0 },
+    pace: { type: ['number', 'null'], minimum: 0 },
+    streak: { type: 'integer', minimum: 0 },
+    planned: { anyOf: [{ type: 'null' }, day] },
+    finish: { anyOf: [{ type: 'null' }, day] },
+    days: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['day', 'planned', 'done', 'pulled'],
+        additionalProperties: false,
+        properties: { day, planned: count, done: count, pulled: count },
+      },
+    },
+  },
+} as const
+
 /** `GET /api/focus`, the `focus` event of `/api/focus/events`, and `snapshot` in an answer to a command */
 export const FOCUS_SNAPSHOT_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -104,6 +140,7 @@ export const FOCUS_SNAPSHOT_SCHEMA = {
       ],
     },
     canCommand: { type: 'boolean' },
+    progress: PROGRESS,
   },
 } as const
 
@@ -119,7 +156,7 @@ const command = (type: string, properties: Readonly<Record<string, unknown>> = {
 export const FOCUS_COMMAND_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   oneOf: [
-    command('start', { uid: { type: 'string', minLength: 1 } }, ['uid']),
+    command('start', { uid: { type: 'string', minLength: 1 }, pull: { const: true } }, ['uid']),
     command('pause'),
     command('reset'),
     command('break'),

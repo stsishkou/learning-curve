@@ -25,6 +25,7 @@ export type EventPatch = Partial<
     | 'from'
     | 'series'
     | 'seriesDay'
+    | 'pulled'
     | 'paced'
     | 'rrule'
     | 'skip'
@@ -36,10 +37,10 @@ export type EventPatch = Partial<
 export const STOPWATCH_FIELDS = ['measured', 'began', 'paused'] as const
 
 /**
- * What the app keeps about where an event came from: its first planned length, the session it was split from, and
- * the series and day it was a repeat of.
+ * What the app keeps about where an event came from: its first planned length, the session it was split from, the
+ * series and day it was a repeat of, and the day it was taken ahead from.
  */
-export const ORIGIN_FIELDS = ['estimate', 'from', 'series', 'seriesDay'] as const
+export const ORIGIN_FIELDS = ['estimate', 'from', 'series', 'seriesDay', 'pulled'] as const
 
 /** `fields` without the stopwatch's record: a time set any other way was not measured. */
 export const withoutRecord = <T extends EventPatch>({
@@ -194,6 +195,10 @@ export function parsePatch(value: unknown): EventPatch | null {
     patch.series = value.series
     patch.seriesDay = value.seriesDay
   }
+  if (value.pulled !== undefined) {
+    if (typeof value.pulled !== 'string' || !DATE.test(value.pulled)) return null
+    patch.pulled = value.pulled
+  }
   if (value.rrule !== undefined) {
     if (typeof value.rrule !== 'string' || !WEEKLY_RULE.test(value.rrule) || !value.rrule.includes('BYDAY=')) {
       return null
@@ -267,6 +272,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
     event.series = patch.series
     event.seriesDay = patch.seriesDay
   }
+  if (patch.pulled) event.pulled = patch.pulled
   if (patch.paced) event.paced = true
   if (value.allDay === true) event.allDay = true
   if (patch.rrule) event.rrule = patch.rrule
