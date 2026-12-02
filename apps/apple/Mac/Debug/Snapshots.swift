@@ -58,6 +58,12 @@ enum Snapshots {
                         to: directory.appending(path: "menu-\(grouping.rawValue).png")
                     )
                 }
+                for posed in [false, true] {
+                    write(
+                        MenuBarContent(model: model, posed: posed),
+                        to: directory.appending(path: "menu-today\(posed ? "-done" : "").png")
+                    )
+                }
                 let label = StatusLabel(model: model)
                 write(
                     HStack(spacing: 4) {

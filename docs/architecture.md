@@ -245,6 +245,9 @@ A folder with its own public entry is the default. It becomes a package only whe
   snapshot, `POST /api/focus` for a press, `GET /api/focus/events` for changes. Its types, parser, JSON Schema and fixtures
   are in `plan-domain/src/focus`; the rules run in `FocusService`, so a screen draws and keeps time and decides nothing. A
   new kind of press is a member of `FocusCommand` with its case in `reduceFocus`, the parser, the schema and a fixture.
+  A press that changes the plan does it with a `PlanChange` the service stores first: finish logs with
+  `session.finish`, and a start with `pull` takes a session of a later day to now with `session.pull`. The snapshot's
+  `progress` is `studyProgress` of `plan-domain/insights`, attached by the service, so a screen counts nothing itself.
   The Mac app in `apps/apple` is such a screen, in Swift: it has a `project.json` and no `package.json`, so Nx can run
   it (`swift-test`, `xcode-build`) while pnpm and the layer check do not see it. Its `FocusKit` package decodes the
   same fixtures, so a change to the protocol goes into `plan-domain/src/focus` and `apps/apple/FocusKit` together.

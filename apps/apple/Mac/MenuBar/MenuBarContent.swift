@@ -6,13 +6,22 @@ struct MenuBarContent: View {
     let model: AppModel
     /// A grouping other than the chosen one, for a picture of it
     var showing: SessionGrouping?
+    /// The day's view with the day done and its offer open, for a picture of it
+    var posed: Bool?
 
     var body: some View {
         @Bindable var settings = model.settings
+        let daily = posed != nil || (showing == nil && settings.mode == .today)
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Plan")
-                    .font(.headline)
+                Picker("View", selection: $settings.mode) {
+                    ForEach(MenuMode.allCases) { mode in
+                        Text(mode.name).tag(mode)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
                 Spacer()
                 // A button that stays pressed, not a checkbox: it shows and hides a thing on the screen, as the
                 // timer's own cross does, and is no setting to tick.
@@ -20,16 +29,22 @@ struct MenuBarContent: View {
                     .toggleStyle(.button)
                     .labelStyle(.iconOnly)
                     .help(Text("Show the floating timer"))
-                Picker("Grouping", selection: $settings.grouping) {
-                    ForEach(SessionGrouping.allCases) { grouping in
-                        Text(grouping.name).tag(grouping)
+                if !daily {
+                    Picker("Grouping", selection: $settings.grouping) {
+                        ForEach(SessionGrouping.allCases) { grouping in
+                            Text(grouping.name).tag(grouping)
+                        }
                     }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
             }
-            SessionList(model: model, grouping: showing ?? settings.grouping)
+            if daily {
+                TodayView(model: model, posed: posed == true)
+            } else {
+                SessionList(model: model, grouping: showing ?? settings.grouping)
+            }
             // The question is the floating timer's too, but the timer may be hidden.
             if let confirm = model.focus.confirm {
                 FinishConfirmView(model: model, confirm: confirm)

@@ -2,6 +2,28 @@
   "sourceLanguage": "ru",
   "version": "1.0",
   "strings": {
+    "%lld days in a row": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld дн. подряд"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days in a row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld días seguidos"
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "ru": {
@@ -20,6 +42,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld min studied": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занятий: %lld мин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min studied"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min de estudio"
+          }
+        }
+      }
+    },
+    "%lld min studied, %lld min of the plan taken ahead": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занятий: %lld мин, из них взято вперёд по плану: %lld мин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min studied, %lld min of the plan taken ahead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min de estudio, %lld min del plan adelantados"
+          }
+        }
+      }
+    },
+    "%lld of %lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld из %lld мин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld min"
+          }
+        }
+      }
+    },
+    "%lld of %lld sessions": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld из %lld сессий"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld sesiones"
           }
         }
       }
@@ -174,6 +284,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se está cronometrando otra sesión"
+          }
+        }
+      }
+    },
+    "At this pace the work runs out before the plan ends. Days to spare: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При таком темпе работа закончится раньше плана. Дней в запасе: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace the work runs out before the plan ends. Days to spare: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A este ritmo el trabajo se acaba antes que el plan. Días de margen: %lld"
+          }
+        }
+      }
+    },
+    "At this pace the work runs past the plan's end. Days over: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При таком темпе работа выйдет за конец плана. Дней сверх плана: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace the work runs past the plan's end. Days over: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A este ritmo el trabajo pasa del final del plan. Días de más: %lld"
           }
         }
       }
@@ -376,6 +530,28 @@
         }
       }
     },
+    "Catch up on a missed session": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наверстать пропущенную сессию"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catch up on a missed session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperar una sesión perdida"
+          }
+        }
+      }
+    },
     "Changed on another device.": {
       "localizations": {
         "ru": {
@@ -482,6 +658,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copiar el título"
+          }
+        }
+      }
+    },
+    "Day": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "День"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día"
           }
         }
       }
@@ -772,6 +970,28 @@
         }
       }
     },
+    "Hours": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horas"
+          }
+        }
+      }
+    },
     "Keep the face still": {
       "localizations": {
         "ru": {
@@ -790,6 +1010,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esfera quieta"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вид"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kind"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo"
           }
         }
       }
@@ -1102,6 +1344,28 @@
         }
       }
     },
+    "Not done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сделано"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin hacer"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "ru": {
@@ -1142,6 +1406,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se está cronometrando nada."
+          }
+        }
+      }
+    },
+    "Nothing is left ahead in the plan.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В плане больше ничего не осталось."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is left ahead in the plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queda nada más en el plan."
+          }
+        }
+      }
+    },
+    "Nothing is planned for today": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На сегодня ничего не запланировано"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is planned for today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada planificado para hoy"
           }
         }
       }
@@ -1388,6 +1696,50 @@
         }
       }
     },
+    "Rest": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдохнуть"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descansar"
+          }
+        }
+      }
+    },
+    "Resting today. The plan waits.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня отдых. План подождёт."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting today. The plan waits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy toca descansar. El plan espera."
+          }
+        }
+      }
+    },
     "Resume": {
       "localizations": {
         "ru": {
@@ -1494,6 +1846,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesiones por delante"
+          }
+        }
+      }
+    },
+    "Sessions take about %lld%% of their planned time. They could be planned shorter.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессии занимают около %lld%% запланированного времени. Их можно планировать короче."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions take about %lld%% of their planned time. They could be planned shorter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las sesiones llevan cerca del %lld%% del tiempo previsto. Se pueden planificar más cortas."
+          }
+        }
+      }
+    },
+    "Sessions take about %lld%% of their planned time. They need more room.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессии занимают около %lld%% запланированного времени. Им нужно больше места."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions take about %lld%% of their planned time. They need more room."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las sesiones llevan cerca del %lld%% del tiempo previsto. Necesitan más margen."
           }
         }
       }
@@ -1630,6 +2026,50 @@
         }
       }
     },
+    "Started, a session moves to today, and its course moves up behind it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начатая сессия переносится на сегодня, а остальные сессии курса сдвигаются на её место."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started, a session moves to today, and its course moves up behind it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al empezarla, la sesión pasa a hoy y el resto del curso se adelanta tras ella."
+          }
+        }
+      }
+    },
+    "Study hours of the last two weeks": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы занятий за последние две недели"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Study hours of the last two weeks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horas de estudio de las dos últimas semanas"
+          }
+        }
+      }
+    },
     "Take a break": {
       "localizations": {
         "ru": {
@@ -1648,6 +2088,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomar un descanso"
+          }
+        }
+      }
+    },
+    "Take a session ahead": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Взять сессию вперёд"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a session ahead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adelantar una sesión"
+          }
+        }
+      }
+    },
+    "Taken ahead": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Взято вперёд"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken ahead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adelantado"
           }
         }
       }
@@ -1824,6 +2308,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo leer la respuesta del planificador. Comprueba el temporizador antes de pulsar otra vez."
+          }
+        }
+      }
+    },
+    "The week's %@ h are done.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недельные %@ ч выполнены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The week's %@ h are done."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las %@ h de la semana están hechas."
           }
         }
       }
@@ -2048,6 +2554,28 @@
         }
       }
     },
+    "Today holds more than your day's limit of %@ h. Rest is a fair choice.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На сегодня запланировано больше дневного лимита в %@ ч. Отдых — честный выбор."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today holds more than your day's limit of %@ h. Rest is a fair choice."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy hay más que tu límite diario de %@ h. Descansar es una buena opción."
+          }
+        }
+      }
+    },
     "Today only": {
       "localizations": {
         "ru": {
@@ -2066,6 +2594,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo hoy"
+          }
+        }
+      }
+    },
+    "Today's plan is done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План на сегодня выполнен"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's plan is done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El plan de hoy está cumplido"
           }
         }
       }
@@ -2132,6 +2682,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dos semanas"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вид"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista"
           }
         }
       }
@@ -2220,6 +2792,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Funciona en cualquier app."
+          }
+        }
+      }
+    },
+    "You took work ahead on %lld of the last %lld days. The days could hold more.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы брали работу вперёд в %lld из последних %lld дней. В дни помещается больше."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You took work ahead on %lld of the last %lld days. The days could hold more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adelantaste trabajo en %lld de los últimos %lld días. Los días admiten más."
           }
         }
       }

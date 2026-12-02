@@ -12,6 +12,8 @@ struct SessionRow: View {
     var named = true
     /// The plan's clock now, `YYYY-MM-DDTHH:mm`
     var clock = ""
+    /// A session of a later day, offered to work on now: its start asks the planner to move it to today
+    var take = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @State private var hovered = false
@@ -138,7 +140,7 @@ struct SessionRow: View {
     /// The button says what it does: an icon alone was a guess.
     private var press: some View {
         Button {
-            model.press(running ? .pause : .start(uid: session.uid))
+            model.press(running ? .pause : take && !timed ? .take(uid: session.uid) : .start(uid: session.uid))
         } label: {
             Label(
                 running ? "Pause" : timed ? "Resume" : "Start",

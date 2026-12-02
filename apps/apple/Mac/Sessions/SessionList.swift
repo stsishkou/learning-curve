@@ -10,12 +10,6 @@ struct SessionList: View {
     /// How tall the rows are, once they were laid out
     @State private var measured: CGFloat = 0
 
-    /// No taller than the screen leaves once the rest of the menu is in it: a menu that ran off the bottom would
-    /// take Settings and Quit with it.
-    private var tallest: CGFloat {
-        min(560, max(200, (NSScreen.main?.visibleFrame.height ?? 800) - 180))
-    }
-
     /// A height to stand at until the rows were measured
     private static func guess(_ sessions: [FocusSession]) -> CGFloat { CGFloat(sessions.count) * 72 }
 
@@ -36,7 +30,7 @@ struct SessionList: View {
                         rows(sessions, snapshot)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
                     }
-                    .frame(height: min(measured > 0 ? measured : Self.guess(sessions), tallest))
+                    .frame(height: min(measured > 0 ? measured : Self.guess(sessions), MenuHeight.tallest))
                     .animation(.smooth(duration: 0.3), value: order)
                     // Only as the menu opens: a list that moved by itself under the pointer, after a press in
                     // it, would be a jump. And only once the rows were laid out: before that there is nowhere
@@ -52,35 +46,12 @@ struct SessionList: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Link(destination: model.settings.base) {
-                    Label("Open the planner", systemImage: "arrow.up.forward")
-                }
-                .pointerStyle(.link)
+                PlannerLink(model: model)
             }
             .font(.callout)
         } else {
-            waiting
+            WaitingView(model: model)
         }
-    }
-
-    /// Nothing has come from the planner yet: the list says so and offers another try, not an empty space.
-    private var waiting: some View {
-        let focus = model.focus
-        return VStack(spacing: 8) {
-            Image(systemName: focus.offline || focus.unreadable ? "wifi.slash" : "arrow.triangle.2.circlepath")
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            StatusLines(model: model)
-                .multilineTextAlignment(.center)
-            if focus.offline || focus.unreadable {
-                Button("Try again", systemImage: "arrow.clockwise") {
-                    Task { await focus.refresh() }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
     }
 
     private func rows(_ sessions: [FocusSession], _ snapshot: FocusSnapshot) -> some View {

@@ -16,6 +16,9 @@ final class AppSettings {
     var floating: Bool { didSet { store.set(floating, forKey: Key.floating) } }
     /// The floating timer clings to the sides and corners of the screen
     var magicClinger: Bool { didSet { store.set(magicClinger, forKey: Key.magicClinger) } }
+    var mode: MenuMode { didSet { store.set(mode.rawValue, forKey: Key.mode) } }
+    /// The day, `YYYY-MM-DD`, on which rest was chosen over more work: that day the offer of more stays folded
+    var rested: String { didSet { store.set(rested, forKey: Key.rested) } }
     var grouping: SessionGrouping { didSet { store.set(grouping.rawValue, forKey: Key.grouping) } }
     /// How many days after today the menu lists
     var ahead: Int { didSet { store.set(ahead, forKey: Key.ahead) } }
@@ -37,6 +40,8 @@ final class AppSettings {
         static let ahead = "ahead"
         static let showsTime = "showsTime"
         static let hotKey = "hotKey"
+        static let mode = "mode"
+        static let rested = "rested"
     }
 
     init(store: UserDefaults = .standard) {
@@ -55,6 +60,8 @@ final class AppSettings {
         ahead = Self.reaches.contains(store.integer(forKey: Key.ahead)) ? store.integer(forKey: Key.ahead) : 7
         showsTime = store.bool(forKey: Key.showsTime)
         hotKey = store.bool(forKey: Key.hotKey)
+        mode = store.string(forKey: Key.mode).flatMap(MenuMode.init(rawValue:)) ?? .today
+        rested = store.string(forKey: Key.rested) ?? ""
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day
     }
 

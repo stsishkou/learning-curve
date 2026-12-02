@@ -10,6 +10,7 @@ FocusKit/                 a Swift package every Apple app shares
     Protocol/             the Codable types of the stopwatch protocol
     Client/               HTTP, the event stream, the server's address, the link scheme
     Stopwatch/            the reading of a snapshot at a moment, and the model a screen observes
+    Sessions/             the list in groups, the plan cut down to one day, and what its numbers hint at
     Faces/                the ring and the grid, each a Canvas
   Tests/FocusKitTests/    Swift Testing
 Mac/                      the macOS app, by feature
@@ -46,10 +47,19 @@ runs on Linux.
 - Every string a person reads is in `Mac/Localizable.xcstrings` in ru, en and es; the key is the English text.
 - No third-party packages. One type per file.
 
+## Today and Plan
+
+The menu has two views. **Plan** is the list: today as the plan holds it, the open sessions and the days ahead.
+**Today** shows the day alone, with how much of it is done. Once nothing of the day is open it shows what the day came
+to, the last two weeks as a chart and up to three hints (`Sessions/DayHint.swift`), and ends with a choice: rest, or
+take a session of the next day. A session taken that way is started with `pull`: the planner moves it to now and
+moves the rest of its course up behind it (`pullStep` in `plan-domain/src/focus`), so the app still decides nothing
+about the plan. The hints read the snapshot's `progress`; a planner older than that field gives the view without them.
+
 ## Looking at the app without a screen
 
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds
-(`Mac/Debug/Snapshots.swift`): `timer.png`, `menu.png`, `label.png`, `settings.png`. Add `-AppleLanguages "(en)"` to
+(`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings.png`. Add `-AppleLanguages "(en)"` to
 see another language.
 
 ## Not here yet
