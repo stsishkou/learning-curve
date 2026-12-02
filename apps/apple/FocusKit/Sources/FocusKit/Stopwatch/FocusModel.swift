@@ -25,6 +25,8 @@ public final class FocusModel {
     /// A long run asks how to log it
     public private(set) var confirm: FocusConfirm?
     public private(set) var finished: FocusFinished?
+    /// How the talk with the server has gone, for a screen that shows it
+    public private(set) var health = ConnectionHealth()
     /// A press is unanswered: no other is taken
     public var waiting: Bool { pending != nil }
     public var canCommand: Bool { snapshot?.canCommand == true }
@@ -73,6 +75,13 @@ public final class FocusModel {
                 for try await snapshot in transport.events() {
                     offline = kept
                     unreadable = false
+                    if fresh {
+                        health.live = true
+                        health.connectedAt = clock()
+                        health.record(Self.stream, "open", at: clock())
+                    }
+                    health.updates += 1
+                    health.heardAt = clock()
                     hear(snapshot, fresh: fresh)
                     fresh = false
                     await resend()
@@ -81,20 +90,38 @@ public final class FocusModel {
                 failure = error
             }
             if Task.isCancelled { break }
+            if health.live { health.drops += 1 }
+            health.live = false
+            health.record(Self.stream, failure.map(Self.told) ?? "closed", at: clock(), failed: true)
             if failure as? FocusClientError == .unreadable { unreadable = true } else { offline = true }
             try? await Task.sleep(for: retry)
         }
     }
 
     public func refresh() async {
+        let asked = clock()
         do {
             hear(try await transport.snapshot())
             offline = kept
             unreadable = false
-        } catch FocusClientError.unreadable {
-            unreadable = true
+            health.updates += 1
+            health.heardAt = clock()
+            health.record(Self.state, "200", at: asked, took: clock() - asked)
         } catch {
-            offline = true
+            if error as? FocusClientError == .unreadable { unreadable = true } else { offline = true }
+            health.record(Self.state, Self.told(error), at: asked, failed: true)
+        }
+    }
+
+    private static let state = "GET /api/focus"
+    private static let stream = "SSE /api/focus/events"
+
+    /// An error as a log says it: the status the server gave, or the system's words for what kept it from answering
+    private static func told(_ error: any Error) -> String {
+        switch error as? FocusClientError {
+        case .status(let code): "\(code)"
+        case .unreadable: "unreadable"
+        case nil: error.localizedDescription
         }
     }
 
@@ -134,6 +161,7 @@ public final class FocusModel {
 
     private func take(_ snapshot: FocusSnapshot) {
         offset = snapshot.now - clock()
+        health.clockOffset = offset
         server = snapshot
         self.snapshot = snapshot
     }
@@ -156,9 +184,12 @@ public final class FocusModel {
 
     private func deliver(_ command: FocusCommand) async {
         let outcome: SendOutcome
+        let asked = clock()
+        let request = "POST \(command.press.word)"
         do {
             outcome = try await transport.send(command)
         } catch FocusClientError.unreadable {
+            health.record(request, "unreadable", at: asked, failed: true)
             // The server may have taken the press: sending it again could not tell.
             pending = nil
             kept = false
@@ -167,6 +198,7 @@ public final class FocusModel {
             await refresh()
             return
         } catch {
+            health.record(request, Self.told(error), at: asked, failed: true)
             if case .finish = command.press {
                 // Its answer carries what was logged: sent later by itself, nobody would be there to read it.
                 pending = nil
@@ -181,6 +213,12 @@ public final class FocusModel {
                 }
             }
             return
+        }
+        switch outcome {
+        case .reply: health.record(request, "200", at: asked, took: clock() - asked)
+        case .conflict: health.record(request, "409", at: asked, took: clock() - asked)
+        case .refused(let status, _):
+            health.record(request, "\(status)", at: asked, took: clock() - asked, failed: true)
         }
         guard pending == command else { return }
         pending = nil

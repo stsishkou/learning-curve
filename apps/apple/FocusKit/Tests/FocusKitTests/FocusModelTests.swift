@@ -43,6 +43,55 @@ import Testing
         #expect(model.snapshot == running)
     }
 
+    @Test func theHealthLogsEveryExchangeTheNewestFirst() async throws {
+        let model = await model(showing: idle)
+        #expect(model.health.events.map(\.request) == ["GET /api/focus"])
+        #expect(model.health.events.first?.result == "200")
+        #expect(model.health.clockOffset == 0)
+
+        fake.answer(.reply(FocusReply(snapshot: running)))
+        await model.press(.start(uid: uid))
+        fake.answer(.refused(status: 403, message: "Read-only"))
+        fake.failSnapshot(with: FocusClientError.status(503))
+        await model.press(.pause)
+
+        let health = model.health
+        #expect(health.events.map(\.request) == ["GET /api/focus", "POST pause", "POST start", "GET /api/focus"])
+        #expect(health.events.map(\.result) == ["503", "403", "200", "200"])
+        #expect(health.events.map(\.failed) == [true, true, false, false])
+        #expect(health.requests == 4)
+        #expect(health.failures == 2)
+        #expect(health.updates == 1)
+        #expect(health.lastFailure?.result == "503")
+    }
+
+    @Test func theHealthFollowsTheStreamAsItOpensAndDrops() async throws {
+        let clock = clock
+        let model = FocusModel(transport: fake, retry: .milliseconds(5), clock: { clock.now })
+        let following = Task { await model.run() }
+        try await until("opened") { fake.opened == 1 }
+        #expect(!model.health.live)
+        fake.push(idle)
+        try await until("heard") { model.health.live }
+        #expect(model.health.events.first?.result == "open")
+        #expect(model.health.heardAt == idle.now)
+        fake.drop()
+        try await until("dropped") { !model.health.live }
+        #expect(model.health.drops == 1)
+        #expect(model.health.lastFailure?.request == "SSE /api/focus/events")
+        following.cancel()
+    }
+
+    @Test func theHealthKeepsOnlyTheLatestExchanges() async throws {
+        let model = await model(showing: idle)
+        for _ in 0..<20 {
+            fake.serve(idle)
+            await model.refresh()
+        }
+        #expect(model.health.events.count == 12)
+        #expect(model.health.events.first?.id == 21)
+    }
+
     @Test func conflictShowsWhatWon() async throws {
         let model = await model(showing: idle)
         fake.answer(.conflict(resting))

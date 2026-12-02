@@ -10,4 +10,19 @@ public enum FocusPress: Equatable, Sendable {
     case rhythm(FocusRhythm)
     case takeBreak
     case skip
+
+    /// The command's `type` in the protocol, with `+pull` for a start that takes a session ahead
+    public var word: String {
+        switch self {
+        case .start: "start"
+        case .take: "start+pull"
+        case .pause: "pause"
+        case .reset: "reset"
+        case .finish: "finish"
+        case .restore: "restore"
+        case .rhythm: "rhythm"
+        case .takeBreak: "break"
+        case .skip: "skip"
+        }
+    }
 }

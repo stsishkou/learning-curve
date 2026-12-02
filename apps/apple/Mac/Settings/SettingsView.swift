@@ -22,6 +22,9 @@ struct SettingsView: View {
                     Button("Connect", action: connect)
                 }
             }
+            Section("Connection") {
+                ConnectionSection(model: model)
+            }
             Section("Menu") {
                 Toggle("Show the time in the menu bar", isOn: $settings.showsTime)
                 Picker("Sessions ahead", selection: $settings.ahead) {
