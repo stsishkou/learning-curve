@@ -1,43 +1,52 @@
 import { dowShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, parseLocal, type StudyWindow } from '@lc/plan-domain'
-import { INPUT } from '@lc/ui'
+import { clockMinutes, clockOf, DAY, parseLocal, type StudyWindow } from '@lc/plan-domain'
+import { INPUT, Plus, X } from '@lc/ui'
+
+type Hours = Pick<StudyWindow, 'from' | 'to'>
 
 interface Props {
   value: StudyWindow[]
   onChange: (next: StudyWindow[]) => void
   /** The hours a day gets when it is switched on */
-  fallback: { from: string; to: string }
+  fallback: Hours
 }
 
 /** Monday first, as the week is read; the number is the weekday, 0 = Sunday */
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 const A_SUNDAY = parseLocal('2026-12-06T00:00')
+const HOUR = 60
 /** The short name of a weekday (0 = Sunday) in the person's language. */
 export const weekdayName = (day: number) => dowShort(A_SUNDAY + day * DAY)
 
 const order = (day: number) => (day + 6) % 7
+const byDayAndStart = (a: StudyWindow, b: StudyWindow) => order(a.day) - order(b.day) || a.from.localeCompare(b.from)
 /** A typed time on the half-hour grid: minutes are rounded down to :00 or :30. */
 const onGrid = (time: string) => `${time.slice(0, 3)}${Number(time.slice(3, 5)) < 30 ? '00' : '30'}`
 /** `24:00` cannot be typed into a time field: there the day ends at 23:30. */
 const typed = (time: string) => (time === '24:00' ? '23:30' : time)
 
 /**
- * The study time in a line: days that keep the same hours and follow each other are read as one stretch,
- * `Mon–Fri 11:00–14:00, Sat 10:00–12:00`.
+ * The study time in a line: a day's windows joined by `+`, and days that keep the same windows and follow each other
+ * read as one stretch, `Mon–Fri 07:00–08:00 + 20:00–22:00, Sat 10:00–12:00`.
  */
 export function studyTimeText(windows: StudyWindow[]): string {
-  const sorted = windows.toSorted((a, b) => order(a.day) - order(b.day))
-  const runs: { first: number; last: number; from: string; to: string }[] = []
-  for (const w of sorted) {
+  const days = new Map<number, string>()
+  for (const w of windows.toSorted(byDayAndStart)) {
+    const hours = `${w.from}–${w.to}`
+    const before = days.get(w.day)
+    days.set(w.day, before === undefined ? hours : `${before} + ${hours}`)
+  }
+  const runs: { first: number; last: number; hours: string }[] = []
+  for (const [day, hours] of days) {
     const run = runs.at(-1)
-    if (run && run.from === w.from && run.to === w.to && order(run.last) + 1 === order(w.day)) run.last = w.day
-    else runs.push({ first: w.day, last: w.day, from: w.from, to: w.to })
+    if (run?.hours === hours && order(run.last) + 1 === order(day)) run.last = day
+    else runs.push({ first: day, last: day, hours })
   }
   return runs
-    .map(({ first, last, from, to }) => {
-      const days = first === last ? weekdayName(first) : `${weekdayName(first)}–${weekdayName(last)}`
-      return `${days} ${from}–${to}`
+    .map(({ first, last, hours }) => {
+      const named = first === last ? weekdayName(first) : `${weekdayName(first)}–${weekdayName(last)}`
+      return `${named} ${hours}`
     })
     .join(', ')
 }
@@ -46,58 +55,119 @@ export function studyTimeText(windows: StudyWindow[]): string {
 export function studyTimeProblem(windows: StudyWindow[]): string | null {
   if (!windows.length) return m.study_time_none()
   const wrong = windows.find((w) => w.from >= w.to)
-  return wrong ? m.study_time_invalid({ day: weekdayName(wrong.day) }) : null
+  if (wrong) return m.study_time_invalid({ day: weekdayName(wrong.day) })
+  const sorted = windows.toSorted(byDayAndStart)
+  const met = sorted.find((w, i) => {
+    const before = sorted[i - 1]
+    return before?.day === w.day && w.from <= before.to
+  })
+  return met ? m.study_time_overlap({ day: weekdayName(met.day) }) : null
 }
 
-/** The seven days of the week, each a study day or not, with the hours kept for study on it. */
+/**
+ * The window `+` adds to a day: an hour, an hour after the day's last window ends, or an hour before its first when
+ * the evening has no room; null when neither fits.
+ */
+export function addedWindow(windows: Hours[]): Hours | null {
+  const end = Math.max(...windows.map((w) => clockMinutes(w.to)))
+  if (end + 2 * HOUR <= 24 * HOUR) return { from: clockOf(end + HOUR), to: clockOf(end + 2 * HOUR) }
+  const start = Math.min(...windows.map((w) => clockMinutes(w.from)))
+  if (start - 2 * HOUR >= 0) return { from: clockOf(start - 2 * HOUR), to: clockOf(start - HOUR) }
+  return null
+}
+
+const ICON_BUTTON =
+  'inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[12.5px] text-muted hover:text-ink focus-visible:text-ink'
+
+/** The seven days of the week, each a study day or not, with the windows of hours kept for study on it. */
 export function StudyTimeEditor({ value, onChange, fallback }: Props) {
-  const set = (day: number, patch: Partial<StudyWindow> | null) => {
-    const others = value.filter((w) => w.day !== day)
-    const current = value.find((w) => w.day === day) ?? { day, ...fallback }
+  /** The day's windows replaced by `hours`, in the order the person made them; the days stay Monday first. */
+  const setDay = (day: number, hours: Hours[]) =>
     onChange(
-      patch === null ? others : [...others, { ...current, ...patch }].toSorted((a, b) => order(a.day) - order(b.day)),
+      [...value.filter((w) => w.day !== day), ...hours.map((h) => ({ day, ...h }))].toSorted(
+        (a, b) => order(a.day) - order(b.day),
+      ),
     )
-  }
   return (
     <ul className="grid gap-1.5">
       {WEEK.map((day) => {
-        const window = value.find((w) => w.day === day)
+        const windows = value.filter((w) => w.day === day).map(({ from, to }): Hours => ({ from, to }))
         const name = weekdayName(day)
+        const next = windows.length ? addedWindow(windows) : null
+        const change = (index: number, patch: Partial<Hours>) =>
+          setDay(
+            day,
+            windows.map((w, i) => (i === index ? { ...w, ...patch } : w)),
+          )
         return (
-          <li key={day} className="flex min-h-9 items-center gap-3 text-[13.5px]">
-            <label className="flex w-16 cursor-pointer items-center gap-2 text-ink">
+          <li key={day} className="flex items-start gap-3 text-[13.5px]">
+            <label className="flex h-10 w-16 flex-none cursor-pointer items-center gap-2 text-ink">
               <input
                 type="checkbox"
-                checked={window !== undefined}
+                checked={windows.length > 0}
                 aria-label={m.study_time_day_on({ day: name })}
-                onChange={(e) => set(day, e.target.checked ? {} : null)}
+                onChange={(e) => setDay(day, e.target.checked ? [fallback] : [])}
               />
-              <span className={window ? 'font-medium' : 'text-muted'}>{name}</span>
+              <span className={windows.length ? 'font-medium' : 'text-muted'}>{name}</span>
             </label>
-            {window ? (
-              <span className="flex items-center gap-2 text-muted">
-                <input
-                  className={`${INPUT} w-auto`}
-                  type="time"
-                  step={1800}
-                  required
-                  value={typed(window.from)}
-                  aria-label={m.study_time_from({ day: name })}
-                  onChange={(e) => e.target.value && set(day, { from: onGrid(e.target.value) })}
-                />
-                –
-                <input
-                  className={`${INPUT} w-auto`}
-                  type="time"
-                  step={1800}
-                  required
-                  value={typed(window.to)}
-                  aria-label={m.study_time_to({ day: name })}
-                  onChange={(e) => e.target.value && set(day, { to: onGrid(e.target.value) })}
-                />
-              </span>
+            {windows.length ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {windows.map((w, index) => (
+                  // oxlint-disable-next-line react/no-array-index-key -- a window has no identity but its place: its hours change as they are typed
+                  <span key={index} className="flex items-center gap-2 text-muted">
+                    <input
+                      className={`${INPUT} w-auto`}
+                      type="time"
+                      step={1800}
+                      required
+                      value={typed(w.from)}
+                      aria-label={m.study_time_from({ day: name })}
+                      onChange={(e) => e.target.value && change(index, { from: onGrid(e.target.value) })}
+                    />
+                    –
+                    <input
+                      className={`${INPUT} w-auto`}
+                      type="time"
+                      step={1800}
+                      required
+                      value={typed(w.to)}
+                      aria-label={m.study_time_to({ day: name })}
+                      onChange={(e) => e.target.value && change(index, { to: onGrid(e.target.value) })}
+                    />
+                    {windows.length > 1 && (
+                      <button
+                        type="button"
+                        className={ICON_BUTTON}
+                        aria-label={m.study_time_remove({ day: name, from: w.from, to: w.to })}
+                        data-tip={m.study_time_remove({ day: name, from: w.from, to: w.to })}
+                        onClick={() =>
+                          setDay(
+                            day,
+                            windows.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        <X size={14} aria-hidden />
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {next && (
+                  <button
+                    type="button"
+                    className={`${ICON_BUTTON} border border-dashed border-line`}
+                    // The name starts with the word on the button, so it can be said to a voice control to press it.
+                    aria-label={m.study_time_add_named({ day: name })}
+                    data-tip={m.study_time_add_hint()}
+                    onClick={() => setDay(day, [...windows, next])}
+                  >
+                    <Plus size={13} aria-hidden />
+                    {m.study_time_add()}
+                  </button>
+                )}
+              </div>
             ) : (
-              <span className="text-[13px] text-muted">{m.study_time_day_off()}</span>
+              <span className="flex h-10 items-center text-[13px] text-muted">{m.study_time_day_off()}</span>
             )}
           </li>
         )
