@@ -126,7 +126,25 @@ describe('parseRebalanceRequest', () => {
     const hours = (from: string, to: string) => () => parseRebalanceRequest({ ...rest, hours: { from, to } }, plan([]))
     expect(hours('14:00', '11:00')).toThrow('The study hours must end after they start')
     expect(hours('11:15', '14:00')).toThrow('Study hours must look like 11:00 or 11:30')
-    expect(refuse({ windows: windowsOn([1, 1], { from: '11:00', to: '14:00' }) })).toThrow(/windows must name/)
+    expect(refuse({ windows: windowsOn([1, 1], { from: '11:00', to: '14:00' }) })).toThrow(/gap between two/)
+  })
+
+  test("a named day keeps every window the plan has on it, and one set of hours replaces a day's windows", () => {
+    const { windows: _windows, ...rest } = valid
+    const split = [
+      { day: 1, from: '07:00', to: '08:00' },
+      { day: 1, from: '19:00', to: '22:00' },
+      { day: 3, from: '12:30', to: '13:30' },
+    ]
+    const own = { ...plan([]), meta: { ...plan([]).meta, studyTime: split } }
+    expect(parseRebalanceRequest(rest, own).windows).toEqual(split)
+    expect(parseRebalanceRequest({ ...rest, days: [1, 6] }, own).windows).toEqual([
+      ...split.slice(0, 2),
+      { day: 6, from: '10:00', to: '18:00' },
+    ])
+    expect(parseRebalanceRequest({ ...rest, hours: { from: '08:00', to: '09:00' } }, own).windows).toEqual(
+      windowsOn([1, 3], { from: '08:00', to: '09:00' }),
+    )
   })
 
   test('keeps to the study time of the plan, on other days or at other hours when the request names them', () => {

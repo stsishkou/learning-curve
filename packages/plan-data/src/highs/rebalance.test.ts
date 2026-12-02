@@ -168,12 +168,10 @@ function expectValid(plan: Plan, request: RebalanceRequest, result: RebalanceRes
     ).toBe(true)
     expect(s, e.uid).toBeGreaterThanOrEqual(now)
     const dayStart = parseLocal(`${day}T00:00`)
-    expect(s - dayStart, e.uid).toBeGreaterThanOrEqual(
-      minutesOf(request.windows.find((w) => w.day === weekday(s))?.from ?? '24:00'),
+    const inside = request.windows.some(
+      (w) => w.day === weekday(s) && s - dayStart >= minutesOf(w.from) && t - dayStart <= minutesOf(w.to),
     )
-    expect(t - dayStart, e.uid).toBeLessThanOrEqual(
-      minutesOf(request.windows.find((w) => w.day === weekday(s))?.to ?? '00:00'),
-    )
+    expect(inside, `${e.uid} at ${e.start} inside one study window`).toBe(true)
     const clash = [...others, ...busy.filter((b) => !b.allDay)].find((o) => o.s < t && s < o.e)
     expect(clash, `${e.uid} at ${e.start}`).toBeUndefined()
     const twin = sessions.find((o) => o.uid !== e.uid && o.start < e.end && e.start < o.end)
@@ -485,6 +483,28 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
     const [first] = options
     const taken = first && (await rebalance(plan, first.request, BEFORE_IT))
     expect(taken?.report).toEqual(first?.report)
+  })
+
+  test('a day of several windows takes a session at the usual start, the next in a later window', async () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14']
+    const sessions = days.map((day, i) => event('c0', `c0-00${i}`, parseLocal(`${day}T12:30`), HOUR))
+    const plan = planOf(sessions)
+    const windows = WORK_DAYS.flatMap((day) => [
+      { day, from: '07:00', to: '08:00' },
+      { day, from: '12:30', to: '13:30' },
+      { day, from: '20:00', to: '22:00' },
+    ])
+    const request = { ...rhythmRequest('c0', '2026-12-07', 2), windows }
+    const result = await rebalance(plan, request)
+    expectValid(plan, request, result, BEFORE_IT, [])
+    expect(withMoves(plan, result.moves).events.map((e) => e.start)).toEqual([
+      '2026-12-07T12:30',
+      '2026-12-07T20:00',
+      '2026-12-08T12:30',
+      '2026-12-08T20:00',
+      '2026-12-09T12:30',
+      '2026-12-09T20:00',
+    ])
   })
 
   test('under a day limit no day holds more than the limit', async () => {

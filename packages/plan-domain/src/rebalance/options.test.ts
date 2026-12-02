@@ -22,6 +22,31 @@ test('each wider request adds room in one way, and a weekend day takes the hours
   expect(longer?.windows.map((w) => w.to)).toEqual(['23:00', '23:00', '23:00', '23:00', '14:00'])
 })
 
+test('a weekend day takes the windows most study days keep, and a longer day ends its last window later', () => {
+  const morningAndEvening = [1, 2, 3].flatMap((day) => [
+    { day, from: '07:00', to: '08:00' },
+    { day, from: '19:00', to: '22:00' },
+  ])
+  const split: RebalanceRequest = {
+    ...request,
+    windows: [...morningAndEvening, { day: 5, from: '10:00', to: '13:00' }],
+  }
+  const wider = new Map(roomierRequests(split).map((w) => [w.kind, w.request.windows]))
+  expect(wider.get('saturday')?.slice(-2)).toEqual([
+    { day: 6, from: '07:00', to: '08:00' },
+    { day: 6, from: '19:00', to: '22:00' },
+  ])
+  expect(wider.get('longer-days')?.map((w) => `${w.day} ${w.from}–${w.to}`)).toEqual([
+    '1 07:00–08:00',
+    '1 19:00–23:00',
+    '2 07:00–08:00',
+    '2 19:00–23:00',
+    '3 07:00–08:00',
+    '3 19:00–23:00',
+    '5 10:00–14:00',
+  ])
+})
+
 test('a way the request already uses is not offered again', () => {
   const full: RebalanceRequest = {
     ...request,

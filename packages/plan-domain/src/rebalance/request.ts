@@ -49,14 +49,14 @@ const isWeekday = (value: unknown): value is number =>
 
 /**
  * The study time of one re-balance: `windows` as given; or the plan's study time, on the weekdays `days` names
- * instead of its own, at the hours `hours` names instead of each day's own. A day the plan has no window for takes
- * the plan's usual hours.
+ * instead of its own, at the hours `hours` names instead of each day's own windows. A day the plan has no window for
+ * takes the plan's usual hours.
  */
 function windowsOf(value: Record<string, unknown>, plan: Plan): StudyWindow[] {
   const { hours, days, windows } = value
   if (windows !== undefined) {
     const given = parseStudyTime(windows)
-    if (!given) throw new Error('windows must name each weekday once, with hours like 11:00 to 14:30')
+    if (!given) throw new Error('windows must have hours like 11:00 to 14:30, with a gap between two of one weekday')
     return given
   }
   let every: { from: string; to: string } | null = null
@@ -71,7 +71,7 @@ function windowsOf(value: Record<string, unknown>, plan: Plan): StudyWindow[] {
     every = { from: hours.from, to: hours.to }
   }
   const own = studyTimeOf(plan)
-  let on = own.map((w) => w.day)
+  let on = [...new Set(own.map((w) => w.day))]
   if (days !== undefined) {
     const named = Array.isArray(days) ? days.filter(isWeekday) : []
     if (!Array.isArray(days) || !named.length || named.length !== days.length) {
@@ -80,7 +80,11 @@ function windowsOf(value: Record<string, unknown>, plan: Plan): StudyWindow[] {
     on = [...new Set(named)]
   }
   const usual = defaultStudyHours(plan)
-  const built = on.map((day) => ({ day, ...(every ?? own.find((w) => w.day === day) ?? usual) }))
+  const built = on.flatMap((day) => {
+    if (every) return [{ day, ...every }]
+    const kept = own.filter((w) => w.day === day)
+    return kept.length ? kept : [{ day, ...usual }]
+  })
   return parseStudyTime(built) ?? own
 }
 

@@ -9,24 +9,38 @@ const SATURDAY = 6
 const SUNDAY = 0
 const EXTRA_MINUTES = 60
 
-/** The hours a weekend day takes when it becomes a study day: those most study days keep, the earliest on a tie. */
-function usualWindow(windows: StudyWindow[]): { from: string; to: string } {
+/**
+ * The windows a weekend day takes when it becomes a study day: the set of windows most study days keep, the earliest
+ * on a tie.
+ */
+function usualDay(windows: StudyWindow[]): { from: string; to: string }[] {
+  const days = new Map<number, string>()
+  const sorted = windows.toSorted((a, b) => clockMinutes(a.from) - clockMinutes(b.from))
+  for (const w of sorted) days.set(w.day, [days.get(w.day), `${w.from}-${w.to}`].filter(Boolean).join(','))
   const counts = new Map<string, number>()
-  for (const w of windows) counts.set(`${w.from}-${w.to}`, (counts.get(`${w.from}-${w.to}`) ?? 0) + 1)
+  for (const key of days.values()) counts.set(key, (counts.get(key) ?? 0) + 1)
   const [best = '10:00-18:00'] = [...counts].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k)
-  return { from: best.slice(0, 5), to: best.slice(6) }
+  return best.split(',').map((hours) => ({ from: hours.slice(0, 5), to: hours.slice(6) }))
 }
 
 const withDays = (windows: StudyWindow[], days: number[]): StudyWindow[] => [
   ...windows,
-  ...days.filter((day) => !windows.some((w) => w.day === day)).map((day) => ({ day, ...usualWindow(windows) })),
+  ...days
+    .filter((day) => !windows.some((w) => w.day === day))
+    .flatMap((day) => usualDay(windows).map((hours) => ({ day, ...hours }))),
 ]
+
+/** The last window of its day: the one an hour more goes to, so the windows keep their gaps. */
+const lastOfDay = (w: StudyWindow, windows: StudyWindow[]) =>
+  !windows.some((other) => other.day === w.day && clockMinutes(other.from) > clockMinutes(w.from))
 
 /** The requests that add room to `request`, each in one way; a way the request already uses is left out. */
 export function roomierRequests(request: RebalanceRequest): { kind: RebalanceOptionKind; request: RebalanceRequest }[] {
   const { windows } = request
   const has = (day: number) => windows.some((w) => w.day === day)
-  const longer = windows.map((w) => ({ ...w, to: clockOf(Math.min(24 * 60, clockMinutes(w.to) + EXTRA_MINUTES)) }))
+  const longer = windows.map((w) =>
+    lastOfDay(w, windows) ? { ...w, to: clockOf(Math.min(24 * 60, clockMinutes(w.to) + EXTRA_MINUTES)) } : w,
+  )
   return [
     ...(request.overBudget ? [] : [{ kind: 'over-budget' as const, request: { ...request, overBudget: true } }]),
     ...(has(SATURDAY)

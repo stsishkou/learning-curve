@@ -3,6 +3,7 @@ import type { BusyBlock } from '../core/busy'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { countsToBudget, durationHours, occurrences } from '../core/occurrences'
+import { windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
 import { weeklyHours } from '../core/weekly-hours'
 import type { MoveCause, RebalanceRequest } from './types'
@@ -20,7 +21,7 @@ export interface RoomDay {
   week: string
   /** 1 for the first study day, counting study days only */
   index: number
-  /** Free 30-minute starts inside the study hours, wall-clock ms */
+  /** Free 30-minute starts inside the day's study windows, wall-clock ms */
   slots: number[]
   /** Hours of sessions that fit: half an hour for each free slot */
   cap: number
@@ -38,15 +39,13 @@ export interface Room {
   /** Study weekdays without study: holidays, days a busy all-day event covers, in the plan or in the busy calendar */
   daysOff: string[]
   /**
-   * Each moving session's current slot. `outside`: it lies outside the study hours and is still ahead, so it is room
+   * Each moving session's current slot. `outside`: it lies in none of its day's windows and is still ahead, so it is room
    * for that session alone.
    */
   own: Map<string, { day: string; start: number; end: number; outside: boolean }>
   /** What is wrong with a moving session's current slot, by uid; a session whose slot is sound is not listed */
   causes: Map<string, MoveCause>
 }
-
-const minutesOf = (hhmm: string) => (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))) * MINUTE
 
 /** True when `count` slots of the list follow each other without a gap. */
 function hasRun(slots: number[], count: number): boolean {
@@ -82,7 +81,12 @@ export function roomOf(
   const first = sessions[0]?.start.slice(0, 10) ?? request.from
   const from = parseLocal(`${first > request.from ? first : request.from}T00:00`)
   const end = from + MAX_DAYS * DAY
-  const windows = new Map(request.windows.map((w) => [w.day, { open: minutesOf(w.from), close: minutesOf(w.to) }]))
+  const windows = new Map(
+    [...windowsByDay(request.windows)].map(([day, spans]) => [
+      day,
+      spans.map((w) => ({ open: w.open * MINUTE, close: w.close * MINUTE })),
+    ]),
+  )
 
   const holidays = blockedDays(plan)
   const away = new Set<string>()
@@ -105,8 +109,8 @@ export function roomOf(
   const weeks = new Map<string, { left: number; fixed: number }>()
   for (let d = from; d < end; d += DAY) {
     const day = ymd(d)
-    const window = windows.get(weekday(d))
-    if (!window) continue
+    const spans = windows.get(weekday(d))
+    if (!spans) continue
     if (holidays.has(day) || away.has(day)) {
       daysOff.push(day)
       continue
@@ -116,10 +120,12 @@ export function roomOf(
       const fixed = fixedByWeek[week] ?? 0
       weeks.set(week, { left: Math.max(0, plan.meta.weeklyBudgetHours - fixed), fixed })
     }
-    const today = blocking.filter((b) => b.s < d + window.close && d + window.open < b.e)
+    const today = blocking.filter((b) => b.s < d + DAY && d < b.e)
     const slots: number[] = []
-    for (let s = d + window.open; s + HALF_HOUR <= d + window.close; s += HALF_HOUR) {
-      if (s >= now && !today.some((b) => b.s < s + HALF_HOUR && s < b.e)) slots.push(s)
+    for (const { open, close } of spans) {
+      for (let s = d + open; s + HALF_HOUR <= d + close; s += HALF_HOUR) {
+        if (s >= now && !today.some((b) => b.s < s + HALF_HOUR && s < b.e)) slots.push(s)
+      }
     }
     const free = slots.length / 2
     const allowed = limit === undefined ? free : Math.max(0, Math.floor((limit - (studied.get(day) ?? 0)) * 2) / 2)
@@ -140,11 +146,12 @@ export function roomOf(
     const start = parseLocal(e.start)
     const stop = parseLocal(e.end)
     const day = startOfDay(start)
-    const window = windows.get(weekday(day))
-    const outside = window !== undefined && start >= now && (start < day + window.open || stop > day + window.close)
+    const spans = windows.get(weekday(day))
+    const outside =
+      spans !== undefined && start >= now && !spans.some((w) => start >= day + w.open && stop <= day + w.close)
     own.set(e.uid, { day: ymd(start), start, end: stop, outside })
     if (start < now) causes.set(e.uid, 'past')
-    else if (!window) causes.set(e.uid, 'not-study-day')
+    else if (!spans) causes.set(e.uid, 'not-study-day')
     else if (holidays.has(ymd(day)) || away.has(ymd(day))) causes.set(e.uid, 'day-off')
     else if (outside) causes.set(e.uid, 'outside-hours')
     else if (blocking.some((b) => b.s < stop && start < b.e)) causes.set(e.uid, 'taken')

@@ -107,7 +107,8 @@ export const TOOLS = [
         hoursFrom: {
           type: 'string',
           pattern: HOUR,
-          description: 'The study hours start, "HH:MM" on the half hour. The usual hours of the plan when left out.',
+          description:
+            'The study hours start, "HH:MM" on the half hour: one window a study day, in place of the windows the plan keeps (a day may keep several, such as a morning and an evening). The plan\'s own windows when both hours are left out.',
         },
         hoursTo: { type: 'string', pattern: HOUR, description: 'The study hours end, "HH:MM" on the half hour.' },
         days: {

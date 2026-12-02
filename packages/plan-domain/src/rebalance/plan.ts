@@ -1,6 +1,7 @@
 import type { BusyBlock } from '../core/busy'
 import { parseLocal, startOfDay, weekday } from '../core/dates'
 import { isSession } from '../core/progress'
+import { windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
 import { solveInOrder, type OrderedSolution, type Solve } from './lp'
 import { buildModel, reachOf, readDays } from './model'
@@ -15,7 +16,7 @@ export const MAX_SESSIONS = 300
 /** Solves at most this many times when fragmented free time refuses a session the day's room counted on */
 const ROUNDS = 3
 
-const minutesOf = (hhmm: string) => (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))) * 60_000
+const MINUTE = 60_000
 const roomHours = (e: PlanEvent) => Math.ceil((parseLocal(e.end) - parseLocal(e.start)) / HALF_HOUR - 1e-9) / 2
 
 /**
@@ -23,14 +24,15 @@ const roomHours = (e: PlanEvent) => Math.ceil((parseLocal(e.end) - parseLocal(e.
  * where a session that changes day goes first. A tie goes to the earlier start.
  */
 function usualStarts(plan: Plan, request: RebalanceRequest): Map<number, number> {
-  const windows = new Map(request.windows.map((w) => [w.day, { open: minutesOf(w.from), close: minutesOf(w.to) }]))
+  const windows = windowsByDay(request.windows)
   const counts = new Map<number, Map<number, number>>()
   for (const e of plan.events) {
     if (e.calendar !== request.calendar || !isSession(e) || e.kind === 'review') continue
     const start = parseLocal(e.start)
     const offset = Math.round((start - startOfDay(start)) / HALF_HOUR) * HALF_HOUR
-    const window = windows.get(weekday(start))
-    if (!window || offset < window.open || offset + (parseLocal(e.end) - start) > window.close) continue
+    const end = offset + (parseLocal(e.end) - start)
+    const spans = windows.get(weekday(start))
+    if (!spans?.some((w) => offset >= w.open * MINUTE && end <= w.close * MINUTE)) continue
     const day = counts.get(weekday(start)) ?? new Map<number, number>()
     day.set(offset, (day.get(offset) ?? 0) + 1)
     counts.set(weekday(start), day)

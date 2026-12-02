@@ -88,18 +88,20 @@ The request (`RebalanceRequest`) carries:
 - the target (`{ mode: 'rhythm', perDay }` with `perDay` one of `1/3, 1/2, 1, 3/2, 2, 3`, or `{ mode: 'deadline' }`);
 - optionally a deadline typed in the dialog (otherwise the calendar's own milestone, if any);
 - whether weeks may go over the budget;
-- the study time (`windows`): the weekdays sessions may go on, each with its hours.
+- the study time (`windows`): the weekdays sessions may go on, each with one window of hours or several.
 
 **The study time** is the plan's own (`meta.studyTime`, set in `Settings` → `Study days and hours` and stored by
 the `plan.studyTime` change) unless the request names other days or hours for this one re-balance. `studyTimeOf`
-reads it. A plan that sets none studies Monday to Friday, at the smallest window, on the half-hour grid, that holds
+reads it. A weekday may keep several windows, such as 07:00–08:00, 12:30–13:30 and 20:00–22:00 for study fitted
+around work. Two windows of one day never overlap or touch: a session across where they met would fit the free time
+but lie in neither. A plan that sets none studies Monday to Friday, at the smallest window, on the half-hour grid, that holds
 the start and the end of at least nine in ten open weekday sessions (`defaultStudyHours`). A couple of sessions
 moved to the evening by hand do not stretch it, and a plan with no open weekday sessions falls back to
 10:00–18:00.
 
 `parseRebalanceRequest` accepts the study time in three forms: `windows` as they are; `days`, the weekdays to use
-instead of the plan's, each at the plan's hours for that day or at its usual hours; and `hours`, one window for
-every study day.
+instead of the plan's, each with the plan's windows for that day or at its usual hours; and `hours`, one window for
+every study day in place of its own.
 
 ## Step 1: room
 
@@ -121,8 +123,8 @@ to a few weekend days, or squeezed by full weeks, needs far more calendar days t
 deadline months ahead must be reachable. The program does not use all of it: step 2 keeps only
 [the days it needs](#the-days-the-program-needs).
 
-**Free slots.** These are the 30-minute starts inside that weekday's study hours where nothing busy is. The following block a
-slot:
+**Free slots.** These are the 30-minute starts inside that weekday's study windows where nothing busy is. The following
+block a slot:
 
 - every occurrence of every other event (repeats included), unless it is marked `free`;
 - the busy time of the person's own calendar, when one is connected;
@@ -132,11 +134,13 @@ A busy all-day plan event makes its days days off, as above. A `free` one blocks
 
 The moving sessions' own slots count as free, since those sessions are the ones being placed.
 
-A moving session whose current slot lies **outside the study hours** and is still ahead (a session put at 21:00
-by hand) keeps that slot as room for itself alone. It was put there on purpose and may stay there.
+A moving session whose current slot lies **outside the study hours**, in none of its day's windows, and is still
+ahead (a session put at 21:00 by hand) keeps that slot as room for itself alone. It was put there on purpose and may
+stay there.
 
-**Day room.** `cap_d` is half an hour for each free slot. `lab_d` says whether the day holds four free slots in a
-row, which is the two hours a lab needs. A session takes its length rounded up to the half hour.
+**Day room.** `cap_d` is half an hour for each free slot, over all the day's windows. `lab_d` says whether the day
+holds four free slots in a row, which is the two hours a lab needs. Slots of two windows are never in a row, so a lab
+needs two free hours inside one window. A session takes its length rounded up to the half hour.
 
 **The day limit.** When the plan sets one (`meta.dayLimit`), `cap_d` is also no more than the limit less the study
 already on that day in other calendars, counted as the week's budget counts it and rounded down to the half hour.
@@ -337,7 +341,9 @@ outright, the result of the levels before it stands, also marked as not proven.
 3. the slot right **after the previous session** of the day;
 4. the free slot **nearest** to where the day's sessions are heading, the later one on a tie.
 
-Each session starts after the one before it ends, and takes whole half hours of the day's free slots. A choice is
+Each session starts after the one before it ends, and takes whole half hours of the day's free slots that follow each
+other, so it never spans the gap between two windows. On a day of several windows the second session of the day
+goes, by rule 3 or 4, to the next window that holds it. A choice is
 taken only if the sessions after it still fit, each at its earliest start. Without that check, a session's own
 slot at 13:00 could shut the next session out of a day that has room for both. A session that finds no room
 fails, and the round described under [Why three steps](#why-three-steps) takes over.
@@ -390,9 +396,9 @@ A report says what bounds the result. The options say what the person could chan
 | Option | The request it asks |
 |---|---|
 | `over-budget` | weeks may go over the budget |
-| `saturday` | Saturday is a study day too, at the hours most study days keep |
+| `saturday` | Saturday is a study day too, with the windows most study days keep |
 | `weekend` | Saturday and Sunday are |
-| `longer-days` | every study day ends an hour later |
+| `longer-days` | the last window of every study day ends an hour later |
 
 A way the request already uses is not tried. Each is solved in full, and only those that do better than the
 result are kept: fewer sessions without room, then fewer after the deadline, then an earlier end. They come best

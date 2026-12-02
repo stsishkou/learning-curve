@@ -63,6 +63,10 @@ const at = (...times: string[]) => times.map((t) => parseLocal(t))
 const course = [event('c', '2026-12-07T11:00', '2026-12-07T12:00'), event('c', '2026-12-09T11:00', '2026-12-09T12:00')]
 const busyTuesday = plan([...course, event('o', '2026-12-08T12:00', '2026-12-08T13:00')])
 
+/** Tuesday 2026-12-08 of `busyTuesday` when Tuesday keeps these windows and no other day is a study day */
+const tuesday = (...hours: [string, string][]) =>
+  dayOf(room(busyTuesday, { windows: hours.map(([from, to]) => ({ day: 2, from, to })) }), '2026-12-08')
+
 const weekdaysOf = (r: ReturnType<typeof room>) => new Set(r.days.map((d) => weekday(parseLocal(`${d.day}T00:00`))))
 
 describe('roomOf', () => {
@@ -135,6 +139,39 @@ describe('roomOf', () => {
       ['2026-12-09', 2],
     ])
     expect(dayOf(r, '2026-12-09')?.slots[0]).toBe(parseLocal('2026-12-09T19:00'))
+  })
+
+  test('a day of several windows has the free half hours of each, and a lab only inside one of them', () => {
+    expect(tuesday(['07:00', '08:00'], ['12:00', '14:00'], ['20:00', '22:00'])).toMatchObject({
+      slots: at(
+        '2026-12-08T07:00',
+        '2026-12-08T07:30',
+        '2026-12-08T13:00',
+        '2026-12-08T13:30',
+        '2026-12-08T20:00',
+        '2026-12-08T20:30',
+        '2026-12-08T21:00',
+        '2026-12-08T21:30',
+      ),
+      cap: 4,
+      lab: true,
+    })
+    expect(tuesday(['07:00', '08:00'], ['13:00', '14:00'], ['20:00', '21:00'])).toMatchObject({ cap: 3, lab: false })
+  })
+
+  test('a session in the gap between two windows of its day is outside the study hours; one inside either is not', () => {
+    const lunch = event('c', '2026-12-08T12:30', '2026-12-08T13:30')
+    const gap = event('c', '2026-12-08T15:00', '2026-12-08T16:00')
+    const r = room(plan([...course, lunch, gap]), {
+      windows: [
+        ...windowsOn([1, 3, 4, 5], { from: '11:00', to: '14:00' }),
+        { day: 2, from: '07:00', to: '08:00' },
+        { day: 2, from: '12:30', to: '13:30' },
+        { day: 2, from: '19:00', to: '22:00' },
+      ],
+    })
+    expect([r.own.get(lunch.uid)?.outside, r.causes.get(lunch.uid)]).toEqual([false, undefined])
+    expect([r.own.get(gap.uid)?.outside, r.causes.get(gap.uid)]).toEqual([true, 'outside-hours'])
   })
 
   test('under a day limit a day holds what the limit leaves after the other study of that day', () => {
