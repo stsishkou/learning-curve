@@ -75,9 +75,8 @@ struct DayDoneView: View {
                             .padding(.top, 4)
                     }
                     Button("Not now") { offering = false }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(.secondary)
                         .controlSize(.small)
+                        .padding(.top, 4)
                 }
                 .transition(.opacity)
             } else {

@@ -2,6 +2,28 @@
   "sourceLanguage": "ru",
   "version": "1.0",
   "strings": {
+    "%@ h": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ч"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h"
+          }
+        }
+      }
+    },
     "%lld days in a row": {
       "localizations": {
         "ru": {
@@ -90,6 +112,28 @@
         }
       }
     },
+    "%lld of %lld done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделано %lld из %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de %lld hechas"
+          }
+        }
+      }
+    },
     "%lld of %lld min": {
       "localizations": {
         "ru": {
@@ -108,28 +152,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld de %lld min"
-          }
-        }
-      }
-    },
-    "%lld of %lld sessions": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld из %lld сессий"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld sessions"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld de %lld sesiones"
           }
         }
       }
@@ -1234,6 +1256,28 @@
         }
       }
     },
+    "Missed on earlier days: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропущено в прошлые дни: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missed on earlier days: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendientes de días anteriores: %lld"
+          }
+        }
+      }
+    },
     "My own": {
       "localizations": {
         "ru": {
@@ -1956,6 +2000,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar el tiempo en la barra de menús"
+          }
+        }
+      }
+    },
+    "Show them in the plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать их в плане"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show them in the plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlas en el plan"
           }
         }
       }

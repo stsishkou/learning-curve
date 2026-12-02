@@ -23,12 +23,6 @@ struct MenuBarContent: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
                 Spacer()
-                // A button that stays pressed, not a checkbox: it shows and hides a thing on the screen, as the
-                // timer's own cross does, and is no setting to tick.
-                Toggle("Floating timer", systemImage: "pip", isOn: $settings.floating)
-                    .toggleStyle(.button)
-                    .labelStyle(.iconOnly)
-                    .help(Text("Show the floating timer"))
                 if !daily {
                     Picker("Grouping", selection: $settings.grouping) {
                         ForEach(SessionGrouping.allCases) { grouping in
@@ -39,6 +33,13 @@ struct MenuBarContent: View {
                     .pickerStyle(.menu)
                     .fixedSize()
                 }
+                // A button that stays pressed, not a checkbox: it shows and hides a thing on the screen, as the
+                // timer's own cross does, and is no setting to tick. Last in the row: it stands still when the
+                // picker beside it comes and goes with the view.
+                Toggle("Floating timer", systemImage: "pip", isOn: $settings.floating)
+                    .toggleStyle(.button)
+                    .labelStyle(.iconOnly)
+                    .help(Text("Show the floating timer"))
             }
             if daily {
                 TodayView(model: model, posed: posed == true)

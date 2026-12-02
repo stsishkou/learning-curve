@@ -22,7 +22,8 @@ struct ProgressChart: View {
         }
         .chartForegroundStyleScale(
             domain: [Self.done, Self.ahead, Self.left],
-            range: [Color.accentColor, Color.mint, Color.primary.opacity(0.18)]
+            // Green is what is done everywhere in the app; the accent marks what went beyond the day's plan.
+            range: [Color.green, Color.accentColor, Color.primary.opacity(0.18)]
         )
         .chartXAxis {
             AxisMarks { value in
@@ -34,7 +35,14 @@ struct ProgressChart: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 3))
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let hours = value.as(Double.self) {
+                        Text("\(hours.formatted(.number.precision(.fractionLength(0...1)))) h")
+                    }
+                }
+            }
         }
         .chartLegend(position: .top, alignment: .leading, spacing: 6)
         .frame(height: 104)

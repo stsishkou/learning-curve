@@ -56,6 +56,7 @@ import Testing
         let board = DayBoard.of(try snapshot(today: [], queue: [session("m", "2026-11-30T14:00"), tomorrow]))
         #expect(board.offer.map(\.uid) == ["m"])
         #expect(board.offered == .missed)
+        #expect(board.missed == 1)
     }
 
     @Test func aDayWithNothingAheadOffersNothing() throws {

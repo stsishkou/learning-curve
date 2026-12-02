@@ -7,6 +7,8 @@ public struct DayBoard: Equatable, Sendable {
     public var finished: Int
     /// Nothing of today is left open and nothing is timed
     public var done: Bool
+    /// Open sessions of earlier days: the day's view does not list them
+    public var missed: Int
     /// What to take next: the sessions missed on earlier days, or else those of the next day that has any
     public var offer: [FocusSession]
     public var offered: SessionHeading?
@@ -30,6 +32,7 @@ public struct DayBoard: Equatable, Sendable {
             sessions: rows.count { $0.state != .event },
             finished: rows.count { $0.state == .done },
             done: snapshot.state.watch == nil && !rows.contains { $0.state == .open },
+            missed: missed.count,
             offer: missed.isEmpty ? ahead : missed,
             offered: !missed.isEmpty
                 ? .missed : next.map { $0 == MinskDay.after(snapshot.now) ? .tomorrow : .day($0) }

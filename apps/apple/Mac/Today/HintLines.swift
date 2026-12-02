@@ -14,7 +14,7 @@ struct HintLines: View {
                             .fixedSize(horizontal: false, vertical: true)
                     } icon: {
                         Image(systemName: "lightbulb.fill")
-                            .foregroundStyle(.yellow)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

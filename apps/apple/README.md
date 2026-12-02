@@ -60,7 +60,7 @@ about the plan. The hints read the snapshot's `progress`; a planner older than t
 
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds
 (`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings.png`. Add `-AppleLanguages "(en)"` to
-see another language.
+see another language and `-dark YES` to see them in the dark.
 
 ## Not here yet
 
