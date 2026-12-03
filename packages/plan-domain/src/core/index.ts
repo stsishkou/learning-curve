@@ -225,6 +225,7 @@ export {
   spanOf,
   studyDayOf,
   windowsByDay,
+  windowsMeet,
   type WindowSpan,
 } from './study-window'
 export { ruleWarnings, warningText, type RuleWarning } from './rules'

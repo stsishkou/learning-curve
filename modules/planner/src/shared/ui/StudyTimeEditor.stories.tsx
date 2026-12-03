@@ -2,7 +2,7 @@ import { m } from '@lc/i18n/messages'
 import { windowsOn, WORK_DAYS, type StudyWindow } from '@lc/plan-domain'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test'
 
 import { StudyTimeEditor, studyTimeText, weekdayName } from './StudyTimeEditor'
 
@@ -77,5 +77,29 @@ export const AddAndRemoveAWindow: Story = {
     )
     await expect(canvas.getByRole('status')).toHaveTextContent(`${weekdayName(1)}–${weekdayName(5)} 11:00–14:00`)
     await expect(canvas.queryByRole('button', { name: /15:00–16:00/ })).toBeNull()
+  },
+}
+
+const setTime = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
+
+/** Monday's hours typed as 22:00 to 01:00 run past midnight and say so; midnight itself is typed as 00:00. */
+export const ANightWindowEndsTheNextDay: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const monday = weekdayName(1)
+    const until = canvas.getByLabelText(m.study_time_to({ day: monday }))
+    await setTime(canvas.getByLabelText(m.study_time_from({ day: monday })), '22:00')
+    await setTime(until, '01:00')
+    await expect(args.onChange).toHaveBeenLastCalledWith(
+      expect.arrayContaining([{ day: 1, from: '22:00', to: '01:00' }]),
+    )
+    await expect(until).toHaveAccessibleDescription(m.study_time_next_day())
+    await expect(canvas.getByRole('status')).toHaveTextContent(`${monday} 22:00–01:00`)
+    await setTime(until, '00:00')
+    await expect(args.onChange).toHaveBeenLastCalledWith(
+      expect.arrayContaining([{ day: 1, from: '22:00', to: '24:00' }]),
+    )
+    await expect(until).toHaveValue('00:00')
+    await expect(canvas.queryByText(m.study_time_next_day())).toBeNull()
   },
 }

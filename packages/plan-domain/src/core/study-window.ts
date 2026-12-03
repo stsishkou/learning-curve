@@ -43,7 +43,7 @@ export const endClock = (minutes: number) => (minutes === DAY_MINUTES ? '24:00' 
  * one weekday that only touch meet too: a session across where they meet would fit that day's free time but lie in
  * neither window. Windows of two weekdays may touch, as each study day keeps its own free time.
  */
-function meet(a: StudyWindow, b: StudyWindow): boolean {
+export function windowsMeet(a: StudyWindow, b: StudyWindow): boolean {
   const at = (w: StudyWindow) => weekOrder(w.day) * DAY_MINUTES + spanOf(w).open
   const [s, t] = [at(a), at(b)]
   const [e, u] = [s + spanOf(a).close - spanOf(a).open, t + spanOf(b).close - spanOf(b).open]
@@ -68,7 +68,7 @@ export function parseStudyTime(value: unknown): StudyWindow[] | null {
       return null
     }
     const window = { day, from, to: to === '00:00' ? '24:00' : to }
-    if (from === '24:00' || from === window.to || windows.some((w) => meet(w, window))) return null
+    if (from === '24:00' || from === window.to || windows.some((w) => windowsMeet(w, window))) return null
     windows.push(window)
   }
   return windows.toSorted((a, b) => weekOrder(a.day) - weekOrder(b.day) || clockMinutes(a.from) - clockMinutes(b.from))

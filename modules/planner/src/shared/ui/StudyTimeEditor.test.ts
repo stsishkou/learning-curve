@@ -41,9 +41,32 @@ test('windows of one day that overlap or meet are a problem; a gap between them,
   expect(studyTimeProblem(days)).toBeNull()
 })
 
+test('an end before the start runs past midnight; only an end at the start is a problem', () => {
+  expect(studyTimeProblem([{ day: 2, from: '22:00', to: '01:00' }])).toBeNull()
+  expect(
+    studyTimeProblem([
+      { day: 2, from: '07:00', to: '08:00' },
+      { day: 2, from: '22:00', to: '01:00' },
+    ]),
+  ).toBeNull()
+  expect(studyTimeProblem([{ day: 2, from: '22:00', to: '22:00' }])).toBe(m.study_time_invalid({ day: weekdayName(2) }))
+})
+
+const into = (day: number, next: number) =>
+  m.study_time_into_next_day({ day: weekdayName(day), next: weekdayName(next) })
+
+test("the hours after midnight may meet the next day's, not overlap them, Sunday's and Monday's as well", () => {
+  const night = { day: 2, from: '22:00', to: '01:00' }
+  expect(studyTimeProblem([night, { day: 3, from: '00:30', to: '02:00' }])).toBe(into(2, 3))
+  expect(studyTimeProblem([night, { day: 3, from: '01:00', to: '02:00' }])).toBeNull()
+  const sunday = { day: 0, from: '23:00', to: '01:00' }
+  expect(studyTimeProblem([{ day: 1, from: '00:30', to: '02:00' }, sunday])).toBe(into(0, 1))
+})
+
 test('an added window is an hour, an hour after the last one ends, or an hour before the first when the day is late', () => {
   expect(addedWindow([{ from: '07:00', to: '08:00' }])).toEqual({ from: '09:00', to: '10:00' })
   expect(addedWindow(split(1))).toEqual({ from: '23:00', to: '24:00' })
   expect(addedWindow([{ from: '19:00', to: '23:00' }])).toEqual({ from: '17:00', to: '18:00' })
+  expect(addedWindow([{ from: '22:00', to: '01:00' }])).toEqual({ from: '20:00', to: '21:00' })
   expect(addedWindow([{ from: '01:00', to: '23:30' }])).toBeNull()
 })

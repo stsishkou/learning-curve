@@ -1,7 +1,8 @@
 import { dowShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { clockMinutes, clockOf, DAY, parseLocal, type StudyWindow } from '@lc/plan-domain'
+import { clockOf, DAY, endsNextDay, parseLocal, spanOf, windowsMeet, type StudyWindow } from '@lc/plan-domain'
 import { INPUT, Plus, X } from '@lc/ui'
+import { useId } from 'react'
 
 type Hours = Pick<StudyWindow, 'from' | 'to'>
 
@@ -23,8 +24,9 @@ const order = (day: number) => (day + 6) % 7
 const byDayAndStart = (a: StudyWindow, b: StudyWindow) => order(a.day) - order(b.day) || a.from.localeCompare(b.from)
 /** A typed time on the half-hour grid: minutes are rounded down to :00 or :30. */
 const onGrid = (time: string) => `${time.slice(0, 3)}${Number(time.slice(3, 5)) < 30 ? '00' : '30'}`
-/** `24:00` cannot be typed into a time field: there the day ends at 23:30. */
-const typed = (time: string) => (time === '24:00' ? '23:30' : time)
+/** A time field has no `24:00`: midnight as an end is typed and shown as `00:00`, and kept as `24:00`. */
+const typed = (time: string) => (time === '24:00' ? '00:00' : time)
+const untypedEnd = (time: string) => (time === '00:00' ? '24:00' : time)
 
 /**
  * The study time in a line: a day's windows joined by `+`, and days that keep the same windows and follow each other
@@ -51,17 +53,23 @@ export function studyTimeText(windows: StudyWindow[]): string {
     .join(', ')
 }
 
-/** What is wrong with the study time as typed, in the person's language; null when it can be kept. */
+/**
+ * What is wrong with the study time as typed, in the person's language; null when it can be kept. An end before the
+ * start is on the next day.
+ */
 export function studyTimeProblem(windows: StudyWindow[]): string | null {
   if (!windows.length) return m.study_time_none()
-  const wrong = windows.find((w) => w.from >= w.to)
+  const wrong = windows.find((w) => w.from === w.to)
   if (wrong) return m.study_time_invalid({ day: weekdayName(wrong.day) })
   const sorted = windows.toSorted(byDayAndStart)
-  const met = sorted.find((w, i) => {
-    const before = sorted[i - 1]
-    return before?.day === w.day && w.from <= before.to
-  })
-  return met ? m.study_time_overlap({ day: weekdayName(met.day) }) : null
+  for (const [i, w] of sorted.entries()) {
+    const met = sorted.slice(0, i).find((before) => windowsMeet(before, w))
+    if (!met) continue
+    if (met.day === w.day) return m.study_time_overlap({ day: weekdayName(w.day) })
+    const [night, next] = (met.day + 1) % 7 === w.day ? [met, w] : [w, met]
+    return m.study_time_into_next_day({ day: weekdayName(night.day), next: weekdayName(next.day) })
+  }
+  return null
 }
 
 /**
@@ -69,9 +77,10 @@ export function studyTimeProblem(windows: StudyWindow[]): string | null {
  * the evening has no room; null when neither fits.
  */
 export function addedWindow(windows: Hours[]): Hours | null {
-  const end = Math.max(...windows.map((w) => clockMinutes(w.to)))
+  const spans = windows.map(spanOf)
+  const end = Math.max(...spans.map((w) => w.close))
   if (end + 2 * HOUR <= 24 * HOUR) return { from: clockOf(end + HOUR), to: clockOf(end + 2 * HOUR) }
-  const start = Math.min(...windows.map((w) => clockMinutes(w.from)))
+  const start = Math.min(...spans.map((w) => w.open))
   if (start - 2 * HOUR >= 0) return { from: clockOf(start - 2 * HOUR), to: clockOf(start - HOUR) }
   return null
 }
@@ -81,6 +90,7 @@ const ICON_BUTTON =
 
 /** The seven days of the week, each a study day or not, with the windows of hours kept for study on it. */
 export function StudyTimeEditor({ value, onChange, fallback }: Props) {
+  const ids = useId()
   /** The day's windows replaced by `hours`, in the order the person made them; the days stay Monday first. */
   const setDay = (day: number, hours: Hours[]) =>
     onChange(
@@ -112,46 +122,56 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
             </label>
             {windows.length ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                {windows.map((w, index) => (
-                  // oxlint-disable-next-line react/no-array-index-key -- a window has no identity but its place: its hours change as they are typed
-                  <span key={index} className="flex items-center gap-2 text-muted">
-                    <input
-                      className={`${INPUT} w-auto`}
-                      type="time"
-                      step={1800}
-                      required
-                      value={typed(w.from)}
-                      aria-label={m.study_time_from({ day: name })}
-                      onChange={(e) => e.target.value && change(index, { from: onGrid(e.target.value) })}
-                    />
-                    –
-                    <input
-                      className={`${INPUT} w-auto`}
-                      type="time"
-                      step={1800}
-                      required
-                      value={typed(w.to)}
-                      aria-label={m.study_time_to({ day: name })}
-                      onChange={(e) => e.target.value && change(index, { to: onGrid(e.target.value) })}
-                    />
-                    {windows.length > 1 && (
-                      <button
-                        type="button"
-                        className={ICON_BUTTON}
-                        aria-label={m.study_time_remove({ day: name, from: w.from, to: w.to })}
-                        data-tip={m.study_time_remove({ day: name, from: w.from, to: w.to })}
-                        onClick={() =>
-                          setDay(
-                            day,
-                            windows.filter((_, i) => i !== index),
-                          )
-                        }
-                      >
-                        <X size={14} aria-hidden />
-                      </button>
-                    )}
-                  </span>
-                ))}
+                {windows.map((w, index) => {
+                  const nextDay = endsNextDay(w)
+                  const hint = `${ids}-${day}-${index}-next-day`
+                  return (
+                    // oxlint-disable-next-line react/no-array-index-key -- a window has no identity but its place: its hours change as they are typed
+                    <span key={index} className="flex items-center gap-2 text-muted">
+                      <input
+                        className={`${INPUT} w-auto`}
+                        type="time"
+                        step={1800}
+                        required
+                        value={typed(w.from)}
+                        aria-label={m.study_time_from({ day: name })}
+                        onChange={(e) => e.target.value && change(index, { from: onGrid(e.target.value) })}
+                      />
+                      –
+                      <input
+                        className={`${INPUT} w-auto`}
+                        type="time"
+                        step={1800}
+                        required
+                        value={typed(w.to)}
+                        aria-label={m.study_time_to({ day: name })}
+                        aria-describedby={nextDay ? hint : undefined}
+                        onChange={(e) => e.target.value && change(index, { to: untypedEnd(onGrid(e.target.value)) })}
+                      />
+                      {nextDay && (
+                        <span id={hint} className="text-[12.5px]">
+                          {m.study_time_next_day()}
+                        </span>
+                      )}
+                      {windows.length > 1 && (
+                        <button
+                          type="button"
+                          className={ICON_BUTTON}
+                          aria-label={m.study_time_remove({ day: name, from: w.from, to: w.to })}
+                          data-tip={m.study_time_remove({ day: name, from: w.from, to: w.to })}
+                          onClick={() =>
+                            setDay(
+                              day,
+                              windows.filter((_, i) => i !== index),
+                            )
+                          }
+                        >
+                          <X size={14} aria-hidden />
+                        </button>
+                      )}
+                    </span>
+                  )
+                })}
                 {next && (
                   <button
                     type="button"
