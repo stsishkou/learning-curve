@@ -1,4 +1,5 @@
 import { parseChange, type PlanChange } from './changes'
+import { splitCounter } from './course-title'
 import { emptyEdits, isRecord, parseEdits, type PlanEdits } from './edits'
 import { isCalendarProvider, type CalendarProvider } from './provider'
 import type { Plan } from './types'
@@ -79,7 +80,7 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'plan.countdown':
       return change.calendar === null ? '' : (plan.calendars.find((c) => c.id === change.calendar)?.name ?? '')
     case 'reviews.plan':
-      return change.reviews[0]?.title.replace(/ \(\d+\/\d+\)$/, '') ?? ''
+      return splitCounter(change.reviews[0]?.title ?? '').topic
     case 'calendar.remove':
     case 'calendar.clear':
     case 'calendar.hide':

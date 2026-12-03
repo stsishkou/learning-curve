@@ -1,5 +1,6 @@
 import { blockedDays } from '../core/blocked-days'
 import type { NewEvent } from '../core/changes'
+import { splitCounter } from '../core/course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
 import { occurrences } from '../core/occurrences'
 import { isDone, isSession } from '../core/progress'
@@ -17,8 +18,7 @@ const LATEST = 21 * HOUR
 const OFFER_FOR = 14 * DAY
 const NO_CALENDARS: ReadonlySet<string> = new Set()
 
-const COUNTER = / \(\d+\/\d+\)$/
-const moduleOf = (e: PlanEvent) => e.title.replace(COUNTER, '')
+const moduleOf = (e: PlanEvent) => splitCounter(e.title).topic
 // A title that names its course first, as in a calendar of two courses, keeps it first.
 const reviewPrefix = (module: string) => module.replace(/^([^—]+— )?/, '$1Повтор: ')
 /** `Course: https://…`, `Module: https://…`: the lines of a description that say where the material is */

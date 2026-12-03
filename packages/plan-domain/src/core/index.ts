@@ -111,7 +111,7 @@ export {
   type WeekOutcome,
   type WeekReview,
 } from './goals'
-export { courseShort, titleInside, titleOutside } from './course-title'
+export { courseShort, splitCounter, titleInside, titleOutside } from './course-title'
 export {
   TRASH_DAYS,
   emptyTrash,

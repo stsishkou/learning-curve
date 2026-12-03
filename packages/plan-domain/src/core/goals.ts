@@ -1,4 +1,5 @@
 import { accuracyOf, type Accuracy } from './accuracy'
+import { splitCounter } from './course-title'
 import { DAY, mondayOf, parseLocal, startOfDay, ymd } from './dates'
 import { isCustomEvent } from './edits'
 import { isDone, isSession, plannedHours, spentHours } from './progress'
@@ -43,8 +44,7 @@ export interface WeekReview {
   accuracy: Accuracy
 }
 
-const COUNTER = / \(\d+\/\d+\)$/
-const moduleOf = (e: PlanEvent) => e.title.replace(COUNTER, '')
+const moduleOf = (e: PlanEvent) => splitCounter(e.title).topic
 
 /** Every module of the plan, in the order its last session comes. */
 export function moduleGoals(plan: Plan): ModuleGoal[] {

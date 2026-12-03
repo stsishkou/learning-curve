@@ -2,6 +2,13 @@ import { isSessionKind } from './kinds'
 import type { PlanCalendar, PlanEvent } from './types'
 
 const JOIN = ' — '
+const COUNTER = / \((\d+\/\d+)\)$/
+
+/** A title's topic and the counter of its part, `ADK: tools (2/3)` → `ADK: tools` and `(2/3)`. */
+export function splitCounter(title: string): { topic: string; counter: string | null } {
+  const match = COUNTER.exec(title)
+  return match ? { topic: title.slice(0, match.index), counter: `(${match[1]})` } : { topic: title, counter: null }
+}
 
 /** The course's name where a title has to carry it: the calendar's short name, or its name. */
 export const courseShort = (calendar: Pick<PlanCalendar, 'name' | 'short'>): string =>
