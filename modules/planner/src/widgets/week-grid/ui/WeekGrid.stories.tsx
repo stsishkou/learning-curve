@@ -864,3 +864,43 @@ export const AnOvernightEventReadsAsOne: Story = {
     await expect(rest.className).toContain('ring-focus')
   },
 }
+
+/** Pulls the edge of `card` at `side` by `hours`, down when positive. */
+const pullEdge = async (card: HTMLElement, side: 'top' | 'bottom', hours: number) => {
+  const handle = card.querySelector<HTMLElement>(`span.${side}-0.cursor-ns-resize`)
+  const column = card.closest<HTMLElement>('[data-column]')
+  if (!handle || !column) throw new Error(`no ${side} edge to pull`)
+  const { x, y } = handle.getBoundingClientRect()
+  // An event that crosses midnight opens all 24 hours.
+  const hour = column.getBoundingClientRect().height / 24
+  const to = { ...MOUSE, clientX: x + 10, clientY: y + 2 + hours * hour }
+  await fireEvent.pointerDown(handle, { ...MOUSE, clientX: x + 10, clientY: y + 2 })
+  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 10, clientY: y + 2 + Math.sign(hours) * 8 })
+  await fireEvent.pointerMove(window, to)
+  await fireEvent.pointerUp(window, to)
+}
+
+/**
+ * Each part has the edge the event really has: the first one its start, the last one its end. An edge is pulled
+ * inside its own day, and the other end stays where it was.
+ */
+export const AnOvernightEventIsResizedByItsOwnEdges: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    const first = cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой')
+    const rest = cardIn(columnOf(canvasElement, '2026-12-02'), 'Ночной деплой')
+    await expect(first.querySelector('span.bottom-0.cursor-ns-resize')).toBeNull()
+    await expect(rest.querySelector('span.top-0.cursor-ns-resize')).toBeNull()
+    await pullEdge(rest, 'bottom', 1)
+    await movedTo(args.onMove, '2026-12-01T22:00', '2026-12-02T02:00')
+  },
+}
+
+/** The start is pulled by the top of the first part. */
+export const AnOvernightEventStartsEarlierByItsFirstPart: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    await pullEdge(cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой'), 'top', -2)
+    await movedTo(args.onMove, '2026-12-01T20:00', '2026-12-02T01:00')
+  },
+}

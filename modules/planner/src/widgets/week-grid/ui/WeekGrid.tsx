@@ -539,8 +539,6 @@ export function WeekGrid({
     const column = e.currentTarget.closest<HTMLElement>('[data-day]')
     const pressedOn = column?.dataset.day
     if (!column || !pressedOn) return
-    // Its length is changed in its card: an edge pulled inside one day's hours would cut it at midnight.
-    if (wanted !== 'day' && wanted !== 'move' && spansDays(o.s, o.e)) return
     e.stopPropagation()
     const touch = e.pointerType === 'touch'
     // The edges are too thin for a finger: there it always moves, and the length is changed in the event card.
@@ -592,8 +590,10 @@ export function WeekGrid({
     let { s, e } = o
     let shiftX = 0
     let away = false
-    if (mode === 'resize') e = clamp(o.e + shift, o.s + SNAP, last)
-    else if (mode === 'resize-start') s = clamp(o.s + shift, first, o.e - SNAP)
+    // An edge stays in the hours of its own day: the end of an event that spans days is pulled in its last one.
+    const lastDay = startOfDay(o.e - 1)
+    if (mode === 'resize') e = clamp(o.e + shift, Math.max(o.s, lastDay) + SNAP, lastDay + lastHour * HOUR)
+    else if (mode === 'resize-start') s = clamp(o.s + shift, first, Math.min(o.e, day + DAY) - SNAP)
     else {
       // The day is the column under the pointer, whatever days are on screen by now. Held by a later day's part,
       // the event starts as many days before that column.
@@ -1027,6 +1027,13 @@ export function WeekGrid({
                           {hm(o.s)}–{hm(o.e)}
                         </small>
                         {o.rrule && <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />}
+                        {onMove && !goesOn && (
+                          <span
+                            aria-hidden
+                            className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+                            onPointerDown={(ev) => pointerDown(ev, o, 'resize')}
+                          />
+                        )}
                       </button>
                     )
                   })}
@@ -1124,11 +1131,13 @@ export function WeekGrid({
                             className="absolute inset-x-0 top-0 h-1.5 cursor-ns-resize"
                             onPointerDown={(ev) => pointerDown(ev, o, 'resize-start')}
                           />
-                          <span
-                            aria-hidden
-                            className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
-                            onPointerDown={(ev) => pointerDown(ev, o, 'resize')}
-                          />
+                          {!goesOn && (
+                            <span
+                              aria-hidden
+                              className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+                              onPointerDown={(ev) => pointerDown(ev, o, 'resize')}
+                            />
+                          )}
                         </>
                       )}
                     </button>,
