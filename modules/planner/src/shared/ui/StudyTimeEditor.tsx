@@ -149,7 +149,7 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
                         onChange={(e) => e.target.value && change(index, { to: untypedEnd(onGrid(e.target.value)) })}
                       />
                       {nextDay && (
-                        <span id={hint} className="text-[12.5px]">
+                        <span id={hint} className="text-[12.5px] whitespace-nowrap">
                           {m.study_time_next_day()}
                         </span>
                       )}
