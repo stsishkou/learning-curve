@@ -121,7 +121,7 @@ struct SessionRow: View {
         switch session.state {
         case .done:
             Label("Done", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(.green)
+                .foregroundStyle(Color.done)
         case .skipped:
             Label("Skipped", systemImage: "xmark.circle")
                 .foregroundStyle(.secondary)

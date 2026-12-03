@@ -41,7 +41,7 @@ struct StatusLines: View {
             }
             if let finished = focus.finished {
                 Text("Logged \(Int(finished.minutes)) min")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.done)
             }
         }
         .font(.caption)

@@ -19,7 +19,7 @@ struct DayDoneView: View {
             HStack(spacing: 10) {
                 Image(systemName: board.sessions == 0 ? "calendar" : "checkmark.seal.fill")
                     .font(.title)
-                    .foregroundStyle(board.sessions == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
+                    .foregroundStyle(board.sessions == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.done))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(board.sessions == 0 ? "Nothing is planned for today" : "Today's plan is done")

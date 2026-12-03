@@ -10,8 +10,10 @@ enum Snapshots {
     static func followIfAsked(_ model: AppModel) -> Task<Void, Never>? {
         guard let folder = UserDefaults.standard.string(forKey: "snapshots") else { return nil }
         let directory = URL(filePath: folder)
-        // `-dark YES` draws them in the dark, whatever the Mac wears.
-        if UserDefaults.standard.bool(forKey: "dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        // `-dark YES` or `-dark NO` draws them in the dark or in the light, whatever the Mac wears.
+        if UserDefaults.standard.object(forKey: "dark") != nil {
+            NSApp.appearance = NSAppearance(named: UserDefaults.standard.bool(forKey: "dark") ? .darkAqua : .aqua)
+        }
         return Task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))

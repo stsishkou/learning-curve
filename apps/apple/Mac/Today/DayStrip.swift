@@ -44,7 +44,7 @@ struct DayStrip: View {
                     Text("Today")
                 }
                 .labelsHidden()
-                .tint(complete ? .green : .accentColor)
+                .tint(complete ? Color.done : .accentColor)
                 HStack(spacing: 6) {
                     Text("\(board.finished) of \(board.sessions) done")
                     if let today = progress?.today, today.planned > 0 {

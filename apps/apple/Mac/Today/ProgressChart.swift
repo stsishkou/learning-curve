@@ -23,7 +23,7 @@ struct ProgressChart: View {
         .chartForegroundStyleScale(
             domain: [Self.done, Self.ahead, Self.left],
             // Green is what is done everywhere in the app; the accent marks what went beyond the day's plan.
-            range: [Color.green, Color.accentColor, Color.primary.opacity(0.18)]
+            range: [Color.done, Color.accentColor, Color.primary.opacity(0.18)]
         )
         .chartXAxis {
             AxisMarks { value in
