@@ -1152,7 +1152,7 @@ describe('event.split', () => {
     expect(part.uid).not.toBe(SESSION)
   })
 
-  test('the parts must add up to the session, each on one day', () => {
+  test('the parts must add up to the session, and a part may run past midnight', () => {
     const { parts } = EXAMPLES['event.split']
     const [first, second] = [itemAt(parts), itemAt(parts, 1)]
     const longer = {
@@ -1164,7 +1164,10 @@ describe('event.split', () => {
       ...EXAMPLES['event.split'],
       parts: [{ start: '2026-11-23T23:45', end: '2026-11-24T00:15' }, second],
     }
-    expect(() => apply([overnight])).toThrow(/same day/)
+    expect(find(planOf(apply([overnight])), SESSION)).toMatchObject({
+      start: '2026-11-23T23:45',
+      end: '2026-11-24T00:15',
+    })
   })
 
   test('a lab, a repeat and a finished session stay whole', () => {

@@ -1,4 +1,4 @@
-import { parseLocal, type PlanChange, type PlanEvent } from '../core'
+import type { PlanChange, PlanEvent } from '../core'
 import { clampMinutes, REST_MINUTES, rhythmOf, WORK_MINUTES, type FocusRhythm, type Sitting } from './blocks'
 import { finishRecord, longRun, type LongRun } from './finish'
 import { elapsedAt, stoppedAt, type FocusState, type FocusWatch } from './state'
@@ -109,7 +109,7 @@ export function finishStep(state: FocusState, session: PlanEvent, as: FinishAs |
   const record = finishRecord(elapsed, watch.began, at)
   const cleared = stoppedAt(watch, at)
   const revision = state.revision + 1
-  const run = longRun(elapsed, parseLocal(session.end) - parseLocal(session.start), watch.began, at)
+  const run = longRun(elapsed, session, watch.began, at)
   if (run && as === undefined) {
     return { kind: 'confirm', minutes: record.actual, run, next: { ...state, revision, watch: cleared } }
   }

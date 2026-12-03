@@ -30,18 +30,26 @@ it('a stopwatch that never stood has no pause, whatever the seconds', () => {
 
 describe('longRun', () => {
   const HOUR = 60 * MINUTE
+  const afternoon = { start: '2026-11-26T14:00', end: '2026-11-26T15:00' }
+  // 23:40 in Minsk
+  const late = Date.UTC(2026, 10, 26, 20, 40)
 
   it('lets a run up to twice the plan through without a question', () => {
-    expect(longRun(2 * HOUR, HOUR, BEGAN, BEGAN + 2 * HOUR)).toBeNull()
+    expect(longRun(2 * HOUR, afternoon, BEGAN, BEGAN + 2 * HOUR)).toBeNull()
   })
 
   it('asks about a run longer than twice the plan: a stopwatch left running looks like this', () => {
-    expect(longRun(2 * HOUR + MINUTE, HOUR, BEGAN, BEGAN + 2 * HOUR + MINUTE)).toEqual({ overnight: false })
+    expect(longRun(2 * HOUR + MINUTE, afternoon, BEGAN, BEGAN + 2 * HOUR + MINUTE)).toEqual({ overnight: false })
   })
 
   it('asks about a run that went past midnight in Minsk, however short', () => {
-    // 23:40 to 00:20 in Minsk
-    const late = Date.UTC(2026, 10, 26, 20, 40)
-    expect(longRun(40 * MINUTE, HOUR, late, late + 40 * MINUTE)).toEqual({ overnight: true })
+    expect(longRun(40 * MINUTE, afternoon, late, late + 40 * MINUTE)).toEqual({ overnight: true })
+  })
+
+  it('a session planned across midnight finishes after it without a question', () => {
+    const night = { start: '2026-11-26T23:00', end: '2026-11-27T01:00' }
+    expect(longRun(80 * MINUTE, night, late, late + 80 * MINUTE)).toBeNull()
+    // Past the day it was planned to end on, it is asked about again.
+    expect(longRun(3 * HOUR, night, late, late + 26 * HOUR)).toEqual({ overnight: true })
   })
 })

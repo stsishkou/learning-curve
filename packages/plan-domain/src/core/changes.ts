@@ -201,7 +201,7 @@ export type PlanChange =
   /** Adds several events to calendars that exist, as one step */
   | { type: 'events.add'; events: NewEvent[] }
 
-/** A stretch of time on one day, as wall-clock strings. */
+/** A stretch of time as wall-clock strings; it may run past midnight. */
 export interface Slot {
   start: string
   end: string
@@ -722,9 +722,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         applyEdits(base, next).plan.events.find((e) => e.uid === change.uid) ?? fail(`Unknown event "${change.uid}"`)
       const problem = splitProblem(event)
       if (problem) fail(problem)
-      if (change.parts.some((part) => length(part) <= 0 || part.start.slice(0, 10) !== part.end.slice(0, 10))) {
-        fail('Each part must end after it starts, on the same day')
-      }
+      if (change.parts.some((part) => length(part) <= 0)) fail('Each part must end after it starts')
       const total = change.parts.reduce((sum, part) => sum + length(part), 0)
       if (total !== length(event)) fail(`The parts must add up to the length of the session, ${length(event) / HOUR} h`)
       const [first, ...rest] = change.parts

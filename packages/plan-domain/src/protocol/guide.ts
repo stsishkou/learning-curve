@@ -156,8 +156,9 @@ ${weekLines(plan, now).join('\n')}
 2. **Days off.** No sessions on \`meta.holidays\`${meta.holidays.length ? ` (${meta.holidays.join(', ')})` : ''}. Study only on the person's study
    days, ${studyDays(plan)}: a session never goes on another weekday, a Saturday or a Sunday included, unless the
    person asks for that day.
-3. **Sessions.** A session is 1 hour, or 2 hours for a lab. It starts and ends on the same day, on the hour or the
-   half hour. Do not put two busy events at the same time: read the events of that day first, repeats included.
+3. **Sessions.** A session is 1 hour, or 2 hours for a lab, and starts on the hour or the half hour. It may run past
+   midnight: 23:00 to 01:00 is one session of 2 hours, and it counts toward the day it starts on. Do not put two busy
+   events at the same time: read the events of that day first, repeats included.
 4. **Where sessions go.** Follow the slots the course's sessions already use (look at their start times). For a
    new course, ask which days and hours suit when the person did not say.
 5. **What is done stays.** Do not move, rename or remove a session with \`"done": true\`. Mark a session done only

@@ -1,4 +1,4 @@
-import { toLocalString, toMinsk, ymd, type PlanChange } from '../core'
+import { parseLocal, toLocalString, toMinsk, ymd, type PlanChange, type PlanEvent } from '../core'
 
 const MINUTE = 60_000
 const DAY_MINUTES = 24 * 60
@@ -24,11 +24,20 @@ export interface LongRun {
 }
 
 /**
- * A run longer than twice the plan or past midnight in Minsk: what a stopwatch left running looks like, and the
- * outlier that moves a course's pace most (docs/estimate-accuracy-research.md, 5.3). Null for an ordinary run.
- * `elapsed` and `planned` are ms, `began` and `at` epoch ms of the first start and of the finish.
+ * A run longer than twice the plan of `session`, or one that went past midnight in Minsk to a day after the one the
+ * session was planned to end on: what a stopwatch left running looks like, and the outlier that moves a course's pace
+ * most (docs/estimate-accuracy-research.md, 5.3). Null for an ordinary run. `elapsed` is ms, `began` and `at` epoch
+ * ms of the first start and of the finish.
  */
-export function longRun(elapsed: number, planned: number, began: number, at: number): LongRun | null {
-  const overnight = ymd(toMinsk(began)) !== ymd(toMinsk(at))
+export function longRun(
+  elapsed: number,
+  session: Pick<PlanEvent, 'start' | 'end'>,
+  began: number,
+  at: number,
+): LongRun | null {
+  const planned = parseLocal(session.end) - parseLocal(session.start)
+  const finished = ymd(toMinsk(at))
+  // A session planned from 23:00 to 01:00 ends on the next day by plan, not because the stopwatch was forgotten.
+  const overnight = finished !== ymd(toMinsk(began)) && finished > ymd(parseLocal(session.end) - 1)
   return overnight || elapsed > 2 * planned ? { overnight } : null
 }

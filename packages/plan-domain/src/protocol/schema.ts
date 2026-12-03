@@ -94,7 +94,10 @@ const EVENT: Schema = {
     calendar: { type: 'string', description: 'The `id` of the calendar (the course) the event belongs to.' },
     title: TITLE,
     start: LOCAL_TIME,
-    end: { ...LOCAL_TIME, description: `${String(LOCAL_TIME.description)} After \`start\`, on the same day.` },
+    end: {
+      ...LOCAL_TIME,
+      description: `${String(LOCAL_TIME.description)} After \`start\`. A timed event may run past midnight, as 23:00 to 01:00; an all-day event ends at 00:00 after its last day.`,
+    },
     description: DESCRIPTION,
     kind: {
       enum: ['study', 'lab', 'quiz', 'exam', 'buffer', 'personal', 'milestone', 'review'],
@@ -310,7 +313,7 @@ const NEW_SESSION_PROPERTIES: Schema = {
   end: {
     ...LOCAL_TIME,
     description:
-      'When it ends: after `start`. Sessions are 1 or 2 hours on one day; an event that is not a session may end on a later day.',
+      'When it ends: after `start`. Sessions are 1 or 2 hours and may run past midnight, as 23:00 to 01:00; an event that is not a session may end days later.',
   },
   description: DESCRIPTION,
   availability: { ...AVAILABILITY, default: 'busy' },
@@ -484,7 +487,7 @@ const CHANGES: Schema[] = [
   ),
   change(
     'event.split',
-    'Splits one session into parts, as one step: the first part keeps the event and its `uid`, the others are new events with the same title and notes. The parts must add up to the length of the session, each on one day. A lab, a repeat or a finished session cannot be split.',
+    'Splits one session into parts, as one step: the first part keeps the event and its `uid`, the others are new events with the same title and notes. The parts must add up to the length of the session; a part may run past midnight. A lab, a repeat or a finished session cannot be split.',
     {
       uid: UID,
       parts: {

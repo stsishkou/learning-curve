@@ -410,7 +410,7 @@ export function FocusPage(props: Props) {
     const began = watch.began ?? at - elapsed
     const record = finishRecord(elapsed, began, at)
     const measured: PlanChange = { type: 'session.finish', uid: event.uid, ...record }
-    const run = longRun(elapsed, parseLocal(event.end) - parseLocal(event.start), began, at)
+    const run = longRun(elapsed, event, began, at)
     if (run) {
       watch.pause()
       setAsking({ event, measured, minutes: record.actual, run })
