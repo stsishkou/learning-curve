@@ -1056,7 +1056,21 @@ export const TheEndTimeFollowsTheStartTime: Story = {
   },
 }
 
-/** The one mistake left: an end date before the start. */
+/** An end equal to the start is no event at all: it stays on its day and is refused. */
+export const AnEndEqualToTheStartIsRefused: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Dentist')
+    await setField(body.getByLabelText(m.field_end_time()), '15:00')
+    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(await body.findByRole('alert')).toHaveTextContent(m.error_time_order())
+    await expect(args.onChange).not.toHaveBeenCalled()
+  },
+}
+
+/** The other mistake: an end date before the start. */
 export const AnEndBeforeTheStartIsRefused: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ args, canvasElement }) => {

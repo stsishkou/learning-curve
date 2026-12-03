@@ -181,13 +181,13 @@ export function EventForm({
   }
 
   /**
-   * An end time at or before the start time is that time on the next day: 23:00 to 01:00 is two hours. An event of a
-   * day or more keeps the end date it was given.
+   * An end time before the start time is that time on the next day: 23:00 to 01:00 is two hours. One equal to the start
+   * stays on its day, to be refused. An event of a day or more keeps the end date it was given.
    */
   function moveTo(next: string) {
     setTo(next)
     if (!next || parseLocal(end) - parseLocal(start) >= DAY) return
-    setEndDate(`${date}T${next}` > start ? date : addDays(date, 1))
+    setEndDate(`${date}T${next}` >= start ? date : addDays(date, 1))
   }
 
   function changeRule(change: () => void) {
