@@ -824,6 +824,33 @@ export const AnOvernightEventMovesWithTheKeyboard: Story = {
   },
 }
 
+const lateHour = extra({ title: 'Ночная сессия', start: '2026-12-01T23:00', end: '2026-12-02T00:00' })
+
+/** An hour that ends at midnight, dragged half an hour later, runs to 00:30: a drag carries an event over midnight. */
+export const AnEventIsDraggedOverMidnight: Story = {
+  args: { items: weekWith(lateHour) },
+  play: async ({ args, canvasElement }) => {
+    const card = cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночная сессия')
+    const { x, y, height } = card.getBoundingClientRect()
+    const below = { ...MOUSE, clientX: x + 10, clientY: y + 10 + height / 2 }
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 10, clientY: y + 20 })
+    await fireEvent.pointerMove(window, below)
+    await fireEvent.pointerUp(window, below)
+    await movedTo(args.onMove, '2026-12-01T23:30', '2026-12-02T00:30')
+  },
+}
+
+/** Alt + ↓ takes it half an hour on as well, over midnight. */
+export const AnEventIsMovedOverMidnightWithTheKeyboard: Story = {
+  args: { items: weekWith(lateHour) },
+  play: async ({ args, canvasElement }) => {
+    cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночная сессия').focus()
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await movedTo(args.onMove, '2026-12-01T23:30', '2026-12-02T00:30')
+  },
+}
+
 /** The grid with the card of a clicked event counted as open. */
 function Opening(args: ComponentProps<typeof WeekGrid>) {
   const [opened, setOpened] = useState<string | null>(null)

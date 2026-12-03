@@ -597,7 +597,10 @@ export function WeekGrid({
       const under = over?.dataset.day ? parseLocal(`${over.dataset.day}T00:00`) : p.grabDay
       const target = under - (p.grabDay - day)
       const length = o.e - o.s
-      // An event inside one day stays inside the hours drawn; one that crosses midnight lands where it is dropped.
+      // An event inside one day stays inside the hours drawn, and passes midnight where they reach it; one that
+      // crosses midnight already lands where it is dropped.
+      const earliest = firstHour === 0 ? day - length + SNAP : first
+      const latest = lastHour === 24 ? day + DAY - SNAP : last - length
       const start =
         p.time !== undefined
           ? day + p.time
@@ -605,7 +608,7 @@ export function WeekGrid({
             ? o.s
             : spansDays(o.s, o.e)
               ? o.s + shift
-              : clamp(o.s + shift, first, last - length)
+              : clamp(o.s + shift, earliest, latest)
       p.offset = start - day
       s = target + (start - day)
       e = s + length
@@ -743,9 +746,7 @@ export function WeekGrid({
     }
     e.preventDefault()
     e.stopPropagation()
-    // An event inside one day is not pushed over midnight by a key; one that crosses it already moves freely.
-    const cut = !o.allDay && !spansDays(o.s, o.e) && spansDays(s, end)
-    if ((s === o.s && end === o.e) || end - s < SNAP || cut) return
+    if ((s === o.s && end === o.e) || end - s < SNAP) return
     refocus.current = { key: `${o.uid}-${s}`, slot: `${o.title}@${s}`, until: Date.now() + REFOCUS_FOR }
     onMove(o, { s, e: end })
   }
