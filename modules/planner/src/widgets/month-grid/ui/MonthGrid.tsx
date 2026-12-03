@@ -405,7 +405,7 @@ function ChipBody({
       <span
         className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
       >
-        {o.title.replace(/^[^—]+— /, '')}
+        {o.title}
       </span>
       {group && (
         <Link2

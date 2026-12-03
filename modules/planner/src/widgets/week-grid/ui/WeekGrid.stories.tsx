@@ -56,7 +56,7 @@ const [quizAt, examAt] = weekItems.filter((o) => o.kind === 'study' && !o.done)
 const retyped = (o: Occurrence, kind: EventKind): Occurrence => ({ ...o, kind })
 const asTests = weekItems.map((o) => (o === quizAt ? retyped(o, 'quiz') : o === examAt ? retyped(o, 'exam') : o))
 
-/** A quiz and an exam wear the ring of a lab, and show their titles without the course, as sessions do. */
+/** A quiz and an exam wear the ring of a lab. */
 export const CheckpointsAreRinged: Story = {
   args: { items: asTests },
   play: async ({ canvasElement }) => {
@@ -66,7 +66,6 @@ export const CheckpointsAreRinged: Story = {
     // The ring is drawn in each course's colour, so it is the inset shadow that is compared, not the colour.
     const rings = cards.map((card) => (card ? getComputedStyle(card).boxShadow.endsWith('inset') : false))
     await expect(rings).toEqual([true, true, true])
-    await expect(cards[1]?.textContent).not.toContain(' — ')
   },
 }
 

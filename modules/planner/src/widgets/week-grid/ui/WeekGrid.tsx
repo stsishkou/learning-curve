@@ -10,7 +10,6 @@ import {
   hm,
   HOUR,
   isCheckpoint,
-  isSessionKind,
   layoutLanes,
   parseLocal,
   type BusyBlock,
@@ -160,9 +159,6 @@ const clock = (ms: number) => {
   const minutes = Math.round(ms / (HOUR / 60))
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 }
-
-const shortTitle = (o: Occurrence) =>
-  isSessionKind(o.kind) || o.kind === 'review' ? o.title.replace(/^[^—]+— /, '') : o.title
 
 /** `day` moves an all-day event between columns */
 type Mode = 'move' | 'resize' | 'resize-start' | 'day'
@@ -1021,7 +1017,7 @@ export function WeekGrid({
                           {o.done && (
                             <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} className="mr-1 inline-block" />
                           )}
-                          {shortTitle(o)}
+                          {o.title}
                         </b>
                         <small className="text-muted tabular-nums">
                           {hm(o.s)}–{hm(o.e)}
@@ -1098,7 +1094,7 @@ export function WeekGrid({
                             className="mr-1 inline-block"
                           />
                         )}
-                        {shortTitle(o)}
+                        {o.title}
                       </b>
                       <small className="relative text-muted tabular-nums">
                         {hm(s)}–{hm(e)}
@@ -1170,7 +1166,7 @@ export function WeekGrid({
                       ),
                     }}
                   >
-                    <b className="block truncate font-semibold">{shortTitle(lifted.o)}</b>
+                    <b className="block truncate font-semibold">{lifted.o.title}</b>
                     <small className="tabular-nums">
                       {hm(lifted.s)}–{hm(lifted.e)}
                     </small>

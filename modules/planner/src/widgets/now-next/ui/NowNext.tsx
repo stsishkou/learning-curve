@@ -24,9 +24,6 @@ interface Props {
 
 type TodayState = 'done' | 'skipped' | 'now' | 'missed' | 'later'
 
-/** The row's dot already names the course: `GE Agent Dev — ADK (1/3)` is listed as `ADK (1/3)`. */
-const withoutCourse = (title: string) => title.replace(/^[^—]+— /, '')
-
 /** Only a session that is not done can be timed: a gym slot or a finished session has nothing to log. */
 const canFocus = (o: Occurrence) => isSession(o) && !o.done
 
@@ -139,7 +136,7 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
                     <span
                       className={`min-w-0 flex-1 truncate ${closed ? 'text-muted line-through' : ''} ${state === 'skipped' ? 'decoration-today' : 'decoration-done'}`}
                     >
-                      {withoutCourse(o.title)}
+                      {o.title}
                     </span>
                     <span
                       className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'missed' ? 'text-today-ink' : state === 'now' ? 'text-focus' : 'text-muted'}`}

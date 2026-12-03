@@ -4,6 +4,7 @@ import {
   DAY,
   HOUR,
   countdown,
+  courseShort,
   deadlineEvent,
   deadlinesAhead,
   isCheckpoint,
@@ -126,8 +127,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
 
   const groups: Group[] = []
   for (const e of certs) {
+    // A calendar of two courses names each in its titles; otherwise the calendar is the one course.
     const cut = e.title.indexOf(' — ')
-    const name = cut === -1 ? e.title : e.title.slice(0, cut)
+    const name = cut === -1 ? courseShort(calendar) : e.title.slice(0, cut)
     let g = groups.find((it) => it.name === name)
     if (!g) groups.push((g = { name, start: parseLocal(e.start), end: parseLocal(e.end), checkpoints: [] }))
     g.end = Math.max(g.end, parseLocal(e.end))

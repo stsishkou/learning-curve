@@ -126,7 +126,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
                 calendar={c}
                 events={counts.get(c.id) ?? 0}
                 handle={plan.calendars.length > 1 ? reorder.handle(c.id) : undefined}
-                onSave={(name, color) => run({ type: 'calendar.save', id: c.id, name, color })}
+                onSave={(name, color, short) => run({ type: 'calendar.save', id: c.id, name, color, short })}
                 onHide={
                   c.hidden || shownCount > 1
                     ? () => run({ type: 'calendar.hide', id: c.id, hidden: !c.hidden })
@@ -204,7 +204,8 @@ interface RowProps {
   events: number | null
   /** The drag handle that reorders the row; absent for the row that adds a calendar and for a lone calendar */
   handle?: HandleProps | undefined
-  onSave: (name: string, color: string) => Promise<void>
+  /** `short` is the course's name in exported titles; empty when the calendar's own name does */
+  onSave: (name: string, color: string, short: string) => Promise<void>
   /** Hides a shown calendar or shows a hidden one; absent for the last calendar shown */
   onHide?: (() => Promise<void>) | undefined
   onClear?: (() => Promise<void>) | undefined
@@ -214,13 +215,17 @@ interface RowProps {
 function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemove }: RowProps) {
   const [name, setName] = useState(calendar.name)
   const [color, setColor] = useState(calendar.color)
+  const [short, setShort] = useState(calendar.short ?? '')
   const adding = events === null
-  const dirty = name.trim() !== calendar.name || color.toLowerCase() !== calendar.color.toLowerCase()
+  const dirty =
+    name.trim() !== calendar.name ||
+    color.toLowerCase() !== calendar.color.toLowerCase() ||
+    short.trim() !== (calendar.short ?? '')
   const hidden = calendar.hidden === true
 
   function submit(e: SubmitEvent) {
     e.preventDefault()
-    if (name.trim()) void onSave(name.trim(), color)
+    if (name.trim()) void onSave(name.trim(), color, short.trim())
   }
 
   return (
@@ -254,6 +259,17 @@ function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemo
         required
         onChange={(e) => setName(e.target.value)}
       />
+      {!adding && (
+        <input
+          className={`${INPUT} w-28 flex-none ${hidden ? 'text-muted' : ''}`}
+          aria-label={m.field_calendar_short()}
+          data-tip={m.calendar_short_hint()}
+          placeholder={m.field_calendar_short()}
+          maxLength={40}
+          value={short}
+          onChange={(e) => setShort(e.target.value)}
+        />
+      )}
       {!adding && (
         <em className="hidden flex-none text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums md:inline">
           {hidden ? `${m.calendar_hidden()} · ` : ''}

@@ -53,7 +53,7 @@ export function CourseProgress({ plan, onSelect }: Props) {
                   className="block max-w-full truncate text-left text-[12px] text-focus hover:underline"
                   onClick={() => c.next && onSelect(c.next)}
                 >
-                  {m.next_label()}: {c.next.title.replace(/^[^—]+— /, '')}
+                  {m.next_label()}: {c.next.title}
                 </button>
               )}
             </div>

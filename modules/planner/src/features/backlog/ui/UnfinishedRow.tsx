@@ -25,8 +25,6 @@ interface Props {
 /** What the drag carries: a drop outside the page, into a text field or another app, gets the title. */
 const TEXT = 'text/plain'
 const ACTION = 'font-semibold hover:underline'
-// The dot names the course, as on the grid: the chip keeps the room for the topic.
-const topic = (group: SessionGroup) => group.title.replace(/^[^—]+— /, '')
 
 const nextAt = (t: number) => m.unfinished_next({ time: `${fmtDay(t)} ${hm(t)}` })
 
@@ -82,7 +80,7 @@ export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, varian
               >
                 <span className="flex min-w-0 items-baseline gap-1.5">
                   <Dot className="size-2 flex-none -translate-y-px" />
-                  <span className="min-w-0 truncate font-medium">{topic(group)}</span>
+                  <span className="min-w-0 truncate font-medium">{group.title}</span>
                 </span>
                 <SittingBar bar={groupBar(group)} size="bar" label={sittingLabel(group)} />
                 <span className="text-muted tabular-nums">{summary(group)}</span>

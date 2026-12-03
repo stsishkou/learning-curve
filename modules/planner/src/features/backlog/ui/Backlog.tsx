@@ -17,8 +17,6 @@ interface Props {
 /** What the drag carries: a drop outside the page, into a text field or another app, gets the title. */
 const TEXT = 'text/plain'
 // The dot names the course, as on the grid: the chip keeps the room for the topic.
-const topic = (e: PlanEvent) => e.title.replace(/^[^—]+— /, '')
-
 /**
  * The sessions that missed their time, as chips to drag onto a new slot of the calendar. Opening one is the other
  * way to give it a time.
@@ -46,7 +44,7 @@ export function Backlog({ plan, events, onSelect, onCarry }: Props) {
               onDragEnd={() => onCarry(null)}
             >
               <Dot className="size-2 flex-none -translate-y-px" />
-              <span className="min-w-0 truncate font-medium">{topic(e)}</span>
+              <span className="min-w-0 truncate font-medium">{e.title}</span>
               <span className="flex-none text-muted tabular-nums">{fmtDay(parseLocal(e.start))}</span>
             </button>
           </li>
