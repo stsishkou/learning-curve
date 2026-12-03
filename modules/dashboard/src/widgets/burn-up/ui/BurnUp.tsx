@@ -91,7 +91,7 @@ export function BurnUp({ stats, now, forecast = null, range = null }: Props) {
       hint={m.dash_burnup_hint()}
       help={<Hint title={m.help_burnup_title()} text={m.help_burnup()} />}
       aside={
-        <span className="flex gap-3.5">
+        <span className="flex min-w-0 flex-wrap gap-x-3.5 gap-y-1">
           <LegendKey shape="line" color="var(--muted)" label={m.dash_planned()} />
           <LegendKey shape="line" color="var(--done)" label={m.dash_done()} />
           {forecastAt !== null && <LegendKey shape="line" color="var(--focus)" label={m.dash_forecast_real()} />}

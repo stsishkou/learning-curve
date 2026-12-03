@@ -25,13 +25,34 @@ export const Default: Story = {}
 export const WithForecast: Story = { args: { forecast: parseLocal('2027-04-06T00:00') } }
 
 /** A finish range as well: a band from the day half of the simulated futures are done to the day nine in ten are. */
+const withRange = {
+  forecast: parseLocal('2027-04-06T00:00'),
+  range: { likely: parseLocal('2027-04-08T00:00'), late: parseLocal('2027-04-29T00:00'), scope: 'course' as const },
+}
+
 export const WithRange: Story = {
-  args: {
-    forecast: parseLocal('2027-04-06T00:00'),
-    range: { likely: parseLocal('2027-04-08T00:00'), late: parseLocal('2027-04-29T00:00'), scope: 'course' },
-  },
+  args: withRange,
   play: async ({ canvasElement }) => {
     const label = m.dash_burnup_range().replaceAll('\u00a0', ' ')
     await expect(within(canvasElement).getByText(label)).toBeVisible()
+  },
+}
+
+/** On a phone the legend wraps under the title instead of pushing the page wider than the screen. */
+export const WithRangeOnAPhone: Story = {
+  args: withRange,
+  decorators: [
+    (Story) => (
+      <div className="w-[358px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector('div')?.getBoundingClientRect()
+    if (!frame) throw new Error('no frame')
+    const label = m.dash_burnup_range().replaceAll(' ', ' ')
+    const key = within(canvasElement).getByText(label).getBoundingClientRect()
+    await expect(key.right).toBeLessThanOrEqual(frame.right)
   },
 }
