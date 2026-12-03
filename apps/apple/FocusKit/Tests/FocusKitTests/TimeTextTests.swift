@@ -17,7 +17,7 @@ import Testing
         Reading(elapsed: elapsed, running: true, kind: kind, fraction: 0, remaining: remaining, over: false)
     }
 
-    @Test func theRingCountsDownTheOthersUp() {
+    @Test func theRingAndTheHourglassCountDownTheOthersUp() {
         let work = reading(.work, elapsed: 600_000, remaining: 900_000)
         #expect(work.shownTime(for: .ring) == 900_000)
         #expect(work.shownTime(for: .hourglass) == 900_000)
