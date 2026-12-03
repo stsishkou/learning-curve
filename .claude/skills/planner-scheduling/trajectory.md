@@ -1,0 +1,43 @@
+# Trajectory
+
+Reviewed: 2026-12-03 at 100d2ee.
+
+This is the plan across areas. Each leaf keeps its own trajectory; this file orders them against each other.
+
+## How to rank
+
+1. **What the owner asked for** comes first, oldest first, unless they set an order themselves.
+2. **What can corrupt the owner's data** comes next: a wrong length, a lost edit, a session on a blocked day.
+3. **What blocks a goal the owner stated:** re-balance as the heart of the app; the plan bending to real life.
+4. **Polish** comes last.
+
+Inside a rank, take the smaller item first when it unblocks a bigger one.
+
+## Next
+
+1. **Sync D5,** which can make a session 24 h long ([sync](features/sync-export.md)). Size S.
+2. **Ask on save, and `events.slide`.** The owner asked on 24 Nov: "list and ask to accept days manually" ([time off](features/time-off.md), stage D). Size M.
+3. **One room for every placer.** Free slot gets the day limit and course order; New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
+4. **The time field** ([calendar views](features/calendar-views.md), Open item 1). Size M.
+
+## Soon
+
+- **Time off A, E and H:** the list of days with kinds, the pro-rata budget, the streak, the Days off dialog, and the menu on day headers.
+- **Re-balance of several courses at once,** with the reasons shown on the timeline.
+- **Monthly repeats,** and turning an event into a repeat and back.
+- **Questions for the owner:**
+  - spread a day's sessions over its windows, or fill one window first;
+  - split sessions into sittings to fit short windows;
+  - the time-off questions in [time off](features/time-off.md).
+
+## Later
+
+- **Lengths from reality:** real pace in re-balance and in the forecast.
+- **Sessions split into sittings by the placers.**
+- **Explain and coach:** the room shown per week, and what-ifs compared side by side.
+- **Public holidays from a source;** sync and export of days off; overrides for single repeats.
+- **The 7-day carousel,** if the owner still wants it.
+
+## Harvest mark
+
+Sessions read up to **2026-12-03T07:01Z** (session `abace12f`), which covers all 18 transcripts of this repository. Read from this mark next: `node .claude/skills/planner-scheduling/scripts/session-digest.mjs --since 2026-12-03T07:01Z`.

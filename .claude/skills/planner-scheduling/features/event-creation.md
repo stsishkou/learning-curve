@@ -1,0 +1,54 @@
+# Creating events and courses
+
+Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+
+- `modules/planner/src/features/edit-event/` and `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.tsx`;
+- `packages/plan-domain/src/core/quick-event.ts` and `packages/plan-domain/src/core/course-plan.ts`;
+- `docs/superpowers/specs/2026-11-29-time-off-design.md`, stage B.
+
+## Intent
+
+- **25 Nov:** a pasted list of course modules: "I would expect to add a new calendar and schedule events from 25 November to the 25 December".
+- **28 Nov:**
+  - "NOt clear how to add specific events for the all day, for partial day, for some period. Time selectors are weird".
+  - "00.00 - 00.00 even caused `The end must be after the start.` but how to occupy full day?". The ruling was a whole-day option, with "count as busy time" as its own option.
+  - "When goal is not met and spend just some time, it would expect to have possibility to record a new session to continue work on planned event".
+- **30 Nov:** "specific keywords should be described during user creating a course (some controls, keywords/lables)".
+- **1 Dec:** "improve edit event and new event window (wider and align controls). Add option to handle full day instead of selecting it by time. And from to also for range of busy time / vacation / ill / day off".
+
+## Now
+
+- **The event form** sets:
+  - all day, several days or overnight;
+  - a repeat;
+  - "Count as busy time";
+  - a session's kind.
+  With All day on, it offers one-press names: Vacation, Day off, Sick leave and Busy.
+- **Drag on empty time** in the week grid to draw a new event.
+- **Quick add** reads a typed phrase (`parseQuickEvent`).
+- **New course** is opened from the ⋮ menu, the command search or the Calendars dialog.
+  - It takes a pasted Google Skills path, or one module per line (`Title — 2h 30m`). Buttons mark lines as Lab, Quiz or Exam.
+  - A preview shows the rules each session breaks before anything is added.
+  - The whole course is stored as one undoable step and placed by `planCourse`.
+- **Continue a session.** An unfinished session gets a linked sitting, booked from its dialog or from Focus (`session.continue`).
+- **Take ahead.** Focus and the Mac app pull a later session to now (`session.pull`, `packages/plan-domain/src/focus/pull.ts`).
+
+## Rules that hold
+
+- **An all-day event from the form is personal,** busy or free; it is never a session.
+- **A new course never goes on a blocked day,** never over the weekly budget and never over the day limit. Pinned by `course-plan.test.ts`: "sessions take only free time, skip holidays…" and "the weekly budget and the day limit hold".
+
+## Open
+
+1. **New course ignores the study windows.** `planCourse` reads the budget, the day limit and the blocked days, but not `meta.studyTime`. See [Placers](placement/README.md). Size S.
+2. **No question when an absence lands on open sessions.** A busy all-day event over open sessions warns of each overlap and moves nothing (time-off design, stage D). See [Time off](time-off.md).
+3. **The time field.** See [Calendar views](calendar-views.md), Open item 1.
+4. **No way to turn a single event into a repeat, or a repeat back into a single event.** See [Repeats](repeats.md).
+
+## Trajectory
+
+- **After stage D,** creating an absence asks what happens to the sessions on those days: slide them, re-balance, or leave them. Each choice shows its result before Save.
+
+## Lessons
+
+None yet.

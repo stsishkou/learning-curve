@@ -1,0 +1,25 @@
+# Verification
+
+Reviewed: 2026-12-03 at 100d2ee.
+
+How to check a scheduling change so the check finds what the owner would. Lessons about one area stay in that area's leaf.
+
+## Tests
+
+- **Run the narrow tests first, then all of them.**
+  - Domain tests: run `pnpm exec vitest run <file>` from inside the package, or `pnpm exec nx run <project>:test`. `pnpm exec vitest` from the repository root does not find vitest.
+  - All of them: `pnpm run check` and `pnpm run test`.
+- **Re-balance has two layers of tests.** The domain tests use a fake solver; `packages/plan-data/src/highs/` runs HiGHS on generated and real plans. A change to the room or to placement must pass both.
+- **Stories run as browser tests** in `apps/stand`, in the light and dark themes, with axe. A UI change gets a story with a `play` test that does what the person would do.
+
+## The live app
+
+- **The owner's plan is live data.**
+  - Drive the real app with Playwright and abort every non-GET request except the computation you mean to see. A re-balance preview is a computation; Apply is a write.
+  - Say in the report what was blocked and what ran.
+- **Before rebuilding, see what serves :3000** (`lsof -i :3000`). A Vite dev server reloads by itself; a production build under `apps/web/.output` must not be rebuilt in place.
+- **Drags need the real app.** A story missed the click that ends a drag closing a dialog opened on the drop.
+
+## Storybook for screenshots
+
+- **A long-running Storybook cannot index story files that have moved since it started.** Start a fresh one on a free port for screenshots, and stop it afterwards.
