@@ -4,7 +4,7 @@ import { deadlineOf } from '../core/deadlines'
 import { isRecord } from '../core/edits'
 import { isSession } from '../core/progress'
 import { defaultStudyHours, studyTimeOf } from '../core/study-time'
-import { clockMinutes, isHalfHourClock, parseStudyTime } from '../core/study-window'
+import { isHalfHourClock, parseStudyTime } from '../core/study-window'
 import type { Plan, PlanEvent, StudyWindow } from '../core/types'
 import { RHYTHMS, type RebalanceRequest, type RebalanceTarget } from './types'
 
@@ -67,7 +67,10 @@ function windowsOf(value: Record<string, unknown>, plan: Plan): StudyWindow[] {
     if (!isHalfHourClock(hours.from) || !isHalfHourClock(hours.to)) {
       throw new Error('Study hours must look like 11:00 or 11:30')
     }
-    if (clockMinutes(hours.from) >= clockMinutes(hours.to)) throw new Error('The study hours must end after they start')
+    // An end before the start is on the next day; one equal to it would be no hours, or all of them.
+    if (hours.from === hours.to || hours.from === '24:00') {
+      throw new Error('The study hours must end after they start, before or after midnight')
+    }
     every = { from: hours.from, to: hours.to }
   }
   const own = studyTimeOf(plan)

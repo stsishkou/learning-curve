@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
+import { addDays } from '../core/dates'
 import { WORK_DAYS, defaultStudyHours, windowsOn } from '../core/study-time'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixturePlan } from '../fixtures'
@@ -70,6 +71,15 @@ describe('defaultStudyHours', () => {
       to: '14:00',
     })
   })
+
+  test('runs past midnight when the sessions do, and a day limit ends it after that many hours', () => {
+    const nights = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((day) =>
+      event('night', `${day}T23:00`, `${addDays(day, 1)}T01:00`),
+    )
+    const owl = { ...fixturePlan, events: nights }
+    expect(defaultStudyHours(owl)).toEqual({ from: '23:00', to: '01:00' })
+    expect(defaultStudyHours({ ...owl, meta: { ...owl.meta, dayLimit: 1.5 } })).toEqual({ from: '23:00', to: '00:30' })
+  })
 })
 
 describe('parseRebalanceRequest', () => {
@@ -121,10 +131,10 @@ describe('parseRebalanceRequest', () => {
     )
   })
 
-  test('refuses study hours that end before they start', () => {
+  test('refuses study hours that end where they start, or off the half hour', () => {
     const { windows: _windows, ...rest } = valid
     const hours = (from: string, to: string) => () => parseRebalanceRequest({ ...rest, hours: { from, to } }, plan([]))
-    expect(hours('14:00', '11:00')).toThrow('The study hours must end after they start')
+    expect(hours('14:00', '14:00')).toThrow('The study hours must end after they start')
     expect(hours('11:15', '14:00')).toThrow('Study hours must look like 11:00 or 11:30')
     expect(refuse({ windows: windowsOn([1, 1], { from: '11:00', to: '14:00' }) })).toThrow(/gap between two/)
   })
@@ -145,6 +155,18 @@ describe('parseRebalanceRequest', () => {
     expect(parseRebalanceRequest({ ...rest, hours: { from: '08:00', to: '09:00' } }, own).windows).toEqual(
       windowsOn([1, 3], { from: '08:00', to: '09:00' }),
     )
+  })
+
+  test('hours that end before they start run past midnight; hours that end where they start are refused', () => {
+    const { windows: _windows, ...rest } = valid
+    const own = {
+      ...plan([]),
+      meta: { ...plan([]).meta, studyTime: windowsOn([1, 3], { from: '19:00', to: '22:00' }) },
+    }
+    expect(parseRebalanceRequest({ ...rest, hours: { from: '22:00', to: '01:00' } }, own).windows).toEqual(
+      windowsOn([1, 3], { from: '22:00', to: '01:00' }),
+    )
+    expect(() => parseRebalanceRequest({ ...rest, hours: { from: '22:00', to: '22:00' } }, own)).toThrow(/hours/)
   })
 
   test('keeps to the study time of the plan, on other days or at other hours when the request names them', () => {

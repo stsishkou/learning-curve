@@ -5,6 +5,7 @@ import { previewUpdate, reportPreview } from '../protocol/update'
 import type { PlanChange } from './changes'
 import { parseLocal } from './dates'
 import { isSession } from './progress'
+import { studyHoursOn } from './rules'
 
 const upcoming = fixturePlan.events.filter((e) => isSession(e) && !e.done && parseLocal(e.start) > fixtureNow)
 const first = itemAt(upcoming)
@@ -88,4 +89,28 @@ test('a day past the limit is flagged once, with its hours', () => {
   expect(warnings).toHaveLength(1)
   expect(warnings[0]).toMatchObject({ rule: 'day', limit: 0.5 })
   expect(rules([move(first.uid, '2026-12-03T20:00', '2026-12-03T21:00')])).not.toContain('day')
+})
+
+const quiet = { ...fixturePlan, events: [first] }
+const night = { ...first, start: '2026-12-08T23:00', end: '2026-12-09T01:00' }
+
+test('a session past midnight counts toward the day it starts on, not toward both', () => {
+  const plan = { ...quiet, events: [night] }
+  expect(studyHoursOn(plan, '2026-12-08')).toBe(2)
+  expect(studyHoursOn(plan, '2026-12-09')).toBe(0)
+})
+
+const late = (holiday: string) => ({
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, holidays: [holiday], studyTime: [{ day: 2, from: '22:00', to: '02:00' }] },
+})
+
+test('after midnight, inside a study window that opened the evening before, a session is of that evening', () => {
+  const warned = (holiday: string) =>
+    previewUpdate(late(holiday), [move(first.uid, '2026-12-09T00:30', '2026-12-09T01:30')]).warnings.map((w) => w.rule)
+  expect(warned('2026-12-09')).toEqual([])
+  expect(warned('2026-12-08')).toEqual(['holiday'])
+  expect(
+    studyHoursOn({ ...late('2026-12-25'), events: [{ ...first, ...night, start: '2026-12-09T00:30' }] }, '2026-12-08'),
+  ).toBe(0.5)
 })

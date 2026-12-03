@@ -3,7 +3,7 @@ import type { BusyBlock } from '../core/busy'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { countsToBudget, durationHours, occurrences } from '../core/occurrences'
-import { windowsByDay } from '../core/study-window'
+import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
 import { weeklyHours } from '../core/weekly-hours'
 import type { MoveCause, RebalanceRequest } from './types'
@@ -78,14 +78,14 @@ export function roomOf(
 ): Room {
   const deadline = request.deadline ?? deadlineOf(plan, request.calendar)
   const moving = new Set(sessions.map((e) => e.uid))
-  const first = sessions[0]?.start.slice(0, 10) ?? request.from
+  const byDay = windowsByDay(request.windows)
+  // A session after midnight inside a window that opened the evening before is of that evening's study day.
+  const studyDay = (t: number) => studyDayOf(t, byDay)
+  const first = sessions[0] ? ymd(studyDay(parseLocal(sessions[0].start))) : request.from
   const from = parseLocal(`${first > request.from ? first : request.from}T00:00`)
   const end = from + MAX_DAYS * DAY
   const windows = new Map(
-    [...windowsByDay(request.windows)].map(([day, spans]) => [
-      day,
-      spans.map((w) => ({ open: w.open * MINUTE, close: w.close * MINUTE })),
-    ]),
+    [...byDay].map(([day, spans]) => [day, spans.map((w) => ({ open: w.open * MINUTE, close: w.close * MINUTE }))]),
   )
 
   const holidays = blockedDays(plan)
@@ -100,7 +100,8 @@ export function roomOf(
   const studied = new Map<string, number>()
   if (limit !== undefined) {
     for (const o of others.filter(countsToBudget)) {
-      studied.set(ymd(o.s), (studied.get(ymd(o.s)) ?? 0) + durationHours(o))
+      const day = ymd(studyDay(o.s))
+      studied.set(day, (studied.get(day) ?? 0) + durationHours(o))
     }
   }
 
@@ -120,7 +121,9 @@ export function roomOf(
       const fixed = fixedByWeek[week] ?? 0
       weeks.set(week, { left: Math.max(0, plan.meta.weeklyBudgetHours - fixed), fixed })
     }
-    const today = blocking.filter((b) => b.s < d + DAY && d < b.e)
+    // A window past midnight reaches into the next day: what is busy there takes its slots too.
+    const reach = Math.max(...spans.map((w) => w.close))
+    const today = blocking.filter((b) => b.s < d + reach && d < b.e)
     const slots: number[] = []
     for (const { open, close } of spans) {
       for (let s = d + open; s + HALF_HOUR <= d + close; s += HALF_HOUR) {
@@ -145,11 +148,11 @@ export function roomOf(
   for (const e of sessions) {
     const start = parseLocal(e.start)
     const stop = parseLocal(e.end)
-    const day = startOfDay(start)
+    const day = studyDay(start)
     const spans = windows.get(weekday(day))
     const outside =
       spans !== undefined && start >= now && !spans.some((w) => start >= day + w.open && stop <= day + w.close)
-    own.set(e.uid, { day: ymd(start), start, end: stop, outside })
+    own.set(e.uid, { day: ymd(day), start, end: stop, outside })
     if (start < now) causes.set(e.uid, 'past')
     else if (!spans) causes.set(e.uid, 'not-study-day')
     else if (holidays.has(ymd(day)) || away.has(ymd(day))) causes.set(e.uid, 'day-off')

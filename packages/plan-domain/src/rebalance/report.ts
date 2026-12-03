@@ -1,4 +1,5 @@
 import { DAY, HOUR, parseLocal, ymd } from '../core/dates'
+import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { PlanEvent, SessionMove } from '../core/types'
 import type { Room } from './room'
 import type { RebalanceReason, RebalanceReport, RebalanceRequest } from './types'
@@ -40,7 +41,10 @@ function runs(mondays: string[]): { from: string; to: string }[] {
 export function reportOf(input: ReportInput): RebalanceReport {
   const { request, room, sessions, slots, moves, provenBest, gap, budget } = input
   const placed = slots.filter((slot) => slot !== null)
-  const days = placed.map((slot) => slot.start.slice(0, 10))
+  const byDay = windowsByDay(request.windows)
+  // A session after midnight inside a window that opened the evening before is of that evening.
+  const dayOf = (start: string) => ymd(studyDayOf(parseLocal(start), byDay))
+  const days = placed.map((slot) => dayOf(slot.start))
   const finish = days.length ? days.reduce((a, b) => (b > a ? b : a)) : null
   const { deadline } = room
   const late = deadline === null ? 0 : days.filter((day) => day >= deadline).length
@@ -50,7 +54,7 @@ export function reportOf(input: ReportInput): RebalanceReport {
   const perWeek = new Map<string, number>()
   const perDay = new Map<string, number>()
   for (const slot of placed) {
-    const day = slot.start.slice(0, 10)
+    const day = dayOf(slot.start)
     const week = weekOf.get(day)
     if (week !== undefined) perWeek.set(week, (perWeek.get(week) ?? 0) + hoursOf(slot))
     perDay.set(day, (perDay.get(day) ?? 0) + hoursOf(slot))
@@ -83,6 +87,7 @@ export function reportOf(input: ReportInput): RebalanceReport {
     reasons.push({ kind: 'late', placed: placed.length - late, total: sessions.length, deadline })
   }
   const left = sessions.filter((_, i) => slots[i] === null)
+  const last = sessions.at(-1)
   const lab = room.days.some((d) => d.lab) ? undefined : left.find((e) => e.kind === 'lab')
   if (lab) reasons.push({ kind: 'no-lab-block', title: lab.title })
   if (left.some((e) => e !== lab)) reasons.push({ kind: 'limit' })
@@ -90,7 +95,7 @@ export function reportOf(input: ReportInput): RebalanceReport {
 
   return {
     finish,
-    finishBefore: sessions.at(-1)?.start.slice(0, 10) ?? null,
+    finishBefore: last ? dayOf(last.start) : null,
     deadline,
     peakWeek: round(weeks.reduce((peak, w) => Math.max(peak, w.hours), 0)),
     peakDay: round([...perDay.values()].reduce((peak, h) => Math.max(peak, h), 0)),

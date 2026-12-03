@@ -122,3 +122,23 @@ test('a day with several windows offers each of them, and no slot spans the gap 
   expect(two && [weekday(two.s), two.s - startOfDay(two.s)]).toEqual([6, 20 * HOUR])
   expect(nextFreeSlot(split, { from: fixtureNow, length: 3 * HOUR })).toBeNull()
 })
+
+test('a window past midnight offers a slot that runs past it, clear of what is busy after midnight', () => {
+  const late: Plan = {
+    ...fixturePlan,
+    meta: { ...fixturePlan.meta, studyTime: [{ day: 6, from: '23:00', to: '01:00' }] },
+  }
+  const two = nextFreeSlot(late, { from: fixtureNow, length: 2 * HOUR })
+  expect(two && [weekday(two.s), two.s - startOfDay(two.s), two.e - two.s]).toEqual([6, 23 * HOUR, 2 * HOUR])
+  if (!two) return
+  const call: PlanEvent = {
+    ...session(ymd(two.s), 0),
+    uid: 'call',
+    kind: 'personal',
+    start: toLocalString(two.e - HOUR / 2),
+    end: toLocalString(two.e),
+    // A repeat, so the call adds nothing to the week's budget and only its time can refuse the night.
+    rrule: 'FREQ=WEEKLY;BYDAY=SU',
+  }
+  expect(nextFreeSlot({ ...late, events: [...late.events, call] }, { from: fixtureNow, length: 2 * HOUR })).toBeNull()
+})

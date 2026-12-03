@@ -259,3 +259,46 @@ describe('roomOf', () => {
     )
   })
 })
+
+const late = (...events: PlanEvent[]) => plan([...course, ...events])
+
+describe('a study window past midnight', () => {
+  const night = [{ day: 2, from: '22:00', to: '01:00' }]
+
+  test('is room up to its end, on the study day it opened on', () => {
+    const r = room(late(), { windows: night })
+    expect(dayOf(r, '2026-12-08')?.slots).toEqual(
+      at(
+        '2026-12-08T22:00',
+        '2026-12-08T22:30',
+        '2026-12-08T23:00',
+        '2026-12-08T23:30',
+        '2026-12-09T00:00',
+        '2026-12-09T00:30',
+      ),
+    )
+    expect(dayOf(r, '2026-12-09')).toBeUndefined()
+  })
+
+  test('busy time after midnight takes its slots', () => {
+    const r = room(late(event('o', '2026-12-09T00:00', '2026-12-09T00:30')), { windows: night })
+    expect(dayOf(r, '2026-12-08')?.slots).not.toContain(parseLocal('2026-12-09T00:00'))
+  })
+
+  test('a session after midnight inside it is of the evening before, and inside the study hours', () => {
+    const r = room(late(event('c', '2026-12-09T00:00', '2026-12-09T01:00')), { windows: night })
+    expect(r.own.get('c-2026-12-09T00:00')).toMatchObject({ day: '2026-12-08', outside: false })
+    expect(r.causes.has('c-2026-12-09T00:00')).toBe(false)
+  })
+
+  test("a course's first session after midnight starts the room on the evening before", () => {
+    const r = room(plan([event('c', '2026-12-09T00:00', '2026-12-09T01:00')]), { windows: night })
+    expect(r.days[0]?.day).toBe('2026-12-08')
+  })
+
+  test('under a day limit, study after midnight counts toward the evening it began in', () => {
+    const other = late(event('o', '2026-12-09T00:00', '2026-12-09T01:00'))
+    const r = room({ ...other, meta: { ...other.meta, dayLimit: 2 } }, { windows: night })
+    expect(dayOf(r, '2026-12-08')).toMatchObject({ cap: 1, limited: true })
+  })
+})

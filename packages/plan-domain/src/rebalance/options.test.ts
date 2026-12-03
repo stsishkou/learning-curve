@@ -57,3 +57,22 @@ test('a way the request already uses is not offered again', () => {
   const saturdays = { ...request, windows: windowsOn([6], { from: '10:00', to: '12:00' }) }
   expect(roomierRequests(saturdays).map((w) => w.kind)).toEqual(['over-budget', 'weekend', 'longer-days'])
 })
+
+test('an hour longer passes midnight only for a window that already runs past it, and never into the next day', () => {
+  const nights: RebalanceRequest = {
+    ...request,
+    windows: [
+      { day: 1, from: '22:00', to: '01:00' },
+      { day: 2, from: '01:30', to: '03:00' },
+      { day: 2, from: '22:00', to: '01:00' },
+      { day: 4, from: '21:00', to: '24:00' },
+    ],
+  }
+  const longer = roomierRequests(nights).find((w) => w.kind === 'longer-days')
+  expect(longer?.request.windows.map((w) => `${w.day} ${w.from}–${w.to}`)).toEqual([
+    '1 22:00–01:00',
+    '2 01:30–03:00',
+    '2 22:00–02:00',
+    '4 21:00–24:00',
+  ])
+})

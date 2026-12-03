@@ -44,7 +44,8 @@ export interface FreeSlots {
 
 /**
  * The first slots of the given length that are free: on a study day (a weekday the plan's study time names; Monday
- * to Friday from 8 to 21 for a plan that names none) that is not a day off, inside one of that day's study windows,
+ * to Friday from 8 to 21 for a plan that names none) that is not a day off, inside one of that day's study windows
+ * (one that runs past midnight included),
  * clear of every busy event (repeats included) and of the person's own calendar. Each day is tried at the preferred
  * hour first, then at the times nearest to it in half-hour steps; without one, from morning to evening.
  */
@@ -68,8 +69,10 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
     // A week over the budget still takes what adds nothing to it: a session moved inside its own week.
     const fits = weekHours <= Math.max(plan.meta.weeklyBudgetHours, before)
     if (!fits && sooner) continue
+    // A window past midnight reaches into the next day: what is busy there takes its slots too.
+    const reach = Math.max(...spans.map((w) => w.close)) * MINUTE
     const taken = [
-      ...occurrences(plan, day, day + DAY, NO_CALENDARS).filter(
+      ...occurrences(plan, day, day + Math.max(DAY, reach), NO_CALENDARS).filter(
         (o) => !o.allDay && o.availability !== 'free' && o.uid !== except?.uid,
       ),
       ...busy.filter((b) => !b.allDay),

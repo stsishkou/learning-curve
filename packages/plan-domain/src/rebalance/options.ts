@@ -1,5 +1,5 @@
 import type { BusyBlock } from '../core/busy'
-import { clockMinutes, clockOf } from '../core/study-window'
+import { clockMinutes, endClock, parseStudyTime, spanOf } from '../core/study-window'
 import type { Plan, StudyWindow } from '../core/types'
 import type { Solve } from './lp'
 import { planRebalance } from './plan'
@@ -8,6 +8,7 @@ import type { RebalanceOption, RebalanceOptionKind, RebalanceReport, RebalanceRe
 const SATURDAY = 6
 const SUNDAY = 0
 const EXTRA_MINUTES = 60
+const DAY_MINUTES = 24 * 60
 
 /**
  * The windows a weekend day takes when it becomes a study day: the set of windows most study days keep, the earliest
@@ -34,13 +35,23 @@ const withDays = (windows: StudyWindow[], days: number[]): StudyWindow[] => [
 const lastOfDay = (w: StudyWindow, windows: StudyWindow[]) =>
   !windows.some((other) => other.day === w.day && clockMinutes(other.from) > clockMinutes(w.from))
 
+/**
+ * The last window of its day an hour longer. A day that ends by midnight is not taken into the night; one that already
+ * runs past it goes an hour further, unless that would reach into the next day's windows.
+ */
+function hourLonger(w: StudyWindow, windows: StudyWindow[]): StudyWindow {
+  if (!lastOfDay(w, windows)) return w
+  const { close } = spanOf(w)
+  const end = close > DAY_MINUTES ? close + EXTRA_MINUTES : Math.min(DAY_MINUTES, close + EXTRA_MINUTES)
+  const longer = { ...w, to: endClock(end) }
+  return parseStudyTime(windows.map((other) => (other === w ? longer : other))) ? longer : w
+}
+
 /** The requests that add room to `request`, each in one way; a way the request already uses is left out. */
 export function roomierRequests(request: RebalanceRequest): { kind: RebalanceOptionKind; request: RebalanceRequest }[] {
   const { windows } = request
   const has = (day: number) => windows.some((w) => w.day === day)
-  const longer = windows.map((w) =>
-    lastOfDay(w, windows) ? { ...w, to: clockOf(Math.min(24 * 60, clockMinutes(w.to) + EXTRA_MINUTES)) } : w,
-  )
+  const longer = windows.map((w) => hourLonger(w, windows))
   return [
     ...(request.overBudget ? [] : [{ kind: 'over-budget' as const, request: { ...request, overBudget: true } }]),
     ...(has(SATURDAY)

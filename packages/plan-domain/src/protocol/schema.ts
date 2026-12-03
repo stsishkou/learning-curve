@@ -246,7 +246,8 @@ export const PLAN_SCHEMA: Schema = {
               from: { type: 'string', description: 'Start of the study hours, "HH:MM" on the half hour.' },
               to: {
                 type: 'string',
-                description: 'End of the study hours, "HH:MM" on the half hour; "24:00" for midnight.',
+                description:
+                  'End of the study hours, "HH:MM" on the half hour; "24:00" for midnight. An end before `from` is on the next day: 22:00 to 01:00 runs past midnight, and a session after midnight inside it is of `day`.',
               },
             },
           },

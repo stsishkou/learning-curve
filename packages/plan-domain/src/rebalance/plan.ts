@@ -1,7 +1,7 @@
 import type { BusyBlock } from '../core/busy'
-import { parseLocal, startOfDay, weekday } from '../core/dates'
+import { parseLocal, weekday } from '../core/dates'
 import { isSession } from '../core/progress'
-import { windowsByDay } from '../core/study-window'
+import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
 import { solveInOrder, type OrderedSolution, type Solve } from './lp'
 import { buildModel, reachOf, readDays } from './model'
@@ -21,7 +21,8 @@ const roomHours = (e: PlanEvent) => Math.ceil((parseLocal(e.end) - parseLocal(e.
 
 /**
  * The calendar's most common start on each weekday, among its sessions inside the study hours, on the half-hour grid:
- * where a session that changes day goes first. A tie goes to the earlier start.
+ * where a session that changes day goes first. A tie goes to the earlier start. A start after midnight inside a window
+ * that opened the evening before is that evening's, 24 h on.
  */
 function usualStarts(plan: Plan, request: RebalanceRequest): Map<number, number> {
   const windows = windowsByDay(request.windows)
@@ -29,13 +30,14 @@ function usualStarts(plan: Plan, request: RebalanceRequest): Map<number, number>
   for (const e of plan.events) {
     if (e.calendar !== request.calendar || !isSession(e) || e.kind === 'review') continue
     const start = parseLocal(e.start)
-    const offset = Math.round((start - startOfDay(start)) / HALF_HOUR) * HALF_HOUR
+    const studyDay = studyDayOf(start, windows)
+    const offset = Math.round((start - studyDay) / HALF_HOUR) * HALF_HOUR
     const end = offset + (parseLocal(e.end) - start)
-    const spans = windows.get(weekday(start))
+    const spans = windows.get(weekday(studyDay))
     if (!spans?.some((w) => offset >= w.open * MINUTE && end <= w.close * MINUTE)) continue
-    const day = counts.get(weekday(start)) ?? new Map<number, number>()
+    const day = counts.get(weekday(studyDay)) ?? new Map<number, number>()
     day.set(offset, (day.get(offset) ?? 0) + 1)
-    counts.set(weekday(start), day)
+    counts.set(weekday(studyDay), day)
   }
   const usual = new Map<number, number>()
   for (const [day, offsets] of counts) {

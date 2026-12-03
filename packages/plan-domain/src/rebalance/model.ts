@@ -93,7 +93,8 @@ export const earliestDays = (room: Room, sessions: PlanEvent[], request: Rebalan
  *   targets are that placement, as nothing finishes sooner.
  */
 export function targetDays(room: Room, sessions: PlanEvent[], request: RebalanceRequest): (number | null)[] {
-  const first = sessions[0]?.start.slice(0, 10) ?? ''
+  const [opening] = sessions
+  const first = opening ? (room.own.get(opening.uid)?.day ?? opening.start.slice(0, 10)) : ''
   const anchor = Math.max(
     0,
     room.days.findIndex((d) => d.day >= first),

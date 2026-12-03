@@ -110,7 +110,12 @@ export const TOOLS = [
           description:
             'The study hours start, "HH:MM" on the half hour: one window a study day, in place of the windows the plan keeps (a day may keep several, such as a morning and an evening). The plan\'s own windows when both hours are left out.',
         },
-        hoursTo: { type: 'string', pattern: HOUR, description: 'The study hours end, "HH:MM" on the half hour.' },
+        hoursTo: {
+          type: 'string',
+          pattern: HOUR,
+          description:
+            'The study hours end, "HH:MM" on the half hour. An end before `hoursFrom` is on the next day: 22:00 to 01:00 runs past midnight, and the sessions after midnight are of the evening they began in.',
+        },
         days: {
           type: 'array',
           minItems: 1,

@@ -5,9 +5,12 @@ import {
   mondayOf,
   occurrences,
   parseLocal,
+  spanOf,
+  studyDayOf,
   toLocalString,
   weekday,
   weeklyHours,
+  windowsByDay,
   ymd,
   type BusyBlock,
   type Plan,
@@ -137,8 +140,6 @@ const withMoves = (plan: Plan, moves: SessionMove[]): Plan => {
   }
 }
 
-const minutesOf = (hhmm: string) => (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))) * 60_000
-
 /** Every rule a re-balanced calendar must keep, checked on the plan with the moves applied. */
 function expectValid(plan: Plan, request: RebalanceRequest, result: RebalanceResult, now: number, busy: BusyBlock[]) {
   const before = movingSessions(plan, request)
@@ -156,21 +157,23 @@ function expectValid(plan: Plan, request: RebalanceRequest, result: RebalanceRes
   const others = occurrences(after, MONDAY, end, new Set()).filter(
     (o) => !moving.has(o.uid) && !o.allDay && o.availability !== 'free',
   )
+  const byDay = windowsByDay(request.windows)
   for (const e of sessions.filter((s) => moved.has(s.uid))) {
     const s = parseLocal(e.start)
     const t = parseLocal(e.end)
-    const day = ymd(s)
+    const dayStart = studyDayOf(s, byDay)
+    const day = ymd(dayStart)
     expect(after.meta.holidays, e.uid).not.toContain(day)
     expect(away.has(day), e.uid).toBe(false)
     expect(
-      request.windows.some((w) => w.day === weekday(s)),
+      request.windows.some((w) => w.day === weekday(dayStart)),
       `${e.uid} on ${day}`,
     ).toBe(true)
     expect(s, e.uid).toBeGreaterThanOrEqual(now)
-    const dayStart = parseLocal(`${day}T00:00`)
-    const inside = request.windows.some(
-      (w) => w.day === weekday(s) && s - dayStart >= minutesOf(w.from) && t - dayStart <= minutesOf(w.to),
-    )
+    const inside = request.windows.some((w) => {
+      const { open, close } = spanOf(w)
+      return w.day === weekday(dayStart) && s - dayStart >= open * 60_000 && t - dayStart <= close * 60_000
+    })
     expect(inside, `${e.uid} at ${e.start} inside one study window`).toBe(true)
     const clash = [...others, ...busy.filter((b) => !b.allDay)].find((o) => o.s < t && s < o.e)
     expect(clash, `${e.uid} at ${e.start}`).toBeUndefined()
@@ -505,6 +508,25 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
       '2026-12-09T12:30',
       '2026-12-09T20:00',
     ])
+  })
+
+  test('a window past midnight takes sessions after midnight, and a session at 23:00 that changes day keeps 23:00', async () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']
+    const sessions = days.map((day, i) => event('c0', `c0-00${i}`, parseLocal(`${day}T23:00`), HOUR))
+    const plan = planOf(sessions)
+    const request = {
+      ...rhythmRequest('c0', '2026-12-07', 2),
+      windows: windowsOn(WORK_DAYS, { from: '22:00', to: '01:00' }),
+    }
+    const result = await rebalance(plan, request)
+    expectValid(plan, request, result, BEFORE_IT, [])
+    expect(withMoves(plan, result.moves).events.map((e) => e.start)).toEqual([
+      '2026-12-07T23:00',
+      '2026-12-08T00:00',
+      '2026-12-08T23:00',
+      '2026-12-09T00:00',
+    ])
+    expect(result.report.finish).toBe('2026-12-08')
   })
 
   test('under a day limit no day holds more than the limit', async () => {

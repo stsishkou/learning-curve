@@ -216,7 +216,17 @@ export {
   type QueueItem,
 } from './types'
 export { defaultStudyHours, studyTimeOf, windowsOn, WORK_DAYS } from './study-time'
-export { clockMinutes, clockOf, parseStudyTime, sameStudyTime } from './study-window'
+export {
+  clockMinutes,
+  clockOf,
+  endsNextDay,
+  parseStudyTime,
+  sameStudyTime,
+  spanOf,
+  studyDayOf,
+  windowsByDay,
+  type WindowSpan,
+} from './study-window'
 export { ruleWarnings, warningText, type RuleWarning } from './rules'
 export {
   FILE_NAME_MAX,

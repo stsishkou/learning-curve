@@ -157,8 +157,9 @@ ${weekLines(plan, now).join('\n')}
    days, ${studyDays(plan)}: a session never goes on another weekday, a Saturday or a Sunday included, unless the
    person asks for that day.
 3. **Sessions.** A session is 1 hour, or 2 hours for a lab, and starts on the hour or the half hour. It may run past
-   midnight: 23:00 to 01:00 is one session of 2 hours, and it counts toward the day it starts on. Do not put two busy
-   events at the same time: read the events of that day first, repeats included.
+   midnight: 23:00 to 01:00 is one session of 2 hours, of the day it starts on. After midnight inside a study window
+   that opened the evening before, a session is of that evening, for days off, the day limit and the budget. Do not put
+   two busy events at the same time: read the events of that day first, repeats included.
 4. **Where sessions go.** Follow the slots the course's sessions already use (look at their start times). For a
    new course, ask which days and hours suit when the person did not say.
 5. **What is done stays.** Do not move, rename or remove a session with \`"done": true\`. Mark a session done only

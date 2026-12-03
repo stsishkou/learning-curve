@@ -960,7 +960,7 @@ describe('settings', () => {
     expect(planOf(apply([{ type: 'plan.studyTime', windows: null }], set)).meta.studyTime).toBeUndefined()
     expect(refuseStudyTime([])).toThrow(/windows/)
     expect(refuseStudyTime([{ day: 1, from: '19:15', to: '22:00' }])).toThrow(/windows/)
-    expect(refuseStudyTime([{ day: 1, from: '22:00', to: '19:00' }])).toThrow(/windows/)
+    expect(refuseStudyTime([{ day: 1, from: '22:00', to: '22:00' }])).toThrow(/windows/)
     expect(refuseStudyTime([windows[0], windows[0]])).toThrow(/windows/)
   })
 
