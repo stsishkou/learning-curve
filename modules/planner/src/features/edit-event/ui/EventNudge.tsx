@@ -45,8 +45,9 @@ export function EventNudge({ event, day, disabled, onMove }: Props) {
   function nudge(shift: number, grow = 0) {
     const s = from + shift
     const e = s + length + grow
-    const sameDay = event.allDay || shift % DAY === 0 || startOfDay(e - 1) === startOfDay(from)
-    if (e - s < STEP || !sameDay || (shift % DAY !== 0 && startOfDay(s) !== startOfDay(from))) return
+    // A repeat keeps its weekday and stays shorter than a day; its end, like any event's, may pass midnight.
+    const keepsDay = shift % DAY === 0 || startOfDay(s) === startOfDay(from)
+    if (e - s < STEP || (event.rrule && (!keepsDay || e - s >= DAY))) return
     onMove(movePatch(event, from, s, e), ymd(s))
   }
 

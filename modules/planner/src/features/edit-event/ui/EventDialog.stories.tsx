@@ -907,16 +907,41 @@ export const MoveToATime: Story = {
   },
 }
 
-/** A timed event stays inside one day: a start that would carry its end past midnight is refused. */
-export const MovePastMidnightRefused: Story = {
+/** A start late in the evening carries the end past midnight: the card says so, and the move goes through. */
+export const MovePastMidnightEndsTheNextDay: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const time = await body.findByLabelText(m.field_start())
     await fireEvent.change(time, { target: { value: '23:45' } })
-    await expect(body.getByRole('alert')).toHaveTextContent(m.move_past_midnight())
-    await expect(body.queryByRole('button', { name: m.move_to() })).toBeNull()
+    const start = parseLocal(`${upcoming.start.slice(0, 10)}T23:45`)
+    const end = start + parseLocal(upcoming.end) - parseLocal(upcoming.start)
+    const hint = m.move_ends_next_day({ time: toLocalString(end).slice(11, 16) })
+    await waitFor(() => expect(body.getByText(hint)).toBeVisible())
+    await expect(body.queryByRole('alert')).toBeNull()
     await userEvent.type(time, '{Enter}')
-    await expect(args.onChange).not.toHaveBeenCalled()
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: upcoming.uid,
+      patch: { start: toLocalString(start), end: toLocalString(end) },
+    })
+  },
+}
+
+const lateDay = upcoming.start.slice(0, 10)
+const late = { ...upcoming, start: `${lateDay}T23:00`, end: toLocalString(parseLocal(`${lateDay}T23:00`) + HOUR) }
+
+/** The time arrows step over midnight too: an hour at 23:00, half an hour later, runs to 00:30 the next day. */
+export const TheTimeArrowsStepOverMidnight: Story = {
+  args: { event: late },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.nudge_later() }))
+    const start = parseLocal(`${lateDay}T23:30`)
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: late.uid,
+      patch: { start: toLocalString(start), end: toLocalString(start + HOUR) },
+    })
   },
 }
 
@@ -993,13 +1018,51 @@ export const AnOvernightEventSaves: Story = {
   },
 }
 
-/** The one mistake a date or a time can make: an end that is not after the start. */
+/** An end time before the start time is that time the next day: 23:00 to 01:00 is a two-hour session, not a mistake. */
+export const AnEndTimeBeforeTheStartEndsTheNextDay: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Ночная сессия')
+    await setField(body.getByLabelText(m.field_start_time()), '23:00')
+    await setField(body.getByLabelText(m.field_end_time()), '01:00')
+    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-05')
+    await expect(body.getByText(m.field_ends_next_day({ length: fmtDuration(2 * HOUR) }))).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args)).toMatchObject({ start: '2026-12-04T23:00', end: '2026-12-05T01:00' })
+  },
+}
+
+/** Brought back before the start, the end time is on the start's own day again. */
+export const AnEndTimeAfterTheStartIsTheSameDay: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await setField(body.getByLabelText(m.field_start_time()), '23:00')
+    await setField(body.getByLabelText(m.field_end_time()), '01:00')
+    await setField(body.getByLabelText(m.field_end_time()), '23:30')
+    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+  },
+}
+
+/** A new start time keeps the length: an hour from 23:30 runs to 00:30 the next day. */
+export const TheEndTimeFollowsTheStartTime: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await setField(body.getByLabelText(m.field_start_time()), '23:30')
+    await expect(body.getByLabelText(m.field_end_time())).toHaveValue('00:30')
+    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-05')
+  },
+}
+
+/** The one mistake left: an end date before the start. */
 export const AnEndBeforeTheStartIsRefused: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Dentist')
-    await setField(body.getByLabelText(m.field_end_time()), '14:00')
+    await setField(body.getByLabelText(m.field_end_date()), '2026-12-03')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_time_order())
     await expect(args.onChange).not.toHaveBeenCalled()

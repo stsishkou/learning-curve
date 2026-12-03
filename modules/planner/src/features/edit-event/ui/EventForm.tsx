@@ -1,4 +1,4 @@
-import { dowShort } from '@lc/i18n/format'
+import { dowShort, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -9,6 +9,7 @@ import {
   intervalOf,
   isSessionKind,
   parseLocal,
+  toLocalString,
   untilOf,
   weekday,
   weekdaysOf,
@@ -128,6 +129,7 @@ export function EventForm({
   // A deadline is stored with its end on its start: its one day keeps that form.
   const keptEnd = allDay && initial.end === initial.start && lastDay === date
   const end = whole ? (keptEnd ? start : `${addDays(lastDay, 1)}T00:00`) : `${endDate}T${to}`
+  const nextDay = !whole && endDate === addDays(date, 1) && end > start
   const firstWeekday = weekday(parseLocal(start))
   const shape = {
     interval: every,
@@ -166,6 +168,26 @@ export function EventForm({
     // A series that starts on another weekday repeats on it: the rule has to say so, or calendars count a day the
     // plan does not.
     if (rrule !== undefined && weekday(parseLocal(next)) !== weekday(parseLocal(date))) setRuleChanged(true)
+  }
+
+  /** A new start time takes the end along, so the length stays, as a start date does. */
+  function moveFrom(next: string) {
+    const length = parseLocal(end) - parseLocal(start)
+    setFrom(next)
+    if (!next || length <= 0) return
+    const moved = toLocalString(parseLocal(`${date}T${next}`) + length)
+    setEndDate(moved.slice(0, 10))
+    setTo(moved.slice(11, 16))
+  }
+
+  /**
+   * An end time at or before the start time is that time on the next day: 23:00 to 01:00 is two hours. An event of a
+   * day or more keeps the end date it was given.
+   */
+  function moveTo(next: string) {
+    setTo(next)
+    if (!next || parseLocal(end) - parseLocal(start) >= DAY) return
+    setEndDate(`${date}T${next}` > start ? date : addDays(date, 1))
   }
 
   function changeRule(change: () => void) {
@@ -294,7 +316,7 @@ export function EventForm({
                 aria-label={m.field_start_time()}
                 value={from}
                 required
-                onChange={(e) => setFrom(e.target.value)}
+                onChange={(e) => moveFrom(e.target.value)}
               />
             )}
           </div>
@@ -317,12 +339,18 @@ export function EventForm({
                 type="time"
                 step={900}
                 aria-label={m.field_end_time()}
+                aria-describedby={`${ids}-end-hint`}
                 value={to}
                 required
-                onChange={(e) => setTo(e.target.value)}
+                onChange={(e) => moveTo(e.target.value)}
               />
             )}
           </div>
+          {nextDay && (
+            <p id={`${ids}-end-hint`} className="text-[12.5px] text-muted">
+              {m.field_ends_next_day({ length: fmtDuration(parseLocal(end) - parseLocal(start)) })}
+            </p>
+          )}
         </div>
         {(isNew || rrule !== undefined) && (
           <>

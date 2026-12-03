@@ -1,5 +1,14 @@
 import { m } from '@lc/i18n/messages'
-import { movePatch, parseLocal, startOfDay, ymd, type EventPatch, type PlanEvent } from '@lc/plan-domain'
+import {
+  DAY,
+  movePatch,
+  parseLocal,
+  startOfDay,
+  toLocalString,
+  ymd,
+  type EventPatch,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { Button } from '@lc/ui'
 import { useState } from 'react'
 
@@ -35,10 +44,10 @@ export function EventMoveTo({ event, day, disabled, onMove }: Props) {
   const whole = typed.date !== '' && (event.allDay || typed.time !== '')
   const changed = whole && (typed.date !== own.date || typed.time !== own.time)
   const s = whole ? parseLocal(`${typed.date}T${event.allDay ? '00:00' : typed.time}`) : from
-  const pastMidnight = !event.allDay && changed && startOfDay(s + length - 1) !== startOfDay(s)
+  const nextDay = !event.allDay && changed && startOfDay(s + length - 1) === startOfDay(s) + DAY
 
   function move() {
-    if (!changed || pastMidnight || disabled) return
+    if (!changed || disabled) return
     onMove(movePatch(event, from, s, s + length), ymd(s))
   }
 
@@ -76,12 +85,12 @@ export function EventMoveTo({ event, day, disabled, onMove }: Props) {
           />
         </label>
       )}
-      {changed && !pastMidnight && (
+      {changed && (
         <Button type="submit" disabled={disabled}>
           {m.move_to()}
         </Button>
       )}
-      {pastMidnight && <span role="alert">{m.move_past_midnight()}</span>}
+      {nextDay && <span>{m.move_ends_next_day({ time: toLocalString(s + length).slice(11, 16) })}</span>}
     </form>
   )
 }
