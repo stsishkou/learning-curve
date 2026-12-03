@@ -793,7 +793,7 @@ export const AnOvernightEventMovesByItsFirstPart: Story = {
           '2026-12-03',
           '2026-12-04',
         ])
-        for (const part of held) await expect(part).toHaveTextContent('22:00–01:00')
+        await expect(held.map((part) => part.textContent.includes('22:00–01:00'))).toEqual([true, true])
       },
     )
     await movedTo(args.onMove, '2026-12-03T22:00', '2026-12-04T01:00')
@@ -822,5 +822,45 @@ export const AnOvernightEventMovesWithTheKeyboard: Story = {
     rest.focus()
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
     await movedTo(args.onMove, '2026-12-01T22:30', '2026-12-02T01:30')
+  },
+}
+
+/** The grid with the card of a clicked event counted as open. */
+function Opening(args: ComponentProps<typeof WeekGrid>) {
+  const [opened, setOpened] = useState<string | null>(null)
+  return (
+    <WeekGrid
+      {...args}
+      selectedKey={opened}
+      onSelect={(event) => setOpened(`${event.uid}-${parseLocal(event.start)}`)}
+    />
+  )
+}
+/** Which ends of a card are rounded */
+const corners = (card: HTMLElement) => {
+  const { borderTopLeftRadius: top, borderBottomLeftRadius: bottom } = getComputedStyle(card)
+  return { top: top !== '0px', bottom: bottom !== '0px' }
+}
+
+/**
+ * The two parts read as one event: flat where midnight cuts it, rounded where it really starts and ends, lit
+ * together under the pointer and ringed together while its card is open.
+ */
+export const AnOvernightEventReadsAsOne: Story = {
+  args: { items: weekWith(overnight), selectedKey: null },
+  render: (args) => <Opening {...args} />,
+  play: async ({ canvasElement }) => {
+    const first = cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой')
+    const rest = cardIn(columnOf(canvasElement, '2026-12-02'), 'Ночной деплой')
+    await expect(corners(first)).toEqual({ top: true, bottom: false })
+    await expect(corners(rest)).toEqual({ top: false, bottom: true })
+    // Nothing between the first part and midnight.
+    const column = columnOf(canvasElement, '2026-12-01').getBoundingClientRect()
+    await waitFor(() => expect(column.bottom - first.getBoundingClientRect().bottom).toBeLessThan(2))
+    await userEvent.hover(first)
+    await waitFor(() => expect(getComputedStyle(rest).boxShadow).not.toBe('none'))
+    await userEvent.click(rest)
+    await waitFor(() => expect(first.className).toContain('ring-focus'))
+    await expect(rest.className).toContain('ring-focus')
   },
 }

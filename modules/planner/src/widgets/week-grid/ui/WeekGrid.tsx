@@ -150,6 +150,10 @@ const TOUCH_QUIET = 'select-none [-webkit-touch-callout:none]'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
 const SISTER = 'ring-2 ring-(--c)'
 const FADED = 'opacity-35'
+// The parts of an event that spans days: flat where it is cut at midnight, and lit together under the pointer.
+const CUT_BELOW = 'rounded-b-none'
+const CUT_ABOVE = 'rounded-t-none'
+const PAIRED = 'z-2 shadow-[0_6px_16px_rgb(10_16_30/0.18)] ring-1 ring-(--c)'
 
 /** A length as hours and minutes, `1:30`: short enough for the narrowest event. */
 const clock = (ms: number) => {
@@ -780,7 +784,7 @@ export function WeekGrid({
       else onSelect(o)
     },
     // Only a plan with a session spread over sittings has a thread to draw: others are not drawn again on a hover.
-    ...(groups.size > 0 && {
+    ...((groups.size > 0 || (!o.allDay && spansDays(o.s, o.e))) && {
       'data-thread': threadState(o),
       onPointerEnter: () => setPointed(keyOf(o)),
       onPointerLeave: () => setPointed(null),
@@ -991,29 +995,41 @@ export function WeekGrid({
                   })}
                 {timed
                   .filter((o) => startOfDay(o.s) < d && o.e > d)
-                  .map((o) => (
-                    // The rest of an event that began on an earlier day: it carries the whole event, as its first
-                    // part does.
-                    <button
-                      key={`rest-${keyOf(o)}`}
-                      type="button"
-                      data-continued
-                      className={`${EVENT} ${TOUCH_QUIET} ${o.done ? EVENT_DONE : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
-                      style={{
-                        ...calendarColor(colorOf(o.calendar)),
-                        top: -minH * hourHeight + 1,
-                        height: Math.max(22, ((Math.min(o.e, d + DAY) - d) / HOUR) * hourHeight - 3),
-                        left: 4,
-                        width: 'calc(100% - 8px)',
-                      }}
-                      {...handlers(o, 'move')}
-                    >
-                      <b className="block font-semibold">{shortTitle(o)}</b>
-                      <small className="text-muted tabular-nums">
-                        {hm(o.s)}–{hm(o.e)}
-                      </small>
-                    </button>
-                  ))}
+                  .map((o) => {
+                    const state = threadState(o)
+                    const goesOn = o.e > d + DAY
+                    return (
+                      // The rest of an event that began on an earlier day: it carries the whole event, as its first
+                      // part does.
+                      <button
+                        key={`rest-${keyOf(o)}`}
+                        type="button"
+                        data-continued
+                        className={`${EVENT} ${TOUCH_QUIET} ${CUT_ABOVE} ${goesOn ? CUT_BELOW : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : pointed === keyOf(o) ? PAIRED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
+                        style={{
+                          ...calendarColor(colorOf(o.calendar)),
+                          top: -minH * hourHeight,
+                          height: Math.max(22, ((Math.min(o.e, d + DAY) - d) / HOUR) * hourHeight - (goesOn ? 0 : 2)),
+                          left: 4,
+                          width: 'calc(100% - 8px)',
+                        }}
+                        {...handlers(o, 'move')}
+                      >
+                        <b
+                          className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                        >
+                          {o.done && (
+                            <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} className="mr-1 inline-block" />
+                          )}
+                          {shortTitle(o)}
+                        </b>
+                        <small className="text-muted tabular-nums">
+                          {hm(o.s)}–{hm(o.e)}
+                        </small>
+                        {o.rrule && <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />}
+                      </button>
+                    )
+                  })}
                 {dayItems.map((o) => {
                   const dragged = drag?.key === keyOf(o) && !lifted ? drag : null
                   const s = dragged?.s ?? o.s
@@ -1025,15 +1041,19 @@ export function WeekGrid({
                   const left = `calc(${(lane / count) * 100}% + 4px)`
                   const width = `calc(${100 / count}% - 8px)`
                   const slotEnd = ((e - d) / HOUR - minH) * hourHeight
+                  const goesOn = spansDays(s, e)
                   return [
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
-                        height: Math.max(22, ((Math.min(e, startOfDay(s) + DAY) - s) / HOUR) * hourHeight - 3),
+                        height: Math.max(
+                          22,
+                          ((Math.min(e, startOfDay(s) + DAY) - s) / HOUR) * hourHeight - (goesOn ? 1 : 3),
+                        ),
                         left,
                         width,
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
@@ -1131,7 +1151,7 @@ export function WeekGrid({
                 {lifted && lifted.s < d + DAY && lifted.e > d && (
                   <div
                     data-carried
-                    className={`${EVENT} ${EVENT_BUSY} pointer-events-none inset-x-1 z-3 opacity-85 ring-2 ring-focus`}
+                    className={`${EVENT} ${EVENT_BUSY} ${lifted.s < d ? CUT_ABOVE : ''} ${lifted.e > d + DAY ? CUT_BELOW : ''} pointer-events-none inset-x-1 z-3 opacity-85 ring-2 ring-focus`}
                     style={{
                       ...calendarColor(colorOf(lifted.o.calendar)),
                       top: ((Math.max(lifted.s, d) - d) / HOUR - minH) * hourHeight + 1,
