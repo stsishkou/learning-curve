@@ -1,6 +1,6 @@
 import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm, isSession, startOfDay, type Occurrence, type Plan, type PlanEvent } from '@lc/plan-domain'
+import { hm, isSession, splitCounter, startOfDay, type Occurrence, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { Button, calendarColor, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
@@ -27,6 +27,9 @@ type TodayState = 'done' | 'skipped' | 'now' | 'missed' | 'later'
 /** Only a session that is not done can be timed: a gym slot or a finished session has nothing to log. */
 const canFocus = (o: Occurrence) => isSession(o) && !o.done
 
+/** A session done or skipped before its time is up is behind you: the card goes on to the one still ahead. */
+const stillOpen = (o: Occurrence) => !o.done && !o.skipped
+
 function stateOf(o: Occurrence, now: number): TodayState {
   if (o.skipped) return 'skipped'
   if (o.done) return 'done'
@@ -44,8 +47,8 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
   const [noSlot, setNoSlot] = useState(false)
   if (now === null) return null
   const today = startOfDay(now)
-  const current = upcoming.find((o) => o.s <= now && now < o.e)
-  const next = upcoming.find((o) => o.s > now)
+  const current = upcoming.find((o) => stillOpen(o) && o.s <= now && now < o.e)
+  const next = upcoming.find((o) => stillOpen(o) && o.s > now)
   const shown = current ?? next
   const colorOf = (o: Occurrence | undefined) => plan.calendars.find((c) => c.id === o?.calendar)?.color
   // Every event of the day, done and skipped ones too: the day reads as a whole, with what is left of it.
@@ -120,6 +123,9 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
               const state = stateOf(o, now)
               const menu = menuOf(o, state)
               const closed = state === 'done' || state === 'skipped'
+              const struck = `${closed ? 'text-muted line-through' : ''} ${state === 'skipped' ? 'decoration-today' : 'decoration-done'}`
+              // Parts of one long topic differ only in their counter, so it is kept whole and the topic is cut.
+              const { topic, counter } = splitCounter(o.title)
               return (
                 <li
                   key={`${o.uid}-${o.s}`}
@@ -133,10 +139,9 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
                     onClick={() => onSelect(o)}
                   >
                     <Dot className={`size-2 flex-none -translate-y-px ${closed ? 'opacity-45' : ''}`} />
-                    <span
-                      className={`min-w-0 flex-1 truncate ${closed ? 'text-muted line-through' : ''} ${state === 'skipped' ? 'decoration-today' : 'decoration-done'}`}
-                    >
-                      {o.title}
+                    <span className="flex min-w-0 flex-1 gap-1">
+                      <span className={`min-w-0 truncate ${struck}`}>{topic}</span>
+                      {counter && <span className={`flex-none ${struck}`}>{counter}</span>}
                     </span>
                     <span
                       className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'missed' ? 'text-today-ink' : state === 'now' ? 'text-focus' : 'text-muted'}`}

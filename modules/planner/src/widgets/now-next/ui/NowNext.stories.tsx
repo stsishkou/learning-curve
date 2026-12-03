@@ -1,7 +1,8 @@
+import { m } from '@lc/i18n/messages'
 import { DAY, HOUR, occurrences, startOfDay } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
 
 import { NowNext } from './NowNext'
 
@@ -32,3 +33,52 @@ export const NothingAhead: Story = { args: { upcoming: [] } }
 
 /** Without `onFocus` there is no focus page to go to: the card only opens events. */
 export const WithoutFocus: StoryObj<typeof NowNext> = { args: { onFocus: undefined, now: today + 9 * HOUR } }
+
+const running = upcoming.find((o) => o.s <= fixtureNow && fixtureNow < o.e)
+
+/** A session finished before its end is over: the card goes on to the next one instead of counting it down. */
+export const RunningSessionDone: Story = {
+  args: { upcoming: upcoming.map((o) => (o === running ? { ...o, done: true } : o)) },
+  play: async ({ canvas }) => {
+    if (!running) throw new Error('no session at the fixed now')
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent(m.next_label())
+    await expect(canvas.getAllByText(running.title)).toHaveLength(1)
+  },
+}
+
+const long = 'Build Enterprise Agents with Code Execution on Gemini platform'
+const busyDay = upcoming
+  .map((o) => startOfDay(o.s))
+  .find((day) => upcoming.filter((o) => startOfDay(o.s) === day).length > 1)
+const todays = upcoming.filter((o) => startOfDay(o.s) === busyDay)
+
+/** In the side panel's width two parts of one long topic stay apart: the counter of each part is never cut. */
+export const LongTopicsKeepTheirPart: Story = {
+  args: {
+    now: (busyDay ?? today) + 9 * HOUR,
+    upcoming: upcoming.map((o) => {
+      const i = todays.indexOf(o)
+      return i < 0 ? o : { ...o, title: `${long} (${i + 1}/${todays.length})` }
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-[280px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const list = canvasElement.querySelector('ul')
+    if (!list) throw new Error('no list of today')
+    await expect(todays.length).toBeGreaterThan(1)
+    for (const [i] of todays.entries()) {
+      const counter = within(list).getByText(`(${i + 1}/${todays.length})`)
+      const row = counter.closest('li')?.getBoundingClientRect()
+      const at = counter.getBoundingClientRect()
+      if (!row) throw new Error('no row')
+      await expect(at.width).toBeGreaterThan(0)
+      await expect(at.right).toBeLessThanOrEqual(row.right)
+    }
+  },
+}
