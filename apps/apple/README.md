@@ -11,7 +11,9 @@ FocusKit/                 a Swift package every Apple app shares
     Client/               HTTP, the event stream, the server's address, the link scheme
     Stopwatch/            the reading of a snapshot at a moment, and the model a screen observes
     Sessions/             the list in groups, the plan cut down to one day, and what its numbers hint at
-    Faces/                the ring and the grid, each a Canvas
+    Faces/                the ring, the grid and the hourglass, each a Canvas; the digits face draws none
+    Cling/                where the floating timer clings to the screen
+    Design/               the time's text and shared sizes
   Tests/FocusKitTests/    Swift Testing
 Mac/                      the macOS app, by feature
 Config/Mac-Info.plist     the link scheme and local-network HTTP
@@ -34,16 +36,12 @@ runs on Linux.
 
 ## Rules
 
-- **No planning rule lives here.** The server's snapshot says what is in the list, which block is under way and what
-  Finish logs. The app draws it and sends presses. The two exceptions are `elapsedAt` and the `start` and `pause` cases
-  of the reducer (`Stopwatch/Elapsed.swift`), so those two presses show at once.
-- **The protocol's fixtures are the TypeScript side's own files**, `packages/plan-domain/src/focus/fixtures/*.json`. The
-  tests read them where they lie, decode every snapshot and command and replay the transitions. Change the protocol in
-  `plan-domain` and here in one change; a drift fails on one side or the other.
-- **The app measures against the server's clock** (`snapshot.now`), never its own, so a Mac whose clock is off shows the
-  same time as the page.
-- **No server inside the app.** The one way in is the link `learningcurve://focus?session=<uid>`, which brings the timer
-  forward and starts that session when nothing else is being timed.
+- **What the app does is in `docs/specs/desktop-app.md`.** Each behaviour is a rule there, with the test that holds it.
+  Change the rule before the code it covers. Four of the rules shape the code:
+  - MAC-no-plan-rules. The app computes only `elapsedAt` and the `start` and `pause` cases of the reducer, in `Stopwatch/Elapsed.swift`.
+  - MAC-shared-fixtures. The tests read `packages/plan-domain/src/focus/fixtures/*.json` where they lie.
+  - MAC-server-clock. Times are read against `snapshot.now`.
+  - MAC-link. The link is the only way into the app; there is no server inside it.
 - Every string a person reads is in `Mac/Localizable.xcstrings` in ru, en and es; the key is the English text.
 - No third-party packages. One type per file.
 

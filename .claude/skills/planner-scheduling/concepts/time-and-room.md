@@ -20,7 +20,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
   - It is stored by the `plan.studyTime` change and set in Settings → Study days and hours. The Reschedule dialog can override it for one re-balance.
   - The editor is `modules/planner/src/shared/ui/StudyTimeEditor.tsx`.
   - `windowsByDay` gives each weekday's windows as minutes of the day, earliest first.
-- **With no study time set,** re-balance uses `defaultStudyHours`, a guess. The guess is the smallest Monday–Friday window that holds at least nine in ten open weekday sessions, falling back to 10:00–18:00.
+- **With no study time set,** re-balance guesses one with `defaultStudyHours` (RB-default-time).
   - Free slot keeps a default of its own ([Free slot](../features/placement/free-slot.md)).
   - The owner's live plan sets no study time.
 - **Blocked days** come from `blockedDays(plan)`: `meta.holidays` plus all-day events with "Count as busy time" on.
@@ -30,9 +30,8 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 
 ## Rules that hold
 
-- **Two windows of one weekday never overlap or touch.** A session across the point where they met would fit the free time but lie in neither window. Pinned by `changes.test.ts`: "a study day may keep several windows…".
-- **A session never spans the gap between two windows.** A lab needs its 2 h inside one window. Pinned by `free-slot.test.ts` ("a day with several windows offers each…") and by `room.test.ts`.
-- **Windows are kept sorted:** Monday first, then by start. `parseStudyTime` sorts them and `sameStudyTime` compares them.
+- **Study time:** RB-windows-gap, RB-windows-order and RB-default-time in `docs/specs/rebalance.md`. The terms "study window", "study day", "day off" and "free slot" are defined there. Use them in the same sense here.
+- **A session never spans the gap between two windows.** For re-balance this is RB-one-window. For free slot it is pinned by `free-slot.test.ts`: "a day with several windows offers each…".
 
 ## Open
 

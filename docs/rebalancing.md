@@ -20,6 +20,10 @@ This document is for a reader who wants to trust the result or change how it is 
 - what the result guarantees and what it does not;
 - a worked example whose numbers a test checks.
 
+The rules themselves, each with an ID and the test that holds it, are in [`docs/specs/rebalance.md`](specs/rebalance.md).
+This document says why they hold and how the code meets them. Where the two disagree, the spec and its tests are right,
+and this document is corrected.
+
 ## Where the code is
 
 | Step | Code | Tests |
@@ -412,7 +416,9 @@ unasked for a result that meets its aim.
 
 ## What "balanced" guarantees
 
-Every guarantee below holds whenever the result is proven best. The last column names the test that checks it.
+Every guarantee below holds whenever the result is proven best. The last column names the test that checks it. In the
+spec the guarantees are RB-order, RB-study-days-only, RB-free-slots, RB-day-limit, RB-budget, RB-aims-deadline,
+RB-gentlest, RB-rhythm, RB-no-crunch and RB-stable.
 
 | Guarantee | Why it holds | Test |
 |---|---|---|

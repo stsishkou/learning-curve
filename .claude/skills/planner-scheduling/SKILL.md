@@ -21,6 +21,10 @@ The skill holds what the repository cannot answer:
 
 The code and `docs/` stay the source of truth for how things work. A leaf points at them and does not restate them.
 
+**Rules live in rule specs.** For an area that has a spec in `docs/specs/` (re-balance has one), the leaf cites the
+spec's rule IDs. The leaf keeps the owner's words, the open items and the lessons. The `rule-specs` skill says how to
+write and change a rule.
+
 ## North star
 
 - **The owner calls re-balance "the strongest feature and the root feature, heart of the application" (1 Dec).**
@@ -54,16 +58,21 @@ The code and `docs/` stay the source of truth for how things work. A leaf points
    - Run `node .claude/skills/planner-scheduling/scripts/check-skill.mjs`. Its drift line counts the commits since a leaf's `Reviewed` stamp that touch the paths the leaf names. Read those commits before you trust the leaf's Now and Open.
    - Done when you can name the open items and the rules that hold which the task touches.
 2. **Work.**
-   - Keep every rule that holds in the leaves you opened. Breaking one is a ruling only the owner can make, so ask them first.
+   - Keep every rule the leaves you opened cite or hold. Breaking one is a ruling only the owner can make, so ask them first.
    - When asked what to do next, rank from the leaf's Open and from [trajectory.md](trajectory.md), using the ranking rule there.
 3. **Grow the skill in the same commit as the work.** Done when all of these are true:
    - Every open item the work closed is gone from Open, and what it built is one line under Now.
-   - Every new ruling from the owner is under Intent, with its date and in their words.
+   - Every new ruling from the owner is under Intent, with its date and in their words. Where the area has a spec, the ruling is also a rule there, and the leaf cites its ID.
    - Every gap you found and left is under Open, with its source.
    - Anything that cost a retry is under Lessons.
    - `Reviewed` names today and the commit you reviewed.
-   - The check script passes.
-4. **Harvest** when asked to review past sessions, or when the harvest mark in [trajectory.md](trajectory.md) is more than a week old.
+   - The check script passes, and so does `node .claude/skills/rule-specs/scripts/check-specs.mjs` when a spec changed.
+4. **Leave it better.**
+   - Every time you read a leaf or a spec for work, fix at least one defect you saw in it. Defects are a contradiction, a copy of a rule, a stale line, or a vague one.
+   - Do it in the same commit as the work, following the light pass in [review.md](../rule-specs/review.md).
+   - When `check-skill.mjs` reports drift, after a harvest, or when a leaf passes its size, run the full pass in the same file.
+   - A leaf that contradicts a spec loses unless the owner's newer words say otherwise. The order of sources is in [review.md](../rule-specs/review.md).
+5. **Harvest** when asked to review past sessions, or when the harvest mark in [trajectory.md](trajectory.md) is more than a week old.
    - Run `node .claude/skills/planner-scheduling/scripts/session-digest.mjs --since <mark>`.
    - Fold each ask about this area into a leaf as an open item, an intent or a ruling.
    - Move the mark to the newest message it printed.
@@ -77,7 +86,7 @@ Every leaf keeps these headings, in this order, so growing it means filling sect
 Reviewed: YYYY-MM-DD at <short sha>. Source of truth: <doc or code>.
 ## Intent             the owner's words with dates; what they mean for the build
 ## Now                what exists, one line each, with entry points
-## Rules that hold    invariant, then the test or doc that pins it
+## Rules that hold    the area's spec rule IDs; until a spec exists, each rule and the test that pins it
 ## Open               ranked; each with what, source (session id or date) and size
 ## Trajectory         the next stages for this area
 ## Lessons            what cost a retry

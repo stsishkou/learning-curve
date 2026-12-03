@@ -32,24 +32,20 @@ Stages so far:
 | 4 | Several windows on one study day | `61e2632`, `c270039`, `100d2ee` |
 
 - **Where it runs:** the Reschedule dialog (`modules/planner/src/features/reschedule/`), the server function `apps/web/src/server/reschedule.ts`, and the MCP tool (`apps/mcp/src/tools.ts`).
-- **Rulings from stage 4,** recorded so they are not undone by accident:
-  - Touching windows are refused.
-  - The `longer-days` option lengthens only each day's last window.
-  - `saturday` and `weekend` give the new days the set of windows most study days keep.
-  - MCP `hoursFrom` and `hoursTo` replace the plan's windows with one window a day.
+- **The rulings from stage 4** are rules now: RB-windows-gap, RB-option-windows and RB-mcp-hours.
 
 ## Rules that hold
 
-The guarantees table in `docs/rebalancing.md`, "What 'balanced' guarantees", with the test named on each row. Run `pnpm run test`: the domain tests use a fake solver and `packages/plan-data/src/highs/` uses the real one. Both must pass.
+Every rule with the prefix RB in `docs/specs/rebalance.md`. Run `pnpm run test`: the domain tests use a fake solver and `packages/plan-data/src/highs/` uses the real one. Both must pass.
 
 ## Open
 
 Ranked by what the owner has asked for, then by size:
 
-1. **Several courses at once.** Today a re-balance moves one calendar (489f4c9b), but the owner rearranges whole courses when their path changes (30 Nov). That means one program over the sessions of several calendars, with a priority or deadline for each course. It is the biggest step, and it will press on the 300-session limit and the 2 s per level. Size L.
-2. **Ask on save, then re-balance from that day** when a day off lands on sessions (time-off stage D). Size M.
-3. **Spread a day's sessions over its windows, or fill one window first?** Today `placeDay` fills one window first. Needs a ruling from the owner (asked 3 Dec, no answer yet). Size S.
-4. **Split a session into sittings to fit short windows,** for example a 2 h session in two 1 h lunch breaks. Today lengths never change; sittings exist already. Needs a ruling. Size L.
+1. **Several courses at once** (RB-several-calendars). Today a re-balance moves one calendar (489f4c9b), but the owner rearranges whole courses when their path changes (30 Nov). That means one program over the sessions of several calendars, with a priority or deadline for each course. It is the biggest step, and it will press on the 300-session limit and the 2 s per level. Size L.
+2. **Ask on save, then re-balance from that day** when a day off lands on sessions (RB-ask-on-day-off, time-off stage D). Size M.
+3. **Spread a day's sessions over its windows, or fill one window first?** (RB-spread-windows.) Today `placeDay` fills one window first. Needs a ruling from the owner (asked 3 Dec, no answer yet). Size S.
+4. **Split a session into sittings to fit short windows,** for example a 2 h session in two 1 h lunch breaks (RB-split-sittings). Today lengths never change; sittings exist already. Needs a ruling. Size L.
 5. **Show the room.** For each week, show the hours needed against the hours available, and which rule binds. This is the transparency the owner asked for on 1 Dec. Size M.
 6. **The timeline drops the reasons for each move.** Size S.
 7. **Study time is a guess until the owner sets theirs.** Ask on the first re-balance. Size S.

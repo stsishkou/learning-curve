@@ -26,8 +26,9 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 - **Re-balance of several courses at once,** with the reasons shown on the timeline.
 - **Monthly repeats,** and turning an event into a repeat and back.
 - **Questions for the owner:**
-  - spread a day's sessions over its windows, or fill one window first;
-  - split sessions into sittings to fit short windows;
+  - spread a day's sessions over its windows, or fill one window first (RB-spread-windows);
+  - split sessions into sittings to fit short windows (RB-split-sittings);
+  - re-balance several courses at once (RB-several-calendars);
   - the time-off questions in [time off](features/time-off.md).
 
 ## Later
