@@ -33,8 +33,7 @@ function calendarLines(plan: Plan): string[] {
   return plan.calendars.map((c) => {
     const sessions = plan.events.filter((e) => e.calendar === c.id && isSession(e))
     const left = sessions.filter((e) => !e.done)
-    const short = sessions[0]?.title.match(/^(.+?) — /)?.[1]
-    const titles = short ? `, short name in titles: "${short}"` : ''
+    const titles = c.short ? `, short name: "${c.short}"` : ''
     const facts = sessions.length
       ? `${sessions.length} sessions, ${left.length} not done (${left.reduce((sum, e) => sum + plannedHours(e), 0)} h)${titles}`
       : 'no sessions'
@@ -81,17 +80,18 @@ export function planGuide(plan: Plan, now: number): string {
   const course = {
     type: 'course.add',
     name: 'LangGraph Academy',
+    short: 'LangGraph',
     color: '#0A7F5A',
     sessions: [
       {
-        title: 'LangGraph — Введение: графы и состояние (1/2)',
+        title: 'Введение: графы и состояние (1/2)',
         start: `${ymd(courseStart)}T12:00`,
         end: `${ymd(courseStart)}T13:00`,
         description:
           'Course: https://academy.langchain.com/courses/intro-to-langgraph\nModule: https://academy.langchain.com/courses/intro-to-langgraph\nГраф, узлы, рёбра, состояние.\nDone: первый граф из двух узлов запускается локально.',
       },
       {
-        title: 'LangGraph — Лаба 1: агент с инструментами',
+        title: 'Лаба 1: агент с инструментами',
         start: `${ymd(courseStart + 2 * DAY)}T12:00`,
         end: `${ymd(courseStart + 2 * DAY)}T14:00`,
         kind: 'lab',
@@ -181,13 +181,14 @@ ${weekLines(plan, now).join('\n')}
 
 ## How to name things
 
-- A course session: \`<Course short name> — <Module or topic>\`, with an em dash (—) between spaces. When a topic
-  takes several sessions, number them at the end: \`GE Agent Dev — ADK: tools (2/3)\`. Use the same short name for
-  every session of a course; for a course that is in the plan, the one listed above.
-- A lab: \`<Course short name> — Лаба N: <name>\`, with \`"kind": "lab"\`.
-- A quiz or an exam: \`<Course short name> — Тест: <name>\` with \`"kind": "quiz"\`, \`<Course short name> — Экзамен:
-  <name>\` with \`"kind": "exam"\`. Labs, quizzes and exams are the checkpoints of a course: its countdown strip marks
-  them. To make a session one, or an ordinary session again, patch its \`kind\`.
+- A course session is named by its module or topic alone: \`ADK: tools\`. When a topic takes several sessions,
+  number them at the end: \`ADK: tools (2/3)\`. Do not open a title with the course: the calendar says it. A feed
+  and a synced calendar put the calendar's short name first by themselves (\`GE Agent Dev — ADK: tools (2/3)\`).
+- A lab: \`Лаба N: <name>\`, with \`"kind": "lab"\`.
+- A quiz or an exam: \`Тест: <name>\` with \`"kind": "quiz"\`, \`Экзамен: <name>\` with \`"kind": "exam"\`. Labs,
+  quizzes and exams are the checkpoints of a course: its countdown strip marks them. To make a session one, or an
+  ordinary session again, patch its \`kind\`.
+- A calendar's \`short\` is the course in two or three words. Set or change it with \`calendar.save\`.
 - Anything else has a plain name: \`Спортзал\`, \`Бассейн\`.
 - A session's \`description\` has three parts on separate lines: \`Course: <URL>\`, \`Module: <URL>\`, then a goal of
   one to three lines ending with \`Done: <how to tell it is finished>\`. Use the real URLs the person gave or the
@@ -239,7 +240,7 @@ The JSON Schema of the update describes every field; follow it when you have it.
 
 1. Find out, from the person or a page they gave: the course's name and URL, its modules with their URLs, and how
    many hours each takes. Do not invent modules.
-2. Choose a short name for the titles (two or three words) and a color.
+2. Choose a short name (two or three words, the \`short\` of \`course.add\`) and a color.
 3. Split each module into sessions of 1 hour; a lab or an exam is one block of 2 hours.
 4. Put the sessions on free slots in order, inside the weekly budget, skipping holidays and days that are taken.
    Start after the sessions the plan already has for those hours, or on the date the person named.

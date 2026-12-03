@@ -7,7 +7,7 @@ import { dropRow, takeIn, type SyncSession } from './round'
 
 const isCurrent = (plan: Plan, item: InboxItem) => {
   const event = plan.events.find((e) => e.uid === item.uid)
-  return event !== undefined && writtenHash(writtenOf(event)) === item.basis
+  return event !== undefined && writtenHash(writtenOf(event, plan)) === item.basis
 }
 
 /**
@@ -39,7 +39,7 @@ function settle(sync: CalendarSync, plan: Plan, chosen: InboxItem[]) {
     .filter((item) => !ids.has(item.id))
     .map((item) => {
       const event = uids.has(item.uid) ? plan.events.find((e) => e.uid === item.uid) : undefined
-      return event ? { ...item, basis: writtenHash(writtenOf(event)) } : item
+      return event ? { ...item, basis: writtenHash(writtenOf(event, plan)) } : item
     })
 }
 

@@ -59,7 +59,14 @@ const TITLE: Schema = {
   type: 'string',
   minLength: 1,
   description:
-    'What the calendar shows. A course session is named "<Course short name> — <Module or topic>", with an em dash between spaces, and "(i/n)" at the end when a topic takes n sessions: "GE Agent Dev — ADK: tools (2/3)". A lab is "<Course short name> — Лаба N: <name>". Anything that is not a course session has a plain name: "Спортзал".',
+    'What the calendar shows. A course session is named by its module or topic alone, with "(i/n)" at the end when a topic takes n sessions: "ADK: tools (2/3)". A lab is "Лаба N: <name>". Do not open it with the course: the calendar says the course, and a feed adds the calendar\'s short name. Anything that is not a course session has a plain name: "Спортзал".',
+}
+
+const SHORT: Schema = {
+  type: 'string',
+  maxLength: 40,
+  description:
+    'The course in two or three words, such as "GE Agent Dev": a feed and a synced calendar open every session title with it. Left out, the calendar\'s name is used.',
 }
 
 const DESCRIPTION: Schema = {
@@ -365,6 +372,7 @@ const CHANGES: Schema[] = [
     'Adds a new course: a calendar with this name and color and all its sessions, as one step the person can undo. Use it once per new course. For a course whose calendar is already in the plan use "events.add".',
     {
       name: { type: 'string', minLength: 1, description: 'Name of the course as the calendar shows it.' },
+      short: SHORT,
       color: COLOR,
       sessions: { type: 'array', minItems: 1, maxItems: 400, items: NEW_SESSION },
       labels: LABELS,
@@ -584,10 +592,11 @@ const CHANGES: Schema[] = [
   ),
   change(
     'calendar.save',
-    'Renames or recolors a calendar that is in the plan. (Without `id` it creates an empty calendar; to add a course use "course.add".)',
+    'Renames or recolors a calendar that is in the plan, or gives it a short name. Send its name and its color as they are when only one of them changes. (Without `id` it creates an empty calendar; to add a course use "course.add".)',
     {
       id: { type: 'string', description: 'The `id` of the calendar.' },
       name: { type: 'string', minLength: 1 },
+      short: SHORT,
       color: COLOR,
     },
     ['name', 'color'],

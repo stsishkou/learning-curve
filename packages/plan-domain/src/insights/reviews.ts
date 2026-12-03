@@ -19,6 +19,7 @@ const NO_CALENDARS: ReadonlySet<string> = new Set()
 
 const COUNTER = / \(\d+\/\d+\)$/
 const moduleOf = (e: PlanEvent) => e.title.replace(COUNTER, '')
+// A title that names its course first, as in a calendar of two courses, keeps it first.
 const reviewPrefix = (module: string) => module.replace(/^([^—]+— )?/, '$1Повтор: ')
 /** `Course: https://…`, `Module: https://…`: the lines of a description that say where the material is */
 const LINK_LINE = /^(\S+: )?https?:\/\/\S+$/
@@ -28,7 +29,7 @@ export interface ReviewOffer {
   /** Names the module across reloads: its calendar and its title */
   key: string
   calendar: string
-  /** The module's title without the course name and the counter */
+  /** The module's title without the counter */
   title: string
   /** The review sessions, ready to be added */
   reviews: NewEvent[]
@@ -92,7 +93,7 @@ export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
         availability: 'busy',
       }
     })
-    offers.push({ key, calendar: last.calendar, title: module.replace(/^[^—]+— /, ''), reviews })
+    offers.push({ key, calendar: last.calendar, title: module, reviews })
   }
   return offers
 }

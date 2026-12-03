@@ -193,7 +193,7 @@ export function readOutlookCalendar(
   const uidOf = (id: string) => uids.get(id) ?? null
   const current = (uid: string) => {
     const event = plan.events.find((e) => e.uid === uid)
-    return event !== undefined && state.events[uid]?.hash === writtenHash(writtenOf(event))
+    return event !== undefined && state.events[uid]?.hash === writtenHash(writtenOf(event, plan))
   }
   const out = read.events.map((item) => remoteOfOutlook(item, uidOf))
   const seen = new Set(read.events.map((item) => item.id))

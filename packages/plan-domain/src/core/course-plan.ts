@@ -98,7 +98,7 @@ export function parseModules(text: string): CourseModule[] {
 export interface CourseInput {
   /** The calendar's name */
   name: string
-  /** The course's name in session titles; the calendar's name when empty */
+  /** The course's name in the titles a feed or another calendar gets; the calendar's name when empty */
   short: string
   color: string
   labels: string[]
@@ -153,7 +153,6 @@ const spoken = (minutes: number) => {
 
 /** The sessions of a course in order, titled and described as the guide asks. Plan content is Russian. */
 function courseBlocks(input: CourseInput): Block[] {
-  const short = input.short.trim() || input.name.trim()
   const link = input.link.trim()
   const describe = (goal: string) => [link ? `Course: ${link}` : '', goal].filter(Boolean).join('\n')
   const blocks: Block[] = []
@@ -164,7 +163,7 @@ function courseBlocks(input: CourseInput): Block[] {
     if (kind === 'lab') {
       labs += 1
       blocks.push({
-        title: `${short} — Лаба ${labs}: ${title}`,
+        title: `Лаба ${labs}: ${title}`,
         description: describe(`${title}${length}: один блок без перерыва.`),
         hours: moduleHours(module),
         kind,
@@ -174,7 +173,7 @@ function courseBlocks(input: CourseInput): Block[] {
     // A test is taken in one sitting, however long.
     if (kind !== 'study') {
       blocks.push({
-        title: `${short} — ${TEST_WORDS[kind]}: ${title}`,
+        title: `${TEST_WORDS[kind]}: ${title}`,
         description: describe(`${title}${length}.`),
         hours: moduleHours(module),
         kind,
@@ -184,7 +183,7 @@ function courseBlocks(input: CourseInput): Block[] {
     const parts = moduleHours(module)
     for (let part = 1; part <= parts; part++) {
       blocks.push({
-        title: parts > 1 ? `${short} — ${title} (${part}/${parts})` : `${short} — ${title}`,
+        title: parts > 1 ? `${title} (${part}/${parts})` : title,
         description: describe(parts > 1 ? `${title}${length}, часть ${part} из ${parts}.` : `${title}${length}.`),
         hours: 1,
         kind,
@@ -276,6 +275,7 @@ export function planCourse(plan: Plan, input: CourseInput, now: number): CourseP
       color: input.color,
       sessions,
       ...(labels.length ? { labels } : {}),
+      ...(input.short.trim() && input.short.trim() !== input.name.trim() ? { short: input.short.trim() } : {}),
     },
     unplaced: blocks.length - next,
   }

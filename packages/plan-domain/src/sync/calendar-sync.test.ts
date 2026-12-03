@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { applyChange } from '../core/changes'
+import { courseShort } from '../core/course-title'
 import { applyEdits, emptyEdits } from '../core/edits'
 import { isSession } from '../core/progress'
 import type { Plan } from '../core/types'
@@ -26,7 +27,8 @@ const repeat = itemAt(fixturePlan.events.filter((e) => e.rrule))
 function synced(plan: Plan): SyncState {
   const state: SyncState = { calendars: {}, events: {} }
   for (const c of plan.calendars) state.calendars[c.id] = { id: `c-${c.id}`, summary: c.name }
-  for (const e of plan.events) state.events[e.uid] = rowOf(writtenOf(e), `c-${e.calendar}`, `id-${e.uid}`, `v-${e.uid}`)
+  for (const e of plan.events)
+    state.events[e.uid] = rowOf(writtenOf(e, plan), `c-${e.calendar}`, `id-${e.uid}`, `v-${e.uid}`)
   return state
 }
 const changed = (plan: Plan, ...changes: Parameters<typeof applyChange>[2][]) => {
@@ -127,6 +129,30 @@ test('a ✓ typed in the app proposes done, and a move proposes the new slot', (
     ],
   })
   if (moved.kind === 'proposal') expect(moved.proposals[0]?.basis).toBe(writtenHash(writtenOf(session)))
+})
+
+test('a session is written with its course first, and the course is not read back into its title', () => {
+  const topic = { ...session, title: 'Токенизаторы (1/2)' }
+  const plan = { ...fixturePlan, events: fixturePlan.events.map((e) => (e.uid === session.uid ? topic : e)) }
+  const lead = courseShort(itemAt(plan.calendars.filter((c) => c.id === session.calendar)))
+  const written = writtenOf(topic, plan)
+  expect(written.summary).toBe(`${lead} — Токенизаторы (1/2)`)
+  const state: SyncState = { calendars: {}, events: { [session.uid]: rowOf(written, 'c', 'id', 'v') } }
+  const edited = {
+    id: 'id',
+    uid: session.uid,
+    etag: 'edited',
+    cancelled: false,
+    start: written.start,
+    end: written.end,
+  }
+  expect(readRemote({ ...edited, summary: `${lead} — Токены` }, plan, state)).toMatchObject({
+    kind: 'proposal',
+    proposals: [{ change: { type: 'event.patch', uid: session.uid, patch: { title: 'Токены' } } }],
+  })
+  expect(readRemote({ ...edited, summary: 'Токены' }, plan, state)).toMatchObject({
+    proposals: [{ change: { patch: { title: 'Токены' } } }],
+  })
 })
 
 test('a title edited in the app renames the session; a cleared one is written back; deletions are read', () => {

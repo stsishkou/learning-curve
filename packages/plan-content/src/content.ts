@@ -5,8 +5,8 @@ import type { PlanCalendar, QueueItem } from '@lc/plan-domain'
 
 export const CALENDARS: PlanCalendar[] = [
   { id: 'certs',   name: 'Gemini Certs',                    color: '#2F5BEA', isNew: true,  note: 'Сертификаты Google Partner — приоритет до Нового года' },
-  { id: 'hfllm',   name: 'Hugging Face: LLM Course',        color: '#C98A0B', isNew: false, note: 'Уже существует' },
-  { id: 'hfagents',name: 'Hugging Face: AI Agents Course',  color: '#14897A', isNew: false, note: 'Уже существует' },
+  { id: 'hfllm',   name: 'Hugging Face: LLM Course',        short: 'HF LLM',    color: '#C98A0B', isNew: false, note: 'Уже существует' },
+  { id: 'hfagents',name: 'Hugging Face: AI Agents Course',  short: 'HF Agents', color: '#14897A', isNew: false, note: 'Уже существует' },
   { id: 'pypy',    name: 'Practical Python',                color: '#7A5AC8', isNew: true,  note: 'Python для опытного разработчика' },
   { id: 'journey', name: 'AI Journey',                      color: '#7D8796', isNew: false, note: 'Субботний буфер, позже — короткие курсы' },
   { id: 'personal',name: 'Личное',                          color: '#C2456E', isNew: true,  note: 'Спорт, здоровье, семья' },
@@ -22,6 +22,8 @@ const GUIDES = 'https://github.com/mrKindly/gemini-cert-guide';
 const d = (course: string, module: string, goal: string) => [course && `Course: ${course}`, module && `Module: ${module}`, goal].filter(Boolean).join('\n');
 
 // ---------- Cert 1: Gemini Enterprise Agent Development (~27.5 h full path per course reviews) ----------
+// The one calendar that holds two courses: its titles name the course themselves. Everywhere else a title is the
+// topic alone, and the calendar's `short` names the course in a feed.
 const AD = 'GE Agent Dev';
 function series(prefix: string, topic: string, n: number, course: string, module: string, goals: string | string[]): QueueItem[] {
   return Array.from({ length: n }, (_, i): QueueItem => ({
@@ -108,7 +110,7 @@ export const CERT2: QueueItem[] = [
 
 // ---------- HF LLM remainder (Nov 16–20 sessions assumed done) ----------
 const LLM = 'https://huggingface.co/learn/llm-course/chapter1/1';
-const L = (title: string, mod: string, done: string): QueueItem => ({ title: `HF LLM — ${title}`, hours: 1, kind: 'study',
+const L = (title: string, mod: string, done: string): QueueItem => ({ title, hours: 1, kind: 'study',
   description: d(LLM, `https://huggingface.co/learn/llm-course/${mod}`, `Done: ${done}`) });
 export const HFLLM: QueueItem[] = [
   L('Ch 2: Using Transformers (2/4)', 'chapter2/3', 'модель загружена, сохранена и перезагружена; предложение токенизировано и раскодировано вручную.'),
@@ -150,7 +152,7 @@ export const HFLLM: QueueItem[] = [
 
 // ---------- HF Agents (all 26) ----------
 const AG = 'https://huggingface.co/learn/agents-course/unit0/introduction';
-const A = (title: string, mod: string, done: string): QueueItem => ({ title: `HF Agents — ${title}`, hours: 1, kind: 'study',
+const A = (title: string, mod: string, done: string): QueueItem => ({ title, hours: 1, kind: 'study',
   description: d(AG, `https://huggingface.co/learn/agents-course/en/${mod}`, `Done: ${done}`) });
 export const HFAGENTS: QueueItem[] = [
   A('Unit 0: Onboarding', 'unit0/onboarding', 'аккаунт HF и токен готовы, запись на курс.'),
@@ -196,6 +198,6 @@ const PPSECTIONS: [string, number, string][] = [
 ];
 export const PRACTICALPY: QueueItem[] = PPSECTIONS.flatMap(([name, n, goal]) =>
   Array.from({ length: n }, (_, i): QueueItem => ({
-    title: `Practical Python — ${name}${n > 1 ? ` (${i + 1}/${n})` : ''}`, hours: 1, kind: 'study',
+    title: `${name}${n > 1 ? ` (${i + 1}/${n})` : ''}`, hours: 1, kind: 'study',
     description: d(PP, `${PP} (раздел ${name})`, `${goal}\nDone: упражнения этой части решены и закоммичены.`),
   })));

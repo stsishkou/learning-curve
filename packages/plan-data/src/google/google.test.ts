@@ -204,7 +204,7 @@ test('a change made in the app reaches Google, even after Google expired the syn
   const round = await sync()
   google.expired = false
   expect(round).toMatchObject({ error: null, inbox: [] })
-  expect(google.event(idOf(session))?.summary).toBe('Новое название')
+  expect(google.event(idOf(session))?.summary).toBe('Переименован — Новое название')
   expect([...google.calendars.values()]).toContain('Переименован')
 })
 

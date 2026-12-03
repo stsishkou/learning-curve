@@ -149,9 +149,9 @@ test('a quiz and an exam are one session each, as long as the list says or an ho
   })
   const sessions = planCourse(planOf(), course, NOW).change.sessions
   expect(sessions.map((s) => [s.title, (parseLocal(s.end) - parseLocal(s.start)) / 3_600_000, s.kind])).toEqual([
-    ['Agents — Тест: Checks', 1, 'quiz'],
-    ['Agents — Экзамен: Final', 3, 'exam'],
-    ['Agents — Экзамен: Retake', 1, 'exam'],
+    ['Тест: Checks', 1, 'quiz'],
+    ['Экзамен: Final', 3, 'exam'],
+    ['Экзамен: Retake', 1, 'exam'],
   ])
 })
 
@@ -165,11 +165,11 @@ test('a module becomes one-hour sessions rounded up and numbered; a lab is one t
     ],
   })
   expect(slots(planOf(), course)).toEqual([
-    '2026-11-30T19:00–20:00 Agents — Intro (1/3)',
-    '2026-11-30T20:00–21:00 Agents — Intro (2/3)',
-    '2026-12-02T19:00–20:00 Agents — Intro (3/3)',
-    '2026-12-02T20:00–22:00 Agents — Лаба 1: Badge',
-    '2026-12-07T19:00–20:00 Agents — Recap',
+    '2026-11-30T19:00–20:00 Intro (1/3)',
+    '2026-11-30T20:00–21:00 Intro (2/3)',
+    '2026-12-02T19:00–20:00 Intro (3/3)',
+    '2026-12-02T20:00–22:00 Лаба 1: Badge',
+    '2026-12-07T19:00–20:00 Recap',
   ])
   const [first] = planCourse(planOf(), course, NOW).change.sessions
   expect(first?.description).toBe('Course: https://example.com/course\nIntro (2 ч 30 мин), часть 1 из 3.')
@@ -178,9 +178,9 @@ test('a module becomes one-hour sessions rounded up and numbered; a lab is one t
 test('sessions take only free time, skip holidays and start after the time already gone', () => {
   const plan = planOf([busy('gym', '2026-11-30T19:00', '2026-11-30T20:30')], { holidays: ['2026-12-02'] })
   expect(slots(plan, input({ firstDay: '2026-11-25', weekdays: [1, 3] }))).toEqual([
-    '2026-11-25T19:00–20:00 Agents — Intro (1/3)',
-    '2026-11-25T20:00–21:00 Agents — Intro (2/3)',
-    '2026-11-30T20:30–21:30 Agents — Intro (3/3)',
+    '2026-11-25T19:00–20:00 Intro (1/3)',
+    '2026-11-25T20:00–21:00 Intro (2/3)',
+    '2026-11-30T20:30–21:30 Intro (3/3)',
   ])
   const late = parseLocal('2026-11-25T19:10')
   const [first] = planCourse(planOf(), input({ firstDay: '2026-11-25' }), late).change.sessions
@@ -191,10 +191,10 @@ test('the weekly budget and the day limit hold', () => {
   const plan = planOf([busy('full', '2026-11-30T09:00', '2026-11-30T19:00')], { dayLimit: 11 })
   // Ten hours on Monday leave one under the day limit, and two under the budget of the week.
   expect(slots(plan, input({ modules: [{ title: 'Intro', minutes: 240, kind: 'study' }] }))).toEqual([
-    '2026-11-30T19:00–20:00 Agents — Intro (1/4)',
-    '2026-12-02T19:00–20:00 Agents — Intro (2/4)',
-    '2026-12-07T19:00–20:00 Agents — Intro (3/4)',
-    '2026-12-07T20:00–21:00 Agents — Intro (4/4)',
+    '2026-11-30T19:00–20:00 Intro (1/4)',
+    '2026-12-02T19:00–20:00 Intro (2/4)',
+    '2026-12-07T19:00–20:00 Intro (3/4)',
+    '2026-12-07T20:00–21:00 Intro (4/4)',
   ])
 })
 

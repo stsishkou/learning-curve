@@ -1,3 +1,4 @@
+import { titleOutside } from '../core/course-title'
 import { parseLocal, ymd } from '../core/dates'
 import { allDaySpan } from '../core/occurrences'
 import { wholeDayRule } from '../core/recurrence'
@@ -75,7 +76,14 @@ export interface IcsOptions {
  * One VCALENDAR per target calendar. Google Calendar and Outlook import it into the calendar the user picks.
  * The fixed Europe/Minsk VTIMEZONE (+03:00, no DST) keeps times correct in both.
  */
-export function buildICS(calendar: PlanCalendar, events: PlanEvent[], tz: string, options: IcsOptions = {}): string {
+export function buildICS(
+  calendar: PlanCalendar,
+  events: PlanEvent[],
+  tz: string,
+  options: IcsOptions = {},
+  /** The calendars the events are in: a session's title opens with its course, as the reader sees one list */
+  owners: PlanCalendar[] = [calendar],
+): string {
   const stamp = utc(Date.now())
   const lines = [
     'BEGIN:VCALENDAR',
@@ -120,7 +128,11 @@ export function buildICS(calendar: PlanCalendar, events: PlanEvent[], tz: string
       )
     }
     const finished = options.markDone === true && e.done === true && !e.skipped
-    lines.push(`SUMMARY:${escapeText(finished ? `✓ ${e.title}` : e.title)}`)
+    const title = titleOutside(
+      e,
+      owners.find((c) => c.id === e.calendar),
+    )
+    lines.push(`SUMMARY:${escapeText(finished ? `✓ ${title}` : title)}`)
     const description = [finished ? tookNote(e) : '', e.description].filter(Boolean).join('\n\n')
     if (description) lines.push(`DESCRIPTION:${escapeText(description)}`)
     const url = e.description.match(/Module: (\S+)/)?.[1]
@@ -165,6 +177,7 @@ export const combinedICS = (plan: Plan, calendarIds: ReadonlySet<string>, option
     plan.events.filter((e) => calendarIds.has(e.calendar)),
     plan.meta.timezone,
     options,
+    plan.calendars,
   )
 
 export const IMPORT_HOWTO = (newCalendars: string[]) =>

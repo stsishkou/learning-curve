@@ -188,7 +188,8 @@ test('a save is sent to every connected app; what a round takes in from an app s
   value(await plans.apply(actor, [retitle(session, 'From the planner')]))
   await settled()
   expect(app.sessions).toBe(opened + 2)
-  expect(app.event(session.uid)).toMatchObject({ summary: 'From the planner' })
+  // The app's summary opens with the course: the session's calendar is not shown beside it there.
+  expect(app.event(session.uid)?.summary).toMatch(/ — From the planner$/)
 })
 
 test('syncAll never rejects, so a save can start it without waiting; it reports a fault on stderr', async () => {
@@ -259,11 +260,12 @@ test('an edit made both in the app and in the planner waits; reject writes the p
   const of = (event: PlanEvent) => round.inbox.filter((item) => item.uid === event.uid).map((item) => item.id)
 
   expect(value(await calendars.reject(actor, 'google', of(kept))).inbox).toHaveLength(1)
-  expect(app.event(kept.uid)).toMatchObject({ summary: 'Plan kept' })
+  expect(app.event(kept.uid)?.summary).toMatch(/ — Plan kept$/)
   expect(value(await calendars.accept(actor, 'google', of(taken))).inbox).toEqual([])
   const plan = value(await plans.read(actor))
   expect(plan.events.find((e) => e.uid === taken.uid)).toMatchObject({ title: 'App taken' })
-  expect(app.event(taken.uid)).toMatchObject({ summary: 'App taken' })
+  // The plan's own title is what the person typed; the app gets it back with the course first, as every session.
+  expect(app.event(taken.uid)?.summary).toMatch(/ — App taken$/)
 })
 
 test.each([

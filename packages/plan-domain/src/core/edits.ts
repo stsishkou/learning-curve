@@ -66,7 +66,7 @@ export function forgetFinish(fields: EventPatch) {
 }
 
 /** A calendar's look. For a generated calendar it overrides the content; an unknown id adds a calendar. */
-export type CalendarPatch = Pick<PlanCalendar, 'name' | 'color'>
+export type CalendarPatch = Pick<PlanCalendar, 'name' | 'color' | 'short'>
 
 /** Manual changes kept in `packages/plan-data/data/edits.json` and applied on top of the generated schedule. */
 export interface PlanEdits {
@@ -217,7 +217,8 @@ export function parsePatch(value: unknown): EventPatch | null {
 export function parseCalendarPatch(value: unknown): CalendarPatch | null {
   if (!isRecord(value) || typeof value.name !== 'string' || typeof value.color !== 'string') return null
   if (!value.name.trim() || !HEX_COLOR.test(value.color)) return null
-  return { name: value.name.trim(), color: value.color }
+  const short = typeof value.short === 'string' ? value.short.trim() : ''
+  return { name: value.name.trim(), color: value.color, ...(short ? { short } : {}) }
 }
 
 /** Reads an event created in the viewer; returns null when it is not a complete, well-formed event. */

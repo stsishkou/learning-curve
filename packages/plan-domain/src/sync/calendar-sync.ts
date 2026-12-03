@@ -3,6 +3,7 @@
 // (`google-sync.ts`, `outlook-sync.ts`). The plan stays the source of truth: an edit made in a calendar app reaches it
 // as a change, like one made in the planner, and Undo takes it back.
 import { parseChange, type PlanChange } from '../core/changes'
+import { titleInside, titleOutside } from '../core/course-title'
 import { parseLocal, toLocalString, ymd } from '../core/dates'
 import type { EventPatch } from '../core/edits'
 import { skipDay } from '../core/occurrence-changes'
@@ -32,11 +33,16 @@ export interface Written {
   repeat?: { rule: string; skip: string[] } | undefined
 }
 
-export function writtenOf(event: PlanEvent): Written {
+/** With the `plan`, a session's summary opens with its course: the other calendar does not show ours beside it. */
+export function writtenOf(event: PlanEvent, plan?: Pick<Plan, 'calendars'>): Written {
   const done = event.done === true
   const day = event.start.slice(0, 10)
+  const title = titleOutside(
+    event,
+    plan?.calendars.find((c) => c.id === event.calendar),
+  )
   const written: Written = {
-    summary: isDone(event) ? `${DONE}${event.title}` : event.title,
+    summary: isDone(event) ? `${DONE}${title}` : title,
     description: [tookNote(event), event.description].filter(Boolean).join('\n\n'),
     start: event.allDay ? day : event.start,
     end: event.allDay ? ymd(allDaySpan(event).e) : event.end,
@@ -119,7 +125,7 @@ export function planPush(plan: Plan, state: SyncState, frozen: ReadonlySet<strin
     kept.add(event.uid)
     const calendar = state.calendars[event.calendar]?.id
     if (!calendar || frozen.has(event.uid)) continue
-    const written = writtenOf(event)
+    const written = writtenOf(event, plan)
     const row = state.events[event.uid]
     if (!row) {
       out.insert.push({ uid: event.uid, calendar, written })
@@ -196,7 +202,7 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
   const row = uid ? state.events[uid] : undefined
   if (!uid || !event || !row) return NONE
   const day = item.day
-  const basis = writtenHash(writtenOf(event))
+  const basis = writtenHash(writtenOf(event, plan))
   const propose = (...changes: (PlanChange | null)[]): Reading => ({
     kind: 'proposal',
     proposals: changes.map((change) => ({ uid, source: item.id, day, change, etag, basis })),
@@ -222,7 +228,12 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
   const patch: EventPatch = {}
   const title = plain(summary).trim()
   const retitled = title !== plain(row.summary)
-  if (retitled && title && title !== event.title) patch.title = title
+  // The course our summary opens with is not part of the plan's title.
+  const own = titleInside(
+    { title, kind: event.kind },
+    plan.calendars.find((c) => c.id === event.calendar),
+  )
+  if (retitled && title && own !== event.title) patch.title = own
   // A series moved as a whole would need its rule rewritten: the plan's own series is written back.
   if (!event.rrule && start && end && (start !== row.start || end !== row.end)) {
     const from = wallStart(start)
@@ -274,7 +285,7 @@ export function triage(
     const [first] = group
     const event = plan.events.find((e) => e.uid === first?.uid)
     const written = first && state.events[first.uid]
-    const now = event && written && rowOf(writtenOf(event), written.calendar, written.id, written.etag)
+    const now = event && written && rowOf(writtenOf(event, plan), written.calendar, written.id, written.etag)
     const both = !now || !written || group.some((p) => clashes(p.change, written, now))
     const changes = [...take, ...group].map(changeOf)
     const why: Hold | null = both ? 'both' : previewUpdate(plan, changes).problem ? 'misfit' : null

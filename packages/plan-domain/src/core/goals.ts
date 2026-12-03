@@ -7,7 +7,7 @@ import type { Plan, PlanEvent } from './types'
 /** A module of a course: the sessions that share a title once the `(2/3)` counter is taken off. */
 export interface ModuleGoal {
   calendar: string
-  /** The module's title without the course name and the counter */
+  /** The module's title without the counter */
   title: string
   sessions: number
   done: number
@@ -55,7 +55,7 @@ export function moduleGoals(plan: Plan): ModuleGoal[] {
     const key = `${e.calendar}\n${moduleOf(e)}`
     const goal = goals.get(key) ?? {
       calendar: e.calendar,
-      title: moduleOf(e).replace(/^[^—]+— /, ''),
+      title: moduleOf(e),
       sessions: 0,
       done: 0,
       finish: 0,
@@ -71,7 +71,7 @@ export function moduleGoals(plan: Plan): ModuleGoal[] {
 /** How the hours logged on a module compare with the hours it was planned with. */
 export interface ModuleOverrun {
   calendar: string
-  /** The module's title without the course name and the counter */
+  /** The module's title without the counter */
   title: string
   /** Its sessions now, split parts and added ones included, how many of them are done and how many have a time */
   sessions: number
@@ -119,7 +119,7 @@ export function moduleOverruns(plan: Plan): ModuleOverrun[] {
     return [
       {
         calendar: first.calendar,
-        title: moduleOf(first).replace(/^[^—]+— /, ''),
+        title: moduleOf(first),
         sessions: sessions.length,
         done: done.length,
         logged: logged.length,

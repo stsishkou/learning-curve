@@ -485,6 +485,41 @@ describe('adding events', () => {
     expect(added(edits).calendar).toBe(calendar?.id)
     expect(() => apply([EXAMPLES['course.add']], edits)).toThrow(/already exists/)
   })
+
+  test('course.add keeps the short name of the course on its calendar', () => {
+    const plan = planOf(apply([{ ...EXAMPLES['course.add'], short: 'New' }]))
+    expect(plan.calendars.find((c) => c.name === 'New course')?.short).toBe('New')
+    expect(parseChange({ ...EXAMPLES['course.add'], short: ' New ' })).toMatchObject({ short: 'New' })
+  })
+
+  test('calendar.save takes the course off the titles of its sessions, and off nothing else', () => {
+    const course = apply([
+      {
+        ...EXAMPLES['course.add'],
+        sessions: [
+          { ...courseSession, title: 'New — Intro (1/2)' },
+          { ...courseSession, title: 'Other — Intro (2/2)' },
+          { ...courseSession, title: 'New — дедлайн', kind: 'milestone' },
+        ],
+      },
+    ])
+    const id = planOf(course).calendars.find((c) => c.name === 'New course')?.id
+    const saved = apply([{ type: 'calendar.save', id, name: 'New course', color: '#0A7F5A', short: 'New' }], course)
+    expect(saved.added.map((e) => e.title)).toEqual(['Intro (1/2)', 'Other — Intro (2/2)', 'New — дедлайн'])
+    expect(planOf(saved).calendars.find((c) => c.id === id)?.short).toBe('New')
+  })
+
+  test('calendar.save keeps the short name when it is left out, and clears it when it is empty', () => {
+    const named = apply([{ ...EXAMPLES['course.add'], short: 'New' }])
+    const id = planOf(named).calendars.find((c) => c.name === 'New course')?.id
+    const save = { type: 'calendar.save', id, name: 'Renamed', color: '#0A7F5A' } as const
+    expect(planOf(apply([save], named)).calendars.find((c) => c.id === id)).toMatchObject({
+      name: 'Renamed',
+      short: 'New',
+    })
+    expect(planOf(apply([{ ...save, short: '' }], named)).calendars.find((c) => c.id === id)?.short).toBeUndefined()
+    expect(parseEdits(structuredClone(named)).calendars[id ?? '']?.short).toBe('New')
+  })
 })
 
 const gymDays = (plan: Plan) =>

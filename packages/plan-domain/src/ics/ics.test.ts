@@ -18,6 +18,15 @@ const allDay = (start: string, end: string): PlanEvent => ({
   allDay: true,
 })
 
+test('a session goes out with its course first, and anything else under its own title', () => {
+  const course: PlanCalendar = { ...CALENDAR, short: 'AJ' }
+  const session: PlanEvent = { ...allDay('2026-12-01T19:00', '2026-12-01T20:00'), title: 'Агенты (1/2)', kind: 'study' }
+  delete session.allDay
+  const out = buildICS(course, [session, allDay('2026-12-01T00:00', '2026-12-02T00:00')], 'Europe/Minsk')
+  expect(out).toContain('SUMMARY:AJ — Агенты (1/2)')
+  expect(out).toContain('SUMMARY:Поездка')
+})
+
 test('a multi-day all-day event goes out with the day after its last as the end', () => {
   const out = ics(allDay('2026-12-01T00:00', '2026-12-04T00:00'))
   expect(out).toContain('DTSTART;VALUE=DATE:20261201')

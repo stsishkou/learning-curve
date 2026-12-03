@@ -353,7 +353,7 @@
     },
     {
       "uid": "hfllm-001@learning-curve",
-      "title": "HF LLM — Ch 2: Using Transformers (2/4)",
+      "title": "Ch 2: Using Transformers (2/4)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -366,7 +366,7 @@
     },
     {
       "uid": "hfagents-001@learning-curve",
-      "title": "HF Agents — Unit 0: Onboarding",
+      "title": "Unit 0: Onboarding",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],
@@ -379,7 +379,7 @@
     },
     {
       "uid": "pypy-001@learning-curve",
-      "title": "Practical Python — 1. Introduction to Python (1/4)",
+      "title": "1. Introduction to Python (1/4)",
       "calendar": "pypy",
       "calendarName": "Practical Python",
       "labels": [],
@@ -392,7 +392,7 @@
     },
     {
       "uid": "hfllm-002@learning-curve",
-      "title": "HF LLM — Ch 2: Using Transformers (3/4)",
+      "title": "Ch 2: Using Transformers (3/4)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -405,7 +405,7 @@
     },
     {
       "uid": "hfagents-002@learning-curve",
-      "title": "HF Agents — Unit 1: Intro to Agents (1/4)",
+      "title": "Unit 1: Intro to Agents (1/4)",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],
@@ -418,7 +418,7 @@
     },
     {
       "uid": "hfllm-003@learning-curve",
-      "title": "HF LLM — Ch 2: Using Transformers (4/4)",
+      "title": "Ch 2: Using Transformers (4/4)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -431,7 +431,7 @@
     },
     {
       "uid": "hfagents-003@learning-curve",
-      "title": "HF Agents — Unit 1: Intro to Agents (2/4)",
+      "title": "Unit 1: Intro to Agents (2/4)",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],
@@ -444,7 +444,7 @@
     },
     {
       "uid": "pypy-002@learning-curve",
-      "title": "Practical Python — 1. Introduction to Python (2/4)",
+      "title": "1. Introduction to Python (2/4)",
       "calendar": "pypy",
       "calendarName": "Practical Python",
       "labels": [],
@@ -457,7 +457,7 @@
     },
     {
       "uid": "hfllm-004@learning-curve",
-      "title": "HF LLM — Ch 3: Fine-tuning (1/4)",
+      "title": "Ch 3: Fine-tuning (1/4)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -470,7 +470,7 @@
     },
     {
       "uid": "hfagents-004@learning-curve",
-      "title": "HF Agents — Unit 1: Intro to Agents (3/4)",
+      "title": "Unit 1: Intro to Agents (3/4)",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],
@@ -483,7 +483,7 @@
     },
     {
       "uid": "hfllm-005@learning-curve",
-      "title": "HF LLM — Ch 3: Fine-tuning (2/4)",
+      "title": "Ch 3: Fine-tuning (2/4)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -496,7 +496,7 @@
     },
     {
       "uid": "hfagents-005@learning-curve",
-      "title": "HF Agents — Unit 1: Intro to Agents (4/4)",
+      "title": "Unit 1: Intro to Agents (4/4)",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],
@@ -509,7 +509,7 @@
     },
     {
       "uid": "pypy-003@learning-curve",
-      "title": "Practical Python — 1. Introduction to Python (3/4)",
+      "title": "1. Introduction to Python (3/4)",
       "calendar": "pypy",
       "calendarName": "Practical Python",
       "labels": [],
@@ -522,7 +522,7 @@
     },
     {
       "uid": "hfllm-006@learning-curve",
-      "title": "HF LLM — Ch 3: Fine-tuning (3/4)",
+      "title": "Ch 3: Fine-tuning (3/4)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -535,7 +535,7 @@
     },
     {
       "uid": "hfagents-006@learning-curve",
-      "title": "HF Agents — Unit 2.1: smolagents (1/4)",
+      "title": "Unit 2.1: smolagents (1/4)",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],
@@ -548,7 +548,7 @@
     },
     {
       "uid": "hfllm-007@learning-curve",
-      "title": "HF LLM — Ch 3: Fine-tuning (4/4)",
+      "title": "Ch 3: Fine-tuning (4/4)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -561,7 +561,7 @@
     },
     {
       "uid": "hfagents-007@learning-curve",
-      "title": "HF Agents — Unit 2.1: smolagents (2/4)",
+      "title": "Unit 2.1: smolagents (2/4)",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],
@@ -574,7 +574,7 @@
     },
     {
       "uid": "pypy-004@learning-curve",
-      "title": "Practical Python — 1. Introduction to Python (4/4)",
+      "title": "1. Introduction to Python (4/4)",
       "calendar": "pypy",
       "calendarName": "Practical Python",
       "labels": [],
@@ -587,7 +587,7 @@
     },
     {
       "uid": "hfllm-008@learning-curve",
-      "title": "HF LLM — Ch 4: Sharing models (1/2)",
+      "title": "Ch 4: Sharing models (1/2)",
       "calendar": "hfllm",
       "calendarName": "Hugging Face: LLM Course",
       "labels": [],
@@ -600,7 +600,7 @@
     },
     {
       "uid": "hfagents-008@learning-curve",
-      "title": "HF Agents — Unit 2.1: smolagents (3/4)",
+      "title": "Unit 2.1: smolagents (3/4)",
       "calendar": "hfagents",
       "calendarName": "Hugging Face: AI Agents Course",
       "labels": [],

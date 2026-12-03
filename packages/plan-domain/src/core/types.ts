@@ -2,6 +2,11 @@
 export interface PlanCalendar {
   id: string
   name: string
+  /**
+   * The course's name in the titles a feed or another calendar gets, such as `HF LLM`; the calendar's name when
+   * not given. In the plan itself a session's title is its topic alone.
+   */
+  short?: string
   color: string
   /** true when the calendar does not exist yet and must be created before import */
   isNew: boolean

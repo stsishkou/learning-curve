@@ -1,3 +1,4 @@
+import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
 import {
   BUDGET_RANGE,
@@ -110,8 +111,12 @@ export type PlanChange =
    * are new events with the same title and notes
    */
   | { type: 'event.split'; uid: string; parts: Slot[] }
-  /** Without an id a new calendar is created */
-  | { type: 'calendar.save'; id?: string | undefined; name: string; color: string }
+  /**
+   * Without an id a new calendar is created. `short` is the course's name in exported titles: left out it stays
+   * as it was, and an empty one clears it. A session of the calendar whose title opens with that name and a
+   * dash loses them: the calendar says the course.
+   */
+  | { type: 'calendar.save'; id?: string | undefined; name: string; color: string; short?: string | undefined }
   /** Moves the calendar and its events to the trash */
   | { type: 'calendar.remove'; id: string }
   /** Moves every event of the calendar to the trash and keeps the calendar */
@@ -184,7 +189,15 @@ export type PlanChange =
   /** Adds the review sessions of one finished module, as one step */
   | { type: 'reviews.plan'; reviews: NewEvent[] }
   /** Adds a course as one step: a new calendar with that name and color, and its sessions in it */
-  | { type: 'course.add'; name: string; color: string; sessions: NewSession[]; labels?: string[] | undefined }
+  | {
+      type: 'course.add'
+      name: string
+      color: string
+      sessions: NewSession[]
+      labels?: string[] | undefined
+      /** The course's name in exported titles; the calendar's name when left out */
+      short?: string | undefined
+    }
   /** Adds several events to calendars that exist, as one step */
   | { type: 'events.add'; events: NewEvent[] }
 
@@ -316,6 +329,7 @@ export function parseChange(input: unknown): PlanChange {
         color,
         sessions: parseMany(input.sessions, 'sessions', parseNewSession),
         ...(labels.length ? { labels } : {}),
+        ...(typeof input.short === 'string' && input.short.trim() ? { short: input.short.trim() } : {}),
       }
     }
     case 'event.remove':
@@ -347,7 +361,8 @@ export function parseChange(input: unknown): PlanChange {
       const color = text('color')
       if (!HEX_COLOR.test(color)) return fail('color must look like #1a2b3c')
       const id = typeof input.id === 'string' && input.id ? input.id : undefined
-      return { type: 'calendar.save', id, name: text('name'), color }
+      const short = typeof input.short === 'string' ? { short: input.short.trim() } : {}
+      return { type: 'calendar.save', id, name: text('name'), color, ...short }
     }
     case 'event.detach': {
       const [day, start, end] = [text('day'), text('start'), text('end')]
@@ -668,7 +683,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       )
       if (taken) fail(`A calendar named "${change.name}" already exists: add its sessions with events.add`)
       const id = newId('cal')
-      next.calendars[id] = { name: change.name, color: change.color }
+      next.calendars[id] = { name: change.name, color: change.color, ...(change.short ? { short: change.short } : {}) }
       if (change.labels?.length) setLabels(id, change.labels)
       for (const session of change.sessions) add({ ...session, calendar: id })
       break
@@ -770,7 +785,19 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     case 'calendar.save': {
       const id = change.id ?? newId('cal')
       if (change.id && !calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
-      next.calendars[id] = { name: change.name, color: change.color }
+      const before = applyEdits(base, next).plan
+      const short = change.short ?? before.calendars.find((c) => c.id === id)?.short
+      const saved = { name: change.name, color: change.color, ...(short ? { short } : {}) }
+      next.calendars[id] = saved
+      // The calendar says the course from here on: its sessions stop opening with it.
+      for (const event of before.events) {
+        if (event.calendar !== id) continue
+        const title = titleInside(event, saved)
+        if (title === event.title) continue
+        const own = next.added.find((e) => e.uid === event.uid)
+        if (own) next.added[next.added.indexOf(own)] = { ...own, title }
+        else next.events[event.uid] = { ...next.events[event.uid], title }
+      }
       break
     }
     case 'calendar.remove': {

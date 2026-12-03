@@ -171,7 +171,7 @@ describe('moduleOverruns', () => {
   const single = itemAt(certs.filter((e) => !COUNTER.test(e.title)))
   const after = (edits: PlanEdits, ...changes: PlanChange[]) =>
     changes.reduce((next, change) => applyChange(base, next, change, NOW), edits)
-  const rowOf = (plan: Plan) => moduleOverruns(plan).find((row) => moduleTitle.endsWith(` — ${row.title}`))
+  const rowOf = (plan: Plan) => moduleOverruns(plan).find((row) => row.title === moduleTitle)
 
   test('compares the hours logged on a module with the hours it was planned with, once every session is logged', () => {
     const row = rowOf(planOf(after(emptyEdits(), ...sessions.map((e, i) => finish(e, i ? 75 : 90)))))
@@ -201,7 +201,7 @@ describe('moduleOverruns', () => {
     const own = [1, 2].map((i) => ({
       ...single,
       uid: `custom-own-${i}@learning-curve`,
-      title: `Свой курс — Своя тема (${i}/2)`,
+      title: `Своя тема (${i}/2)`,
       start: `2027-03-0${i}T10:00`,
       end: `2027-03-0${i}T11:00`,
       done: true,
