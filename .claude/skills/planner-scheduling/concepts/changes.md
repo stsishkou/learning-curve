@@ -1,6 +1,6 @@
 # Changes and history
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth: `CLAUDE.md`, the paragraphs on `PlanChange` and the update protocol; `packages/plan-domain/src/core/changes.ts`; `packages/plan-domain/src/core/history.ts`; `packages/plan-domain/src/protocol/`.
+Reviewed: 2026-12-03 at 41343d0. Source of truth: `CLAUDE.md`, the paragraphs on `PlanChange` and the update protocol; `packages/plan-domain/src/core/changes.ts`; `packages/plan-domain/src/core/history.ts`; `packages/plan-domain/src/protocol/`.
 
 This leaf keeps only what scheduling work adds to the repository's rules on edits. To list the change kinds, read the `PlanChange` union in `changes.ts`.
 

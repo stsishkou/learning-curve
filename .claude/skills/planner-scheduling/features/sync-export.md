@@ -1,6 +1,6 @@
 # Sync and export
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 - `docs/google-compatibility-research.md` (defects D1–D7, absences and tasks);
 - `docs/calendar-sync-research.md` and `docs/calendar-integration-research.md`;
@@ -19,6 +19,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
   - weekly repeats with an end and skipped days;
   - busy or free.
 - **D1–D3 are fixed** (360e6dc): an all-day repeat's skipped days and last day are written as dates.
+- **The feed and a synced calendar open a session's title with its calendar's short name** (`titleOutside`), and a title read back loses it (`titleInside`), so what Google and Outlook hold did not change when titles became topics (625c918). See [Event shapes](../concepts/event-shapes.md).
 
 ## Rules that hold
 

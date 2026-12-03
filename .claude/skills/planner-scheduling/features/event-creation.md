@@ -1,6 +1,6 @@
 # Creating events and courses
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 - `modules/planner/src/features/edit-event/` and `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.tsx`;
 - `packages/plan-domain/src/core/quick-event.ts` and `packages/plan-domain/src/core/course-plan.ts`;
@@ -14,6 +14,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
   - "00.00 - 00.00 even caused `The end must be after the start.` but how to occupy full day?". The ruling was a whole-day option, with "count as busy time" as its own option.
   - "When goal is not met and spend just some time, it would expect to have possibility to record a new session to continue work on planned event".
 - **30 Nov:** "specific keywords should be described during user creating a course (some controls, keywords/lables)".
+- **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an end time before the start is the next day; an end equal to the start stays an error.
 - **1 Dec:** "improve edit event and new event window (wider and align controls). Add option to handle full day instead of selecting it by time. And from to also for range of busy time / vacation / ill / day off".
 
 ## Now
@@ -24,6 +25,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
   - "Count as busy time";
   - a session's kind.
   With All day on, it offers one-press names: Vacation, Day off, Sick leave and Busy.
+  An end time before the start moves the end date to the next day and says so with the length; a new start keeps the length (`moveFrom` and `moveTo` in `EventForm.tsx`). Move to and the time arrows step over midnight too.
 - **Drag on empty time** in the week grid to draw a new event.
 - **Quick add** reads a typed phrase (`parseQuickEvent`).
 - **New course** is opened from the ⋮ menu, the command search or the Calendars dialog.
@@ -36,6 +38,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 ## Rules that hold
 
 - **An all-day event from the form is personal,** busy or free; it is never a session.
+- **An end before the start ends the next day; an end at the start is refused.** Pinned by the `EventDialog` stories `AnEndTimeBeforeTheStartEndsTheNextDay`, `AnEndTimeAfterTheStartIsTheSameDay`, `TheEndTimeFollowsTheStartTime`, `AnEndEqualToTheStartIsRefused`, `MovePastMidnightEndsTheNextDay` and `TheTimeArrowsStepOverMidnight`.
 - **A new course never goes on a blocked day,** never over the weekly budget and never over the day limit. Pinned by `course-plan.test.ts`: "sessions take only free time, skip holidays…" and "the weekly budget and the day limit hold".
 
 ## Open

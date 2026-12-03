@@ -1,6 +1,6 @@
 # Time and room
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 - `packages/plan-domain/src/core/study-time.ts`, `packages/plan-domain/src/core/study-window.ts`, `packages/plan-domain/src/core/blocked-days.ts`, `packages/plan-domain/src/core/rules.ts`;
 - `docs/rebalancing.md`, sections "What moves" and "Step 1: room".
@@ -9,6 +9,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 
 ## Intent
 
+- **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". So a study window may run past midnight, and the hour after midnight is that evening's study.
 - **3 Dec:** "in real life count of slots could be more than 1, for instance morning time, laucnh time, evening time. Because of nature of achieveing additional education". So a study day keeps several windows.
 - **1 Dec:** "events should not put to the day offs, weekends after re-balancing".
 - **24 Nov:** "set up days for possible other occupation and lock them for scheduling automatically". The days-off side of this is in [Time off](../features/time-off.md).
@@ -19,7 +20,8 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 - **Study time** is `meta.studyTime`, a list of `StudyWindow {day, from, to}`.
   - It is stored by the `plan.studyTime` change and set in Settings → Study days and hours. The Reschedule dialog can override it for one re-balance.
   - The editor is `modules/planner/src/shared/ui/StudyTimeEditor.tsx`.
-  - `windowsByDay` gives each weekday's windows as minutes of the day, earliest first.
+  - `windowsByDay` gives each weekday's windows as minutes of the day, earliest first. An end before the start is on the next day, so a window past midnight closes after 1440 (`spanOf`).
+- **Study day of a moment** is `studyDayOf(t, windowsByDay(...))`: after midnight inside a window that opened the evening before, it is that evening; otherwise the day it falls on. The re-balance room, the plan's warnings (`ruleWarnings`), the week's hours (`weeklyHours`) and the free slot all count by it. Warnings and the week's hours read the plan's own study time, not the default guess.
 - **With no study time set,** re-balance guesses one with `defaultStudyHours` (RB-default-time).
   - Free slot keeps a default of its own ([Free slot](../features/placement/free-slot.md)).
   - The owner's live plan sets no study time.
@@ -30,7 +32,8 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 
 ## Rules that hold
 
-- **Study time:** RB-windows-gap, RB-windows-order and RB-default-time in `docs/specs/rebalance.md`. The terms "study window", "study day", "day off" and "free slot" are defined there. Use them in the same sense here.
+- **Study time:** RB-windows-gap, RB-windows-night, RB-windows-order, RB-default-time and RB-study-day-of in `docs/specs/rebalance-room.md`. The terms "study window", "study day", "study day of a moment", "day off" and "free slot" are defined there. Use them in the same sense here.
+- **Outside re-balance, a session past midnight counts once, toward its study day:** `rules.test.ts` "a session past midnight counts toward the day it starts on, not toward both" and "after midnight, inside a study window that opened the evening before…"; `weekly-hours.test.ts` "a session counts toward the week of its study day…".
 - **A session never spans the gap between two windows.** For re-balance this is RB-one-window. For free slot it is pinned by `free-slot.test.ts`: "a day with several windows offers each…".
 
 ## Open
@@ -38,6 +41,8 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 1. **Study time is still a guess for this owner.** Offer to set it the first time a placer leans on the default (489f4c9b, "Not done"). Size S.
 2. **The budget does not shrink with days off.** This is stage E in [Time off](../features/time-off.md).
 3. **Placers read the room differently.** See [Placers](../features/placement/README.md).
+4. **The default guess cannot wrap a session that starts after midnight.** `defaultStudyHours` follows sessions that start before midnight and end after it; a session from 00:30 to 01:30 is read as a morning one on its own date. Source: 3 Dec, overnight sessions. Size S.
+5. **Focus and the Mac app count a day by the date, not the study day.** `insights/progress.ts` puts a session on the date it starts on, and "today" turns at midnight, so a session from 00:00 inside a night window counts toward the new date. Source: 3 Dec, overnight sessions. Size S.
 
 ## Trajectory
 
@@ -45,5 +50,5 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 
 ## Lessons
 
-- **`24:00` is a valid end for a window,** but a time input cannot show it. The editor shows 23:30 there (`typed` in `StudyTimeEditor.tsx`).
+- **`24:00` is a valid end for a window,** but a time input cannot show it. The editor shows and takes midnight as `00:00` and keeps `24:00` (`typed` and `untypedEnd` in `StudyTimeEditor.tsx`); until 3 Dec it showed 23:30, which read as a different end.
 - **Build per-weekday structures from a set of weekdays.** Iterating over windows lists a weekday once per window. Once, that built overlapping windows, which the parser refused, and re-balance quietly fell back to the plan's windows.

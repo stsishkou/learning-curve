@@ -44,5 +44,6 @@ overnight event.
 - The parts are flat at midnight, light up together under the pointer and are ringed together while the card is
   open.
 
-Left out on purpose: an event inside one day is not dragged over midnight to become an overnight one. Its times
-are typed in its card.
+Left out on purpose at first: an event inside one day was not dragged over midnight to become an overnight one, and
+its times were typed in its card. Superseded on 3 December: such a drag is allowed when the grid draws midnight
+(`docs/overnight-sessions-research.md`).

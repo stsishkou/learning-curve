@@ -1,6 +1,6 @@
 # Free slot
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 - `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`) and its tests;
 - `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`.
@@ -22,6 +22,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 ## Rules that hold
 
 - **A slot never spans the gap between two windows.** Pinned by `free-slot.test.ts`.
+- **A window past midnight offers slots up to its end, clear of what is busy after midnight.** Pinned by `free-slot.test.ts`: "a window past midnight offers a slot that runs past it…".
 
 ## Open
 

@@ -1,6 +1,6 @@
 # Verification
 
-Reviewed: 2026-12-03 at 100d2ee.
+Reviewed: 2026-12-03 at 41343d0.
 
 How to check a scheduling change so the check finds what the owner would. Lessons about one area stay in that area's leaf.
 
@@ -11,6 +11,9 @@ How to check a scheduling change so the check finds what the owner would. Lesson
   - All of them: `pnpm run check` and `pnpm run test`.
 - **Re-balance has two layers of tests.** The domain tests use a fake solver; `packages/plan-data/src/highs/` runs HiGHS on generated and real plans. A change to the room or to placement must pass both.
 - **Stories run as browser tests** in `apps/stand`, in the light and dark themes, with axe. A UI change gets a story with a `play` test that does what the person would do.
+  - Text that appears after a change may not be laid out at the next line: wait for it with `waitFor` before `toBeVisible` (3 Dec, the Move to hint).
+  - Run one file from `apps/stand`: `pnpm exec vitest run ../../modules/planner/src/<path>.stories.tsx`.
+- **See every new test fail before the fix.** A free-slot test of busy time after midnight passed at once because the busy event also took the week over its budget; it only checked the rule once the event was a weekly repeat that the budget does not see (3 Dec).
 
 ## The live app
 

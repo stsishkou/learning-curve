@@ -1,6 +1,6 @@
 # Event shapes
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 - `packages/plan-domain/src/core/types.ts` and `packages/plan-domain/src/core/kinds.ts`;
 - `packages/plan-domain/src/core/sittings.ts` and `packages/plan-domain/src/core/recurrence.ts`;
@@ -23,7 +23,7 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
   - It counts once in the pace.
   - It is drawn as one bar, with a thread between the sittings in the week and the month.
 - **Personal event** (`kind: 'personal'`). It is busy or free and is never a session of a course. An all-day event added in the form is personal.
-- **All-day events over several days, and overnight events.** A busy all-day event blocks study on its days.
+- **All-day events over several days, and overnight events.** A busy all-day event blocks study on its days. A session may run past midnight, 23:00 to 01:00, and so may a part of a split (`event.split` refuses only a part that ends at or before its start); RB-study-day-of says which day it counts toward.
 - **Repeat.** A weekly rule, possibly every few weeks, possibly with an end. See [Repeats](../features/repeats.md).
 - **Title.** A session is named by its topic. A calendar may carry a `short` name; `titleOutside` (`packages/plan-domain/src/core/course-title.ts`) opens the title with it in the feed and in a synced calendar, and `titleInside` takes it off a title read back.
 - **Milestone.** The deadline is a free all-day event, and its countdown is set by `plan.countdown`.

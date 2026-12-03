@@ -1,22 +1,17 @@
 # Re-balance rules
 
-Reviewed: 2026-12-03 at 7e99cc6. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
+Reviewed: 2026-12-03 at 41343d0. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md`.
 
 These rules cover re-balancing one calendar, from the request to the stored change, in the Reschedule dialog and the
-MCP tool. Shift, the free slot, New course and catch-up are other placers, and none of these rules binds them.
+MCP tool. Shift, the free slot, New course and catch-up are other placers, and none of these rules binds them. The
+study time and the room a re-balance places into are in [rebalance-room.md](rebalance-room.md), with their terms.
 
 ## Terms
 
 - **moving session**: an open session of the re-balanced calendar that starts on or after the first day and is not a
   review.
 - **first day**: the day a re-balance starts from.
-- **study window**: hours of one weekday kept for study, on the half-hour grid.
-- **study time**: the study windows of the week. They are the plan's own unless the request gives its own for that re-balance.
-- **day off**: a holiday of the plan, a day a busy all-day event of the plan covers, or a day the person's calendar
-  takes whole.
-- **study day**: a date whose weekday has a study window and that is not a day off.
-- **free slot**: a half hour inside a study window of a study day that nothing busy takes and that has not started.
 - **rhythm**: sessions per study day.
 - **deadline**: the date typed in the request, or else the calendar's milestone.
 
@@ -38,64 +33,6 @@ MCP tool. Shift, the free slot, New course and catch-up are other placers, and n
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const FinishBy:"
 - **RB-max-sessions** (holds) A request of more than 300 moving sessions is refused with a message.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "refuses more than 300 sessions"
-
-## Study time
-
-- **RB-windows-gap** (holds) Two study windows of one weekday never overlap or touch.
-  Pin: `packages/plan-domain/src/core/changes.test.ts` "a study day may keep several windows, earliest first, with a gap between each two"
-  Why: a session across the point where two windows met would fit the free time but lie in neither.
-- **RB-windows-order** (holds) Study windows are kept Monday first, then by start.
-  Pin: `packages/plan-domain/src/core/changes.test.ts` "a study day may keep several windows, earliest first, with a gap between each two"
-- **RB-default-time** (holds) With no study time in the plan or the request, the study days are Monday to Friday. Their
-  window is the smallest on the half-hour grid that holds the start and the end of nine in ten open weekday sessions.
-  With no open weekday sessions, it is 10:00–18:00.
-  Pin: `packages/plan-domain/src/rebalance/request.test.ts` "is the smallest window that holds nine of ten open weekday sessions"
-  Pin: `packages/plan-domain/src/rebalance/request.test.ts` "is not stretched by a couple of sessions put late in the evening by hand"
-- **RB-request-time** (holds) A request gives its study time in one of three forms:
-  - as windows;
-  - as days, each keeping the plan's windows for that weekday, or the usual hours;
-  - as one set of hours that replaces every study day's windows.
-  The plan's own study time does not change.
-  Pin: `packages/plan-domain/src/rebalance/request.test.ts` "a named day keeps every window the plan has on it, and one set of hours replaces a day's windows"
-  Pin: `packages/plan-domain/src/rebalance/request.test.ts` "keeps to the study time of the plan, on other days or at other hours when the request names them"
-- **RB-mcp-hours** (holds) The MCP tool's `hoursFrom` and `hoursTo` set one window on every study day, in place of the
-  plan's windows.
-  Pin: `apps/mcp/src/tools.ts` "one window a study day, in place of the windows the plan keeps"
-
-## Room
-
-- **RB-study-days-only** (holds) A moving session lands only on a study day.
-  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "never on another busy event, a holiday, a day away or a weekend"
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a weekend day is a study day only when the request names it, whatever days the sessions are on"
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a day a busy all-day event of the plan covers is a day off"
-  Yields to: RB-own-slot
-- **RB-free-slots** (holds) A moving session lands only on free slots: never on another busy event, never on the busy
-  time of the person's calendar, never on a slot that has started.
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "busy time of the busy calendar is not room"
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "slots that have passed today are not room"
-  Yields to: RB-own-slot
-- **RB-one-window** (holds) A moving session lies inside one study window, and a lab needs two free hours in a row
-  inside one window.
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a day of several windows has the free half hours of each, and a lab only inside one of them"
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a session in the gap between two windows of its day is outside the study hours; one inside either is not"
-  Yields to: RB-own-slot
-- **RB-own-slot** (holds) A moving session that stands outside the study hours and is still ahead may keep its slot,
-  and that slot is room for it alone.
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a session outside the study hours is room for itself only"
-  Why: it was put there by hand, on purpose.
-- **RB-day-limit** (holds) No day holds more study across calendars than the plan's day limit.
-  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "under a day limit no day holds more than the limit"
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "under a day limit a day holds what the limit leaves after the other study of that day"
-- **RB-budget** (holds) No week goes over the weekly budget unless the request allows it.
-  Pin: `packages/plan-domain/src/rebalance/model.test.ts` "holds the weeks to their room unless going over the budget is allowed"
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a week's room is the budget less everything else that counts, never below zero"
-- **RB-course-start** (holds) A re-balance never moves a course before its first open session. It changes the course's
-  rhythm and its end, not its start.
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "starts at the course's first open session when that comes after the first day"
-  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a course that starts later keeps its start, however far the deadline"
-- **RB-year** (holds) The room is the 366 days from the first day. A session that finds none within them is reported
-  without room.
-  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "the room is the year from the first day, at any rhythm and towards any deadline"
 
 ## Rhythm and the order of aims
 
@@ -180,8 +117,10 @@ MCP tool. Shift, the free slot, New course and catch-up are other placers, and n
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the options are the ways that end a course kept to Mondays sooner, the soonest first"
   Pin: `packages/plan-domain/src/rebalance/options.test.ts` "a way the request already uses is not offered again"
 - **RB-option-windows** (holds) A weekend day an option adds takes the set of windows most study days keep. "An hour
-  longer" ends only each day's last window an hour later, never past 24:00.
+  longer" ends only each day's last window an hour later. It ends at 24:00 at the latest, unless that window already
+  runs past midnight, and never runs into the next day's window.
   Pin: `packages/plan-domain/src/rebalance/options.test.ts` "a weekend day takes the windows most study days keep, and a longer day ends its last window later"
+  Pin: `packages/plan-domain/src/rebalance/options.test.ts` "an hour longer passes midnight only for a window that already runs past it, and never into the next day"
 - **RB-options-asked** (holds) Options cost one solve each, so they are worked out only when asked for.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "the options come only when they are asked for"
 

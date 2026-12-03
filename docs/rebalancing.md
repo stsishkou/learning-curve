@@ -20,7 +20,8 @@ This document is for a reader who wants to trust the result or change how it is 
 - what the result guarantees and what it does not;
 - a worked example whose numbers a test checks.
 
-The rules themselves, each with an ID and the test that holds it, are in [`docs/specs/rebalance.md`](specs/rebalance.md).
+The rules themselves, each with an ID and the test that holds it, are in [`docs/specs/rebalance.md`](specs/rebalance.md)
+and, for the study time and the room, [`docs/specs/rebalance-room.md`](specs/rebalance-room.md).
 This document says why they hold and how the code meets them. Where the two disagree, the spec and its tests are right,
 and this document is corrected.
 
@@ -98,7 +99,17 @@ The request (`RebalanceRequest`) carries:
 the `plan.studyTime` change) unless the request names other days or hours for this one re-balance. `studyTimeOf`
 reads it. A weekday may keep several windows, such as 07:00–08:00, 12:30–13:30 and 20:00–22:00 for study fitted
 around work. Two windows of one day never overlap or touch: a session across where they met would fit the free time
-but lie in neither. A plan that sets none studies Monday to Friday, at the smallest window, on the half-hour grid, that holds
+but lie in neither.
+
+**A window may run past midnight.** An end before the start is on the next day: Tuesday 22:00–01:00 is Tuesday's
+evening, and a session from 23:00 to 01:00, or from 00:00 to 01:00 on Wednesday, is Tuesday's study. Every count
+that goes by day (days off, the day limit, the week's budget, the rhythm, the usual start and the report) takes a
+moment after midnight inside such a window as the evening it began in (`studyDayOf`), and any other moment as the
+day it falls on. A fixed boundary such as 04:00 would do the same for the night but move an early-morning window,
+03:30–05:00, to the day before, so the windows themselves decide (`docs/overnight-sessions-research.md`). The part
+after midnight may meet the next weekday's first window but not overlap it: each study day keeps its own free time.
+
+A plan that sets none studies Monday to Friday, at the smallest window, on the half-hour grid, that holds
 the start and the end of at least nine in ten open weekday sessions (`defaultStudyHours`). A couple of sessions
 moved to the evening by hand do not stretch it, and a plan with no open weekday sessions falls back to
 10:00–18:00.
@@ -127,8 +138,8 @@ to a few weekend days, or squeezed by full weeks, needs far more calendar days t
 deadline months ahead must be reachable. The program does not use all of it: step 2 keeps only
 [the days it needs](#the-days-the-program-needs).
 
-**Free slots.** These are the 30-minute starts inside that weekday's study windows where nothing busy is. The following
-block a slot:
+**Free slots.** These are the 30-minute starts inside that weekday's study windows where nothing busy is; a window
+past midnight has them up to its end, on the next date. The following block a slot:
 
 - every occurrence of every other event (repeats included), unless it is marked `free`;
 - the busy time of the person's own calendar, when one is connected;
@@ -402,7 +413,7 @@ A report says what bounds the result. The options say what the person could chan
 | `over-budget` | weeks may go over the budget |
 | `saturday` | Saturday is a study day too, with the windows most study days keep |
 | `weekend` | Saturday and Sunday are |
-| `longer-days` | the last window of every study day ends an hour later |
+| `longer-days` | the last window of every study day ends an hour later: at 24:00 at the latest, unless it already runs past midnight, and never into the next day's window |
 
 A way the request already uses is not tried. Each is solved in full, and only those that do better than the
 result are kept: fewer sessions without room, then fewer after the deadline, then an earlier end. They come best

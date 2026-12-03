@@ -1,10 +1,10 @@
 # Calendar views
 
-Reviewed: 2026-12-03 at 426b124. Source of truth:
+Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md` and `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`.
-- **Research:** `docs/calendar-timeline-research.md`, `docs/event-expand-research.md` and `docs/overnight-drag-research.md`.
+- **Research:** `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
 
 ## Intent
 
@@ -26,6 +26,7 @@ Reviewed: 2026-12-03 at 426b124. Source of truth:
   - "24h mode enable full height of calendar, but currently on wide screen height without such option looks empty and weird".
 
 - **3 Dec:** "event that exist across the current and next day … are not draggable anymore, interaction is stop with it". The ruling: such an event is dragged like any other, from either day (it replaces the 1 Dec fix that sent it to its card).
+- **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an event of one day is dragged or moved with the keys over midnight like any other move, and then ends the next day.
 
 What these mean for every build:
 
@@ -65,7 +66,7 @@ What these mean for every build:
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
-- **An event inside one day is not dragged over midnight.** Its drag stays inside the hours drawn.
+- **An event of one day crosses midnight by drag or by the keys** when the grid draws that edge of the day (00:00 or 24:00); with fewer hours drawn, its drag stays inside them. Pinned by the `AnEventIsDraggedOverMidnight` and `AnEventIsMovedOverMidnightWithTheKeyboard` stories of `WeekGrid`.
 - **A drag keeps its time and day right across a turn,** and turns only on a pull (32f2c1f).
 - **The click that ends a drag must not close a dialog opened on the drop** (2d6b4cc).
 
@@ -84,6 +85,7 @@ What these mean for every build:
    - Size S.
 4. **The timeline drops re-balance's reasons** (489f4c9b). Size S.
 5. **A 7-day carousel,** a window slid by controls (28 Nov). Turning at the edge covers the drag case. Ask the owner whether a free slider is still wanted.
+6. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
 
 ## Trajectory
 

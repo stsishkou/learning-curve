@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-03 at 41343d0. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are seven. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -39,7 +39,7 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 
 ## Trajectory
 
-1. **One room service** in `plan-domain/core`, grown out of `rebalance/room.ts`. It answers two questions: "may this session take this slot?" and "what are the free slots on this day?". Every placer asks it, so the placers differ only in how they choose. Open items 1–3 then close together.
+1. **One room service** in `plan-domain/core`, grown out of `rebalance/room.ts`. It answers two questions: "may this session take this slot?" and "what are the free slots on this day?". Every placer asks it, so the placers differ only in how they choose. Open items 1–3 then close together, and each placer gets windows past midnight and the study day of a session (`studyDayOf`) with them; today only re-balance and free slot read those.
 2. **`events.slide`** on that service (time-off stage D).
 3. **A test shared by every placer:** generated plans in which no placer ever puts a session on a blocked day, outside the windows, or over the day limit.
 

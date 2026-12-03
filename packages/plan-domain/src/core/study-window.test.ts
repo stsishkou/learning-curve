@@ -7,7 +7,7 @@ const TUESDAY = 2
 const WEDNESDAY = 3
 
 describe('a study window past midnight', () => {
-  test('a window whose end is at or before its start ends the next day', () => {
+  test('a window whose end is before its start ends the next day, and midnight as an end is 24:00', () => {
     const night = [{ day: TUESDAY, from: '22:00', to: '01:00' }]
     expect(parseStudyTime(night)).toEqual(night)
     expect(windowsByDay(night).get(TUESDAY)).toEqual([{ open: 22 * 60, close: 25 * 60 }])

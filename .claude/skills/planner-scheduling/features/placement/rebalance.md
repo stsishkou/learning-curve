@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-03 at 41343d0. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -19,6 +19,7 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
 - **24 Nov:** "Rebalance doesn't work propertly, the result is not expected, Pace is not clear, events are moved even before start date".
 - **1 Dec:** "Need deep research approach with rescheduling and re-balancing, algo looks too odd, need extend it and make it clear to use … add transparency how user could orginize his time to achieve the goals".
 - **3 Dec:** "re-balance should provide additional slots for the week mentioned days". This means several study windows a day.
+- **3 Dec:** a session from 23:00 to 01:00 "should not be an error" ([Time and room](../../concepts/time-and-room.md), Intent). So re-balance places sessions in a window past midnight.
 
 ## Now
 
@@ -30,13 +31,14 @@ Stages so far:
 | 2 | Never moves a course before its first session; aims at a rhythm or a day; shows the course's own pace | `f43b3eb`, `fcf0ee2` |
 | 3 | Study days and hours, days off, the day limit, a reason for each move, and options for when the goal is missed | `9b96288`, `ea7f466`, `e0dd29b` |
 | 4 | Several windows on one study day | `61e2632`, `c270039`, `100d2ee` |
+| 4.1 | Windows past midnight; each session counts toward its study day | `6f35d9a`, `41343d0` |
 
 - **Where it runs:** the Reschedule dialog (`modules/planner/src/features/reschedule/`), the server function `apps/web/src/server/reschedule.ts`, and the MCP tool (`apps/mcp/src/tools.ts`).
 - **The rulings from stage 4** are rules now: RB-windows-gap, RB-option-windows and RB-mcp-hours.
 
 ## Rules that hold
 
-Every rule with the prefix RB in `docs/specs/rebalance.md`. Run `pnpm run test`: the domain tests use a fake solver and `packages/plan-data/src/highs/` uses the real one. Both must pass.
+Every rule with the prefix RB in `docs/specs/rebalance.md` and `docs/specs/rebalance-room.md`. Run `pnpm run test`: the domain tests use a fake solver and `packages/plan-data/src/highs/` uses the real one. Both must pass.
 
 ## Open
 

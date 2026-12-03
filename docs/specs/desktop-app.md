@@ -1,6 +1,6 @@
 # Desktop app rules
 
-Reviewed: 2026-12-03 at 7e99cc6. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+Reviewed: 2026-12-03 at 41343d0. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-01-shared-stopwatch-and-apple-apps-design.md`.
 
 These rules cover the Mac menu-bar app in `apps/apple`: its contract with the server, its presses and connection, its
