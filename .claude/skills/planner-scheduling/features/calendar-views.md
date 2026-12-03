@@ -25,6 +25,8 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
   - "calendar controls in expanded/collapsed view are splitted by very many other controls".
   - "24h mode enable full height of calendar, but currently on wide screen height without such option looks empty and weird".
 
+- **3 Dec:** "event that exist across the current and next day … are not draggable anymore, interaction is stop with it". The ruling: such an event is dragged like any other, from either day (it replaces the 1 Dec fix that sent it to its card).
+
 What these mean for every build:
 
 1. **Direct manipulation.**
@@ -60,6 +62,7 @@ What these mean for every build:
 ## Rules that hold
 
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
+- **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **A drag keeps its time and day right across a turn,** and turns only on a pull (32f2c1f).
 - **The click that ends a drag must not close a dialog opened on the drop** (2d6b4cc).
 

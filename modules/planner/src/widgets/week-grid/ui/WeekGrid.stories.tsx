@@ -734,40 +734,93 @@ export const AnOvernightEventShowsOnBothDays: Story = {
   },
 }
 
-const pull = async (card: HTMLElement) => {
-  const { x, y } = card.getBoundingClientRect()
-  await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 6 })
-  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 30, clientY: y + 6 })
-  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 60, clientY: y + 30 })
-  await fireEvent.pointerUp(window, { ...MOUSE, clientX: x + 60, clientY: y + 30 })
+const columnOf = (root: HTMLElement, day: string) => {
+  const column = root.querySelector<HTMLElement>(`[data-day="${day}"][data-column]`)
+  if (!column) throw new Error(`no column for ${day}`)
+  return column
 }
+const cardIn = (cell: HTMLElement | null, title: string) => {
+  const card = [...(cell?.querySelectorAll<HTMLElement>('button') ?? [])].find((button) =>
+    button.textContent.includes(title),
+  )
+  if (!card) throw new Error(`no card of ${title}`)
+  return card
+}
+/** Picks `card` up 10 px under its top and carries it to the same height in the column of `day`. */
+const carry = async (root: HTMLElement, card: HTMLElement, day: string, check?: () => Promise<void>) => {
+  const { x, y } = card.getBoundingClientRect()
+  const to = columnOf(root, day).getBoundingClientRect()
+  const over = { ...MOUSE, clientX: to.x + to.width / 2, clientY: y + 10 }
+  await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+  await fireEvent.pointerMove(window, over)
+  await check?.()
+  await fireEvent.pointerUp(window, over)
+}
+const movedTo = async (onMove: unknown, start: string, end: string) => {
+  await expect(onMove).toHaveBeenCalledOnce()
+  await expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }), {
+    s: parseLocal(start),
+    e: parseLocal(end),
+  })
+}
+const overnight = extra({ title: 'Ночной деплой', start: '2026-12-01T22:00', end: '2026-12-02T01:00' })
 
-/** Only the chip on the first day carries a multi-day event: pulled by a later one, it would land days away. */
-export const ALaterDayChipDoesNotDrag: Story = {
+/** A multi-day event goes by any of its chips: pulled two days on by the second one, it starts two days later. */
+export const ALaterDayChipCarriesTheWholeEvent: Story = {
   args: { items: weekWith(extra({ allDay: true })) },
   play: async ({ args, canvasElement }) => {
-    const chip = [
-      ...canvasElement.querySelectorAll<HTMLElement>('[data-day="2026-12-02"]:not([data-column]) button'),
-    ].find((button) => button.textContent.includes('Поездка'))
-    if (!chip) throw new Error('no chip on the second day')
-    await pull(chip)
-    await expect(args.onMove).not.toHaveBeenCalled()
-    await userEvent.click(chip)
-    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }))
+    const chip = cardIn(canvasElement.querySelector('[data-day="2026-12-02"]:not([data-column])'), 'Поездка')
+    await carry(canvasElement, chip, '2026-12-04')
+    await movedTo(args.onMove, '2026-12-03T00:00', '2026-12-06T00:00')
   },
 }
 
-/** An event that crosses midnight is moved in its card: a drag in one day's hours would cut it at midnight. */
-export const AnOvernightEventIsNotDragged: Story = {
-  args: {
-    items: weekWith(extra({ title: 'Ночной деплой', start: '2026-12-01T22:00', end: '2026-12-02T01:00' })),
-  },
+/**
+ * An event that crosses midnight is carried whole by its first part: it keeps its hours and its length, and while
+ * it is held it is drawn on both days it would cover.
+ */
+export const AnOvernightEventMovesByItsFirstPart: Story = {
+  args: { items: weekWith(overnight) },
   play: async ({ args, canvasElement }) => {
-    const card = [...canvasElement.querySelectorAll<HTMLElement>('[data-day="2026-12-01"][data-column] button')].find(
-      (button) => button.textContent.includes('Ночной деплой'),
+    await carry(
+      canvasElement,
+      cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой'),
+      '2026-12-03',
+      async () => {
+        const held = [...canvasElement.querySelectorAll<HTMLElement>('[data-carried]')]
+        await expect(held.map((part) => part.closest<HTMLElement>('[data-column]')?.dataset.day)).toEqual([
+          '2026-12-03',
+          '2026-12-04',
+        ])
+        for (const part of held) await expect(part).toHaveTextContent('22:00–01:00')
+      },
     )
-    if (!card) throw new Error('no card on the first day')
-    await pull(card)
-    await expect(args.onMove).not.toHaveBeenCalled()
+    await movedTo(args.onMove, '2026-12-03T22:00', '2026-12-04T01:00')
+  },
+}
+
+/** Held by the part after midnight, it lands with that part under the pointer: the event starts the day before. */
+export const AnOvernightEventMovesByItsSecondPart: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    const rest = canvasElement.querySelector<HTMLElement>('[data-continued]')
+    if (!rest) throw new Error('the second day has no part of the event')
+    await carry(canvasElement, rest, '2026-12-05')
+    await movedTo(args.onMove, '2026-12-04T22:00', '2026-12-05T01:00')
+    // The click that ends the drag does not open the event.
+    await expect(args.onSelect).not.toHaveBeenCalled()
+  },
+}
+
+/** Alt + an arrow moves it from either part, over midnight as well. */
+export const AnOvernightEventMovesWithTheKeyboard: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    const rest = canvasElement.querySelector<HTMLElement>('[data-continued]')
+    if (!rest) throw new Error('the second day has no part of the event')
+    rest.focus()
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await movedTo(args.onMove, '2026-12-01T22:30', '2026-12-02T01:30')
   },
 }
