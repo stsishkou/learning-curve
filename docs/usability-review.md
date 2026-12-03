@@ -19,8 +19,8 @@ Reviewed 2026-12-04 at `60baf58`, on the live plan (read-only) and on a scratch 
    **5 занятий после дедлайна**. Catch-up says **"менять нечего"** while the deadline is missed. Each number answers
    a different question (plan vs deadline, you vs plan, forecast vs deadline), but the UI does not say which.
    The same goes for pace, which shows as ×1,04, ×1,12 and ×1,38 for one course.
-4. **One widget breaks with a long plan.** The side panel's **Карта** draws nothing once the plan spans about 36
-   weeks (§4.4). At a course a month the plan reaches that span within months.
+4. **One widget broke with a long plan.** The side panel's **Карта** drew nothing once the plan spanned about 36
+   weeks (§4.4). Fixed in `49dee4e`.
 5. **What works is strong. Keep it as the model.** Focus is calm and single-purpose. List is the clearest agenda.
    The re-balance preview tells you what a change costs and what would help (**Что даст больше**). The hours-per-week
    strip over the timeline and the stacked **Нагрузка по неделям** chart are the best capacity views in the app.
@@ -96,7 +96,8 @@ Reviewed 2026-12-04 at `60baf58`, on the live plan (read-only) and on a scratch 
 - **Names are cut where space is tight:**
   - timeline lanes (`Certified Partner Spec…`, `Hugging Face: LLM Co…`);
   - chips (`Certified Partner Specialist: Ge…`);
-  - **Сегодня**, where both rows read `Build Enterprise …` and you cannot tell (1/2) from (2/2);
+  - **Сегодня**, where both rows read `Build Enterprise …` and you cannot tell (1/2) from (2/2) (fixed in
+    `2144665`: the counter is kept and the topic cut);
   - the Курсы tab (`Дальше: Build Enterprise Ag…`);
   - the phone timeline (`Huggin…` twice, `Certifi…`, `Practic…`).
 - **Short names are underused.** HF LLM and HF Agents have one, Gemini and Python don't. The timeline, chips, Today
@@ -123,13 +124,13 @@ ambiguous.
   monthly action, and it has no visible entry point.
 - **The event card's action row is seven unlabeled icons** (delete, duplicate, split, focus, …). The card also lacks
   where you are: module k of n, course %, next session.
-- **Сейчас shows a session already marked done**, with a progress bar and **ещё 6 мин** (the 23:30–01:00 session on
-  3 Dec).
+- **Сейчас showed a session already marked done**, with a progress bar and **ещё 6 мин** (the 23:30–01:00 session on
+  3 Dec). Fixed in `2144665`: a done or skipped session is never current or next.
 - **Year view opens on January 2026.** The first screen is nine months before the plan began and shows none of it.
 - **The best content sits below the fold.** In the side panel, **Цели недели** and the month goal appear under the
   week budget. They are clipped at 900 px and fully visible only on a phone, where the panel stacks.
 
-### 4.4 Map panel collapses on a long plan (bug)
+### 4.4 Map panel collapsed on a long plan (bug, fixed in `49dee4e`)
 
 `modules/planner/src/widgets/plan-map/ui/PlanMap.tsx` lays out one `flex-1 min-w-0` button per week. Each button has
 `p-[2px]` and sits in a `gap-[3px]` row inside a side panel about 250 px wide. Per week, the content width is
@@ -139,11 +140,8 @@ have no width.
 In the grown copy (46 weeks) the panel showed only overlapping month labels (`Но Дек`), cut at July, and no data.
 The live plan is 16 weeks long, so it still renders today.
 
-Possible fixes:
-
-- group weeks into months past a threshold;
-- let the strip scroll with a minimum cell size;
-- show a rolling window around the current week.
+The fix gives each week a minimum width, lets the strip scroll, and scrolls the week on screen into view. Rolling
+weeks up into months is still an option if a year-long strip feels too long to scroll.
 
 ### 4.5 Timeline
 
@@ -193,8 +191,12 @@ Possible fixes:
 
 ### 4.7 Phone (390 px)
 
-- **The app bar's tabs overflow.** On **План** the bar shows `План · Шкала курсов · Фок…`, and **Прогресс** is off-screen.
-- **Progress scrolls sideways**: the content is 437 px wide in a 390 px window.
+- **The app bar's tabs do not all fit.** On **План** the bar shows `План · Шкала курсов · Фок…`. This is by design:
+  the tabs are a swipe strip with a fade on its edge, and the active tab scrolls into view. **Прогресс** can be
+  reached, but you cannot see it from **План** without swiping. Shorter labels or icons on a phone would show all
+  four.
+- **Progress scrolled sideways**: the content was 437 px wide in a 390 px window. The cause was the burn-up chart's
+  legend, which did not wrap. Fixed in `6ab38c1`.
 - **Timeline labels collide:** `Huggin…` twice, month names cut to two letters, **сегодня** to `годня`. The last one is
   known: Open item 3 of `calendar-views`.
 - **The Plan page stacks well.** Now and Today come first, the week grid shows three days, and the side panel follows
@@ -217,8 +219,8 @@ including a growing set of courses), then trust, then polish.
 
 | # | What | Why | Size |
 |---|---|---|---|
-| 1 | Fix the Map panel past ~36 weeks: roll up to months, or a window with a minimum cell size | It disappears as the plan grows | S |
-| 2 | Phone: stop Progress overflowing sideways; keep every app-bar tab reachable | Progress is unreachable or broken on a phone | S |
+| 1 | ~~Fix the Map panel past ~36 weeks~~ (done, `49dee4e`) | It disappeared as the plan grew | S |
+| 2 | Phone: ~~stop Progress overflowing sideways~~ (done, `6ab38c1`); show all four app-bar tabs without a swipe (shorter labels or icons) | Прогресс is hidden from План on a phone | S |
 | 3 | Course lifecycle: upcoming → active → done (archived) → removed. Done leaves the chips, lanes and per-course stats but counts in totals and history | Without it every surface grows linearly, forever | M–L |
 | 4 | Short names everywhere space is tight (lanes, chips, Today, Курсы tab, legends, phone); suggest one in New course and fill the missing ones | Courses stay distinguishable at 12+ without breaking the title rule | S–M |
 | 5 | One course picker instead of the chip strip: active first, searchable, labels as groups, visible overflow | The strip hides most courses already | M |
@@ -229,7 +231,7 @@ including a growing set of courses), then trust, then polish.
 | 10 | An intake queue: a course can exist unscheduled (name, URL, modules, target month) and be placed later by re-balance | Monthly adds without re-imports | M |
 | 11 | Show and decide parallelism: "N courses in parallel this week" in the week panel; an optional limit for New course and re-balance | WIP grows by accident otherwise | S, plus M for the limit |
 | 12 | Event card: labels or tooltips-with-text for the icon row; course context (module k/n, course %, next) | Discoverability; orientation | S |
-| 13 | Today and Сейчас: keep the distinguishing tail `(1/2)` visible; don't show a done session as current | Two identical rows today | S |
+| 13 | ~~Today and Сейчас: keep the tail `(1/2)` visible; don't show a done session as current~~ (done, `2144665`) | Two identical rows today | S |
 | 14 | Search matches calendar name and short name and offers "go to course" (timeline lane, next session) | Course titles never contain the course | S |
 | 15 | Year view opens on a rolling 12 months or the plan's span | First screen is empty | S |
 | 16 | History: store change deltas or cap by size, not only by steps | It grows with the plan; not urgent | M |
