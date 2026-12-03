@@ -1,10 +1,10 @@
 # Calendar views
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-03 at 426b124. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md` and `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`.
-- **Research:** `docs/calendar-timeline-research.md` and `docs/event-expand-research.md`.
+- **Research:** `docs/calendar-timeline-research.md`, `docs/event-expand-research.md` and `docs/overnight-drag-research.md`.
 
 ## Intent
 
@@ -46,7 +46,8 @@ What these mean for every build:
   - moving, resizing and creating events by drag;
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);
   - more hours shown when the screen is tall (`model/fill.ts`);
-  - a thread linking a session's sittings (`model/thread.ts`).
+  - a thread linking a session's sittings (`model/thread.ts`);
+  - an event that spans days drawn as one part per day, moved by any part and resized by its real start and end.
 - **Month grid:**
   - a dragged chip that follows the pointer, and a moved event animated to its new day;
   - a session's sittings joined on hover;
@@ -63,6 +64,8 @@ What these mean for every build:
 
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
+- **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
+- **An event inside one day is not dragged over midnight.** Its drag stays inside the hours drawn.
 - **A drag keeps its time and day right across a turn,** and turns only on a pull (32f2c1f).
 - **The click that ends a drag must not close a dialog opened on the drop** (2d6b4cc).
 
@@ -90,3 +93,5 @@ What these mean for every build:
 ## Lessons
 
 - **Check drags in the real app.** A story alone missed the drag-end click that closed the repeat prompt (489f4c9b).
+- **In a Playwright drag of the real app, scroll the event into view and wait for the page to come alive first.** A press on an event outside the scrolled hours, or before hydration, moves nothing and looks like a broken drag (3 Dec).
+- **A done session's resize sends no write:** the page asks whether the time or the plan changed. A blocked-writes check of a resize sees nothing for such an event.
