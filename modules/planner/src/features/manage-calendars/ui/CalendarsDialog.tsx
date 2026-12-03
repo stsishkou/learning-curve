@@ -1,12 +1,19 @@
 import { m } from '@lc/i18n/messages'
 import { planLabels, type Plan, type PlanCalendar, type PlanChange } from '@lc/plan-domain'
-import { Button, Eye, EyeOff, GraduationCap, GripVertical, INPUT, Modal, Trash2 } from '@lc/ui'
+import { Button, Eraser, Eye, EyeOff, GraduationCap, GripVertical, INPUT, Modal, Trash2 } from '@lc/ui'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 
 import { freeColor } from '../model/palette'
 import { useReorder, type HandleProps } from '../model/use-reorder'
 import { CalendarLabels } from './CalendarLabels'
 import { LabelsSection } from './LabelsSection'
+
+// One row is a handle, a color, a name, a short name and its actions. The widths are fixed where the captions
+// above the list and the labels under a name have to line up with them.
+const UNDER_NAME = 'pl-[76px]'
+const SHORT = 'w-40 flex-none max-md:w-auto max-md:flex-1'
+const ACTIONS = 'flex w-[128px] flex-none items-center justify-end gap-2'
+const ICON_BUTTON = 'grid size-9 flex-none place-items-center px-0!'
 
 /** A screen reader speaks over a focus that comes back after a move; the position waits for it. */
 const SAY_AFTER_MS = 500
@@ -96,6 +103,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
       title={m.calendars()}
       closeLabel={m.close()}
       meta={m.calendars_hint()}
+      size="wide"
       footer={
         <>
           <span className="mr-auto flex items-center gap-2.5 text-[12.5px] text-muted">
@@ -109,8 +117,15 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
       }
       onClose={onClose}
     >
-      <div className="relative mt-3.5">
-        <ul ref={list} className="relative grid gap-1.5">
+      <div className={`mt-3.5 flex gap-2 text-[12px] font-medium text-muted max-md:hidden ${UNDER_NAME}`} aria-hidden>
+        <span className="min-w-0 flex-1">{m.field_calendar_name()}</span>
+        <span className="w-40 flex-none" data-tip={m.calendar_short_hint()}>
+          {m.field_calendar_short()}
+        </span>
+        <span className="w-[128px] flex-none" />
+      </div>
+      <div className="relative mt-1.5 max-md:mt-3.5">
+        <ul ref={list} className="relative grid gap-1">
           {plan.calendars.map((c) => (
             <li
               key={c.id}
@@ -122,7 +137,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
             >
               <CalendarRow
                 // Remounts when the stored value changes, so the fields show what was saved.
-                key={`${c.name}|${c.color}`}
+                key={`${c.name}|${c.color}|${c.short ?? ''}`}
                 calendar={c}
                 events={counts.get(c.id) ?? 0}
                 handle={plan.calendars.length > 1 ? reorder.handle(c.id) : undefined}
@@ -136,14 +151,20 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
                 onRemove={plan.calendars.length > 1 ? () => run({ type: 'calendar.remove', id: c.id }) : undefined}
               />
               {/* Under the name: past the handle and the color, w-6 + gap-2 + size-9 + gap-2. */}
-              <div className="pt-1 pb-1.5 pl-[76px]">
-                <CalendarLabels
-                  calendar={c}
-                  known={known}
-                  adding={labelling === c.id}
-                  onAdding={(adding) => setLabelling(adding ? c.id : null)}
-                  onChange={(labels) => run({ type: 'calendar.labels', id: c.id, labels })}
-                />
+              <div className={`flex items-start gap-3 pt-1 pb-2 ${UNDER_NAME}`}>
+                <div className="min-w-0 flex-1">
+                  <CalendarLabels
+                    calendar={c}
+                    known={known}
+                    adding={labelling === c.id}
+                    onAdding={(adding) => setLabelling(adding ? c.id : null)}
+                    onChange={(labels) => run({ type: 'calendar.labels', id: c.id, labels })}
+                  />
+                </div>
+                <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
+                  {c.hidden ? `${m.calendar_hidden()} · ` : ''}
+                  {m.events_count({ count: counts.get(c.id) ?? 0 })}
+                </em>
               </div>
             </li>
           ))}
@@ -159,7 +180,6 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
       <p className="sr-only" role="status">
         {said}
       </p>
-      <LabelsSection plan={plan} onChange={run} />
       <div className="mt-4 mb-1.5 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-muted">{m.new_calendar()}</h3>
         {onNewCourse && (
@@ -175,8 +195,9 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
         key={`new|${plan.calendars.length}`}
         calendar={{ id: '', name: '', color: freeColor(plan), isNew: true }}
         events={null}
-        onSave={(name, color) => run({ type: 'calendar.save', name, color })}
+        onSave={(name, color, short) => run({ type: 'calendar.save', name, color, ...(short ? { short } : {}) })}
       />
+      <LabelsSection plan={plan} onChange={run} />
       {error && (
         <p className="mt-2 text-[13px] text-today-ink" role="alert">
           {error}
@@ -229,7 +250,7 @@ function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemo
   }
 
   return (
-    <form className="flex items-center gap-2" onSubmit={submit}>
+    <form className="flex flex-wrap items-center gap-2" onSubmit={submit}>
       {handle ? (
         <button
           type="button"
@@ -251,59 +272,74 @@ function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemo
         value={color}
         onChange={(e) => setColor(e.target.value)}
       />
-      <input
-        className={`${INPUT} min-w-0 flex-1 ${hidden ? 'text-muted' : ''}`}
-        aria-label={m.field_calendar_name()}
-        placeholder={adding ? m.calendar_name_placeholder() : undefined}
-        value={name}
-        required
-        onChange={(e) => setName(e.target.value)}
-      />
-      {!adding && (
+      <div className="min-w-0 flex-1">
         <input
-          className={`${INPUT} w-28 flex-none ${hidden ? 'text-muted' : ''}`}
-          aria-label={m.field_calendar_short()}
-          data-tip={m.calendar_short_hint()}
-          placeholder={m.field_calendar_short()}
-          maxLength={40}
-          value={short}
-          onChange={(e) => setShort(e.target.value)}
+          className={`${INPUT} ${hidden ? 'text-muted' : ''}`}
+          aria-label={m.field_calendar_name()}
+          placeholder={adding ? m.calendar_name_placeholder() : undefined}
+          value={name}
+          required
+          onChange={(e) => setName(e.target.value)}
         />
-      )}
-      {!adding && (
-        <em className="hidden flex-none text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums md:inline">
-          {hidden ? `${m.calendar_hidden()} · ` : ''}
-          {m.events_count({ count: events })}
-        </em>
-      )}
-      {(adding || dirty) && (
-        <Button primary type="submit" disabled={!name.trim()}>
-          {adding ? m.add() : m.save()}
-        </Button>
-      )}
-      {onHide && !dirty && (
-        <Button
-          aria-label={hidden ? m.calendar_show({ name: calendar.name }) : m.calendar_hide({ name: calendar.name })}
-          data-tip={hidden ? m.calendar_show({ name: calendar.name }) : m.calendar_hide({ name: calendar.name })}
-          onClick={() => void onHide()}
-        >
-          {hidden ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
-        </Button>
-      )}
-      {onClear && !dirty && (
-        <Button data-tip={m.clear_calendar_hint()} onClick={() => void onClear()}>
-          {m.clear_calendar()}
-        </Button>
-      )}
-      {onRemove && !dirty && (
-        <Button
-          aria-label={m.delete_calendar({ name: calendar.name })}
-          data-tip={m.delete_calendar({ name: calendar.name })}
-          onClick={() => void onRemove()}
-        >
-          <Trash2 size={15} aria-hidden />
-        </Button>
-      )}
+      </div>
+      {/* On a phone the short name and the actions go under the name, in line with it. */}
+      <div className={`flex items-center gap-2 max-md:basis-full ${UNDER_NAME} md:pl-0`}>
+        <div className={SHORT}>
+          <input
+            className={`${INPUT} ${hidden ? 'text-muted' : ''}`}
+            aria-label={m.field_calendar_short()}
+            data-tip={m.calendar_short_hint()}
+            placeholder={m.field_calendar_short()}
+            maxLength={40}
+            value={short}
+            onChange={(e) => setShort(e.target.value)}
+          />
+        </div>
+        <div className={ACTIONS}>
+          {adding || dirty ? (
+            <Button primary type="submit" disabled={!name.trim()}>
+              {adding ? m.add() : m.save()}
+            </Button>
+          ) : (
+            <>
+              {onHide && (
+                <Button
+                  className={ICON_BUTTON}
+                  aria-label={
+                    hidden ? m.calendar_show({ name: calendar.name }) : m.calendar_hide({ name: calendar.name })
+                  }
+                  data-tip={
+                    hidden ? m.calendar_show({ name: calendar.name }) : m.calendar_hide({ name: calendar.name })
+                  }
+                  onClick={() => void onHide()}
+                >
+                  {hidden ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+                </Button>
+              )}
+              {onClear && (
+                <Button
+                  className={ICON_BUTTON}
+                  aria-label={`${m.clear_calendar()}: ${calendar.name}`}
+                  data-tip={m.clear_calendar_hint()}
+                  onClick={() => void onClear()}
+                >
+                  <Eraser size={15} aria-hidden />
+                </Button>
+              )}
+              {onRemove && (
+                <Button
+                  className={ICON_BUTTON}
+                  aria-label={m.delete_calendar({ name: calendar.name })}
+                  data-tip={m.delete_calendar({ name: calendar.name })}
+                  onClick={() => void onRemove()}
+                >
+                  <Trash2 size={15} aria-hidden />
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
     </form>
   )
 }

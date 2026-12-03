@@ -18,6 +18,7 @@ How to check a scheduling change so the check finds what the owner would. Lesson
   - Drive the real app with Playwright and abort every non-GET request except the computation you mean to see. A re-balance preview is a computation; Apply is a write.
   - Say in the report what was blocked and what ran.
 - **Before rebuilding, see what serves :3000** (`lsof -i :3000`). A Vite dev server reloads by itself; a production build under `apps/web/.output` must not be rebuilt in place.
+- **Look at a changed dialog before calling it done.** A field added to the Calendars dialog passed its story, which only typed and saved, while it squeezed the name to nothing: the kit's `INPUT` is `w-full`, so a width goes on a wrapper, not on the input (3 Dec).
 - **Drags need the real app.** A story missed the click that ends a drag closing a dialog opened on the drop.
 
 ## Storybook for screenshots

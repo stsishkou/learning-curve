@@ -53,3 +53,21 @@ export const AShortNameIsSavedWithTheCalendar: Story = {
     )
   },
 }
+
+/** Every control of a row is inside the dialog, and the name keeps the most room: a row never runs out of it. */
+export const ARowFitsTheDialog: Story = {
+  play: async () => {
+    const dialog = within(document.body)
+    const names = await dialog.findAllByLabelText<HTMLInputElement>(m.field_calendar_name())
+    const name = names.find((field) => field.value === 'Hugging Face: LLM Course')
+    const row = name?.closest('form')
+    const box = name?.closest('dialog')?.getBoundingClientRect()
+    if (!name || !row || !box) throw new Error('no row of the calendar')
+    const short = within(row).getByLabelText(m.field_calendar_short())
+    await expect(name.getBoundingClientRect().width).toBeGreaterThan(short.getBoundingClientRect().width)
+    const outside = [...row.querySelectorAll<HTMLElement>('input, button')]
+      .map((control) => control.getBoundingClientRect())
+      .filter((at) => at.left < box.left || at.right > box.right)
+    await expect(outside).toEqual([])
+  },
+}
