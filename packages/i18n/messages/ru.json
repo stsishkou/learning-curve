@@ -1181,6 +1181,8 @@
   "timeline_stay": "Остаться",
   "timeline_leave": "Сбросить и уйти",
   "history_labels_set": "Метки изменены: {name}",
+  "history_finish_set": "Плановое окончание: {name}",
+  "history_finish_cleared": "Плановое окончание снято: {name}",
   "history_label_renamed": "Метка переименована: {from} → {to}",
   "history_label_removed": "Метка снята: {name}",
   "history_label_hidden": "Скрыты календари с меткой {name}",

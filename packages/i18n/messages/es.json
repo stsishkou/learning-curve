@@ -1187,6 +1187,8 @@
   "timeline_stay": "Quedarse",
   "timeline_leave": "Descartar y salir",
   "history_labels_set": "Etiquetas cambiadas: {name}",
+  "history_finish_set": "Fin previsto: {name}",
+  "history_finish_cleared": "Fin previsto quitado: {name}",
   "history_label_renamed": "Etiqueta renombrada: {from} → {to}",
   "history_label_removed": "Etiqueta quitada: {name}",
   "history_label_hidden": "Calendarios con la etiqueta {name} ocultos",

@@ -45,6 +45,28 @@ test('a session after the deadline of its course is flagged', () => {
   expect(rules([move(cert.uid, '2027-01-05T20:00', '2027-01-05T21:00')])).toEqual(['deadline'])
 })
 
+test('a planned finish is not a deadline: no rule check fails because of it, and no milestone is added for it', () => {
+  const late = move(itemAt(upcoming.filter((e) => e.calendar === 'hfllm')).uid, '2026-12-03T20:00', '2026-12-03T21:00')
+  const early: PlanChange = { type: 'calendar.finish', id: 'hfllm', day: '2026-12-01' }
+  expect(rules([early, late])).toEqual([])
+  const set = previewUpdate(fixturePlan, [early])
+  expect(set.after.calendars.find((c) => c.id === 'hfllm')?.finish).toBe('2026-12-01')
+  expect(set.diff.added).toEqual([])
+  const course: PlanChange = {
+    type: 'course.add',
+    name: 'New course',
+    color: '#0A7F5A',
+    sessions: [
+      { title: 'Intro', start: '2026-12-03T20:00', end: '2026-12-03T21:00', description: '', availability: 'busy' },
+    ],
+  }
+  const added = previewUpdate(fixturePlan, [course]).after
+  expect(added.calendars.find((c) => c.name === 'New course')?.finish).toBe('2026-12-03')
+  expect(added.events.filter((e) => e.kind === 'milestone')).toEqual(
+    fixturePlan.events.filter((e) => e.kind === 'milestone'),
+  )
+})
+
 test('changing or removing a finished session is flagged', () => {
   expect(rules([{ type: 'event.patch', uid: finished.uid, patch: { title: 'Renamed' } }])).toEqual(['done'])
   expect(rules([{ type: 'event.remove', uid: finished.uid }])).toEqual(['done'])

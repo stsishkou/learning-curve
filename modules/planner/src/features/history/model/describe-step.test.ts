@@ -12,3 +12,14 @@ test('emptying the whole trash and deleting some items from it read differently'
     m.history_trash_deleted({ count: 3 }),
   )
 })
+
+const named = (change: PlanChange) => describeStep({ ...step(change), subject: 'Journey' })
+
+test('a planned finish set and one cleared read differently, each naming the course', () => {
+  expect(named({ type: 'calendar.finish', id: 'journey', day: '2027-03-01' })).toBe(
+    m.history_finish_set({ name: 'Journey' }),
+  )
+  expect(named({ type: 'calendar.finish', id: 'journey', day: null })).toBe(
+    m.history_finish_cleared({ name: 'Journey' }),
+  )
+})

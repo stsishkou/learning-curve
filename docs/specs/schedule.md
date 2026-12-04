@@ -72,16 +72,17 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
   finish. A course with a deadline measures against the deadline.
   Pin: `packages/plan-domain/src/insights/schedule.test.ts` "the target is the deadline, else the planned finish"
   Why: the owner, 4 Dec: "course should have some finish deate, probably, not deadline, but ~planned date to be finished".
-- **SC-finish-on-add** (planned) A course added with its sessions gets the session day of its last session as its
+- **SC-finish-on-add** (holds) A course added with its sessions gets the session day of its last session as its
   planned finish, unless the change names a different day.
-  Open: `.claude/skills/planner-scheduling/trajectory.md`, Next 1
-- **SC-finish-kept** (planned) Moving, re-balancing or shifting sessions never changes a planned finish. Only the
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a course added with its sessions gets the session day of its last session as its planned finish, unless the change names a day"
+- **SC-finish-kept** (holds) Moving, re-balancing or shifting sessions never changes a planned finish. Only the
   person, or an update that names the planned finish, changes it.
-  Open: `.claude/skills/planner-scheduling/trajectory.md`, Next 1
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "moving, re-balancing or shifting sessions never changes a planned finish"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "calendar.finish sets and changes the planned finish, and null clears it without leaving an edit"
   Why: a planned finish that follows the plan would hide every slip that a re-plan absorbs.
-- **SC-finish-soft** (planned) A planned finish is not a deadline. No rule check fails because of it, and no milestone
+- **SC-finish-soft** (holds) A planned finish is not a deadline. No rule check fails because of it, and no milestone
   is added for it.
-  Open: `.claude/skills/planner-scheduling/trajectory.md`, Next 1
+  Pin: `packages/plan-domain/src/core/rules.test.ts` "a planned finish is not a deadline: no rule check fails because of it, and no milestone is added for it"
 
 ## Pace
 

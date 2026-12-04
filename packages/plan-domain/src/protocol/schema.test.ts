@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { compactPlan, planBrief, planGuide } from './guide'
-import { PLAN_SCHEMA, UPDATE_SCHEMA } from './schema'
+import { PLAN_SCHEMA, UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from './schema'
 import { parseUpdate, previewUpdate } from './update'
 
 const ajv = new Ajv2020({ allErrors: true, strict: false })
@@ -35,6 +35,24 @@ test('every example of the guide fits the update schema, parses and applies', ()
     const { changes } = parseUpdate(update)
     expect(previewUpdate(plan, changes).problem).toBeNull()
   }
+})
+
+test('the guide lists every change an update may carry in its table', () => {
+  const guide = planGuide(fixtureBase, fixtureNow)
+  for (const type of UPDATE_CHANGE_TYPES) expect(guide, type).toContain(`| \`${type}\` |`)
+})
+
+test("the guide lists a calendar's planned finish next to its labels, and the plan schema takes it", () => {
+  const plan = {
+    ...fixtureBase,
+    calendars: fixtureBase.calendars.map((c) =>
+      c.id === 'hfllm' ? { ...c, labels: ['Partners'], finish: '2027-02-26' } : c,
+    ),
+  }
+  expect(validPlan(plan), JSON.stringify(validPlan.errors)).toBe(true)
+  expect(validPlan({ ...plan, calendars: [{ ...itemAt(plan.calendars), finish: '2027-2-26' }] })).toBe(false)
+  expect(planGuide(plan, fixtureNow)).toMatch(/- `hfllm`: [^\n]*labels: "Partners", planned finish: 2027-02-26\)/)
+  expect(planGuide(fixtureBase, fixtureNow)).not.toMatch(/planned finish: \d/)
 })
 
 test('an update is read out of a chat answer', () => {

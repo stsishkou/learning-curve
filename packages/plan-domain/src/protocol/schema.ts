@@ -42,6 +42,12 @@ const LABELS: Schema = {
   examples: [['Google Skills for Partners']],
 }
 
+const FINISH: Schema = {
+  ...DAY,
+  description:
+    'The planned finish: the day the course is meant to be done by. It is not a deadline: no warning comes from it, and moving sessions leaves it as it is, so the slip a re-plan absorbs stays in view.',
+}
+
 const RRULE: Schema = {
   type: 'string',
   pattern:
@@ -271,6 +277,7 @@ export const PLAN_SCHEMA: Schema = {
           },
           note: { type: 'string', description: 'What the calendar is for.' },
           labels: LABELS,
+          finish: FINISH,
           hidden: {
             type: 'boolean',
             description:
@@ -380,6 +387,10 @@ const CHANGES: Schema[] = [
       color: COLOR,
       sessions: { type: 'array', minItems: 1, maxItems: 400, items: NEW_SESSION },
       labels: LABELS,
+      finish: {
+        ...FINISH,
+        description: `${String(FINISH.description)} Left out, it is the day of the course's last session. Give it only when the person named a day.`,
+      },
     },
     ['name', 'color', 'sessions'],
   ),
@@ -611,6 +622,15 @@ const CHANGES: Schema[] = [
     { id: { type: 'string', description: 'The `id` of the calendar.' }, labels: LABELS },
     ['id', 'labels'],
   ),
+  change(
+    'calendar.finish',
+    'Sets, moves or clears the planned finish of a calendar that is in the plan. Only when the person asks: a re-plan never moves it.',
+    {
+      id: { type: 'string', description: 'The `id` of the calendar.' },
+      day: { ...FINISH, type: ['string', 'null'], description: `${String(FINISH.description)} null clears it.` },
+    },
+    ['id', 'day'],
+  ),
   change('plan.rename', 'Gives the plan another name.', { title: { type: 'string', minLength: 1, maxLength: 80 } }, [
     'title',
   ]),
@@ -632,6 +652,7 @@ export const UPDATE_CHANGE_TYPES = [
   'events.done',
   'calendar.save',
   'calendar.labels',
+  'calendar.finish',
   'plan.rename',
 ] as const
 

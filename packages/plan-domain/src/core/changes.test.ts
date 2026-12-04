@@ -107,6 +107,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'calendars.order': { type: 'calendars.order', ids: ['personal', 'certs'] },
   'calendar.hide': { type: 'calendar.hide', id: 'journey', hidden: true },
   'calendar.labels': { type: 'calendar.labels', id: 'journey', labels: ['Partners', 'Certification'] },
+  'calendar.finish': { type: 'calendar.finish', id: 'journey', day: '2027-03-01' },
   'label.rename': { type: 'label.rename', from: 'Partners', to: 'Google Partners' },
   'label.hide': { type: 'label.hide', label: 'Partners', hidden: true },
   'week.review': { type: 'week.review', week: '2026-11-23', note: 'Two modules done, one missed' },
@@ -816,6 +817,102 @@ describe('labels', () => {
       { name: 'Partners', calendars: ['certs', 'journey'] },
       { name: 'Own', calendars: ['journey'] },
     ])
+  })
+})
+
+const finishOf = (edits: PlanEdits, id: string) => planOf(edits).calendars.find((c) => c.id === id)?.finish
+const finish = (id: string, day: string | null): PlanChange => ({ type: 'calendar.finish', id, day })
+/** The calendar the last `course.add` created */
+const newCourse = (edits: PlanEdits) => Object.keys(edits.calendars).at(-1) ?? ''
+
+describe('planned finish', () => {
+  test('a course added with its sessions gets the session day of its last session as its planned finish, unless the change names a day', () => {
+    const sessions = [
+      { ...courseSession, title: 'Intro (2/2)', start: '2026-12-10T23:30', end: '2026-12-11T00:30' },
+      { ...courseSession, title: 'Intro (1/2)', start: '2026-12-08T20:00', end: '2026-12-08T21:00' },
+      {
+        ...courseSession,
+        title: 'Дедлайн: New course',
+        start: '2027-01-20T00:00',
+        end: '2027-01-20T00:00',
+        availability: 'free' as const,
+        kind: 'milestone' as const,
+      },
+    ]
+    const own = apply([{ ...EXAMPLES['course.add'], sessions }])
+    expect(finishOf(own, newCourse(own))).toBe('2026-12-10')
+    const named = apply([{ ...EXAMPLES['course.add'], sessions, finish: '2027-01-15' }])
+    expect(finishOf(named, newCourse(named))).toBe('2027-01-15')
+    expect(parseChange({ ...EXAMPLES['course.add'], finish: '2027-01-15' })).toMatchObject({ finish: '2027-01-15' })
+    expect(() => parseChange({ ...EXAMPLES['course.add'], finish: '2027-02-30' })).toThrow(/finish/)
+  })
+
+  test('moving, re-balancing or shifting sessions never changes a planned finish', () => {
+    const course = apply([EXAMPLES['course.add']])
+    const id = newCourse(course)
+    const uid = added(course).uid
+    const replans: PlanChange[] = [
+      { type: 'event.patch', uid, patch: { start: '2026-12-17T20:00', end: '2026-12-17T21:00' } },
+      { type: 'events.move', moves: [{ uid, start: '2026-12-22T20:00', end: '2026-12-22T21:00' }] },
+      {
+        type: 'events.move',
+        moves: [{ uid, start: '2026-12-29T20:00', end: '2026-12-29T21:00' }],
+        reason: 'rebalance',
+        calendar: id,
+      },
+      { type: 'events.shift', calendars: [id], from: '2026-11-23', days: 7, deadlines: true },
+    ]
+    for (const change of replans) expect(finishOf(apply([change], course), id)).toBe('2026-12-03')
+    expect(apply(replans, course).finishes).toEqual(course.finishes)
+
+    const set = apply([finish('certs', '2026-12-20')])
+    const shifted = apply(
+      [{ type: 'events.shift', calendars: ['certs'], from: '2026-11-23', days: 3, deadlines: true }],
+      set,
+    )
+    expect(finishOf(shifted, 'certs')).toBe('2026-12-20')
+  })
+
+  test('calendar.finish sets and changes the planned finish, and null clears it without leaving an edit', () => {
+    const set = apply([EXAMPLES['calendar.finish']])
+    expect(finishOf(set, 'journey')).toBe('2027-03-01')
+    expect(finishOf(set, 'certs')).toBeUndefined()
+    const changed = apply([finish('journey', '2027-04-15')], set)
+    expect(finishOf(changed, 'journey')).toBe('2027-04-15')
+    expect(changed.finishes).toEqual({ journey: '2027-04-15' })
+    const cleared = apply([finish('journey', null)], changed)
+    expect(finishOf(cleared, 'journey')).toBeUndefined()
+    expect(cleared.finishes).toBeUndefined()
+  })
+
+  test('calendar.finish refuses a calendar that is not in the plan, or one in the trash', () => {
+    expect(() => apply([finish('nope', '2027-03-01')])).toThrow('Unknown calendar "nope"')
+    expect(() => apply([EXAMPLES['calendar.remove'], EXAMPLES['calendar.finish']])).toThrow(
+      'Unknown calendar "journey"',
+    )
+  })
+
+  test('calendar.finish takes a real day as YYYY-MM-DD, or null, and nothing else', () => {
+    expect(parseChange({ type: 'calendar.finish', id: 'journey', day: null })).toEqual(finish('journey', null))
+    for (const day of ['2027-02-30', '2027-3-01', '2027-03-01T00:00', 20270301, '', undefined]) {
+      expect(() => parseChange({ type: 'calendar.finish', id: 'journey', day }), String(day)).toThrow(/day/)
+    }
+    expect(() => parseChange({ type: 'calendar.finish', day: '2027-03-01' })).toThrow('id is required')
+  })
+
+  test('the planned finish survives a trip through the edits file, and a day that is not real is dropped', () => {
+    const edits = apply([EXAMPLES['calendar.finish']])
+    const stored = JSON.stringify(edits)
+    expect(parseEdits(JSON.parse(stored))).toEqual(edits)
+    expect(parseEdits({ finishes: { journey: '2027-02-30', certs: 7 } }).finishes).toBeUndefined()
+  })
+
+  test('a calendar purged from the trash takes its planned finish with it', () => {
+    const course = apply([EXAMPLES['course.add']])
+    const id = newCourse(course)
+    const removed = apply([{ type: 'calendar.remove', id }], course)
+    expect(removed.finishes).toEqual({ [id]: '2026-12-03' })
+    expect(purgeTrash(base, removed, NOW + (TRASH_DAYS + 1) * 86_400_000).finishes).toBeUndefined()
   })
 })
 

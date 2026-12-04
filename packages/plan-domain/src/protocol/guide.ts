@@ -38,8 +38,9 @@ function calendarLines(plan: Plan): string[] {
       ? `${sessions.length} sessions, ${left.length} not done (${left.reduce((sum, e) => sum + plannedHours(e), 0)} h)${titles}`
       : 'no sessions'
     const labels = c.labels?.length ? `, labels: ${c.labels.map((label) => `"${label}"`).join(', ')}` : ''
+    const finish = c.finish ? `, planned finish: ${c.finish}` : ''
     const hidden = c.hidden ? ', hidden in the viewer' : ''
-    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${hidden}): ${facts}`
+    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${finish}${hidden}): ${facts}`
   })
 }
 
@@ -169,6 +170,8 @@ ${weekLines(plan, now).join('\n')}
 6. **Deadlines.** A \`milestone\` event is a deadline: sessions of its course must end before it. A calendar has one:
    set it with \`event.add\` (\`"kind": "milestone"\`, \`start\` and \`end\` both \`<day>T00:00\`, titled
    \`Дедлайн: <calendar name>\`), move it by patching its \`start\` and \`end\`, clear it with \`event.remove\`.
+   A calendar's \`finish\` is its planned finish, the day the course is meant to be done by: not a deadline, so no
+   warning comes from it. Moving sessions never moves it; change it with \`calendar.finish\` only when the person asks.
 7. **Lengths from logged time.** Before you resize sessions to a pace or choose the length of a new session, read
    how long sessions really take: the \`get_accuracy\` tool, \`GET /api/plan-accuracy\`, or the \`<accuracy>\` part of
    a brief. Judge a session by its kind in its course; while that has fewer than ${MIN_LOGGED} logged sessions, by its kind in
@@ -220,7 +223,7 @@ The changes you can use:
 
 | \`type\` | What it does |
 | --- | --- |
-| \`course.add\` | A new course: a calendar (\`name\`, \`color\`, optional \`labels\`) and all its \`sessions\`, as one step |
+| \`course.add\` | A new course: a calendar (\`name\`, \`color\`, optional \`labels\` and \`finish\`) and all its \`sessions\`, as one step; without \`finish\` its planned finish is the day of its last session |
 | \`events.add\` | Several \`events\` in calendars that exist, as one step |
 | \`event.add\` | One \`event\` |
 | \`event.patch\` | Changes fields of the event \`uid\`: \`title\`, \`description\`, \`start\`, \`end\`, \`calendar\`, \`done\`, \`actual\`, \`skipped\`, \`rrule\`, \`skip\` |
@@ -234,6 +237,7 @@ The changes you can use:
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
+| \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
 | \`plan.rename\` | Gives the plan another \`title\` |
 
 The JSON Schema of the update describes every field; follow it when you have it.

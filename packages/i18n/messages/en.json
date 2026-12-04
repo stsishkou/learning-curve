@@ -1187,6 +1187,8 @@
   "timeline_stay": "Stay",
   "timeline_leave": "Discard and leave",
   "history_labels_set": "Labels changed: {name}",
+  "history_finish_set": "Planned finish: {name}",
+  "history_finish_cleared": "Planned finish removed: {name}",
   "history_label_renamed": "Label renamed: {from} → {to}",
   "history_label_removed": "Label removed: {name}",
   "history_label_hidden": "Calendars labelled {name} hidden",

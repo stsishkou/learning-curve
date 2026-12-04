@@ -1,4 +1,4 @@
-import { parseLocal, weekday } from './dates'
+import { parseLocal, weekday, ymd } from './dates'
 import { isSessionKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
@@ -92,6 +92,8 @@ export interface PlanEdits {
   hidden?: string[]
   /** Labels of the calendars, by calendar id; a calendar with none is not listed */
   labels?: Record<string, string[]>
+  /** Planned finishes of the calendars, `YYYY-MM-DD` by calendar id; a calendar without one is not listed */
+  finishes?: Record<string, string>
   /** The weeks reviewed in the viewer, in date order */
   weekNotes?: WeekNote[]
   /** Hours of study a week, when changed in the viewer */
@@ -123,6 +125,12 @@ export function halfHours(value: unknown, range: { min: number; max: number }): 
   return hours >= range.min && hours <= range.max ? hours : null
 }
 const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** A day of the calendar as `YYYY-MM-DD`, or null; `2027-02-30` is no day. */
+export function calendarDay(value: unknown): string | null {
+  if (typeof value !== 'string' || !DATE.test(value)) return null
+  return ymd(parseLocal(`${value}T00:00`)) === value ? value : null
+}
 export const LOCAL_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -335,6 +343,15 @@ export function parseEdits(value: unknown): PlanEdits {
     )
     if (Object.keys(labels).length) edits.labels = labels
   }
+  if (isRecord(value.finishes)) {
+    const finishes = Object.fromEntries(
+      Object.entries(value.finishes).flatMap(([id, raw]): [string, string][] => {
+        const day = calendarDay(raw)
+        return day ? [[id, day]] : []
+      }),
+    )
+    if (Object.keys(finishes).length) edits.finishes = finishes
+  }
   if (Array.isArray(value.weekNotes)) {
     const notes = value.weekNotes.flatMap((raw) => {
       const note = parseWeekNote(raw)
@@ -417,7 +434,13 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     .toSorted((a, b) => rankOf(a) - rankOf(b))
     .map((c) => {
       const labels = edits.labels?.[c.id]
-      return { ...c, ...(labels?.length ? { labels } : {}), ...(hidden.has(c.id) ? { hidden: true } : {}) }
+      const finish = edits.finishes?.[c.id]
+      return {
+        ...c,
+        ...(labels?.length ? { labels } : {}),
+        ...(finish ? { finish } : {}),
+        ...(hidden.has(c.id) ? { hidden: true } : {}),
+      }
     })
   const calendarIds = new Set(calendars.map((c) => c.id))
   const gone = edits.removed

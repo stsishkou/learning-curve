@@ -9,6 +9,7 @@ import {
   STOPWATCH_FIELDS,
   TITLE_MAX,
   applyEdits,
+  calendarDay,
   forgetFinish,
   forgetTime,
   halfHours,
@@ -127,6 +128,11 @@ export type PlanChange =
   | { type: 'calendar.hide'; id: string; hidden: boolean }
   /** Gives the calendar these labels, all of them: an empty list takes every label off */
   | { type: 'calendar.labels'; id: string; labels: string[] }
+  /**
+   * Gives the calendar its planned finish, the `day` (`YYYY-MM-DD`) its course is meant to be done by; null clears it.
+   * It is not a deadline: no rule checks it and no session move changes it
+   */
+  | { type: 'calendar.finish'; id: string; day: string | null }
   /** Renames a label on every calendar that carries it; `to: null` takes it off all of them */
   | { type: 'label.rename'; from: string; to: string | null }
   /** Hides every calendar that carries the label, or shows them all again, as one step */
@@ -197,6 +203,8 @@ export type PlanChange =
       labels?: string[] | undefined
       /** The course's name in exported titles; the calendar's name when left out */
       short?: string | undefined
+      /** The planned finish, `YYYY-MM-DD`; the session day of its last session when left out */
+      finish?: string | undefined
     }
   /** Adds several events to calendars that exist, as one step */
   | { type: 'events.add'; events: NewEvent[] }
@@ -323,6 +331,8 @@ export function parseChange(input: unknown): PlanChange {
       const color = text('color')
       if (!HEX_COLOR.test(color)) return fail('color must look like #1a2b3c')
       const labels = labelList(input.labels)
+      const finish = input.finish === undefined ? undefined : calendarDay(input.finish)
+      if (finish === null) return fail('finish must be a day like 2026-11-23, or left out')
       return {
         type: 'course.add',
         name: text('name'),
@@ -330,6 +340,7 @@ export function parseChange(input: unknown): PlanChange {
         sessions: parseMany(input.sessions, 'sessions', parseNewSession),
         ...(labels.length ? { labels } : {}),
         ...(typeof input.short === 'string' && input.short.trim() ? { short: input.short.trim() } : {}),
+        ...(finish ? { finish } : {}),
       }
     }
     case 'event.remove':
@@ -424,6 +435,12 @@ export function parseChange(input: unknown): PlanChange {
       return Array.isArray(input.labels)
         ? { type: 'calendar.labels', id: text('id'), labels: labelList(input.labels) }
         : fail('labels must list texts; an empty list takes every label off')
+    case 'calendar.finish': {
+      const id = text('id')
+      if (input.day === null) return { type: 'calendar.finish', id, day: null }
+      const day = calendarDay(input.day)
+      return day ? { type: 'calendar.finish', id, day } : fail('day must be a day like 2026-11-23, or null to clear it')
+    }
     case 'label.rename': {
       const from = cleanLabel(text('from'))
       if (input.to === null) return { type: 'label.rename', from, to: null }
@@ -573,6 +590,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     ...(edits.order ? { order: [...edits.order] } : {}),
     ...(edits.hidden ? { hidden: [...edits.hidden] } : {}),
     ...(edits.labels ? { labels: { ...edits.labels } } : {}),
+    ...(edits.finishes ? { finishes: { ...edits.finishes } } : {}),
     ...(edits.weekNotes ? { weekNotes: [...edits.weekNotes] } : {}),
     ...(edits.budget ? { budget: edits.budget } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
@@ -614,6 +632,12 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     const all = labels.length ? { ...rest, [id]: labels } : rest
     if (Object.keys(all).length) next.labels = all
     else delete next.labels
+  }
+  const setFinish = (id: string, day: string | null) => {
+    const rest = without(next.finishes ?? {}, id)
+    const all = day ? { ...rest, [id]: day } : rest
+    if (Object.keys(all).length) next.finishes = all
+    else delete next.finishes
   }
 
   switch (change.type) {
@@ -686,6 +710,13 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       next.calendars[id] = { name: change.name, color: change.color, ...(change.short ? { short: change.short } : {}) }
       if (change.labels?.length) setLabels(id, change.labels)
       for (const session of change.sessions) add({ ...session, calendar: id })
+      const last = next.added
+        .filter((e) => e.calendar === id && isSession(e))
+        .map((e) => e.start)
+        .toSorted()
+        .at(-1)
+      const finish = change.finish ?? last?.slice(0, 10)
+      if (finish) setFinish(id, finish)
       break
     }
     case 'reviews.plan':
@@ -833,6 +864,10 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     case 'calendar.labels':
       if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
       setLabels(change.id, change.labels)
+      break
+    case 'calendar.finish':
+      if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
+      setFinish(change.id, change.day)
       break
     case 'label.rename': {
       const { from, to } = change

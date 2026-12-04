@@ -85,6 +85,7 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'calendar.clear':
     case 'calendar.hide':
     case 'calendar.labels':
+    case 'calendar.finish':
       return plan.calendars.find((c) => c.id === change.id)?.name ?? ''
     case 'label.rename':
       return change.from

@@ -91,6 +91,11 @@ function purge(base: Plan, edits: PlanEdits, calendars: ReadonlySet<string>, eve
       if (Object.keys(labels).length) next.labels = labels
       else delete next.labels
     }
+    if (next.finishes) {
+      const finishes = without(next.finishes, id)
+      if (Object.keys(finishes).length) next.finishes = finishes
+      else delete next.finishes
+    }
     next.added = next.added.filter((e) => e.calendar !== id)
     for (const [uid, patch] of Object.entries(next.events)) {
       if (patch.calendar !== id) continue
