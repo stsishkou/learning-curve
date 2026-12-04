@@ -748,6 +748,10 @@ The whole-plan % moves under the burn-up as "известный план". Rows 
 
 ### C4. One lateness vocabulary
 
+**Built 4 Dec 2026** (`fc9a3e7` to `6d2ec3e`), with the gaps named **Сделано к плану**, **План к цели** and
+**Прогноз к цели**: the app says «вы», so the «ты» of the first name was dropped. The rules are `docs/specs/schedule.md`
+(prefix SC). Open parts are in `.claude/skills/planner-scheduling/trajectory.md`, Soon.
+
 Three gaps in days, positive spare and negative late, everywhere:
 
 - **Ты к плану**: Earned Schedule SV(t), with the hours in detail.
