@@ -15,13 +15,15 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 
 ## Next
 
-1. **Sync D5,** which can make a session 24 h long ([sync](features/sync-export.md)). Size S.
-2. **Ask on save, and `events.slide`.** The owner asked on 24 Nov: "list and ask to accept days manually" ([time off](features/time-off.md), stage D). Size M.
-3. **One room for every placer.** Free slot gets the day limit and course order; New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
-4. **The time field** ([calendar views](features/calendar-views.md), Open item 1). Size M.
+1. **One lateness vocabulary, with a planned finish per course** (C4 in `docs/growing-plan-research.md`). The owner answered the questions that gate it on 4 Dec, after it was offered as the first step. Size M.
+2. **Sync D5,** which can make a session 24 h long ([sync](features/sync-export.md)). Size S.
+3. **Ask on save, and `events.slide`.** The owner asked on 24 Nov: "list and ask to accept days manually" ([time off](features/time-off.md), stage D). Size M.
+4. **One room for every placer.** Free slot gets the day limit and course order; New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
+5. **The time field** ([calendar views](features/calendar-views.md), Open item 1). Size M.
 
 ## Soon
 
+- **The growing plan,** ranked in `docs/growing-plan-research.md` §5: course tags, the course lifecycle with a queue and a Пройдено logbook, courses per day (1 to 3), the Progress hero, the Past / Now / Next timeline, course reviews, month reviews.
 - **Time off A, E and H:** the list of days with kinds, the pro-rata budget, the streak, the Days off dialog, and the menu on day headers.
 - **Re-balance of several courses at once,** with the reasons shown on the timeline.
 - **Monthly repeats,** and turning an event into a repeat and back.

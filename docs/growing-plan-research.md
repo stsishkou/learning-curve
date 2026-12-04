@@ -23,8 +23,8 @@ link. Sources I could reach only through a search-engine excerpt or a secondary 
 4. **Three different courses an hour each per day has weak support in the research.** Interleaving helps a learner tell
    apart *similar* categories inside one subject (g = 0.42 overall, but −0.39 for words; [Brunmair & Richter
    2019][brunmair]). What helps across courses is spacing. At a fixed 12 h a week, Little's Law says fewer courses at
-   once means each finishes sooner ([Vacanti][vacanti-ll]). **Recommendation:** two active courses, one course per study
-   day on alternating days, enforced by re-balance. This is the owner's call.
+   once means each finishes sooner ([Vacanti][vacanti-ll]). The recommendation was two active courses, one course per
+   study day. **The owner chose** a day of 1 to 3 courses, as a setting, on 4 Dec (§6).
 5. **Bring finished courses back on a longer clock.** Today's module reviews (1, 3 and 7 days, offered for 14 days) suit
    recall over weeks. For recall a year later, the best single review gap measured was about 21–23 days ([Cepeda et al.
    2008][cepeda08]). Add course-level reviews about 3 weeks and about 3 months after a finish, and make them retrieval
@@ -706,7 +706,7 @@ Every course has a state: **Очередь** (Queued), **Запланирова�
 | **Replaces** | `hidden` as the only way to declutter; full scheduling as the only way to add a course |
 | **Risk** | A state change is a new `PlanChange` and protocol change. Derived states must not flicker when a session is unticked. |
 | **Size** | L (M states, M queue) |
-| **Decision** | *Should a done course leave the chips and lanes and live only in Пройдено and the totals?* |
+| **Decision** | Answered 4 Dec: yes, and the logbook is where a done course is viewed, rated and reviewed (§6). |
 
 ### C2. Past / Now / Next on the Timeline
 
@@ -751,8 +751,8 @@ The whole-plan % moves under the burn-up as "известный план". Rows 
 Three gaps in days, positive spare and negative late, everywhere:
 
 - **Ты к плану**: Earned Schedule SV(t), with the hours in detail.
-- **План к цели**: only when there is a deadline.
-- **Прогноз к цели**: p50, with p90 in detail.
+- **План к цели**: the plan's finish against the target: the deadline, else the planned finish (§6, answer 3).
+- **Прогноз к цели**: p50 against the target, with p90 in detail; without a target, against the plan's finish.
 
 There is one pace, **темп ×1,04 (потрачено / по плану)**. The other two ratios are labelled by what they cover. One
 domain function computes all of it. Catch-up offers re-balance to the deadline when the plan gap is negative instead of
@@ -765,7 +765,7 @@ domain function computes all of it. Catch-up offers re-balance to the deadline w
 | **Replaces** | Six phrasings and two computations of the plan gap; three unlabelled paces |
 | **Risk** | SV(t) is new to the owner; the label must say "к плану". |
 | **Size** | M |
-| **Decision** | *Should every course get a soft target date, set when it is promoted from the queue (the forecast's p90, editable), so that "Прогноз к цели" means something for courses without a hard deadline?* Recommended: yes, a soft target shown dashed, not a milestone. |
+| **Decision** | Answered 4 Dec: a **planned finish** per course, not a deadline and not the p90; the target is the deadline, else the planned finish (§6). |
 
 ### C5. Reviews at landmarks: course finished, month, year
 
@@ -785,7 +785,7 @@ One review dialog, three triggers:
 | **Replaces** | Nothing. It extends **Итоги недели**. |
 | **Risk** | Review fatigue. Keep each to one screen, and let a skip be one click. |
 | **Size** | M |
-| **Decision** | *Offer the month review on the first study day of each month?* Recommended: yes. |
+| **Decision** | Answered 4 Dec: the month review, and the week review stays (§6). |
 
 ### C6. Spaced review of finished courses, fed into the plan
 
@@ -801,7 +801,7 @@ next review.
 | **Replaces** | The 14-day cutoff as the end of a course's life |
 | **Risk** | At 12 courses a year, that is up to 24 extra sessions a year, about 12–18 h, or 2–3% of the budget. |
 | **Size** | S (after C1) |
-| **Decision** | *Do reviews count against the 12 h budget?* Recommended: yes. |
+| **Decision** | Answered 4 Dec: yes, reviews count in the budget (§6). |
 
 ### C7. A WIP choice that re-balance obeys
 
@@ -821,7 +821,7 @@ Two plan settings: **Курсов одновременно** (1–3) and **Ку�
 | **Replaces** | Parallelism that grows by accident |
 | **Risk** | The full version depends on a size-L re-balance change. Ship the visible count first. |
 | **Size** | S visible count, M settings and placers, L several-course re-balance |
-| **Decision** | *How many courses should be active at once, and may one day hold more than one course?* Recommended: 2, and 1 per day. |
+| **Decision** | Answered 4 Dec: a day may hold 1 to 3 courses, a setting, not a fixed 1; courses at once is open (§6). |
 
 ### C8. A course tag, and colour by the visible set
 
@@ -918,14 +918,14 @@ then trust, then polish. Within a rank, the smaller item that unblocks a bigger 
 
 | Rank | Concept | Surface | Size | Depends on | Decision |
 |---|---|---|---|---|---|
-| 1 | C4 One lateness vocabulary | Plan, Timeline, Progress | M | — | Soft targets |
+| 1 | C4 One lateness vocabulary | Plan, Timeline, Progress | M | — | Answered: planned finish |
 | 2 | C8 Course tag, colour by visible set | all | S–M | — | — |
-| 3 | C1 Lifecycle, queue, logbook | Plan, Timeline, Progress | L | — | Where done goes |
-| 4 | C7 WIP choice (visible count first) | Plan, placers | S → M → L | C1 | WIP and courses per day |
+| 3 | C1 Lifecycle, queue, logbook | Plan, Timeline, Progress | L | — | Answered: logbook |
+| 4 | C7 WIP choice (visible count first) | Plan, placers | S → M → L | C1 | Answered: 1–3 a day; WIP open |
 | 5 | C3 Flow hero | Progress | M | C1 for finishes | — |
 | 6 | C2 Past / Now / Next timeline | Timeline | M | C1 | — |
-| 7 | C6 Spaced review of finished courses | Plan, Progress | S | C1 | Reviews in budget |
-| 8 | C5 Reviews at landmarks | Plan, dialog | M | C1, C4 | Month review |
+| 7 | C6 Spaced review of finished courses | Plan, Progress | S | C1 | Answered: in budget |
+| 8 | C5 Reviews at landmarks | Plan, dialog | M | C1, C4 | Answered: month and week |
 | 9 | C9 Finish, then pull | Plan | S | C1, C7 | — |
 | 10 | C10 Health pill | all | S | C4 | — |
 | 11 | C12 Course baseline | Progress | M | C1 | — |
@@ -937,20 +937,26 @@ C13 was first while the Map was broken; since `49dee4e` it is polish.
 C1, C4 and C7 also give re-balance of several courses (`trajectory.md`, Soon) its inputs: which courses take part,
 their targets, and the limit. That keeps re-balance at the heart of the app.
 
-## 6. Questions for the owner
+## 6. The owner's answers
 
-Each question has a recommendation, so work can start on the recommended answer and change course cheaply.
+The owner answered the six questions on 4 Dec 2026. Their words are quoted; the line under each says what changes.
 
-1. **How many courses active at once (1, 2 or 3), and may one study day hold more than one course?** Recommended: 2
-   courses, 1 per day, on alternating days (§3.5).
-2. **When a course is done, should it leave the chips, lanes and per-course tables, and live only in Пройдено and the
-   totals?** Recommended: yes (§3.1).
-3. **Should every course get a soft target date when it starts?** Recommended: yes, the forecast's p90, editable, shown
-   dashed (C4).
-4. **Do review sessions count against the 12 h budget?** Recommended: yes (C6).
-5. **Should the headline streak count study weeks that met a minimum?** Recommended: weeks; keep the daily heatmap
-   (§3.3).
-6. **Offer a month review on the first study day of each month?** Recommended: yes (C5).
+1. **Courses at once, and courses in a day.** "Day could contain more than 1 course (probably from 1 to 3, but it is
+   preliminary)". C7 keeps **Курсов в день** as a setting from 1 to 3, not a fixed 1, and drops the A/B day pattern
+   as the default. **Курсов одновременно** was not answered: the visible count ships first, without a limit.
+2. **Where a done course goes.** "Yes, there are could be some place where past courses could leave for having
+   availability to be viewed, estimated, reviwed on demand". C1 holds: a done course leaves the chips and lanes, and
+   the **Пройдено** logbook is where it can be opened, rated and reviewed.
+3. **A target date per course.** "Not sure regarding the soft date, but course should have some finish deate,
+   probably, not deadline, but ~planned date to be finished". Every course gets a **planned finish**: a day it is
+   meant to be done by, not a deadline. It is set when the course is planned (the day of its last session), the owner
+   can change or clear it, and a re-plan never moves it, so it also keeps the slip a re-plan absorbs (C12). It is not
+   the forecast's p90. **План к цели** and **Прогноз к цели** measure against the deadline when the course has one,
+   else against the planned finish.
+4. **Reviews in the 12 h budget.** "yes". C6 places reviews inside the weekly budget.
+5. **The streak.** "As recommended": weeks that met a minimum; the daily heatmap stays.
+6. **Landmark reviews.** "Month, Week also possible". C5 adds the month review on the first study day of the month,
+   and keeps the week review that exists.
 
 ## 7. Method and limits
 

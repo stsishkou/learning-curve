@@ -9,6 +9,8 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 ## Intent
 
+- **4 Dec:** "Day could contain more than 1 course (probably from 1 to 3, but it is preliminary)". So the number of courses in a study day is a setting from 1 to 3, not a fixed 1; how many courses run at once is still open (`docs/growing-plan-research.md` §6, C7).
+- **4 Dec:** asked whether review sessions count against the 12 h budget: "yes".
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". So a study window may run past midnight, and the hour after midnight is that evening's study.
 - **3 Dec:** "in real life count of slots could be more than 1, for instance morning time, laucnh time, evening time. Because of nature of achieveing additional education". So a study day keeps several windows.
 - **1 Dec:** "events should not put to the day offs, weekends after re-balancing".
@@ -43,6 +45,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 3. **Placers read the room differently.** See [Placers](../features/placement/README.md).
 4. **The default guess cannot wrap a session that starts after midnight.** `defaultStudyHours` follows sessions that start before midnight and end after it; a session from 00:30 to 01:30 is read as a morning one on its own date. Source: 3 Dec, overnight sessions. Size S.
 5. **Focus and the Mac app count a day by the date, not the study day.** `insights/progress.ts` puts a session on the date it starts on, and "today" turns at midnight, so a session from 00:00 inside a night window counts toward the new date. Source: 3 Dec, overnight sessions. Size S.
+6. **No placer knows how many courses a day may hold.** The owner set it at 1 to 3 on 4 Dec; a setting, the week panel's count and the placers' respect for it are C7 in `docs/growing-plan-research.md`. Size S, then M.
 
 ## Trajectory
 

@@ -15,6 +15,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
   - "When goal is not met and spend just some time, it would expect to have possibility to record a new session to continue work on planned event".
 - **30 Nov:** "specific keywords should be described during user creating a course (some controls, keywords/lables)".
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an end time before the start is the next day; an end equal to the start stays an error.
+- **4 Dec:** "course should have some finish deate, probably, not deadline, but ~planned date to be finished". So New course gives a course a planned finish, the day of its last session; the person can change or clear it, and a re-plan does not move it (`docs/growing-plan-research.md` §6, answer 3).
 - **1 Dec:** "improve edit event and new event window (wider and align controls). Add option to handle full day instead of selecting it by time. And from to also for range of busy time / vacation / ill / day off".
 
 ## Now
