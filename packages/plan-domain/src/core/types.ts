@@ -20,6 +20,11 @@ export interface PlanCalendar {
   hidden?: boolean
   /** Labels given in the viewer or by a chat, such as a provider or a program; its sessions carry them too */
   labels?: string[]
+  /**
+   * The planned finish, `YYYY-MM-DD`: the day the course is meant to be done by. Not a deadline: no rule checks it,
+   * and a re-plan does not move it, so the slip a re-plan absorbs stays in view.
+   */
+  finish?: string
 }
 
 /** `review` is a short session that goes back to a finished module; it is planned in the viewer, not generated. */

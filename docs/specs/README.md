@@ -11,6 +11,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 |---|---|---|
 | [rebalance.md](rebalance.md) | RB | Re-balancing one calendar: the request, the rhythm, the order of aims, the time of day, the stored change, the options and the service |
 | [rebalance-room.md](rebalance-room.md) | RB | The study time and the room a re-balance places into: study windows, past midnight too, the study day of a session, free slots, the day limit and the budget |
+| [schedule.md](schedule.md) | SC | How late a course or the plan is: the three gaps in days, the target, the planned finish and the pace |
 | [desktop-app.md](desktop-app.md) | MAC | The Mac menu-bar app over the shared stopwatch: the contract, the presses, the connection, the lists and the timer |
 
 Specs not written yet, in the order the work is likely to need them:

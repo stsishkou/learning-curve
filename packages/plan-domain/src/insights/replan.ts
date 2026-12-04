@@ -3,6 +3,7 @@ import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ym
 import { nextDeadline } from '../core/deadlines'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
+import { finishOf, gapTo } from './schedule'
 
 export interface CatchUpScenario {
   /**
@@ -25,7 +26,7 @@ export interface PlanOutlook {
   missed: number
   /** Day of the last open session, wall-clock ms; null when nothing is left */
   finish: number | null
-  /** Days between the last open session of the nearest deadline's calendar and that deadline; negative when past it */
+  /** План к цели of the course with the nearest deadline: days to spare before it, negative when late */
   deadlineMargin: number | null
   /** Study hours of the heaviest week from this one on, and how many such weeks are over the weekly budget */
   peakWeek: number
@@ -44,7 +45,13 @@ export function planOutlook(plan: Plan, now: number): PlanOutlook {
   const open = openSessions(plan)
   const last = open.at(-1)
   const deadline = nextDeadline(plan, now)
-  const lastBefore = deadline && open.findLast((e) => e.calendar === deadline.calendar)
+  const finish =
+    deadline &&
+    finishOf(
+      plan.events
+        .filter((e) => e.calendar === deadline.calendar && isSession(e))
+        .toSorted((a, b) => a.start.localeCompare(b.start)),
+    )
   const weeks = new Map<number, number>()
   for (const e of plan.events) {
     if (!isSession(e) || e.calendar === 'personal') continue
@@ -55,9 +62,7 @@ export function planOutlook(plan: Plan, now: number): PlanOutlook {
   return {
     missed: open.filter((e) => isMissed(e, now)).length,
     finish: last ? startOfDay(parseLocal(last.start)) : null,
-    deadlineMargin: lastBefore
-      ? Math.round((parseLocal(`${deadline.day}T00:00`) - startOfDay(parseLocal(lastBefore.start))) / DAY)
-      : null,
+    deadlineMargin: deadline && finish ? gapTo({ kind: 'deadline', day: deadline.day }, finish) : null,
     peakWeek: Math.max(0, ...loads),
     overWeeks: loads.filter((hours) => hours > plan.meta.weeklyBudgetHours + 1e-9).length,
   }

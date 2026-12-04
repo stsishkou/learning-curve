@@ -137,7 +137,7 @@ describe('planOutlook', () => {
     expect(planOutlook(withoutMilestones, parseLocal('2026-12-02T12:00')).deadlineMargin).toBeNull()
   })
 
-  test('measures the margin to the nearest deadline from its calendar', () => {
+  test('measures the margin to the nearest deadline from its calendar, the deadline day itself already late', () => {
     const now = parseLocal('2026-12-02T12:00')
     const lastCert = fixturePlan.events
       .filter((e) => e.calendar === 'certs' && e.kind !== 'milestone' && !e.done)
@@ -145,6 +145,6 @@ describe('planOutlook', () => {
       .toSorted()
       .at(-1)
     const days = (parseLocal(`${certsDay}T00:00`) - parseLocal(`${lastCert ?? certsDay}T00:00`)) / 86_400_000
-    expect(planOutlook(fixturePlan, now).deadlineMargin).toBe(days)
+    expect(planOutlook(fixturePlan, now).deadlineMargin).toBe(days - 1)
   })
 })

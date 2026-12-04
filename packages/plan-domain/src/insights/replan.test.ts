@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest'
 
 import { DAY, parseLocal } from '../core/dates'
+import { nextDeadline } from '../core/deadlines'
 import { isSession } from '../core/progress'
-import { fixtureBase } from '../fixtures'
-import { catchUpScenarios } from './replan'
+import { fixtureBase, fixtureNow, fixturePlan } from '../fixtures'
+import { catchUpScenarios, planOutlook } from './replan'
+import { scheduleStatus } from './schedule'
 
 const plan = fixtureBase
 
@@ -20,4 +22,12 @@ test('squeeze names the missed sessions it found no room for, the latest ones, a
   expect(unplaced.length).toBeGreaterThan(0)
   expect(squeeze?.moves.map((move) => move.uid)).toEqual(missed.slice(0, cut))
   expect(unplaced).toEqual(missed.slice(cut))
+})
+
+test('the deadline margin is план к цели of its course', () => {
+  const next = nextDeadline(fixturePlan, fixtureNow)
+  if (!next) throw new Error('the fixture has a deadline ahead')
+  const margin = planOutlook(fixturePlan, fixtureNow).deadlineMargin
+  expect(margin).not.toBeNull()
+  expect(margin).toBe(scheduleStatus(fixturePlan, fixtureNow, next.calendar).planGap)
 })

@@ -1,0 +1,76 @@
+# Schedule status rules
+
+Reviewed: 2026-12-04 at 5db6a44. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
+open items: `.claude/skills/planner-scheduling/trajectory.md` and `features/event-creation.md`.
+
+How far a course, or the whole plan, is ahead of or behind where it should be. The Plan, the Timeline and Progress all
+use one vocabulary: three gaps, each counted in days, and one pace. A deadline is a milestone event
+(`packages/plan-domain/src/core/deadlines.ts`). How re-balance aims at a deadline is in [rebalance.md](rebalance.md).
+
+## Terms
+
+- **session**: an event the plan counts as study (`isSession`). It does not repeat, is not all-day, takes time and is
+  not personal.
+- **session day**: the date a session starts on.
+- **planned hours**: the length of a session.
+- **earned hours**: the planned hours of the sessions that are done and not skipped.
+- **hours due**: the planned hours of the sessions that end by now. Skipped sessions count here too.
+- **plan finish**: the session day of the course's last session that is not skipped.
+- **planned finish**: the day the course is meant to be done by. It is stored with the course and is not a deadline.
+- **target**: the course's deadline when it has one, otherwise its planned finish.
+- **last allowed day**: for a deadline, the day before it; for a planned finish, that day itself.
+- **gap**: a whole number of days. It is positive when there is time to spare, negative when late, and 0 when on time.
+- **Ты к плану**: the gap between the work done and the plan.
+- **План к цели**: the gap between the plan finish and the target.
+- **Прогноз к цели**: the gap between the forecast finish and the target.
+
+## Gaps
+
+- **SC-you-vs-plan-hours** (holds) Ты к плану in hours is the earned hours minus the hours due.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "ты к плану in hours is the earned hours less the hours due, a skipped session as owed"
+- **SC-you-vs-plan-behind** (holds) When the earned hours are below the hours due, Ты к плану is the gap from today to
+  the session day of the first session, in planned order, that the earned hours do not cover.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "behind, ты к плану counts back to the first session the earned hours do not cover"
+- **SC-you-vs-plan-ahead** (holds) When the earned hours are above the hours due, Ты к плану is the gap from today to
+  the session day of the last session, in planned order, that the earned hours cover, and never below 0.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "ahead, ты к плану counts on to the last session the earned hours cover"
+- **SC-you-vs-plan-even** (holds) When the earned hours equal the hours due, Ты к плану is 0.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "on plan between two sessions, ты к плану is 0"
+  Why: between two sessions the plan expects nothing more, so being even is on time, not a day behind.
+- **SC-plan-vs-target** (holds) План к цели is the last allowed day minus the plan finish, in days. A course without
+  a target or without a session has none.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "план к цели counts from the plan finish to the last allowed day of the target"
+- **SC-deadline-day** (holds) A course whose last session falls on its deadline day is one day late.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "a session on the deadline day is a day late, one on the planned finish is on time"
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "the deadline margin is план к цели of its course"
+  Why: sessions must end before the deadline day starts. The lanes and Catch-up used to count the same gap a day apart.
+- **SC-forecast-vs-target** (holds) Прогноз к цели is the last allowed day minus the day of the forecast's median
+  finish. A course without a target measures against its plan finish instead.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "прогноз к цели measures the forecast against the target, else against the plan finish"
+- **SC-one-count** (holds) The lanes, the course panel, the Catch-up numbers and Progress all take a gap from
+  `scheduleStatus` or `gapTo`.
+  Pin: `packages/plan-domain/src/insights/lanes.ts` "export function laneSpare"
+  Pin: `packages/plan-domain/src/insights/replan.ts` "deadlineMargin:"
+
+## Planned finish
+
+- **SC-finish-target** (holds) A course without a deadline measures План к цели and Прогноз к цели against its planned
+  finish. A course with a deadline measures against the deadline.
+  Pin: `packages/plan-domain/src/insights/schedule.test.ts` "the target is the deadline, else the planned finish"
+  Why: the owner, 4 Dec: "course should have some finish deate, probably, not deadline, but ~planned date to be finished".
+- **SC-finish-on-add** (planned) A course added with its sessions gets the session day of its last session as its
+  planned finish, unless the change names a different day.
+  Open: `.claude/skills/planner-scheduling/trajectory.md`, Next 1
+- **SC-finish-kept** (planned) Moving, re-balancing or shifting sessions never changes a planned finish. Only the
+  person, or an update that names the planned finish, changes it.
+  Open: `.claude/skills/planner-scheduling/trajectory.md`, Next 1
+  Why: a planned finish that follows the plan would hide every slip that a re-plan absorbs.
+- **SC-finish-soft** (planned) A planned finish is not a deadline. No rule check fails because of it, and no milestone
+  is added for it.
+  Open: `.claude/skills/planner-scheduling/trajectory.md`, Next 1
+
+## Pace
+
+- **SC-one-pace** (planned) The pace labelled **темп** is the hours spent ÷ the planned hours of the done sessions with
+  a logged time (`accuracy.pace`). Every other ratio is labelled by what it covers.
+  Open: `docs/growing-plan-research.md`, C4

@@ -3,6 +3,7 @@ import { deadlineOf } from '../core/deadlines'
 import type { PlanDiff } from '../core/diff'
 import { isSession } from '../core/progress'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
+import { courseTarget, finishOf, gapTo, type Target } from './schedule'
 
 export type LaneSessionState = 'done' | 'open' | 'missed'
 
@@ -19,6 +20,10 @@ export interface CalendarLane {
   first: string
   last: string
   deadline: string | null
+  /** The deadline, else the planned finish: what the lane's spare days count to */
+  target: Target | null
+  /** The day of the last session that is not skipped; null when every one is */
+  finish: string | null
   /** In the order they start */
   sessions: LaneSession[]
   done: number
@@ -70,6 +75,8 @@ export function calendarLanes(plan: Plan, now: number | null, hidden: ReadonlySe
         first: head.start.slice(0, 10),
         last: tail.start.slice(0, 10),
         deadline,
+        target: courseTarget(plan, calendar.id),
+        finish: finishOf(events),
         sessions,
         done: sessions.filter((s) => s.state === 'done').length,
         total: sessions.length,
@@ -102,9 +109,9 @@ export function lanesRange(lanes: CalendarLane[], now: number | null): { start: 
 
 const daysBetween = (a: string, b: string) => Math.round((dayOf(b) - dayOf(a)) / DAY)
 
-/** Days from the day after the last session to the deadline: negative when the course ends after it; null without one. */
+/** План к цели of the lane's course: days to spare before its target, negative when late; null without a target. */
 export function laneSpare(lane: CalendarLane): number | null {
-  return lane.deadline === null ? null : daysBetween(lane.last, lane.deadline) - 1
+  return lane.target && lane.finish !== null ? gapTo(lane.target, lane.finish) : null
 }
 
 // `events.shift` takes at most 366 days; whole weeks keep each session on its weekday.
