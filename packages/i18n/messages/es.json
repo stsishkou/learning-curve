@@ -700,6 +700,8 @@
   "catchup_title": "Cómo ponerse al día",
   "catchup_hint": "Sesiones perdidas: {count}. Compara las opciones: cada una se aplica en un paso y se puede deshacer desde el historial.",
   "catchup_nothing": "No hay sesiones perdidas y tu ritmo coincide con el plan: no hay nada que cambiar.",
+  "catchup_plan_late": "No falta nada, pero el plan de {name} termina {days} d después de su fecha límite.",
+  "catchup_rebalance": "Replanificar hasta la fecha límite",
   "catchup_keep": "Dejar el plan como está",
   "catchup_keep_hint": "No cambia nada.",
   "catchup_push": "Retrasar todo el plan",

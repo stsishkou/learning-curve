@@ -956,6 +956,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         now={now}
         onChange={session.change}
         onShift={() => setReschedule({ from: (overdue[0]?.start ?? ymd(today ?? weekStart)).slice(0, 10) })}
+        onRebalance={(calendar) => {
+          const from = ymd(today ?? weekStart)
+          setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+        }}
         onClose={() => {
           dialogs.hide('catchUp')
           if (search.open) onSearchChange({ open: undefined })

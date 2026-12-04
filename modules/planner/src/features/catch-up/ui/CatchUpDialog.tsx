@@ -1,6 +1,6 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { Plan, PlanChange } from '@lc/plan-domain'
+import { nextDeadline, type Plan, type PlanChange } from '@lc/plan-domain'
 import {
   catchUpScenarios,
   planOutlook,
@@ -23,6 +23,8 @@ interface Props {
   onChange: (change: PlanChange) => Promise<void>
   /** Opens the dialog that shifts the plan by a number of days, for a move none of the scenarios makes */
   onShift: () => void
+  /** Present where the plan can be re-balanced: opens it for the course whose plan ends after its deadline */
+  onRebalance?: ((calendar: string) => void) | undefined
   onClose: () => void
 }
 
@@ -43,7 +45,7 @@ const TEXT: Record<Choice, { title: () => string; hint: () => string }> = {
  * Getting back on the plan after missed sessions, as a choice between whole scenarios. Each one is shown with
  * what it costs: the day the plan ends, the room left before the certificate deadline and the heaviest week.
  */
-export function CatchUpDialog({ plan, open, now, onChange, onShift, onClose }: Props) {
+export function CatchUpDialog({ plan, open, now, onChange, onShift, onRebalance, onClose }: Props) {
   const kept = useKept(open ? now : null, () => true)
   return (
     kept.value && (
@@ -54,13 +56,14 @@ export function CatchUpDialog({ plan, open, now, onChange, onShift, onClose }: P
         open={kept.open}
         onChange={onChange}
         onShift={onShift}
+        onRebalance={onRebalance}
         onClose={onClose}
       />
     )
   )
 }
 
-function Scenarios({ plan, now, open, onChange, onShift, onClose }: Omit<Props, 'now'> & { now: number }) {
+function Scenarios({ plan, now, open, onChange, onShift, onRebalance, onClose }: Omit<Props, 'now'> & { now: number }) {
   const { keep, options } = useMemo(() => {
     const asIs: Option = { id: 'keep', moves: [], unplaced: [], outlook: planOutlook(plan, now) }
     const scenarios = catchUpScenarios(plan, now).map((scenario): Option => ({
@@ -74,6 +77,11 @@ function Scenarios({ plan, now, open, onChange, onShift, onClose }: Omit<Props, 
   const [busy, setBusy] = useState(false)
   const chosen = options.find((option) => option.id === choice) ?? keep
   const budget = plan.meta.weeklyBudgetHours
+  // План к цели of the course with the nearest deadline, as the plan stands: below 0 when it ends too late.
+  const due = nextDeadline(plan, now)
+  const margin = keep.outlook.deadlineMargin
+  const late = due && margin !== null && margin < 0 ? { calendar: due.calendar, days: -margin } : null
+  const lateName = late && (plan.calendars.find((c) => c.id === late.calendar)?.name ?? late.calendar)
 
   async function apply() {
     setBusy(true)
@@ -95,7 +103,9 @@ function Scenarios({ plan, now, open, onChange, onShift, onClose }: Omit<Props, 
       closeLabel={m.close()}
       meta={
         options.length === 1
-          ? m.catchup_nothing()
+          ? late && lateName
+            ? m.catchup_plan_late({ name: lateName, days: late.days })
+            : m.catchup_nothing()
           : keep.outlook.missed
             ? m.catchup_hint({ count: keep.outlook.missed })
             : m.catchup_hint_pace()
@@ -111,6 +121,16 @@ function Scenarios({ plan, now, open, onChange, onShift, onClose }: Omit<Props, 
           >
             {m.catchup_manual()}
           </Button>
+          {late && onRebalance && (
+            <Button
+              onClick={() => {
+                onClose()
+                onRebalance(late.calendar)
+              }}
+            >
+              {m.catchup_rebalance()}
+            </Button>
+          )}
           <Button onClick={onClose}>{m.cancel()}</Button>
           <Button primary disabled={busy || !chosen.moves.length} onClick={() => void apply()}>
             {m.catchup_apply()}

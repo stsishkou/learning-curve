@@ -58,6 +58,11 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const ForecastAgainstTheTarget:"
   Why: a gap means nothing without what it is counted to.
 
+- **SC-catchup-late** (holds) When nothing is missed but План к цели of the course with the nearest deadline is below
+  0, Catch-up says by how many days its plan ends after the deadline and offers to re-balance that course to it.
+  Pin: `modules/planner/src/features/catch-up/ui/CatchUpDialog.stories.tsx` "export const PlanEndsAfterTheDeadline:"
+  Why: "nothing to change" next to a plan that misses its deadline reads as all clear.
+
 ## Planned finish
 
 - **SC-finish-target** (holds) A course without a deadline measures План к цели and Прогноз к цели against its planned

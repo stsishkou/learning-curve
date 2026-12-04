@@ -43,6 +43,32 @@ export const TwoWeeksBehind: Story = { args: { plan: behind(14) } }
 /** Nothing is missed: only "leave as it is" is listed and there is nothing to apply. */
 export const NothingMissed: Story = { args: { plan: fixturePlan } }
 
+/** The certificates' deadline brought forward to before their last sessions: the plan runs past it. */
+const earlyDeadline: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.kind === 'milestone' && e.calendar === 'certs' ? { ...e, start: '2026-12-20T00:00', end: '2026-12-20T00:00' } : e,
+  ),
+}
+
+/**
+ * Nothing is missed, yet the plan of the certificates ends after their deadline: the dialog says by how many days,
+ * counted as the course's План к цели, and offers to re-plan the course to its deadline instead of "nothing to change".
+ */
+export const PlanEndsAfterTheDeadline: Story = {
+  args: { plan: earlyDeadline, onRebalance: fn() },
+  play: async ({ args }) => {
+    const dialog = within(document.body).getByRole('dialog')
+    // The last sessions are on 23 Dec and the deadline is 20 Dec, so 19 Dec is the last allowed day.
+    await waitFor(() =>
+      expect(within(dialog).getByText(m.catchup_plan_late({ name: 'Gemini Certs', days: 4 }))).toBeVisible(),
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: m.catchup_rebalance() }))
+    await expect(args.onRebalance).toHaveBeenCalledWith('certs')
+    await expect(args.onClose).toHaveBeenCalled()
+  },
+}
+
 function TicksBesideIt(args: ComponentProps<typeof CatchUpDialog>) {
   const [ticks, setTicks] = useState(0)
   return (

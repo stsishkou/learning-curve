@@ -700,6 +700,8 @@
   "catchup_title": "How to catch up",
   "catchup_hint": "Sessions missed: {count}. Compare the options: each is applied as one step and can be undone from the history.",
   "catchup_nothing": "Nothing is missed and your pace matches the plan: there is nothing to change.",
+  "catchup_plan_late": "Nothing is missed, but the plan of {name} ends {days} d after its deadline.",
+  "catchup_rebalance": "Re-plan to the deadline",
   "catchup_keep": "Leave the plan as it is",
   "catchup_keep_hint": "Nothing changes.",
   "catchup_push": "Push the whole plan back",
