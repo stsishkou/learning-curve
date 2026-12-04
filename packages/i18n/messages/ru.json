@@ -464,7 +464,7 @@
   "target_planned": "к плановому окончанию, {date}",
   "dash_deadline": "До дедлайна",
   "dash_days": "{count} дн.",
-  "dash_forecast": "в этом темпе — к {date}",
+  "dash_forecast_vs_target": "прогноз к цели: {verdict}",
   "dash_burnup": "Часы нарастающим итогом",
   "dash_burnup_hint": "План растёт до общего числа часов; зелёная линия — сколько уже выполнено.",
   "dash_burnup_range": "диапазон 50–90 %",

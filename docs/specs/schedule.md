@@ -48,6 +48,8 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
 - **SC-forecast-vs-target** (holds) Прогноз к цели is the last allowed day minus the day of the forecast finish that
   the screen shows next to it. A course without a target measures against its plan finish instead.
   Pin: `packages/plan-domain/src/insights/schedule.test.ts` "прогноз к цели measures the forecast against the target, else against the plan finish"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const Default:"
+  Why: the deadline tile showed the whole plan's forecast under one course's deadline.
 - **SC-one-count** (holds) The lanes, the course panel, the Catch-up numbers and Progress all take a gap from
   `scheduleStatus` or `gapTo`.
   Pin: `packages/plan-domain/src/insights/lanes.ts` "export function laneSpare"

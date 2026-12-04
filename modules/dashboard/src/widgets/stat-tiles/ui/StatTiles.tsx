@@ -1,7 +1,7 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, countdown, parseLocal, startOfDay, type Plan } from '@lc/plan-domain'
-import { scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
+import { DAY, countdown, parseLocal, startOfDay, ymd, type Plan } from '@lc/plan-domain'
+import { forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
 import { calendarColor, ProgressRing } from '@lc/ui'
 import type { ReactNode } from 'react'
 
@@ -11,8 +11,6 @@ interface Props {
   stats: PlanStats
   /** Wall-clock ms; null before the clock is known */
   now: number | null
-  /** The day the rest runs out at the real pace (`paceForecast`), the date the burn-up draws; null when unknown */
-  forecast: number | null
   /** Present when the host can open Catch up: offered while the plan is behind */
   onCatchUp?: (() => void) | undefined
 }
@@ -26,13 +24,19 @@ const signed = (value: number) => (value > 0 ? '+' : '−')
  * The headline numbers: how much is done, Сделано к плану (`docs/specs/schedule.md`) in days of the plan's own
  * schedule with the hours under it, and how much time is left.
  */
-export function StatTiles({ plan, stats, now, forecast, onCatchUp }: Props) {
+export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
   const share = stats.planned ? stats.done / stats.planned : 0
   const status = now === null ? null : scheduleStatus(plan, now)
   const hours = status?.hours ?? 0
   const target = now === null ? null : countdown(plan, now)
   const deadline = target?.day ? parseLocal(`${target.day}T00:00`) : null
   const daysLeft = now === null || deadline === null ? null : Math.ceil((deadline - startOfDay(now)) / DAY)
+  // The forecast of the course the days count to, not of the whole plan: Прогноз к цели of that course.
+  const finish = now === null || !target ? null : paceForecast(plan, now, target.calendar).finish
+  const gap =
+    now === null || !target || finish === null
+      ? null
+      : forecastGap(scheduleStatus(plan, now, target.calendar), ymd(finish))
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -80,8 +84,11 @@ export function StatTiles({ plan, stats, now, forecast, onCatchUp }: Props) {
       <Tile
         label={m.dash_deadline()}
         note={
-          forecast !== null
-            ? m.dash_forecast({ date: fmtDay(forecast) })
+          gap !== null && deadline !== null
+            ? m.dash_forecast_vs_target({
+                verdict:
+                  gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time(),
+              })
             : deadline !== null
               ? fmtDay(deadline)
               : undefined

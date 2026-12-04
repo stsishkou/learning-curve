@@ -146,7 +146,7 @@ export function DashboardPage({
         heading
       )}
 
-      <StatTiles plan={plan} stats={stats} now={now} forecast={finish} onCatchUp={onCatchUp} />
+      <StatTiles plan={plan} stats={stats} now={now} onCatchUp={onCatchUp} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <StudyStreak plan={plan} now={now} />
         <WeekOutcomes plan={plan} now={now} />

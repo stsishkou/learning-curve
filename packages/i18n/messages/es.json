@@ -450,7 +450,7 @@
   "target_planned": "hasta el fin previsto, {date}",
   "dash_deadline": "Hasta la fecha límite",
   "dash_days": "{count} d",
-  "dash_forecast": "a este ritmo: {date}",
+  "dash_forecast_vs_target": "pronóstico frente a la meta: {verdict}",
   "dash_burnup": "Horas acumuladas",
   "dash_burnup_hint": "El plan sube hasta el total; la línea verde es lo hecho hasta ahora.",
   "dash_burnup_range": "rango 50–90 %",

@@ -450,7 +450,7 @@
   "target_planned": "to the planned finish, {date}",
   "dash_deadline": "To the deadline",
   "dash_days": "{count} d",
-  "dash_forecast": "at this pace: {date}",
+  "dash_forecast_vs_target": "forecast vs target: {verdict}",
   "dash_burnup": "Hours added up",
   "dash_burnup_hint": "The plan climbs to the total; the green line is what is done so far.",
   "dash_burnup_range": "50–90% range",

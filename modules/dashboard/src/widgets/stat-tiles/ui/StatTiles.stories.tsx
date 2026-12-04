@@ -2,7 +2,7 @@ import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, isSession, parseLocal, startOfDay, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { paceForecast, planStats } from '@lc/plan-domain/insights'
+import { planStats } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -13,17 +13,23 @@ const stats = planStats(fixturePlan, fixtureNow)
 const meta = {
   title: 'Dashboard/Widgets/StatTiles',
   component: StatTiles,
-  args: { plan: fixturePlan, stats, now: fixtureNow, forecast: paceForecast(fixturePlan, fixtureNow).finish },
+  args: { plan: fixturePlan, stats, now: fixtureNow },
   argTypes: { plan: { control: false }, stats: { control: false } },
 } satisfies Meta<typeof StatTiles>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The fixture's Wednesday, 2 December: 28 days to the certificates' deadline. */
+/**
+ * The fixture's Wednesday, 2 December: 28 days to the certificates' deadline on 30 December. Their forecast, with
+ * nothing logged, is their plan's last day, 23 December: six days before 29 December, the last allowed day.
+ */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(m.dash_days({ count: 28 }))).toBeVisible()
+    await expect(
+      within(canvasElement).getByText(m.dash_forecast_vs_target({ verdict: m.gap_spare({ count: 6 }) })),
+    ).toBeVisible()
   },
 }
 
