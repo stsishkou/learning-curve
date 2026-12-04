@@ -119,6 +119,13 @@ const compare = (changes: PlanChange[]) => {
 }
 
 describe('compareLanes', () => {
+  test('a course given a planned finish is changed, though no session moves', () => {
+    const changed = compare([{ type: 'calendar.finish', id: 'hfllm', day: '2027-02-15' }])
+    expect([...changed.keys()]).toEqual(['hfllm'])
+    expect(changed.get('hfllm')).toMatchObject({ moved: 0, startDays: 0, endDays: 0 })
+    expect(changed.get('hfllm')?.after.target).toEqual({ kind: 'planned', day: '2027-02-15' })
+  })
+
   test('a course moved two weeks: its open sessions move and its end moves 14 days', () => {
     const changed = compare([{ type: 'events.shift', calendars: ['certs'], from: '2026-12-02', days: 14 }])
     expect([...changed.keys()]).toEqual(['certs'])

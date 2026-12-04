@@ -48,12 +48,28 @@ describe('courseSteps', () => {
     ])
   })
 
+  test('a planned finish picked in the draft is one calendar.finish step, before the shift', () => {
+    expect(courseSteps(plan, 'certs', { move: 14, plannedFinish: '2027-01-20' }, '2026-12-10')).toEqual([
+      { type: 'calendar.finish', id: 'certs', day: '2027-01-20' },
+      { ...shift, deadlines: true },
+    ])
+    expect(courseSteps(plan, 'certs', { plannedFinish: null }, '2026-12-10')).toEqual([
+      { type: 'calendar.finish', id: 'certs', day: null },
+    ])
+  })
+
   test('a finish-by day alone is the re-balance, not a step here', () => {
     expect(courseSteps(plan, 'certs', { finishBy: '2027-01-10' }, '2026-12-10')).toEqual([])
   })
 })
 
 describe('mergeEdit', () => {
+  test('a planned finish stands beside a move, and undefined drops it from the draft', () => {
+    expect(mergeEdit({ move: 7 }, { plannedFinish: '2027-02-01' })).toEqual({ move: 7, plannedFinish: '2027-02-01' })
+    expect(mergeEdit({}, { plannedFinish: null })).toEqual({ plannedFinish: null })
+    expect(mergeEdit({ plannedFinish: '2027-02-01' }, { plannedFinish: undefined })).toBeNull()
+  })
+
   test('a move and a finish-by day stand together', () => {
     expect(mergeEdit({ finishBy: '2027-02-01' }, { move: 7 })).toEqual({ move: 7, finishBy: '2027-02-01' })
     expect(mergeEdit({ move: 7 }, { finishBy: '2027-02-01' })).toEqual({ move: 7, finishBy: '2027-02-01' })

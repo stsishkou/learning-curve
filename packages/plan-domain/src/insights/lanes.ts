@@ -188,7 +188,7 @@ export interface LaneChange {
   endDays: number
 }
 
-/** The lanes on both sides whose sessions, span or deadline differ, in the order of `after`. */
+/** The lanes on both sides whose sessions, span, deadline or planned finish differ, in the order of `after`. */
 export function compareLanes(
   before: CalendarLane[],
   after: CalendarLane[],
@@ -207,7 +207,8 @@ export function compareLanes(
       startDays: daysBetween(old.first, lane.first),
       endDays: daysBetween(old.last, lane.last),
     }
-    if (change.moved || change.startDays || change.endDays || old.deadline !== lane.deadline) {
+    const retargeted = old.target?.kind !== lane.target?.kind || old.target?.day !== lane.target?.day
+    if (change.moved || change.startDays || change.endDays || old.deadline !== lane.deadline || retargeted) {
       changed.set(lane.calendar.id, change)
     }
   }

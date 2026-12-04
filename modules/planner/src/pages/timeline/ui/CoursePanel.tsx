@@ -41,6 +41,8 @@ const datesOf = (lane: CalendarLane) =>
   m.timeline_dates({ from: fmtShort(day(lane.first)), to: fmtShort(day(lane.last)) })
 const deadlineText = (lane: CalendarLane) =>
   lane.deadline === null ? m.timeline_no_deadline() : fmtDay(day(lane.deadline))
+const plannedText = (lane: CalendarLane) =>
+  lane.calendar.finish === undefined ? m.timeline_no_deadline() : fmtDay(day(lane.calendar.finish))
 
 function spareOf(lane: CalendarLane): string {
   const spare = laneSpare(lane)
@@ -95,6 +97,8 @@ export function CoursePanel(props: Props) {
   const resume = (after ?? lane).openFrom
   // The deadline as the plan or the draft sets it, not where a move would carry it: a finish asked for keeps it there.
   const ownDeadline = edit?.deadline === undefined ? lane.deadline : edit.deadline
+  const storedFinish = lane.calendar.finish ?? null
+  const plannedFinish = edit?.plannedFinish === undefined ? storedFinish : edit.plannedFinish
   const earliestFinish = resume !== null && today !== null && resume > today ? resume : today
   return (
     <section
@@ -136,6 +140,7 @@ export function CoursePanel(props: Props) {
         <tbody>
           <Fact label={m.timeline_row_dates()} now={datesOf(lane)} draft={after && datesOf(after)} />
           <Fact label={m.reschedule_deadline()} now={deadlineText(lane)} draft={after && deadlineText(after)} />
+          <Fact label={m.timeline_row_planned_finish()} now={plannedText(lane)} draft={after && plannedText(after)} />
           <Fact label={m.timeline_row_plan_gap()} now={spareOf(lane)} draft={after && spareOf(after)} />
           {(lane.pause ?? after?.pause) && (
             <Fact label={m.timeline_row_paused()} now={pauseOf(lane)} draft={after && pauseOf(after)} />
@@ -234,6 +239,19 @@ export function CoursePanel(props: Props) {
               </Button>
             )}
           </div>
+          <label className={FIELD}>
+            {m.timeline_row_planned_finish()}
+            <input
+              type="date"
+              className={INPUT}
+              value={plannedFinish ?? ''}
+              onChange={(e) => {
+                const picked = e.target.value || null
+                // The day the plan already has asks nothing; an emptied field clears a stored one.
+                onEdit({ plannedFinish: picked === storedFinish ? undefined : picked })
+              }}
+            />
+          </label>
           <div className="flex flex-wrap gap-2 *:flex-1">
             {edit && <Button onClick={() => onEdit(null)}>{m.timeline_reset_course()}</Button>}
             {onMore && <Button onClick={onMore}>{m.timeline_more()}</Button>}

@@ -15,6 +15,8 @@ export interface CourseEdit {
   deadline?: string | null | undefined
   /** The deadline does not move with the course */
   deadlineStays?: true | undefined
+  /** The course's new planned finish, `YYYY-MM-DD`; null clears it. No move takes it along */
+  plannedFinish?: string | null | undefined
 }
 
 /**
@@ -28,12 +30,14 @@ export function mergeEdit(old: CourseEdit = {}, patch: CourseEdit): CourseEdit |
   const move = asked && !finishBy ? Math.ceil(asked / 7) * 7 : asked
   const deadline = 'deadline' in patch ? patch.deadline : old.deadline
   const stays = 'deadlineStays' in patch ? patch.deadlineStays : old.deadlineStays
+  const plannedFinish = 'plannedFinish' in patch ? patch.plannedFinish : old.plannedFinish
   const next: CourseEdit = {
     ...(move ? { move } : {}),
     ...(finishBy ? { finishBy } : {}),
     ...(deadline !== undefined ? { deadline } : {}),
     // Only a move takes a deadline along, so only beside one can it be told to stay.
     ...(move && stays ? { deadlineStays: true } : {}),
+    ...(plannedFinish !== undefined ? { plannedFinish } : {}),
   }
   return Object.keys(next).length ? next : null
 }
@@ -47,7 +51,7 @@ export function resumeDay(plan: Plan, calendar: string): string | null {
 }
 
 /**
- * The deadline step and the shift of one course, in that order; a finish-by day is a re-balance, worked out by the
+ * The deadline step, the planned finish and the shift of one course, in that order; a finish-by day is a re-balance, worked out by the
  * host. The shift starts at the course's first session that is not done, so the missed ones go along, and takes the
  * deadline with it unless the edit keeps it or sets it.
  */
@@ -55,6 +59,7 @@ export function courseSteps(plan: Plan, calendar: string, edit: CourseEdit, toda
   const steps: PlanChange[] = []
   const step = edit.deadline === undefined ? null : deadlineChange(plan, calendar, edit.deadline)
   if (step) steps.push(step)
+  if (edit.plannedFinish !== undefined) steps.push({ type: 'calendar.finish', id: calendar, day: edit.plannedFinish })
   if (edit.move) {
     const first = resumeDay(plan, calendar)
     const resume = first !== null && first < today ? first : today

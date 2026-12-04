@@ -33,7 +33,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
   - It takes a pasted Google Skills path, or one module per line (`Title — 2h 30m`). Buttons mark lines as Lab, Quiz or Exam.
   - A preview shows the rules each session breaks before anything is added.
   - The whole course is stored as one undoable step and placed by `planCourse`.
-  - It gets a planned finish, the day of its last session (SC-finish-on-add). No form edits it yet.
+  - It gets a planned finish, the day of its last session (SC-finish-on-add). The Timeline's course panel changes or clears it (SC-finish-edit); the New course form does not show it yet.
 - **Continue a session.** An unfinished session gets a linked sitting, booked from its dialog or from Focus (`session.continue`).
 - **Take ahead.** Focus and the Mac app pull a later session to now (`session.pull`, `packages/plan-domain/src/focus/pull.ts`).
 

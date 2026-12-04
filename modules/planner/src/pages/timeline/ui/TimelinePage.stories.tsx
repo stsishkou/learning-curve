@@ -267,6 +267,28 @@ export const ApplyStoresTheDraft: Story = {
   },
 }
 
+/**
+ * The planned finish is picked in the course panel like the deadline: the draft shows what the course would then
+ * count its days to, and Apply stores it as one step that moves no session.
+ */
+export const PlannedFinishFromThePanel: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, LLM)
+    const day = addDays(today, 120)
+    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_row_planned_finish()), {
+      target: { value: day },
+    })
+    await expect(
+      await panel(canvasElement).findByText(fmtDay(parseLocal(`${day}T00:00`)), { exact: false }),
+    ).toBeVisible()
+    const apply = await applyButton(canvasElement)
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'calendar.finish', id: 'hfllm', day }])
+  },
+}
+
 /** Discard drops the draft: the plan is drawn as it is and nothing was stored. */
 export const DiscardDropsTheDraft: Story = {
   play: async ({ args, canvasElement }) => {
