@@ -1284,6 +1284,7 @@
       }
     }
   ],
+  "runway_plan_late": "План позже дедлайна на {days} дн.",
   "runway_late": [
     {
       "declarations": [

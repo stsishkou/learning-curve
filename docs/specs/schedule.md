@@ -43,6 +43,7 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
 - **SC-deadline-day** (holds) A course whose last session falls on its deadline day is one day late.
   Pin: `packages/plan-domain/src/insights/schedule.test.ts` "a session on the deadline day is a day late, one on the planned finish is on time"
   Pin: `packages/plan-domain/src/insights/replan.test.ts` "the deadline margin is план к цели of its course"
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const SessionsOnTheDeadlineDay:"
   Why: sessions must end before the deadline day starts. The lanes and Catch-up used to count the same gap a day apart.
 - **SC-forecast-vs-target** (holds) Прогноз к цели is the last allowed day minus the day of the forecast finish that
   the screen shows next to it. A course without a target measures against its plan finish instead.

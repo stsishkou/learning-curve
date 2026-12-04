@@ -117,6 +117,32 @@ export const QuizzesAndExamsOnTheLine: Story = {
   },
 }
 
+/** The certificates' deadline moved onto the day of their last sessions. */
+const onTheLastDay: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.kind === 'milestone' && e.calendar === 'certs' ? { ...e, start: '2026-12-23T00:00', end: '2026-12-23T00:00' } : e,
+  ),
+}
+
+/**
+ * Sessions on the deadline day are already late, since sessions must end before it starts: the strip says the plan
+ * ends a day after the deadline, as План к цели counts it, and how many sessions fall on or after that day.
+ */
+export const SessionsOnTheDeadlineDay: Story = {
+  args: { plan: onTheLastDay, onReschedule: fn() },
+  play: async ({ canvasElement }) => {
+    const deadline = parseLocal('2026-12-23T00:00')
+    const late = onTheLastDay.events.filter(
+      (e) => e.calendar === 'certs' && isSession(e) && !e.done && parseLocal(e.end) > deadline,
+    ).length
+    await expect(late).toBeGreaterThan(0)
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(m.runway_plan_late({ days: 1 }))).toBeVisible()
+    await expect(canvas.getByText(m.runway_late({ count: late }))).toBeVisible()
+  },
+}
+
 /** The "today" marker close to the deadline. */
 export const LastWeek: Story = { args: { now: parseLocal('2026-12-28T10:00') } }
 

@@ -1282,6 +1282,7 @@
       }
     }
   ],
+  "runway_plan_late": "The plan ends {days} d after the deadline",
   "runway_late": [
     {
       "declarations": [

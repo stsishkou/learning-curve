@@ -16,6 +16,7 @@ import {
   type PlanEvent,
   startOfDay,
 } from '@lc/plan-domain'
+import { scheduleStatus } from '@lc/plan-domain/insights'
 import { Button, calendarColor, ChevronDown, ChevronUp, Dot, Hint, Pencil } from '@lc/ui'
 import { useRef, type ReactNode } from 'react'
 
@@ -139,7 +140,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
   const days = now === null ? null : Math.ceil((deadline - startOfDay(now)) / DAY)
   const unfinished = certs.filter((e) => isSession(e) && !e.done)
   const passed = days !== null && days < 0 && unfinished.length > 0
-  const late = unfinished.filter((e) => parseLocal(e.end) > end).length
+  // Sessions must end before the deadline day starts: one on that day is already late.
+  const late = unfinished.filter((e) => parseLocal(e.end) > deadline).length
+  const planGap = scheduleStatus(plan, now ?? deadline, calendar.id).planGap
   const today = now === null ? null : startOfDay(now)
   const ahead = today === null ? [] : deadlinesAhead(plan, today).filter((d) => d.calendar !== calendar.id)
   const daysText =
@@ -152,7 +155,14 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
           : m.deadline_passed()
   const behind = (passed || late > 0) && (
     <>
-      <span>{passed ? m.runway_open_after({ count: unfinished.length }) : m.runway_late({ count: late })}</span>
+      {passed ? (
+        <span>{m.runway_open_after({ count: unfinished.length })}</span>
+      ) : (
+        <>
+          {planGap !== null && planGap < 0 && <span>{m.runway_plan_late({ days: -planGap })}</span>}
+          <span>{m.runway_late({ count: late })}</span>
+        </>
+      )}
       {onReschedule && (
         <button
           type="button"
