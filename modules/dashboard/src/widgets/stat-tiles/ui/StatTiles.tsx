@@ -1,7 +1,7 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, countdown, parseLocal, startOfDay, type Plan } from '@lc/plan-domain'
-import type { PlanStats } from '@lc/plan-domain/insights'
+import { scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
 import { calendarColor, ProgressRing } from '@lc/ui'
 import type { ReactNode } from 'react'
 
@@ -17,10 +17,19 @@ interface Props {
   onCatchUp?: (() => void) | undefined
 }
 
-/** The headline numbers: how much is done, how far ahead of the plan's schedule that is, and how much time is left. */
+// Less than a quarter hour either way is the plan kept, not a lead or a debt.
+const EVEN = 0.25
+
+const signed = (value: number) => (value > 0 ? '+' : '−')
+
+/**
+ * The headline numbers: how much is done, Сделано к плану (`docs/specs/schedule.md`) in days of the plan's own
+ * schedule with the hours under it, and how much time is left.
+ */
 export function StatTiles({ plan, stats, now, forecast, onCatchUp }: Props) {
   const share = stats.planned ? stats.done / stats.planned : 0
-  const lead = stats.done - stats.plannedByNow
+  const status = now === null ? null : scheduleStatus(plan, now)
+  const hours = status?.hours ?? 0
   const target = now === null ? null : countdown(plan, now)
   const deadline = target?.day ? parseLocal(`${target.day}T00:00`) : null
   const daysLeft = now === null || deadline === null ? null : Math.ceil((deadline - startOfDay(now)) / DAY)
@@ -42,16 +51,14 @@ export function StatTiles({ plan, stats, now, forecast, onCatchUp }: Props) {
         {stats.doneSessions}
       </Tile>
       <Tile
-        label={m.dash_lead()}
+        label={m.dash_done_vs_plan()}
         note={
-          Math.abs(lead) < 0.25
+          Math.abs(hours) < EVEN
             ? m.dash_on_track()
-            : lead > 0
-              ? m.dash_ahead({ hours: fmtHours(stats.plannedByNow) })
-              : m.dash_behind({ hours: fmtHours(stats.plannedByNow) })
+            : m.dash_in_hours({ hours: `${signed(hours)}${fmtHours(Math.abs(hours))}` })
         }
         action={
-          lead <= -0.25 &&
+          hours <= -EVEN &&
           onCatchUp && (
             <button type="button" className="font-semibold text-focus hover:underline" onClick={onCatchUp}>
               {m.catchup()}
@@ -60,10 +67,15 @@ export function StatTiles({ plan, stats, now, forecast, onCatchUp }: Props) {
         }
       >
         {/* The arrow and the sign carry the meaning; the color only repeats it. */}
-        <span className={Math.abs(lead) < 0.25 ? '' : lead > 0 ? 'text-done-ink' : 'text-today-ink'}>
-          {Math.abs(lead) < 0.25 ? '✓' : lead > 0 ? '▲ +' : '▼ −'}
-          {Math.abs(lead) < 0.25 ? '' : fmtHours(Math.abs(lead))}
-        </span>
+        {status === null ? (
+          '—'
+        ) : status.days === 0 ? (
+          '✓'
+        ) : (
+          <span className={status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
+            {`${status.days > 0 ? '▲' : '▼'} ${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
+          </span>
+        )}
       </Tile>
       <Tile
         label={m.dash_deadline()}

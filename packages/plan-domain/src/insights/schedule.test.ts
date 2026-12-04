@@ -35,7 +35,7 @@ const planOf = (events: PlanEvent[], calendar: Partial<PlanCalendar> = {}): Plan
   events,
 })
 
-test('ты к плану in hours is the earned hours less the hours due, a skipped session as owed', () => {
+test('сделано к плану in hours is the earned hours less the hours due, a skipped session as owed', () => {
   const plan = planOf([
     done('2026-12-07'),
     done('2026-12-08', { skipped: true }),
@@ -45,7 +45,7 @@ test('ты к плану in hours is the earned hours less the hours due, a skip
   expect(scheduleStatus(plan, now, 'c').hours).toBe(-2)
 })
 
-test('behind, ты к плану counts back to the first session the earned hours do not cover', () => {
+test('behind, сделано к плану counts back to the first session the earned hours do not cover', () => {
   expect(scheduleStatus(planOf([done('2026-12-07'), done('2026-12-08'), session('2026-12-09')]), now, 'c').days).toBe(
     -1,
   )
@@ -54,7 +54,7 @@ test('behind, ты к плану counts back to the first session the earned hou
   expect(scheduleStatus(behind, now, 'c').days).toBe(-2)
 })
 
-test('ahead, ты к плану counts on to the last session the earned hours cover', () => {
+test('ahead, сделано к плану counts on to the last session the earned hours cover', () => {
   const ahead = planOf([
     done('2026-12-07'),
     done('2026-12-08'),
@@ -74,7 +74,7 @@ test('ahead, ты к плану counts on to the last session the earned hours c
   expect(scheduleStatus(half, now, 'c')).toMatchObject({ hours: 0.5, days: 0 })
 })
 
-test('on plan between two sessions, ты к плану is 0', () => {
+test('on plan between two sessions, сделано к плану is 0', () => {
   const even = planOf([done('2026-12-07'), done('2026-12-08'), done('2026-12-09'), session('2026-12-11')])
   expect(scheduleStatus(even, now, 'c')).toMatchObject({ hours: 0, days: 0 })
 })

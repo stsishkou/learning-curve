@@ -1,8 +1,8 @@
 import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { MIN_LOGGED, doneWithoutTime, isSession, parseLocal, type Plan } from '@lc/plan-domain'
+import { MIN_LOGGED, doneWithoutTime, isSession, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { finishRange } from '@lc/plan-domain/insights'
+import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -114,5 +114,56 @@ export const WithRange: Story = {
     })
     await expect(lines.length).toBeGreaterThan(1)
     await Promise.all(lines.map((line) => expect(canvas.getByText(line)).toBeVisible()))
+  },
+}
+
+const slower = logged(1.5)
+/** Slower than planned, with a planned finish for the LLM course: the certificates keep their deadline, Python has neither. */
+const targets: Plan = {
+  ...slower,
+  calendars: slower.calendars.map((c) => (c.id === 'hfllm' ? { ...c, finish: '2027-02-28' } : c)),
+}
+
+const gapOf = (id: string) => {
+  const finish = paceForecast(targets, fixtureNow, id).finish
+  return finish === null ? null : forecastGap(scheduleStatus(targets, fixtureNow, id), ymd(finish))
+}
+const day = (ymdDay: string) => fmtShort(parseLocal(`${ymdDay}T00:00`))
+
+/**
+ * Each forecast is measured against the course's target, which is named under it: the deadline of the certificates,
+ * the planned finish of the LLM course. Python has neither, so its forecast is measured against its own plan.
+ */
+export const ForecastAgainstTheTarget: Story = {
+  args: { plan: targets },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const rowOf = (id: string) => {
+      const name = targets.calendars.find((c) => c.id === id)?.name ?? id
+      const row = canvas.getByRole('rowheader', { name }).closest('tr')
+      if (!row) throw new Error(`no row for ${id}`)
+      return within(row)
+    }
+    const certs = gapOf('certs')
+    const llm = gapOf('hfllm')
+    const python = gapOf('pypy')
+    if (certs === null || llm === null || python === null) throw new Error('every course has a forecast')
+    await expect(rowOf('certs').getByText(asRead(m.target_deadline({ date: day('2026-12-30') })))).toBeVisible()
+    await expect(
+      rowOf('certs').getByText(certs < 0 ? `▼ ${m.gap_late({ count: -certs })}` : `▲ ${m.gap_spare({ count: certs })}`),
+    ).toBeVisible()
+    await expect(rowOf('hfllm').getByText(asRead(m.target_planned({ date: day('2027-02-28') })))).toBeVisible()
+    await expect(
+      rowOf('hfllm').getByText(llm < 0 ? `▼ ${m.gap_late({ count: -llm })}` : `▲ ${m.gap_spare({ count: llm })}`),
+    ).toBeVisible()
+    // Without a target the forecast is measured against the course's own plan.
+    const planVerdict =
+      python < 0
+        ? `▼ ${m.forecast_late({ count: -python })}`
+        : python > 0
+          ? `▲ ${m.forecast_early({ count: python })}`
+          : `✓ ${m.forecast_on_time()}`
+    await expect(rowOf('pypy').getByText(planVerdict)).toBeVisible()
+    await expect(rowOf('pypy').queryByText(/дедлайн|плановому|deadline|planned finish/)).toBeNull()
   },
 }

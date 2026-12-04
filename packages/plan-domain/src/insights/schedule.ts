@@ -14,9 +14,9 @@ export interface Target {
  * (`docs/specs/schedule.md`). A gap is whole days: above 0 to spare, below 0 late.
  */
 export interface ScheduleStatus {
-  /** Ты к плану in hours: earned hours less the hours due */
+  /** Сделано к плану in hours: earned hours less the hours due */
   hours: number
-  /** Ты к плану in days of the plan's own schedule */
+  /** Сделано к плану in days of the plan's own schedule */
   days: number
   /** The day of the last session that is not skipped; null without one */
   finish: string | null
@@ -48,7 +48,7 @@ export function gapTo(target: Target, day: string): number {
 }
 
 /**
- * Ты к плану and План к цели for one course, or for every course when `calendar` is left out. Ты к плану in days is
+ * Сделано к плану and План к цели for one course, or for every course when `calendar` is left out. Сделано к плану in days is
  * Earned Schedule: the earned hours are laid along the plan's sessions in order, and the day they reach is compared
  * with today.
  */

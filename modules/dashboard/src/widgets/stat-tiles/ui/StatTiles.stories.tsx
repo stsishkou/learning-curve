@@ -1,5 +1,6 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { Plan } from '@lc/plan-domain'
+import { DAY, isSession, parseLocal, startOfDay, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { paceForecast, planStats } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -39,3 +40,33 @@ export const NoDeadline: Story = {
 
 /** The clock is not known yet, as on the server. */
 export const BeforeTheClock: Story = { args: { now: null } }
+
+const over = fixturePlan.events
+  .filter((e) => isSession(e) && parseLocal(e.end) <= fixtureNow)
+  .toSorted((a, b) => a.start.localeCompare(b.start))
+const missed = over.at(-1)
+/** Every session over by now is done but the latest one; nothing ahead is done yet. */
+const behind: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    isSession(e) ? { ...e, done: parseLocal(e.end) <= fixtureNow && e.uid !== missed?.uid, skipped: false } : e,
+  ),
+}
+
+/**
+ * The latest session over by now is not done: Сделано к плану counts back to its day, in days of the plan, and its
+ * hours are under the number, with Catch up offered.
+ */
+export const BehindThePlan: Story = {
+  args: { plan: behind, stats: planStats(behind, fixtureNow), onCatchUp: () => {} },
+  play: async ({ canvasElement }) => {
+    if (!missed) throw new Error('the fixture has a session before now')
+    const late = Math.round((startOfDay(fixtureNow) - startOfDay(parseLocal(missed.start))) / DAY)
+    const hours = (parseLocal(missed.end) - parseLocal(missed.start)) / 3_600_000
+    const tile = within(canvasElement).getByText(m.dash_done_vs_plan()).parentElement
+    if (!tile) throw new Error('no tile')
+    await expect(within(tile).getByText(`▼ −${m.dash_days({ count: late })}`)).toBeVisible()
+    await expect(within(tile).getByText(m.dash_in_hours({ hours: `−${fmtHours(hours)}` }))).toBeVisible()
+    await expect(within(tile).getByRole('button', { name: m.catchup() })).toBeVisible()
+  },
+}

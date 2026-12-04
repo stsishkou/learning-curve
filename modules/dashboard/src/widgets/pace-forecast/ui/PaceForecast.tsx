@@ -1,17 +1,23 @@
 import { fmtDay, fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
-  DAY,
   MIN_LOGGED,
   countdown,
   courseProgress,
-  deadlineOf,
   doneWithoutTime,
   parseLocal,
+  ymd,
   type Accuracy,
   type Plan,
 } from '@lc/plan-domain'
-import { finishRange, paceForecast, type FinishRange } from '@lc/plan-domain/insights'
+import {
+  finishRange,
+  forecastGap,
+  paceForecast,
+  scheduleStatus,
+  type FinishRange,
+  type ScheduleStatus,
+} from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo } from 'react'
 
@@ -27,14 +33,24 @@ interface Props {
   onReschedule?: ((calendar: string) => void) | undefined
 }
 
-const days = (ms: number) => Math.round(ms / DAY)
-
-/** A slip of a day or more against the plan, in words. */
-function Slip({ planned, finish }: { planned: number; finish: number }) {
-  const late = days(finish - planned)
-  if (late > 0) return <span className="text-today-ink">▼ {m.forecast_late({ count: late })}</span>
-  if (late < 0) return <span className="text-done-ink">▲ {m.forecast_early({ count: -late })}</span>
-  return <span className="text-muted">✓ {m.forecast_on_time()}</span>
+/**
+ * Прогноз к цели (`docs/specs/schedule.md`) for a forecast that ends on `finish`, in words: against the course's
+ * deadline or planned finish, else against its own plan.
+ */
+function Verdict({ gap, target }: { gap: number; target: boolean }) {
+  if (gap < 0) {
+    return (
+      <span className="text-today-ink">
+        ▼ {target ? m.gap_late({ count: -gap }) : m.forecast_late({ count: -gap })}
+      </span>
+    )
+  }
+  if (gap > 0) {
+    return (
+      <span className="text-done-ink">▲ {target ? m.gap_spare({ count: gap }) : m.forecast_early({ count: gap })}</span>
+    )
+  }
+  return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
 }
 
 /** A course's pace with the logged sessions it rests on; no pace until there are enough of them. */
@@ -75,12 +91,17 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   const rows = courses.map((course) => ({ course, forecast: paceForecast(plan, now, course.calendar.id) }))
   const logged = rows.reduce((sum, row) => sum + row.forecast.logged, 0)
   const unlogged = plan.events.filter(doneWithoutTime).length
-  const target = countdown(plan, now)
-  const next = target?.day ? { calendar: target.calendar, day: target.day } : null
-  const towards = next && rows.find((row) => row.course.calendar.id === next.calendar)
-  const deadline = next && parseLocal(`${next.day}T00:00`)
-  const finish = towards ? towards.forecast.finish : null
-  const margin = deadline === null || finish === null ? null : days(deadline - finish)
+  const statuses = new Map<string, ScheduleStatus>(
+    courses.map((course) => [course.calendar.id, scheduleStatus(plan, now, course.calendar.id)]),
+  )
+  const gapOf = (calendar: string, finish: number | null) => {
+    const status = statuses.get(calendar)
+    return status && finish !== null ? forecastGap(status, ymd(finish)) : null
+  }
+  const next = countdown(plan, now)
+  const towards = next?.day ? rows.find((row) => row.course.calendar.id === next.calendar) : undefined
+  const deadline = next?.day ? parseLocal(`${next.day}T00:00`) : null
+  const margin = towards ? gapOf(towards.course.calendar.id, towards.forecast.finish) : null
   const name = towards ? towards.course.calendar.name : ''
 
   return (
@@ -120,9 +141,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
           <tbody>
             {rows.map(({ course, forecast }) => {
               const range = ranges.get(course.calendar.id)
-              const due = deadlineOf(plan, course.calendar.id)
-              const dueDay = due === null ? null : parseLocal(`${due}T00:00`)
-              const late = dueDay !== null && forecast.finish !== null && forecast.finish > dueDay
+              const target = statuses.get(course.calendar.id)?.target ?? null
+              const gap = gapOf(course.calendar.id, forecast.finish)
+              const late = target?.kind === 'deadline' && gap !== null && gap < 0
               return (
                 <tr key={course.calendar.id} className="border-b border-line-soft align-top last:border-b-0">
                   <th
@@ -155,19 +176,23 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                     ) : (
                       <>
                         {fmtShort(forecast.finish)}
-                        <span className="block text-[12px]">
-                          <Slip planned={forecast.planned} finish={forecast.finish} />
-                        </span>
+                        {gap !== null && (
+                          <span className="block text-[12px]">
+                            <Verdict gap={gap} target={target !== null} />
+                          </span>
+                        )}
                         {range && (
                           <span className="block text-[12px] text-muted">
                             {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
                             {range.scope === 'all' && ` · ${m.dash_forecast_range_all()}`}
                           </span>
                         )}
-                        {late && (
-                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-today-ink">
-                            {m.dash_course_late({ date: fmtShort(dueDay) })}
-                            {onReschedule && (
+                        {target && (
+                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
+                            {target.kind === 'deadline'
+                              ? m.target_deadline({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })
+                              : m.target_planned({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })}
+                            {late && onReschedule && (
                               <button
                                 type="button"
                                 className="font-semibold text-focus hover:underline"
@@ -193,7 +218,12 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
           {m.dash_forecast_deadline({
             name,
             date: fmtDay(deadline),
-            verdict: margin < 0 ? m.dash_forecast_miss({ count: -margin }) : m.dash_forecast_ok({ count: margin }),
+            verdict:
+              margin < 0
+                ? m.gap_late({ count: -margin })
+                : margin > 0
+                  ? m.gap_spare({ count: margin })
+                  : m.gap_on_time(),
           })}
         </p>
       )}
