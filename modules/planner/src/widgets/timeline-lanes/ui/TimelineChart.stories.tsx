@@ -283,6 +283,29 @@ export const FinishTipCountsSessions: Story = {
   },
 }
 
+/** The LLM course meant to be done a week before its last sessions: a planned finish, not a deadline. */
+const plannedFinish: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) => (c.id === 'hfllm' ? { ...c, finish: '2027-02-15' } : c)),
+}
+
+/**
+ * A course without a deadline counts its days to its planned finish: the lane marks that day and says how late the
+ * plan ends after it, with the target named.
+ */
+export const PlannedFinish: Story = {
+  args: chartOf(plannedFinish),
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const date = fmtDay(parseLocal('2027-02-15T00:00'))
+    await expect(region.getByRole('img', { name: m.planned_finish_on({ date }) })).toBeInTheDocument()
+    // The last sessions are on 22 February, a week after the planned finish.
+    const late = region.getByText(m.timeline_late({ days: 7 }))
+    await expect(late).toBeVisible()
+    await expect(late).toHaveAttribute('data-tip', m.target_planned({ date: fmtShort(parseLocal('2027-02-15T00:00')) }))
+  },
+}
+
 /** While the deadline is moved, the tip says how many days the course would have to spare. */
 export const DeadlineTipSaysSpare: Story = {
   args: { edit: editing() },

@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react'
 
 import { clampPct, dayMs, type Scale, type Ticks } from '../lib/scale'
 import type { LaneEditing } from '../model/editing'
-import { BAND, signed, spareText, span } from './lane-parts'
+import { BAND, signed, spareText, span, targetText } from './lane-parts'
 import { DeadlineHandle, FinishHandle, LaneBody, StartHandle } from './LaneHandles'
 
 interface Props {
@@ -77,6 +77,9 @@ export function LaneRow(props: Props) {
   const start = dayMs(lane.first)
   const end = dayMs(lane.last) + DAY
   const deadline = lane.deadline === null ? null : dayMs(lane.deadline)
+  const planned = lane.target?.kind === 'planned' ? dayMs(lane.target.day) : null
+  // Where the course's allowed days end: the start of its deadline day, or the end of its planned finish.
+  const limit = deadline ?? (planned === null ? null : planned + DAY)
   const from = scale.at(start)
   const to = scale.at(end)
   const cut: Cut | undefined = from < 0 ? (to > 100 ? 'both' : 'start') : to > 100 ? 'end' : undefined
@@ -118,7 +121,12 @@ export function LaneRow(props: Props) {
           {spare !== null && (
             <>
               {' · '}
-              <span className={spare < 0 ? 'font-medium text-today-ink' : ''}>{spareText(spare)}</span>
+              <span
+                className={spare < 0 ? 'font-medium text-today-ink' : ''}
+                data-tip={lane.target ? targetText(lane.target) : undefined}
+              >
+                {spareText(spare)}
+              </span>
             </>
           )}
         </div>
@@ -166,16 +174,16 @@ export function LaneRow(props: Props) {
             ) : (
               <div data-bar data-cut={cut} className={bar} style={{ ...span(scale, start, end), ...fadeOf(cut) }} />
             )}
-            {deadline !== null && deadline > end && (
+            {limit !== null && limit > end && (
               <div
                 className={`${BAND} bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--line)_4px_6px)]`}
-                style={span(scale, end, deadline)}
+                style={span(scale, end, limit)}
               />
             )}
-            {deadline !== null && deadline < end && (
+            {limit !== null && limit < end && (
               <div
                 className={`${BAND} bg-[color-mix(in_srgb,var(--today)_40%,transparent)]`}
-                style={span(scale, Math.max(deadline, start), end)}
+                style={span(scale, Math.max(limit, start), end)}
               />
             )}
             {lane.sessions.map((session) => (
@@ -246,6 +254,17 @@ export function LaneRow(props: Props) {
               />
             )
           ))}
+        {planned !== null && (
+          // Dashed, not a diamond: a day the course is meant to end by, which no rule holds it to.
+          <span
+            data-planned-finish
+            role="img"
+            aria-label={m.planned_finish_on({ date: fmtDay(planned) })}
+            data-tip={m.planned_finish_on({ date: fmtDay(planned) })}
+            className="absolute inset-y-2 -ml-px w-0 border-l-2 border-dashed border-ink/60"
+            style={{ left: `${scale.at(planned + DAY)}%` }}
+          />
+        )}
         {todayAt !== null && todayAt >= 0 && todayAt <= 100 && (
           <i
             data-today

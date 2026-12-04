@@ -91,15 +91,17 @@ const dayOf = (day: string) => parseLocal(day)
 
 /**
  * The days the timeline draws, as day ms with `end` excluded: from the Monday of the week before today, or of an
- * earlier deadline still on a lane, to two weeks after the last session or deadline, at least four weeks. Before the
+ * earlier target still on a lane, to two weeks after the last session or target, at least four weeks. A target is a
+ * deadline, else a planned finish. Before the
  * clock is known, the first open session stands in for today. null when there are no lanes.
  */
 export function lanesRange(lanes: CalendarLane[], now: number | null): { start: number; end: number } | null {
   if (!lanes.length) return null
   const anchors = lanes.map((lane) => lane.openFrom).filter((day) => day !== null)
   const anchor = now ?? Math.min(...(anchors.length ? anchors : lanes.map((lane) => lane.first)).map(dayOf))
+  // A planned finish is drawn like a deadline, so the days reach it too.
   const deadlines = lanes
-    .map((lane) => lane.deadline)
+    .map((lane) => lane.target?.day ?? null)
     .filter((day) => day !== null)
     .map(dayOf)
   const start = Math.min(mondayOf(startOfDay(anchor)) - 7 * DAY, ...deadlines.map(mondayOf))

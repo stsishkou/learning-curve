@@ -136,7 +136,7 @@ export function CoursePanel(props: Props) {
         <tbody>
           <Fact label={m.timeline_row_dates()} now={datesOf(lane)} draft={after && datesOf(after)} />
           <Fact label={m.reschedule_deadline()} now={deadlineText(lane)} draft={after && deadlineText(after)} />
-          <Fact label={m.timeline_row_spare()} now={spareOf(lane)} draft={after && spareOf(after)} />
+          <Fact label={m.timeline_row_plan_gap()} now={spareOf(lane)} draft={after && spareOf(after)} />
           {(lane.pause ?? after?.pause) && (
             <Fact label={m.timeline_row_paused()} now={pauseOf(lane)} draft={after && pauseOf(after)} />
           )}
