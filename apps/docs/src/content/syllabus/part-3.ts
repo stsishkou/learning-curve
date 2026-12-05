@@ -1263,7 +1263,7 @@ export const PART_3 = [
       {
         title: 'Forecast the finish at the real pace',
         detail:
-          'Once a session logs the minutes it really took, each course has a pace: real hours per planned hour. `paceForecast` multiplies every open session by its course pace, pours that work into the slots the plan still holds and, when it does not fit, keeps it on its own day while the study hours of that day have room, then carries the rest to the next study days, past days off and within the weekly budget. `d02cd5e` drew the result on the burn-up as a dashed line and let the time axis run on to it.',
+          'Once a session logs the minutes it really took, each course has a pace: real hours per planned hour. `paceForecast` multiplies every open session by its course pace, pours that work into the slots the plan still holds and, when it does not fit, into the part of the weekly budget other courses leave free. `d02cd5e` drew the result on the burn-up as a dashed line and let the time axis run on to it.',
         files: [
           {
             path: 'packages/plan-domain/src/forecast.ts',

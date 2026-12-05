@@ -43,6 +43,8 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A thread through a topic, and a forecast that keeps a small overrun on its day** (area: Planner)
+  Source: `docs/reschedule-research.md`; commits `054c4f4`, `ad9538c`, `f17e1fc`. The chapter on the pace forecast still describes the overflow going to the weekly budget.
 - **Time off** (area: Planner)
   Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`.
 - **A course moves whole** (area: Planner)

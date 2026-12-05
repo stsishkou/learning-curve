@@ -24,6 +24,8 @@ import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
+/** How long the pointer rests on a chip before its thread is drawn, ms */
+const POINT_AFTER = 120
 /** How far towards the top or the bottom, in px, a chip is pulled before resting inside the edge turns the month */
 const TURN_PULL = 24
 const TURN_ZONE = 32
@@ -108,6 +110,14 @@ export function MonthGrid({
   const groups = useMemo(() => linkedGroups(plan), [plan])
   const chains = useMemo(() => (threads ? chainsOf(plan) : new Map<string, Chain>()), [plan, threads])
   const [pointed, setPointed] = useState<string | null>(null)
+  // As in the week: a pointer that only crosses a chip must not fade the month and light it again.
+  const pointing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const point = (key: string | null) => {
+    clearTimeout(pointing.current)
+    if (key === null) setPointed(null)
+    else pointing.current = setTimeout(() => setPointed(key), POINT_AFTER)
+  }
+  useEffect(() => () => clearTimeout(pointing.current), [])
   const [focused, setFocused] = useState<string | null>(null)
   const press = useRef<Press | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -143,7 +153,7 @@ export function MonthGrid({
     if (!p) return
     if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_THRESHOLD) return
     // The chip lands elsewhere with a new key and gets no pointerleave: its hover would come back with it.
-    if (!p.moved) setPointed(null)
+    if (!p.moved) point(null)
     p.moved = true
     p.at = { clientX: e.clientX, clientY: e.clientY }
     const { o } = p
@@ -333,9 +343,9 @@ export function MonthGrid({
                       // Only an event of a chain has a thread: a finger's touch would flash it while scrolling.
                       {...(joins && {
                         onPointerEnter: (e: PointerEvent<HTMLElement>) => {
-                          if (e.pointerType !== 'touch') setPointed(eventKey(o))
+                          if (e.pointerType !== 'touch') point(eventKey(o))
                         },
-                        onPointerLeave: () => setPointed(null),
+                        onPointerLeave: () => point(null),
                         // A click focuses the chip too, and a closing dialog gives the focus back: only keyboard focus counts.
                         onFocus: (e: FocusEvent<HTMLElement>) => {
                           if (e.currentTarget.matches(':focus-visible')) setFocused(eventKey(o))
