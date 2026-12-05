@@ -1,3 +1,4 @@
+import { fixtureNow } from '@lc/plan-domain/fixtures'
 import { LOCAL_ACTOR, createPlanServices } from '@lc/plan-service'
 import { createMemoryPorts, type MemoryPortsOptions } from '@lc/plan-service/testing'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -8,7 +9,8 @@ import { createMcpServer } from './server'
 
 async function connected(options: MemoryPortsOptions = {}): Promise<Client> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
-  await createMcpServer(createPlanServices(createMemoryPorts(options)), LOCAL_ACTOR).connect(serverSide)
+  const services = createPlanServices(createMemoryPorts({ now: fixtureNow, ...options }))
+  await createMcpServer(services, LOCAL_ACTOR, () => fixtureNow).connect(serverSide)
   const client = new Client({ name: 'test', version: '1' })
   await client.connect(clientSide)
   return client
@@ -35,4 +37,42 @@ test('apply_update on a read-only host is refused with the reason', async () => 
   })
   expect(answer.isError).toBe(true)
   expect(JSON.stringify(answer.content)).toContain('The plan is read-only here')
+})
+
+test('apply_update is marked as a write that can remove, so a client asks the person before it runs', async () => {
+  const client = await connected()
+  const { tools } = await client.listTools()
+  expect(tools.find((t) => t.name === 'apply_update')?.annotations).toMatchObject({
+    readOnlyHint: false,
+    destructiveHint: true,
+  })
+})
+
+/** The days the events of a `get_plan` answer start on, in order. */
+function startDays(answer: Awaited<ReturnType<Client['callTool']>>): string[] {
+  const block: unknown = Array.isArray(answer.content) ? answer.content[0] : undefined
+  const text =
+    typeof block === 'object' && block !== null && 'text' in block && typeof block.text === 'string' ? block.text : '{}'
+  const plan: unknown = JSON.parse(text)
+  if (typeof plan !== 'object' || plan === null || !('events' in plan) || !Array.isArray(plan.events)) return []
+  return plan.events
+    .flatMap((e: unknown) =>
+      typeof e === 'object' && e !== null && 'start' in e && typeof e.start === 'string' ? [e.start.slice(0, 10)] : [],
+    )
+    .toSorted()
+}
+
+test("get_plan without days answers the eight weeks from this week's Monday, not the whole plan", async () => {
+  const client = await connected()
+  const shown = startDays(await client.callTool({ name: 'get_plan', arguments: {} }))
+  expect(shown.length).toBeGreaterThan(0)
+  expect(shown.every((day) => day >= '2026-11-30' && day <= '2027-01-24')).toBe(true)
+  expect(shown.at(-1)).not.toBe('2027-03-13')
+})
+
+test('get_plan from a day alone runs to the end of the plan', async () => {
+  const client = await connected()
+  const shown = startDays(await client.callTool({ name: 'get_plan', arguments: { from: '2026-11-01' } }))
+  expect(shown.at(0)).toBe('2026-11-23')
+  expect(shown.at(-1)).toBe('2027-03-13')
 })

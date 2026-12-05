@@ -1,4 +1,4 @@
-import { nowMinsk, type Plan } from '@lc/plan-domain'
+import { addDays, mondayOf, nowMinsk, ymd, type Plan } from '@lc/plan-domain'
 import { accuracyReport } from '@lc/plan-domain/insights'
 import {
   PLAN_SCHEMA,
@@ -31,8 +31,14 @@ const refused = (message: string) => ({ ...text(message), isError: true })
 
 const day = (value: unknown) => (typeof value === 'string' ? value : '')
 
-function narrowed(plan: Plan, args: Record<string, unknown>): Plan {
-  const [from, to] = [day(args.from), day(args.to)]
+/** Days `get_plan` shows when it is given none: eight weeks from the Monday of this week. */
+const WINDOW_DAYS = 8 * 7
+
+function narrowed(plan: Plan, args: Record<string, unknown>, now: number): Plan {
+  // The whole plan is several times what an assistant needs to answer about the coming weeks.
+  const window = !day(args.from) && !day(args.to)
+  const from = window ? ymd(mondayOf(now)) : day(args.from)
+  const to = window ? addDays(from, WINDOW_DAYS - 1) : day(args.to)
   const shown = compactPlan(plan, args.descriptions === true)
   return {
     ...shown,
@@ -57,7 +63,7 @@ function unwrap<T>(result: Result<T, PlanFailure>): T {
  * `@lc/plan-domain`. Connect it to a transport to serve it.
  */
 // oxlint-disable-next-line typescript/no-deprecated -- the tools are raw JSON Schema, which only Server takes
-export function createMcpServer(services: PlanServices, actor: Actor): Server {
+export function createMcpServer(services: PlanServices, actor: Actor, now: () => number = nowMinsk): Server {
   // oxlint-disable-next-line typescript/no-deprecated -- McpServer takes Zod shapes; the tools here are raw JSON Schema
   const server = new Server(
     { name: 'learning-curve', title: 'Study plan', version: '1.0.0' },
@@ -78,11 +84,11 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
       const plan = await readPlan()
       switch (params.name) {
         case 'get_guide':
-          return text(planGuide(plan, nowMinsk()))
+          return text(planGuide(plan, now()))
         case 'get_plan':
-          return json(narrowed(plan, args))
+          return json(narrowed(plan, args, now()))
         case 'get_accuracy':
-          return json(accuracyReport(plan, nowMinsk(), typeof args.calendar === 'string' ? args.calendar : undefined))
+          return json(accuracyReport(plan, now(), typeof args.calendar === 'string' ? args.calendar : undefined))
         case 'preview_update': {
           const update = parseUpdate(args)
           return json(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
@@ -121,7 +127,7 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
     if (!known) throw new Error(`Unknown resource "${params.uri}"`)
     const plan = await readPlan()
     const bodies: Record<string, () => string> = {
-      'plan://guide': () => planGuide(plan, nowMinsk()),
+      'plan://guide': () => planGuide(plan, now()),
       'plan://plan': () => JSON.stringify(plan, null, 2),
       'plan://schema/plan': () => JSON.stringify(PLAN_SCHEMA, null, 2),
       'plan://schema/update': () => JSON.stringify(UPDATE_SCHEMA, null, 2),
@@ -135,7 +141,7 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
 
   server.setRequestHandler(GetPromptRequestSchema, async ({ params }) => {
     if (params.name !== PROMPT.name) throw new Error(`Unknown prompt "${params.name}"`)
-    const brief = planBrief(await readPlan(), nowMinsk(), { request: params.arguments?.request })
+    const brief = planBrief(await readPlan(), now(), { request: params.arguments?.request })
     return {
       description: PROMPT.description,
       messages: [{ role: 'user' as const, content: { type: 'text' as const, text: brief } }],

@@ -17,7 +17,7 @@ export const TOOLS = [
     name: 'get_plan',
     title: 'Read the plan',
     description:
-      'The study plan as JSON (calendars and events with their uids), described by the resource plan://schema/plan. Narrow it with `calendar`, `from` and `to` when you need only a part; ask for `descriptions` only when you need the notes of the events, they make the answer several times longer.',
+      "The study plan as JSON (calendars and events with their uids), described by the resource plan://schema/plan. Without `from` and `to` it holds the events of eight weeks from this week's Monday; give `from` or `to` for other days (`from` alone runs to the end of the plan, `to` alone from its start). Narrow it with `calendar` when you need one course; ask for `descriptions` only when you need the notes of the events, they make the answer several times longer.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -69,7 +69,9 @@ export const TOOLS = [
     description:
       "Stores an update: every change becomes one step of the plan's history, which the person can undo in the viewer. All or nothing: when one change does not fit, nothing is stored and the reason comes back. Call it only after the person agreed to what preview_update showed.",
     inputSchema: UPDATE_SCHEMA,
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    // Destructive: an update can remove events and calendars. They go to the trash and every step can be undone, but
+    // a client asks the person before a destructive call, and that is the agreement this tool needs.
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   },
   {
     name: 'rebalance_calendar',
