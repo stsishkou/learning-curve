@@ -1,19 +1,13 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import {
-  canTrim,
-  hm,
-  startOfDay,
-  toMinsk,
-  type CalendarProvider,
-  type HistoryView,
-  type PlanChange,
-} from '@lc/plan-domain'
-import { Button, CalendarSync, Eraser, Kbd, Modal, Redo2, Undo2 } from '@lc/ui'
+import { canTrim, hm, startOfDay, toMinsk, type HistoryView, type PlanChange, type StepSource } from '@lc/plan-domain'
+import { Bot, Button, CalendarSync, Eraser, Kbd, Modal, Redo2, Undo2 } from '@lc/ui'
 import { useState } from 'react'
 
 import { appTitle } from '../../../shared/lib'
 import { describeStep } from '../model/describe-step'
+
+const sourceTitle = (source: StepSource) => (source === 'assistant' ? m.history_by_assistant() : appTitle(source))
 
 interface Props {
   /** The parent owns it and sets it to false in `onClose` */
@@ -63,7 +57,7 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
     sign: string,
     label: string,
     time: string,
-    { source, folded }: { source?: CalendarProvider | undefined; folded?: number | undefined } = {},
+    { source, folded }: { source?: StepSource | undefined; folded?: number | undefined } = {},
   ) => {
     const current = to === cursor
     const undone = to > cursor
@@ -87,9 +81,9 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
           <span className="flex min-w-0 items-center gap-1.5">
             <span className={`min-w-0 truncate ${undone ? 'line-through decoration-line' : ''}`}>{label}</span>
             {source && (
-              <span className="flex flex-none text-muted" data-tip={appTitle(source)}>
-                <CalendarSync size={13} aria-hidden />
-                <span className="sr-only">{appTitle(source)}</span>
+              <span className="flex flex-none text-muted" data-tip={sourceTitle(source)}>
+                {source === 'assistant' ? <Bot size={13} aria-hidden /> : <CalendarSync size={13} aria-hidden />}
+                <span className="sr-only">{sourceTitle(source)}</span>
               </span>
             )}
             {folded !== undefined && (

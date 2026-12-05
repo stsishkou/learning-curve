@@ -400,6 +400,7 @@
   "history_trim": "Clear history",
   "history_trim_confirm": "Keep only the first change and the current one? The changes between them fold into the current one, and undone ones are dropped. The plan stays as it is.",
   "history_trim_now": "Clear",
+  "history_by_assistant": "Made by an AI assistant",
   "history_folded_hint": "Cleared from the history: undoing this change takes them back too",
   "history_folded": [
     {

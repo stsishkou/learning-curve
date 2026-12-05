@@ -61,11 +61,13 @@ export {
 } from './changes'
 export { changedFields, diffPlans, type ChangedField, type PlanDiff } from './diff'
 export {
+  HISTORY_LIMIT,
   canTrim,
   emptyHistory,
   historyEdits,
   historyView,
   inSync,
+  isStepSource,
   parseHistory,
   recordChange,
   travel,

@@ -16,15 +16,18 @@ async function connected(options: MemoryPortsOptions = {}): Promise<Client> {
   return client
 }
 
-test('the same tools as before', async () => {
+test('the tools, readers first and each writer after the reader it needs', async () => {
   const client = await connected()
   const { tools } = await client.listTools()
   expect(tools.map((t) => t.name)).toEqual([
     'get_guide',
     'get_plan',
     'get_accuracy',
+    'get_history',
     'preview_update',
     'apply_update',
+    'undo_changes',
+    'redo_changes',
     'rebalance_calendar',
   ])
 })
@@ -81,7 +84,15 @@ test('every tool with an output schema answers an object that fits it, which the
   const client = await connected()
   const { tools } = await client.listTools()
   const typed = tools.filter((t) => t.outputSchema).map((t) => t.name)
-  expect(typed).toEqual(['get_accuracy', 'preview_update', 'apply_update', 'rebalance_calendar'])
+  expect(typed).toEqual([
+    'get_accuracy',
+    'get_history',
+    'preview_update',
+    'apply_update',
+    'undo_changes',
+    'redo_changes',
+    'rebalance_calendar',
+  ])
   const rename = { changes: [{ type: 'plan.rename', title: 'Plan B' }] }
   const answers = await Promise.all([
     client.callTool({ name: 'get_accuracy', arguments: {} }),
@@ -99,4 +110,32 @@ test('every tool with an output schema answers an object that fits it, which the
   }
   expect(answers.at(2)?.structuredContent).toMatchObject({ update: null, gain: { kind: 'nothing' } })
   expect(answers.at(3)?.structuredContent).toMatchObject({ ok: true, applied: 1 })
+})
+
+const structured = (answer: Awaited<ReturnType<Client['callTool']>>) => answer.structuredContent ?? {}
+
+test('an assistant reads the history, undoes its own change with the cursor it read, and redoes it', async () => {
+  const client = await connected()
+  await client.listTools()
+  await client.callTool({ name: 'apply_update', arguments: { changes: [{ type: 'plan.rename', title: 'Plan B' }] } })
+  const history = structured(await client.callTool({ name: 'get_history', arguments: {} }))
+  expect(history).toMatchObject({ cursor: 1, total: 1, steps: [{ step: 1, kind: 'plan.rename', source: 'assistant' }] })
+
+  const undone = await client.callTool({ name: 'undo_changes', arguments: { cursor: 1 } })
+  expect(undone.isError).toBeFalsy()
+  expect(structured(undone)).toMatchObject({ cursor: 0, steps: [{ step: 1, undone: true }], effect: { ok: true } })
+
+  const stale = await client.callTool({ name: 'redo_changes', arguments: { cursor: 1 } })
+  expect(stale.isError).toBe(true)
+  expect(JSON.stringify(stale.content)).toContain('The history moved since it was read')
+
+  const redone = await client.callTool({ name: 'redo_changes', arguments: { cursor: 0 } })
+  expect(structured(redone)).toMatchObject({ cursor: 1, steps: [{ step: 1, undone: false }] })
+})
+
+test('undo with nothing to undo says so, and changes nothing', async () => {
+  const client = await connected()
+  const answer = await client.callTool({ name: 'undo_changes', arguments: { cursor: 0 } })
+  expect(answer.isError).toBe(true)
+  expect(JSON.stringify(answer.content)).toContain('Nothing to undo')
 })

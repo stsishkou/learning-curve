@@ -18,6 +18,7 @@ import { Route as ApiIcsZipRouteImport } from './routes/api/ics-zip'
 import { Route as ApiPlanRouteImport } from './routes/api/plan'
 import { Route as ApiPlanAccuracyRouteImport } from './routes/api/plan-accuracy'
 import { Route as ApiPlanGuideRouteImport } from './routes/api/plan-guide'
+import { Route as ApiPlanHistoryRouteImport } from './routes/api/plan-history'
 import { Route as ApiPlanSchemaRouteImport } from './routes/api/plan-schema'
 import { Route as ApiPlanUpdateRouteImport } from './routes/api/plan-update'
 import { Route as ApiProviderCallbackRouteImport } from './routes/api/$provider.callback'
@@ -70,6 +71,11 @@ const ApiPlanGuideRoute = ApiPlanGuideRouteImport.update({
   path: '/api/plan-guide',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanHistoryRoute = ApiPlanHistoryRouteImport.update({
+  id: '/api/plan-history',
+  path: '/api/plan-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlanSchemaRoute = ApiPlanSchemaRouteImport.update({
   id: '/api/plan-schema',
   path: '/api/plan-schema',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
+  '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
+  '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
+  '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-guide'
+    | '/api/plan-history'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-guide'
+    | '/api/plan-history'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-guide'
+    | '/api/plan-history'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   ApiPlanRoute: typeof ApiPlanRoute
   ApiPlanAccuracyRoute: typeof ApiPlanAccuracyRoute
   ApiPlanGuideRoute: typeof ApiPlanGuideRoute
+  ApiPlanHistoryRoute: typeof ApiPlanHistoryRoute
   ApiPlanSchemaRoute: typeof ApiPlanSchemaRoute
   ApiPlanUpdateRoute: typeof ApiPlanUpdateRoute
   ApiProviderCallbackRoute: typeof ApiProviderCallbackRoute
@@ -290,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlanGuideRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan-history': {
+      id: '/api/plan-history'
+      path: '/api/plan-history'
+      fullPath: '/api/plan-history'
+      preLoaderRoute: typeof ApiPlanHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/plan-schema': {
       id: '/api/plan-schema'
       path: '/api/plan-schema'
@@ -345,6 +365,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPlanRoute: ApiPlanRoute,
   ApiPlanAccuracyRoute: ApiPlanAccuracyRoute,
   ApiPlanGuideRoute: ApiPlanGuideRoute,
+  ApiPlanHistoryRoute: ApiPlanHistoryRoute,
   ApiPlanSchemaRoute: ApiPlanSchemaRoute,
   ApiPlanUpdateRoute: ApiPlanUpdateRoute,
   ApiProviderCallbackRoute: ApiProviderCallbackRoute,

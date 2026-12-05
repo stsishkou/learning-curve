@@ -76,6 +76,17 @@ test('a history survives JSON, and a broken one reads as empty', () => {
   expect(parseHistory(null)).toEqual(emptyHistory())
 })
 
+test('a step an assistant stored keeps its source when the history is read back', () => {
+  const recorded = recordChange(
+    emptyHistory(),
+    base,
+    rename('One'),
+    applyChange(base, emptyEdits(), rename('One')),
+    'assistant',
+  )
+  expect(parseHistory(structuredClone(recorded)).steps.map((step) => step.source)).toEqual(['assistant'])
+})
+
 test('trimming keeps the first change and the current one, which takes back those between', () => {
   const history = record([rename('One'), rename('Two'), rename('Three'), rename('Four')])
   const trimmed = trimHistory(history)

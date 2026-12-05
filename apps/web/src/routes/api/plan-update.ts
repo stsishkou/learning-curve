@@ -12,7 +12,8 @@ const unreadable = (err: unknown) =>
 /**
  * POST /api/plan-update — takes an update (see `/api/plan-schema`) as JSON, or as the text of a chat answer that
  * holds one. With `?dry=1` it only reports what the update would do. Otherwise it stores it, all or nothing:
- * 422 with the change at fault when it does not fit, 403 on a read-only host.
+ * 422 with the change at fault when it does not fit, 403 on a read-only host. Its steps in the history are marked as
+ * an assistant's, which `/api/plan-history` can undo.
  */
 export const Route = createFileRoute('/api/plan-update')({
   server: {
@@ -34,7 +35,7 @@ export const Route = createFileRoute('/api/plan-update')({
         const report = reportPreview(preview.value)
         if (!report.ok) return Response.json(report, { status: 422 })
         if (dry) return Response.json(report)
-        return respond(await services.plans.apply(actor, changes), (view) =>
+        return respond(await services.plans.apply(actor, changes, 'assistant'), (view) =>
           Response.json({ ...reportPreview(updateOutcome(before.value, view.plan)), applied: changes.length }),
         )
       },

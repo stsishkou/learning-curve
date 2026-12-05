@@ -7,6 +7,7 @@ import {
   deadlineOf,
   doneWithoutTime,
   hiddenCalendarIds,
+  isCalendarProvider,
   isSession,
   mondayOf,
   moveOccurrence,
@@ -155,7 +156,7 @@ function takenLabel(steps: HistoryStep[]): string {
   const [first] = steps
   const apps = new Set(steps.map((step) => step.source))
   const [source] = apps
-  if (!first || apps.size > 1 || !source) return m.sync_took_apps({ count: steps.length })
+  if (!first || apps.size > 1 || !isCalendarProvider(source)) return m.sync_took_apps({ count: steps.length })
   const app = appName(source)
   return steps.length > 1
     ? m.sync_took_many({ app, count: steps.length })

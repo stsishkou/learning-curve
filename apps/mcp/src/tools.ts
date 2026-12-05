@@ -1,4 +1,10 @@
-import { ACCURACY_RESULT_SCHEMA, PREVIEW_RESULT_SCHEMA, UPDATE_SCHEMA } from '@lc/plan-domain/protocol'
+import {
+  ACCURACY_RESULT_SCHEMA,
+  HISTORY_MOVE_SCHEMA,
+  HISTORY_RESULT_SCHEMA,
+  PREVIEW_RESULT_SCHEMA,
+  UPDATE_SCHEMA,
+} from '@lc/plan-domain/protocol'
 import { REBALANCE_REPLY_SCHEMA } from '@lc/plan-domain/rebalance'
 
 const DAY = String.raw`^\d{4}-\d{2}-\d{2}$`
@@ -58,6 +64,26 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_history',
+    title: 'Read the history of changes',
+    description:
+      'The changes stored in the plan, oldest first, and `cursor`: how many of them are applied. Each step says when it was made, its kind, what it touched, whether it is undone, and its `source` when the person did not make it in the planner: `google` or `outlook` for an edit taken from that calendar app, `assistant` for one an assistant stored, such as you. Read it to answer what changed and when (`since` keeps the steps made after a moment), and before undo_changes or redo_changes. It lists the newest 20 unless `last` says how many; ask for `changes` to get each change in full.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        since: {
+          type: 'string',
+          description: 'Only the steps made after this moment, an ISO date and time such as "2026-12-06T09:00:00Z".',
+        },
+        last: { type: 'integer', minimum: 1, maximum: 100, default: 20, description: 'How many of the newest steps.' },
+        changes: { type: 'boolean', default: false, description: 'Each step with its change in full.' },
+      },
+    },
+    outputSchema: HISTORY_RESULT_SCHEMA,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'preview_update',
     title: 'Check an update without storing it',
     description:
@@ -75,6 +101,46 @@ export const TOOLS = [
     // Destructive: an update can remove events and calendars. They go to the trash and every step can be undone, but
     // a client asks the person before a destructive call, and that is the agreement this tool needs.
     outputSchema: PREVIEW_RESULT_SCHEMA,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: 'undo_changes',
+    title: 'Undo changes',
+    description:
+      "Takes back the newest applied changes, `steps` of them (one when left out), as Undo in the planner does: the plan returns to how it was before them, and they stay in the history to redo. Send `cursor` as get_history answered it: when the plan changed since, nothing is undone and you are asked to read the history again. Undo only what the person asked for, and name those changes to them first. The answer lists the steps undone and what that did to the plan's events.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['cursor'],
+      properties: {
+        cursor: { type: 'integer', minimum: 0, description: 'The `cursor` get_history answered.' },
+        steps: { type: 'integer', minimum: 1, maximum: 100, default: 1, description: 'How many changes to take back.' },
+      },
+    },
+    outputSchema: HISTORY_MOVE_SCHEMA,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: 'redo_changes',
+    title: 'Redo changes',
+    description:
+      "Brings back undone changes, `steps` of them (one when left out), oldest first, as Redo in the planner does. Send `cursor` as get_history answered it: when the plan changed since, nothing is redone and you are asked to read the history again. A change stored after an undo drops the undone steps, so they can no longer be redone. The answer lists the steps redone and what that did to the plan's events.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['cursor'],
+      properties: {
+        cursor: { type: 'integer', minimum: 0, description: 'The `cursor` get_history answered.' },
+        steps: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          default: 1,
+          description: 'How many changes to bring back.',
+        },
+      },
+    },
+    outputSchema: HISTORY_MOVE_SCHEMA,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   },
   {

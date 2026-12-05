@@ -319,3 +319,31 @@ test('apply and travel tell afterSave once they saved; a write that fails does n
   await plans.apply(LOCAL_ACTOR, [rename('Y')])
   expect(afterSave).toHaveBeenCalledTimes(2)
 })
+
+test('apply records an assistant as the source of the steps it stores', async () => {
+  const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
+  const view = value(await plans.apply(LOCAL_ACTOR, [rename('A'), rename('B')], 'assistant'))
+  expect(view.history.steps.map((step) => step.source)).toEqual(['assistant', 'assistant'])
+})
+
+test('travel with the cursor the caller read moves the plan; with an older one it is refused and nothing moves', async () => {
+  const ports = createMemoryPorts({ now: NOW })
+  const { plans } = createPlanServices(ports)
+  value(await plans.apply(LOCAL_ACTOR, [rename('A'), rename('B')]))
+  const undone = value(await plans.travel(LOCAL_ACTOR, 1, 2))
+  expect([undone.history.cursor, undone.plan.meta.title]).toEqual([1, 'A'])
+  const stale = await plans.travel(LOCAL_ACTOR, 0, 2)
+  expect(stale).toMatchObject({ ok: false, error: { kind: 'stale' } })
+  expect(failureMessage(stale.ok ? { kind: 'conflict' } : stale.error)).toContain('step 1, not 2')
+  expect(value(await plans.view(LOCAL_ACTOR)).history.cursor).toBe(1)
+})
+
+test('travel past either end of the history is refused when the caller names the cursor it read', async () => {
+  const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
+  value(await plans.apply(LOCAL_ACTOR, [rename('A')]))
+  expect(await plans.travel(LOCAL_ACTOR, 2, 1)).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+  value(await plans.travel(LOCAL_ACTOR, 0, 1))
+  const before = await plans.travel(LOCAL_ACTOR, -1, 0)
+  expect(before).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+  expect(failureMessage(before.ok ? { kind: 'conflict' } : before.error)).toContain('Nothing to undo')
+})

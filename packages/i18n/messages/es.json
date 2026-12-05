@@ -400,6 +400,7 @@
   "history_trim": "Borrar el historial",
   "history_trim_confirm": "¿Dejar solo el primer cambio y el actual? Los cambios intermedios se integran en el actual y los deshechos se descartan. El plan no cambia.",
   "history_trim_now": "Borrar",
+  "history_by_assistant": "Hecho por un asistente de IA",
   "history_folded_hint": "Quitados del historial: deshacer este cambio también los revierte",
   "history_folded": [
     {

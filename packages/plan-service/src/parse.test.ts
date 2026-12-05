@@ -8,6 +8,9 @@ import {
   parseCalendarClient,
   parseChanges,
   parseCursor,
+  parseHistoryQuery,
+  parseHistoryStep,
+  parseHistoryTravel,
   parseFileRef,
   parseFileRename,
   parseFileSave,
@@ -168,5 +171,30 @@ describe('the calendar app parsers', () => {
       id: ' a ',
       secret: 's ',
     })
+  })
+})
+
+describe('the history asked for by a tool or a route', () => {
+  test('a query reads since, last as a number or as text, and changes', () => {
+    expect(parseHistoryQuery({})).toEqual({ since: undefined, last: undefined, changes: false })
+    expect(parseHistoryQuery({ since: '2026-12-06T09:00:00Z', last: '5', changes: '1' })).toEqual({
+      since: '2026-12-06T09:00:00Z',
+      last: 5,
+      changes: true,
+    })
+    expect(() => parseHistoryQuery({ last: 0 })).toThrow('last must be a whole number from 1 to 100')
+    expect(() => parseHistoryQuery({ since: 5 })).toThrow('since must be an ISO date and time')
+  })
+
+  test('an undo or a redo needs the cursor read, and takes one step unless told more', () => {
+    expect(parseHistoryStep({ cursor: 3 })).toEqual({ cursor: 3, steps: 1 })
+    expect(parseHistoryStep({ cursor: 3, steps: 2 })).toEqual({ cursor: 3, steps: 2 })
+    expect(() => parseHistoryStep({ steps: 2 })).toThrow('A step is required')
+    expect(() => parseHistoryStep({ cursor: 3, steps: 1.5 })).toThrow('steps must be a whole number')
+  })
+
+  test('a move over HTTP needs the step to go to and the cursor read', () => {
+    expect(parseHistoryTravel({ to: 0, cursor: 2 })).toEqual({ to: 0, cursor: 2 })
+    expect(() => parseHistoryTravel({ to: -1, cursor: 2 })).toThrow('A step is required')
   })
 })

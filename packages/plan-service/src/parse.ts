@@ -1,5 +1,6 @@
 import {
   DAY,
+  HISTORY_LIMIT,
   feedAddress,
   isCalendarProvider,
   isPlan,
@@ -8,6 +9,7 @@ import {
   type Plan,
   type PlanChange,
 } from '@lc/plan-domain'
+import type { HistoryQuery } from '@lc/plan-domain/protocol'
 import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 import type { PlanFileSave } from './services/library'
@@ -43,6 +45,39 @@ export function parseChanges(input: unknown): PlanChange[] {
 export function parseCursor(input: unknown): number {
   if (typeof input !== 'number' || !Number.isInteger(input) || input < 0) throw new Error('A step is required')
   return input
+}
+
+/** A count from 1 to the history's length, given as a number or as the text of a query parameter */
+function stepCount(value: unknown, name: string): number | undefined {
+  if (value === undefined || value === '') return undefined
+  const n = typeof value === 'string' ? Number(value) : value
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > HISTORY_LIMIT) {
+    throw new Error(`${name} must be a whole number from 1 to ${HISTORY_LIMIT}`)
+  }
+  return n
+}
+
+/** What a history report lists, from a tool's arguments or a route's query: after `since`, the newest `last`. */
+export function parseHistoryQuery(input: unknown): HistoryQuery {
+  const { since, last, changes } = fields(input)
+  if (since !== undefined && typeof since !== 'string') throw new Error('since must be an ISO date and time')
+  return {
+    since: optional(since),
+    last: stepCount(last, 'last'),
+    changes: changes === true || changes === '1' || changes === 'true',
+  }
+}
+
+/** An undo or a redo: the cursor the history was read at, and how many steps, one when not given. */
+export function parseHistoryStep(input: unknown): { cursor: number; steps: number } {
+  const { cursor, steps } = fields(input)
+  return { cursor: parseCursor(cursor), steps: stepCount(steps, 'steps') ?? 1 }
+}
+
+/** A move along the history over HTTP: the step to go to, and the cursor the history was read at. */
+export function parseHistoryTravel(input: unknown): { to: number; cursor: number } {
+  const { to, cursor } = fields(input)
+  return { to: parseCursor(to), cursor: parseCursor(cursor) }
 }
 
 /** The stretch of busy time to read, between two Minsk wall-clock moments at most 62 days apart. */

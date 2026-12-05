@@ -103,6 +103,40 @@ export const ShiftsAndRebalance: Story = {
 }
 
 /**
+ * Changes not made here say where they came from: an edit taken from Google Calendar, and one an AI assistant stored
+ * through the MCP server or the plan's API. Each has its own sign, named for a screen reader.
+ */
+export const ChangesFromElsewhere: Story = {
+  args: {
+    history: {
+      cursor: 2,
+      steps: [
+        {
+          at: '2026-12-02T07:30:00Z',
+          subject: 'English',
+          change: { type: 'calendar.save', name: 'English', color: '#00897b' },
+          source: 'google',
+        },
+        {
+          at: '2026-12-02T08:05:00Z',
+          subject: 'Plan B',
+          change: { type: 'plan.rename', title: 'Plan B' },
+          source: 'assistant',
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText(m.history_by_assistant())).toBeInTheDocument())
+    await expect(body.getByText(m.google_calendar())).toBeInTheDocument()
+    const sign = body.getByText(m.history_by_assistant()).parentElement
+    await expect(sign).toHaveAttribute('data-tip', m.history_by_assistant())
+    await expect(sign?.querySelector('svg')).toBeTruthy()
+  },
+}
+
+/**
  * Clearing keeps the ends of the history: the first change and the current one. It asks first, since the changes
  * between them can no longer be picked one by one.
  */

@@ -72,8 +72,12 @@ export interface PlanService {
   ) => Promise<Result<PlanView, PlanFailure>>
   /** What the changes would do to the plan; nothing is stored, so a reader may ask too. */
   readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<UpdatePreview, PlanFailure>>
-  /** Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. */
-  readonly travel: (actor: Actor, cursor: number) => Promise<Result<PlanView, PlanFailure>>
+  /**
+   * Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. A caller
+   * that names the cursor it `expected` the history at, as an assistant does, is refused with `stale` when it moved
+   * since, and with `invalid` for a step the history does not hold; without it the step is brought into the history.
+   */
+  readonly travel: (actor: Actor, cursor: number, expected?: number) => Promise<Result<PlanView, PlanFailure>>
   /** Keeps the ends of the history, the first change and the current one; the plan stays as it is. */
   readonly trimHistory: (actor: Actor) => Promise<Result<PlanView, PlanFailure>>
   /**
@@ -116,6 +120,23 @@ const invalid = (index: number, err: unknown): PlanFailure => ({
   index,
   message: err instanceof Error ? err.message : String(err),
 })
+
+/** Why moving `history` to `cursor` is refused to a caller who read it at `expected`; null when it is not. */
+function travelRefused(history: PlanHistory, cursor: number, expected: number): PlanFailure | null {
+  const latest = history.steps.length
+  if (history.cursor !== expected) {
+    return {
+      kind: 'stale',
+      message: `The history moved since it was read: the plan is at step ${history.cursor}, not ${expected}. Read the history again.`,
+    }
+  }
+  if (cursor < 0)
+    return { kind: 'invalid', index: 0, message: 'Nothing to undo: the plan is at the start of its history' }
+  if (cursor > latest) {
+    return { kind: 'invalid', index: 0, message: `Nothing to redo past step ${latest}, the latest change` }
+  }
+  return null
+}
 
 /** A write run once more, on a fresh read, when another writer saved the plan meanwhile. */
 async function retried<T>(write: () => Promise<Result<T, PlanFailure>>): Promise<Result<T, PlanFailure>> {
@@ -220,11 +241,16 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok(previewUpdate(opened.value.stored.plan, [...changes], ports.clock.now()))
     },
 
-    travel: (actor, cursor) =>
+    travel: (actor, cursor, expected) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
-        const history = travel(historyFor(stored.value.history, stored.value.edits), cursor)
+        const current = historyFor(stored.value.history, stored.value.edits)
+        if (expected !== undefined) {
+          const refused = travelRefused(current, cursor, expected)
+          if (refused) return fail(refused)
+        }
+        const history = travel(current, cursor)
         return store(stored.value, historyEdits(history), history)
       }),
 

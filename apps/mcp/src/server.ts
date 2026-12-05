@@ -4,6 +4,8 @@ import {
   PLAN_SCHEMA,
   UPDATE_SCHEMA,
   compactPlan,
+  historyMove,
+  historyReport,
   parseUpdate,
   planBrief,
   planGuide,
@@ -11,7 +13,15 @@ import {
   updateOutcome,
 } from '@lc/plan-domain/protocol'
 import { rebalanceReply } from '@lc/plan-domain/rebalance'
-import { failureMessage, type Actor, type PlanFailure, type PlanServices, type Result } from '@lc/plan-service'
+import {
+  failureMessage,
+  parseHistoryQuery,
+  parseHistoryStep,
+  type Actor,
+  type PlanFailure,
+  type PlanServices,
+  type Result,
+} from '@lc/plan-service'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import {
   CallToolRequestSchema,
@@ -91,6 +101,15 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
           return json(narrowed(plan, args, now()))
         case 'get_accuracy':
           return typed(accuracyReport(plan, now(), typeof args.calendar === 'string' ? args.calendar : undefined))
+        case 'get_history':
+          return typed(historyReport(unwrap(await services.plans.view(actor)).history, parseHistoryQuery(args)))
+        case 'undo_changes':
+        case 'redo_changes': {
+          const { cursor, steps } = parseHistoryStep(args)
+          const to = params.name === 'undo_changes' ? cursor - steps : cursor + steps
+          const view = unwrap(await services.plans.travel(actor, to, cursor))
+          return typed(historyMove(plan, view.plan, view.history, cursor))
+        }
         case 'preview_update': {
           const update = parseUpdate(args)
           return typed(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
@@ -100,7 +119,7 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
           const report = reportPreview(unwrap(await services.plans.preview(actor, update.changes)))
           if (!report.ok) return { ...typed(report), isError: true }
           // Read from what was stored: the ids of new events and calendars are given out only then.
-          const stored = unwrap(await services.plans.apply(actor, update.changes))
+          const stored = unwrap(await services.plans.apply(actor, update.changes, 'assistant'))
           return typed({ ...reportPreview(updateOutcome(plan, stored.plan)), applied: update.changes.length })
         }
         case 'rebalance_calendar': {

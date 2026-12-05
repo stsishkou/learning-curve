@@ -7,8 +7,13 @@ import type { Plan } from './types'
 /** Older steps are dropped: the state before them becomes the new starting point. */
 export const HISTORY_LIMIT = 100
 
-/** Where a change was made, when not in the planner or by a tool: the calendar app it was made in. */
-export type StepSource = CalendarProvider
+/**
+ * Where a change was made, when not by the person in the planner: the calendar app it was taken from, or an AI
+ * assistant that stored it through the MCP server or the plan's HTTP API.
+ */
+export type StepSource = CalendarProvider | 'assistant'
+
+export const isStepSource = (value: unknown): value is StepSource => isCalendarProvider(value) || value === 'assistant'
 
 /** One change in the history, as the viewer shows it. */
 export interface HistoryStep {
@@ -193,7 +198,7 @@ export function parseHistory(value: unknown): PlanHistory {
         at: raw.at,
         change: parseChange(raw.change),
         subject: typeof raw.subject === 'string' ? raw.subject : '',
-        ...(isCalendarProvider(raw.source) ? { source: raw.source } : {}),
+        ...(isStepSource(raw.source) ? { source: raw.source } : {}),
         ...(typeof raw.folded === 'number' && Number.isInteger(raw.folded) && raw.folded > 0
           ? { folded: raw.folded }
           : {}),
