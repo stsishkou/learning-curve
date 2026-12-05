@@ -2,13 +2,14 @@
 // past the end of the file, a commit that does not resolve, a decision whose choice is not one of its options.
 // "No invented code" holds only as long as this passes.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { CHAPTERS, chapterPin } from '@lc/docs-contract'
+import { CHAPTERS, chapterPictures, chapterPin } from '@lc/docs-contract'
 
 import { DIAGRAMS } from '../src/content/diagrams/index.ts'
 import { danglingRefs, labelProblems } from '../src/content/diagrams/labels.ts'
+import { pictureProblems } from '../src/content/shot-names.ts'
 import { PART_1 } from '../src/content/syllabus/part-1'
 import { PART_2 } from '../src/content/syllabus/part-2'
 import { PART_3 } from '../src/content/syllabus/part-3'
@@ -80,6 +81,17 @@ function namedInProse(chapter: string, tag: string): readonly string[] {
   )
 }
 
+const shots = join(root, 'apps/docs/src/content/shots')
+const shotFiles = readdirSync(shots)
+const shotManifest: unknown = JSON.parse(readFileSync(join(shots, 'manifest.json'), 'utf8'))
+const shotRecords = Array.isArray(shotManifest)
+  ? shotManifest.flatMap((entry: unknown) =>
+      typeof entry === 'object' && entry !== null && 'name' in entry && typeof entry.name === 'string'
+        ? [{ name: entry.name }]
+        : [],
+    )
+  : []
+
 const ids = new Set<string>()
 for (const syllabus of syllabi) {
   const chapter = syllabus.id
@@ -96,6 +108,9 @@ for (const syllabus of syllabi) {
     problems.push(...danglingRefs(diagram).map((problem) => `${chapter}: diagram ${name}: ${problem}`))
     problems.push(...labelProblems(chapter, name, diagram, (file) => contents(file, pin), pin.slice(0, 7)))
   }
+
+  const pictures = [...new Set([...chapterPictures(chapter), ...namedInProse(chapter, 'Shot')])]
+  problems.push(...pictureProblems(chapter, pictures, shotFiles, shotRecords))
 
   for (const decision of syllabus.decisions) {
     if (!decision.options.some((option) => option.name === decision.chosen)) {

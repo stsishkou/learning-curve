@@ -1,4 +1,4 @@
-import { CHAPTERS, type ChapterId, chapterPin, PARTS } from '@lc/docs-contract'
+import { CHAPTERS, type ChapterId, chapterPictures, chapterPin, PARTS } from '@lc/docs-contract'
 import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink } from '@lc/ui'
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, Suspense } from 'react'
@@ -13,6 +13,7 @@ import { Checkpoint } from './Checkpoint'
 import { DecisionCard } from './DecisionCard'
 import { Diagram } from './Diagram'
 import { InlineText } from './InlineText'
+import { ShotList } from './Shot'
 import { CommitLink, FileLink } from './SourceLinks'
 import { StoryList } from './Story'
 import { Terminal } from './Terminal'
@@ -71,6 +72,7 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
     story: m.section_story({}, { locale }),
     implementation: m.section_implementation({}, { locale }),
     stories: m.section_stories({}, { locale }),
+    pictures: m.section_pictures({}, { locale }),
     checkpoint: m.section_checkpoint({}, { locale }),
     pitfalls: m.section_pitfalls({}, { locale }),
     tradeoffs: m.section_tradeoffs({}, { locale }),
@@ -78,6 +80,7 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
     next: m.section_next({}, { locale }),
   }
   const diagrams = syllabus?.diagrams ?? []
+  const pictures = chapterPictures(chapter.id)
   const toc = [
     { id: 'picture', title: t.picture, shown: diagrams.length > 0 },
     { id: 'where', title: t.where, shown: Boolean(syllabus) },
@@ -87,6 +90,7 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
     { id: 'story', title: t.story, shown: Boolean(prose) },
     { id: 'implementation', title: t.implementation, shown: Boolean(syllabus) },
     { id: 'stories', title: t.stories, shown: chapter.stories.length > 0 },
+    { id: 'pictures', title: t.pictures, shown: pictures.length > 0 },
     { id: 'checkpoint', title: t.checkpoint, shown: Boolean(syllabus) },
     { id: 'tradeoffs', title: t.tradeoffs, shown: Boolean(syllabus) },
     { id: 'links', title: t.links, shown: Boolean(syllabus) },
@@ -226,6 +230,12 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
             {chapter.stories.length > 0 && (
               <Section id="stories" title={t.stories}>
                 <StoryList ids={chapter.stories} />
+              </Section>
+            )}
+
+            {pictures.length > 0 && (
+              <Section id="pictures" title={t.pictures}>
+                <ShotList names={pictures} />
               </Section>
             )}
 

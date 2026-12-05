@@ -5,6 +5,7 @@ import { ChapterLink } from './ChapterLink'
 import { CodeBlock } from './CodeBlock'
 import { Diagram } from './Diagram'
 import { HostingMatrix } from './HostingMatrix'
+import { Shot } from './Shot'
 import { StoryEmbed, StoryList } from './Story'
 import { Terminal } from './Terminal'
 import { WalkStep, Walkthrough } from './Walkthrough'
@@ -16,6 +17,7 @@ export const mdxComponents: MDXComponents = {
   ChapterLink,
   Diagram,
   HostingMatrix,
+  Shot,
   StoryEmbed,
   StoryList,
   Terminal,

@@ -1,0 +1,33 @@
+import { type RefObject, useEffect, useState } from 'react'
+
+export type Scheme = 'light' | 'dark'
+
+/** On a probe: a colour that says which scheme it is drawn in, and a transition so every change of it raises an event. */
+export const SCHEME_PROBE_STYLE = {
+  color: 'light-dark(rgb(0 0 0), rgb(255 255 255))',
+  transition: 'color 1ms',
+} as const
+
+const read = (probe: Element): Scheme => (getComputedStyle(probe).color.includes('255') ? 'dark' : 'light')
+
+/**
+ * The scheme the probe is drawn in: `light` until it is mounted, then whatever `color-scheme` gives it. The guide's own
+ * switch, the system's setting and a host that sets the scheme on the drawer all end in a change of the probe's
+ * colour, so the hook listens to that and to nothing else about where it runs.
+ */
+export function useScheme(probe: RefObject<Element | null>): Scheme {
+  const [scheme, setScheme] = useState<Scheme>('light')
+  useEffect(() => {
+    const element = probe.current
+    if (!element) return undefined
+    const update = () => setScheme(read(element))
+    update()
+    element.addEventListener('transitionrun', update)
+    element.addEventListener('transitionend', update)
+    return () => {
+      element.removeEventListener('transitionrun', update)
+      element.removeEventListener('transitionend', update)
+    }
+  }, [probe])
+  return scheme
+}
