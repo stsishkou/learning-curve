@@ -31,6 +31,40 @@ export const ThreeCourses: Story = { args: { weekItems: week(mondayOf(parseLocal
 
 export const EmptyWeek: Story = { args: { weekItems: [] } }
 
+/** The colour that `var(<name>)` computes to here, to compare a part of the bar with. */
+const tokenColor = (root: HTMLElement, name: string) => {
+  const probe = document.createElement('i')
+  probe.style.background = `var(${name})`
+  root.append(probe)
+  const color = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  return color
+}
+const barParts = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="img"] > i')]
+
+/** Within the budget the bar is one calm part, whatever the courses' colours: a full week is not an alarm. */
+export const WithinBudget: Story = {
+  play: async ({ canvasElement }) => {
+    const parts = barParts(canvasElement)
+    await expect(parts).toHaveLength(1)
+    const [within] = parts
+    await expect(within && getComputedStyle(within).backgroundColor).toBe(tokenColor(canvasElement, '--muted'))
+  },
+}
+
+/** Over the budget, only the hours past it are drawn in the colour of a warning, after the budget's share. */
+export const OverBudget: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, weeklyBudgetHours: 2 } } },
+  play: async ({ canvasElement }) => {
+    const parts = barParts(canvasElement)
+    await expect(parts).toHaveLength(2)
+    const [within, over] = parts
+    if (!within || !over) throw new Error('the bar has no parts')
+    await expect(getComputedStyle(within).backgroundColor).toBe(tokenColor(canvasElement, '--muted'))
+    await expect(getComputedStyle(over).backgroundColor).toBe(tokenColor(canvasElement, '--today'))
+  },
+}
+
 const longName: Plan = {
   ...fixturePlan,
   calendars: fixturePlan.calendars.map((c) =>

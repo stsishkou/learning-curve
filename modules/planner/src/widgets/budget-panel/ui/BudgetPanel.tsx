@@ -54,13 +54,17 @@ export function BudgetPanel({ plan, weekItems, children, onReschedule }: Props) 
           role="img"
           aria-label={m.budget_progress({ total, budget })}
         >
-          {rows.map(({ calendar: c, hours }) => (
+          {/* The bar says how full the week is; the courses' share is the list under it. In the courses' colours a
+              full week of a red course read as an alarm, so only the hours past the budget take the warning colour. */}
+          {total > 0 && (
             <i
-              key={c.id}
-              className="block h-full"
-              style={{ background: c.color, width: `${(hours / Math.max(budget, total)) * 100}%` }}
+              className="block h-full bg-muted"
+              style={{ width: `${(Math.min(total, budget) / Math.max(budget, total)) * 100}%` }}
             />
-          ))}
+          )}
+          {total > budget && (
+            <i className="block h-full bg-today" style={{ width: `${((total - budget) / total) * 100}%` }} />
+          )}
         </div>
         {total > budget && (
           <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
