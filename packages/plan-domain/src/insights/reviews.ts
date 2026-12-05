@@ -1,9 +1,9 @@
 import { blockedDays } from '../core/blocked-days'
 import type { NewEvent } from '../core/changes'
-import { splitCounter } from '../core/course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
 import { occurrences } from '../core/occurrences'
 import { isDone, isSession } from '../core/progress'
+import { topicOf } from '../core/topics'
 import type { Plan, PlanEvent } from '../core/types'
 
 /** Days after a module is finished on which it is reviewed: the gaps grow, as spaced repetition asks. */
@@ -18,7 +18,6 @@ const LATEST = 21 * HOUR
 const OFFER_FOR = 14 * DAY
 const NO_CALENDARS: ReadonlySet<string> = new Set()
 
-const moduleOf = (e: PlanEvent) => splitCounter(e.title).topic
 // A title that names its course first, as in a calendar of two courses, keeps it first.
 const reviewPrefix = (module: string) => module.replace(/^([^—]+— )?/, '$1Повтор: ')
 /** `Course: https://…`, `Module: https://…`: the lines of a description that say where the material is */
@@ -58,15 +57,15 @@ export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
   const modules = new Map<string, PlanEvent[]>()
   for (const e of plan.events) {
     if (!isSession(e) || e.kind === 'review') continue
-    const key = `${e.calendar}\n${moduleOf(e)}`
+    const key = `${e.calendar}\n${topicOf(e)}`
     modules.set(key, [...(modules.get(key) ?? []), e])
   }
-  const reviewed = new Set(plan.events.filter((e) => e.kind === 'review').map((e) => `${e.calendar}\n${moduleOf(e)}`))
+  const reviewed = new Set(plan.events.filter((e) => e.kind === 'review').map((e) => `${e.calendar}\n${topicOf(e)}`))
 
   const offers: ReviewOffer[] = []
   for (const [key, sessions] of modules) {
     const last = sessions.reduce((latest, e) => (e.end > latest.end ? e : latest))
-    const module = moduleOf(last)
+    const module = topicOf(last)
     // A module whose sessions were all skipped was not studied: there is nothing to review.
     if (!sessions.every((e) => e.done) || !sessions.some(isDone)) continue
     if (parseLocal(last.end) < today - OFFER_FOR) continue

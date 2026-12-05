@@ -112,6 +112,7 @@ export {
   type WeekReview,
 } from './goals'
 export { courseShort, splitCounter, titleInside, titleOutside } from './course-title'
+export { topicGroups, topicKey, topicOf, type TopicGroup } from './topics'
 export {
   TRASH_DAYS,
   emptyTrash,

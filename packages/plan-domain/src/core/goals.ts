@@ -1,8 +1,8 @@
 import { accuracyOf, type Accuracy } from './accuracy'
-import { splitCounter } from './course-title'
 import { DAY, mondayOf, parseLocal, startOfDay, ymd } from './dates'
 import { isCustomEvent } from './edits'
 import { isDone, isSession, plannedHours, spentHours } from './progress'
+import { topicOf } from './topics'
 import type { Plan, PlanEvent } from './types'
 
 /** A module of a course: the sessions that share a title once the `(2/3)` counter is taken off. */
@@ -44,18 +44,16 @@ export interface WeekReview {
   accuracy: Accuracy
 }
 
-const moduleOf = (e: PlanEvent) => splitCounter(e.title).topic
-
 /** Every module of the plan, in the order its last session comes. */
 export function moduleGoals(plan: Plan): ModuleGoal[] {
   const goals = new Map<string, ModuleGoal>()
   for (const e of plan.events) {
     // A review goes back to a module that is already counted.
     if (!isSession(e) || e.kind === 'review') continue
-    const key = `${e.calendar}\n${moduleOf(e)}`
+    const key = `${e.calendar}\n${topicOf(e)}`
     const goal = goals.get(key) ?? {
       calendar: e.calendar,
-      title: moduleOf(e),
+      title: topicOf(e),
       sessions: 0,
       done: 0,
       finish: 0,
@@ -98,7 +96,7 @@ export function moduleOverruns(plan: Plan): ModuleOverrun[] {
   const modules = new Map<string, PlanEvent[]>()
   for (const e of plan.events) {
     if (!isSession(e) || e.kind === 'review') continue
-    const key = `${e.calendar}\n${moduleOf(e)}`
+    const key = `${e.calendar}\n${topicOf(e)}`
     modules.set(key, [...(modules.get(key) ?? []), e])
   }
   const rows = [...modules.values()].flatMap((sessions): ModuleOverrun[] => {
@@ -119,7 +117,7 @@ export function moduleOverruns(plan: Plan): ModuleOverrun[] {
     return [
       {
         calendar: first.calendar,
-        title: moduleOf(first),
+        title: topicOf(first),
         sessions: sessions.length,
         done: done.length,
         logged: logged.length,
