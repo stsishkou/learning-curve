@@ -53,7 +53,7 @@ Ranked by what the owner has asked for, then by size:
 7. **Study time is a guess until the owner sets theirs.** Ask on the first re-balance. Size S.
 8. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
 9. **Lengths from reality.** Size the remaining sessions or the finish forecast by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`). Size L.
-10. **The preview is a list, not the calendar.** The Reschedule dialog lists the moves as text (`PlanDiffList`); the week and month grids never show where sessions will land before Apply. Research first: `docs/experience-review.md` X6. Size M.
+10. **The preview is a list, not the calendar.** The Reschedule dialog lists the moves as text (`PlanDiffList`); the week and month grids never show where sessions will land before Apply. Researched in `docs/rebalance-preview-research.md` (V1–V7: a complete linked list, a ghost and a ringed block on the grid, each week's room, reasons, an Apply you can follow); stage 2 of `docs/competitive-direction.md`. Size M.
 
 ## Trajectory
 

@@ -1,6 +1,6 @@
 # Trajectory
 
-Reviewed: 2026-12-04 at 330f3f1.
+Reviewed: 2026-12-05 at 9abd09e.
 
 This is the plan across areas. Each leaf keeps its own trajectory; this file orders them against each other.
 
@@ -24,7 +24,7 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 
 - **The rest of the lateness vocabulary** (`docs/specs/schedule.md`): the New course form shows the planned finish it sets; the timeline legend names the planned finish and says "to the target" for its bands; one pace labelled темп everywhere (SC-one-pace); a cleared planned finish on an opened plan file comes back, because clearing only drops the edit.
 - **The growing plan,** ranked in `docs/growing-plan-research.md` §5: course tags, the course lifecycle with a queue and a Пройдено logbook, courses per day (1 to 3), the Progress hero, the Past / Now / Next timeline, course reviews, month reviews, a streak of weeks that met a minimum, and spaced reviews of finished courses inside the budget (both answered on 4 Dec, §6).
-- **The experience review** (`docs/experience-review.md`): twelve points to research before building (X1–X12: reward moments, motion, colour, the session brief and note, rhythm, the phone) and seven small fixes (F1–F7). Its §6 orders them in stages.
+- **The competitive direction** (`docs/competitive-direction.md`) orders the experience review's X1–X12 with the growing plan's C items into stages by competitive value: fix what is broken and reach the phone, show the edge (re-balance drawn on the calendar), the pipeline (course states, courses at once, the queue forecast, intake from any provider), the session loop, then beyond the laptop. Its §6 lists the twelve owner decisions that gate the stages. F1–F8 are done.
 - **Time off A, E and H:** the list of days with kinds, the pro-rata budget, the streak, the Days off dialog, and the menu on day headers.
 - **Re-balance of several courses at once,** with the reasons shown on the timeline.
 - **Monthly repeats,** and turning an event into a repeat and back.
