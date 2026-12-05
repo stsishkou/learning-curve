@@ -869,8 +869,9 @@ const top = (el: HTMLElement) => el.getBoundingClientRect().top
 const row = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-row="${name}"]`)
 
 /**
- * Everything that drives the calendar is one bar that touches it: the view, the period, the zoom, the work week and
- * the whole day. The calendars are one line above it, and what waits for an answer is above them both.
+ * Everything that drives the calendar is one bar that touches it: the view, the period, the zoom, and the work week
+ * and the whole day in its display menu. The calendars are one line above it, and what waits for an answer is above
+ * them both. The week's bar keeps to one line, so the calendar starts where it does in every other view.
  */
 export const OneBarOnTheGrid: Story = {
   globals: DESKTOP,
@@ -881,11 +882,15 @@ export const OneBarOnTheGrid: Story = {
     const body = region(canvasElement, 'body')
     if (!controls || !filters || !notices || !body) throw new Error('a part of the page is missing')
     const bar = within(controls)
-    await expect(bar.getByRole('button', { name: m.view_week() })).toBeVisible()
+    await expect(bar.getByRole('button', { name: m.view_week() })).toHaveAttribute('aria-pressed', 'true')
     await expect(bar.getByRole('button', { name: m.zoom_in() })).toBeVisible()
-    await expect(bar.getByRole('button', { name: m.work_week() })).toBeVisible()
-    await expect(bar.getByRole('button', { name: m.full_day() })).toBeVisible()
     await expect(bar.getByRole('button', { name: m.go_today() })).toBeVisible()
+    await expect(controls.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await userEvent.click(bar.getByRole('button', { name: m.calendar_display() }))
+    const menu = within(await bar.findByRole('menu', { name: m.calendar_display() }))
+    await waitFor(() => expect(menu.getByRole('menuitemcheckbox', { name: new RegExp(m.work_week()) })).toBeVisible())
+    await expect(menu.getByRole('menuitemcheckbox', { name: new RegExp(m.full_day()) })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
     await expect(top(notices)).toBeLessThanOrEqual(top(filters))
     await expect(top(filters)).toBeLessThan(top(controls))
     await expect(top(body) - controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(16)

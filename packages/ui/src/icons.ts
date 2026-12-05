@@ -58,6 +58,7 @@ export {
   Scissors,
   Search,
   Settings,
+  SlidersHorizontal,
   Tag,
   Timer,
   Trash2,

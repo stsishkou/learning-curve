@@ -210,6 +210,7 @@
   "export_done_single": "Downloaded {name}.",
   "full_day": "24 hours",
   "full_day_hint": "Show every hour of the day, not only the hours with events",
+  "calendar_display": "Calendar display",
   "expand": "Expand",
   "collapse": "Collapse",
   "expand_hint": "Calendar across the whole window: no top bar or runway, side panels only when turned on",

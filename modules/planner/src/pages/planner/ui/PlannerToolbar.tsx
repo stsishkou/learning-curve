@@ -14,6 +14,7 @@ import {
   Redo2,
   Search,
   Segmented,
+  SlidersHorizontal,
   stickyTop,
   Undo2,
   ZoomIn,
@@ -67,11 +68,10 @@ interface Props {
 // scroll and the bar stays where it is, on the calendar.
 const PINNED =
   'z-20 max-lg:sticky max-lg:top-0 max-lg:-mx-3 max-lg:border-b max-lg:border-line-soft max-lg:bg-bg/90 max-lg:px-3 max-lg:py-2.5 max-lg:backdrop-blur-md md:max-lg:-mx-5 md:max-lg:px-5'
-const PRESSED = 'aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg'
 // Below the widest screens the bar keeps to one row: these buttons show their icon and keep their word for readers
-// and the tooltip, the way the icons-only mode does.
+// and the tooltip, the way the icons-only mode does, shortcut keys included.
 const COMPACT =
-  'relative max-2xl:px-2.5 max-2xl:[&>.lc-label]:sr-only max-2xl:[&>.lc-label]:top-0 max-2xl:[&>.lc-label]:left-0'
+  'relative max-2xl:px-2.5 max-2xl:[&>.lc-label]:sr-only max-2xl:[&>.lc-label]:top-0 max-2xl:[&>.lc-label]:left-0 max-2xl:[&>kbd]:hidden'
 const STEP =
   'grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
 
@@ -196,24 +196,34 @@ export function PlannerToolbar({
               </button>
             </div>
           )}
-          {nav.view === 'week' && (
-            <Button
-              className={`flex items-center gap-1.5 ${PRESSED} ${COMPACT}`}
-              aria-pressed={nav.workWeek}
-              icon={<Briefcase size={15} aria-hidden />}
-              label={m.work_week()}
-              data-tip={m.work_week_hint()}
-              onClick={nav.toggleWorkWeek}
-            />
-          )}
+          {/* The switches of how the grid shows share one menu, so the week's bar keeps to one line and the calendar
+              starts where it does in every other view. */}
           {timeGrid && (
-            <Button
-              className={`flex items-center gap-1.5 ${PRESSED} ${COMPACT}`}
-              aria-pressed={nav.fullDay}
-              icon={<Clock size={15} aria-hidden />}
-              label={m.full_day()}
-              data-tip={m.full_day_hint()}
-              onClick={nav.toggleFullDay}
+            <Menu
+              label={m.calendar_display()}
+              icon={<SlidersHorizontal size={16} aria-hidden />}
+              items={[
+                ...(nav.view === 'week'
+                  ? [
+                      {
+                        id: 'work-week',
+                        label: m.work_week(),
+                        icon: <Briefcase size={15} aria-hidden />,
+                        keys: '5',
+                        checked: nav.workWeek,
+                        run: nav.toggleWorkWeek,
+                      },
+                    ]
+                  : []),
+                {
+                  id: 'full-day',
+                  label: m.full_day(),
+                  icon: <Clock size={15} aria-hidden />,
+                  keys: 'F',
+                  checked: nav.fullDay,
+                  run: nav.toggleFullDay,
+                },
+              ]}
             />
           )}
         </div>
@@ -223,6 +233,7 @@ export function PlannerToolbar({
             className={`hidden items-center gap-2 text-muted md:flex ${COMPACT}`}
             icon={<Search size={15} aria-hidden />}
             label={m.search()}
+            data-tip={`${m.palette_title()} · ${mod} K`}
             onClick={onSearch}
           >
             <Kbd>{mod} K</Kbd>

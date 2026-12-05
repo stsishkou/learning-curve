@@ -210,6 +210,7 @@
   "export_done_single": "Se descargó {name}.",
   "full_day": "24 horas",
   "full_day_hint": "Mostrar todas las horas del día, no solo las que tienen eventos",
+  "calendar_display": "Visualización del calendario",
   "expand": "Ampliar",
   "collapse": "Reducir",
   "expand_hint": "El calendario ocupa toda la ventana: sin barra superior ni línea de tiempo, y los paneles laterales solo si los activas",
