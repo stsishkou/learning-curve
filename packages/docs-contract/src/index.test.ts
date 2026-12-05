@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   CHAPTERS,
+  chapterPictures,
+  chapterPin,
   chaptersForFeature,
   docsPageUrl,
   FEATURES,
@@ -9,6 +11,7 @@ import {
   isCompatible,
   isDocsHelpModule,
   PARTS,
+  PINNED_COMMIT,
   sourceUrl,
 } from './index.ts'
 
@@ -17,6 +20,12 @@ describe('the catalogue', () => {
     expect(CHAPTERS.map((chapter) => chapter.number)).toEqual(CHAPTERS.map((_, index) => index + 1))
     const parts = new Set<string>(PARTS.map((part) => part.id))
     for (const chapter of CHAPTERS) expect(parts.has(chapter.part)).toBe(true)
+  })
+
+  it('gives a chapter its own commit and pictures, or the guide\'s and none', () => {
+    expect(chapterPin('scaffold')).toBe(PINNED_COMMIT)
+    expect(chapterPictures('scaffold')).toEqual([])
+    for (const chapter of CHAPTERS) expect(chapterPin(chapter.id), chapter.id).toMatch(/^[0-9a-f]{7,40}$/)
   })
 
   it('covers every feature with at least one chapter', () => {

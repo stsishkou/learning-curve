@@ -81,6 +81,10 @@ export interface ChapterEntry {
   stories: readonly string[]
   /** Reading time, in minutes */
   minutes: number
+  /** The commit the chapter is written against, where it is not the guide's pinned one */
+  pin?: string | undefined
+  /** Names of the pictures that show what the chapter builds */
+  pictures?: readonly string[] | undefined
 }
 
 export const CHAPTERS = [
@@ -398,6 +402,18 @@ export function chapterById(id: ChapterId): Chapter {
   const chapter = CHAPTERS.find((entry) => entry.id === id)
   if (!chapter) throw new Error(`No chapter ${id}`)
   return chapter
+}
+
+// Read through the entry's type: no chapter written so far names a commit or a picture of its own.
+const entries: readonly ChapterEntry[] = CHAPTERS
+
+/** The commit a chapter's excerpts, links and pictures refer to: its own, else the guide's pinned one. */
+export function chapterPin(id: ChapterId): string {
+  return entries.find((entry) => entry.id === id)?.pin ?? PINNED_COMMIT
+}
+
+export function chapterPictures(id: ChapterId): readonly string[] {
+  return entries.find((entry) => entry.id === id)?.pictures ?? []
 }
 
 /** The chapters that build or change a slice, in reading order. */
