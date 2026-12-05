@@ -1,10 +1,11 @@
-import { CHAPTERS, type ChapterId } from '@lc/docs-contract'
+import { CHAPTERS, type ChapterId, chapterPin } from '@lc/docs-contract'
 import { Segmented } from '@lc/ui'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { localizedLinks } from '../../app/head'
 import { asLocale } from '../../app/locale'
+import { PinContext } from '../../app/pin'
 import { DecisionCard } from '../../components/DecisionCard'
 import { FallbackNotice } from '../../components/FallbackNotice'
 import { loadSyllabi } from '../../content/load'
@@ -69,22 +70,24 @@ function DecisionLog() {
       <ol className="flex flex-col gap-4">
         {shown.map((entry) => (
           <li key={`${entry.chapterId}:${entry.decision.question}`}>
-            <DecisionCard
-              decision={entry.decision}
-              headingLevel="h2"
-              context={
-                <Link
-                  to="/$locale/chapters/$chapterId/"
-                  params={{ locale, chapterId: entry.chapterId }}
-                  className="lc-link"
-                >
-                  {m.decision_in_chapter(
-                    { number: entry.number, title: chapterTitle(entry.chapterId, locale) },
-                    { locale },
-                  )}
-                </Link>
-              }
-            />
+            <PinContext value={chapterPin(entry.chapterId)}>
+              <DecisionCard
+                decision={entry.decision}
+                headingLevel="h2"
+                context={
+                  <Link
+                    to="/$locale/chapters/$chapterId/"
+                    params={{ locale, chapterId: entry.chapterId }}
+                    className="lc-link"
+                  >
+                    {m.decision_in_chapter(
+                      { number: entry.number, title: chapterTitle(entry.chapterId, locale) },
+                      { locale },
+                    )}
+                  </Link>
+                }
+              />
+            </PinContext>
           </li>
         ))}
       </ol>

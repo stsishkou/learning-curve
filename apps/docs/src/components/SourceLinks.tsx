@@ -1,17 +1,19 @@
-import { commitUrl, PINNED_COMMIT, sourceUrl } from '@lc/docs-contract'
+import { commitUrl, sourceUrl } from '@lc/docs-contract'
 import { ExternalLink } from '@lc/ui'
 
 import { useLocale } from '../app/env'
+import { usePin } from '../app/pin'
 import type { FileRef, Source } from '../content/syllabus/types'
 import { m } from '../paraglide/messages'
 import { InlineText } from './InlineText'
 
 const short = (sha: string) => sha.slice(0, 7)
 
-/** A file at the pinned commit (or the one it names), with the lines to look at and why. */
+/** A file at the chapter's commit (or the one it names), with the lines to look at and why. */
 export function FileLink({ file }: { file: FileRef }) {
   const locale = useLocale()
-  const at = file.at ?? PINNED_COMMIT
+  const pin = usePin()
+  const at = file.at ?? pin
   return (
     <li className="flex flex-col gap-0.5">
       <a
@@ -45,11 +47,12 @@ export function CommitLink({ sha }: { sha: string }) {
 
 /** A commit, a file or an official page that backs a decision. */
 export function SourceItem({ source }: { source: Source }) {
+  const pin = usePin()
   const link =
     source.kind === 'commit' ? (
       <CommitLink sha={source.ref} />
     ) : source.kind === 'file' ? (
-      <a className="lc-link" href={sourceUrl(source.ref, undefined, source.at ?? PINNED_COMMIT)} translate="no">
+      <a className="lc-link" href={sourceUrl(source.ref, undefined, source.at ?? pin)} translate="no">
         <code className="lc-code">{source.ref}</code>
       </a>
     ) : (

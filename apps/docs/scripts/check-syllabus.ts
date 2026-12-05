@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { CHAPTERS, PINNED_COMMIT } from '@lc/docs-contract'
+import { CHAPTERS, chapterPin } from '@lc/docs-contract'
 
 import { PART_1 } from '../src/content/syllabus/part-1'
 import { PART_2 } from '../src/content/syllabus/part-2'
@@ -49,8 +49,8 @@ function commitExists(sha: string): boolean {
   return found
 }
 
-function checkFile(where: string, file: FileRef): void {
-  const at = file.at ?? PINNED_COMMIT
+function checkFile(where: string, file: FileRef, pin: string): void {
+  const at = file.at ?? pin
   const text = contents(file.path, at)
   if (text === null) {
     problems.push(`${where}: ${file.path} does not exist at ${at}`)
@@ -64,14 +64,15 @@ function checkFile(where: string, file: FileRef): void {
 }
 
 // A source with no commit may name a file this branch adds, so the working tree counts too.
-function sourceFileExists(path: string, at: string | undefined): boolean {
+function sourceFileExists(path: string, at: string | undefined, pin: string): boolean {
   if (at !== undefined) return contents(path, at) !== null
-  return contents(path, PINNED_COMMIT) !== null || contents(path, 'main') !== null
+  return contents(path, pin) !== null || contents(path, 'main') !== null
 }
 
 const ids = new Set<string>()
 for (const syllabus of syllabi) {
   const chapter = syllabus.id
+  const pin = chapterPin(chapter)
   if (ids.has(chapter)) problems.push(`${chapter}: written twice`)
   ids.add(chapter)
 
@@ -82,8 +83,8 @@ for (const syllabus of syllabi) {
     for (const source of decision.sources) {
       if (source.kind === 'commit' && !commitExists(source.ref))
         problems.push(`${chapter}: source commit ${source.ref} not found`)
-      if (source.kind === 'file' && !sourceFileExists(source.ref, source.at)) {
-        problems.push(`${chapter}: source file ${source.ref} not found at ${source.at ?? 'the pinned commit or main'}`)
+      if (source.kind === 'file' && !sourceFileExists(source.ref, source.at, pin)) {
+        problems.push(`${chapter}: source file ${source.ref} not found at ${source.at ?? `${pin.slice(0, 7)} or main`}`)
       }
       if (source.kind === 'doc' && !source.ref.startsWith('https://'))
         problems.push(`${chapter}: source ${source.ref} is not a URL`)
@@ -91,7 +92,7 @@ for (const syllabus of syllabi) {
   }
   for (const [index, step] of syllabus.steps.entries()) {
     const where = `${chapter} step ${index + 1}`
-    for (const file of step.files) checkFile(where, file)
+    for (const file of step.files) checkFile(where, file, pin)
     if (step.commit && !commitExists(step.commit)) problems.push(`${where}: commit ${step.commit} not found`)
   }
   for (const [index, question] of syllabus.checkpoint.quiz.entries()) {
