@@ -56,7 +56,7 @@ React, Swift, Python, Docker or deployment work lands.
   design of their own. This document only reserves the chapters.
 - Rewriting the 24 existing chapters or moving `PINNED_COMMIT`. They describe the tree at their commit and stay true
   of it.
-- Chapters for every feature added since the pin (time off, whole-course editing, the trash, re-schedule). They go on
+- Chapters for every feature added since the pin (time off, whole-course editing, the trash). They go on
   the skill's list of untold stories, ranked, and are not written here.
 - Russian and Spanish translations of the syllabus data. No chapter has them today; `coverage` reports it.
 - A hook that blocks a commit or a session until the guide is updated.
@@ -202,9 +202,11 @@ Lives in `.claude/skills/guide-coverage/`, in the shape of `planner-scheduling`.
 - **Untold** (`untold.md`): stories not written yet, ranked, each with its commits and the visual it would need. It
   starts with part 9 and the features left out above.
 - **Lessons** (`lessons.md`): what cost a retry while writing a chapter or making a picture.
-- **`scripts/check-guide.mjs`** reports, and fails only on the first two:
-  - a path the map names that does not exist;
-  - a chapter in the catalogue with no row in the map;
+- **`scripts/check-guide.mjs`** reports, and fails only on the first four:
+  - a path or a chapter the map names that does not exist;
+  - a chapter in the catalogue with no row in the map, or missing from a row whose paths hold a feature it builds;
+  - a row with no chapter and no story in `untold.md`;
+  - a pinned commit the clone does not have;
   - top-level projects (`apps/*`, `modules/*`, `packages/*`) no row covers;
   - pictures made at a commit other than their chapter's pin;
   - for each chapter from 25 onwards, the commits since its pin that touch the files it quotes or its pictures show;

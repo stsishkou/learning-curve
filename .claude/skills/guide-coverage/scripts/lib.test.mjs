@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { groupByRow, mapProblems, parseMap, parseUntold, touches, uncovered } from './lib.mjs'
+import {
+  featurePath,
+  groupByRow,
+  mapProblems,
+  missingChapters,
+  parseMap,
+  parseUntold,
+  touches,
+  uncovered,
+} from './lib.mjs'
 
 const MAP = `# Coverage
 
@@ -94,4 +103,26 @@ test('groupByRow counts a commit once in each row it touches, and the rest as un
     ],
     unmapped: 1,
   })
+})
+
+test('featurePath turns a feature id of the catalogue into its folder', () => {
+  assert.equal(featurePath('web/shell'), 'apps/web')
+  assert.equal(featurePath('plan-domain'), 'packages/plan-domain')
+  assert.equal(featurePath('planner/pages/focus'), 'modules/planner/src/pages/focus')
+})
+
+test('missingChapters names a chapter that builds a feature under a row which does not name it', () => {
+  const rows = [
+    { area: 'Planner', stack: '', paths: ['modules/planner'], chapters: ['timeline'], visuals: '' },
+    { area: 'Focus', stack: '', paths: ['modules/planner/src/pages/focus'], chapters: [], visuals: '' },
+    { area: 'Rules', stack: '', paths: ['packages/plan-domain/src/focus'], chapters: [], visuals: '' },
+  ]
+  const chapters = [
+    { id: 'timeline', features: ['planner/pages/timeline'] },
+    { id: 'planner-grows', features: ['planner/pages/focus', 'planner/pages/focus', 'plan-domain'] },
+  ]
+  assert.deepEqual(missingChapters(rows, chapters), [
+    'Planner: does not name planner-grows, which builds planner/pages/focus',
+    'Focus: does not name planner-grows, which builds planner/pages/focus',
+  ])
 })

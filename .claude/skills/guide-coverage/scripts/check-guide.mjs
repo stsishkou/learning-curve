@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks the guide-coverage skill against the repository and the guide's catalogue, and fails on:
 // - a path or a chapter the map names that does not exist;
-// - a chapter of the catalogue that no row of the map names;
+// - a chapter of the catalogue that no row of the map names, or that builds a feature under a row which does not
+//   name it;
 // - a row with no chapter and no story in untold.md;
 // - a pinned commit this clone does not have.
 // It also notes, without failing, the projects no row covers and the commits since the guide's pinned commit, by
@@ -11,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { groupByRow, mapProblems, parseMap, parseUntold, uncovered } from './lib.mjs'
+import { groupByRow, mapProblems, missingChapters, parseMap, parseUntold, uncovered } from './lib.mjs'
 
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: skill, encoding: 'utf8' }).trim()
@@ -32,6 +33,7 @@ problems.push(
     exists: (path) => existsSync(join(root, path)),
     untold,
   }),
+  ...missingChapters(rows, CHAPTERS),
 )
 
 const projects = ['apps', 'modules', 'packages'].flatMap((group) =>

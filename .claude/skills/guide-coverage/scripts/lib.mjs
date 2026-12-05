@@ -70,3 +70,19 @@ export function groupByRow(rows, commits) {
     unmapped: commits.filter((commit) => !rows.some((row) => hits(row, commit))).length,
   }
 }
+
+export function featurePath(feature) {
+  if (feature === 'web/shell') return 'apps/web'
+  const [module, layer, slice] = feature.split('/')
+  return layer ? `modules/${module}/src/${layer}/${slice}` : `packages/${module}`
+}
+
+export function missingChapters(rows, chapters) {
+  return rows.flatMap((row) =>
+    chapters.flatMap((chapter) => {
+      if (row.chapters.includes(chapter.id)) return []
+      const feature = chapter.features.find((id) => row.paths.some((path) => touches(path, featurePath(id))))
+      return feature ? [`${row.area}: does not name ${chapter.id}, which builds ${feature}`] : []
+    }),
+  )
+}

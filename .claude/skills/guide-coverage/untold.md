@@ -49,8 +49,6 @@ Features built after the guide's pinned commit that no chapter tells.
   Source: `docs/superpowers/plans/2026-12-01-course-moves-whole.md`, `docs/superpowers/plans/2026-12-01-course-start-and-finish.md`.
 - **Choosing what leaves the trash** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-29-trash-selection.md`.
-- **Re-schedule** (area: Planner)
-  Source: `docs/superpowers/plans/2026-11-23-reschedule.md`.
 - **The timeline's weekly load** (area: Planner)
   Source: `docs/superpowers/plans/2026-12-01-timeline-weekly-load.md`.
 - **Continuing an unfinished session** (area: Planner)
