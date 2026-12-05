@@ -1,4 +1,4 @@
 export { Card } from './Card'
 export { ChartTip, type Tip } from './ChartTip'
 export { LegendKey } from './LegendKey'
-export { DATA_TABLE, HOVER_FILL } from './data-table'
+export { BAND_FILL, CARD_ID, DATA_TABLE, DISCLOSURE, HOVER_FILL } from './data-table'

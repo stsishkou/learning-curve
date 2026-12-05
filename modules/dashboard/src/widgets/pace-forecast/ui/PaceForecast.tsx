@@ -21,7 +21,7 @@ import {
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo, type MouseEvent } from 'react'
 
-import { Card, DATA_TABLE } from '../../../shared/ui'
+import { Card, DATA_TABLE, CARD_ID } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -175,6 +175,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
 
   return (
     <Card
+      id={CARD_ID.forecast}
       title={m.dash_forecast_title()}
       hint={m.dash_forecast_hint()}
       help={

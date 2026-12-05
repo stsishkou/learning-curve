@@ -6,7 +6,7 @@ import { Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip } from '../../../shared/ui'
+import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip, BAND_FILL } from '../../../shared/ui'
 
 const HEIGHT = 240
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
@@ -135,7 +135,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
               return (
                 <g key={week.monday}>
                   {hover === i && (
-                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill="var(--surface-2)" />
+                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill={BAND_FILL} />
                   )}
                   {segments.map(({ calendar: c, hours }, index) => {
                     const bottom = y(from)

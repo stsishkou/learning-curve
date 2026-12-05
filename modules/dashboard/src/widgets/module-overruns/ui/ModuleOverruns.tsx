@@ -3,7 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { HOUR, moduleOverruns, type ModuleOverrun, type Plan } from '@lc/plan-domain'
 import { calendarColor, Dot } from '@lc/ui'
 
-import { DATA_TABLE } from '../../../shared/ui'
+import { DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
 
 const CELL = 'py-1.5 pl-3 text-right whitespace-nowrap'
 
@@ -58,7 +58,7 @@ export function ModuleOverruns({ plan }: { plan: Plan }) {
 
   return (
     <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
-      <summary className="cursor-pointer text-[14px] font-semibold">
+      <summary className={`${DISCLOSURE} text-[14px]`}>
         {m.dash_modules_title()}{' '}
         <span className="font-normal text-muted">· {m.dash_modules_count({ count: ranked.length })}</span>
       </summary>

@@ -11,7 +11,7 @@ import {
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Tag } from '@lc/ui'
 
-import { Card, HOVER_FILL } from '../../../shared/ui'
+import { Card, CARD_ID, HOVER_FILL } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -30,7 +30,11 @@ export function CourseBars({ plan, now, byLabel = false }: Props) {
   const groups = groupByLabel(courses, (c) => c.calendar)
   const grouped = byLabel && groups.some((group) => group.label !== null)
   return (
-    <Card title={m.dash_courses()} hint={grouped && countsTwice(groups) ? m.dash_counts_twice() : undefined}>
+    <Card
+      id={CARD_ID.courses}
+      title={m.dash_courses()}
+      hint={grouped && countsTwice(groups) ? m.dash_counts_twice() : undefined}
+    >
       {grouped ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
           {groups.map((group) => {

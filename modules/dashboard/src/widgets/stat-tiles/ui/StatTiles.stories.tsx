@@ -6,6 +6,7 @@ import { planStats } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
+import { CARD_ID } from '../../../shared/ui'
 import { StatTiles } from './StatTiles'
 
 const stats = planStats(fixturePlan, fixtureNow)
@@ -36,6 +37,18 @@ export const Default: Story = {
 const noDeadline: Plan = { ...fixturePlan, events: fixturePlan.events.filter((e) => e.kind !== 'milestone') }
 
 /** Without a deadline the last tile has no count. */
+/** Each tile is a link to the card that explains its number: the page scrolls there on a press. */
+export const TilesLeadToTheirCards: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const hrefOf = (name: string) => canvas.getByRole('link', { name }).getAttribute('href')
+    await expect(hrefOf(m.dash_hours())).toBe(`#${CARD_ID.hours}`)
+    await expect(hrefOf(m.dash_deadline())).toBe(`#${CARD_ID.forecast}`)
+    await expect(hrefOf(m.dash_done_vs_plan())).toBe(`#${CARD_ID.weeks}`)
+    await expect(canvas.getAllByRole('link')).toHaveLength(5)
+  },
+}
+
 export const NoDeadline: Story = {
   args: { plan: noDeadline },
   play: async ({ canvasElement }) => {

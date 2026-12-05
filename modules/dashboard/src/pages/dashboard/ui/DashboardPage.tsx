@@ -15,6 +15,7 @@ import {
 import { useMemo } from 'react'
 
 import { planSummary, useNow } from '../../../shared/lib'
+import { DISCLOSURE } from '../../../shared/ui'
 import { BiasTrend } from '../../../widgets/bias-trend'
 import { BurnUp } from '../../../widgets/burn-up'
 import { CourseBars } from '../../../widgets/course-bars'
@@ -180,7 +181,7 @@ export function DashboardPage({
       <ModuleOverruns plan={plan} />
 
       <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
-        <summary className="cursor-pointer text-[14px] font-semibold">{m.dash_table()}</summary>
+        <summary className={`${DISCLOSURE} text-[14px]`}>{m.dash_table()}</summary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[520px] border-collapse text-[13px] tabular-nums">
             <thead>

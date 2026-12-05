@@ -2,8 +2,10 @@ import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, countdown, parseLocal, startOfDay, ymd, type Plan } from '@lc/plan-domain'
 import { forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
-import { calendarColor, ProgressRing } from '@lc/ui'
+import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
 import type { ReactNode } from 'react'
+
+import { CARD_ID } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -40,7 +42,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      <Tile label={m.dash_progress()} className="col-span-2 lg:col-span-1">
+      <Tile label={m.dash_progress()} to={CARD_ID.courses} className="col-span-2 lg:col-span-1">
         <span className="flex items-center gap-3">
           <span style={calendarColor('var(--done)')}>
             <ProgressRing value={share} size={46} label={m.dash_progress()} />
@@ -48,14 +50,15 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           <b className="font-display text-[26px]/[1.1] font-semibold tabular-nums">{Math.round(share * 100)}%</b>
         </span>
       </Tile>
-      <Tile label={m.dash_hours()} note={m.dash_of({ total: fmtHours(stats.planned) })}>
+      <Tile label={m.dash_hours()} to={CARD_ID.hours} note={m.dash_of({ total: fmtHours(stats.planned) })}>
         {fmtHours(stats.done)}
       </Tile>
-      <Tile label={m.dash_sessions()} note={m.dash_of({ total: stats.sessions })}>
+      <Tile label={m.dash_sessions()} to={CARD_ID.streak} note={m.dash_of({ total: stats.sessions })}>
         {stats.doneSessions}
       </Tile>
       <Tile
         label={m.dash_done_vs_plan()}
+        to={CARD_ID.weeks}
         note={
           Math.abs(hours) < EVEN
             ? m.dash_on_track()
@@ -83,6 +86,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
       </Tile>
       <Tile
         label={m.dash_deadline()}
+        to={CARD_ID.forecast}
         note={
           gap !== null && deadline !== null
             ? m.dash_forecast_vs_target({
@@ -102,12 +106,15 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
 
 function Tile({
   label,
+  to,
   note,
   action,
   className = '',
   children,
 }: {
   label: string
+  /** The id of the card that explains the number: the tile is a link that scrolls to it */
+  to: string
   note?: ReactNode
   /** A way to act on the number, under the note */
   action?: ReactNode
@@ -115,11 +122,24 @@ function Tile({
   children: ReactNode
 }) {
   return (
-    <div className={`min-w-0 rounded-2xl border border-line bg-surface px-4 py-3.5 ${className}`}>
-      <div className="text-[12.5px] text-muted">{label}</div>
+    <div
+      className={`group relative min-w-0 rounded-2xl border border-line bg-surface px-4 py-3.5 transition-[border-color,box-shadow,translate] duration-150 focus-within:border-focus hover:border-focus hover:shadow-card motion-safe:hover:-translate-y-0.5 ${className}`}
+    >
+      {/* The label is the link, stretched over the tile, so the action under it stays a control of its own. */}
+      <a
+        href={`#${to}`}
+        className="flex items-center justify-between gap-2 text-[12.5px] text-muted outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-focus"
+      >
+        {label}
+        <ArrowDown
+          size={13}
+          aria-hidden
+          className="flex-none opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+        />
+      </a>
       <div className="mt-1 font-display text-[22px]/[1.2] font-semibold tabular-nums">{children}</div>
       {note && <div className="mt-1 truncate text-[12.5px] text-muted">{note}</div>}
-      {action && <div className="mt-1.5 text-[13px]">{action}</div>}
+      {action && <div className="relative z-1 mt-1.5 text-[13px]">{action}</div>}
     </div>
   )
 }

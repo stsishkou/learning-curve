@@ -13,7 +13,7 @@ import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 import { logDomain, logScale, ratioTicks, stepIndex, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
 import { countTicks } from '../model/trend'
 
 const HEIGHT = 150
@@ -248,7 +248,8 @@ export function BiasTrend({ plan }: { plan: Plan }) {
         <p className="text-[13px] text-muted">{m.dash_trend_none({ min: MIN_LOGGED })}</p>
       ) : (
         <>
-          <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+          {/* One course has the card to itself: half of it would stand empty. */}
+          <div className={`grid gap-x-6 gap-y-4 ${panels.length > 1 ? 'md:grid-cols-2' : ''}`}>
             {panels.map((panel) => (
               <TrendPanel key={panel.calendar.id} panel={panel} lo={lo} hi={hi} last={last} />
             ))}
@@ -256,7 +257,7 @@ export function BiasTrend({ plan }: { plan: Plan }) {
           <p className="mt-2 text-[12px] text-muted">{m.dash_trend_axis()}</p>
           {typicals.length > 0 && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-[13px] font-semibold">{m.dash_trend_table()}</summary>
+              <summary className={`${DISCLOSURE} text-[13px]`}>{m.dash_trend_table()}</summary>
               <div className="mt-2 overflow-x-auto">
                 <table className={`${DATA_TABLE} min-w-[420px]`}>
                   <thead>

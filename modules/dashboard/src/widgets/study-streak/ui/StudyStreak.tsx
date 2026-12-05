@@ -4,7 +4,7 @@ import { DAY, startOfDay, type Plan } from '@lc/plan-domain'
 import { studyStreak, type StudyDay } from '@lc/plan-domain/insights'
 import { Flame } from '@lc/ui'
 
-import { Card, LegendKey } from '../../../shared/ui'
+import { Card, LegendKey, CARD_ID } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -47,6 +47,7 @@ export function StudyStreak({ plan, now }: Props) {
 
   return (
     <Card
+      id={CARD_ID.streak}
       title={m.dash_streak()}
       hint={m.dash_streak_hint()}
       aside={
@@ -70,14 +71,16 @@ export function StudyStreak({ plan, now }: Props) {
           </div>
         </div>
         <div className="min-w-0 flex-1 overflow-x-auto pb-1">
-          <div className="flex w-max gap-[3px]">
-            <div className="mt-[18px] mr-1 grid grid-rows-7 gap-[3px] text-[10.5px]/[20px] text-muted" aria-hidden>
+          <div className="flex gap-[3px]">
+            <div className="mt-[18px] mr-1 grid flex-none grid-rows-7 gap-[3px] text-[10.5px] text-muted" aria-hidden>
               {weeks[0]?.days.map((d, i) => (
-                <span key={d.day}>{i % 2 === 0 ? dowShort(d.day) : ''}</span>
+                <span key={d.day} className="flex items-center">
+                  {i % 2 === 0 ? dowShort(d.day) : ''}
+                </span>
               ))}
             </div>
             {weeks.map((week, i) => (
-              <div key={week.monday} className="grid gap-[3px]">
+              <div key={week.monday} className="grid max-w-[26px] min-w-5 flex-1 gap-[3px]">
                 {/* The month is named over the week it starts in. */}
                 <span className="h-[15px] text-[10.5px]/[15px] whitespace-nowrap text-muted" aria-hidden>
                   {i === 0 || new Date(week.monday).getUTCMonth() !== new Date(week.monday - 7 * DAY).getUTCMonth()
@@ -90,7 +93,7 @@ export function StudyStreak({ plan, now }: Props) {
                     role="img"
                     aria-label={label(d, today)}
                     data-tip={label(d, today)}
-                    className={`block size-5 rounded-[5px] ${d.planned === 0 ? 'border border-line-soft' : ''} ${d.day === today ? 'outline-2 outline-offset-1 outline-today' : ''}`}
+                    className={`block aspect-square w-full rounded-[5px] transition-transform duration-100 motion-safe:hover:scale-110 ${d.planned === 0 ? 'border border-line-soft' : ''} ${d.day === today ? 'outline-2 outline-offset-1 outline-today' : ''}`}
                     style={{ background: fill(d, today) }}
                   />
                 ))}

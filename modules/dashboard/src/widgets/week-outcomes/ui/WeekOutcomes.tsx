@@ -4,11 +4,13 @@ import { DAY, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
 import { useMemo, useRef, useState } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE, BAND_FILL, CARD_ID } from '../../../shared/ui'
 
 const HEIGHT = 220
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
 const MAX_BAR = 12
+/** The widest a week's band gets, px */
+const MAX_BAND = 96
 /** Surface-colored gap between the bars of one week, px */
 const GAP = 2
 
@@ -48,7 +50,8 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
   const peak = ticks.at(-1) ?? 1
   const plotW = Math.max(0, width - PAD.left - PAD.right)
   const plotH = HEIGHT - PAD.above - PAD.bottom
-  const band = plotW / weeks.length
+  // A plan of a few weeks keeps its bars together at the start of the axis instead of spreading them over it.
+  const band = Math.min(plotW / weeks.length, MAX_BAND)
   const bar = Math.max(2, Math.min(MAX_BAR, (band - 8 - 2 * GAP) / 3))
   const group = 3 * bar + 2 * GAP
   const y = (hours: number) => PAD.above + plotH - (hours / peak) * plotH
@@ -72,6 +75,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
 
   return (
     <Card
+      id={CARD_ID.weeks}
       title={m.dash_outcomes()}
       hint={m.dash_outcomes_hint()}
       aside={
@@ -98,7 +102,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
               return (
                 <g key={week.monday}>
                   {hover === i && (
-                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill="var(--surface-2)" />
+                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill={BAND_FILL} />
                   )}
                   {SERIES.map((s, k) => {
                     const hours = week[s.key]
@@ -162,7 +166,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
       )}
 
       <details className="mt-3">
-        <summary className="cursor-pointer text-[13px] font-semibold">{m.dash_outcomes_table()}</summary>
+        <summary className={`${DISCLOSURE} text-[13px]`}>{m.dash_outcomes_table()}</summary>
         <div className="mt-2 overflow-x-auto">
           <table className={`${DATA_TABLE} min-w-[640px]`}>
             <thead>

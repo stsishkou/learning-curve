@@ -6,7 +6,7 @@ import { Hint } from '@lc/ui'
 import { useRef, useState, type PointerEvent } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, CARD_ID } from '../../../shared/ui'
 
 const HEIGHT = 260
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
@@ -87,6 +87,7 @@ export function BurnUp({ stats, now, forecast = null, range = null }: Props) {
 
   return (
     <Card
+      id={CARD_ID.hours}
       title={m.dash_burnup()}
       hint={m.dash_burnup_hint()}
       help={<Hint title={m.help_burnup_title()} text={m.help_burnup()} />}
