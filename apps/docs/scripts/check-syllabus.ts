@@ -7,6 +7,8 @@ import { join } from 'node:path'
 
 import { CHAPTERS, chapterPin } from '@lc/docs-contract'
 
+import { DIAGRAMS } from '../src/content/diagrams/index.ts'
+import { danglingRefs, labelProblems } from '../src/content/diagrams/labels.ts'
 import { PART_1 } from '../src/content/syllabus/part-1'
 import { PART_2 } from '../src/content/syllabus/part-2'
 import { PART_3 } from '../src/content/syllabus/part-3'
@@ -69,12 +71,31 @@ function sourceFileExists(path: string, at: string | undefined, pin: string): bo
   return contents(path, pin) !== null || contents(path, 'main') !== null
 }
 
+/** What the English prose of a chapter names in a tag such as `<Diagram name="…">`; empty without prose. */
+function namedInProse(chapter: string, tag: string): readonly string[] {
+  const file = join(root, 'apps/docs/src/content/en', `${chapter}.mdx`)
+  if (!existsSync(file)) return []
+  return [...readFileSync(file, 'utf8').matchAll(new RegExp(`<${tag}\\s+name="([^"]+)"`, 'g'))].flatMap(([, name]) =>
+    name ? [name] : [],
+  )
+}
+
 const ids = new Set<string>()
 for (const syllabus of syllabi) {
   const chapter = syllabus.id
   const pin = chapterPin(chapter)
   if (ids.has(chapter)) problems.push(`${chapter}: written twice`)
   ids.add(chapter)
+
+  for (const name of new Set([...(syllabus.diagrams ?? []), ...namedInProse(chapter, 'Diagram')])) {
+    const diagram = DIAGRAMS[name]
+    if (!diagram) {
+      problems.push(`${chapter}: no diagram "${name}" in content/diagrams`)
+      continue
+    }
+    problems.push(...danglingRefs(diagram).map((problem) => `${chapter}: diagram ${name}: ${problem}`))
+    problems.push(...labelProblems(chapter, name, diagram, (file) => contents(file, pin), pin.slice(0, 7)))
+  }
 
   for (const decision of syllabus.decisions) {
     if (!decision.options.some((option) => option.name === decision.chosen)) {

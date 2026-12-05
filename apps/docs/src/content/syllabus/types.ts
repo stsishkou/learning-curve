@@ -78,6 +78,8 @@ export interface Syllabus {
   id: ChapterId
   /** What the reader builds, 2–3 sentences */
   summary: string
+  /** Names of the diagrams in `content/diagrams` shown at the top of the page, before anything is read */
+  diagrams?: readonly string[] | undefined
   /** The state of the app when the chapter starts */
   whereWeAre: string
   /** Why something new is needed now */

@@ -11,6 +11,7 @@ import { chapterTitle, partTitle } from '../content/titles'
 import { m } from '../paraglide/messages'
 import { Checkpoint } from './Checkpoint'
 import { DecisionCard } from './DecisionCard'
+import { Diagram } from './Diagram'
 import { InlineText } from './InlineText'
 import { CommitLink, FileLink } from './SourceLinks'
 import { StoryList } from './Story'
@@ -61,6 +62,7 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
   const previous = CHAPTERS[index - 1]
   const next = CHAPTERS[index + 1]
   const t = {
+    picture: m.section_picture({}, { locale }),
     where: m.section_where_we_are({}, { locale }),
     problem: m.section_problem({}, { locale }),
     outcomes: m.section_outcomes({}, { locale }),
@@ -75,7 +77,9 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
     links: m.section_links({}, { locale }),
     next: m.section_next({}, { locale }),
   }
+  const diagrams = syllabus?.diagrams ?? []
   const toc = [
+    { id: 'picture', title: t.picture, shown: diagrams.length > 0 },
     { id: 'where', title: t.where, shown: Boolean(syllabus) },
     { id: 'problem', title: t.problem, shown: Boolean(syllabus) },
     { id: 'decisions', title: t.decisions, shown: Boolean(syllabus) },
@@ -119,6 +123,16 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
             </header>
 
             {notice}
+
+            {diagrams.length > 0 && (
+              <Section id="picture" title={t.picture}>
+                <div className="flex flex-col gap-4">
+                  {diagrams.map((name) => (
+                    <Diagram key={name} name={name} />
+                  ))}
+                </div>
+              </Section>
+            )}
 
             {syllabus ? (
               <>

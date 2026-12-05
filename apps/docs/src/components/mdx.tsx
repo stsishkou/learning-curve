@@ -3,6 +3,7 @@ import type { MDXComponents } from 'mdx/types'
 import { ArchitectureMap } from './ArchitectureMap'
 import { ChapterLink } from './ChapterLink'
 import { CodeBlock } from './CodeBlock'
+import { Diagram } from './Diagram'
 import { HostingMatrix } from './HostingMatrix'
 import { StoryEmbed, StoryList } from './Story'
 import { Terminal } from './Terminal'
@@ -13,6 +14,7 @@ export const mdxComponents: MDXComponents = {
   pre: CodeBlock,
   ArchitectureMap,
   ChapterLink,
+  Diagram,
   HostingMatrix,
   StoryEmbed,
   StoryList,
