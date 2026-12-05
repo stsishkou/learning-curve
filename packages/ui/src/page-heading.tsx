@@ -24,7 +24,10 @@ export function PageHeading({ title, summary, children, actions }: Props) {
       {title}
       {summary && <p className="text-[14px] text-muted">{summary}</p>}
       {children}
-      {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+      {/* Beside the name, controls up to 38px tall overhang the row instead of growing it: a taller row would centre
+          the name lower and push the page down, so the heading would jump between pages. On a phone they wrap under
+          the summary, where an overhang would crowd it. */}
+      {actions && <div className="ml-auto flex items-center gap-2 md:-my-1.5">{actions}</div>}
     </div>
   )
 }

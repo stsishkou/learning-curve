@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test'
 
 import { Button } from './button'
 import { PAGE_TITLE, PageHeading } from './page-heading'
+import { Segmented } from './segmented'
 
 const meta = {
   title: 'UI kit/PageHeading',
@@ -51,5 +52,37 @@ export const Narrow: Story = {
     const row = heading(canvasElement)
     await expect(row.clientWidth).toBeLessThan(420)
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+  },
+}
+
+/**
+ * A page's own controls may be taller than the name, as Progress's grouping switch is; they do not push the name
+ * down, so it and the page under it sit where they do on a page without controls.
+ */
+export const ControlsDoNotMoveTheName: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: {
+    title: <h2 className={PAGE_TITLE}>Study plan</h2>,
+    summary: '151 events in 6 calendars, until 12 Jun',
+    actions: (
+      <div className="text-[13px]">
+        <Segmented
+          label="Group"
+          value="course"
+          options={[
+            { value: 'course', label: 'By course' },
+            { value: 'label', label: 'By label' },
+          ]}
+          onChange={() => {}}
+        />
+      </div>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const row = heading(canvasElement)
+    const name = within(canvasElement).getByRole('heading', { level: 2, name: 'Study plan' })
+    const group = within(canvasElement).getByRole('group', { name: 'Group' })
+    await expect(group.getBoundingClientRect().height).toBeGreaterThan(name.getBoundingClientRect().height)
+    await expect(row.getBoundingClientRect().height).toBe(name.getBoundingClientRect().height)
   },
 }
