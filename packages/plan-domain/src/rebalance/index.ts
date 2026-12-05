@@ -9,6 +9,7 @@ export {
   type Solve,
 } from './lp'
 export { defaultStudyHours, studyTimeOf, windowsOn, WORK_DAYS } from '../core/study-time'
+export { gainOf, type RebalanceGain } from './gain'
 export { currentRhythm, nearestRhythm, parseRebalanceRequest } from './request'
 export {
   RHYTHMS,

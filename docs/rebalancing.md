@@ -378,13 +378,20 @@ A session **moves** when its slot changes, in day or in time. `moves` lists only
 |---|---|
 | `finish`, `finishBefore` | the day of the last session after the re-balance, and before it |
 | `deadline` | the deadline in force: typed, or the calendar's milestone |
-| `peakWeek` | hours of the heaviest week, everything that counts |
+| `peakWeek`, `peakWeekBefore` | hours of the heaviest week, everything that counts, after the re-balance and before it |
 | `peakDay` | hours of the calendar's heaviest day |
 | `overWeeks` | each week over the budget, with how far over |
 | `moved`, `late`, `unplaced` | sessions that move, that land on or after the deadline, that found no room |
+| `lateBefore` | sessions that stand on or after the deadline now |
 | `provenBest` | false when a level stopped at its time limit, or a later level failed |
 | `reasons` | the facts that bound the result |
 | `causes` | for each moved session, by uid, why it left its slot |
+
+**The gain.** `gainOf(report)` names what the re-balance buys against the plan as it stands, and the dialog leads
+with it as a sentence. `nothing`: no session moves, the plan already does what was asked. `none`: sessions would move,
+yet the finish is the same day, no week gets lighter, nothing stops being late and every moved session's cause is the
+pace. `change`: anything else, with the days the finish moves by and the hours the heaviest week changes by. A
+re-balance that gains nothing can still be applied, but Apply is not the dialog's leading button then.
 
 A cause is what was wrong with the slot the session had: `past`, `not-study-day`, `day-off`, `outside-hours` or
 `taken`. A session whose slot was sound moved for the `pace`: the rhythm or the deadline asked for another day. The

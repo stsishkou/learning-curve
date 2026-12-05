@@ -1,6 +1,6 @@
 # Re-balance rules
 
-Reviewed: 2026-12-03 at 41343d0. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
+Reviewed: 2026-12-06 at 812412a. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md`.
 
 These rules cover re-balancing one calendar, from the request to the stored change, in the Reschedule dialog and the
@@ -105,6 +105,23 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   taken, or pace.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "sessions left on a weekend go to the study days, and each says why it moved"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "says what is wrong with the slot a session has"
+
+- **RB-gain** (holds) The dialog leads with what the re-balance buys against the plan as it stands: the days the
+  finish moves by, how the heaviest week changes, and whether anything stops being late.
+  Pin: `packages/plan-domain/src/rebalance/gain.test.ts` "a sooner or later finish, a lighter week, a session no longer late or a faulty slot left is a change"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const TheGainLeads:"
+  Why: "visually it is unclear what the result and what the difference, and what the benefits user gets" (the owner,
+  6 Dec).
+- **RB-no-gain** (holds) A re-balance whose sessions would move for the same finish, no lighter week, nothing less
+  late and no faulty slot left is said to gain nothing, and Apply is not the dialog's leading button then.
+  Pin: `packages/plan-domain/src/rebalance/gain.test.ts` "sessions that would move for the same finish and no lighter week gain nothing"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const NothingGainedIsSaid:"
+  Why: at the rhythm the dialog opens with, the owner's plan moved 13 sessions for nothing
+  (`docs/reschedule-research.md`, run B).
+- **RB-nothing-to-change** (holds) When no session moves and every session has room, the dialog says the plan already
+  does what was asked.
+  Pin: `packages/plan-domain/src/rebalance/gain.test.ts` "a plan that already does what is asked has nothing to change"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const NothingToChangeIsSaid:"
 
 ## Options
 

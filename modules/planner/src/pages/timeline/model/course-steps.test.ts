@@ -120,7 +120,16 @@ describe('deadlineEdit', () => {
 })
 
 describe('courseChanges', () => {
-  const report = { finish: null, finishBefore: null, deadline: null, peakWeek: 0, peakDay: 0, overWeeks: [] }
+  const report = {
+    finish: null,
+    finishBefore: null,
+    deadline: null,
+    peakWeek: 0,
+    peakWeekBefore: 0,
+    peakDay: 0,
+    overWeeks: [],
+    lateBefore: 0,
+  }
   /** A solver that keeps what it was asked and moves the course's first session an hour later */
   function solver(unplaced = 0) {
     const asked: RebalanceRequest[] = []

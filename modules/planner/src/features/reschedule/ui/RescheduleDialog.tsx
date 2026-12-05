@@ -15,6 +15,7 @@ import { previewUpdate } from '@lc/plan-domain/protocol'
 import {
   currentRhythm,
   defaultStudyHours,
+  gainOf,
   movingSessions,
   nearestRhythm,
   rebalanceChange,
@@ -222,6 +223,9 @@ function RescheduleForm({
     rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
       ? { type: 'plan.studyTime', windows }
       : null
+  // A re-balance that buys nothing is still the person's to take, but it is not what the dialog leads with.
+  const gainless =
+    rebalancing && result !== null && !outcome.working && gainOf(result.report).kind === 'none' && hoursStep === null
   const ready = rebalancing
     ? request !== null &&
       !outcome.working &&
@@ -271,7 +275,7 @@ function RescheduleForm({
           <Button type="button" onClick={onClose}>
             {m.cancel()}
           </Button>
-          <Button primary type="submit" form={formId} disabled={busy || !ready}>
+          <Button primary={!gainless} type="submit" form={formId} disabled={busy || !ready}>
             {m.reschedule_apply()}
           </Button>
         </>
@@ -519,7 +523,8 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
   ].filter((part) => part !== null)
   return (
     <div className="grid gap-1.5" role="status" aria-busy={working}>
-      <p className={`flex flex-wrap gap-x-1.5 text-[14px] text-ink ${working ? 'opacity-60' : ''}`}>
+      <p className={`text-[14.5px]/[1.45] font-medium text-ink ${working ? 'opacity-60' : ''}`}>{gainText(report)}</p>
+      <p className={`flex flex-wrap gap-x-1.5 text-[13px] text-muted ${working ? 'opacity-60' : ''}`}>
         {parts.map((part, i) => (
           <span key={part}>
             {i > 0 && <span className="mr-1.5 text-muted">·</span>}
@@ -537,6 +542,31 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
       )}
     </div>
   )
+}
+
+/**
+ * What the re-balance buys against the plan as it stands, the gain first: how the finish moves, how the heaviest
+ * week changes and whether anything stops being late; or that nothing is gained, or that nothing needs to change.
+ */
+function gainText(report: RebalanceReport): string {
+  const gain = gainOf(report)
+  if (gain.kind === 'nothing') return m.reschedule_gain_nothing()
+  if (gain.kind === 'none') return m.reschedule_gain_none()
+  const day = report.finish ? fmtDay(dayOf(report.finish)) : ''
+  const ends =
+    gain.days === null
+      ? null
+      : gain.days < 0
+        ? m.reschedule_gain_sooner({ count: -gain.days, day })
+        : gain.days > 0
+          ? m.reschedule_gain_later({ count: gain.days, day })
+          : m.reschedule_gain_same_day({ day })
+  const peak =
+    gain.peak === 0
+      ? m.reschedule_gain_peak_same({ hours: fmtHours(report.peakWeek) })
+      : m.reschedule_gain_peak({ hours: fmtHours(report.peakWeek), before: fmtHours(report.peakWeekBefore) })
+  const onTime = report.lateBefore > 0 && report.late === 0 ? m.reschedule_gain_on_time() : null
+  return [ends, peak, onTime].filter((part) => part !== null).join(' ')
 }
 
 /** A binding fact of the re-balance in the person's language. */

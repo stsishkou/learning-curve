@@ -1536,6 +1536,42 @@
   "reschedule_study_time_hint": "Changed here, they hold for this re-balance only. The plan's own are in Settings.",
   "reschedule_study_time_guess": "These hours are a guess from where your sessions stand, so a session outside them keeps its place. Change them or save them, and sessions will move into them.",
   "reschedule_keep_outside": "Keep sessions outside these hours where they are",
+  "reschedule_gain_sooner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ends {count} day sooner: {day}.",
+        "countPlural=*": "Ends {count} days sooner: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_later": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ends {count} day later: {day}.",
+        "countPlural=*": "Ends {count} days later: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_same_day": "Ends the same day: {day}.",
+  "reschedule_gain_peak": "Heaviest week {hours}, was {before}.",
+  "reschedule_gain_peak_same": "Heaviest week stays {hours}.",
+  "reschedule_gain_on_time": "Nothing is late any more.",
+  "reschedule_gain_none": "Nothing gained: the same finish and no lighter week. The sessions would move only to even out the pace.",
+  "reschedule_gain_nothing": "Nothing to change: the plan already does this.",
   "reschedule_save_study_time": "Save as my study days and hours",
   "settings_study_time_guess": "Not saved yet: suggested from where your sessions stand. Tick them as yours or change them, and a re-balance will move sessions into them.",
   "reschedule_reason_day_limit": "The day limit of {hours} is reached on {days}: a higher limit in Settings would finish sooner.",

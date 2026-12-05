@@ -1,4 +1,4 @@
-import { fmtDay, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, isSession, parseLocal, studyTimeOf, toLocalString, type Plan, type SessionMove } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
@@ -30,10 +30,12 @@ const report = (overrides: Partial<RebalanceReport> = {}): RebalanceReport => ({
   finishBefore: '2027-02-22',
   deadline: null,
   peakWeek: 12,
+  peakWeekBefore: 12,
   peakDay: 2,
   overWeeks: [],
   moved: moves.length,
   late: 0,
+  lateBefore: 0,
   unplaced: 0,
   provenBest: true,
   reasons: [],
@@ -226,6 +228,51 @@ export const RebalanceByRhythm: Story = {
       ),
     )
     await expect(await body.findByText(ends('2027-02-15'))).toBeVisible()
+  },
+}
+
+/** The dialog leads with what the re-balance buys: how many days sooner the course ends, and the heaviest week. */
+export const TheGainLeads: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    const gain = `${m.reschedule_gain_sooner({ count: 7, day: fmtDay(day('2027-02-15')) })} ${m.reschedule_gain_peak_same({ hours: fmtHours(12) })}`
+    await expect(await body.findByText(gain)).toBeVisible()
+    await expect(body.getByRole('button', { name: m.reschedule_apply() })).toHaveClass('bg-ink')
+  },
+}
+
+/**
+ * Sessions that would move for the same finish and no lighter week: the dialog says nothing is gained, and Apply,
+ * still there to press, is no longer the button it leads with.
+ */
+export const NothingGainedIsSaid: Story = {
+  args: {
+    rebalance: fn(async () => ({
+      moves,
+      report: report({ finish: '2027-02-22', causes: Object.fromEntries(moves.map((move) => [move.uid, 'pace'])) }),
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await expect(await body.findByText(m.reschedule_gain_none())).toBeVisible()
+    const apply = body.getByRole('button', { name: m.reschedule_apply() })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await expect(apply).not.toHaveClass('bg-ink')
+  },
+}
+
+/** A plan that already does what is asked: the dialog says there is nothing to change, and nothing can be applied. */
+export const NothingToChangeIsSaid: Story = {
+  args: {
+    rebalance: fn(async () => ({ moves: [], report: report({ finish: '2027-02-22', moved: 0 }) })),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await expect(await body.findByText(m.reschedule_gain_nothing())).toBeVisible()
+    await expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeDisabled()
   },
 }
 

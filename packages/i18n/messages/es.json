@@ -1536,6 +1536,42 @@
   "reschedule_study_time_hint": "Cambiados aquí, valen solo para este reequilibrio. Los del plan están en Ajustes.",
   "reschedule_study_time_guess": "Estas horas se han deducido de dónde están las sesiones, así que una sesión fuera de ellas se queda en su sitio. Cámbialas o guárdalas y las sesiones pasarán a ellas.",
   "reschedule_keep_outside": "Dejar donde están las sesiones fuera de estas horas",
+  "reschedule_gain_sooner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Termina {count} día antes: {day}.",
+        "countPlural=*": "Termina {count} días antes: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_later": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Termina {count} día después: {day}.",
+        "countPlural=*": "Termina {count} días después: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_same_day": "Termina el mismo día: {day}.",
+  "reschedule_gain_peak": "Semana más cargada: {hours}; antes, {before}.",
+  "reschedule_gain_peak_same": "La semana más cargada sigue en {hours}.",
+  "reschedule_gain_on_time": "Ya nada llega tarde.",
+  "reschedule_gain_none": "No se gana nada: el mismo final y ninguna semana más ligera. Las sesiones solo se moverían para igualar el ritmo.",
+  "reschedule_gain_nothing": "No hay nada que cambiar: el plan ya es así.",
   "reschedule_save_study_time": "Guardar como mis días y horas de estudio",
   "settings_study_time_guess": "Aún no guardadas: sugeridas según dónde están las sesiones. Márcalas como tuyas o cámbialas, y un reequilibrio llevará las sesiones a ellas.",
   "reschedule_reason_day_limit": "El límite diario de {hours} se alcanza el {days}: con un límite mayor en Ajustes terminaría antes.",

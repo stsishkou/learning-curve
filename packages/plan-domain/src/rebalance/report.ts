@@ -1,4 +1,4 @@
-import { DAY, HOUR, parseLocal, ymd } from '../core/dates'
+import { DAY, HOUR, mondayOf, parseLocal, ymd } from '../core/dates'
 import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { PlanEvent, SessionMove } from '../core/types'
 import type { Room } from './room'
@@ -64,6 +64,17 @@ export function reportOf(input: ReportInput): RebalanceReport {
     .filter((w) => w.hours > budget + 1e-6)
     .map((w) => ({ week: w.week, hours: round(w.hours - budget) }))
 
+  const weekBefore = new Map<string, number>()
+  for (const e of sessions) {
+    const week = ymd(mondayOf(parseLocal(`${dayOf(e.start)}T00:00`)))
+    weekBefore.set(week, (weekBefore.get(week) ?? 0) + hoursOf(e))
+  }
+  const peakWeekBefore = [...new Set([...room.weeks.keys(), ...weekBefore.keys()])].reduce(
+    (peak, week) => Math.max(peak, (room.weeks.get(week)?.fixed ?? 0) + (weekBefore.get(week) ?? 0)),
+    0,
+  )
+  const lateBefore = deadline === null ? 0 : sessions.filter((e) => dayOf(e.start) >= deadline).length
+
   const reasons: RebalanceReason[] = []
   if (!sessions.length) reasons.push({ kind: 'nothing-to-move' })
   const until = finish ?? room.days.at(-1)?.day ?? request.from
@@ -98,10 +109,12 @@ export function reportOf(input: ReportInput): RebalanceReport {
     finishBefore: last ? dayOf(last.start) : null,
     deadline,
     peakWeek: round(weeks.reduce((peak, w) => Math.max(peak, w.hours), 0)),
+    peakWeekBefore: round(peakWeekBefore),
     peakDay: round([...perDay.values()].reduce((peak, h) => Math.max(peak, h), 0)),
     overWeeks,
     moved: moves.length,
     late,
+    lateBefore,
     unplaced,
     provenBest,
     reasons,

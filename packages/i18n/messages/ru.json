@@ -1556,6 +1556,46 @@
   "reschedule_study_time_hint": "Изменения здесь действуют только для этого перераспределения. Постоянные задаются в настройках.",
   "reschedule_study_time_guess": "Эти часы угаданы по тому, где стоят занятия, поэтому занятие вне их остаётся на месте. Измените или сохраните их, и занятия будут переноситься в них.",
   "reschedule_keep_outside": "Оставить занятия вне этих часов на месте",
+  "reschedule_gain_sooner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Закончится на {count} день раньше: {day}.",
+        "countPlural=few": "Закончится на {count} дня раньше: {day}.",
+        "countPlural=many": "Закончится на {count} дней раньше: {day}.",
+        "countPlural=*": "Закончится на {count} дня раньше: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_later": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Закончится на {count} день позже: {day}.",
+        "countPlural=few": "Закончится на {count} дня позже: {day}.",
+        "countPlural=many": "Закончится на {count} дней позже: {day}.",
+        "countPlural=*": "Закончится на {count} дня позже: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_same_day": "Закончится в тот же день: {day}.",
+  "reschedule_gain_peak": "Самая загруженная неделя — {hours}, было {before}.",
+  "reschedule_gain_peak_same": "Самая загруженная неделя остаётся {hours}.",
+  "reschedule_gain_on_time": "Больше ничего не опаздывает.",
+  "reschedule_gain_none": "Выигрыша нет: тот же день окончания, и недели не легче. Занятия сдвинулись бы только ради ровного темпа.",
+  "reschedule_gain_nothing": "Менять нечего: план уже такой.",
   "reschedule_save_study_time": "Сохранить как мои дни и часы учёбы",
   "settings_study_time_guess": "Ещё не сохранены: предложены по тому, где стоят занятия. Отметьте их как свои или измените, и перераспределение будет переносить занятия в них.",
   "reschedule_reason_day_limit": "Предел дня {hours} достигнут: {days}. С пределом повыше в настройках курс закончится раньше.",

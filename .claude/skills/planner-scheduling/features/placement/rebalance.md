@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-06 at 5c15ed8. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-06 at 812412a. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -41,6 +41,7 @@ Stages so far:
 
 - **Where it runs:** the Reschedule dialog (`modules/planner/src/features/reschedule/`), the server function `apps/web/src/server/reschedule.ts`, and the MCP tool (`apps/mcp/src/tools.ts`).
 - **The rulings from stage 4** are rules now: RB-windows-gap, RB-option-windows and RB-mcp-hours.
+- **The gain** (6 Dec): the report carries the heaviest week and the late sessions as they stand now, `gainOf` names what the re-balance buys, and the dialog leads with it as a sentence; a re-balance that buys nothing says so and Apply stops being the leading button.
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold
@@ -61,7 +62,7 @@ Ranked by what the owner has asked for, then by size:
 8. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
 9. **Lengths from reality.** Size the remaining sessions or the finish forecast by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`). Size L.
 10. **The preview is a list, not the calendar.** The Reschedule dialog lists the moves as text (`PlanDiffList`); the week and month grids never show where sessions will land before Apply. Researched in `docs/rebalance-preview-research.md` (V1–V7: a complete linked list, a ghost and a ringed block on the grid, each week's room, reasons, an Apply you can follow); stage 2 of `docs/competitive-direction.md`. Size M.
-11. **No verdict and no "no gain".** At the rhythm the dialog opens with, the live Gemini course moves 13 sessions for the same finish and the same load, while the deadline aim moves none; the summary never says nothing is gained (R1, R9). Source: 6 Dec. Size S–M.
+11. **A verdict before the form.** The dialog now says what a result buys, and when it buys nothing (RB-gain, RB-no-gain, RB-nothing-to-change), but only after a mode, a calendar and a rhythm are chosen. Say how the course stands first: on time or late against its deadline or planned finish, and whether the gentlest plan to the deadline moves anything (R1). Source: 6 Dec. Size S–M.
 12. **The form asks for a rhythm, whose cost is known only after a click.** One step slower ends the same course 57 days later, 13 sessions past its deadline. Show worked-out plans priced against the plan as it is, and options that change the aim, not only the room (R2, R3). Source: 6 Dec. Size M.
 13. **Nothing is remembered and nothing is named.** Every field is rebuilt on each open; the course's stored planned finish is not read. Keep the last choice with the course, and offer named starts (R6). Source: 6 Dec. Size S–M.
 14. **Every re-balance re-flows the whole course.** The rhythm ranks above staying put (RB-aims-rhythm), so 24 of 24 moves read "to keep the pace". A repair aim, the fewest moves, is what a self-repairing plan proposes (R5). Needs a ruling and a rule. Source: 6 Dec. Size M.

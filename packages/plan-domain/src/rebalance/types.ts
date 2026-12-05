@@ -51,10 +51,14 @@ export interface RebalanceReport {
   deadline: string | null
   /** Hours of the heaviest week (all study) and of the calendar's heaviest day */
   peakWeek: number
+  /** Hours of the heaviest week with the sessions where they stand now */
+  peakWeekBefore: number
   peakDay: number
   overWeeks: { week: string; hours: number }[]
   moved: number
   late: number
+  /** Sessions that stand on or after the deadline now */
+  lateBefore: number
   unplaced: number
   provenBest: boolean
   reasons: RebalanceReason[]
