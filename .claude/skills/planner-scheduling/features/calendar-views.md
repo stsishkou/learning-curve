@@ -29,6 +29,8 @@ Reviewed: 2026-12-06 at ef2a653. Source of truth:
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an event of one day is dragged or moved with the keys over midnight like any other move, and then ends the next day.
 - **6 Dec:** "There is also feature on hover to connect splitted events, what about to expose and improve by changing visual part to apply it to the long course that splitted by name (looks weird, need better approach), and connect them visually on all previous." The rulings, asked the same day: the chain is "Topic and course both", a strong link between the parts of a topic and a lighter one through the course; it shows as a "Thread on hover/select", with the blocks clean at rest and a part mark ("2 of 3") on each.
 
+- **6 Dec, on the first thread:** "events are connect from the first point(circle) of the left side of the event, but the real chain could be cleaner if the events has start (left top corner, or left side, or top side of event) and next point provided for connection to the next related event (circle on the right bottom, or right edge or bottom edge) … also should be hidden under some easy to find and switch setting".
+
 What these mean for every build:
 
 1. **Direct manipulation.**
@@ -49,6 +51,8 @@ What these mean for every build:
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);
   - more hours shown when the screen is tall (`model/fill.ts`);
   - a thread through a chain (`shared/lib/links/chains.ts`, `model/thread.ts`): the sittings of a session on a dashed line, or the parts of a topic on a whole one with a hairline to the course's session before and after, the rest of the course at full strength; drawn for a selected card, keyboard focus, or a pointer resting 120 ms;
+  - each event of a thread entered at a numbered circle on its left edge and left by a dot on its right or bottom edge, a curve from one's exit to the next one's entry (`shared/ui/ThreadMarks.tsx`), so no title of the chain is crossed;
+  - the threads switched off and on by "Connect the parts" in the Calendar display menu of the day, week and month, key K (`threads=false` in the URL);
   - a part's counter ("2/3") kept whole at the card's corner while the topic is cut;
   - an event that spans days drawn as one part per day, moved by any part and resized by its real start and end.
 - **Month grid:**
@@ -100,6 +104,7 @@ What these mean for every build:
 
 - **Check drags in the real app.** A story alone missed the drag-end click that closed the repeat prompt (489f4c9b).
 - **In a Playwright drag of the real app, scroll the event into view and wait for the page to come alive first.** A press on an event outside the scrolled hours, or before hydration, moves nothing and looks like a broken drag (3 Dec).
+- **Look at a thread in a screenshot, not only in a story's asserts:** the first one passed its stories while its line ran through the first card's title (6 Dec). The Storybook on :6006 can be stale; start one on another port.
 - **`shared/lib` holds at most 15 modules** (steiger `shared-lib-grouping`): a new helper goes into a folder such as `links/`, not beside the others.
 - **The fixture plan already has topics** (`(1/3)` titles), so a story of a topic thread needs no built plan; a hover story must outwait the 120 ms rest.
 - **A done session's resize sends no write:** the page asks whether the time or the plan changed. A blocked-writes check of a resize sees nothing for such an event.

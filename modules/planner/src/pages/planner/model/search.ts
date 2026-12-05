@@ -25,6 +25,8 @@ export interface PlannerSearch {
   expanded?: true | undefined
   /** Sessions marked done are left out of the day, week and month views */
   hideDone?: true | undefined
+  /** The week and month grids draw no thread between the parts of a topic or the sittings of a session */
+  threads?: false | undefined
   /** uid of the event whose dialog is open */
   event?: string | undefined
   /** The done sessions without a time open in a list, to fill in how long each took */
@@ -56,6 +58,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   fullDay: search.fullDay === true ? true : undefined,
   expanded: search.expanded === true ? true : undefined,
   hideDone: search.hideDone === true ? true : undefined,
+  threads: search.threads === false ? false : undefined,
   event: typeof search.event === 'string' && search.event ? search.event : undefined,
   fill: search.fill === true ? true : undefined,
   link: isCalendarProvider(search.link) ? search.link : undefined,

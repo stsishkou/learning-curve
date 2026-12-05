@@ -4,22 +4,23 @@ import { calendarColor } from '@lc/ui'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react'
 
 import { eventKey } from '../../../shared/lib'
-import { ThreadMarks, type ThreadSpot } from '../../../shared/ui'
+import { ThreadMarks, type ThreadBox, type ThreadStop } from '../../../shared/ui'
 import type { ThreadPoints } from '../model/thread'
 
 /** The spots, and where the edge markers go: the top, the left and the right of the days the scroller shows now, px */
 interface Drawing {
-  spots: ThreadSpot[]
-  /** Where the hairlines end: the cards of the session before the chain and after it, when they are drawn */
-  before: { x: number; y: number } | null
-  after: { x: number; y: number } | null
+  stops: ThreadStop[]
+  /** The cards of the session before the chain and after it, when they are drawn: a thin link goes to each */
+  before: ThreadBox | null
+  after: ThreadBox | null
   top: number
   left: number
   right: number
 }
 
-const RADIUS = 9
-const SPOT_IN = 4
+const RADIUS = 8
+// A card's entry is on its coloured edge: further in it would cover the title, further out the hour column.
+const SPOT_IN = 2
 /** From the top of the shown days to the middle of an edge marker, and from its side to the edge, px */
 const EDGE_DOWN = 16
 const EDGE_IN = 6
@@ -59,26 +60,27 @@ export function SittingThread({ scroller, header, points, color, gutter, solid, 
     const element = box.current
     if (!area || !element) return
     const origin = element.getBoundingClientRect()
-    const spots = points.inside.flatMap((sitting, i): ThreadSpot[] => {
-      const key = eventKey({ uid: sitting.uid, s: parseLocal(sitting.start) })
-      const card = area.querySelector(`[data-key="${CSS.escape(key)}"]`)
-      if (!card) return []
-      const r = card.getBoundingClientRect()
-      // On the inner side of the card's coloured edge: a card in the first column has the hour column just left of it.
-      const x = r.left - origin.left + SPOT_IN
-      return [{ x, y: r.top - origin.top + r.height / 2, index: points.before + i + 1 }]
-    })
-    const at = (event: PlanEvent | null | undefined) => {
+    const boxOf = (event: PlanEvent | null | undefined): ThreadBox | null => {
       if (!event) return null
       const key = eventKey({ uid: event.uid, s: parseLocal(event.start) })
       const r = area.querySelector(`[data-key="${CSS.escape(key)}"]`)?.getBoundingClientRect()
-      return r ? { x: r.left - origin.left + SPOT_IN, y: r.top - origin.top + r.height / 2 } : null
+      if (!r) return null
+      return {
+        left: r.left - origin.left,
+        right: r.right - origin.left,
+        top: r.top - origin.top,
+        bottom: r.bottom - origin.top,
+      }
     }
+    const stops = points.inside.flatMap((sitting, i): ThreadStop[] => {
+      const placed = boxOf(sitting)
+      return placed ? [{ box: placed, index: points.before + i + 1 }] : []
+    })
     const next: Drawing = {
-      spots,
-      // A hairline starts at the chain's own end: with parts off screen on that side, the edge marker is the end.
-      before: points.before === 0 ? at(around?.before) : null,
-      after: points.after === 0 ? at(around?.after) : null,
+      stops,
+      // A thin link starts at the chain's own end: with parts off screen on that side, the edge marker is the end.
+      before: points.before === 0 ? boxOf(around?.before) : null,
+      after: points.after === 0 ? boxOf(around?.after) : null,
       top: area.scrollTop + (header.current?.offsetHeight ?? 0),
       left: area.scrollLeft + gutter,
       right: area.scrollLeft + area.clientWidth,
@@ -100,17 +102,16 @@ export function SittingThread({ scroller, header, points, color, gutter, solid, 
     }
   }, [scroller])
 
-  const spots = drawing?.spots ?? []
-  const first = spots.at(0)
-  const last = spots.at(-1)
+  const stops = drawing?.stops ?? []
+  const first = stops.at(0)
+  const last = stops.at(-1)
   // At the top corners of what is shown, not level with the sittings: there a marker could cover a sitting's number.
   const earlier =
     drawing && first && points.before > 0 ? { x: drawing.left + EDGE_IN, y: drawing.top + EDGE_DOWN } : null
   const later = drawing && last && points.after > 0 ? { x: drawing.right - EDGE_IN, y: drawing.top + EDGE_DOWN } : null
-  const line = [...(earlier ? [earlier] : []), ...spots, ...(later ? [later] : [])]
-  const leads = [
-    ...(drawing?.before && first ? [[drawing.before, first]] : []),
-    ...(drawing?.after && last ? [[last, drawing.after]] : []),
+  const leads: [ThreadBox, ThreadBox][] = [
+    ...(drawing?.before && first ? [[drawing.before, first.box] satisfies [ThreadBox, ThreadBox]] : []),
+    ...(drawing?.after && last ? [[last.box, drawing.after] satisfies [ThreadBox, ThreadBox]] : []),
   ]
   return (
     <div
@@ -120,7 +121,15 @@ export function SittingThread({ scroller, header, points, color, gutter, solid, 
       className="pointer-events-none absolute inset-0 z-3 motion-safe:animate-[lc-fade-in_150ms_ease-out]"
       style={calendarColor(color)}
     >
-      <ThreadMarks line={line} spots={spots} radius={RADIUS} solid={solid} leads={leads} />
+      <ThreadMarks
+        stops={stops}
+        radius={RADIUS}
+        inset={SPOT_IN}
+        solid={solid}
+        leads={leads}
+        from={earlier}
+        to={later}
+      />
       {earlier && (
         <span className={EDGE} style={{ left: earlier.x, top: earlier.y }}>
           {m.sitting_earlier({ count: points.before })}

@@ -728,6 +728,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               dayCount={nav.grid.days}
               hourHeight={nav.hourHeight}
               fullDay={nav.fullDay}
+              threads={nav.threads}
               items={gridItems}
               now={now}
               onSelect={select}
@@ -750,6 +751,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               gridStart={nav.monthGridStart}
               weeks={nav.monthWeeks}
               items={monthItems}
+              threads={nav.threads}
               now={now}
               onSelect={select}
               onPickDay={nav.showWeek}

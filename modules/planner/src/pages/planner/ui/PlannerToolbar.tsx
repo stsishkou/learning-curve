@@ -20,6 +20,7 @@ import {
   ZoomIn,
   ZoomOut,
   type MenuItem,
+  Link2,
 } from '@lc/ui'
 import { useRef, type ReactNode } from 'react'
 
@@ -198,7 +199,7 @@ export function PlannerToolbar({
           )}
           {/* The switches of how the grid shows share one menu, so the week's bar keeps to one line and the calendar
               starts where it does in every other view. */}
-          {timeGrid && (
+          {(timeGrid || nav.view === 'month') && (
             <Menu
               label={m.calendar_display()}
               icon={<SlidersHorizontal size={16} aria-hidden />}
@@ -215,13 +216,25 @@ export function PlannerToolbar({
                       },
                     ]
                   : []),
+                ...(timeGrid
+                  ? [
+                      {
+                        id: 'full-day',
+                        label: m.full_day(),
+                        icon: <Clock size={15} aria-hidden />,
+                        keys: 'F',
+                        checked: nav.fullDay,
+                        run: nav.toggleFullDay,
+                      },
+                    ]
+                  : []),
                 {
-                  id: 'full-day',
-                  label: m.full_day(),
-                  icon: <Clock size={15} aria-hidden />,
-                  keys: 'F',
-                  checked: nav.fullDay,
-                  run: nav.toggleFullDay,
+                  id: 'threads',
+                  label: m.show_threads(),
+                  icon: <Link2 size={15} aria-hidden />,
+                  keys: 'K',
+                  checked: nav.threads,
+                  run: nav.toggleThreads,
                 },
               ]}
             />

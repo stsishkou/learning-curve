@@ -1,7 +1,7 @@
 import { calendarColor } from '@lc/ui'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
-import { ThreadMarks, type ThreadSpot } from '../../../shared/ui'
+import { ThreadMarks, type ThreadStop } from '../../../shared/ui'
 
 /** A chip of the chain, by its `data-key`, and its number in the whole chain */
 export interface ThreadPart {
@@ -24,23 +24,29 @@ interface Props {
   solid?: boolean | undefined
 }
 
-/** The thread of a chain over the month: a line through the chips of its events, a number on each. */
+/** The thread of a chain over the month: each chip entered at its dot, numbered, and left by its right end. */
 export function MonthThread({ grid, parts, color, solid }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const [spots, setSpots] = useState<ThreadSpot[]>([])
+  const [stops, setStops] = useState<ThreadStop[]>([])
 
   useLayoutEffect(() => {
     const area = grid.current
     const element = box.current
     if (!area || !element) return
     const origin = element.getBoundingClientRect()
-    const next = parts.flatMap(({ key, index }): ThreadSpot[] => {
+    const next = parts.flatMap(({ key, index }): ThreadStop[] => {
       const chip = area.querySelector(`[data-key="${CSS.escape(key)}"]`)
       if (!chip) return []
       const r = chip.getBoundingClientRect()
-      return [{ x: r.left - origin.left + DOT_X, y: r.top - origin.top + r.height / 2, index }]
+      const placed = {
+        left: r.left - origin.left,
+        right: r.right - origin.left,
+        top: r.top - origin.top,
+        bottom: r.bottom - origin.top,
+      }
+      return [{ box: placed, index }]
     })
-    setSpots((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    setStops((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [grid, parts])
 
   return (
@@ -51,7 +57,7 @@ export function MonthThread({ grid, parts, color, solid }: Props) {
       className="pointer-events-none absolute inset-0 motion-safe:animate-[lc-fade-in_150ms_ease-out]"
       style={calendarColor(color)}
     >
-      <ThreadMarks line={spots} spots={spots} radius={RADIUS} solid={solid} />
+      <ThreadMarks stops={stops} radius={RADIUS} inset={DOT_X} solid={solid} />
     </div>
   )
 }

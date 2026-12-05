@@ -999,6 +999,8 @@
   "streak_legend_ahead": "por delante",
   "hide_done": "Ocultar lo hecho",
   "hide_done_hint": "Ocultar las sesiones terminadas en el calendario",
+  "show_threads": "Unir las partes",
+  "show_threads_hint": "Unir con una línea las partes de un tema o de una sesión al señalar o seleccionar una",
   "print_view": "Imprimir o PDF",
   "print_view_hint": "Imprimir el calendario en pantalla o guardarlo como PDF",
   "ai_warnings": "Revisa antes de aplicar",

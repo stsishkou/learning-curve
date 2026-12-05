@@ -25,6 +25,7 @@ import {
   Trash2,
   Type,
   Undo2,
+  Link2,
 } from '@lc/ui'
 
 import type { PlannerAction } from './planner-actions'
@@ -218,6 +219,17 @@ export function buildActions(ctx: Context): PlannerAction[] {
       checked: nav.hideDone,
       menu: nav.view === 'list' || nav.view === 'year' ? undefined : 'always',
       run: nav.toggleHideDone,
+    },
+    {
+      id: 'threads',
+      group: view,
+      label: m.show_threads_hint(),
+      menuLabel: m.show_threads(),
+      keys: 'K',
+      icon: <Link2 {...ICON} />,
+      checked: nav.threads,
+      menu: timeGrid || nav.view === 'month' ? 'narrow' : undefined,
+      run: nav.toggleThreads,
     },
     {
       id: 'print',

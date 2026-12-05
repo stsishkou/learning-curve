@@ -20,7 +20,7 @@ import {
 import { calendarColor, Dot, Link2 } from '@lc/ui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 
-import { chainsOf, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
+import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -85,6 +85,8 @@ interface Props {
    * or the previous one while the event is held at the bottom or the top, and its own when the drag is given up.
    */
   onTurn?: ((day: number) => void) | undefined
+  /** Draw the thread of a chain for a focused or pointed-at event; on unless it is false */
+  threads?: boolean | undefined
 }
 
 /** A month at a glance: every day with its first events; the day number opens that week. */
@@ -99,11 +101,12 @@ export function MonthGrid({
   onPickDay,
   onMove,
   onTurn,
+  threads = true,
 }: Props) {
   const turn = useEdgeTurn()
   const [drag, setDrag] = useState<Drag | null>(null)
   const groups = useMemo(() => linkedGroups(plan), [plan])
-  const chains = useMemo(() => chainsOf(plan), [plan])
+  const chains = useMemo(() => (threads ? chainsOf(plan) : new Map<string, Chain>()), [plan, threads])
   const [pointed, setPointed] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
   const press = useRef<Press | null>(null)

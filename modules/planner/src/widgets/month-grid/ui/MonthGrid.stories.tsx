@@ -156,7 +156,21 @@ export const TopicHovered: Story = {
       '2',
       '3',
     ])
-    await expect(threadOf(canvasElement)?.querySelector('polyline')).not.toHaveAttribute('stroke-dasharray')
+    await expect(threadOf(canvasElement)?.querySelector('[data-thread-link]')).not.toHaveAttribute('stroke-dasharray')
+  },
+}
+
+/** With the threads switched off, hovering a part draws none. */
+export const ThreadsSwitchedOff: Story = {
+  args: { threads: false },
+  play: async ({ canvasElement }) => {
+    const chip = chipOf(canvasElement, itemAt(TOPIC))
+    await expect(chip).toBeDefined()
+    if (!chip) return
+    await userEvent.hover(chip)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(threadOf(canvasElement)).toBeNull()
+    await expect(canvasElement.querySelector('[data-thread]')).toBeNull()
   },
 }
 

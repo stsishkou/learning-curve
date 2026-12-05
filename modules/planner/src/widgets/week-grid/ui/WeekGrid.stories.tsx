@@ -610,8 +610,26 @@ export const TopicThread: Story = {
       ]),
     )
     await waitFor(() => expect(threadOf(canvasElement)?.querySelectorAll('[data-thread-lead]')).toHaveLength(2))
-    const line = threadOf(canvasElement)?.querySelector('polyline:not([data-thread-lead])')
-    await expect(line).not.toHaveAttribute('stroke-dasharray')
+    const links = [...(threadOf(canvasElement)?.querySelectorAll('[data-thread-link]') ?? [])]
+    await expect(links).toHaveLength(2)
+    await expect(links.map((link) => link.hasAttribute('stroke-dasharray'))).toEqual([false, false])
+    // The first part is left by its right edge for Thursday; the second and third are stacked, joined down the edge.
+    const first = cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))?.getBoundingClientRect()
+    const exit = threadOf(canvasElement)?.querySelector('[data-thread-exit]')?.getBoundingClientRect()
+    await expect(threadOf(canvasElement)?.querySelectorAll('[data-thread-exit]')).toHaveLength(1)
+    await expect(Math.abs((exit?.left ?? 0) + (exit?.width ?? 0) / 2 - (first?.right ?? -99))).toBeLessThan(1.5)
+  },
+}
+
+/** With the threads switched off in the display menu, a selected part draws none and fades nothing. */
+export const ThreadsSwitchedOff: Story = {
+  args: { ...TopicThread.args, threads: false },
+  play: async ({ canvasElement }) => {
+    await expect(cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))).not.toBeNull()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(threadOf(canvasElement)).toBeNull()
+    await expect(canvasElement.querySelector('[data-thread]')).toBeNull()
+    await expect(cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))?.querySelector('[data-part]')).not.toBeNull()
   },
 }
 

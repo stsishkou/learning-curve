@@ -139,6 +139,8 @@ export function usePlannerView(
     toggleExpanded: () => onSearchChange({ expanded: expanded ? undefined : true }),
     hideDone: search.hideDone === true,
     toggleHideDone: () => onSearchChange({ hideDone: search.hideDone ? undefined : true }),
+    threads: search.threads !== false,
+    toggleThreads: () => onSearchChange({ threads: search.threads === false ? undefined : false }),
     toggleWorkWeek: () => onSearchChange({ workWeek: workWeek ? undefined : true }),
     canZoomIn: search.zoom !== 'large',
     canZoomOut: search.zoom !== 'compact',

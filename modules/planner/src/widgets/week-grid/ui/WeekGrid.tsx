@@ -40,6 +40,7 @@ import {
 import {
   eventKey,
   chainsOf,
+  type Chain,
   linkedGroups,
   listen,
   useEdgeTurn,
@@ -63,6 +64,8 @@ interface Props {
   hourHeight?: number
   /** All 24 hours in a scrolling grid; otherwise only the hours around the week's events */
   fullDay?: boolean
+  /** Draw the thread of a chain for a selected, focused or pointed-at event; on unless it is false */
+  threads?: boolean | undefined
   /** The occurrences of that week, with the hidden calendars already left out */
   items: Occurrence[]
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
@@ -286,6 +289,7 @@ export function WeekGrid({
   dayCount = 7,
   hourHeight: scale = DEFAULT_HOUR_HEIGHT,
   fullDay = false,
+  threads = true,
   items,
   now,
   onSelect,
@@ -362,7 +366,7 @@ export function WeekGrid({
   const dayOverLimit = dayLimit === undefined ? '' : m.day_over_limit({ limit: fmtHours(dayLimit) })
 
   const groups = useMemo(() => linkedGroups(plan), [plan])
-  const chains = useMemo(() => chainsOf(plan), [plan])
+  const chains = useMemo(() => (threads ? chainsOf(plan) : new Map<string, Chain>()), [plan, threads])
   const [pointed, setPointed] = useState<string | null>(null)
   // A pointer that only crosses a card on its way must not fade the week and light it again.
   const pointing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)

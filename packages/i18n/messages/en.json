@@ -999,6 +999,8 @@
   "streak_legend_ahead": "ahead",
   "hide_done": "Hide what is done",
   "hide_done_hint": "Hide the finished sessions in the calendar",
+  "show_threads": "Connect the parts",
+  "show_threads_hint": "Join the parts of a topic or a session with a line when one is pointed at or selected",
   "print_view": "Print or PDF",
   "print_view_hint": "Print the calendar on screen or save it as a PDF",
   "ai_warnings": "Check before applying",
