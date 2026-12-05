@@ -10,7 +10,7 @@ import {
   reportPreview,
   updateOutcome,
 } from '@lc/plan-domain/protocol'
-import { rebalanceChange } from '@lc/plan-domain/rebalance'
+import { rebalanceReply } from '@lc/plan-domain/rebalance'
 import { failureMessage, type Actor, type PlanFailure, type PlanServices, type Result } from '@lc/plan-service'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import {
@@ -27,6 +27,8 @@ import { PROMPT, RESOURCES, TOOLS } from './tools'
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
 const json = (value: unknown) => text(JSON.stringify(value, null, 2))
+/** The answer of a tool that declares an `outputSchema`: the object, and its JSON for clients that read text only. */
+const typed = (value: object) => ({ ...json(value), structuredContent: { ...value } })
 const refused = (message: string) => ({ ...text(message), isError: true })
 
 const day = (value: unknown) => (typeof value === 'string' ? value : '')
@@ -88,28 +90,23 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
         case 'get_plan':
           return json(narrowed(plan, args, now()))
         case 'get_accuracy':
-          return json(accuracyReport(plan, now(), typeof args.calendar === 'string' ? args.calendar : undefined))
+          return typed(accuracyReport(plan, now(), typeof args.calendar === 'string' ? args.calendar : undefined))
         case 'preview_update': {
           const update = parseUpdate(args)
-          return json(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
+          return typed(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
         }
         case 'apply_update': {
           const update = parseUpdate(args)
           const report = reportPreview(unwrap(await services.plans.preview(actor, update.changes)))
-          if (!report.ok) return { ...json(report), isError: true }
+          if (!report.ok) return { ...typed(report), isError: true }
           // Read from what was stored: the ids of new events and calendars are given out only then.
           const stored = unwrap(await services.plans.apply(actor, update.changes))
-          return json({ ...reportPreview(updateOutcome(plan, stored.plan)), applied: update.changes.length })
+          return typed({ ...reportPreview(updateOutcome(plan, stored.plan)), applied: update.changes.length })
         }
         case 'rebalance_calendar': {
           const request = requestFromTool(args, plan)
           const result = unwrap(await services.rebalance.rebalance(actor, plan, request, args.options === true))
-          const change = rebalanceChange(result, request.calendar)
-          return json({
-            update: change ? { changes: [change] } : null,
-            report: result.report,
-            ...(result.options ? { options: result.options } : {}),
-          })
+          return typed(rebalanceReply(result, request.calendar))
         }
         default:
           return refused(`Unknown tool "${params.name}"`)

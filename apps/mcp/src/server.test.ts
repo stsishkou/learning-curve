@@ -76,3 +76,27 @@ test('get_plan from a day alone runs to the end of the plan', async () => {
   expect(shown.at(0)).toBe('2026-11-23')
   expect(shown.at(-1)).toBe('2027-03-13')
 })
+
+test('every tool with an output schema answers an object that fits it, which the client checks', async () => {
+  const client = await connected()
+  const { tools } = await client.listTools()
+  const typed = tools.filter((t) => t.outputSchema).map((t) => t.name)
+  expect(typed).toEqual(['get_accuracy', 'preview_update', 'apply_update', 'rebalance_calendar'])
+  const rename = { changes: [{ type: 'plan.rename', title: 'Plan B' }] }
+  const answers = await Promise.all([
+    client.callTool({ name: 'get_accuracy', arguments: {} }),
+    client.callTool({ name: 'preview_update', arguments: rename }),
+    // Past the end of the plan, so nothing moves and no solver is needed.
+    client.callTool({
+      name: 'rebalance_calendar',
+      arguments: { calendar: 'certs', from: '2027-06-01', mode: 'rhythm', perDay: 1 },
+    }),
+  ])
+  answers.push(await client.callTool({ name: 'apply_update', arguments: rename }))
+  for (const answer of answers) {
+    expect(answer.isError).toBeFalsy()
+    expect(answer.structuredContent).toBeTypeOf('object')
+  }
+  expect(answers.at(2)?.structuredContent).toMatchObject({ update: null, gain: { kind: 'nothing' } })
+  expect(answers.at(3)?.structuredContent).toMatchObject({ ok: true, applied: 1 })
+})

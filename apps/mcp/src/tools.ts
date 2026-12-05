@@ -1,4 +1,5 @@
-import { UPDATE_SCHEMA } from '@lc/plan-domain/protocol'
+import { ACCURACY_RESULT_SCHEMA, PREVIEW_RESULT_SCHEMA, UPDATE_SCHEMA } from '@lc/plan-domain/protocol'
+import { REBALANCE_REPLY_SCHEMA } from '@lc/plan-domain/rebalance'
 
 const DAY = String.raw`^\d{4}-\d{2}-\d{2}$`
 const HOUR = String.raw`^([01]\d|2[0-3]):(00|30)$`
@@ -53,6 +54,7 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: ACCURACY_RESULT_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
@@ -61,6 +63,7 @@ export const TOOLS = [
     description:
       'Works out what an update would do: events added, removed and changed, calendars created, weeks filled past the weekly budget, the first change that does not fit the plan, and warnings for the rules of the plan it breaks (holidays, weekends, overlapping events, course deadlines, finished sessions). Nothing is stored. Call it before apply_update and show the person the result.',
     inputSchema: UPDATE_SCHEMA,
+    outputSchema: PREVIEW_RESULT_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
@@ -71,13 +74,14 @@ export const TOOLS = [
     inputSchema: UPDATE_SCHEMA,
     // Destructive: an update can remove events and calendars. They go to the trash and every step can be undone, but
     // a client asks the person before a destructive call, and that is the agreement this tool needs.
+    outputSchema: PREVIEW_RESULT_SCHEMA,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   },
   {
     name: 'rebalance_calendar',
     title: 'Re-balance a calendar',
     description:
-      "Works out new days and times for the sessions of one calendar from a day on, keeping the order of the course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\"; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. It can take several seconds.",
+      "Works out new days and times for the sessions of one calendar from a day on, keeping the order of the course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\"; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees; `gain`, what it buys against the plan as it stands (`nothing` moves, `none`: sessions would move with nothing better, or a `change`, with the days the finish moves and the hours the heaviest week changes by), to say first; and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. It can take several seconds.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -136,10 +140,11 @@ export const TOOLS = [
           type: 'boolean',
           default: false,
           description:
-            'Also work out what would give more: weeks over the budget, Saturday, the whole weekend, an hour more a day. Each comes back in `options` with its own report, best first, only when it finishes sooner or places more sessions. Several times slower.',
+            'Also work out what would give more: weeks over the budget, Saturday, the whole weekend, an hour more a day. Each comes back in `options` with its own report and gain, best first, only when it finishes sooner or places more sessions. Several times slower.',
         },
       },
     },
+    outputSchema: REBALANCE_REPLY_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
 ]
