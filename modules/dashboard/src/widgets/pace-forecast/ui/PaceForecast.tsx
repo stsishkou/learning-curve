@@ -21,7 +21,7 @@ import {
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo, type MouseEvent } from 'react'
 
-import { Card } from '../../../shared/ui'
+import { Card, DATA_TABLE } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -201,7 +201,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
         </p>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-[13px] tabular-nums">
+        <table className={`${DATA_TABLE} min-w-[560px]`}>
           <thead>
             <tr className="border-b border-line text-left text-muted">
               {[

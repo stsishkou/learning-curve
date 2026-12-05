@@ -3,6 +3,8 @@ import { m } from '@lc/i18n/messages'
 import { HOUR, moduleOverruns, type ModuleOverrun, type Plan } from '@lc/plan-domain'
 import { calendarColor, Dot } from '@lc/ui'
 
+import { DATA_TABLE } from '../../../shared/ui'
+
 const CELL = 'py-1.5 pl-3 text-right whitespace-nowrap'
 
 /** Why a module has no ratio yet, the first reason that holds. */
@@ -65,7 +67,7 @@ export function ModuleOverruns({ plan }: { plan: Plan }) {
         <p className="mt-3 text-[13px] text-muted">{m.dash_modules_none()}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-[13px] tabular-nums">
+          <table className={`${DATA_TABLE} min-w-[720px]`}>
             <thead>
               <tr className="border-b border-line text-left text-muted">
                 <th scope="col" className="py-1.5 pr-3 font-medium">

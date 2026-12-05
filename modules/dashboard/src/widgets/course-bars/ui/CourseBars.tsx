@@ -11,7 +11,7 @@ import {
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Tag } from '@lc/ui'
 
-import { Card } from '../../../shared/ui'
+import { Card, HOVER_FILL } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -46,7 +46,7 @@ export function CourseBars({ plan, now, byLabel = false }: Props) {
                     {fmtHours(done)} / {fmtHours(hours)} · {Math.round((hours ? done / hours : 0) * 100)}%
                   </span>
                 </div>
-                <ul className="mt-2.5 grid grid-cols-[minmax(0,1fr)] gap-3 border-l-2 border-line-soft pl-3">
+                <ul className="mt-2.5 grid grid-cols-[minmax(0,1fr)] gap-0 border-l-2 border-line-soft pl-3">
                   {group.items.map((c) => (
                     <CourseRow key={c.calendar.id} course={c} missed={missed.get(c.calendar.id)} />
                   ))}
@@ -56,7 +56,7 @@ export function CourseBars({ plan, now, byLabel = false }: Props) {
           })}
         </div>
       ) : (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
           {courses.map((c) => (
             <CourseRow key={c.calendar.id} course={c} missed={missed.get(c.calendar.id)} />
           ))}
@@ -75,7 +75,10 @@ function CourseRow({
 }) {
   const share = c.hours ? c.doneHours / c.hours : 0
   return (
-    <li style={calendarColor(c.calendar.color)}>
+    <li
+      className={`group -mx-2 rounded-lg px-2 py-1.5 transition-colors duration-100 ${HOVER_FILL}`}
+      style={calendarColor(c.calendar.color)}
+    >
       <div className="flex items-baseline gap-2 text-[13.5px]">
         <Dot className="size-2.5 flex-none -translate-y-px" />
         <span className="min-w-0 flex-1 truncate font-medium">{c.calendar.name}</span>
@@ -84,7 +87,7 @@ function CourseRow({
         </span>
       </div>
       <div
-        className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2"
+        className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2 transition-colors duration-100 group-hover:bg-line"
         role="progressbar"
         aria-label={c.calendar.name}
         aria-valuemin={0}

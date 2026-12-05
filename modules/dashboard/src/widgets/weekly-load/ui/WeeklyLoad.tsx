@@ -6,7 +6,7 @@ import { Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip } from '../../../shared/ui'
+import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip } from '../../../shared/ui'
 
 const HEIGHT = 240
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
@@ -192,7 +192,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
               <button
                 key={week.monday}
                 type="button"
-                className="rounded-md border border-line px-2 py-0.5 tabular-nums hover:bg-surface-2"
+                className={`rounded-md border border-line px-2 py-0.5 tabular-nums transition-colors duration-100 hover:border-focus ${HOVER_FILL}`}
                 aria-label={m.reschedule_week({ week: span(week.monday) })}
                 data-tip={m.reschedule_week({ week: span(week.monday) })}
                 onClick={() => onReschedule(week.monday)}

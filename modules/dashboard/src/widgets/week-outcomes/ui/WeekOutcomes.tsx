@@ -4,7 +4,7 @@ import { DAY, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
 import { useMemo, useRef, useState } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE } from '../../../shared/ui'
 
 const HEIGHT = 220
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
@@ -164,7 +164,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
       <details className="mt-3">
         <summary className="cursor-pointer text-[13px] font-semibold">{m.dash_outcomes_table()}</summary>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-[13px] tabular-nums">
+          <table className={`${DATA_TABLE} min-w-[640px]`}>
             <thead>
               <tr className="border-b border-line text-left text-muted">
                 <th scope="col" className="py-1.5 pr-3 font-medium">
