@@ -307,6 +307,9 @@ pages. On a phone, swipe right for done and left for skip, both with undo.
 
 ## 5. Small fixes that need no research
 
+All seven were fixed on 5 Dec, with an eighth found by the research (F8, letter keys in a Cyrillic layout); the
+commits are listed in `docs/competitive-direction.md` §5, Stage 0.
+
 | # | What | Where | Size |
 |---|---|---|---|
 | F1 | The Week toolbar wraps to a second row at 1440 px, because it has four more buttons. The grid starts at y≈367 in Week and y≈319 in Day, Month, Year and List, so it jumps on every switch. | `PlannerToolbar` | S |
@@ -318,6 +321,9 @@ pages. On a phone, swipe right for done and left for skip, both with undo.
 | F7 | Progress's heading sits 4 px lower than on the other pages, because of its segmented control. | dashboard page | S |
 
 ## 6. Plan
+
+Superseded on 5 Dec by `docs/competitive-direction.md` §5, which orders these points with the growing plan's after
+the research. This table is kept for the record.
 
 The rank follows `.claude/skills/planner-scheduling/trajectory.md`: the owner's asks first, then data safety, then the
 stated goals, then polish. The scheduling items in Next (Sync D5, ask on save, one room for every placer, the time
