@@ -1,4 +1,4 @@
-import { fmtDuration } from '@lc/i18n/format'
+import { fmtDuration, fmtMonth } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   applyChange,
@@ -21,6 +21,7 @@ import {
   referenceClass,
   restMinutes,
   startOfDay,
+  startOfMonth,
   trashOf,
   travel,
   trimHistory,
@@ -146,6 +147,19 @@ export const Week: Story = {}
 export const Month: Story = { args: { url: urlAt({ week: ymd(fixtureWeek), view: 'month' }) } }
 
 export const List: Story = { args: { url: urlAt({ week: ymd(fixtureWeek), view: 'list' }) } }
+
+/** The year view runs twelve months from the month on screen, so the plan ahead is on its first screen. */
+export const Year: Story = {
+  args: { url: urlAt({ week: ymd(fixtureWeek), view: 'year' }) },
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+    const controls = row(canvasElement, 'controls')
+    if (!calendar || !controls) throw new Error('no calendar or toolbar')
+    const [first] = await within(calendar).findAllByRole('heading', { level: 3 })
+    await expect(first).toHaveTextContent(fmtMonth(startOfMonth(fixtureWeek + 3 * DAY)))
+    await expect(within(controls).getByRole('heading', { level: 2 })).toHaveTextContent(/2026.+2027/)
+  },
+}
 
 /**
  * All 24 hours with the calendar expanded to the whole window: the header and the runway are hidden, and the side

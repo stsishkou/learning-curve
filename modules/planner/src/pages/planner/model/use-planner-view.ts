@@ -1,4 +1,4 @@
-import { fmtDay, fmtMonth, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtMonth, fmtMonthShort, fmtShort } from '@lc/i18n/format'
 import {
   DAY,
   mondayOf,
@@ -22,8 +22,6 @@ function defaultWeek(plan: Plan) {
 
 /** The first Monday of a month: its Thursday is always inside that month. */
 const firstWeekOf = (month: number) => mondayOf(month + 6 * DAY)
-/** The Monday of a year's first week: the week that holds 4 January. */
-const firstWeekOfYear = (year: number) => mondayOf(Date.UTC(year, 0, 4))
 const yearOf = (t: number) => new Date(t).getUTCFullYear()
 
 const ZOOM: (PlannerZoom | undefined)[] = ['compact', undefined, 'large']
@@ -44,7 +42,9 @@ export function usePlannerView(
   const monthStart = startOfMonth(weekStart + 3 * DAY)
   const monthGridStart = mondayOf(monthStart)
   const monthWeeks = Math.ceil((startOfMonth(monthStart, 1) - monthGridStart) / (7 * DAY))
-  const year = yearOf(weekStart + 3 * DAY)
+  // The year view runs twelve months from the month on screen, so in December it still shows the plan ahead.
+  const yearStart = monthStart
+  const yearEnd = startOfMonth(yearStart, 11)
 
   // Without a day in the URL the day view shows today, or the Monday of a week that today is not in.
   const today = startOfDay(nowMinsk())
@@ -90,14 +90,14 @@ export function usePlannerView(
     day: `${fmtDay(dayStart)} ${yearOf(dayStart)}`,
     week: `${fmtShort(weekStart)} – ${fmtShort(lastDay)} ${yearOf(lastDay)}`,
     month: fmtMonth(monthStart),
-    year: String(year),
+    year: `${fmtMonthShort(yearStart)} ${yearOf(yearStart)} – ${fmtMonthShort(yearEnd)} ${yearOf(yearEnd)}`,
     list: '',
   }
   const steps: Record<PlannerView, (direction: 1 | -1) => number> = {
     day: (direction) => dayStart + direction * DAY,
     week: (direction) => weekStart + direction * 7 * DAY,
     month: (direction) => firstWeekOf(startOfMonth(monthStart, direction)),
-    year: (direction) => firstWeekOfYear(year + direction),
+    year: (direction) => firstWeekOf(startOfMonth(monthStart, 12 * direction)),
     list: () => weekStart,
   }
 
@@ -112,7 +112,8 @@ export function usePlannerView(
     monthStart,
     monthGridStart,
     monthWeeks,
-    year,
+    /** The first month of the year view, wall-clock ms */
+    yearStart,
     hourHeight: HOUR_HEIGHT[search.zoom ?? 'normal'],
     /** The day the date picker shows as chosen */
     anchorDay: view === 'day' ? dayStart : weekStart,

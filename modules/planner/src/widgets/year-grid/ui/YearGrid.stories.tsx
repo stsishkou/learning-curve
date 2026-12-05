@@ -1,20 +1,21 @@
-import { occurrences } from '@lc/plan-domain'
+import { fmtMonth } from '@lc/i18n/format'
+import { occurrences, startOfMonth } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { YearGrid } from './YearGrid'
 
-const year = new Date(fixtureNow).getUTCFullYear()
-const items = (of: number) => occurrences(fixturePlan, Date.UTC(of, 0, 1), Date.UTC(of + 1, 0, 1), new Set())
+const from = startOfMonth(fixtureNow)
+const items = (start: number) => occurrences(fixturePlan, start, startOfMonth(start, 12), new Set())
 
 const meta = {
   title: 'Planner/Widgets/YearGrid',
   component: YearGrid,
   args: {
     plan: fixturePlan,
-    year,
-    items: items(year),
+    from,
+    items: items(from),
     now: fixtureNow,
     onPickDay: fn(),
     onPickMonth: fn(),
@@ -25,7 +26,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The year the plan starts in: the shaded days are study days, deeper for more hours; a dot is an all-day event. */
+/** Twelve months from the plan's current month: the shaded days are study days, deeper for more hours; a dot is an all-day event. */
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const days = within(canvasElement).getAllByRole('button', { name: /: / })
@@ -34,5 +35,18 @@ export const Default: Story = {
   },
 }
 
-/** The next year, where three courses overlap in the winter. */
-export const NextYear: Story = { args: { year: year + 1, items: items(year + 1) } }
+/** The window runs over the new year: its first month and January name their year, the others only the month. */
+export const OverTheNewYear: Story = {
+  play: async ({ canvasElement, args }) => {
+    const headings = within(canvasElement)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent)
+    await expect(headings).toHaveLength(12)
+    await expect(headings[0]).toBe(fmtMonth(args.from))
+    const january = startOfMonth(args.from, 12 - new Date(args.from).getUTCMonth())
+    await expect(headings).toContain(fmtMonth(january))
+  },
+}
+
+/** The twelve months after, where three courses overlap in the winter. */
+export const Later: Story = { args: { from: startOfMonth(from, 12), items: items(startOfMonth(from, 12)) } }

@@ -21,6 +21,7 @@ import {
   removeRepeats,
   shownPlan,
   startOfDay,
+  startOfMonth,
   toLocalString,
   ymd,
   zoneShift,
@@ -323,8 +324,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     (o) => o.e > nav.grid.start && o.s < nav.grid.start + nav.grid.days * DAY && kept(o),
   )
   const yearItems = useMemo(
-    () => (view === 'year' ? occurrences(plan, Date.UTC(nav.year, 0, 1), Date.UTC(nav.year + 1, 0, 1), hidden) : []),
-    [plan, hidden, view, nav.year],
+    () => (view === 'year' ? occurrences(plan, nav.yearStart, startOfMonth(nav.yearStart, 12), hidden) : []),
+    [plan, hidden, view, nav.yearStart],
   )
   const allItems = useMemo(
     () => (view === 'list' ? occurrences(plan, planStart(plan), parseLocal(plan.meta.planEnd) + 8 * DAY, hidden) : []),
@@ -759,7 +760,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           {view === 'year' && (
             <YearGrid
               plan={plan}
-              year={nav.year}
+              from={nav.yearStart}
               items={yearItems}
               now={now}
               onPickDay={nav.showWeek}

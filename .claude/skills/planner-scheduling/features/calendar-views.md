@@ -53,7 +53,7 @@ What these mean for every build:
   - a dragged chip that follows the pointer, and a moved event animated to its new day;
   - a session's sittings joined on hover;
   - turning the month at the edge.
-- **Year grid.**
+- **Year grid:** twelve months from the month on screen, stepped by twelve (`use-planner-view.ts`), so in December it still shows the plan ahead.
 - **One toolbar row in every view.** Work week and 24 hours sit in the display menu (`PlannerToolbar`), so the calendar starts at the same height in Day, Week, Month, Year and List (story `OneBarOnTheGrid`).
 - **Slide between periods.** The calendar slides the way the period goes (`modules/planner/src/pages/planner/model/slide.ts`).
 - **Timeline page.** One lane per course, with:
@@ -87,7 +87,6 @@ What these mean for every build:
 4. **The timeline drops re-balance's reasons** (489f4c9b). Size S.
 5. **A 7-day carousel,** a window slid by controls (28 Nov). Turning at the edge covers the drag case. Ask the owner whether a free slider is still wanted.
 6. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
-7. **Year opens on January,** nine empty months before the plan. Open on the plan's span. Source: `docs/usability-review.md` #15, `docs/experience-review.md` F5. Size S.
 
 ## Trajectory
 

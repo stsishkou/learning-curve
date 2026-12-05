@@ -1,4 +1,4 @@
-import { dowShort, fmtDay, fmtHours, fmtMonthName } from '@lc/i18n/format'
+import { dowShort, fmtDay, fmtHours, fmtMonth, fmtMonthName } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   countsToBudget,
@@ -14,8 +14,9 @@ import {
 
 interface Props {
   plan: Plan
-  year: number
-  /** The occurrences of that year, with the hidden calendars already left out */
+  /** The first day of the first of the twelve months shown, wall-clock ms */
+  from: number
+  /** The occurrences of those months, with the hidden calendars already left out */
   items: Occurrence[]
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
   now: number | null
@@ -37,10 +38,10 @@ const SHADE = [
 const shadeOf = (hours: number) => SHADE[STEPS.filter((from) => hours > from).length]
 
 /**
- * The twelve months of a year on one screen. A day is shaded by its study hours, so the heavy and the empty
+ * Twelve months on one screen, from the month `from` names. A day is shaded by its study hours, so the heavy and the empty
  * stretches of the plan show at a glance; a dot marks a day with an all-day event, such as a deadline.
  */
-export function YearGrid({ plan, year, items, now, onPickDay, onPickMonth }: Props) {
+export function YearGrid({ plan, from, items, now, onPickDay, onPickMonth }: Props) {
   const hours = new Map<number, number>()
   const marked = new Set<number>()
   for (const o of items) {
@@ -49,8 +50,8 @@ export function YearGrid({ plan, year, items, now, onPickDay, onPickMonth }: Pro
     else if (countsToBudget(o)) hours.set(day, (hours.get(day) ?? 0) + durationHours(o))
   }
   const today = now === null ? null : startOfDay(now)
-  const months = Array.from({ length: 12 }, (_, i) => Date.UTC(year, i, 1))
-  const weekdays = Array.from({ length: 7 }, (_, i) => mondayOf(Date.UTC(year, 0, 1)) + i * DAY)
+  const months = Array.from({ length: 12 }, (_, i) => startOfMonth(from, i))
+  const weekdays = Array.from({ length: 7 }, (_, i) => mondayOf(from) + i * DAY)
 
   return (
     <div className="overflow-y-auto rounded-2xl p-4 lg:max-h-full">
@@ -66,7 +67,8 @@ export function YearGrid({ plan, year, items, now, onPickDay, onPickMonth }: Pro
                   className="-ml-1.5 rounded-md px-1.5 py-0.5 text-[13.5px] font-semibold hover:bg-surface-2"
                   onClick={() => onPickMonth(month)}
                 >
-                  {fmtMonthName(month)}
+                  {/* Where the twelve months run over a new year, the year is named where each begins. */}
+                  {month === from || new Date(month).getUTCMonth() === 0 ? fmtMonth(month) : fmtMonthName(month)}
                 </button>
               </h3>
               <div className="grid grid-cols-7 gap-0.5 text-center text-[11.5px] tabular-nums">
