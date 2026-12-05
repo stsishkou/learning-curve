@@ -152,11 +152,12 @@ export function roomOf(
     const spans = windows.get(weekday(day))
     const outside =
       spans !== undefined && start >= now && !spans.some((w) => start >= day + w.open && stop <= day + w.close)
-    own.set(e.uid, { day: ymd(day), start, end: stop, outside })
+    const into = request.intoHours === true
+    own.set(e.uid, { day: ymd(day), start, end: stop, outside: outside && !into })
     if (start < now) causes.set(e.uid, 'past')
     else if (!spans) causes.set(e.uid, 'not-study-day')
     else if (holidays.has(ymd(day)) || away.has(ymd(day))) causes.set(e.uid, 'day-off')
-    else if (outside) causes.set(e.uid, 'outside-hours')
+    else if (outside && into) causes.set(e.uid, 'outside-hours')
     else if (blocking.some((b) => b.s < stop && start < b.e)) causes.set(e.uid, 'taken')
   }
   return { days, weeks, deadline, daysOff, own, causes }

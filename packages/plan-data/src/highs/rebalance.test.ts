@@ -288,6 +288,25 @@ describe('planRebalance in particular cases', () => {
     expect(moves.map((m) => m.uid)).not.toContain('c0-review')
   })
 
+  test('hours the person names take in every session that stands outside them, and each says why', async () => {
+    const sessions = course(8, () => 0.5)
+    const plan = planOf(sessions)
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 1 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '15:00', to: '18:00' }),
+    }
+    const kept = await rebalance(plan, request)
+    expect(kept.moves).toEqual([])
+    const { moves, report } = await rebalance(plan, { ...request, intoHours: true })
+    expect(moves.map((m) => m.uid)).toEqual(sessions.map((e) => e.uid))
+    expect(moves.every((m) => m.start.slice(11) >= '15:00' && m.end.slice(11) <= '18:00')).toBe(true)
+    expect(moves.map((m, i) => m.start.slice(0, 10) === sessions[i]?.start.slice(0, 10))).not.toContain(false)
+    expect(new Set(Object.values(report.causes))).toEqual(new Set(['outside-hours']))
+  })
+
   test('a calendar with nothing left to move returns no moves and says so', async () => {
     const plan = planOf(course(5, () => 0.5).map((e) => ({ ...e, done: true })))
     const request: RebalanceRequest = {

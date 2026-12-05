@@ -186,6 +186,19 @@ describe('parseRebalanceRequest', () => {
     )
     expect(() => parseRebalanceRequest({ ...rest, days: [7] }, own)).toThrow(/days must list weekdays/)
   })
+
+  test("sessions go into the study hours when the hours are the person's: the plan's own, or named for this once", () => {
+    const { windows, ...rest } = valid
+    const guessed = plan([])
+    const own = { ...guessed, meta: { ...guessed.meta, studyTime: windows } }
+    expect(parseRebalanceRequest(rest, guessed).intoHours).toBeUndefined()
+    expect(parseRebalanceRequest(valid, guessed).intoHours).toBeUndefined()
+    expect(parseRebalanceRequest(rest, own).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...rest, days: [1, 2] }, guessed).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...rest, hours: { from: '15:00', to: '18:00' } }, guessed).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...valid, intoHours: true }, guessed).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...rest, intoHours: false }, own).intoHours).toBeUndefined()
+  })
 })
 
 describe('movingSessions', () => {

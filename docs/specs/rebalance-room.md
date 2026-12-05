@@ -1,6 +1,6 @@
 # Re-balance rules: study time and room
 
-Reviewed: 2026-12-03 at 41343d0. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
+Reviewed: 2026-12-06 at 093a442. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md` and
 `.claude/skills/planner-scheduling/concepts/time-and-room.md`.
 
@@ -52,6 +52,11 @@ and the rest are in [rebalance.md](rebalance.md), which holds the terms used her
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "is the smallest window that holds nine of ten open weekday sessions"
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "runs past midnight when the sessions do, and a day limit ends it after that many hours"
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "is not stretched by a couple of sessions put late in the evening by hand"
+- **RB-guess-to-mine** (holds) A guessed study time becomes the plan's own only when the person says so: by ticking
+  it or changing it in Settings, or by saving the hours of a re-balance with its moves.
+  Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const SuggestedHoursBecomeMineByATick:"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const HoursSavedWithTheMoves:"
+  Why: Settings showed the guess as if it were kept and stored nothing on Save, so the hours moved with the sessions.
 - **RB-request-time** (holds) A request gives its study time in one of three forms:
   - as windows;
   - as days, each keeping the plan's windows for that weekday, or the usual hours;
@@ -82,10 +87,26 @@ and the rest are in [rebalance.md](rebalance.md), which holds the terms used her
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a session in the gap between two windows of its day is outside the study hours; one inside either is not"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "is room up to its end, on the study day it opened on"
   Yields to: RB-own-slot
-- **RB-own-slot** (holds) A moving session that stands outside the study hours and is still ahead may keep its slot,
-  and that slot is room for it alone.
+- **RB-own-slot** (holds) While the study hours are a guess, or when the person keeps such sessions for this
+  re-balance, a moving session that stands outside the study hours and is still ahead may keep its slot, and that
+  slot is room for it alone.
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a session outside the study hours is room for itself only"
   Why: it was put there by hand, on purpose.
+  Yields to: RB-my-hours-win
+- **RB-my-hours-win** (holds) When the study hours are the person's own, every moving session that stands outside
+  them moves into them and gives "outside the study hours" as its reason. The hours are the person's own when the
+  plan keeps a study time, or when the request names or changes the days or hours.
+  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "when the hours are the person's, a session outside them has no room of its own and says so"
+  Pin: `packages/plan-domain/src/rebalance/request.test.ts` "sessions go into the study hours when the hours are the person's: the plan's own, or named for this once"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "hours the person names take in every session that stands outside them, and each says why"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const MyHoursTakeSessionsIn:"
+  Why: with every session outside new hours keeping its slot, a re-balance at the person's hours moved nothing: "looks
+  like rebalancing ignore user settings" (the owner, 6 Dec).
+- **RB-guess-judges-none** (holds) While the study hours are a guess, no session gives "outside the study hours" as
+  the reason it moved.
+  Pin: `packages/plan-domain/src/rebalance/room.test.ts` "while a session outside the hours keeps its room, being outside is not why it moves"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const GuessedHoursJudgeNoSession:"
+  Why: the guess is drawn from where the sessions stand, so it cannot fault where the person put one.
 - **RB-day-limit** (holds) No day holds more study across calendars than the plan's day limit.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "under a day limit no day holds more than the limit"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "under a day limit a day holds what the limit leaves after the other study of that day"

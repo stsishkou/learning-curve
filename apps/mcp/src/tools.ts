@@ -124,6 +124,12 @@ export const TOOLS = [
           description:
             "The weekdays sessions may go on in this one re-balance, 0 for Sunday to 6 for Saturday. The plan's study days (`meta.studyTime`; Monday to Friday when it names none) when left out. Name a weekend day only when the person agreed to study on it.",
         },
+        keepOutside: {
+          type: 'boolean',
+          default: false,
+          description:
+            'Leave the sessions that stand outside the study hours where they are. Left out, the person\'s hours win: when the plan keeps a study time (`meta.studyTime`) or this call names `hoursFrom`, `hoursTo` or `days`, every session outside them moves into them and says so in `causes` ("outside-hours"); while the hours are only a guess from where the sessions stand, such a session keeps its slot.',
+        },
         options: {
           type: 'boolean',
           default: false,

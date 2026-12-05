@@ -149,9 +149,16 @@ A busy all-day plan event makes its days days off, as above. A `free` one blocks
 
 The moving sessions' own slots count as free, since those sessions are the ones being placed.
 
-A moving session whose current slot lies **outside the study hours**, in none of its day's windows, and is still
-ahead (a session put at 21:00 by hand) keeps that slot as room for itself alone. It was put there on purpose and may
-stay there.
+**Whose hours.** The study hours are either the person's or a guess. They are the person's when the plan keeps a
+study time, or when the request names or changes the days or hours for this re-balance (`intoHours` in the request).
+Otherwise they are a guess from where the open sessions stand (RB-default-time).
+
+- **The person's hours win.** A moving session whose current slot lies outside them, in none of its day's windows,
+  has no room of its own. It moves into the hours, and its reason is "outside the study hours". Without this, a
+  person who changed the hours saw nothing move: every session stood outside the new hours and kept its slot.
+- **A guess judges no session.** While the hours are a guess, or when the person asks to keep such sessions for this
+  re-balance, a session outside the hours that is still ahead (one put at 21:00 by hand) keeps that slot as room for
+  itself alone, and being outside is never given as why it moved.
 
 **Day room.** `cap_d` is half an hour for each free slot, over all the day's windows. `lab_d` says whether the day
 holds four free slots in a row, which is the two hours a lab needs. Slots of two windows are never in a row, so a lab
@@ -350,7 +357,7 @@ outright, the result of the levels before it stands, also marked as not proven.
 `placeDay` gives the sessions of each day their start times, in order. Each session tries, in turn:
 
 1. its **current slot**, when its day did not change and the slot is still free. A slot outside the study hours
-   is room for that session alone, so it stays too;
+   that the session keeps (step 1, "Whose hours") is room for that session alone, so it stays too;
 2. the calendar's **usual start** for that weekday: its most common start on that weekday among its sessions
    inside the study hours, the earlier one on a tie;
 3. the slot right **after the previous session** of the day;

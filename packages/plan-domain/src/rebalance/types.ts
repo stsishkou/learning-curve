@@ -20,6 +20,11 @@ export interface RebalanceRequest {
    * days or hours for this one re-balance. A weekday without a window takes no session
    */
   windows: StudyWindow[]
+  /**
+   * Sessions outside the study hours move into them: the hours are the person's own, not a guess from where the
+   * sessions stand. Absent: such a session may keep its slot, as one put there by hand
+   */
+  intoHours?: boolean
 }
 
 /**

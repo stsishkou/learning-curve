@@ -290,7 +290,7 @@ moving the person's sessions".
 | **Replaces** | A re-flow of the whole course for any change (run D: 24 of 24 "to keep the pace"); catch-up, shift and re-balance as three separate answers to "I fell behind" |
 | **Backing** | RB-aims-rhythm puts the rhythm above staying put; RB-levels makes a new order of aims a change of order, not of the program |
 | **Size** | M for the aim; M for the proposals |
-| **Rules** | A new RB-aims-repair; RB-ask-on-day-off moves from planned to built; the catch-up dialog's offers become one proposal |
+| **Rules** | A new rule for the order of the repair aims; RB-ask-on-day-off moves from planned to built; the catch-up dialog's offers become one proposal |
 | **Ruling** | Where does a proposal live: the overdue bar that exists, a pill on the course, or both? May a repair change the finish day without asking twice? |
 
 ### R6. Remember, and start from a name

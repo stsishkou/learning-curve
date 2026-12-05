@@ -5,6 +5,7 @@ import {
   deadlineChange,
   deadlineOf,
   parseLocal,
+  sameStudyTime,
   shiftTargets,
   type Plan,
   type PlanChange,
@@ -118,6 +119,8 @@ function RescheduleForm({
     preset?.mode === 'rebalance' && preset.finishBy !== undefined ? 'finish' : 'rhythm',
   )
   const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
+  const [keepOutside, setKeepOutside] = useState(false)
+  const [saveHours, setSaveHours] = useState(false)
   // The request the options were asked for with the button: another request has to be asked about again.
   const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
@@ -137,6 +140,12 @@ function RescheduleForm({
   const nowLabel = known
     ? (RHYTHM_OPTIONS.find((p) => p.key === rhythmNow(plan, calendar, from))?.label() ?? null)
     : null
+  // Hours the plan keeps, or changed here, are the person's: sessions outside them go in. The rest is a guess from
+  // where the sessions stand, and judges none of them.
+  const kept = Boolean(plan.meta.studyTime?.length)
+  const edited = !sameStudyTime(windows, studyTimeOf(plan))
+  const stated = kept || edited
+  const intoHours = stated && !keepOutside
   const request = useMemo<RebalanceRequest | null>(() => {
     if (!rebalancing || !calendar || !from || studyTimeProblem(windows)) return null
     if (aim === 'rhythm') {
@@ -147,10 +156,13 @@ function RescheduleForm({
         target: { mode: 'rhythm', perDay },
         overBudget,
         windows,
+        ...(intoHours ? { intoHours } : {}),
       }
     }
-    return finishable ? finishByRequest(plan, { calendar, from, finishBy: finish, overBudget, windows }) : null
-  }, [plan, rebalancing, calendar, from, due, aim, finish, finishable, perDay, overBudget, windows])
+    return finishable
+      ? finishByRequest(plan, { calendar, from, finishBy: finish, overBudget, windows, intoHours })
+      : null
+  }, [plan, rebalancing, calendar, from, due, aim, finish, finishable, perDay, overBudget, windows, intoHours])
   const outcome = useRebalance(rebalance, plan, request, open)
   const { result } = outcome
   // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks.
@@ -206,8 +218,15 @@ function RescheduleForm({
     setWindows(option.request.windows)
     setOverBudget(option.request.overBudget)
   }
+  const hoursStep: PlanChange | null =
+    rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
+      ? { type: 'plan.studyTime', windows }
+      : null
   const ready = rebalancing
-    ? request !== null && !outcome.working && result?.report.unplaced === 0 && (moves !== null || deadlineStep !== null)
+    ? request !== null &&
+      !outcome.working &&
+      result?.report.unplaced === 0 &&
+      (moves !== null || deadlineStep !== null || hoursStep !== null)
     : shifting || deadlineStep !== null
 
   function chooseCalendars(next: string[]) {
@@ -226,7 +245,9 @@ function RescheduleForm({
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
-    const changes = [deadlineStep, rebalancing ? moves : shifting ? shift : null].filter((change) => change !== null)
+    const changes = [hoursStep, deadlineStep, rebalancing ? moves : shifting ? shift : null].filter(
+      (change) => change !== null,
+    )
     setBusy(true)
     try {
       await onApply(changes)
@@ -354,7 +375,19 @@ function RescheduleForm({
                 </summary>
                 <div className="mt-2 grid gap-2">
                   <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
-                  <p className={HINT}>{m.reschedule_study_time_hint()}</p>
+                  <p className={HINT}>{stated ? m.reschedule_study_time_hint() : m.reschedule_study_time_guess()}</p>
+                  {(edited || !kept) && (
+                    <label className={CHECK}>
+                      <input type="checkbox" checked={saveHours} onChange={(e) => setSaveHours(e.target.checked)} />
+                      {m.reschedule_save_study_time()}
+                    </label>
+                  )}
+                  {stated && (
+                    <label className={CHECK}>
+                      <input type="checkbox" checked={keepOutside} onChange={(e) => setKeepOutside(e.target.checked)} />
+                      {m.reschedule_keep_outside()}
+                    </label>
+                  )}
                 </div>
               </details>
               {studyTimeProblem(windows) && (

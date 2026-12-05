@@ -10,6 +10,8 @@ interface FinishBy {
   overBudget?: boolean | undefined
   /** The study days and hours of this one re-balance; the plan's own when left out */
   windows?: StudyWindow[] | undefined
+  /** Sessions outside the study hours move into them */
+  intoHours?: boolean | undefined
 }
 
 /**
@@ -18,7 +20,15 @@ interface FinishBy {
  */
 export function finishByRequest(
   plan: Plan,
-  { calendar, from, finishBy, overBudget = false, windows = studyTimeOf(plan) }: FinishBy,
+  { calendar, from, finishBy, overBudget = false, windows = studyTimeOf(plan), intoHours = false }: FinishBy,
 ): RebalanceRequest {
-  return { calendar, from, deadline: addDays(finishBy, 1), target: { mode: 'deadline' }, overBudget, windows }
+  return {
+    calendar,
+    from,
+    deadline: addDays(finishBy, 1),
+    target: { mode: 'deadline' },
+    overBudget,
+    windows,
+    ...(intoHours ? { intoHours } : {}),
+  }
 }

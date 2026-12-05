@@ -1,6 +1,6 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, isSession, parseLocal, toLocalString, type Plan, type SessionMove } from '@lc/plan-domain'
+import { DAY, isSession, parseLocal, studyTimeOf, toLocalString, type Plan, type SessionMove } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import {
   currentRhythm,
@@ -226,6 +226,72 @@ export const RebalanceByRhythm: Story = {
       ),
     )
     await expect(await body.findByText(ends('2027-02-15'))).toBeVisible()
+  },
+}
+
+/** Opens the study days and hours of this re-balance, which are folded away */
+async function openStudyTime(canvasElement: HTMLElement) {
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.click(body.getByText((text) => text.startsWith(m.reschedule_study_time({ text: '' }))))
+}
+
+const myHours = [1, 2, 3, 4, 5].map((weekday) => ({ day: weekday, from: '15:00', to: '18:00' }))
+const withMyHours: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, studyTime: myHours } }
+
+/**
+ * Hours the plan does not keep are a guess from where the sessions stand: the dialog says so and asks for no session
+ * to be moved for standing outside them.
+ */
+export const GuessedHoursJudgeNoSession: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await waitFor(() => expect(args.rebalance).toHaveBeenCalled())
+    await expect(args.rebalance).not.toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ intoHours: true }))
+    await openStudyTime(canvasElement)
+    await expect(body.getByText(m.reschedule_study_time_guess())).toBeVisible()
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_keep_outside() })).toBeNull()
+  },
+}
+
+/**
+ * The person's own hours take in the sessions that stand outside them, unless the person keeps those where they are
+ * for this once.
+ */
+export const MyHoursTakeSessionsIn: Story = {
+  args: { plan: withMyHours },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        withMyHours,
+        expect.objectContaining({ windows: myHours, intoHours: true }),
+      ),
+    )
+    await openStudyTime(canvasElement)
+    await userEvent.click(body.getByRole('checkbox', { name: m.reschedule_keep_outside() }))
+    await waitFor(() =>
+      expect(args.rebalance).not.toHaveBeenLastCalledWith(withMyHours, expect.objectContaining({ intoHours: true })),
+    )
+  },
+}
+
+/** Ticking Save stores the hours of this re-balance as the plan's own, before the moves. */
+export const HoursSavedWithTheMoves: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await body.findByText(ends('2027-02-15'))
+    await openStudyTime(canvasElement)
+    await userEvent.click(body.getByRole('checkbox', { name: m.reschedule_save_study_time() }))
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith([
+        { type: 'plan.studyTime', windows: studyTimeOf(fixturePlan) },
+        expect.objectContaining({ type: 'events.move' }),
+      ]),
+    )
   },
 }
 

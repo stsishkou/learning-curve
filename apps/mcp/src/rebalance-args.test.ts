@@ -88,6 +88,15 @@ describe('requestFromTool', () => {
     })
   })
 
+  test('named hours or days take the sessions outside them in, unless they are to be kept', () => {
+    const plan = planOf(course(5, () => 0.5))
+    const asked = { calendar: 'c0', from: '2026-12-07', mode: 'rhythm', perDay: 1 }
+    expect(requestFromTool(asked, plan).intoHours).toBeUndefined()
+    expect(requestFromTool({ ...asked, hoursFrom: '15:00', hoursTo: '18:00' }, plan).intoHours).toBe(true)
+    expect(requestFromTool({ ...asked, days: [1, 2, 6] }, plan).intoHours).toBe(true)
+    expect(requestFromTool({ ...asked, hoursFrom: '15:00', keepOutside: true }, plan).intoHours).toBeUndefined()
+  })
+
   test('the deadline mode without a deadline anywhere is refused', () => {
     const plan = planOf(course(5, () => 0.5))
     expect(() => requestFromTool({ calendar: 'c0', from: '2026-12-07', mode: 'deadline' }, plan)).toThrow(

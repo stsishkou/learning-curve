@@ -41,6 +41,10 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
   const [budget, setBudget] = useState(String(weeklyBudgetHours))
   const [limit, setLimit] = useState(dayLimit === undefined ? '' : String(dayLimit))
   const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
+  const kept = Boolean(plan.meta.studyTime?.length)
+  // Hours the plan does not keep are a guess that moves with the sessions: they become the person's only when the
+  // person says so, by the tick or by changing them.
+  const [mine, setMine] = useState(kept)
   const [lead, setLead] = useState(reminder?.lead ?? 0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +62,9 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
     if (onApply && hours !== weeklyBudgetHours) changes.push({ type: 'plan.budget', hours })
     const nextLimit = limit.trim() === '' ? null : Number(limit)
     if (onApply && nextLimit !== (dayLimit ?? null)) changes.push({ type: 'plan.dayLimit', hours: nextLimit })
-    if (onApply && !sameStudyTime(windows, studyTimeOf(plan))) changes.push({ type: 'plan.studyTime', windows })
+    if (onApply && mine && (!kept || !sameStudyTime(windows, studyTimeOf(plan)))) {
+      changes.push({ type: 'plan.studyTime', windows })
+    }
     if (!onApply || !changes.length) {
       onClose()
       return
@@ -138,8 +144,24 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
             </div>
             <fieldset className={FIELD} aria-describedby={`${ids}-study-hint`}>
               <legend>{m.settings_study_time()}</legend>
-              <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
-              <p id={`${ids}-study-hint`}>{m.settings_study_time_hint()}</p>
+              <StudyTimeEditor
+                value={windows}
+                fallback={defaultStudyHours(plan)}
+                onChange={(next) => {
+                  setWindows(next)
+                  setMine(true)
+                }}
+              />
+              {!kept && (
+                <label className="flex items-center gap-2 text-[13.5px] text-ink">
+                  <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+                  {m.reschedule_save_study_time()}
+                </label>
+              )}
+              <p id={`${ids}-study-hint`}>
+                {!kept && <b className="font-medium text-ink">{m.settings_study_time_guess()} </b>}
+                {m.settings_study_time_hint()}
+              </p>
             </fieldset>
           </>
         )}

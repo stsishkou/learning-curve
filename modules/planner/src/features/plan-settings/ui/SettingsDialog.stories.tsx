@@ -1,4 +1,5 @@
 import { m } from '@lc/i18n/messages'
+import { studyTimeOf, type Plan } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
@@ -37,6 +38,38 @@ export const EnterSaves: Story = {
     await pressEnter()
     await expect(args.onApply).toHaveBeenCalledTimes(1)
     await expect(args.onApply).toHaveBeenCalledWith([{ type: 'plan.budget', hours: 10 }])
+    await expect(args.onClose).toHaveBeenCalled()
+  },
+}
+
+/**
+ * A plan that keeps no study time shows a guess from where its sessions stand. Saving something else leaves it a
+ * guess; ticking it makes it the person's, so that a re-balance moves sessions into it.
+ */
+export const SuggestedHoursBecomeMineByATick: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await body.findByText(m.settings_study_time_guess(), { exact: false })
+    await userEvent.click(await body.findByRole('checkbox', { name: m.reschedule_save_study_time() }))
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(args.onApply).toHaveBeenCalledWith([{ type: 'plan.studyTime', windows: studyTimeOf(fixturePlan) }])
+  },
+}
+
+const evenings: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, studyTime: [{ day: 1, from: '21:00', to: '24:00' }] },
+}
+
+/** Hours the plan keeps are the person's already: nothing is suggested, and Save without a change stores nothing. */
+export const KeptHoursAreNotSuggested: Story = {
+  args: { plan: evenings },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await body.findByLabelText(m.settings_budget())
+    await expect(body.queryByText(m.settings_study_time_guess())).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(args.onApply).not.toHaveBeenCalled()
     await expect(args.onClose).toHaveBeenCalled()
   },
 }

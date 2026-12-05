@@ -24,6 +24,7 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
   - "it works unclear, unprecise, too much gap and ambiguity, but it should be a pretty clear and a kill-app feature. Usage is weird, because visually it is unclear what the result and what the difference, and what the benefits user gets".
   - "It is also hard to provide a new schedule from scratch without presets, or without using previous used preset, or config".
   - Asked what one press should do, the owner chose a plan that repairs itself by proposing, and one course made clear, "also taking the best we can achieve from" comparing variants side by side.
+  - "review how user provides slots are worked, looks like rebalancing ignore user settings". The cause: every session outside changed hours kept its slot as "put there by hand" (RB-own-slot). The ruling, asked the same day: "My hours win" (RB-my-hours-win, RB-guess-judges-none, RB-guess-to-mine).
   - What these mean: say whether anything is worth changing before offering a change; price every result against the plan as it is; ask for an outcome, not a rhythm; remember the last choice. `docs/reschedule-research.md` has the measured runs and the concepts R1–R9.
 
 ## Now
@@ -40,6 +41,7 @@ Stages so far:
 
 - **Where it runs:** the Reschedule dialog (`modules/planner/src/features/reschedule/`), the server function `apps/web/src/server/reschedule.ts`, and the MCP tool (`apps/mcp/src/tools.ts`).
 - **The rulings from stage 4** are rules now: RB-windows-gap, RB-option-windows and RB-mcp-hours.
+- **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold
 
@@ -55,7 +57,7 @@ Ranked by what the owner has asked for, then by size:
 4. **Split a session into sittings to fit short windows,** for example a 2 h session in two 1 h lunch breaks (RB-split-sittings). Today lengths never change; sittings exist already. Needs a ruling. Size L.
 5. **Show the room.** For each week, show the hours needed against the hours available, and which rule binds. This is the transparency the owner asked for on 1 Dec. Size M.
 6. **The timeline drops the reasons for each move.** Size S.
-7. **Study time is a guess until the owner sets theirs, and the guess makes false reasons.** On the live plan it is unset, so the solver uses 11:00–14:00 on weekdays, while 5 of the owner's 10 done sessions began at 22:00–23:00; a re-balance then moves the evening sessions as "outside the study hours" (measured 6 Dec, `docs/reschedule-research.md` §2.1, R4). Ask on the first re-balance, from where the person really studied, and give no such cause on a guess. Size S.
+7. **Ask for the study time from where the person really studied.** A guess no longer faults a session (RB-guess-judges-none), but it is still drawn from the open sessions: on the live plan 11:00–14:00, while 5 of the owner's 10 done sessions began at 22:00–23:00 (`docs/reschedule-research.md` §2.1, R4). Suggest windows from done sessions too, and ask on the first re-balance. Size S.
 8. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
 9. **Lengths from reality.** Size the remaining sessions or the finish forecast by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`). Size L.
 10. **The preview is a list, not the calendar.** The Reschedule dialog lists the moves as text (`PlanDiffList`); the week and month grids never show where sessions will land before Apply. Researched in `docs/rebalance-preview-research.md` (V1–V7: a complete linked list, a ghost and a ringed block on the grid, each week's room, reasons, an Apply you can follow); stage 2 of `docs/competitive-direction.md`. Size M.

@@ -171,7 +171,7 @@ describe('roomOf', () => {
       ],
     })
     expect([r.own.get(lunch.uid)?.outside, r.causes.get(lunch.uid)]).toEqual([false, undefined])
-    expect([r.own.get(gap.uid)?.outside, r.causes.get(gap.uid)]).toEqual([true, 'outside-hours'])
+    expect([r.own.get(gap.uid)?.outside, r.causes.get(gap.uid)]).toEqual([true, undefined])
   })
 
   test('under a day limit a day holds what the limit leaves after the other study of that day', () => {
@@ -192,7 +192,7 @@ describe('roomOf', () => {
       event('c', '2026-12-13T11:00', '2026-12-13T12:00'),
     ]
     const clash = event('o', '2026-12-08T12:30', '2026-12-08T13:30')
-    const r = room(plan([...sessions, clash], ['2026-12-09']))
+    const r = room(plan([...sessions, clash], ['2026-12-09']), { intoHours: true })
     expect(sessions.map((e) => r.causes.get(e.uid))).toEqual([
       'past',
       'taken',
@@ -214,6 +214,18 @@ describe('roomOf', () => {
     })
     expect(r.own.get(course[0]?.uid ?? '')?.outside).toBe(false)
     expect(dayOf(r, '2026-12-08')?.slots.at(-1)).toBe(parseLocal('2026-12-08T13:30'))
+  })
+
+  test("when the hours are the person's, a session outside them has no room of its own and says so", () => {
+    const late = event('c', '2026-12-08T21:00', '2026-12-08T22:00')
+    const r = room(plan([...course, late]), { intoHours: true })
+    expect(r.own.get(late.uid)?.outside).toBe(false)
+    expect(r.causes.get(late.uid)).toBe('outside-hours')
+  })
+
+  test('while a session outside the hours keeps its room, being outside is not why it moves', () => {
+    const late = event('c', '2026-12-08T21:00', '2026-12-08T22:00')
+    expect(room(plan([...course, late])).causes.has(late.uid)).toBe(false)
   })
 
   test('a slot outside the study hours that has passed is no room for its session', () => {

@@ -41,7 +41,18 @@ export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequ
     throw new Error('The deadline mode needs a deadline: type one, or add a milestone to the calendar')
   }
   if (due !== null && due <= from) throw new Error('The deadline must come after the first day')
-  return { calendar, from, deadline, target: aim, overBudget: overBudget === true, windows: windowsOf(value, plan) }
+  // Hours the request names in passing, or the plan keeps, are the person's; windows alone may be the plan's guess.
+  const stated = Boolean(plan.meta.studyTime?.length) || value.hours !== undefined || value.days !== undefined
+  const intoHours = typeof value.intoHours === 'boolean' ? value.intoHours : stated
+  return {
+    calendar,
+    from,
+    deadline,
+    target: aim,
+    overBudget: overBudget === true,
+    windows: windowsOf(value, plan),
+    ...(intoHours ? { intoHours } : {}),
+  }
 }
 
 const isWeekday = (value: unknown): value is number =>
