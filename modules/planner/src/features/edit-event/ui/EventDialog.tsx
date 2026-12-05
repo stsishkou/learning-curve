@@ -366,9 +366,12 @@ export function EventDialog({
         ) : undefined,
         meta: (
           <span ref={inside} className="contents" style={calendarColor(calendar?.color)}>
-            <Dot className="size-2.5" />
-            {calendar?.name}, {when}
-            {event.availability === 'free' ? `, ${m.event_free()}` : ''}
+            {/* One run of text with its dot, so a long name wraps after the dot instead of leaving it on a line alone. */}
+            <span>
+              <Dot className="mr-2 inline-block size-2.5 align-[0.05em]" />
+              {calendar?.name}, {when}
+              {event.availability === 'free' ? `, ${m.event_free()}` : ''}
+            </span>
             {movedFrom && <span className="basis-full text-[12.5px]">{movedFrom}</span>}
             {event.done && (
               <span className="rounded-md border border-current px-[5px] text-[11.5px] text-done-ink">{m.done()}</span>

@@ -101,6 +101,35 @@ type Story = StoryObj<typeof meta>
 /** A study session that has not started yet. */
 export const Session: Story = {}
 
+const LONG_NAME = 'Certified Partner Specialist: Gemini Agent Development and Deployment on Vertex AI Agent Engine'
+
+/** A long calendar name wraps after the calendar's dot, which stays at the start of its first line. */
+export const LongCalendarName: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c) => (c.id === upcoming.calendar ? { ...c, name: LONG_NAME } : c)),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dlg = dialogOf(canvasElement)
+    const dot = dlg.querySelector('i.bg-cal')
+    const walker = dlg.ownerDocument.createTreeWalker(dlg, NodeFilter.SHOW_TEXT)
+    let name: Text | null = null
+    for (let node = walker.nextNode(); node && !name; node = walker.nextNode()) {
+      if (node instanceof Text && node.data.includes(LONG_NAME)) name = node
+    }
+    if (!dot || !name) throw new Error('no dot or calendar name')
+    const range = dlg.ownerDocument.createRange()
+    range.selectNodeContents(name)
+    const [line] = range.getClientRects()
+    if (!line) throw new Error('the name is not laid out')
+    const box = dot.getBoundingClientRect()
+    await expect(box.top).toBeGreaterThanOrEqual(line.top - 1)
+    await expect(box.bottom).toBeLessThanOrEqual(line.bottom + 1)
+  },
+}
+
 /** Mark done asks how long the session took: one choice marks it done with that time. */
 export const MarkDone: Story = {
   play: async ({ args, canvasElement }) => {
