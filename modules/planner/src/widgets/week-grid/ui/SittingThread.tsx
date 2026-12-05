@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { parseLocal } from '@lc/plan-domain'
+import { parseLocal, type PlanEvent } from '@lc/plan-domain'
 import { calendarColor } from '@lc/ui'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react'
 
@@ -10,6 +10,9 @@ import type { ThreadPoints } from '../model/thread'
 /** The spots, and where the edge markers go: the top, the left and the right of the days the scroller shows now, px */
 interface Drawing {
   spots: ThreadSpot[]
+  /** Where the hairlines end: the cards of the session before the chain and after it, when they are drawn */
+  before: { x: number; y: number } | null
+  after: { x: number; y: number } | null
   top: number
   left: number
   right: number
@@ -33,14 +36,18 @@ interface Props {
   color: string
   /** Width of the hour column, px: the left edge marker stays clear of it */
   gutter: number
+  /** The parts of a topic, joined by a whole line; the sittings of a session are joined by a dashed one */
+  solid?: boolean | undefined
+  /** The course's session before the chain and after it: a hairline goes to each that is on screen */
+  around?: { before: PlanEvent | null; after: PlanEvent | null } | undefined
 }
 
 /**
- * The thread of a session spread over sittings, over the grid's content: a dashed line through its sittings in the
- * shown days, a number on each, and a marker at the edge for the ones before and after them. It reads where the cards
+ * The thread of a chain, over the grid's content: a line through its events in the shown days (the sittings of a
+ * session, or the parts of a topic), a number on each, and a marker at the edge for the ones before and after them. It reads where the cards
  * are drawn, so it follows their lanes, a drag and the scroll.
  */
-export function SittingThread({ scroller, header, points, color, gutter }: Props) {
+export function SittingThread({ scroller, header, points, color, gutter, solid, around }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [drawing, setDrawing] = useState<Drawing | null>(null)
   // Bumped when the grid scrolls or changes size: the cards are elsewhere on the screen then.
@@ -61,14 +68,23 @@ export function SittingThread({ scroller, header, points, color, gutter }: Props
       const x = r.left - origin.left + SPOT_IN
       return [{ x, y: r.top - origin.top + r.height / 2, index: points.before + i + 1 }]
     })
+    const at = (event: PlanEvent | null | undefined) => {
+      if (!event) return null
+      const key = eventKey({ uid: event.uid, s: parseLocal(event.start) })
+      const r = area.querySelector(`[data-key="${CSS.escape(key)}"]`)?.getBoundingClientRect()
+      return r ? { x: r.left - origin.left + SPOT_IN, y: r.top - origin.top + r.height / 2 } : null
+    }
     const next: Drawing = {
       spots,
+      // A hairline starts at the chain's own end: with parts off screen on that side, the edge marker is the end.
+      before: points.before === 0 ? at(around?.before) : null,
+      after: points.after === 0 ? at(around?.after) : null,
       top: area.scrollTop + (header.current?.offsetHeight ?? 0),
       left: area.scrollLeft + gutter,
       right: area.scrollLeft + area.clientWidth,
     }
     setDrawing((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
-  }, [scroller, header, points, gutter, moves])
+  }, [scroller, header, points, gutter, moves, around])
 
   useEffect(() => {
     const area = scroller.current
@@ -92,6 +108,10 @@ export function SittingThread({ scroller, header, points, color, gutter }: Props
     drawing && first && points.before > 0 ? { x: drawing.left + EDGE_IN, y: drawing.top + EDGE_DOWN } : null
   const later = drawing && last && points.after > 0 ? { x: drawing.right - EDGE_IN, y: drawing.top + EDGE_DOWN } : null
   const line = [...(earlier ? [earlier] : []), ...spots, ...(later ? [later] : [])]
+  const leads = [
+    ...(drawing?.before && first ? [[drawing.before, first]] : []),
+    ...(drawing?.after && last ? [[last, drawing.after]] : []),
+  ]
   return (
     <div
       ref={box}
@@ -100,7 +120,7 @@ export function SittingThread({ scroller, header, points, color, gutter }: Props
       className="pointer-events-none absolute inset-0 z-3 motion-safe:animate-[lc-fade-in_150ms_ease-out]"
       style={calendarColor(color)}
     >
-      <ThreadMarks line={line} spots={spots} radius={RADIUS} />
+      <ThreadMarks line={line} spots={spots} radius={RADIUS} solid={solid} leads={leads} />
       {earlier && (
         <span className={EDGE} style={{ left: earlier.x, top: earlier.y }}>
           {m.sitting_earlier({ count: points.before })}

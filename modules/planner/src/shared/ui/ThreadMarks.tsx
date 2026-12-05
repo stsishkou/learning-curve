@@ -11,20 +11,36 @@ interface Props {
   spots: readonly ThreadSpot[]
   /** Of a spot's circle, px */
   radius: number
+  /** A whole line: the parts of a topic. Dashed without it: the sittings of one session */
+  solid?: boolean | undefined
+  /** Thin lines to what comes before and after the chain, each from a spot outwards */
+  leads?: readonly (readonly { x: number; y: number }[])[] | undefined
 }
 
 /**
- * The marks of a session spread over sittings: a dashed line in the calendar colour (`--c`, set by the caller) through
- * its sittings and a numbered circle on each.
+ * The marks of a chain: a line in the calendar colour (`--c`, set by the caller) through its events and a numbered
+ * circle on each. The sittings of a session are joined by a dashed line, the parts of a topic by a whole one, with a
+ * hairline to the course's session before and after it.
  */
-export function ThreadMarks({ line, spots, radius }: Props) {
+export function ThreadMarks({ line, spots, radius, solid = false, leads = [] }: Props) {
   return (
     <svg className="absolute inset-0 size-full overflow-visible">
+      {leads.map((lead) => (
+        <polyline
+          key={lead.map((p) => `${p.x},${p.y}`).join(' ')}
+          data-thread-lead
+          points={lead.map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          strokeWidth={1}
+          strokeLinecap="round"
+          className="stroke-(--c) opacity-70"
+        />
+      ))}
       <polyline
         points={line.map((p) => `${p.x},${p.y}`).join(' ')}
         fill="none"
         strokeWidth={2}
-        strokeDasharray="5 4"
+        {...(solid ? {} : { strokeDasharray: '5 4' })}
         strokeLinecap="round"
         className="stroke-(--c)"
       />

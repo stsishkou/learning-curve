@@ -7,6 +7,8 @@ import {
   durationHours,
   groupKey,
   hm,
+  isSession,
+  splitCounter,
   startOfDay,
   startOfMonth,
   ymd,
@@ -18,7 +20,7 @@ import {
 import { calendarColor, Dot, Link2 } from '@lc/ui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 
-import { eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
+import { chainsOf, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -101,6 +103,7 @@ export function MonthGrid({
   const turn = useEdgeTurn()
   const [drag, setDrag] = useState<Drag | null>(null)
   const groups = useMemo(() => linkedGroups(plan), [plan])
+  const chains = useMemo(() => chainsOf(plan), [plan])
   const [pointed, setPointed] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
   const press = useRef<Press | null>(null)
@@ -222,20 +225,19 @@ export function MonthGrid({
   const shownOf = (day: number, list: Occurrence[]) => rowsOf(day, list).filter((row) => !row.preview).length
 
   const threadAt = drag ? undefined : [pointed, focused].flatMap((k) => items.filter((o) => eventKey(o) === k)).at(0)
-  const held = threadAt ? groups.get(groupKey(threadAt)) : undefined
-  // A session of one sitting, marked unfinished, has nothing to join: the month is not faded to draw a lone "1".
-  const thread = held && held.sittings.length > 1 ? held : undefined
+  // A session of one sitting that is no part of a topic has nothing to join: the month is not faded for it.
+  const thread = threadAt ? chains.get(threadAt.uid) : undefined
+  const placeIn = (o: Occurrence) => (thread ? thread.events.findIndex((e) => e.uid === o.uid) : -1)
   const threadState = (o: Occurrence): 'sister' | 'faded' | undefined => {
     if (!thread || !threadAt) return undefined
-    if (groupKey(o) !== thread.key) return 'faded'
-    return eventKey(o) === eventKey(threadAt) ? undefined : 'sister'
+    if (placeIn(o) >= 0) return eventKey(o) === eventKey(threadAt) ? undefined : 'sister'
+    // Around a topic the rest of its course keeps its strength: the thread shows where in the course the topic is.
+    return thread.kind === 'topic' && o.calendar === thread.calendar ? undefined : 'faded'
   }
-  const parts: ThreadPart[] = thread
-    ? items
-        .filter((o) => groupKey(o) === thread.key)
-        .toSorted((a, b) => a.s - b.s)
-        .map((o) => ({ key: eventKey(o), index: thread.sittings.findIndex((s) => s.uid === o.uid) + 1 }))
-    : []
+  const parts: ThreadPart[] = items
+    .filter((o) => placeIn(o) >= 0)
+    .toSorted((a, b) => a.s - b.s)
+    .map((o) => ({ key: eventKey(o), index: placeIn(o) + 1 }))
 
   return (
     <div ref={box} className="overflow-auto rounded-2xl lg:max-h-full">
@@ -294,7 +296,7 @@ export function MonthGrid({
                       </div>
                     )
                   const state = threadState(o)
-                  const joins = group !== undefined && group.sittings.length > 1
+                  const joins = chains.has(o.uid)
                   return (
                     <button
                       key={eventKey(o)}
@@ -325,7 +327,7 @@ export function MonthGrid({
                         if (suppressClick.current) suppressClick.current = false
                         else onSelect(o)
                       }}
-                      // Only a session spread over sittings has a thread: a finger's touch would flash it while scrolling.
+                      // Only an event of a chain has a thread: a finger's touch would flash it while scrolling.
                       {...(joins && {
                         onPointerEnter: (e: PointerEvent<HTMLElement>) => {
                           if (e.pointerType !== 'touch') setPointed(eventKey(o))
@@ -355,7 +357,9 @@ export function MonthGrid({
             </div>
           )
         })}
-        {thread && <MonthThread grid={grid} parts={parts} color={colorOf(thread.calendar)} />}
+        {thread && (
+          <MonthThread grid={grid} parts={parts} color={colorOf(thread.calendar)} solid={thread.kind === 'topic'} />
+        )}
         {turn.waiting !== 0 && (
           <>
             <div
@@ -398,6 +402,8 @@ function ChipBody({
   /** On a later day of an event that began before it: the time belongs to the first day */
   continued?: boolean
 }) {
+  // Parts of one topic differ only in their counter: it is kept whole, and the topic is what gets cut.
+  const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
   return (
     <>
       <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''}`} />
@@ -405,8 +411,14 @@ function ChipBody({
       <span
         className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
       >
-        {o.title}
+        {topic}
+        {counter && <span className="sr-only"> {counter}</span>}
       </span>
+      {counter && (
+        <span aria-hidden data-part className="flex-none text-[11px] text-muted tabular-nums">
+          {counter.slice(1, -1)}
+        </span>
+      )}
       {group && (
         <Link2
           role="img"

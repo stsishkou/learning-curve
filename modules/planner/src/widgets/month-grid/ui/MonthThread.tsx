@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { ThreadMarks, type ThreadSpot } from '../../../shared/ui'
 
-/** A sitting's chip, by its `data-key`, and its number in the whole session */
+/** A chip of the chain, by its `data-key`, and its number in the whole chain */
 export interface ThreadPart {
   key: string
   index: number
@@ -20,10 +20,12 @@ interface Props {
   parts: ThreadPart[]
   /** The session's calendar colour */
   color: string
+  /** The parts of a topic, joined by a whole line; the sittings of a session are joined by a dashed one */
+  solid?: boolean | undefined
 }
 
-/** The thread of a session spread over sittings, over the month: a dashed line through their chips, a number on each. */
-export function MonthThread({ grid, parts, color }: Props) {
+/** The thread of a chain over the month: a line through the chips of its events, a number on each. */
+export function MonthThread({ grid, parts, color, solid }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [spots, setSpots] = useState<ThreadSpot[]>([])
 
@@ -49,7 +51,7 @@ export function MonthThread({ grid, parts, color }: Props) {
       className="pointer-events-none absolute inset-0 motion-safe:animate-[lc-fade-in_150ms_ease-out]"
       style={calendarColor(color)}
     >
-      <ThreadMarks line={spots} spots={spots} radius={RADIUS} />
+      <ThreadMarks line={spots} spots={spots} radius={RADIUS} solid={solid} />
     </div>
   )
 }

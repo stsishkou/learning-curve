@@ -550,6 +550,86 @@ export const LoneSittingSelected: Story = {
   },
 }
 
+/** The three parts of one topic in the fixture week: Tuesday 13:00, then Thursday 12:00 and 13:00 */
+const TOPIC = ['certs-014@learning-curve', 'certs-016@learning-curve', 'certs-017@learning-curve']
+/** The course's session before the topic, the lab between its parts and the lab after it */
+const TOPIC_BEFORE = 'certs-013@learning-curve'
+const TOPIC_BETWEEN = 'certs-015@learning-curve'
+const TOPIC_AFTER = 'certs-018@learning-curve'
+/** Saturday's buffer, of another calendar */
+const ELSEWHERE = 'journey-002@learning-curve'
+const threadOf = (canvas: HTMLElement) => canvas.querySelector('[data-sitting-thread]')
+
+/**
+ * The parts of one topic differ only in their counter, so a card keeps it whole at any width and cuts the topic: at
+ * 130 px a column, the mark of each part is inside its card. A session that is the whole of its topic has none.
+ */
+export const APartKeepsItsMark: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 52 + 7 * 130 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const cards = cardsOf(canvasElement, fixturePlan, TOPIC)
+    const marks = cards.map((card) => card?.querySelector<HTMLElement>('[data-part]') ?? null)
+    await expect(marks.map((mark) => mark?.textContent)).toEqual(['1/3', '2/3', '3/3'])
+    const inside = marks.map((mark, i) => {
+      const card = cards[i]?.getBoundingClientRect()
+      const box = mark?.getBoundingClientRect()
+      return (
+        card !== undefined && box !== undefined && box.width > 0 && box.right <= card.right && box.left >= card.left
+      )
+    })
+    await expect(inside).toEqual([true, true, true])
+    // A screen reader still hears the title as it is written.
+    await expect(cards.map((card) => card?.querySelector('b')?.textContent.endsWith('/3)'))).toEqual([true, true, true])
+    await expect(cardOf(canvasElement, keyAt(fixturePlan, ROOT))?.querySelector('[data-part]')).toBeNull()
+  },
+}
+
+/**
+ * A selected part draws the thread of its topic: the other parts ringed and numbered in order on a whole line, a
+ * hairline to the course's session before the topic and after it, the rest of the course at full strength and every
+ * other calendar faded.
+ */
+export const TopicThread: Story = {
+  args: { selectedKey: keyAt(fixturePlan, itemAt(TOPIC.slice(1))) },
+  play: async ({ canvasElement }) => {
+    const states = (uids: string[]) => cardsOf(canvasElement, fixturePlan, uids).map((card) => card?.dataset.thread)
+    await expect(states(TOPIC)).toEqual(['sister', undefined, 'sister'])
+    await expect(states([TOPIC_BEFORE, TOPIC_BETWEEN, TOPIC_AFTER])).toEqual([undefined, undefined, undefined])
+    await expect(states([ELSEWHERE])).toEqual(['faded'])
+    await waitFor(() =>
+      expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+        '1',
+        '2',
+        '3',
+      ]),
+    )
+    await waitFor(() => expect(threadOf(canvasElement)?.querySelectorAll('[data-thread-lead]')).toHaveLength(2))
+    const line = threadOf(canvasElement)?.querySelector('polyline:not([data-thread-lead])')
+    await expect(line).not.toHaveAttribute('stroke-dasharray')
+  },
+}
+
+/** A pointer that only crosses a card draws nothing; one that rests on it draws the thread. */
+export const AThreadWaitsForARestingPointer: Story = {
+  play: async ({ canvasElement }) => {
+    const card = cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))
+    await expect(card).not.toBeNull()
+    if (!card) return
+    await userEvent.hover(card)
+    await userEvent.unhover(card)
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await expect(threadOf(canvasElement)).toBeNull()
+    await userEvent.hover(card)
+    await waitFor(() => expect(threadOf(canvasElement)).not.toBeNull())
+  },
+}
+
 const turned = fn<(day: number) => void>()
 const movedAway = fn<NonNullable<ComponentProps<typeof WeekGrid>['onMove']>>()
 

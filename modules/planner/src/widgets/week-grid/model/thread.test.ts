@@ -24,7 +24,7 @@ describe('threadPoints', () => {
       sitting('third', '2026-12-03T18:00', '2026-12-03T18:15'),
       sitting('second', '2026-11-30T18:00', '2026-11-30T18:30'),
     ])
-    const points = threadPoints(group, week)
+    const points = threadPoints(group.sittings, week)
     expect(points.inside.map((e) => e.uid)).toEqual(['second', 'third'])
     expect(points).toMatchObject({ before: 1, after: 0 })
   })
@@ -34,7 +34,7 @@ describe('threadPoints', () => {
       sitting('monday', '2026-11-30T00:00', '2026-11-30T00:30'),
       sitting('next', '2026-12-07T00:00', '2026-12-07T00:30'),
     ])
-    const points = threadPoints(group, week)
+    const points = threadPoints(group.sittings, week)
     expect(points.inside.map((e) => e.uid)).toEqual(['monday'])
     expect(points).toMatchObject({ before: 1, after: 1 })
   })

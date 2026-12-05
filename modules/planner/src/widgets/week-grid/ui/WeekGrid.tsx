@@ -10,6 +10,7 @@ import {
   hm,
   HOUR,
   isCheckpoint,
+  isSession,
   layoutLanes,
   parseLocal,
   type BusyBlock,
@@ -17,6 +18,7 @@ import {
   type Plan,
   type PlanEvent,
   realLength,
+  splitCounter,
   startOfDay,
   toLocalString,
   ymd,
@@ -37,6 +39,7 @@ import {
 
 import {
   eventKey,
+  chainsOf,
   linkedGroups,
   listen,
   useEdgeTurn,
@@ -148,6 +151,8 @@ const OVERRUN =
 const TOUCH_QUIET = 'select-none [-webkit-touch-callout:none]'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
 const SISTER = 'ring-2 ring-(--c)'
+/** How long the pointer rests on a card before its thread is drawn, ms */
+const POINT_AFTER = 120
 const FADED = 'opacity-35'
 // The parts of an event that spans days: flat where it is cut at midnight, and lit together under the pointer.
 const CUT_BELOW = 'rounded-b-none'
@@ -357,17 +362,26 @@ export function WeekGrid({
   const dayOverLimit = dayLimit === undefined ? '' : m.day_over_limit({ limit: fmtHours(dayLimit) })
 
   const groups = useMemo(() => linkedGroups(plan), [plan])
+  const chains = useMemo(() => chainsOf(plan), [plan])
   const [pointed, setPointed] = useState<string | null>(null)
+  // A pointer that only crosses a card on its way must not fade the week and light it again.
+  const pointing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const point = (key: string | null) => {
+    clearTimeout(pointing.current)
+    if (key === null) setPointed(null)
+    else pointing.current = setTimeout(() => setPointed(key), POINT_AFTER)
+  }
+  useEffect(() => () => clearTimeout(pointing.current), [])
   const [focused, setFocused] = useState<string | null>(null)
   // A key whose card is gone, such as one hovered in the week just left, gives way to the next.
   const threadAt = [pointed, focused, selectedKey].flatMap((k) => items.filter((o) => keyOf(o) === k)).at(0)
-  const held = threadAt ? groups.get(groupKey(threadAt)) : undefined
-  // A session of one sitting, marked unfinished, has nothing to join: the week is not faded to draw a lone "1".
-  const thread = held && held.sittings.length > 1 ? held : undefined
+  // A session of one sitting that is no part of a topic has nothing to join: the week is not faded for it.
+  const thread = threadAt ? chains.get(threadAt.uid) : undefined
   const threadState = (o: Occurrence): 'sister' | 'faded' | undefined => {
     if (!thread || !threadAt) return undefined
-    if (groupKey(o) !== thread.key) return 'faded'
-    return keyOf(o) === keyOf(threadAt) ? undefined : 'sister'
+    if (thread.events.some((e) => e.uid === o.uid)) return keyOf(o) === keyOf(threadAt) ? undefined : 'sister'
+    // Around a topic the rest of its course keeps its strength: the thread shows where in the course the topic is.
+    return thread.kind === 'topic' && o.calendar === thread.calendar ? undefined : 'faded'
   }
 
   // On a narrow screen only some days fit: start at today when it is in this week.
@@ -780,11 +794,11 @@ export function WeekGrid({
       if (suppressClick.current) suppressClick.current = false
       else onSelect(o)
     },
-    // Only a plan with a session spread over sittings has a thread to draw: others are not drawn again on a hover.
-    ...((groups.size > 0 || (!o.allDay && spansDays(o.s, o.e))) && {
+    // Only a plan with a chain has a thread to draw: others are not drawn again on a hover.
+    ...((chains.size > 0 || (!o.allDay && spansDays(o.s, o.e))) && {
       'data-thread': threadState(o),
-      onPointerEnter: () => setPointed(keyOf(o)),
-      onPointerLeave: () => setPointed(null),
+      onPointerEnter: () => point(keyOf(o)),
+      onPointerLeave: () => point(null),
       // A click focuses the card too, and a closing dialog gives the focus back to it: only keyboard focus counts.
       onFocus: (ev: FocusEvent<HTMLElement>) => {
         if (ev.currentTarget.matches(':focus-visible')) setFocused(keyOf(o))
@@ -1042,6 +1056,8 @@ export function WeekGrid({
                   const real = dragged ? null : realLength(o)
                   const group = groups.get(groupKey(o))
                   const state = threadState(o)
+                  // Parts of one topic differ only in their counter: it is kept whole, and the topic is what gets cut.
+                  const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
                   const left = `calc(${(lane / count) * 100}% + 4px)`
                   const width = `calc(${100 / count}% - 8px)`
                   const slotEnd = ((e - d) / HOUR - minH) * hourHeight
@@ -1084,6 +1100,15 @@ export function WeekGrid({
                           />
                         </span>
                       )}
+                      {counter && (
+                        <span
+                          aria-hidden
+                          data-part
+                          className="relative float-right ml-1 text-[11px]/[1.5] font-medium whitespace-nowrap text-muted tabular-nums"
+                        >
+                          {counter.slice(1, -1)}
+                        </span>
+                      )}
                       <b
                         className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
                       >
@@ -1095,7 +1120,8 @@ export function WeekGrid({
                             className="mr-1 inline-block"
                           />
                         )}
-                        {o.title}
+                        {topic}
+                        {counter && <span className="sr-only"> {counter}</span>}
                       </b>
                       <small className="relative text-muted tabular-nums">
                         {hm(s)}–{hm(e)}
@@ -1206,9 +1232,11 @@ export function WeekGrid({
               key={thread.key}
               scroller={scroller}
               header={header}
-              points={threadPoints(thread, { from: weekStart, to: weekStart + dayCount * DAY })}
+              points={threadPoints(thread.events, { from: weekStart, to: weekStart + dayCount * DAY })}
               color={colorOf(thread.calendar)}
               gutter={gutter}
+              solid={thread.kind === 'topic'}
+              around={thread}
             />
           )}
         </div>

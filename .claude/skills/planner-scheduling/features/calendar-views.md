@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth:
+Reviewed: 2026-12-06 at ef2a653. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md` and `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`.
@@ -48,11 +48,12 @@ What these mean for every build:
   - moving, resizing and creating events by drag;
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);
   - more hours shown when the screen is tall (`model/fill.ts`);
-  - a thread linking a session's sittings (`model/thread.ts`);
+  - a thread through a chain (`shared/lib/links/chains.ts`, `model/thread.ts`): the sittings of a session on a dashed line, or the parts of a topic on a whole one with a hairline to the course's session before and after, the rest of the course at full strength; drawn for a selected card, keyboard focus, or a pointer resting 120 ms;
+  - a part's counter ("2/3") kept whole at the card's corner while the topic is cut;
   - an event that spans days drawn as one part per day, moved by any part and resized by its real start and end.
 - **Month grid:**
   - a dragged chip that follows the pointer, and a moved event animated to its new day;
-  - a session's sittings joined on hover;
+  - a chain joined on hover, as in the week, and the part's counter kept whole on the chip;
   - turning the month at the edge.
 - **Year grid:** twelve months from the month on screen, stepped by twelve (`use-planner-view.ts`), so in December it still shows the plan ahead.
 - **One toolbar row in every view.** Work week and 24 hours sit in the display menu (`PlannerToolbar`), so the calendar starts at the same height in Day, Week, Month, Year and List (story `OneBarOnTheGrid`).
@@ -88,7 +89,7 @@ What these mean for every build:
 4. **The timeline drops re-balance's reasons** (489f4c9b). Size S.
 5. **A 7-day carousel,** a window slid by controls (28 Nov). Turning at the edge covers the drag case. Ask the owner whether a free slider is still wanted.
 6. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
-7. **The thread joins nothing in the live plan, and the parts of a topic read alike.** The thread links the sittings of one session, and the plan has none; 122 of its 128 sessions are parts of 36 topics told apart only by a counter the week block cuts off (measured 6 Dec, `docs/reschedule-research.md` §3). Build, in order: the parts of a topic as a domain group (T1), a part mark that is never cut (T3), the thread on a topic with a hairline to the course's neighbouring topics (T2), then the thread in a re-balance preview (T4). Source: 6 Dec. Size S, S, M, S.
+7. **The thread stops at the grids.** Topics are a domain group (`topicGroups`), the part mark is never cut and the thread joins a topic in the week and the month (T1–T3, 6 Dec). Left: the thread in a re-balance preview (T4); the list row and the event card do not say "part 2 of 3" of a topic; the month draws no hairline to the course's neighbours and its hover has no rest delay. Source: 6 Dec, `docs/reschedule-research.md` §5. Size S each.
 
 ## Trajectory
 
@@ -99,4 +100,6 @@ What these mean for every build:
 
 - **Check drags in the real app.** A story alone missed the drag-end click that closed the repeat prompt (489f4c9b).
 - **In a Playwright drag of the real app, scroll the event into view and wait for the page to come alive first.** A press on an event outside the scrolled hours, or before hydration, moves nothing and looks like a broken drag (3 Dec).
+- **`shared/lib` holds at most 15 modules** (steiger `shared-lib-grouping`): a new helper goes into a folder such as `links/`, not beside the others.
+- **The fixture plan already has topics** (`(1/3)` titles), so a story of a topic thread needs no built plan; a hover story must outwait the 120 ms rest.
 - **A done session's resize sends no write:** the page asks whether the time or the plan changed. A blocked-writes check of a resize sees nothing for such an event.

@@ -123,6 +123,43 @@ export const SittingFocused: Story = {
   },
 }
 
+/** The three parts of one topic in the fixture month, the lab between them and Saturday's buffer of another calendar */
+const TOPIC = ['certs-014@learning-curve', 'certs-016@learning-curve', 'certs-017@learning-curve']
+const TOPIC_BETWEEN = 'certs-015@learning-curve'
+const ELSEWHERE = 'journey-002@learning-curve'
+
+/** A chip cuts the topic and keeps the counter that tells its parts apart. */
+export const APartKeepsItsMark: Story = {
+  play: async ({ canvasElement }) => {
+    const marks = TOPIC.map((uid) => chipOf(canvasElement, uid)?.querySelector<HTMLElement>('[data-part]'))
+    await expect(marks.map((mark) => mark?.textContent)).toEqual(['1/3', '2/3', '3/3'])
+    await expect(marks.map((mark) => (mark?.getBoundingClientRect().width ?? 0) > 0)).toEqual([true, true, true])
+    await expect(chipOf(canvasElement, ROOT)?.querySelector('[data-part]')).toBeNull()
+  },
+}
+
+/**
+ * Hovering a part of a topic rings its other parts and joins them with a whole numbered line; the rest of the course
+ * keeps its strength and other calendars fade.
+ */
+export const TopicHovered: Story = {
+  play: async ({ canvasElement }) => {
+    const [first, second, third] = TOPIC.map((uid) => chipOf(canvasElement, uid))
+    await expect(second).toBeDefined()
+    if (!second) return
+    await userEvent.hover(second)
+    await waitFor(() => expect([first, third].map((chip) => chip?.dataset.thread)).toEqual(['sister', 'sister']))
+    await expect(chipOf(canvasElement, TOPIC_BETWEEN)?.dataset.thread).toBeUndefined()
+    await expect(chipOf(canvasElement, ELSEWHERE)?.dataset.thread).toBe('faded')
+    await expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+    ])
+    await expect(threadOf(canvasElement)?.querySelector('polyline')).not.toHaveAttribute('stroke-dasharray')
+  },
+}
+
 /** A session marked unfinished that has not gone on yet has nothing to join: the month stays as it is. */
 export const LoneSittingHovered: Story = {
   args: (() => {

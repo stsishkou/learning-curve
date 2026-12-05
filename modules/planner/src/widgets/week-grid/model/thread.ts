@@ -1,22 +1,22 @@
-import { parseLocal, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
+import { parseLocal, type PlanEvent } from '@lc/plan-domain'
 
-/** Where a group's thread runs in the shown days. */
+/** Where a chain's thread runs in the shown days. */
 export interface ThreadPoints {
-  /** Its sittings that start in the shown days, in start order */
+  /** Its events that start in the shown days, in start order */
   inside: PlanEvent[]
   /** How many start before the first shown day, and from the end of the last one on */
   before: number
   after: number
 }
 
-/** The sittings of `group` that start in `shown`, wall-clock ms from inclusive to exclusive, and how many lie around them. */
-export function threadPoints(group: SessionGroup, shown: { from: number; to: number }): ThreadPoints {
+/** The events of a chain, in start order, that start in `shown`, wall-clock ms from inclusive to exclusive, and how many lie around them. */
+export function threadPoints(events: readonly PlanEvent[], shown: { from: number; to: number }): ThreadPoints {
   const points: ThreadPoints = { inside: [], before: 0, after: 0 }
-  for (const sitting of group.sittings) {
-    const start = parseLocal(sitting.start)
+  for (const event of events) {
+    const start = parseLocal(event.start)
     if (start < shown.from) points.before += 1
     else if (start >= shown.to) points.after += 1
-    else points.inside.push(sitting)
+    else points.inside.push(event)
   }
   return points
 }
