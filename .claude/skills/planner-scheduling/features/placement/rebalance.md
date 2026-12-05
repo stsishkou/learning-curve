@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-06 at 5c15ed8. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -20,6 +20,11 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
 - **1 Dec:** "Need deep research approach with rescheduling and re-balancing, algo looks too odd, need extend it and make it clear to use … add transparency how user could orginize his time to achieve the goals".
 - **3 Dec:** "re-balance should provide additional slots for the week mentioned days". This means several study windows a day.
 - **3 Dec:** a session from 23:00 to 01:00 "should not be an error" ([Time and room](../../concepts/time-and-room.md), Intent). So re-balance places sessions in a window past midnight.
+- **6 Dec:**
+  - "it works unclear, unprecise, too much gap and ambiguity, but it should be a pretty clear and a kill-app feature. Usage is weird, because visually it is unclear what the result and what the difference, and what the benefits user gets".
+  - "It is also hard to provide a new schedule from scratch without presets, or without using previous used preset, or config".
+  - Asked what one press should do, the owner chose a plan that repairs itself by proposing, and one course made clear, "also taking the best we can achieve from" comparing variants side by side.
+  - What these mean: say whether anything is worth changing before offering a change; price every result against the plan as it is; ask for an outcome, not a rhythm; remember the last choice. `docs/reschedule-research.md` has the measured runs and the concepts R1–R9.
 
 ## Now
 
@@ -50,12 +55,19 @@ Ranked by what the owner has asked for, then by size:
 4. **Split a session into sittings to fit short windows,** for example a 2 h session in two 1 h lunch breaks (RB-split-sittings). Today lengths never change; sittings exist already. Needs a ruling. Size L.
 5. **Show the room.** For each week, show the hours needed against the hours available, and which rule binds. This is the transparency the owner asked for on 1 Dec. Size M.
 6. **The timeline drops the reasons for each move.** Size S.
-7. **Study time is a guess until the owner sets theirs.** Ask on the first re-balance. Size S.
+7. **Study time is a guess until the owner sets theirs, and the guess makes false reasons.** On the live plan it is unset, so the solver uses 11:00–14:00 on weekdays, while 5 of the owner's 10 done sessions began at 22:00–23:00; a re-balance then moves the evening sessions as "outside the study hours" (measured 6 Dec, `docs/reschedule-research.md` §2.1, R4). Ask on the first re-balance, from where the person really studied, and give no such cause on a guess. Size S.
 8. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
 9. **Lengths from reality.** Size the remaining sessions or the finish forecast by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`). Size L.
 10. **The preview is a list, not the calendar.** The Reschedule dialog lists the moves as text (`PlanDiffList`); the week and month grids never show where sessions will land before Apply. Researched in `docs/rebalance-preview-research.md` (V1–V7: a complete linked list, a ghost and a ringed block on the grid, each week's room, reasons, an Apply you can follow); stage 2 of `docs/competitive-direction.md`. Size M.
+11. **No verdict and no "no gain".** At the rhythm the dialog opens with, the live Gemini course moves 13 sessions for the same finish and the same load, while the deadline aim moves none; the summary never says nothing is gained (R1, R9). Source: 6 Dec. Size S–M.
+12. **The form asks for a rhythm, whose cost is known only after a click.** One step slower ends the same course 57 days later, 13 sessions past its deadline. Show worked-out plans priced against the plan as it is, and options that change the aim, not only the room (R2, R3). Source: 6 Dec. Size M.
+13. **Nothing is remembered and nothing is named.** Every field is rebuilt on each open; the course's stored planned finish is not read. Keep the last choice with the course, and offer named starts (R6). Source: 6 Dec. Size S–M.
+14. **Every re-balance re-flows the whole course.** The rhythm ranks above staying put (RB-aims-rhythm), so 24 of 24 moves read "to keep the pace". A repair aim, the fewest moves, is what a self-repairing plan proposes (R5). Needs a ruling and a rule. Source: 6 Dec. Size M.
+15. **The solver does not know a topic,** so the parts of one can land weeks apart (R8, after the topic thread in [Calendar views](../calendar-views.md)). Needs a ruling. Size M.
 
 ## Trajectory
+
+`docs/reschedule-research.md` §7 ranks the 6 Dec asks: items 7, 11 and the benefit sentence first, then the preview (item 10), then 12, 13, 14, and item 1 as "this course first" (R7).
 
 The proposed stages after stage 4:
 

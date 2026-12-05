@@ -27,6 +27,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 - **3 Dec:** "event that exist across the current and next day … are not draggable anymore, interaction is stop with it". The ruling: such an event is dragged like any other, from either day (it replaces the 1 Dec fix that sent it to its card).
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an event of one day is dragged or moved with the keys over midnight like any other move, and then ends the next day.
+- **6 Dec:** "There is also feature on hover to connect splitted events, what about to expose and improve by changing visual part to apply it to the long course that splitted by name (looks weird, need better approach), and connect them visually on all previous." The rulings, asked the same day: the chain is "Topic and course both", a strong link between the parts of a topic and a lighter one through the course; it shows as a "Thread on hover/select", with the blocks clean at rest and a part mark ("2 of 3") on each.
 
 What these mean for every build:
 
@@ -87,11 +88,12 @@ What these mean for every build:
 4. **The timeline drops re-balance's reasons** (489f4c9b). Size S.
 5. **A 7-day carousel,** a window slid by controls (28 Nov). Turning at the edge covers the drag case. Ask the owner whether a free slider is still wanted.
 6. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
+7. **The thread joins nothing in the live plan, and the parts of a topic read alike.** The thread links the sittings of one session, and the plan has none; 122 of its 128 sessions are parts of 36 topics told apart only by a counter the week block cuts off (measured 6 Dec, `docs/reschedule-research.md` §3). Build, in order: the parts of a topic as a domain group (T1), a part mark that is never cut (T3), the thread on a topic with a hairline to the course's neighbouring topics (T2), then the thread in a re-balance preview (T4). Source: 6 Dec. Size S, S, M, S.
 
 ## Trajectory
 
 - **Next:** the time field, then the day-header menu wired to time off.
-- **Then:** show a re-balance's moves as ghosts on the grid before Apply, which the owner asked for on 23 Nov ("how it looks like, and how it will be"). `docs/timeline-preview-research.md` is the place to start.
+- **Then:** show a re-balance's moves as ghosts on the grid before Apply, which the owner asked for on 23 Nov ("how it looks like, and how it will be"). `docs/rebalance-preview-research.md` (V1–V7) is the place to start.
 
 ## Lessons
 
