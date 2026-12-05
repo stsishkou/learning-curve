@@ -4,7 +4,7 @@ import { MIN_LOGGED, doneWithoutTime, isSession, parseLocal, ymd, type Plan } fr
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { PaceForecast } from './PaceForecast'
 
@@ -65,6 +65,53 @@ export const FillTimes: Story = {
     await expect(canvas.getByText(m.unlogged_bar({ count }))).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: m.unlogged_fill() }))
     await expect(args.onFillTimes).toHaveBeenCalled()
+  },
+}
+
+/** The help marks are on while the story runs, as after pressing "Explain the page". */
+const withHelp = () => {
+  localStorage.setItem('lc-help', '1')
+  return () => localStorage.removeItem('lc-help')
+}
+
+/** The card's help note, opened as a press on its mark opens it: a scripted click does not invoke a popover. */
+async function openHelp(canvasElement: HTMLElement): Promise<HTMLElement> {
+  await within(canvasElement).findByRole('button', { name: m.help_forecast_title() })
+  const note = canvasElement.querySelector<HTMLElement>('[role="note"]')
+  if (!note) throw new Error('No help note')
+  note.showPopover()
+  // The note fades in.
+  await waitFor(() => expect(within(note).getByText(m.help_forecast_read())).toBeVisible())
+  return note
+}
+
+/**
+ * The help mark explains the columns, says what the forecast assumes, and ends with the one thing worth doing now and
+ * its button: here, done sessions have no time, so it offers to fill them in and closes itself on the press.
+ */
+export const HelpSaysWhatToDo: Story = {
+  args: { onFillTimes: fn() },
+  beforeEach: withHelp,
+  play: async ({ args, canvasElement }) => {
+    const box = await openHelp(canvasElement)
+    const note = within(box)
+    await expect(note.getByText(m.help_forecast_read())).toBeVisible()
+    await expect(note.getByText(m.help_forecast_expect())).toBeVisible()
+    const count = fixturePlan.events.filter(doneWithoutTime).length
+    await expect(note.getByText(m.help_forecast_advice_fill({ count }), { exact: false })).toBeVisible()
+    await userEvent.click(note.getByRole('button', { name: m.unlogged_fill() }))
+    await expect(args.onFillTimes).toHaveBeenCalled()
+    await expect(box.matches(':popover-open')).toBe(false)
+  },
+}
+
+/** With every time logged and no course past its deadline, the help says there is nothing to change. */
+export const HelpSaysNothingToChange: Story = {
+  args: { plan: logged(1) },
+  beforeEach: withHelp,
+  play: async ({ canvasElement }) => {
+    const note = within(await openHelp(canvasElement))
+    await expect(note.getByText(m.help_forecast_advice_ok())).toBeVisible()
   },
 }
 

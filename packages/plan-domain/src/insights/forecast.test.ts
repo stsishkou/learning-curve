@@ -25,6 +25,45 @@ const took = (sessions: PlanEvent[], ratios: number[]) =>
 const planOf = (...patches: [string, EventPatch][][]): Plan =>
   applyEdits(base, { ...emptyEdits(), events: Object.fromEntries(patches.flat()) }).plan
 
+const at = (ratio: number, plan = planOf(took(certs.slice(0, MIN_LOGGED), [ratio]))) =>
+  paceForecast(plan, before, 'certs')
+
+describe('paceForecast', () => {
+  test('sessions that run a little long end the course on its planned day', () => {
+    const forecast = at(1.05)
+    expect(forecast.needed).toBeGreaterThan(forecast.remaining)
+    expect(forecast.finish).toBe(forecast.planned)
+  })
+
+  test('work the days cannot hold moves the finish, and more of it moves it further', () => {
+    const [double, triple] = [at(2), at(3)]
+    expect(double.finish).toBeGreaterThan(double.planned ?? Infinity)
+    expect(triple.finish).toBeGreaterThan(double.finish ?? Infinity)
+  })
+
+  test('a course that ends earlier is forecast earlier: what is over goes to the next days with room', () => {
+    // The last week of the course is brought a week forward, onto days that hold sessions already.
+    const sessions = base.events.filter((e) => e.calendar === 'certs' && isSession(e))
+    const end = Math.max(...sessions.map((e) => parseLocal(e.start)))
+    const lastWeek = sessions.filter((e) => parseLocal(e.start) >= end - 6 * DAY)
+    const sooner = lastWeek.map((e): [string, EventPatch] => [
+      e.uid,
+      { start: toLocalString(parseLocal(e.start) - 7 * DAY), end: toLocalString(parseLocal(e.end) - 7 * DAY) },
+    ])
+    const moved = at(1.05, planOf(took(certs.slice(0, MIN_LOGGED), [1.05]), sooner))
+    expect(moved.planned).toBeLessThan(at(1.05).planned ?? 0)
+    expect(moved.finish).toBeLessThan(at(1.05).finish ?? 0)
+  })
+
+  test('a day off takes none of the work that is over', () => {
+    const plain = at(2)
+    const day = toLocalString(plain.finish ?? 0).slice(0, 10)
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const off = { ...plan, meta: { ...plan.meta, holidays: [...plan.meta.holidays, day] } }
+    expect(paceForecast(off, before, 'certs').finish).toBeGreaterThan(plain.finish ?? Infinity)
+  })
+})
+
 describe('finishRange', () => {
   test(`says nothing while fewer than ${MIN_LOGGED} sessions are logged in all`, () => {
     const plan = planOf(took(certs.slice(0, MIN_LOGGED - 1), [2]))

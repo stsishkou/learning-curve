@@ -19,7 +19,7 @@ import {
   type ScheduleStatus,
 } from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
-import { useMemo } from 'react'
+import { useMemo, type MouseEvent } from 'react'
 
 import { Card } from '../../../shared/ui'
 
@@ -72,6 +72,70 @@ function Pace({ accuracy }: { accuracy: Accuracy }) {
   )
 }
 
+/** Runs an action offered inside a help note, and closes the note it was pressed in. */
+const act = (run: () => void) => (e: MouseEvent<HTMLElement>) => {
+  e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
+  run()
+}
+
+interface HelpProps {
+  /** Done sessions without a logged time */
+  unlogged: number
+  /** Logged sessions in all */
+  logged: number
+  /** The first course forecast past its deadline */
+  late: { id: string; name: string } | undefined
+  onFillTimes?: (() => void) | undefined
+  onReschedule?: ((calendar: string) => void) | undefined
+}
+
+/**
+ * The note behind the card's help mark: how to read each column, what the forecast assumes, and the one thing worth
+ * doing now with its button, so the note answers "what is this and what do I do" without another screen.
+ */
+function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: HelpProps) {
+  const action = 'mt-1 block font-semibold text-focus hover:underline'
+  return (
+    <>
+      <b>{m.help_forecast_read()}</b>
+      <ul>
+        <li>{m.help_forecast_legend_pace({ count: MIN_LOGGED })}</li>
+        <li>{m.help_forecast_legend_left()}</li>
+        <li>{m.help_forecast_legend_dates()}</li>
+        <li>{m.help_forecast_legend_range()}</li>
+      </ul>
+      <b>{m.help_forecast_expect()}</b>
+      <p>{m.help_forecast_expect_text()}</p>
+      <b>{m.help_forecast_advice()}</b>
+      <p data-advice>
+        {unlogged > 0 ? (
+          <>
+            {m.help_forecast_advice_fill({ count: unlogged })}
+            {onFillTimes && (
+              <button type="button" className={action} onClick={act(onFillTimes)}>
+                {m.unlogged_fill()}
+              </button>
+            )}
+          </>
+        ) : late ? (
+          <>
+            {m.help_forecast_advice_late({ name: late.name })}
+            {onReschedule && (
+              <button type="button" className={action} onClick={act(() => onReschedule(late.id))}>
+                {m.reschedule()}
+              </button>
+            )}
+          </>
+        ) : logged < MIN_LOGGED ? (
+          m.help_forecast_advice_wait({ count: MIN_LOGGED })
+        ) : (
+          m.help_forecast_advice_ok()
+        )}
+      </p>
+    </>
+  )
+}
+
 /**
  * The plan corrected by reality: how long a planned hour takes in each course, judged by the time logged on done
  * sessions, and the day the rest will be finished at that pace.
@@ -103,12 +167,27 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   const deadline = next?.day ? parseLocal(`${next.day}T00:00`) : null
   const margin = towards ? gapOf(towards.course.calendar.id, towards.forecast.finish) : null
   const name = towards ? towards.course.calendar.name : ''
+  const lateRow = rows.find(({ course, forecast }) => {
+    const gap = gapOf(course.calendar.id, forecast.finish)
+    return statuses.get(course.calendar.id)?.target?.kind === 'deadline' && gap !== null && gap < 0
+  })
+  const lateCourse = lateRow && { id: lateRow.course.calendar.id, name: lateRow.course.calendar.name }
 
   return (
     <Card
       title={m.dash_forecast_title()}
       hint={m.dash_forecast_hint()}
-      help={<Hint title={m.help_forecast_title()} text={m.help_forecast({ count: MIN_LOGGED })} />}
+      help={
+        <Hint title={m.help_forecast_title()}>
+          <ForecastHelp
+            unlogged={unlogged}
+            logged={logged}
+            late={lateCourse}
+            onFillTimes={onFillTimes}
+            onReschedule={onReschedule}
+          />
+        </Hint>
+      }
     >
       {!logged && <p className="mb-3 text-[13px] text-muted">{m.dash_forecast_none()}</p>}
       {unlogged > 0 && (
