@@ -70,7 +70,7 @@ export function InsightTabs({
         <Hint title={HELP[tab].title()} text={HELP[tab].text()} />
       </div>
       {/* On a wide screen the card is as tall as its column: a long course list scrolls inside it. */}
-      <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
+      <div className="lc-scroll-fade lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
         {tab === 'week' && (
           <BudgetPanel plan={plan} weekItems={weekItems} onReschedule={onReschedule}>
             <GoalLadder plan={plan} weekStart={weekStart} onReview={onReview} />

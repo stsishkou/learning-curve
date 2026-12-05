@@ -784,7 +784,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               <div
                 data-panel="next"
                 // Under Insights it keeps at most half of the column; beside it, or alone, the whole height.
-                className={`min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
+                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
               >
                 <NowNext
                   plan={plan}

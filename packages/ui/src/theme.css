@@ -218,6 +218,47 @@
   }
 }
 
+/* A box that scrolls up and down fades its content at an edge with more beyond it, and only there, so a row cut by
+   the edge reads as "more below" rather than as broken. Each band grows as the person scrolls away from its end;
+   while the content fits the scroll timeline is inactive and nothing fades. The bands are registered so they
+   interpolate, and focus stops clear of them. Without scroll-driven animations nothing fades and the scrollbar is
+   the cue. */
+@property --lc-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --lc-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.lc-scroll-fade {
+  --lc-fade-size: 2rem;
+  scroll-padding-block: var(--lc-fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--lc-fade-start) no-repeat no-clip,
+    linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--lc-fade-end) no-repeat no-clip;
+  animation:
+    lc-fade-start linear both,
+    lc-fade-end linear both;
+  animation-timeline: scroll(self block);
+  animation-range:
+    0 var(--lc-fade-size),
+    calc(100% - var(--lc-fade-size)) 100%;
+}
+@keyframes lc-fade-start {
+  to {
+    --lc-fade-start: var(--lc-fade-size);
+  }
+}
+@keyframes lc-fade-end {
+  from {
+    --lc-fade-end: var(--lc-fade-size);
+  }
+}
+
 /* Only the calendar changes between two views or two weeks: it alone gets a name, the rest of the page is one
    picture that does not move. */
 .lc-calendar {
