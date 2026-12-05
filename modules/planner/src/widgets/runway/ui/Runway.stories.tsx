@@ -287,3 +287,60 @@ export const LineOnAPhone: Story = {
     await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
   },
 }
+
+const LONG_NAME = 'Certified Partner Specialist: Gemini Agent Development and Deployment on Vertex AI Agent Engine'
+const behindLong: Plan = {
+  ...behind,
+  calendars: behind.calendars.map((c) => (c.id === 'certs' ? { ...c, name: LONG_NAME } : c)),
+}
+const middle = (el: Element) => {
+  const { top, bottom } = el.getBoundingClientRect()
+  return (top + bottom) / 2
+}
+const lines = (el: Element) => {
+  const text = document.createRange()
+  text.selectNodeContents(el)
+  return text.getClientRects().length
+}
+const phoneLine = (root: HTMLElement) => {
+  const line = within(root).getByRole('region', { name: m.runway_label({ name: LONG_NAME }) })
+  const days = line.querySelector('b')
+  if (!days) throw new Error('no days')
+  return {
+    line,
+    days,
+    name: within(line).getByText(LONG_NAME),
+    toggle: within(line).getByRole('button', { name: m.runway_expand() }),
+    late: within(line).getByText(m.runway_late({ count: 1 })),
+    fix: within(line).getByRole('button', { name: m.reschedule_course({ name: LONG_NAME }) }),
+  }
+}
+
+/**
+ * On a phone a course behind its deadline takes two lines, not a column of words: the days, the course and its day
+ * share the first with the toggle, and what is late sits under them beside the way to fix it.
+ */
+export const LineBehindOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { plan: behindLong, open: false, onReschedule: fn() },
+  play: async ({ canvasElement }) => {
+    const { days, name, toggle, late, fix } = phoneLine(canvasElement)
+    await expect(Math.abs(middle(days) - middle(name))).toBeLessThan(6)
+    await expect(Math.abs(middle(toggle) - middle(name))).toBeLessThan(6)
+    await expect(Math.abs(middle(late) - middle(fix))).toBeLessThan(6)
+  },
+}
+
+/** On the narrowest phone the first line still holds; what is late may go under it, but only as whole phrases. */
+export const LineBehindOnTheNarrowestPhone: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  args: { plan: behindLong, open: false, onReschedule: fn() },
+  play: async ({ canvasElement }) => {
+    const { line, days, name, toggle, late, fix } = phoneLine(canvasElement)
+    await expect(Math.abs(middle(days) - middle(name))).toBeLessThan(6)
+    await expect(Math.abs(middle(toggle) - middle(name))).toBeLessThan(6)
+    await expect(lines(late)).toBe(1)
+    await expect(lines(fix)).toBe(1)
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
+  },
+}

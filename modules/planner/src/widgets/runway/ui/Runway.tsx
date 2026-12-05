@@ -153,28 +153,32 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
         : days === 0
           ? m.deadline_today()
           : m.deadline_passed()
-  const behind = (passed || late > 0) && (
-    <>
-      {passed ? (
-        <span>{m.runway_open_after({ count: unfinished.length })}</span>
-      ) : (
-        <>
-          {planGap !== null && planGap < 0 && <span>{m.runway_plan_late({ days: -planGap })}</span>}
-          <span>{m.runway_late({ count: late })}</span>
-        </>
-      )}
-      {onReschedule && (
-        <button
-          type="button"
-          className="font-semibold text-focus hover:underline"
-          aria-label={m.reschedule_course({ name: calendar.name })}
-          onClick={() => onReschedule(calendar.id)}
-        >
-          {m.reschedule()}
-        </button>
-      )}
-    </>
-  )
+  // On a phone the line keeps one of the two lateness notes, so it stays a line; the card shows both.
+  const behind = (line: boolean) =>
+    (passed || late > 0) && (
+      <>
+        {passed ? (
+          <span>{m.runway_open_after({ count: unfinished.length })}</span>
+        ) : (
+          <>
+            {planGap !== null && planGap < 0 && (
+              <span className={line ? 'max-md:hidden' : undefined}>{m.runway_plan_late({ days: -planGap })}</span>
+            )}
+            <span>{m.runway_late({ count: late })}</span>
+          </>
+        )}
+        {onReschedule && (
+          <button
+            type="button"
+            className="font-semibold text-focus hover:underline"
+            aria-label={m.reschedule_course({ name: calendar.name })}
+            onClick={() => onReschedule(calendar.id)}
+          >
+            {m.reschedule()}
+          </button>
+        )}
+      </>
+    )
   const toggle = (
     <button
       type="button"
@@ -207,7 +211,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
         </b>
         <span className="text-[13px] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
         <span
-          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold"
+          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0"
           data-tip={deadlineEvent(plan, calendar.id)?.title}
         >
           <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
@@ -254,9 +258,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
             <i className="absolute -inset-y-1 -ml-px w-0.5 bg-today" style={{ left: x(now) }} data-tip={m.today()} />
           )}
         </div>
-        {behind && (
-          <p className="flex flex-none items-baseline gap-x-3 text-[13px] text-today-ink max-md:order-last max-md:basis-full max-md:pb-1.5 md:flex-none md:whitespace-nowrap">
-            {behind}
+        {behind(true) && (
+          <p className="flex flex-none flex-wrap items-baseline gap-x-3 text-[13px] whitespace-nowrap text-today-ink max-md:order-last max-md:basis-full max-md:pb-1.5">
+            {behind(true)}
           </p>
         )}
         <span className="ml-auto flex flex-none items-center gap-1">
@@ -302,7 +306,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
             />
           )}
         </div>
-        {behind && <p className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">{behind}</p>}
+        {behind(false) && (
+          <p className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">{behind(false)}</p>
+        )}
       </div>
       <div className="relative h-[92px]">
         <div className="absolute inset-x-0 top-10 h-3 overflow-hidden rounded-md bg-line-soft">
