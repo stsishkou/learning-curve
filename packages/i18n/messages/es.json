@@ -902,7 +902,7 @@
   "icons_only": "Solo iconos",
   "icons_only_hint": "Los botones con icono ocultan su texto: se ve al pasar el cursor",
   "help_views_title": "Vistas del calendario",
-  "help_views": "Día, semana, mes, año y todo el plan como lista. Las teclas D, W, M, Y, L cambian la vista, las flechas ← → pasan de período y la fecha del título abre un selector de día.\nEn una pantalla ancha están también la escala de tiempo (+ y −), Semana laboral, 24 horas y Ampliar, que da al calendario toda la ventana.",
+  "help_views": "Día, semana, mes, año y todo el plan como lista. Las teclas D, W, M, Y, L cambian la vista, las flechas ← → pasan de período y la fecha del título abre un selector de día.\nEn una pantalla ancha están también la escala de tiempo (+ y −), el menú Visualización del calendario con Semana laboral y 24 horas, y Ampliar, que da al calendario toda la ventana.",
   "help_event_title": "Nuevo evento y búsqueda",
   "help_event": "Tres formas de añadir un evento: el botón Evento, doble clic en un hueco libre o arrastrar sobre un día; el formulario se abre al lado.\nLo más rápido es una línea en la búsqueda (Ctrl/⌘ K o /): «Repaso mañana 14:00 1h». La misma búsqueda encuentra eventos y comandos.\nEn el formulario: Todo el día convierte las horas en un rango de días (vacaciones, baja, día libre) sin estudio; Repetición lo hace semanal, en los días que marques, hasta un día o sin fin.",
   "help_calendars_title": "Calendarios",

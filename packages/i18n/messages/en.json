@@ -902,7 +902,7 @@
   "icons_only": "Icons only",
   "icons_only_hint": "Buttons with an icon hide their word: it shows on hover",
   "help_views_title": "Calendar views",
-  "help_views": "Day, week, month, year and the whole plan as a list. Keys D, W, M, Y, L switch the view, the ← → arrows move by a period, and the date in the title opens a day picker.\nOn a wide screen there are also the time scale (+ and −), Work week, 24 hours and Expand, which gives the calendar the whole window.",
+  "help_views": "Day, week, month, year and the whole plan as a list. Keys D, W, M, Y, L switch the view, the ← → arrows move by a period, and the date in the title opens a day picker.\nOn a wide screen there are also the time scale (+ and −), the Calendar display menu with Work week and 24 hours, and Expand, which gives the calendar the whole window.",
   "help_event_title": "New event and search",
   "help_event": "Three ways to add an event: the Event button, a double click on a free slot, or dragging across a day; the form opens beside it.\nThe fastest is a line in the search (Ctrl/⌘ K or /): “Review tomorrow 14:00 1h”. The same search finds events and commands.\nIn the form: All day turns the hours into a range of days (a vacation, sick leave, a day off) that keeps study off them; Repeat makes it weekly, on the days you press, until a day or without an end.",
   "help_calendars_title": "Calendars",
