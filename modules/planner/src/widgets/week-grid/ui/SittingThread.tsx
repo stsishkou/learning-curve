@@ -18,9 +18,10 @@ interface Drawing {
   right: number
 }
 
-const RADIUS = 8
-// A card's entry is on its coloured edge: further in it would cover the title, further out the hour column.
-const SPOT_IN = 2
+const RADIUS = 7
+// A card's entry is on its coloured edge: further in it covers the first letter of a narrow card's title, further out
+// the hour column.
+const SPOT_IN = 1
 /** From the top of the shown days to the middle of an edge marker, and from its side to the edge, px */
 const EDGE_DOWN = 16
 const EDGE_IN = 6
