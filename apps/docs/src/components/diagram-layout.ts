@@ -57,3 +57,39 @@ export function topologyLayout(diagram: TopologyDiagram, width: number): Topolog
   const deepest = Math.max(1, ...taken.values())
   return { lanes, nodes, height: LANE_HEAD + deepest * (NODE_H + GAP) }
 }
+
+// Measured loosely: the widest a character of the label's face is drawn, so a label judged to fit does fit.
+const CODE_CHAR = 8
+const PROSE_CHAR = 7.4
+
+/**
+ * Where each edge's label goes: `null` on the arrow itself, or a number that a badge on the arrow and a line under
+ * the drawing share. The gap between two lanes is narrow, so once one label would run under a box, all are numbered.
+ */
+export function edgeMarks(diagram: TopologyDiagram, layout: TopologyLayout): readonly (number | null)[] {
+  const box = (id: string) => layout.nodes.find((node) => node.id === id)
+  const lane = (id: string) =>
+    layout.lanes.find((entry) => entry.id === diagram.nodes.find((node) => node.id === id)?.lane)
+  const fits = diagram.edges.every((edge) => {
+    if (edge.label === undefined) return true
+    const from = box(edge.from)
+    const to = box(edge.to)
+    const home = lane(edge.from)
+    if (!from || !to || !home) return true
+    const code = typeof edge.label !== 'string'
+    const text = typeof edge.label === 'string' ? edge.label : edge.label.text
+    const width = text.length * (code ? CODE_CHAR : PROSE_CHAR)
+    const room =
+      from.x === to.x
+        ? home.x + home.w - (from.x + from.w / 2) - 14
+        : Math.max(from.x, to.x) - Math.min(from.x + from.w, to.x + to.w) - 12
+    return width <= room
+  })
+  if (fits) return diagram.edges.map(() => null)
+  let count = 0
+  return diagram.edges.map((edge) => {
+    if (edge.label === undefined) return null
+    count += 1
+    return count
+  })
+}

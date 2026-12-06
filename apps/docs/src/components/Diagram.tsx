@@ -3,7 +3,7 @@ import { type ReactNode, useId } from 'react'
 import { diagramByName } from '../content/diagrams'
 import { isCodeLabel, labelText } from '../content/diagrams/labels'
 import type { Label, SequenceDiagram, TopologyDiagram } from '../content/diagrams/types'
-import { sequenceLayout, topologyLayout } from './diagram-layout'
+import { edgeMarks, sequenceLayout, topologyLayout } from './diagram-layout'
 
 const WIDTH = 960
 const ACTOR_H = 40
@@ -132,6 +132,7 @@ function Sequence({ diagram, titleId }: { diagram: SequenceDiagram; titleId: str
 function Topology({ diagram, titleId }: { diagram: TopologyDiagram; titleId: string }) {
   const arrow = useId()
   const layout = topologyLayout(diagram, WIDTH)
+  const marks = edgeMarks(diagram, layout)
   const box = (id: string) => layout.nodes.find((node) => node.id === id)
   return (
     <svg viewBox={`0 0 ${WIDTH} ${layout.height}`} className="h-auto w-full" role="img" aria-labelledby={titleId}>
@@ -177,6 +178,8 @@ function Topology({ diagram, titleId }: { diagram: TopologyDiagram; titleId: str
             ]
           : [from.x + from.w / 2, from.y + from.h, to.x + to.w / 2, to.y - 3]
         const bend = (x1 + x2) / 2
+        const mark = marks[step - 1] ?? null
+        const middle = (y1 + y2) / 2
         return (
           <g key={step}>
             <path
@@ -185,11 +188,30 @@ function Topology({ diagram, titleId }: { diagram: TopologyDiagram; titleId: str
               strokeWidth={1.75}
               markerEnd={`url(#${arrow})`}
             />
-            {edge.label !== undefined && (
+            {mark !== null && (
+              <g>
+                <circle
+                  cx={across ? bend : x1}
+                  cy={middle}
+                  r={11}
+                  className="fill-surface stroke-muted"
+                  strokeWidth={1.5}
+                />
+                <text
+                  x={across ? bend : x1}
+                  y={middle + 4.5}
+                  textAnchor="middle"
+                  className="fill-ink text-[12px] font-semibold"
+                >
+                  {mark}
+                </text>
+              </g>
+            )}
+            {edge.label !== undefined && mark === null && (
               <LabelText
                 label={edge.label}
                 x={across ? bend : x1 + 10}
-                y={across ? (y1 + y2) / 2 - 7 : (y1 + y2) / 2 + 4}
+                y={across ? middle - 7 : middle + 4}
                 anchor={across ? 'middle' : 'start'}
                 className="fill-ink stroke-surface [stroke-width:5px] [paint-order:stroke]"
               />
@@ -227,6 +249,28 @@ function Topology({ diagram, titleId }: { diagram: TopologyDiagram; titleId: str
         )
       })}
     </svg>
+  )
+}
+
+/** What the numbers on a topology's arrows stand for, when its labels did not fit on the arrows. */
+function EdgeLegend({ diagram }: { diagram: TopologyDiagram }) {
+  const marks = edgeMarks(diagram, topologyLayout(diagram, WIDTH))
+  if (marks.every((mark) => mark === null)) return null
+  return (
+    <ol aria-hidden className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+      {steps(diagram.edges).map(({ item: edge, step }) => {
+        const mark = marks[step - 1] ?? null
+        if (mark === null || edge.label === undefined) return null
+        return (
+          <li key={step} className="flex items-baseline gap-1.5">
+            <span className="font-semibold text-ink tabular-nums">{mark}</span>
+            <span className={isCodeLabel(edge.label) ? 'notranslate font-mono text-[13px] text-ink' : ''}>
+              {labelText(edge.label)}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -286,6 +330,7 @@ export function Diagram({ name, children }: { name: string; children?: ReactNode
           )}
         </div>
       </div>
+      {diagram.kind === 'topology' && <EdgeLegend diagram={diagram} />}
       <InWords diagram={diagram} />
       {children && <figcaption className="text-sm text-muted">{children}</figcaption>}
     </figure>

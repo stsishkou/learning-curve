@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { sequenceLayout, topologyLayout } from '../src/components/diagram-layout.ts'
+import { edgeMarks, sequenceLayout, topologyLayout } from '../src/components/diagram-layout.ts'
 import { codeLabels, danglingRefs, labelProblems } from '../src/content/diagrams/labels.ts'
 import type { SequenceDiagram, TopologyDiagram } from '../src/content/diagrams/types.ts'
 
@@ -111,4 +111,20 @@ void test('topologyLayout keeps a node in its lane and one node to a row of it',
   }
   const [, planner, volume] = layout.nodes
   assert.ok(planner && volume && volume.y >= planner.y + planner.h)
+})
+
+void test('edgeMarks keeps short labels on their arrows and numbers them all once one does not fit', () => {
+  assert.deepEqual(
+    edgeMarks(run, topologyLayout(run, 960)),
+    run.edges.map(() => null),
+  )
+  const wordy: TopologyDiagram = {
+    ...run,
+    edges: [
+      { from: 'proxy', to: 'planner', label: 'forwards every request it has let through' },
+      { from: 'planner', to: 'volume' },
+      { from: 'planner', to: 'volume', label: 'writes' },
+    ],
+  }
+  assert.deepEqual(edgeMarks(wordy, topologyLayout(wordy, 960)), [1, null, 2])
 })
