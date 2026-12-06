@@ -1028,3 +1028,43 @@ export const AnOvernightEventStartsEarlierByItsFirstPart: Story = {
     await movedTo(args.onMove, '2026-12-01T20:00', '2026-12-02T01:00')
   },
 }
+
+const HOUR_LATER = 3_600_000
+const proposedOpen = itemAt(week(fixtureWeek).filter((o) => isSession(o) && !o.done && !o.allDay))
+const afterProposal: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.uid === proposedOpen.uid
+      ? {
+          ...e,
+          start: toLocalString(parseLocal(e.start) + 2 * HOUR_LATER),
+          end: toLocalString(parseLocal(e.end) + 2 * HOUR_LATER),
+        }
+      : e,
+  ),
+}
+
+/**
+ * A change shown before it is stored: the session stands ringed where it would go, and a dashed outline at its old
+ * slot says where it went.
+ */
+export const AProposalShowsWhereASessionWas: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    proposed: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]),
+  },
+  play: async ({ canvasElement }) => {
+    const ghost = canvasElement.querySelector<HTMLElement>('[data-ghost]')
+    const block = canvasElement.querySelector<HTMLElement>('[data-proposed]')
+    await expect(ghost).not.toBeNull()
+    await expect(block).not.toBeNull()
+    if (!ghost || !block) return
+    await expect(ghost).toHaveTextContent(proposedOpen.title)
+    // Two hours further down, whatever height the grid gives an hour.
+    const down = block.getBoundingClientRect().top - ghost.getBoundingClientRect().top
+    await expect(down).toBeGreaterThan(90)
+    await expect(down).toBeLessThan(140)
+    await expect(canvasElement.querySelectorAll('[data-ghost]')).toHaveLength(1)
+  },
+}

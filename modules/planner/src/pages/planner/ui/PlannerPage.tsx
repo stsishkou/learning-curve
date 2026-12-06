@@ -29,11 +29,13 @@ import {
   type HistoryStep,
   type Occurrence,
   type Plan,
+  type PlanChange,
   type PlanEvent,
   type RepeatScope,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
+import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -92,6 +94,7 @@ import { NoticeFold } from './NoticeFold'
 import { OverdueBar } from './OverdueBar'
 import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
+import { ProposalBar } from './ProposalBar'
 import { RuleWarningBar } from './RuleWarningBar'
 import { UndoBar } from './UndoBar'
 
@@ -175,9 +178,29 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const mod = useModKey()
   const { hidden, toggle, solo, showOnly, showAll, reset } = useHiddenCalendars()
   const session = usePlanSession(hostPlan)
-  const { plan: wholePlan, canEdit } = session
+  const { plan: wholePlan } = session
+  // A change shown on the calendar before it is stored: every view draws the plan as it would be, and nothing can be
+  // edited until it is stored or dropped, so that no edit is made to sessions that are not where they look.
+  const [proposal, setProposal] = useState<PlanChange[] | null>(null)
+  const [storing, setStoring] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
+  const proposedPlan = useMemo(() => {
+    const preview = proposal ? previewUpdate(wholePlan, proposal) : null
+    return preview && !preview.problem ? preview : null
+  }, [wholePlan, proposal])
+  const proposed = useMemo(
+    () =>
+      proposedPlan
+        ? new Map(
+            proposedPlan.diff.changed
+              .filter(({ before, after }) => before.start !== after.start)
+              .map(({ before }) => [before.uid, { s: parseLocal(before.start), e: parseLocal(before.end) }]),
+          )
+        : undefined,
+    [proposedPlan],
+  )
+  const canEdit = session.canEdit && !proposedPlan
   // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
-  const plan = useMemo(() => shownPlan(wholePlan), [wholePlan])
+  const plan = useMemo(() => shownPlan(proposedPlan?.after ?? wholePlan), [proposedPlan, wholePlan])
   const nav = usePlannerView(plan, search, onSearchChange)
   const { view, weekStart } = nav
   const fullscreen = useFullscreen()
@@ -485,7 +508,39 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   const appsNotice = canEdit && fromApps.length > 0 && seenApps.unseen
   // What waits for an answer, in the order it is shown: folded into one line when there is more than one.
+  async function storeProposal() {
+    if (!proposal) return
+    setStoring({ busy: true, error: null })
+    try {
+      await session.changeAll(proposal)
+      setProposal(null)
+      setStoring({ busy: false, error: null })
+    } catch (err) {
+      setStoring({ busy: false, error: err instanceof Error ? err.message : String(err) })
+    }
+  }
+
   const notices: { key: string; title: string; bar: ReactNode }[] = [
+    ...(proposed
+      ? [
+          {
+            key: 'proposal',
+            title: m.proposal_bar({ count: proposed.size }),
+            bar: (
+              <ProposalBar
+                count={proposed.size}
+                busy={storing.busy}
+                error={storing.error}
+                onApply={() => void storeProposal()}
+                onDiscard={() => {
+                  setProposal(null)
+                  setStoring({ busy: false, error: null })
+                }}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(canEdit && overdue.length > 0 && !overdueHidden
       ? [
           {
@@ -736,6 +791,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onRemove={canEdit ? removeInGrid : undefined}
               onCreate={canEdit ? drafting.begin : undefined}
               draft={drafting.slot}
+              proposed={proposed}
               secondZone={secondZone}
               busy={taken.blocks}
               selectedKey={selectedKey}
@@ -923,6 +979,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         from={reschedule?.from ?? null}
         preset={reschedule?.preset}
         onApply={session.changeAll}
+        onShow={(changes) => {
+          setProposal(changes)
+          const first = previewUpdate(wholePlan, changes)
+            .diff.changed.map(({ after }) => after.start)
+            .toSorted()
+            .at(0)
+          if (first && (view === 'week' || view === 'day')) nav.goTo(parseLocal(first))
+        }}
         rebalance={rebalance}
         onClose={() => {
           setReschedule(null)

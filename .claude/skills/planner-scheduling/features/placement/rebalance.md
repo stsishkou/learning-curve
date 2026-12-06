@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-06 at 812412a. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-06 at 39e6b00. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -42,6 +42,7 @@ Stages so far:
 - **Where it runs:** the Reschedule dialog (`modules/planner/src/features/reschedule/`), the server function `apps/web/src/server/reschedule.ts`, and the MCP tool (`apps/mcp/src/tools.ts`).
 - **The rulings from stage 4** are rules now: RB-windows-gap, RB-option-windows and RB-mcp-hours.
 - **The gain** (6 Dec): the report carries the heaviest week and the late sessions as they stand now, `gainOf` names what the re-balance buys, and the dialog leads with it as a sentence; a re-balance that buys nothing says so and Apply stops being the leading button.
+- **On the calendar before Apply** (6 Dec, the first part of V1): "Show on the calendar" in the Reschedule dialog closes it and draws the change in every view as it would be. The week and day grids ring each moved session and leave a dashed outline at its old slot (`proposed` on `WeekGrid`); a bar over the calendar says nothing is stored and offers Discard and Apply (`ProposalBar`). Nothing can be edited while it shows. It works for a move and for a re-balance.
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold
@@ -61,7 +62,7 @@ Ranked by what the owner has asked for, then by size:
 7. **Ask for the study time from where the person really studied.** A guess no longer faults a session (RB-guess-judges-none), but it is still drawn from the open sessions: on the live plan 11:00–14:00, while 5 of the owner's 10 done sessions began at 22:00–23:00 (`docs/reschedule-research.md` §2.1, R4). Suggest windows from done sessions too, and ask on the first re-balance. Size S.
 8. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
 9. **Lengths from reality.** Size the remaining sessions or the finish forecast by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`). Size L.
-10. **The preview is a list, not the calendar.** The Reschedule dialog lists the moves as text (`PlanDiffList`); the week and month grids never show where sessions will land before Apply. Researched in `docs/rebalance-preview-research.md` (V1–V7: a complete linked list, a ghost and a ringed block on the grid, each week's room, reasons, an Apply you can follow); stage 2 of `docs/competitive-direction.md`. Size M.
+10. **The preview on the calendar is the first cut.** Left from `docs/rebalance-preview-research.md`: the dialog's state is lost when the change is shown, so going back means filling the form again (ties to item 13); an outline hides under a session that took its slot; no path from old to new for the focused session; the month shows no counts (V4); the change list is still capped and not linked to the grid (V3); each week's room (V2), reasons where they bind (V7), an Apply you can follow (V5). Stage 2 of `docs/competitive-direction.md`. Size M.
 11. **A verdict before the form.** The dialog now says what a result buys, and when it buys nothing (RB-gain, RB-no-gain, RB-nothing-to-change), but only after a mode, a calendar and a rhythm are chosen. Say how the course stands first: on time or late against its deadline or planned finish, and whether the gentlest plan to the deadline moves anything (R1). Source: 6 Dec. Size S–M.
 12. **The form asks for a rhythm, whose cost is known only after a click.** One step slower ends the same course 57 days later, 13 sessions past its deadline. Show worked-out plans priced against the plan as it is, and options that change the aim, not only the room (R2, R3). Source: 6 Dec. Size M.
 13. **Nothing is remembered and nothing is named.** Every field is rebuilt on each open; the course's stored planned finish is not read. Keep the last choice with the course, and offer named starts (R6). Source: 6 Dec. Size S–M.

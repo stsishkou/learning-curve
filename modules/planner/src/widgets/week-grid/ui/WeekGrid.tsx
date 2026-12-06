@@ -1,4 +1,4 @@
-import { dowShort, fmtDay, fmtDirection, fmtDuration, fmtHours, fmtRatio, fmtShift } from '@lc/i18n/format'
+import { dowShort, fmtDay, fmtDirection, fmtDuration, fmtHours, fmtRatio, fmtShift, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   countsToBudget,
@@ -83,6 +83,11 @@ interface Props {
   onCreate?: ((start: string, end?: string) => void) | undefined
   /** An event that is not stored yet, drawn dashed in its slot while its form is open */
   draft?: DraftSlot | null
+  /**
+   * A change that is shown before it is stored: `plan` and `items` already hold it, and this names, by uid, where
+   * each session it moves was, wall-clock ms. The old slot is drawn as a dashed outline and the session is ringed
+   */
+  proposed?: ReadonlyMap<string, { s: number; e: number }> | undefined
   /** A second clock in the hour column: `label` names it, `shift` is what it is ahead of the plan's clock, in ms */
   secondZone?: { label: string; shift: number } | null
   /**
@@ -297,6 +302,7 @@ export function WeekGrid({
   onRemove,
   onCreate,
   draft = null,
+  proposed,
   secondZone = null,
   busy = NO_BUSY,
   selectedKey = null,
@@ -1070,7 +1076,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -1082,6 +1088,7 @@ export function WeekGrid({
                         width,
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
                       }}
+                      {...(proposed?.has(o.uid) ? { 'data-proposed': true } : {})}
                       {...handlers(o, 'move')}
                     >
                       {real !== null && real < e - s && (
@@ -1183,6 +1190,29 @@ export function WeekGrid({
                       />
                     ),
                   ]
+                })}
+                {[...(proposed ?? [])].flatMap(([uid, was]) => {
+                  const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
+                  if (!event) return []
+                  return (
+                    <div
+                      key={`was-${uid}`}
+                      data-ghost
+                      className="pointer-events-none absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted"
+                      style={{
+                        ...calendarColor(colorOf(event.calendar)),
+                        top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
+                        height: Math.max(22, ((Math.min(was.e, d + DAY) - was.s) / HOUR) * hourHeight - 3),
+                      }}
+                    >
+                      <span className="block truncate">{event.title}</span>
+                      <span className="block truncate tabular-nums">
+                        {m.proposal_ghost({
+                          to: `${fmtShort(parseLocal(event.start))} ${hm(parseLocal(event.start))}`,
+                        })}
+                      </span>
+                    </div>
+                  )
                 })}
                 {lifted && lifted.s < d + DAY && lifted.e > d && (
                   <div

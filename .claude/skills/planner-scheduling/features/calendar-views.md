@@ -46,6 +46,8 @@ What these mean for every build:
 
 ## Now
 
+- **A change shown before it is stored** (6 Dec): `WeekGrid` takes `proposed`, the old slots by uid, and draws a dashed outline there and a ring on the session (`[data-ghost]`, `[data-proposed]`). See [Re-balance](placement/rebalance.md), Now.
+
 - **Week, work week and day grid** (`WeekGrid`):
   - moving, resizing and creating events by drag;
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);

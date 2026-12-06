@@ -42,6 +42,11 @@ interface Props {
   from: string | null
   /** Stores the changes in order, all or none. Rejects with the reason when they cannot be stored: the dialog shows it */
   onApply: (changes: PlanChange[]) => Promise<void>
+  /**
+   * Present where the calendar can show a change before it is stored: takes the changes the dialog would store,
+   * and the dialog closes
+   */
+  onShow?: ((changes: PlanChange[]) => void) | undefined
   /** Works out a re-balance of one calendar; without it the dialog only moves */
   rebalance?: Rebalance | undefined
   /** What the dialog opens with, as a drag on the timeline asked */
@@ -99,6 +104,7 @@ function RescheduleForm({
   from: initial,
   open,
   onApply,
+  onShow,
   rebalance,
   preset,
   onClose,
@@ -247,11 +253,12 @@ function RescheduleForm({
     setHours(byHours)
   }
 
+  const changesNow = () =>
+    [hoursStep, deadlineStep, rebalancing ? moves : shifting ? shift : null].filter((change) => change !== null)
+
   async function submit(e: SubmitEvent) {
     e.preventDefault()
-    const changes = [hoursStep, deadlineStep, rebalancing ? moves : shifting ? shift : null].filter(
-      (change) => change !== null,
-    )
+    const changes = changesNow()
     setBusy(true)
     try {
       await onApply(changes)
@@ -275,6 +282,18 @@ function RescheduleForm({
           <Button type="button" onClick={onClose}>
             {m.cancel()}
           </Button>
+          {onShow && (
+            <Button
+              type="button"
+              disabled={busy || !ready}
+              onClick={() => {
+                onShow(changesNow())
+                onClose()
+              }}
+            >
+              {m.reschedule_show()}
+            </Button>
+          )}
           <Button primary={!gainless} type="submit" form={formId} disabled={busy || !ready}>
             {m.reschedule_apply()}
           </Button>

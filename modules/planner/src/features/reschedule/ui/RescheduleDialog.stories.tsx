@@ -95,6 +95,19 @@ export const MoveByAnHour: Story = {
   },
 }
 
+/** The same change can be looked at on the calendar first: the dialog hands it over and closes, storing nothing. */
+export const ShowsTheChangeOnTheCalendarFirst: Story = {
+  args: { onShow: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.reschedule_hour_later() }))
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await expect(args.onShow).toHaveBeenCalledWith([{ type: 'events.shift', from: FROM, hours: 1 }])
+    await expect(args.onClose).toHaveBeenCalled()
+    await expect(args.onApply).not.toHaveBeenCalled()
+  },
+}
+
 const openIn = (ids: string[]) =>
   fixturePlan.events.filter((e) => ids.includes(e.calendar) && isSession(e) && !e.done && e.start >= FROM).length
 
