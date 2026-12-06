@@ -972,6 +972,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         now={now}
         open={dialogs.isOpen('daysOff')}
         onApply={canEdit ? session.changeAll : undefined}
+        onRebalance={
+          rebalance
+            ? (from, calendar) => {
+                dialogs.hide('daysOff')
+                setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+              }
+            : undefined
+        }
         onClose={() => dialogs.hide('daysOff')}
       />
       <RescheduleDialog

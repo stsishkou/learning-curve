@@ -5,6 +5,7 @@ import {
   DAY_NAME_MAX,
   blocksStudy,
   dayEntries,
+  deadlineOf,
   parseLocal,
   planWithDay,
   sessionsUnder,
@@ -29,6 +30,11 @@ interface Props {
   now: number | null
   /** Present where the plan can be changed: stores the changes in order, rejecting with the reason */
   onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
+  /**
+   * Present where a course can be re-balanced: called once the days are stored, with their first day and the
+   * calendar to re-balance from it
+   */
+  onRebalance?: ((from: string, calendar: string) => void) | undefined
   onClose: () => void
 }
 
@@ -104,7 +110,7 @@ function Entry({
   )
 }
 
-function DaysOff({ plan, open, now, onApply, onClose }: Props) {
+function DaysOff({ plan, open, now, onApply, onRebalance, onClose }: Props) {
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
@@ -117,7 +123,7 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
   const [to, setTo] = useState('')
   const [name, setName] = useState('')
   const [calendar, setCalendar] = useState(ALL)
-  const [slide, setSlide] = useState(true)
+  const [choice, setChoice] = useState<'slide' | 'rebalance' | 'leave'>('slide')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -137,6 +143,17 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
     before: lastEnd(plan.events.filter((e) => moved.has(e.uid)).map((e) => e.end)),
     after: lastEnd(moves.map((move) => move.end)),
   }
+  // A course the slide would carry onto its deadline day or past it, as a re-balance counts it: the one a
+  // re-balance is offered for first.
+  const late = plan.calendars.filter((c) => {
+    const deadline = deadlineOf(plan, c.id)
+    const mine = plan.events.filter((e) => e.calendar === c.id && moved.has(e.uid))
+    return deadline !== null && mine.some((e) => (moved.get(e.uid) ?? '').slice(0, 10) >= deadline)
+  })
+  const [firstUnder] = under ? sessionsUnder(plan, draft) : []
+  const course = late[0] ?? plan.calendars.find((c) => c.id === firstUnder?.calendar)
+  const picked =
+    choice === 'slide' && !moves.length ? 'leave' : choice === 'rebalance' && !onRebalance ? 'leave' : choice
 
   function load(entry: DayEntry | null) {
     setEditing(entry)
@@ -169,8 +186,11 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
       return
     }
     const save: PlanChange = { type: 'day.save', entry: draft }
-    const then: PlanChange[] = slide && moves.length ? [{ type: 'events.slide', from, calendars: draft.calendars }] : []
-    void send([save, ...then], () => load(null))
+    const then: PlanChange[] = picked === 'slide' ? [{ type: 'events.slide', from, calendars: draft.calendars }] : []
+    void send([save, ...then], () => {
+      load(null)
+      if (picked === 'rebalance' && course) onRebalance?.(from, course.id)
+    })
   }
 
   const row = (entry: DayEntry) => (
@@ -309,9 +329,9 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
                       <input
                         type="radio"
                         name="sessions"
-                        checked={slide}
+                        checked={picked === 'slide'}
                         aria-describedby={`${ids}-slide-hint`}
-                        onChange={() => setSlide(true)}
+                        onChange={() => setChoice('slide')}
                       />
                       {m.days_off_slide()}
                     </label>
@@ -322,6 +342,28 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
                         after: dayText(ends.after.slice(0, 10)),
                       })}
                     </p>
+                    {late.length > 0 && (
+                      <p className={`${CHOICE_HINT} text-today-ink`} data-late>
+                        {m.days_off_slide_late({ name: late.map((c) => c.name).join(', ') })}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {onRebalance && course && (
+                  <div>
+                    <label className={CHOICE}>
+                      <input
+                        type="radio"
+                        name="sessions"
+                        checked={picked === 'rebalance'}
+                        aria-describedby={`${ids}-rebalance-hint`}
+                        onChange={() => setChoice('rebalance')}
+                      />
+                      {m.days_off_rebalance({ name: course.name })}
+                    </label>
+                    <p id={`${ids}-rebalance-hint`} className={CHOICE_HINT}>
+                      {m.days_off_rebalance_hint()}
+                    </p>
                   </div>
                 )}
                 <div>
@@ -329,9 +371,9 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
                     <input
                       type="radio"
                       name="sessions"
-                      checked={!slide || moves.length === 0}
+                      checked={picked === 'leave'}
                       aria-describedby={`${ids}-leave-hint`}
-                      onChange={() => setSlide(false)}
+                      onChange={() => setChoice('leave')}
                     />
                     {m.days_off_leave()}
                   </label>

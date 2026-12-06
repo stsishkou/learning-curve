@@ -115,6 +115,32 @@ export const SlidesTheSessionsPastTheDay: Story = {
   },
 }
 
+const deadlineDay = itemAt(
+  fixturePlan.events.filter((e) => e.kind === 'milestone' && e.calendar === open.calendar),
+).start.slice(0, 10)
+const lastBefore = itemAt(
+  fixturePlan.events
+    .filter((e) => e.calendar === open.calendar && isSession(e) && !e.done && e.start.slice(0, 10) <= deadlineDay)
+    .toSorted((a, b) => b.start.localeCompare(a.start)),
+).start.slice(0, 10)
+
+/**
+ * A slide that would carry a course past its deadline says so, and a re-balance of that course is one choice away:
+ * the days are stored, then Reschedule opens from their first day.
+ */
+export const OffersARebalanceWhenTheSlideIsLate: Story = {
+  args: { plan: fixturePlan, onRebalance: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: lastBefore } })
+    await waitFor(() => expect(canvasElement.ownerDocument.querySelector('[data-late]')).not.toBeNull())
+    await userEvent.click(body.getByRole('radio', { name: m.days_off_rebalance({ name: course.name }) }))
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([{ type: 'day.save', entry: { kind: 'off', from: lastBefore } }])
+    await waitFor(() => expect(args.onRebalance).toHaveBeenCalledWith(lastBefore, course.id))
+  },
+}
+
 /** Leaving them is one press away, and then only the entry is stored. */
 export const LeavesTheSessionsWhenAsked: Story = {
   args: { plan: fixturePlan },

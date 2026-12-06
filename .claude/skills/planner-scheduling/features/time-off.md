@@ -14,6 +14,7 @@ Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
   - "days that must taken into account by rescheduling/re-balance processes, such as day of, holidays, vacations, ill, some of them could be just a labels … as corporation calendars has".
   - Rulings: approach 3 for time off; "regarding full day - count as busy time option".
 - **1 Dec:** "from to also for range of busy time / vacation / ill / day off / etc".
+- **6 Dec:** asked what a slide past a deadline should do, the owner said "re-balance is fine": the form warns and offers "Re-balance <course> from that day…", which stores the days and opens Reschedule (`DaysOffDialog.stories.tsx`, "Offers a re-balance when the slide is late").
 - **5 Dec:** "adding specific days, such as ill/vacation/busy days etc, should not related to the specific cource calendar … what about add some specific to calendar `rest` day (specific slot for the full day, or part of day, that could related to all calendars and to specific calendar". On 6 Dec the owner said to go on with the recommendations made for it, so these are calls, not their words: the days live in their own list beside the calendars; an entry for one calendar pauses that calendar alone; saving one asks what to do with the sessions under it, with "slide" preselected; a part of a day is drawn as shading and blocks no day.
 
 ## Now
@@ -47,8 +48,8 @@ The design's build order:
    - Size L.
 2. **C:** repeating days off, and monthly repeats.
 3. **The rest of D:**
-   - The form does not offer "Re-balance a course from that day…" or "Catch up" for a sick spell in the past.
-   - The slide's result does not say when it carries a course past its deadline or planned finish.
+   - The form does not offer "Catch up" for a sick spell in the past.
+   - The late warning reads the deadline only, not a planned finish.
    - A busy all-day event saved in the event form does not ask.
    - The entry and the slide are two steps of the history, so undoing takes two presses.
    - `events.slide`, like `day.save`, is not in the update protocol.
