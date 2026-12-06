@@ -709,6 +709,38 @@ export const DragHeldAtTheEdgeTurns: Story = {
   },
 }
 
+/**
+ * In the week that came the event still follows the pointer: moved up or down there it changes its time, and stays
+ * under the hand.
+ */
+export const ATurnedDragFollowsThePointer: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    movedAway.mockClear()
+    const card = timedCard(canvasElement)
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    if (!card || !edge) throw new Error('no card to drag')
+    const { x, y, height } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
+    await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await waitFor(() => expect(canvasElement.querySelector('[data-carried]')).not.toBeNull())
+    const down = y + 10 + height
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: down })
+    await waitFor(() => {
+      const held = canvasElement.querySelector('[data-carried]')?.getBoundingClientRect()
+      if (!held) throw new Error('the event is not drawn')
+      return expect(held.top <= down && down <= held.bottom).toBe(true)
+    })
+    await fireEvent.pointerUp(window, { ...MOUSE, clientX: edge.right - 60, clientY: down })
+    const [occurrence, slot] = movedAway.mock.calls[0] ?? []
+    await expect(slot && occurrence && (slot.s - occurrence.s) % DAY).toBe(occurrence && occurrence.e - occurrence.s)
+  },
+}
+
 /** Escape gives the drag up: nothing moves, and the week it was picked up in is shown again. */
 export const EscapeReturnsToTheStart: Story = {
   args: { onMove: movedAway },

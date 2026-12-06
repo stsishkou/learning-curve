@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-06 at ef2a653. Source of truth:
+Reviewed: 2026-12-07 at ac1f3b2. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md` and `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`.
@@ -24,6 +24,7 @@ Reviewed: 2026-12-06 at ef2a653. Source of truth:
   - "When moving day from the current view (Day, Week, Month), provide clear animation to the actual date range … scroll to the appropriate range by moving as a slider … when touch the left/right edges".
   - "calendar controls in expanded/collapsed view are splitted by very many other controls".
   - "24h mode enable full height of calendar, but currently on wide screen height without such option looks empty and weird".
+- **7 Dec:** "Moving event from week to week is broken, looks like event forget the cursor position and fly away from viewscreen in some cases". So after a turn the event follows the pointer; it is never pinned to a time.
 
 - **3 Dec:** "event that exist across the current and next day … are not draggable anymore, interaction is stop with it". The ruling: such an event is dragged like any other, from either day (it replaces the 1 Dec fix that sent it to its card).
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an event of one day is dragged or moved with the keys over midnight like any other move, and then ends the next day.
@@ -76,7 +77,7 @@ What these mean for every build:
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
 - **An event of one day crosses midnight by drag or by the keys** when the grid draws that edge of the day (00:00 or 24:00); with fewer hours drawn, its drag stays inside them. Pinned by the `AnEventIsDraggedOverMidnight` and `AnEventIsMovedOverMidnightWithTheKeyboard` stories of `WeekGrid`.
-- **A drag keeps its time and day right across a turn,** and turns only on a pull (32f2c1f).
+- **A dragged event stays under the pointer in the period that came,** and turns only on a pull (32f2c1f). The next period is drawn with the hours and the scroll of the one it turned from, so the same height is the same time where it can be; where the next period has earlier hours, the pointer wins over the time (`ATurnedDragFollowsThePointer`, `DragHeldAtTheEdgeTurns`).
 - **The click that ends a drag must not close a dialog opened on the drop** (2d6b4cc).
 
 ## Open
@@ -107,6 +108,7 @@ What these mean for every build:
 - **Check drags in the real app.** A story alone missed the drag-end click that closed the repeat prompt (489f4c9b).
 - **In a Playwright drag of the real app, scroll the event into view and wait for the page to come alive first.** A press on an event outside the scrolled hours, or before hydration, moves nothing and looks like a broken drag (3 Dec).
 - **Look at a thread in a screenshot, not only in a story's asserts:** the first one passed its stories while its line ran through the first card's title (6 Dec). The Storybook on :6006 can be stale; start one on another port.
+- **A fix that pins a dragged event to a time takes it from under the hand.** 32f2c1f froze the time after a turn to stop a jump; the next week then reset its scroll and the event sat off screen (7 Dec). Keep the grid still under the drag instead.
 - **`shared/lib` holds at most 15 modules** (steiger `shared-lib-grouping`): a new helper goes into a folder such as `links/`, not beside the others.
 - **The fixture plan already has topics** (`(1/3)` titles), so a story of a topic thread needs no built plan; a hover story must outwait the 120 ms rest.
 - **A done session's resize sends no write:** the page asks whether the time or the plan changed. A blocked-writes check of a resize sees nothing for such an event.

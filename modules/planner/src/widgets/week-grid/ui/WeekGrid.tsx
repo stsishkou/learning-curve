@@ -204,13 +204,6 @@ interface Press {
   wide: boolean
   /** The period was turned under this drag */
   turned: boolean
-  /**
-   * ms past midnight the event starts at, kept from the first turn on: the next period has its own hours and its
-   * own scroll, so the pointer's height no longer says a time. From there the pointer only picks the day.
-   */
-  time?: number
-  /** ms from the start of its first day to where the event is held now */
-  offset?: number
 }
 
 interface Drag {
@@ -409,6 +402,7 @@ export function WeekGrid({
   // The full day opens at the first hour that has something, not at midnight.
   // Only on opening the full day, another week or another time scale: an edit that changes the first hour must
   // not move the view.
+  const turning = useRef(false)
   const openAt = useRef(firstBusyHour)
   useEffect(() => {
     openAt.current = firstBusyHour
@@ -421,7 +415,8 @@ export function WeekGrid({
     openAtNow.current = now === null ? 0 : Math.max(minH, new Date(now).getUTCHours() - 1) - minH
   })
   useEffect(() => {
-    if (!scroller.current) return
+    // A period turned under a drag keeps its scroll: the event stays under the pointer at the time it has.
+    if (!scroller.current || turning.current) return
     if (fullDay) scroller.current.scrollTop = openAt.current * hourHeight
     else if (todayShown) scroller.current.scrollTop = openAtNow.current * hourHeight
     // The scroller outlives the week: without this another week would open at the hour this one was left at.
@@ -610,7 +605,15 @@ export function WeekGrid({
     const day = startOfDay(o.s)
     const first = day + firstHour * HOUR
     const last = day + lastHour * HOUR
-    const shift = p.time === undefined ? snap(timeAt(p.column, p.at.y) - p.t0) : 0
+    // The column it was pressed in goes with its period. The event stays under the pointer in the next one, whose
+    // hours and scroll are its own: any column of the days on screen has the same hours.
+    if (!p.column.isConnected) {
+      const column = columnAt(p.at.x)
+      if (!column) return
+      p.column = column
+      edge.start({ column, place: placeDrag, pull: pullOfDrag })
+    }
+    const shift = snap(timeAt(p.column, p.at.y) - p.t0)
     let { s, e } = o
     let shiftX = 0
     let away = false
@@ -629,15 +632,7 @@ export function WeekGrid({
       // crosses midnight already lands where it is dropped.
       const earliest = firstHour === 0 ? day - length + SNAP : first
       const latest = lastHour === 24 ? day + DAY - SNAP : last - length
-      const start =
-        p.time !== undefined
-          ? day + p.time
-          : mode === 'day'
-            ? o.s
-            : spansDays(o.s, o.e)
-              ? o.s + shift
-              : clamp(o.s + shift, earliest, latest)
-      p.offset = start - day
+      const start = mode === 'day' ? o.s : spansDays(o.s, o.e) ? o.s + shift : clamp(o.s + shift, earliest, latest)
       s = target + (start - day)
       e = s + length
       away = day < firstDay || day >= firstDay + columns * DAY
@@ -687,13 +682,13 @@ export function WeekGrid({
         const left = Math.max(from, box.left) - (dx <= -TURN_PULL ? 0 : TURN_ZONE)
         const right = Math.min(to, box.right) + (dx >= TURN_PULL ? 0 : TURN_ZONE)
         turn.track(e.clientX, left, right, (direction) => {
-          if (p.time === undefined) {
-            p.time = p.offset ?? p.o.s - startOfDay(p.o.s)
-            edge.stop()
-          }
           p.turned = true
-          const { weekStart: firstDay, dayCount: columns } = geometry.current
-          onTurn(firstDay + direction * (columns === 1 ? 1 : 7) * DAY)
+          turning.current = true
+          const { weekStart: firstDay, dayCount: columns, minH: top, maxH: bottom } = geometry.current
+          const next = firstDay + direction * (columns === 1 ? 1 : 7) * DAY
+          // The next period is drawn with these hours too, so the same height is the same time where it can be.
+          setReach({ view: `${next}/${columns}`, top, bottom })
+          onTurn(next)
         })
       }
     }
@@ -703,6 +698,7 @@ export function WeekGrid({
   function release() {
     window.clearTimeout(press.current?.timer)
     press.current = null
+    turning.current = false
     edge.stop()
     turn.stop()
     hear(false)
