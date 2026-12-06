@@ -1,9 +1,8 @@
-import { DEFAULT_CONFIG, buildPlan } from '@lc/plan-content'
 import { DAY, HOUR, parseLocal, toLocalString, weekday, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { WORK_DAYS, defaultStudyHours, windowsOn } from '@lc/plan-domain/rebalance'
 import { describe, expect, test } from 'vitest'
 
-import { requestFromTool } from './rebalance-args'
+import { parseRebalanceArgs } from './parse'
 
 const MONDAY = parseLocal('2026-12-07T00:00')
 
@@ -56,11 +55,11 @@ function course(count: number, next: () => number, from = MONDAY): PlanEvent[] {
   return sessions
 }
 
-describe('requestFromTool', () => {
-  test('the MCP arguments map to a request', () => {
-    const plan = buildPlan(DEFAULT_CONFIG, '2026-11-22')
-    expect(requestFromTool({ calendar: 'hfllm', from: '2027-01-04', mode: 'rhythm', perDay: 0.5 }, plan)).toEqual({
-      calendar: 'hfllm',
+describe('parseRebalanceArgs', () => {
+  test('the arguments of the tool and the route map to a request', () => {
+    const plan = planOf(course(30, () => 0.5))
+    expect(parseRebalanceArgs({ calendar: 'c0', from: '2027-01-04', mode: 'rhythm', perDay: 0.5 }, plan)).toEqual({
+      calendar: 'c0',
       from: '2027-01-04',
       deadline: undefined,
       target: { mode: 'rhythm', perDay: 0.5 },
@@ -68,9 +67,9 @@ describe('requestFromTool', () => {
       windows: windowsOn(WORK_DAYS, defaultStudyHours(plan)),
     })
     expect(
-      requestFromTool(
+      parseRebalanceArgs(
         {
-          calendar: 'hfllm',
+          calendar: 'c0',
           from: '2027-01-04',
           mode: 'deadline',
           deadline: '2027-02-16',
@@ -91,15 +90,15 @@ describe('requestFromTool', () => {
   test('named hours or days take the sessions outside them in, unless they are to be kept', () => {
     const plan = planOf(course(5, () => 0.5))
     const asked = { calendar: 'c0', from: '2026-12-07', mode: 'rhythm', perDay: 1 }
-    expect(requestFromTool(asked, plan).intoHours).toBeUndefined()
-    expect(requestFromTool({ ...asked, hoursFrom: '15:00', hoursTo: '18:00' }, plan).intoHours).toBe(true)
-    expect(requestFromTool({ ...asked, days: [1, 2, 6] }, plan).intoHours).toBe(true)
-    expect(requestFromTool({ ...asked, hoursFrom: '15:00', keepOutside: true }, plan).intoHours).toBeUndefined()
+    expect(parseRebalanceArgs(asked, plan).intoHours).toBeUndefined()
+    expect(parseRebalanceArgs({ ...asked, hoursFrom: '15:00', hoursTo: '18:00' }, plan).intoHours).toBe(true)
+    expect(parseRebalanceArgs({ ...asked, days: [1, 2, 6] }, plan).intoHours).toBe(true)
+    expect(parseRebalanceArgs({ ...asked, hoursFrom: '15:00', keepOutside: true }, plan).intoHours).toBeUndefined()
   })
 
   test('the deadline mode without a deadline anywhere is refused', () => {
     const plan = planOf(course(5, () => 0.5))
-    expect(() => requestFromTool({ calendar: 'c0', from: '2026-12-07', mode: 'deadline' }, plan)).toThrow(
+    expect(() => parseRebalanceArgs({ calendar: 'c0', from: '2026-12-07', mode: 'deadline' }, plan)).toThrow(
       'The deadline mode needs a deadline',
     )
   })

@@ -16,7 +16,6 @@
     "@modelcontextprotocol/sdk": "catalog:"
   },
   "devDependencies": {
-    "@lc/plan-content": "workspace:*",
     "@types/node": "catalog:",
     "tsx": "catalog:",
     "vitest": "catalog:"

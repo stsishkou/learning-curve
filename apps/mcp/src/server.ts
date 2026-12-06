@@ -19,6 +19,7 @@ import {
   parseFreeTimeQuery,
   parseHistoryQuery,
   parseHistoryStep,
+  parseRebalanceArgs,
   type Actor,
   type PlanFailure,
   type PlanServices,
@@ -34,7 +35,6 @@ import {
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 
-import { requestFromTool } from './rebalance-args'
 import { PROMPT, RESOURCES, TOOLS } from './tools'
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
@@ -132,7 +132,7 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
           return typed({ ...reportPreview(updateOutcome(plan, stored.plan)), applied: update.changes.length })
         }
         case 'rebalance_calendar': {
-          const request = requestFromTool(args, plan)
+          const request = parseRebalanceArgs(args, plan)
           const result = unwrap(await services.rebalance.rebalance(actor, plan, request, args.options === true))
           return typed(rebalanceReply(result, request.calendar))
         }

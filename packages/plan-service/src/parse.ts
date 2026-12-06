@@ -12,7 +12,7 @@ import {
   type PlanChange,
 } from '@lc/plan-domain'
 import type { FreeTimeQuery, HistoryQuery } from '@lc/plan-domain/protocol'
-import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
+import { defaultStudyHours, parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 import type { PlanFileSave } from './services/library'
 
@@ -163,6 +163,26 @@ export function parseRebalanceInput(input: unknown): { plan: Plan; request: Reba
   const request = 'request' in input ? input.request : undefined
   const options = 'options' in input && input.options === true
   return { plan: input.plan, request: parseRebalanceRequest(request, input.plan), options }
+}
+
+/**
+ * A re-balance asked for by a tool or a route, checked against the plan as the dialog's request is: `calendar` and
+ * `from`; `mode` with `perDay` or `deadline`; `overBudget`; the room as `hoursFrom`, `hoursTo` (the plan's usual hours
+ * fill the one left out) and `days`. Named hours or days take the sessions outside them in, unless `keepOutside`.
+ */
+export function parseRebalanceArgs(input: unknown, plan: Plan): RebalanceRequest {
+  const { calendar, from, mode, perDay, deadline, overBudget, hoursFrom, hoursTo, days, keepOutside } = fields(input)
+  const usual = defaultStudyHours(plan)
+  const hours =
+    hoursFrom === undefined && hoursTo === undefined
+      ? undefined
+      : { from: hoursFrom ?? usual.from, to: hoursTo ?? usual.to }
+  // Left out, the plan decides: its own study time, or hours and days named here, take the sessions in.
+  const intoHours = keepOutside === true ? false : undefined
+  return parseRebalanceRequest(
+    { calendar, from, deadline, overBudget, target: { mode, perDay }, hours, days, intoHours },
+    plan,
+  )
 }
 
 /** A calendar app the plan can be kept in, named in a route or a request. */
