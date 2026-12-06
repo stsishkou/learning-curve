@@ -46,7 +46,7 @@ Features built after the guide's pinned commit that no chapter tells.
 - **A thread through a topic, and a forecast that keeps a small overrun on its day** (area: Planner)
   Source: `docs/reschedule-research.md`; commits `054c4f4`, `ad9538c`, `f17e1fc`. The chapter on the pace forecast still describes the overflow going to the weekly budget.
 - **Time off** (area: Planner)
-  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`.
+  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`.
 - **A course moves whole** (area: Planner)
   Source: `docs/superpowers/plans/2026-12-01-course-moves-whole.md`, `docs/superpowers/plans/2026-12-01-course-start-and-finish.md`.
 - **Choosing what leaves the trash** (area: Planner)

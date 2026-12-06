@@ -25,6 +25,35 @@ const DAY: Schema = {
   examples: ['2026-11-23'],
 }
 
+const DAY_ENTRY: Schema = {
+  type: 'object',
+  required: ['kind', 'from'],
+  additionalProperties: false,
+  properties: {
+    id: {
+      type: 'string',
+      minLength: 1,
+      description:
+        "The entry to change. Leave it out for a new one; one of the plan's own holidays is `holiday-` and its day.",
+    },
+    kind: {
+      enum: ['holiday', 'off', 'sick', 'vacation', 'note'],
+      description: 'Why the days are set apart. `note` is a label and never keeps study off a day.',
+    },
+    from: { ...DAY, description: 'The first day.' },
+    to: { ...DAY, description: 'The last day, inclusive, at most a year after the first. Leave out for one day.' },
+    name: { type: 'string', maxLength: 80, description: 'What the person calls it, such as "Trip to Vilnius".' },
+    calendars: {
+      type: 'array',
+      minItems: 1,
+      uniqueItems: true,
+      items: { type: 'string', minLength: 1 },
+      description:
+        'The `id` of each calendar the days hold for: that course is paused and the others go on. Leave out for all.',
+    },
+  },
+}
+
 const COLOR: Schema = {
   type: 'string',
   pattern: '^#[0-9a-fA-F]{6}$',
@@ -221,6 +250,12 @@ export const PLAN_SCHEMA: Schema = {
           type: 'array',
           items: DAY,
           description: 'Days without study: never put a session on one.',
+        },
+        days: {
+          type: 'array',
+          description:
+            'The days set apart, once the person set one: holidays, days off, sick leave, vacations and labels. They belong to no calendar. Every kind but `note` keeps study off its days.',
+          items: DAY_ENTRY,
         },
         planEnd: { ...DAY, description: 'Day of the last event.' },
         countdown: {
@@ -591,6 +626,33 @@ const CHANGES: Schema[] = [
     dependentRequired: { deadlines: ['days'] },
   },
   change(
+    'events.slide',
+    'Moves the open sessions past the days without study: in each calendar that has a session on such a day on or after `from`, that session and every later one take the next slot the course already studies in, in order, and the days past its end repeat its last week. Reviews, repeats and done sessions stay. Send it after `day.save`, in the same update, when the person chose to slide. It stops the update when no session is on such a day.',
+    {
+      from: DAY,
+      calendars: {
+        type: 'array',
+        minItems: 1,
+        uniqueItems: true,
+        items: { type: 'string', minLength: 1 },
+        description: 'The `id` of each calendar to slide. Leave out for all.',
+      },
+    },
+    ['from'],
+  ),
+  change(
+    'day.save',
+    'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session: the preview warns of each open session left on those days, so ask the person what to do with them.',
+    { entry: DAY_ENTRY },
+    ['entry'],
+  ),
+  change(
+    'day.remove',
+    "Takes away the entry with this `id`, one of the plan's own holidays too.",
+    { id: { type: 'string', minLength: 1 } },
+    ['id'],
+  ),
+  change(
     'events.done',
     'Marks several sessions finished or not finished, as one step. Only for sessions the person named.',
     {
@@ -649,6 +711,9 @@ export const UPDATE_CHANGE_TYPES = [
   'event.remove',
   'events.move',
   'events.shift',
+  'events.slide',
+  'day.save',
+  'day.remove',
   'events.done',
   'calendar.save',
   'calendar.labels',

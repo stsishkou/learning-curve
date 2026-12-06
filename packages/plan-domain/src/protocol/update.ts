@@ -144,6 +144,6 @@ export function updateOutcome(plan: Plan, after: Plan, problem: UpdatePreview['p
       .filter(([week, hours]) => hours > budget && hours > (before[week] ?? 0))
       .map(([week, hours]) => ({ week, hours }))
       .toSorted((a, b) => a.week.localeCompare(b.week)),
-    warnings: ruleWarnings(after, diff),
+    warnings: ruleWarnings(after, diff, plan),
   }
 }

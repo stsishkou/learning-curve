@@ -1,6 +1,6 @@
 # Changes and history
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth: `CLAUDE.md`, the paragraphs on `PlanChange` and the update protocol; `packages/plan-domain/src/core/changes.ts`; `packages/plan-domain/src/core/history.ts`; `packages/plan-domain/src/protocol/`.
+Reviewed: 2026-12-06 at 8dba929. Source of truth: `CLAUDE.md`, the paragraphs on `PlanChange` and the update protocol; `packages/plan-domain/src/core/changes.ts`; `packages/plan-domain/src/core/history.ts`; `packages/plan-domain/src/protocol/`.
 
 This leaf keeps only what scheduling work adds to the repository's rules on edits. To list the change kinds, read the `PlanChange` union in `changes.ts`.
 
@@ -11,6 +11,8 @@ This leaf keeps only what scheduling work adds to the repository's rules on edit
   - 1 Dec: "history changes overflow bottom events and it is not easy to avoid clicking by history changes instead of continue working with calendar itself". The undo bar now leaves by itself.
 
 ## Now
+
+- **Days off are changes of their own** (6 Dec): `day.save`, `day.remove` and `events.slide` are in `UPDATE_CHANGE_TYPES`, the schema and the guide, and a preview warns of each open session left on a day an update sets apart (`ruleWarnings` with the plan it started from). See [Time off](../features/time-off.md).
 
 - **One action of the person is one `PlanChange`,** one history step and one Undo.
 - **A re-balance is stored as one `events.move` with `reason: 'rebalance'`.** A deadline typed in the dialog is stored as its own step before the moves.
@@ -24,7 +26,7 @@ This leaf keeps only what scheduling work adds to the repository's rules on edit
 
 ## Open
 
-1. **The guide tells a model to handle time off with `events.shift`, then fix by hand whatever lands on a weekend or holiday.** Point it at slide or re-balance once `events.slide` exists ([Time off](../features/time-off.md), stage D).
+None yet.
 
 ## Trajectory
 

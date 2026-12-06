@@ -187,7 +187,7 @@ describe('every kind of change', () => {
   })
 
   test.each(UPDATE_CHANGE_TYPES)('%s goes from an update through the preview without a problem', (type) => {
-    const update = parseUpdate(JSON.stringify({ summary: type, changes: [EXAMPLES[type]] }))
+    const update = parseUpdate(JSON.stringify({ summary: type, changes: [...(before[type] ?? []), EXAMPLES[type]] }))
     expect(previewUpdate(base, update.changes, NOW).problem).toBeNull()
   })
 })
@@ -1141,6 +1141,17 @@ describe('events.slide', () => {
     const moved = after.events.filter((e) => find(before, e.uid)?.start !== e.start)
     expect(moved.length).toBeGreaterThan(0)
     expect(moved.every((e) => e.calendar === 'certs' && !e.done && e.start >= day)).toBe(true)
+  })
+
+  test('saving the day alone warns of each open session left on it, and sliding them clears the warning', () => {
+    const left = previewUpdate(base, [SLIDE_DAY], NOW).warnings.filter((w) => w.rule === 'holiday')
+    expect(left.map((w) => w.event.uid)).toEqual(
+      open(before, 'certs')
+        .filter((e) => e.start.startsWith(day))
+        .map((e) => e.uid),
+    )
+    const slidden = previewUpdate(base, [SLIDE_DAY, { type: 'events.slide', from: day, calendars: ['certs'] }], NOW)
+    expect(slidden.warnings.filter((w) => w.rule === 'holiday')).toEqual([])
   })
 
   test('nothing to slide is refused, so a slide never stores an empty step', () => {

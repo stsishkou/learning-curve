@@ -39,7 +39,6 @@ The design's build order:
    - The menu on day headers, and a day's name and kind shown in the grids: the dialog is the only way in.
    - The dialog offers one calendar or all; the model holds several.
    - Only the rule check and re-balance read a calendar's own pause. Free slot, New course, catch-up, the forecast and the reviews still read the days for every calendar.
-   - `day.save` and `day.remove` are not in the update protocol, so a chat or the MCP server cannot send them.
    - A part of a day, a repeating entry, and "Still sick?" for a spell that grows.
    - The plan's four holidays have no names: they are read as entries from `meta.holidays`, not declared in the content.
    - The budget shrinks pro rata with the days off.
@@ -52,7 +51,6 @@ The design's build order:
    - The late warning reads the deadline only, not a planned finish.
    - A busy all-day event saved in the event form does not ask.
    - The entry and the slide are two steps of the history, so undoing takes two presses.
-   - `events.slide`, like `day.save`, is not in the update protocol.
 4. **F:** sync and export of days off and multi-day events. See [Sync and export](sync-export.md).
 
 **Questions only the owner can answer** (time-off research, section 9):
