@@ -22,7 +22,7 @@ describe('the catalogue', () => {
     for (const chapter of CHAPTERS) expect(parts.has(chapter.part)).toBe(true)
   })
 
-  it('gives a chapter its own commit and pictures, or the guide\'s and none', () => {
+  it("gives a chapter its own commit and pictures, or the guide's and none", () => {
     expect(chapterPin('scaffold')).toBe(PINNED_COMMIT)
     expect(chapterPictures('scaffold')).toEqual([])
     for (const chapter of CHAPTERS) expect(chapterPin(chapter.id), chapter.id).toMatch(/^[0-9a-f]{7,40}$/)

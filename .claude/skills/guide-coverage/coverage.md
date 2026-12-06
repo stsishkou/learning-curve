@@ -12,7 +12,9 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 - A row may name a chapter and still have a story in [untold.md](untold.md): the Focus page has a chapter, the
   stopwatch the server holds for it does not.
 - The Visuals column names the kinds in use: stories (Storybook, embedded), map (the architecture map), walkthrough,
-  terminal, hosting table. A new kind is named here when its first chapter uses it.
+  terminal, hosting table. Two more are built and wait for their first chapter: diagram (a sequence or a topology
+  from `apps/docs/src/content/diagrams`) and picture (a light and a dark file from `apps/docs/src/content/shots`). A
+  new kind is named here when its first chapter uses it.
 
 ## Map
 
@@ -35,6 +37,6 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | CI and deployment | GitHub Actions | `.github/workflows`, `docs/deployment.md` | `affected-ci`, `shipping` | hosting table |
 | Container and environment | Docker | `apps/web/Dockerfile`, `compose.yaml`, `Caddyfile`, `planner.env.example`, `scripts/docker-smoke.sh` | none yet | none yet |
 | Shared stopwatch | TypeScript, SSE | `packages/plan-domain/src/focus`, `packages/plan-service/src/services/focus.ts`, `apps/web/src/routes/api/focus.ts`, `apps/web/src/routes/api/focus_.events.ts`, `modules/planner/src/pages/focus` | `planner-grows` | none yet |
-| Mac app | Swift, SwiftUI | `apps/apple` | none yet | none yet |
+| Mac app | Swift, SwiftUI | `apps/apple` | none yet | pictures made, in no chapter yet |
 | Database store | none yet | none yet | none yet | none yet |
 | API in Python | Python, FastAPI | none yet | none yet | none yet |

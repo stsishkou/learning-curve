@@ -43,6 +43,10 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A posed Settings picture** (area: Mac app)
+  Source: `apps/apple/Mac/Debug/Snapshots.swift`. `settings.png` shows live connection figures and a clock warning,
+  so two runs differ and `apps/apple/scripts/shots.mjs` leaves it out. The snapshot mode needs a posed Settings view
+  before chapter 30 can show it.
 - **Time off** (area: Planner)
   Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`.
 - **A course moves whole** (area: Planner)
