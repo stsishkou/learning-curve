@@ -173,6 +173,7 @@ export {
   DAY_NAME_MAX,
   blocksStudy,
   dayEntries,
+  entriesOn,
   entryDays,
   parseDayDraft,
   sessionsUnder,

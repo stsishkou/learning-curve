@@ -7,6 +7,7 @@ import {
   durationHours,
   groupBar,
   groupKey,
+  entriesOn,
   hm,
   HOUR,
   isCheckpoint,
@@ -23,7 +24,7 @@ import {
   toLocalString,
   ymd,
 } from '@lc/plan-domain'
-import { calendarColor, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/ui'
+import { Coffee, calendarColor, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/ui'
 import {
   useEffect,
   useLayoutEffect,
@@ -48,7 +49,7 @@ import {
   useJustDone,
   type Heard,
 } from '../../../shared/lib'
-import { DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
+import { DayMarks, DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
 import { fillHours } from '../model/fill'
 import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
@@ -88,6 +89,8 @@ interface Props {
    * each session it moves was, wall-clock ms. The old slot is drawn as a dashed outline and the session is ringed
    */
   proposed?: ReadonlyMap<string, { s: number; e: number }> | undefined
+  /** Present where days can be set apart: called with the day whose header asked, `YYYY-MM-DD` */
+  onDayOff?: ((day: string) => void) | undefined
   /** A second clock in the hour column: `label` names it, `shift` is what it is ahead of the plan's clock, in ms */
   secondZone?: { label: string; shift: number } | null
   /**
@@ -303,6 +306,7 @@ export function WeekGrid({
   onCreate,
   draft = null,
   proposed,
+  onDayOff,
   secondZone = null,
   busy = NO_BUSY,
   selectedKey = null,
@@ -856,7 +860,7 @@ export function WeekGrid({
             return (
               <div
                 key={d}
-                className={`${HEAD} sticky top-0 z-5 snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? DAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
+                className={`${HEAD} group/day sticky top-0 z-5 snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? DAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
               >
                 <span className="flex items-center justify-between gap-1">
                   {dowShort(d)}
@@ -876,7 +880,19 @@ export function WeekGrid({
                 >
                   {new Date(d).getUTCDate()}
                 </b>
-                {off && <small className="mt-0.5 block text-[11px] text-today-ink">{m.day_off()}</small>}
+                <DayMarks plan={plan} day={ymd(d)} onOpen={onDayOff} className="mt-0.5" />
+                {onDayOff && entriesOn(plan, ymd(d)).length === 0 && (
+                  <button
+                    type="button"
+                    data-day-off-add
+                    className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:grid"
+                    aria-label={m.days_off_mark_day({ day: fmtDay(d) })}
+                    data-tip={m.days_off_new()}
+                    onClick={() => onDayOff(ymd(d))}
+                  >
+                    <Coffee size={13} aria-hidden />
+                  </button>
+                )}
               </div>
             )
           })}

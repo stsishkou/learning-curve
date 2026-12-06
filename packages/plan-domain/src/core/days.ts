@@ -118,3 +118,8 @@ export function sessionsUnder(plan: Plan, entry: Pick<DayEntry, 'kind' | 'from' 
     return isSession(e) && !isDone(e) && !e.rrule && held && day >= entry.from && day <= last
   })
 }
+
+/** The entries that cover `day`, `YYYY-MM-DD`: for every calendar or for some, labels too. */
+export function entriesOn(plan: Plan, day: string): DayEntry[] {
+  return dayEntries(plan).filter((entry) => entry.from <= day && day <= (entry.to ?? entry.from))
+}

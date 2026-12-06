@@ -24,6 +24,7 @@ Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
 - **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause. The rule check, re-balance, free slot, a continued sitting, the reviews and one course's forecast read the pause.
 - **The Days off dialog** (stage H, 6 Dec) lists the entries, folds the past ones away, and adds, changes or removes one at a time, each as a history step: `DaysOffDialog` in `features/plan-settings`, opened from the ⋮ menu and the command palette. Before saving it says how many open sessions sit on the chosen days (`sessionsUnder`); it moves none.
 - **Asking on save** (stage D, 6 Dec): when the chosen days hold open sessions, the Days off form asks what to do, with "Slide them past these days" chosen and its result shown (how many move, the last end before and after), or "Leave them". The entry and `events.slide` go as one update. `slideMoves` in `core/slide.ts`: in each calendar with a session on a blocked day, that session and the later ones refill the course's own slots in order, and the days past its end repeat its last week. Reviews, repeats, done sessions and other calendars stay. On the live plan a vacation on 8–11 Dec moves 25 sessions of one course and ends it on 30 Dec instead of 24 Dec.
+- **Days named in the grids** (stage H, 6 Dec): `DayMarks` writes, in the week header and the month cell, what each day is set apart for (a pause with its course, a label as a note); the month hatches a day off like the week. The mark opens the Days off dialog at that day, and a free day's header in the week offers the same on hover (`onDayOff`). Checked in stories only, not in the running app.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
 
 ## Rules that hold
@@ -36,7 +37,7 @@ Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
 The design's build order:
 
 1. **The rest of A, then E and H:**
-   - The menu on day headers, and a day's name and kind shown in the grids: the dialog is the only way in.
+   - The year view and the plan map still read only the flat list, without names.
    - The dialog offers one calendar or all; the model holds several.
    - Catch-up moves whole days of every course at once, so it reads only the days for every calendar, not one course's pause.
    - A part of a day, a repeating entry, and "Still sick?" for a spell that grows.

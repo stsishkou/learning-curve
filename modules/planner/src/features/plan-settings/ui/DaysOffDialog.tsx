@@ -35,6 +35,8 @@ interface Props {
    * calendar to re-balance from it
    */
   onRebalance?: ((from: string, calendar: string) => void) | undefined
+  /** The day the form opens with, `YYYY-MM-DD`; today without it */
+  day?: string | undefined
   onClose: () => void
 }
 
@@ -110,7 +112,7 @@ function Entry({
   )
 }
 
-function DaysOff({ plan, open, now, onApply, onRebalance, onClose }: Props) {
+function DaysOff({ plan, open, now, day, onApply, onRebalance, onClose }: Props) {
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
@@ -119,7 +121,7 @@ function DaysOff({ plan, open, now, onApply, onRebalance, onClose }: Props) {
 
   const [editing, setEditing] = useState<DayEntry | null>(null)
   const [kind, setKind] = useState<DayKind>('off')
-  const [from, setFrom] = useState(today)
+  const [from, setFrom] = useState(day ?? today)
   const [to, setTo] = useState('')
   const [name, setName] = useState('')
   const [calendar, setCalendar] = useState(ALL)

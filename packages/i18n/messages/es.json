@@ -1366,6 +1366,7 @@
   "days_off_none": "Aún no hay días marcados.",
   "days_off_earlier": "Anteriores: {count}",
   "days_off_new": "Marcar días",
+  "days_off_mark_day": "Marcar el {day}",
   "days_off_changing": "Cambiando: {name}",
   "days_off_from": "Primer día",
   "days_off_to": "Último día",

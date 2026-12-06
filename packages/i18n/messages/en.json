@@ -1366,6 +1366,7 @@
   "days_off_none": "No days set apart yet.",
   "days_off_earlier": "Earlier: {count}",
   "days_off_new": "Set days apart",
+  "days_off_mark_day": "Set {day} apart",
   "days_off_changing": "Changing: {name}",
   "days_off_from": "First day",
   "days_off_to": "Last day",

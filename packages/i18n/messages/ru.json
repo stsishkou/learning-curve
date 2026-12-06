@@ -1370,6 +1370,7 @@
   "days_off_none": "Дни пока не отмечены.",
   "days_off_earlier": "Раньше: {count}",
   "days_off_new": "Отметить дни",
+  "days_off_mark_day": "Отметить {day}",
   "days_off_changing": "Изменение: {name}",
   "days_off_from": "Первый день",
   "days_off_to": "Последний день",

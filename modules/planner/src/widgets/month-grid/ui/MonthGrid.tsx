@@ -21,6 +21,7 @@ import { calendarColor, Dot, Link2 } from '@lc/ui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 
 import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
+import { DayMarks } from '../../../shared/ui'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -89,7 +90,12 @@ interface Props {
   onTurn?: ((day: number) => void) | undefined
   /** Draw the thread of a chain for a focused or pointed-at event; on unless it is false */
   threads?: boolean | undefined
+  /** Present where days can be set apart: called with the day whose mark was pressed, `YYYY-MM-DD` */
+  onDayOff?: ((day: string) => void) | undefined
 }
+
+/** The hatch of a day without study, as the week grid draws it */
+const DAY_OFF = 'bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--line-soft)_6px_8px)]'
 
 /** A month at a glance: every day with its first events; the day number opens that week. */
 export function MonthGrid({
@@ -104,6 +110,7 @@ export function MonthGrid({
   onMove,
   onTurn,
   threads = true,
+  onDayOff,
 }: Props) {
   const turn = useEdgeTurn()
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -273,7 +280,7 @@ export function MonthGrid({
             <div
               key={d}
               data-month-day={d}
-              className={`min-h-[104px] min-w-0 overflow-hidden border-r border-b border-line-soft p-1.5 nth-[7n]:border-r-0 ${outside ? 'bg-surface-2/60' : weekend ? 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]' : ''} ${today !== null && d < today ? 'text-muted' : ''} ${drag?.target === d ? 'bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] shadow-[inset_0_0_0_2px_var(--focus)]' : ''}`}
+              className={`min-h-[104px] min-w-0 overflow-hidden border-r border-b border-line-soft p-1.5 nth-[7n]:border-r-0 ${outside ? 'bg-surface-2/60' : off ? DAY_OFF : weekend ? 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]' : ''} ${today !== null && d < today ? 'text-muted' : ''} ${drag?.target === d ? 'bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] shadow-[inset_0_0_0_2px_var(--focus)]' : ''}`}
             >
               <div className="mb-1 flex items-center justify-between">
                 <button
@@ -292,7 +299,7 @@ export function MonthGrid({
                   </small>
                 )}
               </div>
-              {off && <small className="mb-1 block text-[11px] text-today-ink">{m.day_off()}</small>}
+              <DayMarks plan={plan} day={ymd(d)} onOpen={onDayOff} className="mb-1" />
               <div className="grid gap-0.5">
                 {rowsOf(d, list).map(({ o, preview }) => {
                   const group = groups.get(groupKey(o))

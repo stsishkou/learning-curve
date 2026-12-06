@@ -1068,3 +1068,39 @@ export const AProposalShowsWhereASessionWas: Story = {
     await expect(canvasElement.querySelectorAll('[data-ghost]')).toHaveLength(1)
   },
 }
+
+const markedDay = ymd(fixtureWeek + DAY)
+const pausedDay = ymd(fixtureWeek + 2 * DAY)
+const withDays: Plan = {
+  ...fixturePlan,
+  meta: {
+    ...fixturePlan.meta,
+    holidays: [...fixturePlan.meta.holidays, markedDay],
+    days: [
+      { id: 'd1', kind: 'vacation', from: markedDay, name: 'Trip' },
+      { id: 'd2', kind: 'off', from: pausedDay, calendars: ['certs'] },
+      { id: 'd3', kind: 'note', from: pausedDay, name: 'Payday' },
+    ],
+  },
+}
+const dayOff = fn<(day: string) => void>()
+
+/**
+ * A day set apart says what for in its header: a day off for every course is hatched and named, one course's pause
+ * names the course, a label only names the day. The mark opens the days at that day, and a free day offers to set
+ * it apart.
+ */
+export const DaysSetApartAreNamed: Story = {
+  args: { plan: withDays, onDayOff: dayOff },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('Trip')).toBeVisible()
+    await expect(canvas.getByText('Payday')).toBeVisible()
+    const marks = [...canvasElement.querySelectorAll('[data-day-mark]')].map((mark) => mark.textContent)
+    // The pause carries the course it holds for after its kind.
+    await expect(marks.some((text) => text.includes(' · '))).toBe(true)
+    await userEvent.click(canvas.getByText('Trip'))
+    await expect(dayOff).toHaveBeenCalledWith(markedDay)
+    await expect(canvasElement.querySelectorAll('[data-day-off-add]').length).toBeGreaterThan(0)
+  },
+}

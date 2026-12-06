@@ -509,6 +509,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   const appsNotice = canEdit && fromApps.length > 0 && seenApps.unseen
   // What waits for an answer, in the order it is shown: folded into one line when there is more than one.
+  const [daysOffDay, setDaysOffDay] = useState<string | undefined>(undefined)
+  const openDaysOff = (day: string) => {
+    setDaysOffDay(day)
+    dialogs.show('daysOff')
+  }
+
   async function storeProposal() {
     if (!proposal) return
     setStoring({ busy: true, error: null })
@@ -793,6 +799,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onCreate={canEdit ? drafting.begin : undefined}
               draft={drafting.slot}
               proposed={proposed}
+              onDayOff={canEdit ? openDaysOff : undefined}
               secondZone={secondZone}
               busy={taken.blocks}
               selectedKey={selectedKey}
@@ -814,6 +821,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onPickDay={nav.showWeek}
               onMove={canEdit ? moveInGrid : undefined}
               onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
+              onDayOff={canEdit ? openDaysOff : undefined}
             />
           )}
           {view === 'year' && (
@@ -972,6 +980,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={wholePlan}
         now={now}
         open={dialogs.isOpen('daysOff')}
+        day={daysOffDay}
         onApply={canEdit ? session.changeAll : undefined}
         onRebalance={
           rebalance
@@ -981,7 +990,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               }
             : undefined
         }
-        onClose={() => dialogs.hide('daysOff')}
+        onClose={() => {
+          dialogs.hide('daysOff')
+          setDaysOffDay(undefined)
+        }}
       />
       <RescheduleDialog
         plan={wholePlan}
