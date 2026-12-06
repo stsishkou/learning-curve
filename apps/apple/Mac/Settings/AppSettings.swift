@@ -31,6 +31,21 @@ final class AppSettings {
     var hotKey: Bool { didSet { store.set(hotKey, forKey: Key.hotKey) } }
     /// The menu-bar item shows the time beside the face
     var showsTime: Bool { didSet { store.set(showsTime, forKey: Key.showsTime) } }
+    /// The reminder mark is shown on the desktop
+    var mark: Bool { didSet { store.set(mark, forKey: Key.mark) } }
+    var markSessions: Bool { didSet { store.set(markSessions, forKey: Key.markSessions) } }
+    var markBlocks: Bool { didSet { store.set(markBlocks, forKey: Key.markBlocks) } }
+    /// Minutes before a start, for a session with no reminder of its own
+    var markLead: Int { didSet { store.set(markLead, forKey: Key.markLead) } }
+    static let leads = [5, 10, 15, 30, 60]
+    var markLook: MarkLook { didSet { store.set(markLook.rawValue, forKey: Key.markLook) } }
+    var markDigits: MarkDigits { didSet { store.set(markDigits.rawValue, forKey: Key.markDigits) } }
+    var markMovable: Bool { didSet { store.set(markMovable, forKey: Key.markMovable) } }
+    /// The mark hops to another place now and then
+    var markFidget: Bool { didSet { store.set(markFidget, forKey: Key.markFidget) } }
+    /// Minutes a reminder is silent after Later; 0 for no Later at all
+    var markSnooze: Int { didSet { store.set(markSnooze, forKey: Key.markSnooze) } }
+    static let snoozes = [5, 10, 15]
 
     private enum Key {
         static let address = "address"
@@ -48,13 +63,23 @@ final class AppSettings {
         static let hotKey = "hotKey"
         static let mode = "mode"
         static let rested = "rested"
+        static let mark = "mark"
+        static let markSessions = "markSessions"
+        static let markBlocks = "markBlocks"
+        static let markLead = "markLead"
+        static let markLook = "markLook"
+        static let markDigits = "markDigits"
+        static let markMovable = "markMovable"
+        static let markFidget = "markFidget"
+        static let markSnooze = "markSnooze"
     }
 
     init(store: UserDefaults = .standard) {
         self.store = store
         store.register(defaults: [
             Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7,
-            Key.showsTime: true, Key.hotKey: true,
+            Key.showsTime: true, Key.hotKey: true, Key.mark: true, Key.markSessions: true, Key.markBlocks: true,
+            Key.markLead: 10, Key.markMovable: true, Key.markFidget: true,
         ])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
@@ -71,10 +96,24 @@ final class AppSettings {
         mode = store.string(forKey: Key.mode).flatMap(MenuMode.init(rawValue:)) ?? .today
         rested = store.string(forKey: Key.rested) ?? ""
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day
+        mark = store.bool(forKey: Key.mark)
+        markSessions = store.bool(forKey: Key.markSessions)
+        markBlocks = store.bool(forKey: Key.markBlocks)
+        markLead = Self.leads.contains(store.integer(forKey: Key.markLead)) ? store.integer(forKey: Key.markLead) : 10
+        markLook = store.string(forKey: Key.markLook).flatMap(MarkLook.init(rawValue:)) ?? .bead
+        markDigits = store.string(forKey: Key.markDigits).flatMap(MarkDigits.init(rawValue:)) ?? .late
+        markMovable = store.bool(forKey: Key.markMovable)
+        markFidget = store.bool(forKey: Key.markFidget)
+        markSnooze = Self.snoozes.contains(store.integer(forKey: Key.markSnooze)) ? store.integer(forKey: Key.markSnooze) : 0
     }
 
     /// The server to talk to: the address as typed when it is one, the local planner otherwise.
     var base: URL { ServerAddress.parse(address) ?? ServerAddress.fallback }
+
+    /// What the mark reminds of; nil when it is switched off
+    var reminderRules: ReminderRules? {
+        mark ? ReminderRules(usualLead: markSessions ? Double(markLead) : nil, blocks: markBlocks) : nil
+    }
 
     /// The planner with the dialog of the event `uid` open
     func planner(event uid: String) -> URL {

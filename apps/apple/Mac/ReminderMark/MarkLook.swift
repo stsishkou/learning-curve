@@ -1,0 +1,21 @@
+import SwiftUI
+
+/// What the reminder mark looks like
+enum MarkLook: String, CaseIterable, Identifiable {
+    /// A drop of frosted glass with a faint rim
+    case bead
+    /// A small solid dot that sends out rings
+    case sonar
+    /// Blur and colour with no edge
+    case smudge
+
+    var id: String { rawValue }
+
+    var name: LocalizedStringKey {
+        switch self {
+        case .bead: "Glass bead"
+        case .sonar: "Sonar"
+        case .smudge: "Smudge"
+        }
+    }
+}

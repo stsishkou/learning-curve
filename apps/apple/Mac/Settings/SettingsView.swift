@@ -73,6 +73,9 @@ struct SettingsView: View {
                     Text("Works in any app.")
                 }
             }
+            Section("Reminder mark") {
+                ReminderSettingsView(settings: model.settings)
+            }
             Section("Breaks") {
                 RhythmSettingsView(model: model)
             }
