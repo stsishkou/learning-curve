@@ -150,6 +150,16 @@ import Testing
         #expect(ReminderBoard.shown([], snoozed: [:], serverNow: 1000) == nil)
     }
 
+    @Test func aBlockThatIsDueComesBeforeAnySession() throws {
+        let idle = try idle()
+        let late = Reminder(reason: .session(session("late", after: -10, in: idle)), id: "s", left: -600_000, lead: 600_000)
+        let ending = Reminder(reason: .work, id: "b", left: 120_000, lead: 300_000)
+        #expect(ReminderBoard.shown([late, ending], snoozed: [:], serverNow: 1000) == ending)
+        #expect(ReminderBoard.shown([late, ending], snoozed: ["b": 2000], serverNow: 1000) == late)
+        let rest = Reminder(reason: .rest, id: "r", left: -5000, lead: 60_000)
+        #expect(ReminderBoard.shown([late, rest], snoozed: [:], serverNow: 1000) == rest)
+    }
+
     @Test func aSnoozeIsDroppedWithItsReminder() {
         let soon = Reminder(reason: .work, id: "a", left: 60_000, lead: 300_000)
         #expect(ReminderBoard.kept(["a": 5, "gone": 9], due: [soon]) == ["a": 5])

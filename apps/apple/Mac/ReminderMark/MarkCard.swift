@@ -5,28 +5,36 @@ import SwiftUI
 struct MarkCard: View {
     var reminder: Reminder
     var tint: Color
+    /// The card was pressed anywhere but on Later
+    var pressed: () -> Void = {}
     /// nil when there is no snooze
     var later: (() -> Void)?
 
-    static let width = 264.0
+    static let width = 310.0
     static let height = 56.0
     private let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle()
-                .fill(tint)
-                .frame(width: 9, height: 9)
-            Text(verbatim: MarkCard.time(reminder.left))
-                .font(.system(size: 19, weight: .semibold, design: .monospaced))
-            VStack(alignment: .leading, spacing: 1) {
-                title
-                    .font(.system(size: 12, weight: .semibold))
-                line
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(tint)
+                    .frame(width: 9, height: 9)
+                Text(verbatim: MarkCard.time(reminder.left))
+                    .font(.system(size: 19, weight: .semibold, design: .monospaced))
+                VStack(alignment: .leading, spacing: 1) {
+                    title
+                        .font(.system(size: 12, weight: .semibold))
+                    line
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
             }
-            .lineLimit(1)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            // Later is outside this: a press on it must never count as a press on the mark.
+            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed() })
             if let later {
                 Button("Later", action: later)
                     .buttonStyle(.plain)

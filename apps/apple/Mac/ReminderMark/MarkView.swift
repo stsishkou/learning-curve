@@ -16,24 +16,22 @@ struct MarkView: View {
 
     /// The window never changes its size: the mark swells and the card opens inside it. The room left over is
     /// clear, and the window lets every click through while the pointer is off the mark.
-    static let canvas = CGSize(width: 440, height: 320)
+    static let canvas = CGSize(width: 540, height: 320)
 
     var body: some View {
         ZStack {
             Color.clear
             if let reminder = state.reminder {
                 let still = reduceMotion || state.posed != nil
-                TimelineView(.animation(paused: still)) { moment in
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { moment in
                     mark(reminder, at: moment.date, still: still)
                 }
                 if state.hovered {
                     MarkCard(
                         reminder: reminder,
                         tint: MarkTint.color(for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue),
-                        later: settings.markSnooze > 0 ? later : nil
+                        pressed: pressed, later: settings.markSnooze > 0 ? later : nil
                     )
-                    .contentShape(Rectangle())
-                    .gesture(press)
                     .offset(x: state.cardShift)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
                 }

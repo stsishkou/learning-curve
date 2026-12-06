@@ -19,7 +19,10 @@ public enum ReminderBoard {
 
     /// The one with the least time left of those not snoozed; `snoozed` holds, by id, the moment a snooze ends.
     public static func shown(_ due: [Reminder], snoozed: [String: Double], serverNow: Double) -> Reminder? {
-        due.filter { (snoozed[$0.id] ?? 0) <= serverNow }.min { $0.left < $1.left }
+        let awake = due.filter { (snoozed[$0.id] ?? 0) <= serverNow }
+        // What is on the stopwatch comes first: a click on a late session's mark would take the stopwatch from it.
+        let blocks = awake.filter { $0.reason == .work || $0.reason == .rest }
+        return (blocks.isEmpty ? awake : blocks).min { $0.left < $1.left }
     }
 
     /// The snoozes that still have a reminder to hold back

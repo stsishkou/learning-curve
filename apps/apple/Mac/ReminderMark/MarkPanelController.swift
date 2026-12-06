@@ -23,6 +23,8 @@ final class MarkPanelController {
     private var nextHop = TimeInterval.infinity
     /// A press on the mark that the button still holds: where it took the mark, and whether it became a drag
     private var press: (grab: CGSize, down: CGPoint, dragging: Bool)?
+    /// The reminder whose mark was put somewhere by hand: it stays there
+    private var put: String?
     private var screens: NSObjectProtocol?
     private var generator = SystemRandomNumberGenerator()
 
@@ -67,6 +69,7 @@ final class MarkPanelController {
         let panel = panel ?? make()
         self.panel = panel
         if fresh {
+            press = nil
             let pointer = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
             area = screen?.visibleFrame ?? area
@@ -133,7 +136,7 @@ final class MarkPanelController {
         if panel?.ignoresMouseEvents == inside { panel?.ignoresMouseEvents = !inside }
         if inside {
             schedule()
-        } else if model.settings.markFidget, ProcessInfo.processInfo.systemUptime >= nextHop {
+        } else if model.settings.markFidget, put != reminder.id, ProcessInfo.processInfo.systemUptime >= nextHop {
             jump(from: pointer)
         }
     }
@@ -149,7 +152,8 @@ final class MarkPanelController {
     // MARK: Press
 
     private func pressed() {
-        guard press == nil, hop == nil else { return }
+        // A move of the pointer still on its way when the button came up must not begin a second press.
+        guard press == nil, hop == nil, NSEvent.pressedMouseButtons & 1 == 1 else { return }
         let pointer = NSEvent.mouseLocation
         press = (CGSize(width: pointer.x - center.x, height: pointer.y - center.y), pointer, false)
     }
@@ -158,7 +162,11 @@ final class MarkPanelController {
         // The window moves under the pointer, so SwiftUI's own end of the gesture is not waited for.
         guard NSEvent.pressedMouseButtons & 1 == 1 else {
             press = nil
-            if held.dragging { schedule() } else { act() }
+            if held.dragging {
+                put = state.reminder?.id
+            } else if hypot(pointer.x - held.down.x, pointer.y - held.down.y) <= Self.slack {
+                act()
+            }
             return
         }
         var held = held

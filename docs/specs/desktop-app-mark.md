@@ -37,8 +37,10 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionTimedWholeAndAPausedBlockDoNotRemind"
 - **MAC-mark-silenced** (holds) Settings can silence the sessions, the blocks, or the mark as a whole.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func eachReasonCanBeSilenced"
-- **MAC-mark-one** (holds) There is one mark. Of the reminders due and not snoozed it shows the one with the least time
-  to its zero.
+- **MAC-mark-one** (holds) There is one mark. Of the reminders due and not snoozed it shows a block before any
+  session, and otherwise the one with the least time to its zero.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aBlockThatIsDueComesBeforeAnySession"
+  Why: a click on a late session's mark starts it, which would take the stopwatch from the session being timed.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func theMarkShowsTheOneWithTheLeastTimeLeftAndSkipsASnoozedOne"
 
 ## The press
@@ -86,7 +88,7 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   60 pt from the sides.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPlaceTests.swift` "func aHeldPointIsKeptInsideTheMargins"
 - **MAC-mark-hop** (holds) With Fidget on in Settings the mark hops every 30 to 60 seconds: it crouches, flies along
-  an arc bent by three tenths of the way, and lands. It does not hop under the pointer or while dragged.
+  an arc bent by three tenths of the way, and lands. It does not hop under the pointer, while dragged, or once it was put somewhere by hand.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theMarkCrouchesFliesAndLands"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theArcBendsAwayFromTheStraightLineByThreeTenthsOfTheWay"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func aLongerWayTakesLongerWithinLimits"

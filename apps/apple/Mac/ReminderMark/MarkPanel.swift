@@ -22,4 +22,7 @@ final class MarkPanel: NSPanel {
 
     // The mark sits near the sides of the screen, and its window is wider than it.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    // As the floating timer's panel: a borderless one that may not become key does not hand its first click on.
+    override var canBecomeKey: Bool { true }
 }

@@ -39,7 +39,9 @@ the end. Hovering it says what it is counting down to; clicking it does the thin
 
 ### When there is a mark
 
-Each second the app works out the reasons that are due and shows the one with the least time left.
+Each second the app works out the reasons that are due and shows the one with the least time left; a block that is
+due comes before any session (added after review: a click on a late session's mark would take the stopwatch from
+the session being timed). **(call)**
 
 - **Session start.** For every open, timed session of today that is not on the stopwatch: its lead is its own
   `reminder` when it has one (`off` means never), otherwise the Mac's usual lead (Settings, 10 min by default, the

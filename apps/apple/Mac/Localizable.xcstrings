@@ -1239,7 +1239,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скоро закончится. Дальше перерыв."
+            "value": "Скоро перерыв."
           }
         },
         "en": {
@@ -1251,7 +1251,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acaba pronto. Después, un descanso."
+            "value": "Pronto, un descanso."
           }
         }
       }
@@ -1635,7 +1635,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закончился. Пора сделать перерыв."
+            "value": "Закончился. Пора отдохнуть."
           }
         },
         "en": {
@@ -2955,7 +2955,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Должно было начаться в %@"
+            "value": "Начало было в %@"
           }
         },
         "en": {
