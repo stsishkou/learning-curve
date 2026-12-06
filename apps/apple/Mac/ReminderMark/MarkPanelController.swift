@@ -158,7 +158,7 @@ final class MarkPanelController {
         wander(reminder, held: inside)
         if inside {
             schedule()
-        } else if model.settings.markFidget, put != reminder.id, ProcessInfo.processInfo.systemUptime >= nextHop {
+        } else if model.settings.markFidget, !model.settings.markLook.stays, put != reminder.id, ProcessInfo.processInfo.systemUptime >= nextHop {
             jump(from: pointer)
         }
     }
@@ -265,7 +265,7 @@ final class MarkPanelController {
         let passed = min(0.1, stepped.map { now - $0 } ?? 0)
         stepped = now
         let overdue = MarkPulse(left: reminder.left, lead: reminder.lead).overdue
-        guard model.settings.markWander, overdue > 0,
+        guard model.settings.markWander, overdue > 0, !model.settings.markLook.stays,
             !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         else { return settle() }
         guard !held else { return }

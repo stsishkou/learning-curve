@@ -29,21 +29,32 @@ import Testing
         #expect(web.lines.allSatisfy { $0.end(at: 1.2) == $0.to })
     }
 
-    @Test func aStretchShowsOnlyOnceTheCrackHasReachedIt() {
-        // Every stretch but the first of a crack starts where an older one has already come to.
-        for line in web.lines where line.birth > 0 {
-            let reached = web.lines.contains { older in
-                older != line && older.grown <= line.birth + 0.05
-                    && (older.to == line.from || older.to == line.to)
-            }
-            #expect(reached)
+    @Test func noStretchShowsFartherOutThanTheCrackHasRun() {
+        for line in web.lines {
+            #expect(hypot(line.from.x, line.from.y) <= line.birth + 0.06)
+            #expect(line.grown > line.birth)
         }
     }
 
-    @Test func itBranchesAndItsCracksAreJoinedByRings() {
-        #expect(web.lines.contains { $0.weight == 0.5 })
-        #expect(web.lines.filter { $0.weight == 0.4 }.count >= 4)
-        #expect(web.shards.count >= 4)
+    @Test func itIsCrushedAtTheHitForksAndIsCrackedAcross() {
+        func count(_ kind: CrackLine.Kind) -> Int { web.lines.filter { $0.kind == kind }.count }
+        #expect(count(.crush) >= 10)
+        #expect(count(.branch) >= 3)
+        #expect(count(.ring) >= 12)
+        #expect(web.shards.count == count(.ring))
+        #expect(web.lines.filter { $0.kind == .crush }.allSatisfy { hypot($0.to.x, $0.to.y) < 0.12 })
+    }
+
+    @Test func aCrackClosesTowardItsTipAndTheCracksAcrossCrowdTheHit() {
+        let rays = web.lines.filter { $0.kind == .ray }
+        #expect(rays.allSatisfy { $0.weight > 0 && $0.weight <= 1 })
+        // Along one crack every stretch is narrower than the one before it.
+        for (line, next) in zip(rays, rays.dropFirst()) where next.from == line.to {
+            #expect(next.weight < line.weight)
+        }
+        let rings = web.lines.filter { $0.kind == .ring }
+        let near = rings.filter { hypot($0.from.x, $0.from.y) < 0.3 }.count
+        #expect(near * 2 > rings.count)
     }
 
     @Test func theSamePaneCracksTheSameWay() {

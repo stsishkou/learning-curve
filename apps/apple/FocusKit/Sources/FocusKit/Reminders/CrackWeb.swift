@@ -1,9 +1,10 @@
 import CoreGraphics
 import Foundation
 
-/// Glass hit at one point: cracks run out from it, branch, and rings join them the way they do in a pane. The
-/// whole web is laid out once from `seed`; how much of it shows is a matter of how far it has grown, so a crack
-/// only ever gets longer.
+/// Glass hit at one point, as a pane breaks: crushed at the point, many fine cracks running out from it that
+/// waver, fork near their ends and close to nothing, and short cracks across from one to the next, close together
+/// by the hit and each sector with its own. The whole web is laid out once from `seed`; how much of it shows is a
+/// matter of how far it has grown, so a crack only ever gets longer.
 public struct CrackWeb: Equatable, Sendable {
     public let lines: [CrackLine]
     public let shards: [CrackShard]
@@ -11,8 +12,8 @@ public struct CrackWeb: Equatable, Sendable {
     /// The pane every mark cracks
     public static let glass = CrackWeb(seed: 11)
 
-    private static let spokes = 8
-    private static let steps = 5
+    private static let rays = 13
+    private static let steps = 10
 
     public init(seed: UInt64) {
         var state = seed
@@ -21,60 +22,99 @@ public struct CrackWeb: Equatable, Sendable {
             return Double(state >> 11) / Double(UInt64(1) << 53)
         }
         var lines: [CrackLine] = []
-        var nodes: [[CGPoint]] = []
-        var far: [[Double]] = []
-        for spoke in 0..<Self.spokes {
-            var angle = 2 * Double.pi * (Double(spoke) + 0.6 * (chance() - 0.5)) / Double(Self.spokes)
-            let length = 0.6 + 0.4 * chance()
+        var paths: [[CGPoint]] = []
+        var lengths: [Double] = []
+        for ray in 0..<Self.rays {
+            var angle = 2 * Double.pi * (Double(ray) + 0.7 * (chance() - 0.5)) / Double(Self.rays)
+            // A few cracks cross the pane; most stop short.
+            let length = 0.38 + 0.62 * pow(chance(), 1.6)
             var points = [CGPoint.zero]
-            var reached = [0.0]
             for step in 1...Self.steps {
-                angle += 0.26 * (chance() - 0.5)
+                // A crack runs nearly straight, and now and then turns a little for good.
+                angle += (chance() < 0.15 ? 0.3 : 0.07) * (chance() - 0.5)
+                let before = length * Double(step - 1) / Double(Self.steps)
                 let distance = length * Double(step) / Double(Self.steps)
                 let point = CGPoint(x: cos(angle) * distance, y: sin(angle) * distance)
+                let open = 1 - Double(step - 1) / Double(Self.steps)
                 lines.append(
                     CrackLine(
-                        from: points[step - 1], to: point, birth: reached[step - 1], grown: distance,
-                        weight: 1 - 0.5 * Double(step - 1) / Double(Self.steps)
+                        kind: .ray, from: points[step - 1], to: point, birth: before, grown: distance, weight: open,
+                        shine: chance()
                     )
                 )
-                // A branch leaves the crack to one side and dies soon.
-                if (2...3).contains(step), chance() < 0.6 {
-                    let side = chance() < 0.5 ? -1.0 : 1.0
-                    var turn = angle + side * (0.5 + 0.5 * chance())
+                if step >= 5, step < Self.steps, chance() < 0.3 {
+                    // A fork leaves at a shallow angle and closes sooner than the crack it left.
+                    var turn = angle + (chance() < 0.5 ? -1 : 1) * (0.22 + 0.3 * chance())
                     var at = point
                     var born = distance
-                    for _ in 0..<2 {
-                        let reach = 0.07 + 0.09 * chance()
+                    for part in 0..<3 {
+                        let reach = length * (0.05 + 0.05 * chance())
                         let next = Self.held(CGPoint(x: at.x + cos(turn) * reach, y: at.y + sin(turn) * reach))
-                        lines.append(CrackLine(from: at, to: next, birth: born, grown: born + reach, weight: 0.5))
+                        lines.append(
+                            CrackLine(
+                                kind: .branch, from: at, to: next, birth: born, grown: born + reach,
+                                weight: open * (0.6 - 0.2 * Double(part)), shine: chance()
+                            )
+                        )
                         at = next
                         born += reach
-                        turn += 0.5 * (chance() - 0.5)
+                        turn += 0.14 * (chance() - 0.5)
                     }
                 }
                 points.append(point)
-                reached.append(distance)
             }
-            nodes.append(points)
-            far.append(reached)
+            paths.append(points)
+            lengths.append(length)
         }
         var shards: [CrackShard] = []
-        for spoke in 0..<Self.spokes {
-            let next = (spoke + 1) % Self.spokes
+        for ray in 0..<Self.rays {
+            let next = (ray + 1) % Self.rays
+            let room = min(lengths[ray], lengths[next]) * 0.85
             var inner: (CGPoint, CGPoint)?
-            for (ring, share) in [(1, 0.8), (3, 0.55)] {
-                let (a, b) = (nodes[spoke][ring], nodes[next][ring])
-                let born = max(far[spoke][ring], far[next][ring]) + 0.04
-                guard chance() < share, born < 0.9 else { continue }
-                lines.append(CrackLine(from: a, to: b, birth: born, grown: born + 0.1, weight: 0.4))
-                let corners = inner.map { [$0.0, a, b, $0.1] } ?? [.zero, a, b]
-                shards.append(CrackShard(corners: corners, birth: born + 0.1, shade: chance()))
+            var far = 0.05 + 0.05 * chance()
+            // Close together by the hit, farther apart the farther out, and none where the cracks have closed.
+            while far < room {
+                let other = min(room, far * (0.85 + 0.3 * chance()))
+                let a = Self.point(on: paths[ray], of: lengths[ray], at: far)
+                let b = Self.point(on: paths[next], of: lengths[next], at: other)
+                let born = max(far, other) + 0.03
+                lines.append(
+                    CrackLine(
+                        kind: .ring, from: a, to: b, birth: born, grown: born + 0.08,
+                        weight: 0.55 * (1 - far), shine: chance()
+                    )
+                )
+                shards.append(
+                    CrackShard(corners: inner.map { [$0.0, a, b, $0.1] } ?? [.zero, a, b], birth: born + 0.08, shade: chance())
+                )
                 inner = (a, b)
+                far += 0.07 + far * (0.5 + 0.9 * chance())
+                if chance() < 0.18 { break }
             }
+        }
+        for _ in 0..<16 {
+            let angle = 2 * Double.pi * chance()
+            let from = 0.01 + 0.04 * chance()
+            let turn = angle + 1.2 * (chance() - 0.5)
+            let reach = 0.02 + 0.03 * chance()
+            let start = CGPoint(x: cos(angle) * from, y: sin(angle) * from)
+            lines.append(
+                CrackLine(
+                    kind: .crush, from: start, to: CGPoint(x: start.x + cos(turn) * reach, y: start.y + sin(turn) * reach),
+                    birth: 0, grown: 0.08, weight: 0.5, shine: chance()
+                )
+            )
         }
         self.lines = lines
         self.shards = shards
+    }
+
+    /// The point of a ray `far` from the hit
+    private static func point(on path: [CGPoint], of length: Double, at far: Double) -> CGPoint {
+        let along = min(1, max(0, far / length)) * Double(path.count - 1)
+        let index = min(path.count - 2, Int(along))
+        let (from, to, part) = (path[index], path[index + 1], along - Double(index))
+        return CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)
     }
 
     private static func held(_ point: CGPoint) -> CGPoint {

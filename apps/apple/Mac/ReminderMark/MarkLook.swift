@@ -35,6 +35,10 @@ enum MarkLook: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The look is a mark on the screen itself, which no hop and no wander can carry: a crack that walked would be
+    /// no crack.
+    var stays: Bool { self == .crack }
+
     /// The fly this look is; nil for a look that is none
     var fly: FlyKind? {
         switch self {

@@ -119,14 +119,23 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   than a third as often and buzzes less than half as often.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func aFruitFlyIsLessThanHalfAHouseFlyAndWalksLessOften"
   Why: the owner, 2026-12-07: a fruit fly "has not to steal so much attention".
-- **MAC-mark-crack** (holds) The cracked glass is a crack in the screen at the mark's place: cracks from one point
-  that branch and are joined by rings. It is a chip when the lead begins and only ever gets longer as time runs
-  out, each stretch showing once the crack has reached it; it never leaves its reach.
+- **MAC-mark-crack** (holds) The cracked glass is a crack in the screen at the mark's place, broken as a pane
+  breaks: crushed at the point of the hit, cracks running out from it that close toward their tips and fork, and
+  cracks across from one to the next, most of them near the hit. It is a chip when the lead begins and only ever
+  gets longer as time runs out, no stretch showing farther out than the crack has run; it never leaves its reach.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theCrackStaysInsideItsReach"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theCrackOnlyEverGetsLonger"
-  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func aStretchShowsOnlyOnceTheCrackHasReachedIt"
-  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func itBranchesAndItsCracksAreJoinedByRings"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func noStretchShowsFartherOutThanTheCrackHasRun"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func itIsCrushedAtTheHitForksAndIsCrackedAcross"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func aCrackClosesTowardItsTipAndTheCracksAcrossCrowdTheHit"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theSamePaneCracksTheSameWay"
+- **MAC-mark-crack-stays** (holds) The cracked glass neither hops nor wanders, whatever Settings say: it stays
+  where it appeared or was dragged to.
+  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "var stays: Bool { self == .crack }"
+  Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` "guard model.settings.markWander, overdue > 0, !model.settings.markLook.stays,"
+  Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` "!model.settings.markLook.stays, put != reminder.id"
+  Why: the owner, 2026-12-07: it is the only look "which should not move when time is over"; a crack that walked
+  would be no crack.
 - **MAC-mark-reduce-motion** (holds) With the system's Reduce Motion the mark neither breathes nor flies. The timer's
   still mode does not still it.
   Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "let still = reduceMotion || state.posed != nil"
