@@ -11,6 +11,8 @@ struct MarkBody: View {
     /// 0…1 of the swell
     var breath: Double
     var squash: Double
+    /// false for a picture of the mark inside a window, where there is nothing behind to blur
+    var blurs = true
 
     var body: some View {
         let size = pulse.size * squash
@@ -36,8 +38,10 @@ struct MarkBody: View {
                     )
                 )
                 .frame(width: size + 2 * glow, height: size + 2 * glow)
-            BackdropBlur(mask: .disc)
-                .frame(width: size, height: size)
+            if blurs {
+                BackdropBlur(mask: .disc)
+                    .frame(width: size, height: size)
+            }
             Circle()
                 .fill(tint.opacity(0.1 + 0.3 * pulse.urgency + 0.15 * pulse.overdue))
                 .frame(width: size, height: size)
@@ -58,8 +62,10 @@ struct MarkBody: View {
         let core = (4 + 4 * pulse.urgency + 3 * pulse.overdue) * squash
         let reach = size * 2.3
         return ZStack {
-            BackdropBlur(mask: .bell)
-                .frame(width: core + reach * 0.7, height: core + reach * 0.7)
+            if blurs {
+                BackdropBlur(mask: .bell)
+                    .frame(width: core + reach * 0.7, height: core + reach * 0.7)
+            }
             ForEach(0..<pulse.rings, id: \.self) { ring in
                 let part = (phase + Double(ring) / Double(pulse.rings)).truncatingRemainder(dividingBy: 1)
                 let across = core + reach * (1 - pow(1 - part, 3))
@@ -81,8 +87,10 @@ struct MarkBody: View {
             Gradient.Stop(color: tint.opacity(BlurMask.bell(at: Double(step) / 10)), location: Double(step) / 10)
         }
         return ZStack {
-            BackdropBlur(mask: .bell)
-                .frame(width: size * 4.6, height: size * 4.6)
+            if blurs {
+                BackdropBlur(mask: .bell)
+                    .frame(width: size * 4.6, height: size * 4.6)
+            }
             Circle()
                 .fill(RadialGradient(stops: stops, center: .center, startRadius: 0, endRadius: size * 1.7))
                 .frame(width: size * 3.4, height: size * 3.4)

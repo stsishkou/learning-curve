@@ -23,10 +23,9 @@ struct ReminderSettingsView: View {
                 }
             }
             Toggle("When a work block or a break ends", isOn: $settings.markBlocks)
-            Picker("Look", selection: $settings.markLook) {
-                ForEach(MarkLook.allCases) { look in
-                    Text(look.name).tag(look)
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Look")
+                MarkLookPicker(look: $settings.markLook, tint: settings.tint.color ?? .accentColor)
             }
             Picker("Tiny countdown under the mark", selection: $settings.markDigits) {
                 ForEach(MarkDigits.allCases) { digits in
