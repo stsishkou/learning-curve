@@ -3676,6 +3676,28 @@
         }
       }
     },
+    "Sundown": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закат"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocaso"
+          }
+        }
+      }
+    },
     "Take a break": {
       "localizations": {
         "ru": {

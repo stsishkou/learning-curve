@@ -11,7 +11,8 @@ struct MarkLookPicker: View {
     private static let sample = MarkPulse(left: 150_000, lead: 600_000)
 
     var body: some View {
-        HStack(spacing: 8) {
+        // Four to a row: in one row a new one made every picture narrower.
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 10) {
             ForEach(MarkLook.allCases) { kind in
                 let chosen = kind == look
                 Button {

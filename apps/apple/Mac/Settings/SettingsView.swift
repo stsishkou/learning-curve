@@ -17,6 +17,7 @@ struct SettingsView: View {
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
+        .background { ThinScrollers(showing: pane) }
     }
 
     @ViewBuilder

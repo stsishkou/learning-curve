@@ -10,6 +10,7 @@ extension FaceKind {
         case .digits: "Digits"
         case .tide: "Tide"
         case .candle: "Candle"
+        case .sundown: "Sundown"
         }
     }
 }

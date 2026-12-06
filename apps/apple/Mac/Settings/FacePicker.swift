@@ -13,7 +13,8 @@ struct FacePicker: View {
     )
 
     var body: some View {
-        HStack(spacing: 8) {
+        // Four to a row: in one row a new one made every picture narrower.
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 10) {
             ForEach(FaceKind.allCases) { kind in
                 let chosen = kind == face
                 Button {

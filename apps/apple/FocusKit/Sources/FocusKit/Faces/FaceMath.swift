@@ -49,6 +49,19 @@ public enum FaceMath {
         return (low + high) / 2
     }
 
+    /// Where the sun is in its sky: `across` from the left edge to the right, `height` above the ground, each 0…1
+    public struct Sun: Equatable, Sendable {
+        public var across: Double
+        public var height: Double
+    }
+
+    /// The sun comes up on the left as a block starts, stands highest at its half and is down on the right at its
+    /// end: a half circle walked at one pace, so equal times are equal lengths of the arc.
+    public static func sun(fraction: Double) -> Sun {
+        let angle = min(1, max(0, fraction)) * .pi
+        return Sun(across: (1 - cos(angle)) / 2, height: sin(angle))
+    }
+
     /// The fraction a face draws: in still mode it moves once a minute, not once a second.
     public static func shown(fraction: Double, length: Double, still: Bool) -> Double {
         guard still, length > 0, fraction < 1 else { return fraction }

@@ -13,11 +13,14 @@ struct MarkLookSample: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { moment in
             let step = still ? (phase: 0.6, breath: 0.6) : breath.step(to: moment.date, pulse: pulse, holding: false)
-            ZStack {
-                page
+            // A look asks for the room it draws in, which is more than a picture has and changes as it breathes:
+            // laid over the page it asks the window for nothing.
+            page.overlay {
                 page
                     .blur(radius: 3.5)
                     .mask { blurred(swell: 1 + pulse.swell * step.breath) }
+            }
+            .overlay {
                 MarkBody(
                     look: look, pulse: pulse, tint: tint, phase: step.phase, breath: step.breath, squash: 1,
                     time: still ? 0 : moment.date.timeIntervalSinceReferenceDate, blurs: false

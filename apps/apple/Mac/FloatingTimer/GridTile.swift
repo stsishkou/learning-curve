@@ -1,7 +1,7 @@
 import FocusKit
 import SwiftUI
 
-/// The grid face, and the candle's: a tile with the picture and the time under it. Under the pointer the picture
+/// The grid face, the candle's and the sundown's: a tile with the picture and the time under it. Under the pointer the picture
 /// spreads over the whole tile and sinks back, and the time and the buttons stand in front of it.
 struct GridTile: View {
     var scene: TimerScene
