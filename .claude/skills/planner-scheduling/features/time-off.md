@@ -1,10 +1,10 @@
 # Time off
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
 
 - `docs/superpowers/specs/2026-11-29-time-off-design.md`. Its section "Review of 1 December" says what is built; its stages are A to H.
 - The research behind it: `docs/time-off-research.md` and `docs/time-off-categories-research.md`.
-- The code: `packages/plan-domain/src/core/blocked-days.ts`.
+- The code: `packages/plan-domain/src/core/days.ts` (the entries) and `blocked-days.ts` (what they block).
 
 ## Intent
 
@@ -14,24 +14,30 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
   - "days that must taken into account by rescheduling/re-balance processes, such as day of, holidays, vacations, ill, some of them could be just a labels … as corporation calendars has".
   - Rulings: approach 3 for time off; "regarding full day - count as busy time option".
 - **1 Dec:** "from to also for range of busy time / vacation / ill / day off / etc".
+- **5 Dec:** "adding specific days, such as ill/vacation/busy days etc, should not related to the specific cource calendar … what about add some specific to calendar `rest` day (specific slot for the full day, or part of day, that could related to all calendars and to specific calendar". On 6 Dec the owner said to go on with the recommendations made for it, so these are calls, not their words: the days live in their own list beside the calendars; an entry for one calendar pauses that calendar alone; saving one asks what to do with the sessions under it, with "slide" preselected; a part of a day is drawn as shading and blocks no day.
 
 ## Now
 
 - **Stage B is built:** all-day, multi-day and overnight events. An all-day event with "Count as busy time" on blocks study on its days.
 - **The weekly part of stage C is built:** repeats for events.
+- **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause. Nothing in the planner reaches it yet.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
 
 ## Rules that hold
 
-- **A label never blocks a day.** In the design, labels get their own change and their own map, which never feeds `meta.holidays`.
+- **A label never blocks a day.** A label is an entry of kind `note`, and `blocksStudy` leaves it out of `meta.holidays` (`changes.test.ts`, "a label on a day never keeps study off it").
 - **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). Until stage D is built, only a warning is shown.
 
 ## Open
 
 The design's build order:
 
-1. **A, E and H:**
-   - A list of days, each with a kind: holiday, day off or sick, set by `days.off`. Labels are set by `days.note`. The four days in the config migrate to the list.
+1. **The rest of A, then E and H:**
+   - The Days off dialog and the menu on day headers: the list exists in the domain only.
+   - Only the rule check and re-balance read a calendar's own pause. Free slot, New course, catch-up, the forecast and the reviews still read the days for every calendar.
+   - `day.save` and `day.remove` are not in the update protocol, so a chat or the MCP server cannot send them.
+   - A part of a day, a repeating entry, and "Still sick?" for a spell that grows.
+   - The plan's four holidays have no names: they are read as entries from `meta.holidays`, not declared in the content.
    - The budget shrinks pro rata with the days off.
    - The streak skips blocked days.
    - A Days off dialog, and a menu on day headers.

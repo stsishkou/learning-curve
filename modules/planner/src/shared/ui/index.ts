@@ -1,3 +1,4 @@
+export { dayKindName } from './day-kind'
 export { DoneMark } from './DoneMark'
 export { PlanDiffList, changeText, slotText } from './PlanDiffList'
 export { RuleWarningList, warningLabel } from './RuleWarningList'

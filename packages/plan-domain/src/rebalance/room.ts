@@ -88,7 +88,7 @@ export function roomOf(
     [...byDay].map(([day, spans]) => [day, spans.map((w) => ({ open: w.open * MINUTE, close: w.close * MINUTE }))]),
   )
 
-  const holidays = blockedDays(plan)
+  const holidays = blockedDays(plan, request.calendar)
   const away = new Set<string>()
   for (const block of busy) {
     if (block.allDay) for (let d = startOfDay(block.s); d < block.e; d += DAY) away.add(ymd(d))

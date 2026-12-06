@@ -1,5 +1,6 @@
 import { parseChange, type PlanChange } from './changes'
 import { splitCounter } from './course-title'
+import { dayEntries } from './days'
 import { emptyEdits, isRecord, parseEdits, type PlanEdits } from './edits'
 import { isCalendarProvider, type CalendarProvider } from './provider'
 import type { Plan } from './types'
@@ -77,6 +78,10 @@ function subjectOf(plan: Plan, change: PlanChange): string {
       return change.hours === null ? '' : String(change.hours)
     case 'plan.studyTime':
       return ''
+    case 'day.save':
+      return change.entry.name ?? ''
+    case 'day.remove':
+      return dayEntries(plan).find((entry) => entry.id === change.id)?.name ?? change.id.replace(/^holiday-/, '')
     case 'plan.countdown':
       return change.calendar === null ? '' : (plan.calendars.find((c) => c.id === change.calendar)?.name ?? '')
     case 'reviews.plan':

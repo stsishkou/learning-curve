@@ -1,3 +1,5 @@
+import type { DayEntry } from './days'
+
 /** One target calendar in Google Calendar / Outlook. Events are imported into the calendar with the same name. */
 export interface PlanCalendar {
   id: string
@@ -93,7 +95,10 @@ export interface PlanMeta {
   timezone: string
   generated: string
   weeklyBudgetHours: number
+  /** The days without study in every calendar, `YYYY-MM-DD`, sorted: read it through `blockedDays` */
   holidays: string[]
+  /** The days set apart, once one was set in the viewer: `dayEntries` reads them for any plan */
+  days?: DayEntry[]
   planEnd: string
   /** The calendar whose deadline the countdown follows; without it, the nearest deadline */
   countdown?: string

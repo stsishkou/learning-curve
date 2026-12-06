@@ -167,6 +167,17 @@ export {
   daysOf,
 } from './occurrences'
 export { blockedDays } from './blocked-days'
+export {
+  DAY_KINDS,
+  DAY_NAME_MAX,
+  blocksStudy,
+  dayEntries,
+  entryDays,
+  parseDayDraft,
+  type DayDraft,
+  type DayEntry,
+  type DayKind,
+} from './days'
 export { SESSION_KINDS, isCheckpoint, isSessionKind, type SessionKind } from './kinds'
 export {
   courseProgress,

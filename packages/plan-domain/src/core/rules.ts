@@ -1,4 +1,5 @@
 import { DAY, parseLocal, weekday, ymd } from './dates'
+import { daysOffFor } from './days'
 import { changedFields, type PlanDiff } from './diff'
 import { countsToBudget, durationHours, occurrences, overlapping } from './occurrences'
 import { isSession } from './progress'
@@ -44,6 +45,7 @@ export function studyHoursOn(plan: Plan, day: string): number {
 /** The rules `diff` breaks in `after`, the plan it led to. Only what the change touched is checked. */
 export function ruleWarnings(after: Plan, diff: PlanDiff): RuleWarning[] {
   const holidays = new Set(after.meta.holidays)
+  const paused = (e: PlanEvent, day: string) => daysOffFor(after, e.calendar).includes(day)
   const deadlines = after.events.filter((e) => e.kind === 'milestone')
   const previous = new Map(diff.changed.map((c) => [c.after.uid, c.before]))
   const warnings: RuleWarning[] = []
@@ -59,7 +61,7 @@ export function ruleWarnings(after: Plan, diff: PlanDiff): RuleWarning[] {
     // A rename leaves the slot as it was: whatever it broke there is not news.
     if (!isSession(event) || (was && sameSlot(was, event))) continue
     const day = dayOf(event)
-    if (holidays.has(day)) warnings.push({ rule: 'holiday', event, day })
+    if (holidays.has(day) || paused(event, day)) warnings.push({ rule: 'holiday', event, day })
     if (onWeekend(event) && !(was && onWeekend(was))) warnings.push({ rule: 'weekend', event, day })
     for (const other of overlapping(after, { s: parseLocal(event.start), e: parseLocal(event.end) }, event.uid)) {
       const pair = [event.uid, other.uid].toSorted().join(' ')

@@ -1,4 +1,5 @@
 import { parseLocal, weekday, ymd } from './dates'
+import { dayEntries, daysOffForAll, mergeDays, parseDayEntry, type DayEntry } from './days'
 import { isSessionKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
@@ -102,6 +103,8 @@ export interface PlanEdits {
   dayLimit?: number
   /** The weekdays and hours kept for study, when set in the viewer */
   studyTime?: StudyWindow[]
+  /** The days set apart in the viewer, by entry id; `null` takes away one the plan's own content has */
+  days?: Record<string, DayEntry | null>
 }
 
 export const emptyEdits = (): PlanEdits => ({
@@ -331,6 +334,14 @@ export function parseEdits(value: unknown): PlanEdits {
   if (dayLimit !== null) edits.dayLimit = dayLimit
   const studyTime = parseStudyTime(value.studyTime)
   if (studyTime) edits.studyTime = studyTime
+  if (isRecord(value.days)) {
+    const days = Object.entries(value.days).flatMap(([id, raw]): [string, DayEntry | null][] => {
+      if (raw === null) return [[id, null]]
+      const entry = parseDayEntry(isRecord(raw) ? { ...raw, id } : raw)
+      return entry ? [[id, entry]] : []
+    })
+    if (days.length) edits.days = Object.fromEntries(days)
+  }
   const order = idList(value.order)
   if (order.length) edits.order = order
   const hidden = idList(value.hidden)
@@ -478,8 +489,10 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     plan.meta.planEnd,
   )
   const shown = calendars.filter((c) => !(c.id in gone.calendars))
+  const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
   const meta = {
     ...plan.meta,
+    ...(days ? { days, holidays: daysOffForAll(days) } : {}),
     planEnd: lastDay,
     title: edits.title ?? plan.meta.title,
     weeklyBudgetHours: edits.budget ?? plan.meta.weeklyBudgetHours,

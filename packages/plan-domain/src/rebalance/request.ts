@@ -128,7 +128,7 @@ export function currentRhythm(plan: Plan, calendar: string, from: string): numbe
   const last = sessions.at(-1)
   if (!first || !last || sessions.length < 2) return null
   const studied = new Set(studyTimeOf(plan).map((w) => w.day))
-  const holidays = blockedDays(plan)
+  const holidays = blockedDays(plan, calendar)
   let days = 0
   for (let d = startOfDay(parseLocal(first.start)); d <= parseLocal(last.start); d += DAY) {
     if (!holidays.has(ymd(d)) && studied.has(weekday(d))) days++

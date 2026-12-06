@@ -1,5 +1,6 @@
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
+import { DAY_KINDS, dayEntries, parseDayDraft, type DayDraft, type DayEntry } from './days'
 import {
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
@@ -192,6 +193,10 @@ export type PlanChange =
   | { type: 'plan.dayLimit'; hours: number | null }
   /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
   | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
+  /** Sets days apart from study, or changes the entry with that `id`. It moves no session */
+  | { type: 'day.save'; entry: DayDraft }
+  /** Takes the entry away, one of the plan's own content too */
+  | { type: 'day.remove'; id: string }
   /** Adds the review sessions of one finished module, as one step */
   | { type: 'reviews.plan'; reviews: NewEvent[] }
   /** Adds a course as one step: a new calendar with that name and color, and its sessions in it */
@@ -368,6 +373,16 @@ export function parseChange(input: unknown): PlanChange {
       }
       return { type: 'plan.studyTime', windows }
     }
+    case 'day.save': {
+      const entry = parseDayDraft(input.entry)
+      if (!entry) {
+        return fail(`entry needs a kind (${DAY_KINDS.join(', ')}) and a day like 2026-12-24, with "to" on or after it`)
+      }
+      const id = isRecord(input.entry) && typeof input.entry.id === 'string' ? input.entry.id : ''
+      return { type: 'day.save', entry: id ? { ...entry, id } : entry }
+    }
+    case 'day.remove':
+      return { type: 'day.remove', id: text('id') }
     case 'calendar.save': {
       const color = text('color')
       if (!HEX_COLOR.test(color)) return fail('color must look like #1a2b3c')
@@ -595,6 +610,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     ...(edits.budget ? { budget: edits.budget } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
+    ...(edits.days ? { days: { ...edits.days } } : {}),
   }
   const { removed } = next
   const removedAt = new Date(now).toISOString()
@@ -946,6 +962,22 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (change.windows === null) delete next.studyTime
       else next.studyTime = change.windows
       break
+    case 'day.save': {
+      const { id = newId('day'), ...entry } = change.entry
+      const unknown = entry.calendars?.find((calendar) => !calendarExists(calendar))
+      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      next.days = { ...next.days, [id]: { id, ...entry } }
+      break
+    }
+    case 'day.remove': {
+      const own = dayEntries(base).some((entry) => entry.id === change.id)
+      if (!own && !next.days?.[change.id]) fail(`Unknown day "${change.id}"`)
+      const rest = without(next.days ?? {}, change.id)
+      const days: Record<string, DayEntry | null> = own ? { ...rest, [change.id]: null } : rest
+      if (Object.keys(days).length) next.days = days
+      else delete next.days
+      break
+    }
     case 'events.shift': {
       const unknown = change.calendars?.find((id) => !calendarExists(id))
       if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)

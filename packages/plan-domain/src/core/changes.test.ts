@@ -6,6 +6,7 @@ import { reviewOffers } from '../insights/reviews'
 import { planStats } from '../insights/stats'
 import { UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from '../protocol/schema'
 import { parseUpdate, previewUpdate } from '../protocol/update'
+import { blockedDays } from './blocked-days'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
 import { addDays, DAY, hm, parseLocal, toLocalString, toMinsk, ymd } from './dates'
 import { deadlineEvent, deadlineOf } from './deadlines'
@@ -138,6 +139,18 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'reviews.plan': { type: 'reviews.plan', reviews: [session({ title: 'Review' })] },
   'course.add': { type: 'course.add', name: 'New course', color: '#0A7F5A', sessions: [courseSession] },
   'events.add': { type: 'events.add', events: [session(), session({ title: 'Extra 2' })] },
+  'day.save': {
+    type: 'day.save',
+    entry: {
+      id: 'day-trip',
+      kind: 'vacation',
+      from: '2026-12-14',
+      to: '2026-12-16',
+      name: 'Trip',
+      calendars: ['certs'],
+    },
+  },
+  'day.remove': { type: 'day.remove', id: 'day-trip' },
 }
 
 const refuseStudyTime = (value: unknown) => () => parseChange({ type: 'plan.studyTime', windows: value })
@@ -152,6 +165,7 @@ describe('every kind of change', () => {
   const before: Partial<Record<PlanChange['type'], PlanChange[]>> = {
     'label.rename': [EXAMPLES['calendar.labels']],
     'label.hide': [EXAMPLES['calendar.labels']],
+    'day.remove': [EXAMPLES['day.save']],
   }
   test.each(Object.values(EXAMPLES))('$type applies to the generated plan', (change) => {
     expect(() => apply([...(before[change.type] ?? []), change])).not.toThrow()
@@ -1016,6 +1030,71 @@ describe('week review', () => {
   test('a week is named by its Monday, and an update cannot carry a review: it stays with the person', () => {
     expect(() => parseChange({ type: 'week.review', week: '2026-11-24', note: '' })).toThrow(/Monday/)
     expect(() => parseUpdate({ changes: [REVIEW] })).toThrow()
+  })
+})
+
+const off = (entry: object): PlanChange => ({ type: 'day.save', entry: { kind: 'off', from: '2026-12-14', ...entry } })
+
+describe('days set apart', () => {
+  const [holiday] = base.meta.holidays
+  if (!holiday) throw new Error('The fixture plan has no holiday')
+
+  test("a day off for every calendar joins the days without study, beside the plan's own", () => {
+    const plan = planOf(apply([off({ to: '2026-12-16', name: 'Trip' })]))
+    expect(plan.meta.holidays).toEqual([...base.meta.holidays, '2026-12-14', '2026-12-15', '2026-12-16'].toSorted())
+    expect(plan.meta.days?.find((entry) => entry.name === 'Trip')).toMatchObject({ kind: 'off', to: '2026-12-16' })
+    expect(blockedDays(plan).has('2026-12-15')).toBe(true)
+  })
+
+  test('a label on a day never keeps study off it', () => {
+    const plan = planOf(apply([off({ kind: 'note', name: 'Payday' })]))
+    expect(plan.meta.holidays).toEqual(base.meta.holidays)
+    expect(blockedDays(plan).has('2026-12-14')).toBe(false)
+  })
+
+  test('a day off for one calendar pauses that calendar alone', () => {
+    const plan = planOf(apply([off({ calendars: ['certs'] })]))
+    expect(plan.meta.holidays).toEqual(base.meta.holidays)
+    expect(blockedDays(plan).has('2026-12-14')).toBe(false)
+    expect(blockedDays(plan, 'certs').has('2026-12-14')).toBe(true)
+    expect(blockedDays(plan, 'hfllm').has('2026-12-14')).toBe(false)
+    expect(() => apply([off({ calendars: ['nowhere'] })])).toThrow(/Unknown calendar/)
+  })
+
+  test('saving under an id changes that entry, and removing it leaves the plan as it was', () => {
+    const set = apply([off({ id: 'day-a' }), off({ id: 'day-a', from: '2026-12-15', kind: 'sick' })])
+    expect(planOf(set).meta.days?.filter((entry) => entry.id === 'day-a')).toEqual([
+      { id: 'day-a', kind: 'sick', from: '2026-12-15' },
+    ])
+    const back = apply([{ type: 'day.remove', id: 'day-a' }], set)
+    expect(back.days).toBeUndefined()
+    expect(planOf(back).meta).toEqual(base.meta)
+    expect(() => apply([{ type: 'day.remove', id: 'day-a' }])).toThrow(/Unknown day/)
+  })
+
+  test("a holiday of the plan's own can be taken away, and stays away when the edits are read again", () => {
+    const edits = apply([{ type: 'day.remove', id: `holiday-${holiday}` }])
+    expect(planOf(edits).meta.holidays).not.toContain(holiday)
+    expect(planOf(parseEdits(structuredClone(edits))).meta.holidays).not.toContain(holiday)
+  })
+
+  test('an entry that ends before it starts, or runs past a year, is refused', () => {
+    expect(() => parseChange(off({ to: '2026-12-01' }))).toThrow(/entry/)
+    expect(() => parseChange(off({ to: '2028-12-14' }))).toThrow(/entry/)
+    expect(() => parseChange(off({ from: '2026-02-30' }))).toThrow(/entry/)
+    expect(parseChange(off({ to: '2026-12-14', name: '  ' }))).toEqual(off({}))
+  })
+
+  test('a session moved onto a day its calendar is paused on is warned about', () => {
+    const moved = firstSessionOf('certs')
+    if (!moved) throw new Error('No session')
+    const paused = planOf(apply([off({ calendars: ['certs'] })]))
+    const move: PlanChange = {
+      type: 'event.patch',
+      uid: moved.uid,
+      patch: { start: '2026-12-14T19:00', end: '2026-12-14T20:00' },
+    }
+    expect(previewUpdate(paused, [move], NOW).warnings.map((w) => w.rule)).toContain('holiday')
   })
 })
 
