@@ -38,9 +38,9 @@ import Testing
 
     @Test func itIsCrushedAtTheHitForksAndIsCrackedAcross() {
         func count(_ kind: CrackLine.Kind) -> Int { web.lines.filter { $0.kind == kind }.count }
-        #expect(count(.crush) >= 10)
+        #expect(count(.crush) >= 5)
         #expect(count(.branch) >= 3)
-        #expect(count(.ring) >= 12)
+        #expect(count(.ring) >= 3)
         #expect(web.shards.count == count(.ring))
         #expect(web.lines.filter { $0.kind == .crush }.allSatisfy { hypot($0.to.x, $0.to.y) < 0.12 })
     }
@@ -58,7 +58,7 @@ import Testing
     }
 
     @Test func slivesFlakeOffTheEdgesAndHairsRunBesideTheCracks() {
-        #expect(web.flakes.count >= 20)
+        #expect(web.flakes.count >= 4)
         // A sliver is small, and lies with two corners on the crack it came off.
         for flake in web.flakes {
             #expect(flake.corners.count == 3)
@@ -66,8 +66,17 @@ import Testing
             #expect(width <= 0.043)
         }
         let hairs = web.lines.filter { $0.kind == .hair }
-        #expect(hairs.count >= 15)
+        #expect(hairs.count >= 4)
         #expect(hairs.allSatisfy { hypot($0.to.x - $0.from.x, $0.to.y - $0.from.y) <= 0.051 })
+    }
+
+    @Test func itIsAFewLongCracksAndNotAWeb() {
+        let rays = web.lines.filter { $0.kind == .ray && $0.birth == 0 }
+        #expect(rays.count == 7)
+        // Fewer stretches across than cracks from the hit, and at least one crack runs most of the reach.
+        #expect(web.lines.filter { $0.kind == .ring }.count <= 9)
+        #expect(web.lines.contains { $0.kind == .ray && hypot($0.to.x, $0.to.y) > 0.8 })
+        #expect(web.lines.count < 150)
     }
 
     @Test func theSamePaneCracksTheSameWay() {

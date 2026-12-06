@@ -78,7 +78,7 @@ struct MarkView: View {
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.9), radius: 1.5)
-                .offset(y: pulse.size * (look == .sparkler ? 1.9 : look == .crack ? 1.7 : look == .fly ? 1.0 : look == .fruitFly ? 0.6 : look == .smudge ? 1.3 : 0.75) + 9)
+                .offset(y: pulse.size * (look == .sparkler ? 1.9 : look == .crack ? 0.9 : look == .fly ? 1.0 : look == .fruitFly ? 0.6 : look == .smudge ? 1.3 : 0.75) + 9)
                 .opacity(digits ? 0.85 : 0)
                 .animation(.easeOut(duration: 0.3), value: digits)
                 .accessibilityHidden(true)

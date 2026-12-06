@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Glass hit at one point, as a pane breaks: crushed at the point, many fine cracks running out from it that
-/// waver, fork near their ends and close to nothing, and short cracks across from one to the next, close together
+/// Glass hit at one point, as a screen breaks: crushed at the point, a few long fine cracks running out from it
+/// that waver a little, fork near their ends and close to nothing, and short cracks across from one to the next, close together
 /// by the hit and each sector with its own. Along the cracks slivers have flaked off their edges and hairs of
 /// cracks run beside them. The whole web is laid out once from `seed`; how much of it shows is a
 /// matter of how far it has grown, so a crack only ever gets longer.
@@ -15,7 +15,8 @@ public struct CrackWeb: Equatable, Sendable {
     /// The pane every mark cracks
     public static let glass = CrackWeb(seed: 11)
 
-    private static let rays = 13
+    /// A screen that was knocked has a few long cracks, not a web: more of them and it reads as a drawing.
+    private static let rays = 7
     private static let steps = 10
 
     public init(seed: UInt64) {
@@ -29,12 +30,12 @@ public struct CrackWeb: Equatable, Sendable {
         var lengths: [Double] = []
         for ray in 0..<Self.rays {
             var angle = 2 * Double.pi * (Double(ray) + 0.7 * (chance() - 0.5)) / Double(Self.rays)
-            // A few cracks cross the pane; most stop short.
-            let length = 0.38 + 0.62 * pow(chance(), 1.6)
+            // Every length from short to the whole reach is there once, and no two neighbours are alike.
+            let length = 0.3 + 0.7 * (Double(ray * 3 % Self.rays) + chance()) / Double(Self.rays)
             var points = [CGPoint.zero]
             for step in 1...Self.steps {
                 // A crack runs nearly straight, and now and then turns a little for good.
-                angle += (chance() < 0.15 ? 0.3 : 0.07) * (chance() - 0.5)
+                angle += (chance() < 0.12 ? 0.22 : 0.05) * (chance() - 0.5)
                 let before = length * Double(step - 1) / Double(Self.steps)
                 let distance = length * Double(step) / Double(Self.steps)
                 let point = CGPoint(x: cos(angle) * distance, y: sin(angle) * distance)
@@ -45,7 +46,7 @@ public struct CrackWeb: Equatable, Sendable {
                         shine: chance()
                     )
                 )
-                if step >= 5, step < Self.steps, chance() < 0.3 {
+                if step >= 5, step < Self.steps, chance() < 0.16 {
                     // A fork leaves at a shallow angle and closes sooner than the crack it left.
                     var turn = angle + (chance() < 0.5 ? -1 : 1) * (0.22 + 0.3 * chance())
                     var at = point
@@ -74,7 +75,9 @@ public struct CrackWeb: Equatable, Sendable {
             let next = (ray + 1) % Self.rays
             let room = min(lengths[ray], lengths[next]) * 0.85
             var inner: (CGPoint, CGPoint)?
-            var far = 0.05 + 0.05 * chance()
+            var far = 0.05 + 0.06 * chance()
+            // Not every pair of cracks is joined: half the sectors are whole glass.
+            guard chance() < 0.55 else { continue }
             // Close together by the hit, farther apart the farther out, and none where the cracks have closed.
             while far < room {
                 let other = min(room, far * (0.85 + 0.3 * chance()))
@@ -92,10 +95,10 @@ public struct CrackWeb: Equatable, Sendable {
                 )
                 inner = (a, b)
                 far += 0.07 + far * (0.5 + 0.9 * chance())
-                if chance() < 0.18 { break }
+                if chance() < 0.55 { break }
             }
         }
-        for _ in 0..<16 {
+        for _ in 0..<7 {
             let angle = 2 * Double.pi * chance()
             let from = 0.01 + 0.04 * chance()
             let turn = angle + 1.2 * (chance() - 0.5)
@@ -117,7 +120,7 @@ public struct CrackWeb: Equatable, Sendable {
             let along = CGPoint(x: dx / long, y: dy / long)
             let across = CGPoint(x: -along.y, y: along.x)
             // The wider open the crack, the more of its edge has flaked.
-            if chance() < 0.25 + 0.6 * line.weight {
+            if chance() < 0.3 * line.weight {
                 let at = 0.15 + 0.7 * chance()
                 let foot = CGPoint(x: line.from.x + dx * at, y: line.from.y + dy * at)
                 let wide = min(long * 0.45, 0.012 + 0.03 * chance())
@@ -135,7 +138,7 @@ public struct CrackWeb: Equatable, Sendable {
                 )
             }
             guard line.kind == .ray else { continue }
-            for _ in 0..<Int(3 * chance()) {
+            for _ in 0..<Int(1.35 * chance()) {
                 let at = chance()
                 let aside = (chance() < 0.5 ? -1 : 1) * (0.008 + 0.024 * chance())
                 let turn = atan2(along.y, along.x) + 0.5 * (chance() - 0.5)

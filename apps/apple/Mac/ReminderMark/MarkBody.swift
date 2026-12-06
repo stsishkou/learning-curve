@@ -38,7 +38,7 @@ struct MarkBody: View {
                 )
             case .fly: fly(.house)
             case .fruitFly: fly(.fruit)
-            case .crack: CrackBody(pulse: pulse, tint: tint, breath: breath, squash: squash, blurs: blurs)
+            case .crack: CrackBody(pulse: pulse, tint: tint, squash: squash, blurs: blurs)
             case .sparkler:
                 SparklerBody(pulse: pulse, tint: tint, phase: phase, breath: breath, squash: squash, blurs: blurs)
             }
