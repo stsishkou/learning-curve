@@ -86,3 +86,25 @@ export function missingChapters(rows, chapters) {
     }),
   )
 }
+
+// A picture is a file: it goes on showing the app as it was. `git.commitsSince(sha, paths)` counts the commits after
+// `sha` that touch the paths (null when the clone lacks `sha`); `git.differs(a, b, paths)` says whether they differ.
+export function stalePictures(manifest, chapters, git) {
+  const short = (sha) => sha.slice(0, 7)
+  const since = manifest.flatMap((entry) => {
+    const count = git.commitsSince(entry.made, entry.sources)
+    if (count === null) return [`picture ${entry.name}: its commit ${short(entry.made)} is not in this clone`]
+    return count > 0 ? [`picture ${entry.name}: ${count} commit(s) since it was made touch what it shows`] : []
+  })
+  const atPin = chapters.flatMap((chapter) =>
+    (chapter.pin ? (chapter.pictures ?? []) : []).flatMap((name) => {
+      const entry = manifest.find((candidate) => candidate.name === name)
+      return entry && entry.made !== chapter.pin && git.differs(entry.made, chapter.pin, entry.sources)
+        ? [
+            `picture ${name} was made at ${short(entry.made)}, not at the pin of ${chapter.id}, and what it shows differs between the two`,
+          ]
+        : []
+    }),
+  )
+  return [...since, ...atPin]
+}

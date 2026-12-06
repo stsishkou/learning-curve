@@ -2,7 +2,10 @@ import { type RefObject, useEffect, useState } from 'react'
 
 export type Scheme = 'light' | 'dark'
 
-/** On a probe: a colour that says which scheme it is drawn in, and a transition so every change of it raises an event. */
+/**
+ * On a probe: a colour that says which scheme it is drawn in, and a transition so every change of it raises an event.
+ * The probe must be rendered, however small: an element with `display: none` runs no transition.
+ */
 export const SCHEME_PROBE_STYLE = {
   color: 'light-dark(rgb(0 0 0), rgb(255 255 255))',
   transition: 'color 1ms',

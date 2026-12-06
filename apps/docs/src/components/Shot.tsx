@@ -12,16 +12,18 @@ export function Shot({ name, alt, children }: { name: string; alt?: string | und
   const scheme = useScheme(probe)
   const files = shotFiles(name)
   if (!files) throw new Error(`No picture "${name}" in content/shots`)
-  const words = alt ?? SHOT_RECORDS.find((record) => record.name === name)?.alt ?? ''
+  const record = SHOT_RECORDS.find((candidate) => candidate.name === name)
   return (
-    <figure className="not-prose flex flex-col items-start gap-2">
-      <span ref={probe} hidden style={SCHEME_PROBE_STYLE} />
+    <figure className="not-prose relative flex flex-col items-start gap-2">
+      <span ref={probe} aria-hidden className="absolute size-0" style={SCHEME_PROBE_STYLE} />
       <img
         src={files[scheme]}
-        alt={words}
+        alt={alt ?? record?.alt ?? ''}
+        width={record?.width}
+        height={record?.height}
         loading="lazy"
         decoding="async"
-        className="h-auto max-h-[36rem] w-auto max-w-full rounded-xl border border-line"
+        className="h-auto max-w-full rounded-xl ring-1 ring-line"
       />
       {children && <figcaption className="text-sm text-muted">{children}</figcaption>}
     </figure>

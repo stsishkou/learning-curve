@@ -7,6 +7,9 @@ export interface ShotRecord {
   name: string
   /** What the picture shows, for a reader who does not see it */
   alt: string
+  /** Its size in points: the files hold twice the pixels, for a dense screen */
+  width: number
+  height: number
   /** The commit the picture was made at */
   made: string
   /** The folders and files whose views it shows */
