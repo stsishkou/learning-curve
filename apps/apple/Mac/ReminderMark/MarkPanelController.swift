@@ -12,8 +12,13 @@ final class MarkPanelController {
     private let trailState = TrailState()
     private var panel: MarkPanel?
     private var trail: MarkPanel?
-    /// The middle of the mark, in the screen's coordinates
+    /// The mark's place, in the screen's coordinates
     private var center = CGPoint.zero
+    /// How far from its place an overdue smudge has wandered
+    private var drift = CGSize.zero
+    /// Seconds it has wandered for; the pointer on the mark stops this clock
+    private var wandered = 0.0
+    private var stepped: TimeInterval?
     /// The visible part of the screen the mark is on
     private var area = CGRect.zero
     /// By reminder, the moment on the server's clock its snooze ends
@@ -70,6 +75,8 @@ final class MarkPanelController {
         self.panel = panel
         if fresh {
             press = nil
+            drift = .zero
+            wandered = 0
             let pointer = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
             area = screen?.visibleFrame ?? area
@@ -130,10 +137,11 @@ final class MarkPanelController {
         if let hop { return fly(hop) }
         if let held = press { return follow(held, pointer: pointer) }
         let reach = MarkView.reach(MarkPulse(left: reminder.left, lead: reminder.lead))
-        let onMark = hypot(pointer.x - center.x, pointer.y - center.y) <= reach
+        let onMark = hypot(pointer.x - middle.x, pointer.y - middle.y) <= reach
         let inside = onMark || (state.hovered && card.contains(pointer))
         if state.hovered != inside { state.hovered = inside }
         if panel?.ignoresMouseEvents == inside { panel?.ignoresMouseEvents = !inside }
+        wander(reminder, held: inside)
         if inside {
             schedule()
         } else if model.settings.markFidget, put != reminder.id, ProcessInfo.processInfo.systemUptime >= nextHop {
@@ -144,7 +152,7 @@ final class MarkPanelController {
     /// Where the card is drawn, with a little slack so its edge does not shake the pointer off
     private var card: CGRect {
         CGRect(
-            x: center.x + state.cardShift - MarkCard.width / 2, y: center.y - MarkCard.height / 2,
+            x: middle.x + state.cardShift - MarkCard.width / 2, y: middle.y - MarkCard.height / 2,
             width: MarkCard.width, height: MarkCard.height
         ).insetBy(dx: -6, dy: -6)
     }
@@ -155,6 +163,7 @@ final class MarkPanelController {
         // A move of the pointer still on its way when the button came up must not begin a second press.
         guard press == nil, hop == nil, NSEvent.pressedMouseButtons & 1 == 1 else { return }
         let pointer = NSEvent.mouseLocation
+        settle()
         press = (CGSize(width: pointer.x - center.x, height: pointer.y - center.y), pointer, false)
     }
 
@@ -200,14 +209,44 @@ final class MarkPanelController {
 
     // MARK: Place
 
+    /// Where the mark is drawn: its place, and what it has wandered from it
+    private var middle: CGPoint {
+        drift == .zero ? center : MarkPlace.held(CGPoint(x: center.x + drift.width, y: center.y + drift.height), in: area)
+    }
+
     private func place() {
         guard let panel else { return }
+        let middle = middle
         let reach = MarkCard.width / 2 + 8
-        let shift = area.width > 2 * reach ? min(max(center.x, area.minX + reach), area.maxX - reach) - center.x : 0
+        let shift = area.width > 2 * reach ? min(max(middle.x, area.minX + reach), area.maxX - reach) - middle.x : 0
         if state.cardShift != shift { state.cardShift = shift }
         panel.setFrameOrigin(
-            NSPoint(x: center.x - MarkView.canvas.width / 2, y: center.y - MarkView.canvas.height / 2)
+            NSPoint(x: middle.x - MarkView.canvas.width / 2, y: middle.y - MarkView.canvas.height / 2)
         )
+    }
+
+    /// An overdue smudge drifts around its place; under the pointer it waits to be clicked.
+    private func wander(_ reminder: Reminder, held: Bool) {
+        let now = ProcessInfo.processInfo.systemUptime
+        let passed = min(0.1, stepped.map { now - $0 } ?? 0)
+        stepped = now
+        let overdue = MarkPulse(left: reminder.left, lead: reminder.lead).overdue
+        guard model.settings.markLook == .smudge, model.settings.markWander, overdue > 0,
+            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        else { return settle() }
+        guard !held else { return }
+        wandered += passed
+        drift = MarkWander.offset(after: wandered, overdue: overdue)
+        place()
+    }
+
+    /// Where the mark has wandered to becomes its place: a drag or a hop starts from what is seen.
+    private func settle() {
+        guard drift != .zero || wandered != 0 else { return }
+        center = middle
+        drift = .zero
+        wandered = 0
+        place()
     }
 
     /// The screens changed: the mark is put back on one.
@@ -227,6 +266,7 @@ final class MarkPanelController {
     }
 
     private func jump(from pointer: CGPoint) {
+        settle()
         let to = MarkPlace.spot(in: area, pointer: pointer, from: center, using: &generator)
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
             let screen = NSScreen.screens.first(where: { $0.frame.contains(center) })

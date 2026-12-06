@@ -39,6 +39,8 @@ final class AppSettings {
     var markLead: Int { didSet { store.set(markLead, forKey: Key.markLead) } }
     static let leads = [5, 10, 15, 30, 60]
     var markLook: MarkLook { didSet { store.set(markLook.rawValue, forKey: Key.markLook) } }
+    /// The smudge drifts around its place once its time is over
+    var markWander: Bool { didSet { store.set(markWander, forKey: Key.markWander) } }
     var markDigits: MarkDigits { didSet { store.set(markDigits.rawValue, forKey: Key.markDigits) } }
     var markMovable: Bool { didSet { store.set(markMovable, forKey: Key.markMovable) } }
     /// The mark hops to another place now and then
@@ -72,6 +74,7 @@ final class AppSettings {
         static let markMovable = "markMovable"
         static let markFidget = "markFidget"
         static let markSnooze = "markSnooze"
+        static let markWander = "markWander"
     }
 
     init(store: UserDefaults = .standard) {
@@ -79,7 +82,7 @@ final class AppSettings {
         store.register(defaults: [
             Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7,
             Key.showsTime: true, Key.hotKey: true, Key.mark: true, Key.markSessions: true, Key.markBlocks: true,
-            Key.markLead: 10, Key.markMovable: true, Key.markFidget: true,
+            Key.markLead: 10, Key.markMovable: true, Key.markFidget: true, Key.markWander: true,
         ])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
@@ -103,6 +106,7 @@ final class AppSettings {
         markLook = store.string(forKey: Key.markLook).flatMap(MarkLook.init(rawValue:)) ?? .bead
         markDigits = store.string(forKey: Key.markDigits).flatMap(MarkDigits.init(rawValue:)) ?? .late
         markMovable = store.bool(forKey: Key.markMovable)
+        markWander = store.bool(forKey: Key.markWander)
         markFidget = store.bool(forKey: Key.markFidget)
         markSnooze = Self.snoozes.contains(store.integer(forKey: Key.markSnooze)) ? store.integer(forKey: Key.markSnooze) : 0
     }

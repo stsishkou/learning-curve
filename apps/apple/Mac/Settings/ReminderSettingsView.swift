@@ -27,6 +27,12 @@ struct ReminderSettingsView: View {
                 Text("Look")
                 MarkLookPicker(look: $settings.markLook, tint: settings.tint.color ?? .accentColor)
             }
+            if settings.markLook == .smudge {
+                Toggle(isOn: $settings.markWander) {
+                    Text("Wander when the time is over")
+                    Text("Past its zero the smudge drifts slowly around its place, wider the longer it waits.")
+                }
+            }
             Picker("Tiny countdown under the mark", selection: $settings.markDigits) {
                 ForEach(MarkDigits.allCases) { digits in
                     Text(digits.name).tag(digits)
