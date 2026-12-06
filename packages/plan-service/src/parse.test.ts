@@ -16,6 +16,7 @@ import {
   parseFileSave,
   parseFreeTimeQuery,
   parseProposalIds,
+  parseQuickLine,
   parseProvider,
   parseRebalanceInput,
 } from './parse'
@@ -225,5 +226,22 @@ describe('the free time asked for by a tool or a route', () => {
     expect(() => parseFreeTimeQuery({ minutes: 60, from: '2026-02-30' })).toThrow('from must be a day, YYYY-MM-DD')
     expect(() => parseFreeTimeQuery({ minutes: 60, count: 11 })).toThrow('count must be a whole number from 1 to 10')
     expect(() => parseFreeTimeQuery({ uid: 7 })).toThrow('uid must be the uid of an event')
+  })
+})
+
+describe('the line of a quick add', () => {
+  test('is read from JSON with its calendar, or from a plain body as it is', () => {
+    expect(parseQuickLine('{"text":" Dentist 14:00 ","calendar":"personal"}', 'application/json')).toEqual({
+      text: 'Dentist 14:00',
+      calendar: 'personal',
+    })
+    expect(parseQuickLine('Dentist 14:00', 'text/plain')).toEqual({ text: 'Dentist 14:00', calendar: undefined })
+    expect(parseQuickLine('Dentist 14:00', null)).toEqual({ text: 'Dentist 14:00', calendar: undefined })
+  })
+
+  test('is refused when it is empty, too long, or names a calendar that is not text', () => {
+    expect(() => parseQuickLine('  ', null)).toThrow('text is required')
+    expect(() => parseQuickLine('x'.repeat(501), null)).toThrow('at most 500 characters')
+    expect(() => parseQuickLine('{"text":"A 9:00","calendar":3}', 'application/json')).toThrow('calendar must be')
   })
 })

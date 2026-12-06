@@ -33,3 +33,4 @@ export {
   type FreeTimeQuery,
   type FreeTimeReport,
 } from './free-time'
+export { quickUpdate, type QuickUpdate } from './quick'

@@ -16,6 +16,7 @@ export {
   parseHistoryTravel,
   parseProposalIds,
   parseProvider,
+  parseQuickLine,
   parseRebalanceArgs,
   parseRebalanceInput,
 } from './parse'

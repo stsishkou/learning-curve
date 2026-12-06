@@ -28,7 +28,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
   With All day on, it offers one-press names: Vacation, Day off, Sick leave and Busy.
   An end time before the start moves the end date to the next day and says so with the length; a new start keeps the length (`moveFrom` and `moveTo` in `EventForm.tsx`). Move to and the time arrows step over midnight too.
 - **Drag on empty time** in the week grid to draw a new event.
-- **Quick add** reads a typed phrase (`parseQuickEvent`).
+- **Quick add** reads a typed phrase (`parseQuickEvent`). In the palette it opens the event form; `POST /api/plan-quick` (`quickUpdate` in `packages/plan-domain/src/protocol/quick.ts`) adds it at once, into the `personal` calendar unless the body names one, as the person's own step.
 - **New course** is opened from the ⋮ menu, the command search or the Calendars dialog.
   - It takes a pasted Google Skills path, or one module per line (`Title — 2h 30m`). Buttons mark lines as Lab, Quiz or Exam.
   - A preview shows the rules each session breaks before anything is added.

@@ -21,6 +21,7 @@ import { Route as ApiPlanCatchUpRouteImport } from './routes/api/plan-catch-up'
 import { Route as ApiPlanFreeTimeRouteImport } from './routes/api/plan-free-time'
 import { Route as ApiPlanGuideRouteImport } from './routes/api/plan-guide'
 import { Route as ApiPlanHistoryRouteImport } from './routes/api/plan-history'
+import { Route as ApiPlanQuickRouteImport } from './routes/api/plan-quick'
 import { Route as ApiPlanRebalanceRouteImport } from './routes/api/plan-rebalance'
 import { Route as ApiPlanSchemaRouteImport } from './routes/api/plan-schema'
 import { Route as ApiPlanUpdateRouteImport } from './routes/api/plan-update'
@@ -90,6 +91,11 @@ const ApiPlanHistoryRoute = ApiPlanHistoryRouteImport.update({
   path: '/api/plan-history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanQuickRoute = ApiPlanQuickRouteImport.update({
+  id: '/api/plan-quick',
+  path: '/api/plan-quick',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlanRebalanceRoute = ApiPlanRebalanceRouteImport.update({
   id: '/api/plan-rebalance',
   path: '/api/plan-rebalance',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-quick': typeof ApiPlanQuickRoute
   '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-quick': typeof ApiPlanQuickRoute
   '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-quick': typeof ApiPlanQuickRoute
   '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
+    | '/api/plan-quick'
     | '/api/plan-rebalance'
     | '/api/plan-schema'
     | '/api/plan-update'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
+    | '/api/plan-quick'
     | '/api/plan-rebalance'
     | '/api/plan-schema'
     | '/api/plan-update'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
+    | '/api/plan-quick'
     | '/api/plan-rebalance'
     | '/api/plan-schema'
     | '/api/plan-update'
@@ -280,6 +292,7 @@ export interface RootRouteChildren {
   ApiPlanFreeTimeRoute: typeof ApiPlanFreeTimeRoute
   ApiPlanGuideRoute: typeof ApiPlanGuideRoute
   ApiPlanHistoryRoute: typeof ApiPlanHistoryRoute
+  ApiPlanQuickRoute: typeof ApiPlanQuickRoute
   ApiPlanRebalanceRoute: typeof ApiPlanRebalanceRoute
   ApiPlanSchemaRoute: typeof ApiPlanSchemaRoute
   ApiPlanUpdateRoute: typeof ApiPlanUpdateRoute
@@ -376,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlanHistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan-quick': {
+      id: '/api/plan-quick'
+      path: '/api/plan-quick'
+      fullPath: '/api/plan-quick'
+      preLoaderRoute: typeof ApiPlanQuickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/plan-rebalance': {
       id: '/api/plan-rebalance'
       path: '/api/plan-rebalance'
@@ -448,6 +468,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPlanFreeTimeRoute: ApiPlanFreeTimeRoute,
   ApiPlanGuideRoute: ApiPlanGuideRoute,
   ApiPlanHistoryRoute: ApiPlanHistoryRoute,
+  ApiPlanQuickRoute: ApiPlanQuickRoute,
   ApiPlanRebalanceRoute: ApiPlanRebalanceRoute,
   ApiPlanSchemaRoute: ApiPlanSchemaRoute,
   ApiPlanUpdateRoute: ApiPlanUpdateRoute,

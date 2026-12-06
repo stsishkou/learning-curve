@@ -113,6 +113,23 @@ export function parseFreeTimeQuery(input: unknown): FreeTimeQuery {
   return query
 }
 
+/** The longest line a quick add reads */
+const QUICK_MAX = 500
+
+/**
+ * The line of a quick add and the calendar it may name, from a request body: JSON `{ "text", "calendar" }` when its
+ * type says so, else the whole body as the line.
+ */
+export function parseQuickLine(body: string, type: string | null): { text: string; calendar: string | undefined } {
+  const json = type?.includes('json') === true
+  const value: unknown = json ? JSON.parse(body) : { text: body }
+  const { text: line, calendar } = fields(value)
+  if (typeof line !== 'string' || !line.trim()) throw new Error('text is required: a title and a time')
+  if (line.length > QUICK_MAX) throw new Error(`text must be at most ${QUICK_MAX} characters`)
+  if (calendar !== undefined && typeof calendar !== 'string') throw new Error('calendar must be the id of a calendar')
+  return { text: line.trim(), calendar: optional(calendar) }
+}
+
 /** The stretch of busy time to read, between two Minsk wall-clock moments at most 62 days apart. */
 export function parseBusyWindow(input: unknown): { from: number; to: number } {
   if (typeof input !== 'object' || input === null || !('from' in input) || !('to' in input)) {
