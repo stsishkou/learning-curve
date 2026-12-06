@@ -61,7 +61,7 @@ import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from 
 import { CalendarsDialog, NewCourseDialog } from '../../../features/manage-calendars'
 import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/open-plan-file'
 import { ReviewBar, useDismissedReviews } from '../../../features/plan-reviews'
-import { CountdownDialog, SettingsDialog } from '../../../features/plan-settings'
+import { CountdownDialog, DaysOffDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
@@ -910,6 +910,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onApply={canEdit ? session.changeAll : undefined}
         reminder={reminders.supported ? reminders : undefined}
         onClose={() => dialogs.hide('settings')}
+      />
+      <DaysOffDialog
+        plan={wholePlan}
+        now={now}
+        open={dialogs.isOpen('daysOff')}
+        onApply={canEdit ? session.changeAll : undefined}
+        onClose={() => dialogs.hide('daysOff')}
       />
       <RescheduleDialog
         plan={wholePlan}

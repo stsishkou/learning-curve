@@ -20,7 +20,8 @@ Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
 
 - **Stage B is built:** all-day, multi-day and overnight events. An all-day event with "Count as busy time" on blocks study on its days.
 - **The weekly part of stage C is built:** repeats for events.
-- **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause. Nothing in the planner reaches it yet.
+- **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause.
+- **The Days off dialog** (stage H, 6 Dec) lists the entries, folds the past ones away, and adds, changes or removes one at a time, each as a history step: `DaysOffDialog` in `features/plan-settings`, opened from the ⋮ menu and the command palette. Before saving it says how many open sessions sit on the chosen days (`sessionsUnder`); it moves none.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
 
 ## Rules that hold
@@ -33,7 +34,8 @@ Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
 The design's build order:
 
 1. **The rest of A, then E and H:**
-   - The Days off dialog and the menu on day headers: the list exists in the domain only.
+   - The menu on day headers, and a day's name and kind shown in the grids: the dialog is the only way in.
+   - The dialog offers one calendar or all; the model holds several.
    - Only the rule check and re-balance read a calendar's own pause. Free slot, New course, catch-up, the forecast and the reviews still read the days for every calendar.
    - `day.save` and `day.remove` are not in the update protocol, so a chat or the MCP server cannot send them.
    - A part of a day, a repeating entry, and "Still sick?" for a spell that grows.

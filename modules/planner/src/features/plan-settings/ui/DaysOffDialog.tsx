@@ -1,0 +1,309 @@
+import { fmtShort } from '@lc/i18n/format'
+import { m } from '@lc/i18n/messages'
+import {
+  DAY_KINDS,
+  DAY_NAME_MAX,
+  blocksStudy,
+  dayEntries,
+  parseLocal,
+  sessionsUnder,
+  ymd,
+  type DayDraft,
+  type DayEntry,
+  type DayKind,
+  type Plan,
+  type PlanChange,
+} from '@lc/plan-domain'
+import { Button, FIELD, INPUT, Modal, Pencil, Trash2 } from '@lc/ui'
+import { useId, useState, type SubmitEvent } from 'react'
+
+import { useKept } from '../../../shared/lib'
+import { dayKindName } from '../../../shared/ui'
+
+interface Props {
+  plan: Plan
+  open: boolean
+  /** The moment "today" is read from: entries that ended before it are folded away */
+  now: number | null
+  /** Present where the plan can be changed: stores the changes in order, rejecting with the reason */
+  onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
+  onClose: () => void
+}
+
+const ALL = ''
+const ICON = { size: 15, 'aria-hidden': true } as const
+const CHIP =
+  'inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
+const ROW_BUTTON =
+  'inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus'
+
+const dayText = (day: string) => fmtShort(parseLocal(`${day}T00:00`))
+const rangeText = ({ from, to }: Pick<DayEntry, 'from' | 'to'>) =>
+  to && to !== from ? `${dayText(from)} – ${dayText(to)}` : dayText(from)
+const titleOf = (entry: Pick<DayEntry, 'name' | 'kind'>) => entry.name ?? dayKindName(entry.kind)
+
+/**
+ * The days set apart from study: holidays, days off, sick leave, vacations and labels, kept beside the calendars.
+ * Each one is stored as it is added, changed or removed, as a step of the history of its own.
+ */
+export function DaysOffDialog({ open, ...rest }: Props) {
+  const kept = useKept(open ? true : null, () => true)
+  return kept.value && <DaysOff key={kept.generation} open={kept.open} {...rest} />
+}
+
+function Entry({
+  entry,
+  plan,
+  onEdit,
+  onRemove,
+}: {
+  entry: DayEntry
+  plan: Plan
+  onEdit?: (() => void) | undefined
+  onRemove?: (() => void) | undefined
+}) {
+  const scope = entry.calendars
+    ? entry.calendars.map((id) => plan.calendars.find((c) => c.id === id)?.name ?? id).join(', ')
+    : m.days_off_scope_all_short()
+  return (
+    <li className="flex items-center gap-2 border-b border-line-soft py-1.5 last:border-b-0">
+      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums">{rangeText(entry)}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] text-ink">{titleOf(entry)}</span>
+        <span className="block truncate text-[12px] text-muted">
+          {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
+          {blocksStudy(entry) ? scope : m.day_kind_note()}
+        </span>
+      </span>
+      {onEdit && (
+        <button
+          type="button"
+          className={ROW_BUTTON}
+          aria-label={m.days_off_change({ name: `${titleOf(entry)}, ${rangeText(entry)}` })}
+          onClick={onEdit}
+        >
+          <Pencil {...ICON} />
+        </button>
+      )}
+      {onRemove && (
+        <button
+          type="button"
+          className={ROW_BUTTON}
+          aria-label={m.days_off_remove({ name: `${titleOf(entry)}, ${rangeText(entry)}` })}
+          onClick={onRemove}
+        >
+          <Trash2 {...ICON} />
+        </button>
+      )}
+    </li>
+  )
+}
+
+function DaysOff({ plan, open, now, onApply, onClose }: Props) {
+  const ids = useId()
+  const today = now === null ? '' : ymd(now)
+  const entries = dayEntries(plan)
+  const ahead = entries.filter((entry) => (entry.to ?? entry.from) >= today)
+  const earlier = entries.filter((entry) => (entry.to ?? entry.from) < today)
+
+  const [editing, setEditing] = useState<DayEntry | null>(null)
+  const [kind, setKind] = useState<DayKind>('off')
+  const [from, setFrom] = useState(today)
+  const [to, setTo] = useState('')
+  const [name, setName] = useState('')
+  const [calendar, setCalendar] = useState(ALL)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const draft: DayDraft = {
+    ...(editing ? { id: editing.id } : {}),
+    kind,
+    from,
+    ...(to && to !== from ? { to } : {}),
+    ...(name.trim() ? { name: name.trim() } : {}),
+    ...(calendar === ALL ? {} : { calendars: [calendar] }),
+  }
+  const under = from && (!to || to >= from) ? sessionsUnder(plan, draft).length : 0
+
+  function load(entry: DayEntry | null) {
+    setEditing(entry)
+    setKind(entry?.kind ?? 'off')
+    setFrom(entry?.from ?? today)
+    setTo(entry?.to ?? '')
+    setName(entry?.name ?? '')
+    setCalendar(entry?.calendars?.[0] ?? ALL)
+    setError(null)
+  }
+
+  async function send(change: PlanChange, after: () => void) {
+    if (!onApply) return
+    setBusy(true)
+    setError(null)
+    try {
+      await onApply([change])
+      after()
+    } catch (err) {
+      setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function submit(e: SubmitEvent) {
+    e.preventDefault()
+    if (to && to < from) {
+      setError(m.days_off_error_order())
+      return
+    }
+    void send({ type: 'day.save', entry: draft }, () => load(null))
+  }
+
+  const row = (entry: DayEntry) => (
+    <Entry
+      key={entry.id}
+      entry={entry}
+      plan={plan}
+      onEdit={onApply ? () => load(entry) : undefined}
+      onRemove={
+        onApply
+          ? () => void send({ type: 'day.remove', id: entry.id }, () => (editing?.id === entry.id ? load(null) : null))
+          : undefined
+      }
+    />
+  )
+
+  return (
+    <Modal
+      open={open}
+      title={m.days_off()}
+      closeLabel={m.close()}
+      meta={m.days_off_hint()}
+      footer={
+        <Button type="button" onClick={onClose}>
+          {m.close()}
+        </Button>
+      }
+      onClose={onClose}
+    >
+      <div className="grid gap-4">
+        {entries.length === 0 ? (
+          <p className="text-[13.5px] text-muted">{m.days_off_none()}</p>
+        ) : (
+          <div>
+            {ahead.length > 0 && <ul>{ahead.map(row)}</ul>}
+            {earlier.length > 0 && (
+              <details className="mt-1">
+                <summary className="cursor-pointer py-1 text-[13px] text-muted hover:text-ink">
+                  {m.days_off_earlier({ count: earlier.length })}
+                </summary>
+                <ul>{earlier.map(row)}</ul>
+              </details>
+            )}
+          </div>
+        )}
+        {onApply && (
+          <form className="grid gap-3 border-t border-line pt-3" onSubmit={submit}>
+            <h3 className="text-[14px] font-semibold text-ink">
+              {editing ? m.days_off_changing({ name: `${titleOf(editing)}, ${rangeText(editing)}` }) : m.days_off_new()}
+            </h3>
+            <fieldset className={FIELD}>
+              <legend>{m.preset_label()}</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {DAY_KINDS.map((option) => (
+                  <label key={option} className={CHIP}>
+                    <input
+                      type="radio"
+                      name="kind"
+                      className="sr-only"
+                      value={option}
+                      checked={kind === option}
+                      onChange={() => setKind(option)}
+                    />
+                    {dayKindName(option)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="grid grid-cols-2 items-start gap-3">
+              <div className={FIELD}>
+                <label htmlFor={`${ids}-from`}>{m.days_off_from()}</label>
+                <input
+                  id={`${ids}-from`}
+                  className={INPUT}
+                  type="date"
+                  required
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </div>
+              <div className={FIELD}>
+                <label htmlFor={`${ids}-to`}>{m.days_off_to()}</label>
+                <input
+                  id={`${ids}-to`}
+                  className={INPUT}
+                  type="date"
+                  min={from}
+                  value={to}
+                  aria-describedby={`${ids}-to-hint`}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+                <p id={`${ids}-to-hint`}>{m.days_off_to_hint()}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 items-start gap-3">
+              <div className={FIELD}>
+                <label htmlFor={`${ids}-name`}>{m.days_off_name()}</label>
+                <input
+                  id={`${ids}-name`}
+                  className={INPUT}
+                  maxLength={DAY_NAME_MAX}
+                  placeholder={dayKindName(kind)}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              {blocksStudy({ kind }) && (
+                <div className={FIELD}>
+                  <label htmlFor={`${ids}-scope`}>{m.days_off_scope()}</label>
+                  <select
+                    id={`${ids}-scope`}
+                    className={INPUT}
+                    value={calendar}
+                    onChange={(e) => setCalendar(e.target.value)}
+                  >
+                    <option value={ALL}>{m.days_off_scope_all()}</option>
+                    {plan.calendars.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+            {under > 0 && (
+              <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13px] text-ink" role="status">
+                {m.days_off_sessions({ count: under })}
+              </p>
+            )}
+            {error && (
+              <p className="text-[13px] text-today-ink" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              {editing && (
+                <Button type="button" onClick={() => load(null)}>
+                  {m.cancel()}
+                </Button>
+              )}
+              <Button primary type="submit" disabled={busy || !from}>
+                {editing ? m.save() : m.add()}
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
+    </Modal>
+  )
+}

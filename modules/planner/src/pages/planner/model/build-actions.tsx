@@ -25,6 +25,7 @@ import {
   Trash2,
   Type,
   Undo2,
+  Coffee,
   Link2,
 } from '@lc/ui'
 
@@ -49,6 +50,7 @@ export type DialogName =
   | 'export'
   | 'countdown'
   | 'settings'
+  | 'daysOff'
   | 'course'
 
 interface Context {
@@ -132,6 +134,14 @@ export function buildActions(ctx: Context): PlannerAction[] {
       badge: ctx.trashCount || undefined,
       menu: 'always',
       run: () => ctx.open('trash'),
+    },
+    {
+      id: 'days-off',
+      group: plan,
+      label: m.days_off(),
+      icon: <Coffee {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('daysOff'),
     },
     {
       id: 'catch-up',

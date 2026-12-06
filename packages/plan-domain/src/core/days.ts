@@ -1,5 +1,6 @@
 import { addDays, DAY, parseLocal, ymd } from './dates'
-import type { Plan } from './types'
+import { isDone, isSession } from './progress'
+import type { Plan, PlanEvent } from './types'
 
 /**
  * Why a day is set apart. Every kind but `note` keeps study off its days; a `note` is a label on the day and nothing
@@ -105,4 +106,15 @@ export function daysOffFor(plan: Plan, calendar: string): string[] {
   return (plan.meta.days ?? [])
     .filter((entry) => blocksStudy(entry) && entry.calendars?.includes(calendar))
     .flatMap(entryDays)
+}
+
+/** The open sessions that start on a day the entry keeps study off: the ones it leaves on a day without study. */
+export function sessionsUnder(plan: Plan, entry: Pick<DayEntry, 'kind' | 'from' | 'to' | 'calendars'>): PlanEvent[] {
+  if (!blocksStudy(entry)) return []
+  const last = entry.to ?? entry.from
+  return plan.events.filter((e) => {
+    const day = e.start.slice(0, 10)
+    const held = !entry.calendars || entry.calendars.includes(e.calendar)
+    return isSession(e) && !isDone(e) && !e.rrule && held && day >= entry.from && day <= last
+  })
 }

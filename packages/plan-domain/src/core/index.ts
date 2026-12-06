@@ -174,6 +174,7 @@ export {
   dayEntries,
   entryDays,
   parseDayDraft,
+  sessionsUnder,
   type DayDraft,
   type DayEntry,
   type DayKind,
