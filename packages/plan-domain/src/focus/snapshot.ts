@@ -9,6 +9,7 @@ import {
   toMinsk,
   type Plan,
   type PlanEvent,
+  type Reminder,
   type StudyProgress,
 } from '../core'
 import { blockOf } from './blocks'
@@ -39,6 +40,8 @@ export interface FocusSession {
   /** Only an `open` row can be timed */
   state: FocusRowState
   allDay: boolean
+  /** The event's own reminder: minutes before its start, or `off`; absent, it takes the lead a screen keeps */
+  reminder?: Reminder
 }
 
 /** The block under way, as data: a screen works out how much of it has run from its own reading of the time. */
@@ -104,6 +107,7 @@ export function focusSnapshot(
       planned: plannedMs(e) / MINUTE,
       state: !isSession(e) ? 'event' : !e.done ? 'open' : e.skipped ? 'skipped' : 'done',
       allDay: e.allDay === true,
+      ...(e.reminder === undefined ? {} : { reminder: e.reminder }),
     }
   }
   const day = startOfDay(toMinsk(now))

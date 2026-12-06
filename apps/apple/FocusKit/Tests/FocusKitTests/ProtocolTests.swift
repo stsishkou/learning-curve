@@ -34,6 +34,26 @@ import Testing
         #expect(counted.progress?.days.last?.day == "2026-12-02")
     }
 
+    @Test func aSessionCarriesItsOwnReminder() throws {
+        let idle: FocusSnapshot = try Fixtures.decode("snapshot-idle")
+        let plain = try #require(idle.queue.first)
+        #expect(plain.reminder == nil)
+        let row = try JSONSerialization.jsonObject(with: JSONEncoder().encode(plain)) as? [String: Any] ?? [:]
+        for (written, read) in [("\"off\"", SessionReminder.off), ("15", .minutes(15)), ("0", .minutes(0))] {
+            var fields = row
+            fields["reminder"] = try JSONSerialization.jsonObject(with: Data(written.utf8), options: .fragmentsAllowed)
+            let session = try JSONDecoder().decode(FocusSession.self, from: JSONSerialization.data(withJSONObject: fields))
+            #expect(session.reminder == read)
+            let again = try JSONDecoder().decode(FocusSession.self, from: JSONEncoder().encode(session))
+            #expect(again == session)
+        }
+        var odd = row
+        odd["reminder"] = "soon"
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(FocusSession.self, from: JSONSerialization.data(withJSONObject: odd))
+        }
+    }
+
     @Test func commandsRoundTrip() throws {
         let originals = try Fixtures.objects("commands")
         let commands: [FocusCommand] = try Fixtures.decode("commands")

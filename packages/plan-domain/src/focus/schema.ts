@@ -1,5 +1,7 @@
 // JSON Schema (2020-12) of what a device reads and sends. `protocol.test.ts` holds it to the types and the parser.
 
+import { REMINDER_MAX } from '../core'
+
 const count = { type: 'number', minimum: 0 } as const
 const moment = { type: ['number', 'null'], minimum: 0 } as const
 const revision = { type: 'integer', minimum: 0 } as const
@@ -69,6 +71,7 @@ const SESSIONS = {
       planned: count,
       state: { enum: ['open', 'done', 'skipped', 'event'] },
       allDay: { type: 'boolean' },
+      reminder: { oneOf: [{ const: 'off' }, { type: 'integer', minimum: 0, maximum: REMINDER_MAX }] },
     },
   },
 } as const

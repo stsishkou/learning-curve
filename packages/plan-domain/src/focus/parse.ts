@@ -1,4 +1,4 @@
-import type { ProgressDay, StudyProgress } from '../core'
+import { isReminder, type ProgressDay, type StudyProgress } from '../core'
 import { isGlassMode, type FocusRhythm, type Sitting } from './blocks'
 import type { FinishAs, FocusCommand } from './commands'
 import type { FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
@@ -100,7 +100,7 @@ export const parseFocusState = (input: unknown): FocusState => stateOf(input) ??
 
 function sessionOf(value: unknown): FocusSession | null {
   if (!isFields(value)) return null
-  const { uid, title, calendar, calendarName, labels, color, start, end, planned, state, allDay } = value
+  const { uid, title, calendar, calendarName, labels, color, start, end, planned, state, allDay, reminder } = value
   if (typeof uid !== 'string' || uid === '' || typeof title !== 'string' || typeof calendar !== 'string') return null
   if (typeof calendarName !== 'string' || !Array.isArray(labels)) return null
   const named = labels.filter((label) => typeof label === 'string')
@@ -109,7 +109,21 @@ function sessionOf(value: unknown): FocusSession | null {
   if (typeof allDay !== 'boolean') return null
   if (typeof color !== 'string' || typeof start !== 'string' || typeof end !== 'string' || !isCount(planned))
     return null
-  return { uid, title, calendar, calendarName, labels: named, color, start, end, planned, state, allDay }
+  if (reminder !== undefined && !isReminder(reminder)) return null
+  const row: FocusSession = {
+    uid,
+    title,
+    calendar,
+    calendarName,
+    labels: named,
+    color,
+    start,
+    end,
+    planned,
+    state,
+    allDay,
+  }
+  return reminder === undefined ? row : { ...row, reminder }
 }
 
 function blockOfFields(value: unknown): FocusBlock | null {

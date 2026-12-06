@@ -100,6 +100,28 @@ describe('the snapshot', () => {
     expect(rows.every((row) => row.labels.join() === 'Google,Cert' && row.calendarName === calendar.name)).toBe(true)
   })
 
+  test('a session carries its own reminder, and none when the event has none', () => {
+    const second = focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true).queue.find((row) => row.uid !== first.uid)
+    if (!second) throw new Error('the fixture plan has one open session only')
+    const events = fixturePlan.events.map((e) =>
+      e.uid === first.uid ? { ...e, reminder: 5 } : e.uid === second.uid ? { ...e, reminder: 'off' as const } : e,
+    )
+    const snapshot = focusSnapshot({ ...fixturePlan, events }, EMPTY_FOCUS, NOW, true)
+    const rows = [...snapshot.queue, ...snapshot.more]
+    expect(rows.find((row) => row.uid === first.uid)?.reminder).toBe(5)
+    expect(rows.find((row) => row.uid === second.uid)?.reminder).toBe('off')
+    expect(rows.filter((row) => 'reminder' in row)).toHaveLength(2)
+    expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
+    expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
+  })
+
+  test('a snapshot whose session has a reminder that is none is refused', () => {
+    const snapshot = focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true)
+    const queue = snapshot.queue.map((row) => ({ ...row, reminder: -5 }))
+    expect(() => parseFocusSnapshot({ ...snapshot, queue })).toThrow('queue must list sessions')
+    expect(validSnapshot({ ...snapshot, queue })).toBe(false)
+  })
+
   test('an event that began on an earlier day is on today from the start of today', () => {
     const [calendar] = fixturePlan.calendars
     if (!calendar) throw new Error('the fixture plan has no calendar')
