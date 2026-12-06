@@ -63,10 +63,18 @@ const KIND_ACCURACY = object({
   ...ACCURACY_NUMBERS,
 })
 
+const YOU_VS_PLAN = object({
+  hours: hours('Сделано к плану in hours: the earned hours less the hours due; below 0 behind'),
+  days: { type: 'integer', description: "Сделано к плану in days of the plan's own schedule; below 0 behind" },
+})
+
+const GAP = (description: string): Schema => nullable({ type: 'integer', description })
+
 /** `accuracyReport`, as `get_accuracy` and `GET /api/plan-accuracy` answer it. */
 export const ACCURACY_RESULT_SCHEMA: Schema = object({
   today: DAY,
   minLogged: count('Logged sessions a group needs before it has a pace'),
+  youVsPlan: YOU_VS_PLAN,
   courses: list(
     object({
       calendar: { type: 'string' },
@@ -83,6 +91,17 @@ export const ACCURACY_RESULT_SCHEMA: Schema = object({
           scope: { enum: ['course', 'all'], description: 'Whose logged sessions the simulation drew from' },
         }),
       ),
+      status: object({
+        target: nullable(
+          object({
+            kind: { enum: ['deadline', 'planned'], description: 'The deadline, else the planned finish' },
+            day: DAY,
+          }),
+        ),
+        youVsPlan: YOU_VS_PLAN,
+        planVsTarget: GAP("План к цели: days from the plan's finish to the target; below 0 late"),
+        forecastVsTarget: GAP('Прогноз к цели: days from `forecastFinish` to the target; below 0 late'),
+      }),
     }),
   ),
   kinds: list(KIND_ACCURACY),

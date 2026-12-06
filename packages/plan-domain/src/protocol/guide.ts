@@ -172,6 +172,9 @@ ${weekLines(plan, now).join('\n')}
    \`Дедлайн: <calendar name>\`), move it by patching its \`start\` and \`end\`, clear it with \`event.remove\`.
    A calendar's \`finish\` is its planned finish, the day the course is meant to be done by: not a deadline, so no
    warning comes from it. Moving sessions never moves it; change it with \`calendar.finish\` only when the person asks.
+   How late a course is comes in its \`status\` from \`get_accuracy\` (or the \`<accuracy>\` part of a brief), in the
+   numbers the planner shows: \`planVsTarget\`, \`forecastVsTarget\` and \`youVsPlan.days\` are whole days, above 0 to
+   spare and below 0 late, against the \`target\` it names. Quote them; do not count the days yourself.
 7. **Lengths from logged time.** Before you resize sessions to a pace or choose the length of a new session, read
    how long sessions really take: the \`get_accuracy\` tool, \`GET /api/plan-accuracy\`, or the \`<accuracy>\` part of
    a brief. Judge a session by its kind in its course; while that has fewer than ${MIN_LOGGED} logged sessions, by its kind in

@@ -50,16 +50,18 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
   Pin: `packages/plan-domain/src/insights/schedule.test.ts` "прогноз к цели measures the forecast against the target, else against the plan finish"
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const Default:"
   Why: the deadline tile showed the whole plan's forecast under one course's deadline.
-- **SC-one-count** (holds) The lanes, the course panel, the Catch-up numbers and Progress all take a gap from
-  `scheduleStatus` or `gapTo`.
+- **SC-one-count** (holds) The lanes, the course panel, the Catch-up numbers, Progress and the accuracy report that
+  assistants read all take a gap from `scheduleStatus` or `gapTo`.
   Pin: `packages/plan-domain/src/insights/lanes.ts` "export function laneSpare"
   Pin: `packages/plan-domain/src/insights/replan.ts` "deadlineMargin:"
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const BehindThePlan:"
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const ForecastAgainstTheTarget:"
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "each course carries the gaps in days the planner shows, from the schedule status, with its target"
 - **SC-target-named** (holds) Wherever Прогноз к цели or План к цели is shown, the target is named with its kind and
   day: the deadline or the planned finish.
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const ForecastAgainstTheTarget:"
   Pin: `modules/planner/src/widgets/timeline-lanes/ui/TimelineChart.stories.tsx` "export const PlannedFinish:"
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "each course carries the gaps in days the planner shows, from the schedule status, with its target"
   Why: a gap means nothing without what it is counted to.
 
 - **SC-catchup-late** (holds) When nothing is missed but План к цели of the course with the nearest deadline is below

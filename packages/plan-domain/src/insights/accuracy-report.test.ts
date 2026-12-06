@@ -9,6 +9,7 @@ import { fixtureBase } from '../fixtures'
 import { planBrief } from '../protocol/guide'
 import { accuracyReport } from './accuracy-report'
 import { finishRange, paceForecast } from './forecast'
+import { forecastGap, scheduleStatus } from './schedule'
 
 const base = fixtureBase
 const before = parseLocal('2026-11-22T00:00')
@@ -78,5 +79,32 @@ describe('accuracyReport', () => {
     expect(planBrief(plan, before)).toContain(
       `<accuracy>\n${JSON.stringify(accuracyReport(plan, before))}\n</accuracy>`,
     )
+  })
+})
+
+describe('how late each course is', () => {
+  const now = parseLocal('2026-12-02T12:40')
+
+  test('each course carries the gaps in days the planner shows, from the schedule status, with its target', () => {
+    const report = accuracyReport(fixtureBase, now)
+    for (const course of report.courses) {
+      const status = scheduleStatus(fixtureBase, now, course.calendar)
+      expect(course.status.youVsPlan.days).toBe(status.days)
+      expect(course.status.youVsPlan.hours).toBeCloseTo(status.hours, 2)
+      expect(course.status.planVsTarget).toBe(status.planGap)
+      expect(course.status.target).toEqual(status.target)
+      const forecast = course.forecastFinish
+      expect(course.status.forecastVsTarget).toBe(forecast === null ? null : forecastGap(status, forecast))
+    }
+    const withDeadline = report.courses.find((c) => c.calendar === 'certs')
+    expect(withDeadline?.status.target?.kind).toBe('deadline')
+    expect(withDeadline?.status.youVsPlan.days).toBeLessThan(0)
+  })
+
+  test('the whole plan carries how far the work done is from the plan', () => {
+    const status = scheduleStatus(fixtureBase, now)
+    const { youVsPlan } = accuracyReport(fixtureBase, now)
+    expect(youVsPlan.days).toBe(status.days)
+    expect(youVsPlan.hours).toBeCloseTo(status.hours, 2)
   })
 })
