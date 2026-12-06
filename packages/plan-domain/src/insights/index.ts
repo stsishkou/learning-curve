@@ -37,3 +37,4 @@ export {
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { planStats, type PlanStats, type WeekStats } from './stats'
+export { sessionLog, sessionLogCsv, type SessionLogRow, type SessionStatus } from './session-log'

@@ -21,6 +21,7 @@ import { Route as ApiPlanCatchUpRouteImport } from './routes/api/plan-catch-up'
 import { Route as ApiPlanFreeTimeRouteImport } from './routes/api/plan-free-time'
 import { Route as ApiPlanGuideRouteImport } from './routes/api/plan-guide'
 import { Route as ApiPlanHistoryRouteImport } from './routes/api/plan-history'
+import { Route as ApiPlanLogDotcsvRouteImport } from './routes/api/plan-log[.]csv'
 import { Route as ApiPlanQuickRouteImport } from './routes/api/plan-quick'
 import { Route as ApiPlanRebalanceRouteImport } from './routes/api/plan-rebalance'
 import { Route as ApiPlanSchemaRouteImport } from './routes/api/plan-schema'
@@ -91,6 +92,11 @@ const ApiPlanHistoryRoute = ApiPlanHistoryRouteImport.update({
   path: '/api/plan-history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanLogDotcsvRoute = ApiPlanLogDotcsvRouteImport.update({
+  id: '/api/plan-log.csv',
+  path: '/api/plan-log.csv',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlanQuickRoute = ApiPlanQuickRouteImport.update({
   id: '/api/plan-quick',
   path: '/api/plan-quick',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-log.csv': typeof ApiPlanLogDotcsvRoute
   '/api/plan-quick': typeof ApiPlanQuickRoute
   '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-log.csv': typeof ApiPlanLogDotcsvRoute
   '/api/plan-quick': typeof ApiPlanQuickRoute
   '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-log.csv': typeof ApiPlanLogDotcsvRoute
   '/api/plan-quick': typeof ApiPlanQuickRoute
   '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
+    | '/api/plan-log.csv'
     | '/api/plan-quick'
     | '/api/plan-rebalance'
     | '/api/plan-schema'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
+    | '/api/plan-log.csv'
     | '/api/plan-quick'
     | '/api/plan-rebalance'
     | '/api/plan-schema'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
+    | '/api/plan-log.csv'
     | '/api/plan-quick'
     | '/api/plan-rebalance'
     | '/api/plan-schema'
@@ -292,6 +304,7 @@ export interface RootRouteChildren {
   ApiPlanFreeTimeRoute: typeof ApiPlanFreeTimeRoute
   ApiPlanGuideRoute: typeof ApiPlanGuideRoute
   ApiPlanHistoryRoute: typeof ApiPlanHistoryRoute
+  ApiPlanLogDotcsvRoute: typeof ApiPlanLogDotcsvRoute
   ApiPlanQuickRoute: typeof ApiPlanQuickRoute
   ApiPlanRebalanceRoute: typeof ApiPlanRebalanceRoute
   ApiPlanSchemaRoute: typeof ApiPlanSchemaRoute
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlanHistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan-log.csv': {
+      id: '/api/plan-log.csv'
+      path: '/api/plan-log.csv'
+      fullPath: '/api/plan-log.csv'
+      preLoaderRoute: typeof ApiPlanLogDotcsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/plan-quick': {
       id: '/api/plan-quick'
       path: '/api/plan-quick'
@@ -468,6 +488,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPlanFreeTimeRoute: ApiPlanFreeTimeRoute,
   ApiPlanGuideRoute: ApiPlanGuideRoute,
   ApiPlanHistoryRoute: ApiPlanHistoryRoute,
+  ApiPlanLogDotcsvRoute: ApiPlanLogDotcsvRoute,
   ApiPlanQuickRoute: ApiPlanQuickRoute,
   ApiPlanRebalanceRoute: ApiPlanRebalanceRoute,
   ApiPlanSchemaRoute: ApiPlanSchemaRoute,
