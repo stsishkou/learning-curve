@@ -1,6 +1,6 @@
 {
   "name": "@lc/docs-contract",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "The public contract of the docs app: the API its federated features expose, their events, and the catalog of chapters every consumer links to",
   "type": "module",

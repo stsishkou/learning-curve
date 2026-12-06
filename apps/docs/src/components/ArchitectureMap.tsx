@@ -10,12 +10,13 @@ const WIDTH = 960
 const NODE_W = 172
 const NODE_H = 52
 const ROW_GAP = 126
-const ROW_COLUMNS: Record<Row, number> = { entry: 5, module: 3, service: 3, package: 5 }
+const ROW_COLUMNS: Record<Row, number> = { client: 5, entry: 5, module: 3, service: 3, package: 5 }
+const OPTIONAL: ReadonlySet<Row> = new Set(['client', 'service'])
 
-/** The rows from the top; the service row takes room only once something stands in it. */
+/** The rows from the top; the client and service rows take room only once something stands in them. */
 function rowsOf(nodes: readonly MapNode[]): readonly Row[] {
-  const rows: readonly Row[] = ['entry', 'module', 'service', 'package']
-  return rows.filter((row) => row !== 'service' || nodes.some((node) => node.row === 'service'))
+  const rows: readonly Row[] = ['client', 'entry', 'module', 'service', 'package']
+  return rows.filter((row) => !OPTIONAL.has(row) || nodes.some((node) => node.row === row))
 }
 
 function position(node: MapNode, rows: readonly Row[]) {

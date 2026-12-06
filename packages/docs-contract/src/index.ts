@@ -7,7 +7,7 @@ import { type ChapterId, chaptersForFeature, type FeatureId } from './catalog.ts
 export * from './catalog.ts'
 
 /** Semver of this contract. The remote reports the version it implements; a host accepts one major. */
-export const DOCS_CONTRACT = '1.2.0'
+export const DOCS_CONTRACT = '1.3.0'
 
 /** The federation names: the remote's container and the module that holds the help drawer. */
 export const DOCS_REMOTE_NAME = 'lc_docs'

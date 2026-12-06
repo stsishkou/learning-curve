@@ -1,0 +1,230 @@
+### A timer that lives in one tab
+
+In <ChapterLink id="planner-grows" /> you built the Focus page: one session, a stopwatch, and a Finish that logs the
+time. The stopwatch was kept in `localStorage`, which made it survive a reload and tied it to one tab of one browser.
+The design document for this part states what changed. The owner wants the timer out of the browser: a small face on
+the Mac, a presence in the menu bar, later a watch. Its requirement is one sentence: "Every place that shows the timer
+must show the same one."
+
+Three ways to get there were compared. Each app could keep its own stopwatch and report it, which lets devices
+disagree. Each app could read the plan and apply the rules itself, which writes the rules twice. The document chose
+the remaining one: the server owns the stopwatch, and a screen displays it and sends presses. The chapter builds what
+that needs on the service layer of <ChapterLink id="service-layer" />, and its two new ports get suites like those of
+chapter 26, <ChapterLink id="contract-suites" />, in the same commit.
+
+### The state keeps a moment, not a count
+
+If the server added a second every second, every screen would be behind by the age of its last message, and a screen
+without a connection would show a frozen number. The stopwatch of the Focus page never counted: it stored when it was
+started and computed the rest, which is why it was right after a reload. The same idea makes it shareable, and commit
+`b64dda3` says so: "The stopwatch keeps the moment it was started, not a count, so every screen that reads it shows the
+same time."
+
+```ts file=packages/plan-domain/src/focus/state.ts lines=3-36
+
+```
+
+`FocusWatch` is the record the page already had: what is timed, the last start, the time banked before it, the first
+start. `FocusState` wraps it with the two things that also change what the timer reads, the rhythm of work and breaks
+and the place in it, and with a `revision`. How a screen draws the time, its face, stays per device. `elapsedAt` is the
+whole clock. It takes a moment as an argument, so nothing in the domain asks what time it is.
+
+These files live in a new area of the domain, `packages/plan-domain/src/focus`, with the entry `@lc/plan-domain/focus`.
+The rhythm and finish rules moved there from the page's `model/` folder, because a server has to run them. A lint
+override keeps the area to the core of the domain.
+
+### A press is a command
+
+On the old page a press called `setState`. On a shared stopwatch a press has to travel, so it becomes a value:
+
+```ts file=packages/plan-domain/src/focus/commands.ts lines=9-24
+
+```
+
+Every command carries two fields beside its type. `revision` is the state's revision the screen saw when the button
+was pressed. `at` is the moment of the press, on the server's clock as the screen reckons it: a press made at 12:00:03
+should count from 12:00:03, also when the request arrives a second later. The `pull` flag on a start came with a later
+commit (`b26de84`) and is outside this chapter.
+
+One pure function, `reduceFocus(state, command, at)`, applies a command. If you have used `useReducer`, this is the same
+shape, kept in a package that both sides may import. The server runs it to store the change. The page runs it to show
+the press before the server has answered. There is one reducer, so the two cannot disagree about what Pause does.
+
+Finish is not a case of the reducer. It also changes the plan, so the domain only says what a finish comes to
+(`finishStep`) and the service carries it out.
+
+### One snapshot for every screen
+
+A screen needs more than the state: today's list, which session the page would time, the block under way. Those are
+rules, and a Swift client would have to write them again. So the server computes them and sends the result:
+
+```ts file=packages/plan-domain/src/focus/snapshot.ts lines=57-76
+
+```
+
+The fields `more`, `today` and `progress` were added by later commits; the chapter reads the file at its pin, so you
+see them here. Two things deserve a second look. `now` is the server's clock when the snapshot was made: "a screen
+measures against it, not against its own". And every snapshot is whole. A screen never applies a difference, so a
+message that is lost or cannot be read does no harm: the next one says everything again.
+
+The area also holds parsers for what arrives from outside (`parseFocusCommand`, `parseFocusSnapshot`), a JSON Schema,
+and fixtures as plain JSON files. A test checks each fixture against the parser, the schema and the reducer. The next
+chapter is about those fixtures.
+
+### Two ports
+
+The service needs to keep the state somewhere and to tell whoever is watching. Those are two ports, added to
+`PlanPorts`:
+
+```ts file=packages/plan-service/src/ports/focus.ts lines=6-30
+
+```
+
+`FocusStore.write` takes the revision the caller read and stores nothing when the stored one differs. It is the promise
+`PlanRepository.save` made in chapter 26, with a number where the plan has a string. `FocusFeed` carries no payload: it
+says that something changed for an owner, and whoever listens asks for a fresh snapshot.
+
+Each port got its contract suite in the same commit, `describeFocusStore` and `describeFocusFeed`, and the memory ports
+got a `Map` for each. The file adapter came one commit later, `49b141d`:
+
+```ts file=packages/plan-data/src/fs/focus.ts lines=22-40
+
+```
+
+Read the TSDoc before the code. The check on line 34 and the write on line 36 are safe only because both run in one
+turn of one process, and the adapter says that the web server is the only writer of this file. A file that is missing,
+empty or broken reads as the empty state. The feed for a host of one process is a `Map` from owner to a set of
+listeners, in `packages/plan-data/src/local/feed.ts`; `localPorts` builds one and hands it to the services.
+
+### Reading the command use case
+
+`FocusService` has three operations. `view` answers the snapshot, `watch` calls a listener after every change, and
+`command` applies one press. The third holds the rules worth reading.
+
+<Walkthrough>
+
+```ts file=packages/plan-service/src/services/focus.ts lines=118-160
+
+```
+
+<WalkStep lines="119-124" title="Who, and on which state">
+
+`open` reads the plan through the plan service and answers an owner only for the plan's owner on a host that can be
+written. Anyone else gets `forbidden`. Then the state is read and the command's revision compared with it. A press made
+on an older state stops here with `conflict`, before anything is computed.
+
+</WalkStep>
+
+<WalkStep lines="125-126" title="The moment of the press">
+
+The screen sent `at`, but its clock may be wrong either way. The service keeps the moment between the last start and
+its own present: a press cannot happen in the future, and it cannot happen before the run it belongs to began.
+
+</WalkStep>
+
+<WalkStep lines="128-130" title="Only an open session can be timed">
+
+A start names a session. If that session is done or gone, timing it would leave a stopwatch that no finish can log, so
+the start is refused with `invalid`.
+
+</WalkStep>
+
+<WalkStep lines="138-141" title="Reduce, store, tell">
+
+Every command but finish is one line: the domain's reducer gives the next state, and `stored` writes it at the revision
+that was read, publishes on the feed and answers the snapshot after. If another press got in between the read and the
+write, the store refuses and the caller gets `conflict`. Lines 132 to 137 belong to the later `pull` and can be skipped.
+
+</WalkStep>
+
+<WalkStep lines="142-152" title="Finish: nothing, or a question">
+
+With nothing timed a finish answers the snapshot as it is. A long run is not logged at once: `finishStep` answers
+`confirm`, the stopwatch is stored paused, and the reply tells the screen to ask the person. The screen sends finish
+again with `as`, saying how to log it.
+
+</WalkStep>
+
+<WalkStep lines="153-159" title="Log first, then let go">
+
+A finish writes to two stores, the plan and the stopwatch, and there is no transaction across them. The order decides
+what a failure costs. The time is logged through `plans.apply` first; if that fails, the stopwatch still holds the run.
+The reply carries `cleared`, the stopwatch as it stood, so an Undo can send it back with a `restore` command.
+
+</WalkStep>
+
+</Walkthrough>
+
+`watch` has one part that is easy to miss. A plan can change without this process knowing: the MCP server and
+`pnpm run plan` write the files from other processes. Today's list is part of the snapshot, so while anyone watches,
+the service reads the plan's revision every three seconds and publishes when it moved. The timer stops with the last
+watcher. A plan saved by this process is published at once, from `create.ts`, where the services are built.
+
+### Three thin routes
+
+The routes add no rule. `GET /api/focus` answers `view`. `POST /api/focus` parses the body and calls `command`:
+
+```ts file=apps/web/src/routes/api/focus.ts lines=27-45
+
+```
+
+The one thing the route does beyond `respond` is on lines 37 to 44. A conflict is answered with status 409 and the
+current snapshot in the body, so "the screen that lost shows what won without asking again".
+
+The third route is the new kind. A server-sent event stream is an HTTP response that does not end. The handler returns
+a `Response` whose body is a `ReadableStream`, and writes a frame into it whenever the service calls back:
+
+```ts file=apps/web/src/routes/api/focus_.events.ts lines=26-56
+
+```
+
+A frame is text: `event: focus`, a `data:` line with the snapshot as JSON, and an empty line. The first frame is sent at
+once, so a screen that connects needs no separate `GET`. Every 25 seconds the route writes `: ping`, a comment line
+that clients ignore; without it a proxy may close a stream that says nothing. When the caller goes away the request's
+signal aborts, and `end` stops the heartbeat and unsubscribes from the service. Forgetting that last step would leave a
+listener and a poll running for every tab that was ever opened.
+
+### The page shows a press first
+
+The planner module may not import server code. So the host passes the stopwatch in as a prop, a `FocusSource` with the
+first snapshot, `send` and `subscribe`. In the web app (`apps/web/src/shell/focus-source.ts`) `send` is a `fetch` and
+`subscribe` is an `EventSource`, which reconnects by itself.
+
+Inside the module, `useSharedWatch` keeps three things: the last snapshot from the server, the clock offset, and at most
+one press that was sent and not yet answered. What happens to them is written as pure functions, which is why they have
+unit tests without a browser:
+
+```ts file=modules/planner/src/pages/focus/model/use-shared-watch.ts lines=58-103
+
+```
+
+`shown` is the optimistic part: the server's state with the waiting press applied by `reduceFocus`. `readingAt` is the
+clock: the page's own time plus `offset`. `answered` and `heard` both refuse to go back to an older revision, because
+the answer to a `POST` and the event that follows it travel on different connections and may arrive in either order.
+
+`useStopwatch` keeps the interface the page already used. Given the shared handle, `start` and `pause` send a press;
+without it, on a read-only host or for a reader, the stopwatch stays in the browser as before.
+
+While a press waits, the controls take no other. If the server cannot be reached the timer keeps counting, the page
+says so, and the press is sent again when the stream opens, or every three seconds while it is stuck. Finish is not
+sent again by itself: the page reports that it did not arrive. The stories run the page against a fake source built on
+the same reducer:
+
+<StoryList ids={['planner-page-focuspage--shared-stopwatch', 'planner-page-focuspage--shared-stopwatch-offline']} />
+
+One more effect runs once as the page opens. A stopwatch or a rhythm left in `localStorage` by the old page is sent to
+the server as a `restore` and a `rhythm` command, and the browser's copy is removed. To see all of it, start the app
+and watch the stream while you press buttons on `/focus` in two windows:
+
+<Terminal commands={['pnpm run dev', 'curl -N localhost:3000/api/focus/events']} />
+
+### What it costs
+
+A press now needs the server. The design accepted that and softened it: the time stays readable and one press waits.
+Nothing can be finished offline. The feed is a `Map` in one process and the store is a file with one writer. Both
+limits are stated in the code, and both sit behind a port, which is where a host of several instances would put a
+shared channel and another store.
+
+A press that loses to another screen is refused, not retried. The repository records the refusal and the snapshot that
+comes with it; that a retry would be wrong here is our reading, since a press is a person's decision about a picture
+that has changed.

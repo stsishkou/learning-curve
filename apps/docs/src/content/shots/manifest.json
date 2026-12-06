@@ -4,11 +4,10 @@
     "alt": "The menu-bar item: the stopwatch's small face.",
     "width": 23,
     "height": 23,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   },
@@ -17,11 +16,10 @@
     "alt": "The menu-bar window on its Plan tab: the coming sessions grouped by day, each with a Start button.",
     "width": 520,
     "height": 702,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   },
@@ -30,11 +28,10 @@
     "alt": "The menu-bar window on its Today tab: the date, the streak, the day's progress and the session to start now.",
     "width": 520,
     "height": 282,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   },
@@ -43,11 +40,10 @@
     "alt": "The Today tab once the day's plan is done: the minutes studied, two weeks of bars and tomorrow's sessions to take ahead.",
     "width": 520,
     "height": 562,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   },
@@ -56,11 +52,10 @@
     "alt": "The floating timer wearing the digits face, with its start button, over a grey desktop.",
     "width": 312,
     "height": 196,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   },
@@ -69,11 +64,10 @@
     "alt": "The floating timer wearing the grid face, with its start button, over a grey desktop.",
     "width": 312,
     "height": 196,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   },
@@ -82,11 +76,10 @@
     "alt": "The floating timer wearing the hourglass face, with its start button, over a grey desktop.",
     "width": 312,
     "height": 196,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   },
@@ -95,11 +88,10 @@
     "alt": "The floating timer wearing the ring face, with its start button, over a grey desktop.",
     "width": 312,
     "height": 196,
-    "made": "347277b0d512e6500923d0c5389b5a4fca77597a",
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
     "sources": [
       "apps/apple/Mac",
       "apps/apple/FocusKit/Sources",
-      "apps/apple/scripts",
       "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
     ]
   }

@@ -180,6 +180,9 @@ function Topology({ diagram, titleId }: { diagram: TopologyDiagram; titleId: str
         const bend = (x1 + x2) / 2
         const mark = marks[step - 1] ?? null
         const middle = (y1 + y2) / 2
+        // An arrow that skips a lane passes behind the boxes of that lane, so its number sits where it leaves.
+        const far = across && Math.abs(to.x - from.x) > WIDTH / diagram.lanes.length + 1
+        const [markX, markY] = far ? [x1 + (forward ? 14 : -14), y1] : [across ? bend : x1, middle]
         return (
           <g key={step}>
             <path
@@ -190,19 +193,8 @@ function Topology({ diagram, titleId }: { diagram: TopologyDiagram; titleId: str
             />
             {mark !== null && (
               <g>
-                <circle
-                  cx={across ? bend : x1}
-                  cy={middle}
-                  r={11}
-                  className="fill-surface stroke-muted"
-                  strokeWidth={1.5}
-                />
-                <text
-                  x={across ? bend : x1}
-                  y={middle + 4.5}
-                  textAnchor="middle"
-                  className="fill-ink text-[12px] font-semibold"
-                >
+                <circle cx={markX} cy={markY} r={11} className="fill-surface stroke-muted" strokeWidth={1.5} />
+                <text x={markX} y={markY + 4.5} textAnchor="middle" className="fill-ink text-[12px] font-semibold">
                   {mark}
                 </text>
               </g>

@@ -80,7 +80,8 @@ export function ChapterView({ chapterId, syllabus, prose, notice }: Props) {
     next: m.section_next({}, { locale }),
   }
   const diagrams = syllabus?.diagrams ?? []
-  const pictures = chapterPictures(chapter.id)
+  // Prose places each picture beside the code it explains; the list is for a chapter that has no prose to do so.
+  const pictures = prose ? [] : chapterPictures(chapter.id)
   const toc = [
     { id: 'picture', title: t.picture, shown: diagrams.length > 0 },
     { id: 'where', title: t.where, shown: Boolean(syllabus) },

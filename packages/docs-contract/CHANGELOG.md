@@ -7,6 +7,11 @@ The contract between the docs remote (`lc_docs`) and its hosts. It follows semve
 - **minor**: something new a host may use (a chapter, a feature id, an event, an optional option).
 - **patch**: no change a host can see.
 
+## 1.3.0
+
+- Part 8, `clients`, and chapters 28 to 30: `shared-stopwatch`, `protocol-in-swift`, `mac-app`. Chapter 30 is the
+  first to name pictures.
+
 ## 1.2.0
 
 - Part 7, `seams`, and chapters 25 to 27: `service-layer`, `contract-suites`, `container`.
