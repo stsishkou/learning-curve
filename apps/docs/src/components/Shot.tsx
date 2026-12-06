@@ -15,7 +15,7 @@ export function Shot({ name, alt, children }: { name: string; alt?: string | und
   const record = SHOT_RECORDS.find((candidate) => candidate.name === name)
   return (
     <figure className="not-prose relative flex flex-col items-start gap-2">
-      <span ref={probe} aria-hidden className="absolute size-0" style={SCHEME_PROBE_STYLE} />
+      <span ref={probe} aria-hidden className="absolute size-px" style={SCHEME_PROBE_STYLE} />
       <img
         src={files[scheme]}
         alt={alt ?? record?.alt ?? ''}

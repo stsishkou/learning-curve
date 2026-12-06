@@ -29,3 +29,9 @@ export function pictureProblems(
       : [`${chapter}: picture ${picture} is not in content/shots/manifest.json`]
   })
 }
+
+/** The names a tag such as `<Shot name="…">` is given in a chapter's prose, wherever `name` stands among its props. */
+export function namesInProse(prose: string, tag: string): readonly string[] {
+  const pattern = new RegExp(`<${tag}\\b[^>]*?\\bname=\\{?["']([^"']+)["']`, 'g')
+  return [...prose.matchAll(pattern)].flatMap(([, name]) => (name ? [name] : []))
+}

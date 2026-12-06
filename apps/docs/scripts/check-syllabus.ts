@@ -9,7 +9,7 @@ import { CHAPTERS, chapterPictures, chapterPin } from '@lc/docs-contract'
 
 import { DIAGRAMS } from '../src/content/diagrams/index.ts'
 import { danglingRefs, labelProblems } from '../src/content/diagrams/labels.ts'
-import { pictureProblems } from '../src/content/shot-names.ts'
+import { namesInProse, pictureProblems } from '../src/content/shot-names.ts'
 import { PART_1 } from '../src/content/syllabus/part-1'
 import { PART_2 } from '../src/content/syllabus/part-2'
 import { PART_3 } from '../src/content/syllabus/part-3'
@@ -76,9 +76,7 @@ function sourceFileExists(path: string, at: string | undefined, pin: string): bo
 function namedInProse(chapter: string, tag: string): readonly string[] {
   const file = join(root, 'apps/docs/src/content/en', `${chapter}.mdx`)
   if (!existsSync(file)) return []
-  return [...readFileSync(file, 'utf8').matchAll(new RegExp(`<${tag}\\s+name="([^"]+)"`, 'g'))].flatMap(([, name]) =>
-    name ? [name] : [],
-  )
+  return namesInProse(readFileSync(file, 'utf8'), tag)
 }
 
 const shots = join(root, 'apps/docs/src/content/shots')

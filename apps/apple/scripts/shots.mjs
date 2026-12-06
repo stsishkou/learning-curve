@@ -24,40 +24,40 @@ const OWNED = 'mac-'
 const LAST = 'menu-sizes.txt'
 const WAIT_MS = 20_000
 
-const MENU = 'apps/apple/Mac/MenuBar'
-const FACES = 'apps/apple/FocusKit/Sources/FocusKit/Faces'
-const TIMER = ['apps/apple/Mac/FloatingTimer', FACES]
+// What a picture shows reaches further than its own view: shared design, strings, the snapshot mode, this script and
+// the fixture. A change in any of them is worth a note, so every picture names them all.
+const SOURCES = [
+  'apps/apple/Mac',
+  'apps/apple/FocusKit/Sources',
+  'apps/apple/scripts',
+  'packages/plan-domain/src/focus/fixtures/snapshot-progress.json',
+]
 
 const PICTURES = [
   {
     name: 'mac-menu-plan',
     from: 'menu-day.png',
     alt: 'The menu-bar window on its Plan tab: the coming sessions grouped by day, each with a Start button.',
-    sources: [MENU, 'apps/apple/Mac/Sessions'],
   },
   {
     name: 'mac-menu-today',
     from: 'menu-today.png',
     alt: "The menu-bar window on its Today tab: the date, the streak, the day's progress and the session to start now.",
-    sources: [MENU, 'apps/apple/Mac/Today'],
   },
   {
     name: 'mac-menu-today-done',
     from: 'menu-today-done.png',
     alt: "The Today tab once the day's plan is done: the minutes studied, two weeks of bars and tomorrow's sessions to take ahead.",
-    sources: [MENU, 'apps/apple/Mac/Today'],
   },
   ...['ring', 'grid', 'hourglass', 'digits'].map((face) => ({
     name: `mac-timer-${face}`,
     from: `timer-${face}.png`,
     alt: `The floating timer wearing the ${face} face, with its start button, over a grey desktop.`,
-    sources: TIMER,
   })),
   {
     name: 'mac-label',
     from: 'label.png',
     alt: "The menu-bar item: the stopwatch's small face.",
-    sources: [MENU, FACES],
   },
 ]
 
@@ -125,9 +125,12 @@ async function draw(address, dark) {
   }
 }
 
-if (!process.argv.includes('--allow-dirty') && git('status', '--porcelain', '--', ':/apps/apple') !== '') {
+if (
+  !process.argv.includes('--allow-dirty') &&
+  git('status', '--porcelain', '--', ...SOURCES.map((path) => `:/${path}`)) !== ''
+) {
   // The manifest records the commit each picture was made at; with changes on top that commit would not be the app's.
-  console.error('apps/apple has uncommitted changes: commit them first, or pass --allow-dirty')
+  console.error('what the pictures show has uncommitted changes: commit them first, or pass --allow-dirty')
   process.exit(1)
 }
 if (!existsSync(APP)) {
@@ -151,12 +154,12 @@ try {
 if (process.exitCode !== 1) {
   const made = git('rev-parse', 'HEAD')
   const kept = JSON.parse(readFileSync(MANIFEST, 'utf8')).filter((entry) => !entry.name.startsWith(OWNED))
-  const mine = PICTURES.map(({ name, alt, sources }) => ({
+  const mine = PICTURES.map(({ name, alt }) => ({
     name,
     alt,
     ...pointSize(join(SHOTS, `${name}-light.png`)),
     made,
-    sources,
+    sources: SOURCES,
   }))
   const entries = [...kept, ...mine].sort((a, b) => a.name.localeCompare(b.name))
   writeFileSync(MANIFEST, `${JSON.stringify(entries, null, 2)}\n`)

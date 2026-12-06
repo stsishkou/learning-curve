@@ -4,7 +4,8 @@ export type Scheme = 'light' | 'dark'
 
 /**
  * On a probe: a colour that says which scheme it is drawn in, and a transition so every change of it raises an event.
- * The probe must be rendered, however small: an element with `display: none` runs no transition.
+ * The probe must be rendered and have a size: an element with `display: none` runs no transition, and the hook learns
+ * that it is drawn again from its box.
  */
 export const SCHEME_PROBE_STYLE = {
   color: 'light-dark(rgb(0 0 0), rgb(255 255 255))',
@@ -27,7 +28,12 @@ export function useScheme(probe: RefObject<Element | null>): Scheme {
     update()
     element.addEventListener('transitionrun', update)
     element.addEventListener('transitionend', update)
+    // A change made while the probe is not drawn (the drawer of a host is closed) raises no transition, then or
+    // later; its box coming back is the one sign that it is shown again.
+    const shown = new ResizeObserver(update)
+    shown.observe(element)
     return () => {
+      shown.disconnect()
       element.removeEventListener('transitionrun', update)
       element.removeEventListener('transitionend', update)
     }
