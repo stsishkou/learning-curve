@@ -17,6 +17,8 @@ struct MarkBody: View {
     var gaze: CGSize?
     /// The way a hop carries the mark, in radians, 0 to the right and clockwise; nil while it stays
     var flight: Double?
+    /// The walk the wander takes a fly on; nil while it stays
+    var crawl: MarkCrawl?
     /// false for a picture of the mark inside a window, where there is nothing behind to blur
     var blurs = true
 
@@ -34,17 +36,22 @@ struct MarkBody: View {
                     pose: PeeperPose(time: time, urgency: pulse.urgency, overdue: pulse.overdue, pointer: gaze),
                     breath: breath, squash: squash, blurs: blurs
                 )
-            case .fly:
-                FlyBody(
-                    pulse: pulse, tint: tint,
-                    pose: FlyPose(time: time, urgency: pulse.urgency, overdue: pulse.overdue),
-                    time: time, squash: flight == nil ? squash : 1, flight: flight
-                )
+            case .fly: fly(.house)
+            case .fruitFly: fly(.fruit)
             case .sparkler:
                 SparklerBody(pulse: pulse, tint: tint, phase: phase, breath: breath, squash: squash, blurs: blurs)
             }
         }
         .allowsHitTesting(false)
+    }
+
+    /// A hop squeezes the other looks; a fly is not squeezed, it flies.
+    private func fly(_ kind: FlyKind) -> some View {
+        FlyBody(
+            kind: kind, pulse: pulse, tint: tint,
+            pose: FlyPose(time: time, urgency: pulse.urgency, overdue: pulse.overdue, kind: kind),
+            time: time, flight: flight, crawl: crawl
+        )
     }
 
     private func bead(_ size: Double) -> some View {

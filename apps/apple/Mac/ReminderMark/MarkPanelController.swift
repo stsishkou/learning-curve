@@ -270,12 +270,28 @@ final class MarkPanelController {
         else { return settle() }
         guard !held else { return }
         wandered += passed
+        let before = drift
         drift = MarkWander.offset(after: wandered, overdue: overdue)
+        crawl(from: before, over: passed)
         place()
+    }
+
+    /// A fly does not slide: where the wander carries it, it walks. Too slow a drift to walk to leaves it sitting.
+    private func crawl(from before: CGSize, over passed: Double) {
+        guard model.settings.markLook.fly != nil, passed > 0 else { return }
+        // A screen counts up from its bottom, a view down from its top.
+        let step = CGSize(width: drift.width - before.width, height: before.height - drift.height)
+        let far = hypot(step.width, step.height)
+        guard far / passed > 4 else {
+            if state.crawl != nil { state.crawl = nil }
+            return
+        }
+        state.crawl = MarkCrawl(heading: atan2(step.height, step.width), walked: (state.crawl?.walked ?? 0) + far)
     }
 
     /// Where the mark has wandered to becomes its place: a drag or a hop starts from what is seen.
     private func settle() {
+        if state.crawl != nil { state.crawl = nil }
         guard drift != .zero || wandered != 0 else { return }
         center = middle
         drift = .zero

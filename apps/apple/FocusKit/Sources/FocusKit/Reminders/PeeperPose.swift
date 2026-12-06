@@ -18,6 +18,8 @@ public struct PeeperPose: Equatable, Sendable {
     public static let fixation = 1.3
     /// Seconds a dart from one point to the next takes
     public static let dart = 0.12
+    /// Seconds from one chance of a blink to the next
+    private static let chanceOfBlink = 1.6
 
     /// `pointer` is where the pointer is from the eye, in points, y down; nil when it is not known.
     public init(time: Double, urgency: Double, overdue: Double, pointer: CGSize?) {
@@ -34,9 +36,12 @@ public struct PeeperPose: Equatable, Sendable {
 
         // It blinks less the harder it watches, and twitches once it has waited too long.
         let gap = 3.2 + 3 * urgency - 2.4 * overdue
-        let round = (time / gap).rounded(.down)
-        let since = time - round * gap - Self.chance(Int(round) + 100) * (gap - 0.3)
-        blink = since < 0 ? 0 : since < 0.07 ? since / 0.07 : since < 0.21 ? 1 - (since - 0.07) / 0.14 : 0
+        // The chances of a blink come at one pace whatever the time left: a pace that changed with it would
+        // move every blink on every frame, on a clock that has run for years.
+        let round = (time / Self.chanceOfBlink).rounded(.down)
+        let blinks = Self.chance(Int(round) + 160) < Self.chanceOfBlink / gap
+        let since = time - round * Self.chanceOfBlink - Self.chance(Int(round) + 100) * (Self.chanceOfBlink - 0.3)
+        blink = !blinks || since < 0 ? 0 : since < 0.07 ? since / 0.07 : since < 0.21 ? 1 - (since - 0.07) / 0.14 : 0
         // Half asleep, then wide open, then a glare.
         let rest = 0.45 - 0.37 * urgency + 0.24 * overdue
         upper = rest + (1 - rest) * blink

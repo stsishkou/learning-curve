@@ -59,6 +59,15 @@ import Testing
         #expect(lids.filter { $0 > 0.5 }.count < lids.count / 8)
     }
 
+    @Test func aBlinkIsNotMovedByTheTimeRunningOut() {
+        // Frame to frame the time left changes by a hair; a lid may not jump for it.
+        for time in moments(40) {
+            let lid = PeeperPose(time: time, urgency: 0.5, overdue: 0, pointer: nil).blink
+            let next = PeeperPose(time: time + 1.0 / 120, urgency: 0.500_001, overdue: 0, pointer: nil).blink
+            #expect(abs(next - lid) < 0.15)
+        }
+    }
+
     @Test func itIsSleepyAtFirstWideAwakeAtZeroAndGlaresPastIt() {
         // Between blinks the upper lid rests where the moment puts it.
         func rest(_ urgency: Double, _ overdue: Double) -> Double {

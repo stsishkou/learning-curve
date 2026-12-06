@@ -1,34 +1,45 @@
 import FocusKit
 import SwiftUI
 
-/// The fly: drawn from above as a fly is seen on a screen, with its shadow under it. It wears the reminder's
-/// colour as a bottle fly wears its green: as the sheen of its back.
+/// A fly, drawn from above as a fly is seen on a screen, with its shadow under it. A house fly wears the
+/// reminder's colour as a bottle fly wears its green, as the sheen of its back; a fruit fly, on the tip of its tail.
 struct FlyBody: View {
+    var kind: FlyKind
     var pulse: MarkPulse
     var tint: Color
     var pose: FlyPose
-    /// Seconds on a clock that never wraps, for the legs and the wings
+    /// Seconds on a clock that never wraps, for what is too fast to script: a rub, a wingbeat
     var time: Double
-    var squash: Double
     /// The way it flies, in radians as `FlyPose.heading`, while a hop carries it; nil while it sits
     var flight: Double?
+    var crawl: MarkCrawl?
 
-    private static let dark = Color(white: 0.12)
+    private static let amber = Color(red: 0.74, green: 0.52, blue: 0.24)
 
     var body: some View {
-        let length = pulse.size * squash * 1.15
-        let reach = Self.reach(pulse)
+        let length = kind.length(size: pulse.size)
+        let reach = kind.reach(size: pulse.size)
         Canvas { context, canvas in
             var context = context
             context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
-            if flight == nil { context.translateBy(x: pose.offset.width * reach, y: pose.offset.height * reach) }
+            // A fly does not fly a clean line: it weaves about the way it is going.
+            let weave = time * 2 * .pi * 5.5
+            if let flight {
+                let aside = 0.2 * length * sin(weave)
+                context.translateBy(x: -sin(flight) * aside, y: cos(flight) * aside)
+            } else if crawl == nil {
+                context.translateBy(x: pose.offset.width * reach, y: pose.offset.height * reach)
+            }
             context.opacity = min(1, pulse.density + 0.4)
+            let heading = flight.map { $0 + 0.28 * cos(weave) } ?? crawl?.heading ?? pose.heading
             // The fly is drawn head up; it faces right at a heading of nothing.
-            context.rotate(by: .radians((flight ?? pose.heading) + .pi / 2))
+            context.rotate(by: .radians(heading + .pi / 2))
             context.scaleBy(x: length, y: length)
             shadow(context)
+            let step = step(heading: heading, length: length, reach: reach)
+            let line = max(kind == .house ? 0.028 : 0.024, 0.42 / length)
             for side in [-1.0, 1.0] {
-                for row in 0..<3 { leg(&context, side: side, row: row) }
+                for row in 0..<3 { leg(&context, side: side, row: row, step: step, line: line) }
             }
             wings(&context, under: true)
             torso(&context)
@@ -37,12 +48,18 @@ struct FlyBody: View {
         .frame(width: (reach + length) * 2, height: (reach + length) * 2)
     }
 
-    /// How far from its place the fly runs
-    static func reach(_ pulse: MarkPulse) -> Double {
-        pulse.size * 0.45 + 4
-    }
+    private var buzz: Double { flight == nil ? (crawl == nil ? pose.buzz : 0) : 1 }
+    private var dark: Color { kind == .house ? Color(white: 0.12) : Color(red: 0.3, green: 0.2, blue: 0.1) }
 
-    private var buzz: Double { flight == nil ? pose.buzz : 1 }
+    /// How far forward of its rest a leg is swung. The legs keep step with the ground covered, and shuffle as
+    /// the fly turns.
+    private func step(heading: Double, length: Double, reach: Double) -> Double {
+        guard flight == nil else { return 0 }
+        let pace = length * 0.55
+        let shuffle = 0.16 * sin(heading * 7)
+        if let crawl { return 0.42 * sin(crawl.walked / pace * 2 * .pi) + shuffle }
+        return (pose.run > 0 ? 0.42 * sin(pose.walked * reach / pace * 2 * .pi) : 0) + shuffle
+    }
 
     private func oval(_ x: Double, _ y: Double, _ wide: Double, _ tall: Double) -> Path {
         Path(ellipseIn: CGRect(x: x - wide, y: y - tall, width: 2 * wide, height: 2 * tall))
@@ -60,14 +77,17 @@ struct FlyBody: View {
         soft.fill(oval(0, -0.36, 0.13, 0.1), with: .color(.black))
     }
 
-    private func leg(_ context: inout GraphicsContext, side: Double, row: Int) {
+    private func leg(_ context: inout GraphicsContext, side: Double, row: Int, step: Double, line: Double) {
         // The legs go in two threes: the front and hind of one side with the middle of the other.
         let tripod = (row == 1) == (side > 0) ? 1.0 : -1.0
-        let swing = flight == nil ? 0.42 * sin(pose.run * 4 * .pi) * tripod * (pose.run > 0 ? 1 : 0) : 0
-        let rub = row == 0 && flight == nil ? pose.rub : 0
-        let rubbing = 0.1 * sin(time * 2 * .pi * 8) * rub
-        let thigh = [-0.87 - 0.5 * rub, 0.14, 0.9][row] + swing
-        let shin = [-1.3 - 0.65 * rub + rubbing, 0.5, 1.45][row] + swing
+        let swing = step * tripod
+        let grooming = flight == nil && crawl == nil
+        let rub = row == 0 && grooming ? pose.rub : 0
+        let preen = row == 2 && grooming ? pose.preen : 0
+        let rubbing = 0.1 * sin(time * 2 * .pi * 8 + side) * (rub + preen)
+        // Rubbed, a pair of legs is brought together on the fly's middle line: ahead of its head or behind its tail.
+        let thigh = [-0.87 - 0.5 * rub, 0.14, 0.9 + 0.38 * preen][row] + swing
+        let shin = [-1.3 - 0.65 * rub + rubbing, 0.5, 1.45 + 0.5 * preen + rubbing][row] + swing
         // In the air the legs are drawn in under the body.
         let long = flight == nil ? 1.0 : 0.55
         let root = CGPoint(x: side * 0.12, y: [-0.24, -0.14, -0.04][row])
@@ -77,22 +97,24 @@ struct FlyBody: View {
         path.move(to: root)
         path.addLine(to: knee)
         path.addLine(to: foot)
-        context.stroke(path, with: .color(Self.dark), style: StrokeStyle(lineWidth: 0.028, lineCap: .round, lineJoin: .round))
+        context.stroke(path, with: .color(dark), style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
     }
 
     /// At rest the wings lie back over the abdomen. Beating, they are too fast to see: a fan of faint copies.
     private func wings(_ context: inout GraphicsContext, under: Bool) {
         let beating = buzz > 0.05
         guard under == beating else { return }
+        // A fruit fly's wings are longer than it is.
+        let blade = kind == .house ? oval(0, 0.33, 0.105, 0.33) : oval(0, 0.4, 0.13, 0.4)
+        let folded = kind == .house ? 0.36 : 0.2
         for side in [-1.0, 1.0] {
             let copies = beating ? [-0.3, 0, 0.3] : [0]
             for copy in copies {
                 let flutter = beating ? 0.22 * sin(time * 190 + side) : 0
-                let out = 0.36 + 0.95 * buzz + flutter + copy
+                let out = folded + 0.95 * buzz + flutter + copy
                 var wing = context
                 wing.translateBy(x: side * 0.07, y: -0.12)
                 wing.rotate(by: .radians(-side * out))
-                let blade = oval(0, 0.33, 0.105, 0.33)
                 wing.fill(blade, with: .color(.white.opacity(beating ? 0.1 : 0.3)))
                 wing.stroke(blade, with: .color(.white.opacity(beating ? 0.12 : 0.55)), lineWidth: 0.012)
                 guard !beating else { continue }
@@ -107,23 +129,42 @@ struct FlyBody: View {
     }
 
     private func torso(_ context: inout GraphicsContext) {
-        let sheen = { (middle: CGPoint, reach: Double) in
-            GraphicsContext.Shading.radialGradient(
-                Gradient(colors: [tint.mix(with: .white, by: 0.35).opacity(0.85), tint.opacity(0.45), tint.opacity(0)]),
-                center: middle, startRadius: 0, endRadius: reach
-            )
+        switch kind {
+        case .house: house(&context)
+        case .fruit: fruit(&context)
         }
-        let abdomen = oval(0, 0.2, 0.18, 0.27)
-        context.fill(abdomen, with: .color(Self.dark))
-        context.fill(abdomen, with: sheen(CGPoint(x: -0.05, y: 0.12), 0.26))
+    }
+
+    private func sheen(_ middle: CGPoint, _ reach: Double) -> GraphicsContext.Shading {
+        .radialGradient(
+            Gradient(colors: [tint.mix(with: .white, by: 0.35).opacity(0.85), tint.opacity(0.45), tint.opacity(0)]),
+            center: middle, startRadius: 0, endRadius: reach
+        )
+    }
+
+    private func bands(_ context: GraphicsContext, on abdomen: Path, at rows: [Double], ink: Double) {
         var banded = context
         banded.clip(to: abdomen)
-        for band in [0.12, 0.24, 0.35] {
+        for band in rows {
             var line = Path()
             line.move(to: CGPoint(x: -0.2, y: band))
             line.addQuadCurve(to: CGPoint(x: 0.2, y: band), control: CGPoint(x: 0, y: band + 0.05))
-            banded.stroke(line, with: .color(.black.opacity(0.55)), lineWidth: 0.02)
+            banded.stroke(line, with: .color(.black.opacity(ink)), lineWidth: 0.02)
         }
+    }
+
+    private func eyes(_ context: inout GraphicsContext, apart: Double, wide: Double, colour: Color) {
+        for side in [-1.0, 1.0] {
+            context.fill(oval(side * apart, -0.37, wide, 0.085), with: .color(colour))
+            context.fill(oval(side * (apart + 0.015), -0.4, 0.018, 0.026), with: .color(.white.opacity(0.55)))
+        }
+    }
+
+    private func house(_ context: inout GraphicsContext) {
+        let abdomen = oval(0, 0.2, 0.18, 0.27)
+        context.fill(abdomen, with: .color(dark))
+        context.fill(abdomen, with: sheen(CGPoint(x: -0.05, y: 0.12), 0.26))
+        bands(context, on: abdomen, at: [0.12, 0.24, 0.35], ink: 0.55)
         let thorax = oval(0, -0.14, 0.17, 0.19)
         context.fill(thorax, with: .color(Color(white: 0.2)))
         context.fill(thorax, with: sheen(CGPoint(x: -0.05, y: -0.2), 0.2))
@@ -132,11 +173,26 @@ struct FlyBody: View {
         for stripe in [-0.09, -0.03, 0.03, 0.09] {
             striped.fill(Path(CGRect(x: stripe - 0.011, y: -0.34, width: 0.022, height: 0.4)), with: .color(.black.opacity(0.5)))
         }
-        context.fill(oval(0, -0.36, 0.12, 0.09), with: .color(Self.dark))
-        for side in [-1.0, 1.0] {
-            let eye = oval(side * 0.08, -0.37, 0.062, 0.085)
-            context.fill(eye, with: .color(Color(red: 0.5, green: 0.11, blue: 0.08)))
-            context.fill(oval(side * 0.095, -0.4, 0.018, 0.026), with: .color(.white.opacity(0.55)))
-        }
+        context.fill(oval(0, -0.36, 0.12, 0.09), with: .color(dark))
+        eyes(&context, apart: 0.08, wide: 0.062, colour: Color(red: 0.5, green: 0.11, blue: 0.08))
+    }
+
+    /// Amber, with a banded abdomen that darkens to its tip and the bright red eyes it is known by
+    private func fruit(_ context: inout GraphicsContext) {
+        let abdomen = oval(0, 0.2, 0.17, 0.25)
+        context.fill(abdomen, with: .color(Self.amber))
+        context.fill(abdomen, with: sheen(CGPoint(x: 0, y: 0.4), 0.24))
+        bands(context, on: abdomen, at: [0.1, 0.2, 0.3], ink: 0.45)
+        let thorax = oval(0, -0.14, 0.16, 0.18)
+        context.fill(thorax, with: .color(Self.amber.mix(with: .white, by: 0.12)))
+        context.fill(
+            thorax,
+            with: .radialGradient(
+                Gradient(colors: [.white.opacity(0.35), .white.opacity(0)]),
+                center: CGPoint(x: -0.05, y: -0.2), startRadius: 0, endRadius: 0.16
+            )
+        )
+        context.fill(oval(0, -0.35, 0.12, 0.09), with: .color(Self.amber))
+        eyes(&context, apart: 0.085, wide: 0.07, colour: Color(red: 0.88, green: 0.13, blue: 0.1))
     }
 }

@@ -29,7 +29,7 @@ then goes into its row of [coverage.md](coverage.md).
 - **The Mac menu-bar app** (area: Mac app)
   Chapter 30, `mac-app`. Commits: `271e0f7`, `6256706`, `ea786e9`, `0657b92`, `2899e0c`, `31a42c3`, `0b73bf6`;
   the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`; its Later, the stopwatch's `postpone` command that
-  moves a session in the plan (the commit after `751f785`).
+  moves a session in the plan (`382938b`).
   Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence of launch, snapshot and event stream.
 - **Plans in a database** (area: Database store)
   Blocked: the migration has no design and no code yet. Written in the change that lands the store.

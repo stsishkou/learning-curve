@@ -19,6 +19,8 @@ final class MarkState {
     var gaze: CGSize?
     /// The way a hop is carrying the mark, in radians, 0 to the right and clockwise; nil between hops
     var flight: Double?
+    /// The walk the wander is taking a fly on; kept only for a look that is one
+    var crawl: MarkCrawl?
     /// Draws one moment of a breath and never moves, for a picture
     @ObservationIgnored var posed: Double?
 }

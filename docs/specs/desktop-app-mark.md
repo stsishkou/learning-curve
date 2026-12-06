@@ -81,10 +81,10 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   beat.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func aBreathSwellsAndSinksSmoothlyBeforeZero"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func pastZeroTheBreathIsADoubleBeat"
-- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge, the sparkler, the peeper and the
-  fly. The sonar sends one ring, then two, then three as time runs out. The sparkler moves in every part at once,
+- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge, the sparkler, the peeper, the
+  fly and the fruit fly. The sonar sends one ring, then two, then three as time runs out. The sparkler moves in every part at once,
   and holds all of it with the breath.
-  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case fly"
+  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case fruitFly"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theSonarSendsMoreRingsAsTimeRunsOut"
 - **MAC-mark-peeper** (holds) The peeper is an eye that rests on a point and darts to the next. With time to spare it
   looks around and glances at the pointer; with none left every look is at the pointer. It blinks; its upper lid is
@@ -93,16 +93,32 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func withTimeToSpareItOnlyGlancesAtThePointer"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func withoutAPointerItLooksAround"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func itBlinksShutAndOpensAgain"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func aBlinkIsNotMovedByTheTimeRunningOut"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func itIsSleepyAtFirstWideAwakeAtZeroAndGlaresPastIt"
-- **MAC-mark-fly** (holds) The fly sits, runs a short way within its place and sits again, facing the way it ran;
-  sitting, it rubs its front legs. The less time is left the more it runs. Past its zero it buzzes its wings, and a
-  hop is a flight.
+- **MAC-mark-fly** (holds) The fly sits, turns on the spot to where it will go, walks there at one pace within its
+  place and sits again; its legs keep step with the ground it covers. Sitting, it rubs its front legs or its hind
+  ones. The less time is left the more it walks. Past its zero it buzzes its wings.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func theFlyNeverLeavesItsPlace"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itSitsStillBetweenItsRuns"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func theLessTimeIsLeftTheMoreItRuns"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itFacesTheWayItRuns"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itTurnsToWhereItGoesBeforeItSetsOff"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itRubsItsLegsOnlyWhileItSits"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itBuzzesOnlyPastItsZero"
+- **MAC-mark-fly-steady** (holds) A fly never jumps from one spot to another or snaps round, and the time running
+  out does not move it: its beats come at one pace for the whole wait.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itNeitherJumpsNorSnapsRound"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itIsNotMovedByTheTimeRunningOut"
+  Why: the first fly took its pace from the time left, and on a clock of years that put it somewhere else on every
+  frame (the owner, 2026-12-07: "movements of fly are very, very strange").
+- **MAC-mark-fly-carried** (holds) A fly is not squeezed by a hop: it flies it, weaving, with its legs drawn in.
+  Where the wander carries it, it walks that way instead of sliding.
+  Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` "private func crawl(from before: CGSize, over passed: Double)"
+  Pin: `apps/apple/Mac/ReminderMark/MarkBody.swift` "private func fly(_ kind: FlyKind) -> some View"
+- **MAC-mark-fruit-fly** (holds) The fruit fly is less than half the house fly's length at every size, walks less
+  than a third as often and buzzes less than half as often.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func aFruitFlyIsLessThanHalfAHouseFlyAndWalksLessOften"
+  Why: the owner, 2026-12-07: a fruit fly "has not to steal so much attention".
 - **MAC-mark-reduce-motion** (holds) With the system's Reduce Motion the mark neither breathes nor flies. The timer's
   still mode does not still it.
   Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "let still = reduceMotion || state.posed != nil"

@@ -1,3 +1,4 @@
+import FocusKit
 import SwiftUI
 
 /// What the reminder mark looks like
@@ -14,6 +15,8 @@ enum MarkLook: String, CaseIterable, Identifiable {
     case peeper
     /// A fly that sits, runs a little and rubs its legs, and flies where a hop takes it
     case fly
+    /// The same, less than half the size and far less busy: a mark that is not to take much of the eye
+    case fruitFly
 
     var id: String { rawValue }
 
@@ -25,6 +28,16 @@ enum MarkLook: String, CaseIterable, Identifiable {
         case .sparkler: "Sparkler"
         case .peeper: "Peeper"
         case .fly: "Fly"
+        case .fruitFly: "Fruit fly"
+        }
+    }
+
+    /// The fly this look is; nil for a look that is none
+    var fly: FlyKind? {
+        switch self {
+        case .fly: .house
+        case .fruitFly: .fruit
+        case .bead, .sonar, .smudge, .sparkler, .peeper: nil
         }
     }
 }
