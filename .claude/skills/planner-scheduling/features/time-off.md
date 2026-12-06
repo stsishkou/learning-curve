@@ -21,7 +21,7 @@ Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
 
 - **Stage B is built:** all-day, multi-day and overnight events. An all-day event with "Count as busy time" on blocks study on its days.
 - **The weekly part of stage C is built:** repeats for events.
-- **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause.
+- **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause. The rule check, re-balance, free slot, a continued sitting, the reviews and one course's forecast read the pause.
 - **The Days off dialog** (stage H, 6 Dec) lists the entries, folds the past ones away, and adds, changes or removes one at a time, each as a history step: `DaysOffDialog` in `features/plan-settings`, opened from the ⋮ menu and the command palette. Before saving it says how many open sessions sit on the chosen days (`sessionsUnder`); it moves none.
 - **Asking on save** (stage D, 6 Dec): when the chosen days hold open sessions, the Days off form asks what to do, with "Slide them past these days" chosen and its result shown (how many move, the last end before and after), or "Leave them". The entry and `events.slide` go as one update. `slideMoves` in `core/slide.ts`: in each calendar with a session on a blocked day, that session and the later ones refill the course's own slots in order, and the days past its end repeat its last week. Reviews, repeats, done sessions and other calendars stay. On the live plan a vacation on 8–11 Dec moves 25 sessions of one course and ends it on 30 Dec instead of 24 Dec.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
@@ -38,7 +38,7 @@ The design's build order:
 1. **The rest of A, then E and H:**
    - The menu on day headers, and a day's name and kind shown in the grids: the dialog is the only way in.
    - The dialog offers one calendar or all; the model holds several.
-   - Only the rule check and re-balance read a calendar's own pause. Free slot, New course, catch-up, the forecast and the reviews still read the days for every calendar.
+   - Catch-up moves whole days of every course at once, so it reads only the days for every calendar, not one course's pause.
    - A part of a day, a repeating entry, and "Still sick?" for a spell that grows.
    - The plan's four holidays have no names: they are read as entries from `meta.holidays`, not declared in the content.
    - The budget shrinks pro rata with the days off.

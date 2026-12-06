@@ -469,6 +469,7 @@ export function EventDialog({
                         preferHour: new Date(s).getUTCHours(),
                         except: { uid: event.uid, s, e, study: event.calendar !== 'personal' },
                         busy: taken,
+                        calendar: event.calendar,
                       }),
                     })
                   }}

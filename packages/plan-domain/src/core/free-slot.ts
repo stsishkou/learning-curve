@@ -28,6 +28,8 @@ export interface FreeSlotOptions {
   busy?: BusyBlock[]
   /** How many days ahead to look; four weeks when left out */
   days?: number
+  /** The calendar the slot is for: the days that calendar alone is paused on are skipped too */
+  calendar?: string
 }
 
 export interface FreeSlot {
@@ -57,7 +59,7 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
   const first = Math.ceil(after / STEP) * STEP
   const preferred = options.preferHour
   let sooner: FreeSlots['sooner'] = null
-  const blocked = blockedDays(plan)
+  const blocked = blockedDays(plan, options.calendar)
   for (let day = startOfDay(after); day < startOfDay(after) + days * DAY; day += DAY) {
     const spans = windows ? windows.get(weekday(day)) : weekday(day) % 6 === 0 ? undefined : WORK_HOURS
     if (!spans) continue

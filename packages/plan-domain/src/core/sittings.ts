@@ -175,6 +175,7 @@ export function bookRest(
     from: Math.max(now, parseLocal(latest.end)),
     length: restMinutes(group, ratio) * MINUTE,
     preferHour: Math.floor((rootStart - startOfDay(rootStart)) / HOUR),
+    calendar: root.calendar,
     ...(busy ? { busy } : {}),
   })
   if (!slot) return null

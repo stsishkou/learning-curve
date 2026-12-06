@@ -399,6 +399,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             preferHour: new Date(o.s).getUTCHours(),
             except: { uid: o.uid, s: o.s, e: o.e, study: o.calendar !== 'personal' },
             busy: taken.blocks,
+            calendar: o.calendar,
           })
           if (!slot) return false
           quiet.change({

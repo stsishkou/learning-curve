@@ -53,7 +53,6 @@ function freeSlot(plan: Plan, day: number, preferred: number, taken: number[]): 
  */
 export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
   const today = startOfDay(now)
-  const blocked = blockedDays(plan)
   const modules = new Map<string, PlanEvent[]>()
   for (const e of plan.events) {
     if (!isSession(e) || e.kind === 'review') continue
@@ -74,6 +73,7 @@ export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
     const preferred = parseLocal(last.end) - startOfDay(parseLocal(last.end))
     const links = last.description.split('\n').filter((line) => LINK_LINE.test(line.trim()))
     const taken: number[] = []
+    const blocked = blockedDays(plan, last.calendar)
     const reviews = REVIEW_GAPS.map((gap, i): NewEvent => {
       let day = today + gap * DAY
       while (blocked.has(ymd(day))) day += DAY

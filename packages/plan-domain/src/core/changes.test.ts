@@ -8,10 +8,11 @@ import { UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from '../protocol/schema'
 import { parseUpdate, previewUpdate } from '../protocol/update'
 import { blockedDays } from './blocked-days'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
-import { addDays, DAY, hm, parseLocal, toLocalString, toMinsk, ymd } from './dates'
+import { addDays, DAY, HOUR, hm, parseLocal, toLocalString, toMinsk, ymd } from './dates'
 import { deadlineEvent, deadlineOf } from './deadlines'
 import { changedFields } from './diff'
 import { applyEdits, emptyEdits, parseEdits, shownPlan, type PlanEdits } from './edits'
+import { nextFreeSlot } from './free-slot'
 import { weekOutcomes, weekReview } from './goals'
 import { emptyHistory, recordChange } from './history'
 import { isCheckpoint } from './kinds'
@@ -1069,6 +1070,14 @@ describe('days set apart', () => {
     expect(blockedDays(plan, 'certs').has('2026-12-14')).toBe(true)
     expect(blockedDays(plan, 'hfllm').has('2026-12-14')).toBe(false)
     expect(() => apply([off({ calendars: ['nowhere'] })])).toThrow(/Unknown calendar/)
+  })
+
+  test('a free slot for a paused course skips its day, and another course may still take it', () => {
+    const plan = planOf(apply([off({ from: '2026-12-15', calendars: ['certs'] })]))
+    const from = parseLocal('2026-12-15T00:00')
+    const slot = (calendar: string) => nextFreeSlot(plan, { from, length: HOUR, calendar, days: 3 })
+    expect(ymd(slot('hfllm')?.s ?? 0)).toBe('2026-12-15')
+    expect(ymd(slot('certs')?.s ?? 0)).not.toBe('2026-12-15')
   })
 
   test('saving under an id changes that entry, and removing it leaves the plan as it was', () => {

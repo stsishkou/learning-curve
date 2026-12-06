@@ -46,7 +46,9 @@ function pourer(plan: Plan, open: readonly PlanEvent[], courses: ReadonlySet<str
   const lastDay = slots.at(-1)?.day ?? today
 
   const windows = windowsByDay(studyTimeOf(plan))
-  const blocked = blockedDays(plan)
+  // One course's forecast leaves out the days that course alone is paused on.
+  const [only] = courses.size === 1 ? courses : []
+  const blocked = blockedDays(plan, only)
   const limit = plan.meta.dayLimit ?? Infinity
   const budget = Math.max(plan.meta.weeklyBudgetHours, 1)
   const others = new Map<number, number>()
