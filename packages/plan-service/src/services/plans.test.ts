@@ -322,7 +322,7 @@ test('apply and travel tell afterSave once they saved; a write that fails does n
 
 test('apply records an assistant as the source of the steps it stores', async () => {
   const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
-  const view = value(await plans.apply(LOCAL_ACTOR, [rename('A'), rename('B')], 'assistant'))
+  const view = value(await plans.apply(LOCAL_ACTOR, [rename('A'), rename('B')], { source: 'assistant' }))
   expect(view.history.steps.map((step) => step.source)).toEqual(['assistant', 'assistant'])
 })
 
@@ -346,4 +346,17 @@ test('travel past either end of the history is refused when the caller names the
   const before = await plans.travel(LOCAL_ACTOR, -1, 0)
   expect(before).toMatchObject({ ok: false, error: { kind: 'invalid' } })
   expect(failureMessage(before.ok ? { kind: 'conflict' } : before.error)).toContain('Nothing to undo')
+})
+
+test('an update applied on the revision it was previewed on is stored; once the plan moved on it is refused', async () => {
+  const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
+  const { revision } = value(await plans.preview(LOCAL_ACTOR, [rename('A')]))
+  value(await plans.apply(LOCAL_ACTOR, [rename('A')], { source: 'assistant', revision }))
+
+  const previewed = value(await plans.preview(LOCAL_ACTOR, [rename('B')]))
+  value(await plans.apply(LOCAL_ACTOR, [rename('Elsewhere')]))
+  const late = await plans.apply(LOCAL_ACTOR, [rename('B')], { revision: previewed.revision })
+  expect(late).toMatchObject({ ok: false, error: { kind: 'stale' } })
+  expect(failureMessage(late.ok ? { kind: 'conflict' } : late.error)).toContain('Preview it again')
+  expect(value(await plans.view(LOCAL_ACTOR)).plan.meta.title).toBe('Elsewhere')
 })

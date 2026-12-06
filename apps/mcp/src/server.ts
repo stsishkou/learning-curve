@@ -115,14 +115,17 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
         }
         case 'preview_update': {
           const update = parseUpdate(args)
-          return typed(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
+          const preview = unwrap(await services.plans.preview(actor, update.changes))
+          return typed({ ...reportPreview(preview), revision: preview.revision })
         }
         case 'apply_update': {
           const update = parseUpdate(args)
           const report = reportPreview(unwrap(await services.plans.preview(actor, update.changes)))
           if (!report.ok) return { ...typed(report), isError: true }
           // Read from what was stored: the ids of new events and calendars are given out only then.
-          const stored = unwrap(await services.plans.apply(actor, update.changes, 'assistant'))
+          const stored = unwrap(
+            await services.plans.apply(actor, update.changes, { source: 'assistant', revision: update.revision }),
+          )
           return typed({ ...reportPreview(updateOutcome(plan, stored.plan)), applied: update.changes.length })
         }
         case 'rebalance_calendar': {

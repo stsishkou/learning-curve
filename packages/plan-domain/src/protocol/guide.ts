@@ -217,6 +217,9 @@ ${code(example)}
 - Its preview also lists **warnings**: a session on a holiday or a weekend, at the same time as another busy
   event, or after the deadline of its course, and a finished session changed or removed. Fix them, or keep one
   only when the person asked for it, and say so in \`summary\`.
+- A tool that previews it (\`preview_update\`, or \`/api/plan-update?dry=1\`) answers the plan's \`revision\`. Put it
+  in the update you then apply, beside \`changes\`: it is stored only on the plan that was previewed, and refused
+  when the plan changed meanwhile, so preview it again. A chat that cannot preview leaves \`revision\` out.
 - Point at events by the \`uid\` you read in the plan. Never make a uid up. A new event gets its uid when the
   update is applied, so one update cannot add an event and then change it.
 - Send only what changes. An update that restates the whole plan is wrong.

@@ -38,6 +38,21 @@ export interface PlanRebuild {
   readonly orphans: readonly string[]
 }
 
+export interface ApplyOptions {
+  /** Where the changes were made, when not by the person here: a calendar app, or an assistant */
+  readonly source?: StepSource | undefined
+  /**
+   * The revision the changes were previewed on: they are refused with `stale` when the plan has moved on since, so
+   * what is stored is what was shown
+   */
+  readonly revision?: PlanRevision | undefined
+}
+
+/** What an update would do, worked out on the plan at `revision`. */
+export interface PlanPreview extends UpdatePreview {
+  readonly revision: PlanRevision
+}
+
 /** The plan as its calendar feeds serve it, with the version of each of its events. */
 export interface PlanFeed {
   readonly plan: Plan
@@ -62,16 +77,18 @@ export interface PlanService {
   readonly revision: (actor: Actor) => Promise<Result<PlanRevision | null, PlanFailure>>
   /**
    * Stores the changes in order, each a step of the history, and answers the plan they give. None is stored when
-   * one does not fit: `invalid` names it by its place in `changes`. `source` is the calendar app they were made in,
-   * when not here.
+   * one does not fit: `invalid` names it by its place in `changes`.
    */
   readonly apply: (
     actor: Actor,
     changes: readonly PlanChange[],
-    source?: StepSource,
+    options?: ApplyOptions,
   ) => Promise<Result<PlanView, PlanFailure>>
-  /** What the changes would do to the plan; nothing is stored, so a reader may ask too. */
-  readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<UpdatePreview, PlanFailure>>
+  /**
+   * What the changes would do to the plan, and the revision of the plan it was worked out on, for `apply` to hold
+   * the changes to. Nothing is stored, so a reader may ask too.
+   */
+  readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<PlanPreview, PlanFailure>>
   /**
    * Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. A caller
    * that names the cursor it `expected` the history at, as an assistant does, is refused with `stale` when it moved
@@ -214,10 +231,16 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok(ports.host.writable() ? await ports.plans.revision(place.value.id) : null)
     },
 
-    apply: (actor, changes, source) =>
+    apply: (actor, changes, { source, revision } = {}) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
+        if (revision !== undefined && revision !== stored.value.revision) {
+          return fail({
+            kind: 'stale',
+            message: 'The plan changed after this update was previewed, so it was not stored. Preview it again.',
+          })
+        }
         const { base } = stored.value
         const now = ports.clock.now()
         let history = historyFor(stored.value.history, stored.value.edits)
@@ -238,7 +261,8 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     preview: async (actor, changes) => {
       const opened = await openPlan(ports, actor)
       if (!opened.ok) return opened
-      return ok(previewUpdate(opened.value.stored.plan, [...changes], ports.clock.now()))
+      const { plan, revision } = opened.value.stored
+      return ok({ ...previewUpdate(plan, [...changes], ports.clock.now()), revision })
     },
 
     travel: (actor, cursor, expected) =>

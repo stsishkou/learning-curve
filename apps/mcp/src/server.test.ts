@@ -156,3 +156,23 @@ test('get_catch_up on a plan behind gives the verdict, then each way back as an 
   const preview = await client.callTool({ name: 'preview_update', arguments: { ...update } })
   expect(structured(preview)).toMatchObject({ ok: true })
 })
+
+const rename = (title: string) => ({ changes: [{ type: 'plan.rename', title }] })
+
+test('an update applied with the revision its preview answered is stored; after another write it is refused', async () => {
+  const client = await connected()
+  await client.listTools()
+  const first = structured(await client.callTool({ name: 'preview_update', arguments: rename('A') }))
+  expect(first.revision).toBeTypeOf('string')
+  const applied = await client.callTool({
+    name: 'apply_update',
+    arguments: { ...rename('A'), revision: first.revision },
+  })
+  expect(applied.isError).toBeFalsy()
+
+  const second = structured(await client.callTool({ name: 'preview_update', arguments: rename('B') }))
+  await client.callTool({ name: 'apply_update', arguments: rename('Meanwhile') })
+  const late = await client.callTool({ name: 'apply_update', arguments: { ...rename('B'), revision: second.revision } })
+  expect(late.isError).toBe(true)
+  expect(JSON.stringify(late.content)).toContain('Preview it again')
+})

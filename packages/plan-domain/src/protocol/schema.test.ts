@@ -214,3 +214,10 @@ test('the brief carries the guide, the plan and the request', () => {
   expect(brief).toContain(itemAt(fixturePlan.events).uid)
   expect(brief).toContain('Add a course')
 })
+
+test('an update may carry the revision it was previewed on: the schema takes it and the parser keeps it', () => {
+  const update = { revision: 'r7', changes: [{ type: 'plan.rename', title: 'X' }] }
+  expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+  expect(parseUpdate(update).revision).toBe('r7')
+  expect(parseUpdate({ changes: update.changes })).not.toHaveProperty('revision')
+})

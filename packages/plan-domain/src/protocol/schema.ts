@@ -673,6 +673,11 @@ export const UPDATE_SCHEMA: Schema = {
       description:
         'One or two sentences for the person, in their language: what the update does and anything they should check, such as a week that is now full.',
     },
+    revision: {
+      type: 'string',
+      description:
+        'The revision a preview of this update answered. The update is then stored only on that plan, and refused when the plan changed after the preview. Leave it out when you could not preview.',
+    },
     changes: {
       type: 'array',
       minItems: 1,

@@ -97,7 +97,7 @@ export const TOOLS = [
     name: 'preview_update',
     title: 'Check an update without storing it',
     description:
-      'Works out what an update would do: events added, removed and changed, calendars created, weeks filled past the weekly budget, the first change that does not fit the plan, and warnings for the rules of the plan it breaks (holidays, weekends, overlapping events, course deadlines, finished sessions). Nothing is stored. Call it before apply_update and show the person the result.',
+      'Works out what an update would do: events added, removed and changed, calendars created, weeks filled past the weekly budget, the first change that does not fit the plan, and warnings for the rules of the plan it breaks (holidays, weekends, overlapping events, course deadlines, finished sessions). Nothing is stored. Call it before apply_update and show the person the result. It answers the `revision` of the plan: put it in the update you apply.',
     inputSchema: UPDATE_SCHEMA,
     outputSchema: PREVIEW_RESULT_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -106,7 +106,7 @@ export const TOOLS = [
     name: 'apply_update',
     title: 'Apply an update to the plan',
     description:
-      "Stores an update: every change becomes one step of the plan's history, which the person can undo in the viewer. All or nothing: when one change does not fit, nothing is stored and the reason comes back. Call it only after the person agreed to what preview_update showed.",
+      "Stores an update: every change becomes one step of the plan's history, which the person can undo in the viewer. All or nothing: when one change does not fit, nothing is stored and the reason comes back. Call it only after the person agreed to what preview_update showed, with the `revision` it answered: when the plan changed meanwhile, nothing is stored and you preview again.",
     inputSchema: UPDATE_SCHEMA,
     // Destructive: an update can remove events and calendars. They go to the trash and every step can be undone, but
     // a client asks the person before a destructive call, and that is the agreement this tool needs.

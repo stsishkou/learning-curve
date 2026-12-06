@@ -44,8 +44,9 @@ export const PREVIEW_RESULT_SCHEMA: Schema = object(
       'Rules of the plan the update breaks. They do not stop it: the person decides',
     ),
     applied: count('How many changes were stored; only after apply_update'),
+    revision: text('The revision of the plan the preview was worked out on: send it with the update to apply'),
   },
-  ['applied'],
+  ['applied', 'revision'],
 )
 
 const RATIO = nullable(object({ ratio: { type: 'number' }, low: { type: 'number' }, high: { type: 'number' } }))
