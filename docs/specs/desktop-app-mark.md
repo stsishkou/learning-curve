@@ -93,8 +93,8 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theArcBendsAwayFromTheStraightLineByThreeTenthsOfTheWay"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func aLongerWayTakesLongerWithinLimits"
   Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` ".random(in: 30...60, using: &generator)"
-- **MAC-mark-wander** (holds) With wandering on in Settings, a smudge past its zero drifts slowly around its place, up
-  to 110 pt to each side and 64 pt up and down, wider the longer it is overdue. Under the pointer it waits.
+- **MAC-mark-wander** (holds) With wandering on in Settings, a mark of any look past its zero drifts slowly around its
+  place, up to 110 pt to each side and 64 pt up and down, wider the longer it is overdue. Under the pointer it waits.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkWanderTests.swift` "func aMarkBeforeItsZeroStaysWhereItIs"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkWanderTests.swift` "func anOverdueMarkWandersFromItsPlaceAndNeverPastItsReach"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkWanderTests.swift` "func theLongerOverdueTheWiderItWanders"

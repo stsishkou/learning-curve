@@ -30,12 +30,6 @@ struct ReminderSettingsView: View {
                 }
                 Section("Look") {
                     MarkLookPicker(look: $settings.markLook, tint: settings.tint.color ?? .accentColor)
-                    if settings.markLook == .smudge {
-                        Toggle(isOn: $settings.markWander) {
-                            Text("Wander when the time is over")
-                            Text("Past its zero the smudge drifts slowly around its place, wider the longer it waits.")
-                        }
-                    }
                     Picker("Tiny countdown under the mark", selection: $settings.markDigits) {
                         ForEach(MarkDigits.allCases) { digits in
                             Text(digits.name).tag(digits)
@@ -47,6 +41,10 @@ struct ReminderSettingsView: View {
                     Toggle(isOn: $settings.markFidget) {
                         Text("Fidget")
                         Text("Every 30–60 seconds the mark hops somewhere else and draws its path on the way.")
+                    }
+                    Toggle(isOn: $settings.markWander) {
+                        Text("Wander when the time is over")
+                        Text("Past its zero the mark drifts slowly around its place, wider the longer it waits.")
                     }
                     Picker(selection: $settings.markSnooze) {
                         Text("Off").tag(0)

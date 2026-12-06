@@ -29,7 +29,10 @@ struct MarkView: View {
                 if state.hovered {
                     MarkCard(
                         reminder: reminder,
-                        tint: MarkTint.color(for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue),
+                        tint: MarkTint.color(
+                            for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue,
+                            chosen: settings.tint.color
+                        ),
                         pressed: pressed, later: settings.markSnooze > 0 ? later : nil
                     )
                     .offset(x: state.cardShift)
@@ -39,8 +42,8 @@ struct MarkView: View {
         }
         .frame(width: Self.canvas.width, height: Self.canvas.height)
         .animation(
-            state.hovered ? .timingCurve(0.16, 1, 0.3, 1, duration: 0.34) : .timingCurve(0.7, 0, 0.84, 0, duration: 0.18),
-            value: state.hovered
+            // The timer's two paces: what opens under the pointer, and what leaves.
+            state.hovered ? .smooth(duration: 0.38) : .easeIn(duration: 0.22), value: state.hovered
         )
     }
 
@@ -57,11 +60,13 @@ struct MarkView: View {
         let digits = !state.hovered && !state.hopping && settings.markDigits.shows(left: reminder.left)
         return ZStack {
             MarkBody(
-                look: look, pulse: pulse, tint: MarkTint.color(for: reminder, overdue: pulse.overdue),
+                look: look, pulse: pulse,
+                tint: MarkTint.color(for: reminder, overdue: pulse.overdue, chosen: settings.tint.color),
                 phase: step.phase, breath: step.breath, squash: state.squash
             )
             Text(verbatim: MarkCard.time(reminder.left))
-                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                .monospacedDigit()
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.9), radius: 1.5)
                 .offset(y: pulse.size * (look == .smudge ? 1.3 : 0.75) + 9)

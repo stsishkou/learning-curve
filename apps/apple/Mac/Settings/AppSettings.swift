@@ -39,7 +39,7 @@ final class AppSettings {
     var markLead: Int { didSet { store.set(markLead, forKey: Key.markLead) } }
     static let leads = [5, 10, 15, 30, 60]
     var markLook: MarkLook { didSet { store.set(markLook.rawValue, forKey: Key.markLook) } }
-    /// The smudge drifts around its place once its time is over
+    /// The mark drifts around its place once its time is over
     var markWander: Bool { didSet { store.set(markWander, forKey: Key.markWander) } }
     var markDigits: MarkDigits { didSet { store.set(markDigits.rawValue, forKey: Key.markDigits) } }
     var markMovable: Bool { didSet { store.set(markMovable, forKey: Key.markMovable) } }

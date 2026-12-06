@@ -2488,24 +2488,24 @@
         }
       }
     },
-    "Past its zero the smudge drifts slowly around its place, wider the longer it waits.": {
+    "Past its zero the mark drifts slowly around its place, wider the longer it waits.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когда время вышло, пятно медленно плавает вокруг своего места, тем шире, чем дольше ждёт."
+            "value": "Когда время вышло, метка медленно плавает вокруг своего места, тем шире, чем дольше ждёт."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Past its zero the smudge drifts slowly around its place, wider the longer it waits."
+            "value": "Past its zero the mark drifts slowly around its place, wider the longer it waits."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pasado su momento, la mancha deambula despacio alrededor de su sitio, más lejos cuanto más espera."
+            "value": "Pasado su momento, la marca deambula despacio alrededor de su sitio, más lejos cuanto más espera."
           }
         }
       }

@@ -12,7 +12,7 @@ struct MarkCard: View {
 
     static let width = 310.0
     static let height = 56.0
-    private let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
     var body: some View {
         HStack(spacing: 10) {
@@ -21,7 +21,10 @@ struct MarkCard: View {
                     .fill(tint)
                     .frame(width: 9, height: 9)
                 Text(verbatim: MarkCard.time(reminder.left))
-                    .font(.system(size: 19, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 19, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: reminder.left >= 0))
+                    .animation(.snappy(duration: 0.3), value: MarkCard.time(reminder.left))
                 VStack(alignment: .leading, spacing: 1) {
                     title
                         .font(.system(size: 12, weight: .semibold))
@@ -36,12 +39,9 @@ struct MarkCard: View {
             // Later is outside this: a press on it must never count as a press on the mark.
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed() })
             if let later {
-                Button("Later", action: later)
-                    .buttonStyle(.plain)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(.white.opacity(0.14), in: Capsule())
+                Button("Later", systemImage: "arrow.clockwise", action: later)
+                    .buttonStyle(RoundButtonStyle(fill: .white.opacity(0.18), size: 28))
+                    .help(Text("Later"))
             }
         }
         .padding(.leading, 11)
@@ -50,10 +50,10 @@ struct MarkCard: View {
         .frame(maxWidth: Self.width)
         .fixedSize()
         .background {
-            BackdropBlur(mask: .card(radius: 15), material: .hudWindow)
-            shape.fill(.black.opacity(0.28))
+            BackdropBlur(mask: .card(radius: 16), material: .hudWindow)
+            shape.fill(Color(white: 0.05).opacity(0.86))
         }
-        .overlay { shape.strokeBorder(.white.opacity(0.22), lineWidth: 0.5) }
+        .overlay { shape.strokeBorder(tint.opacity(0.5), lineWidth: 1) }
         .environment(\.colorScheme, .dark)
     }
 

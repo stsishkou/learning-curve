@@ -14,7 +14,7 @@ final class MarkPanelController {
     private var trail: MarkPanel?
     /// The mark's place, in the screen's coordinates
     private var center = CGPoint.zero
-    /// How far from its place an overdue smudge has wandered
+    /// How far from its place an overdue mark has wandered
     private var drift = CGSize.zero
     /// Seconds it has wandered for; the pointer on the mark stops this clock
     private var wandered = 0.0
@@ -225,13 +225,13 @@ final class MarkPanelController {
         )
     }
 
-    /// An overdue smudge drifts around its place; under the pointer it waits to be clicked.
+    /// An overdue mark drifts around its place; under the pointer it waits to be clicked.
     private func wander(_ reminder: Reminder, held: Bool) {
         let now = ProcessInfo.processInfo.systemUptime
         let passed = min(0.1, stepped.map { now - $0 } ?? 0)
         stepped = now
         let overdue = MarkPulse(left: reminder.left, lead: reminder.lead).overdue
-        guard model.settings.markLook == .smudge, model.settings.markWander, overdue > 0,
+        guard model.settings.markWander, overdue > 0,
             !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         else { return settle() }
         guard !held else { return }
@@ -285,7 +285,8 @@ final class MarkPanelController {
         trailState.tail = 0
         if let reminder = state.reminder {
             trailState.tint = MarkTint.color(
-                for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue
+                for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue,
+                chosen: model.settings.tint.color
             )
         }
         let trail = trail ?? MarkPanel(content: clear(MarkTrailView(state: trailState)), frame: frame)
