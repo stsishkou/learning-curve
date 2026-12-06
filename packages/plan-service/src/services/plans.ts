@@ -22,7 +22,7 @@ import {
   type Revisions,
   type StepSource,
 } from '@lc/plan-domain'
-import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
+import { planWritten, previewUpdate, type PlanWritten, type UpdatePreview } from '@lc/plan-domain/protocol'
 
 import { mustOwn } from '../access'
 import type { Actor } from '../actor'
@@ -107,7 +107,20 @@ export interface PlanService {
    * a change counts from the first time it is written or served.
    */
   readonly feed: (actor: Actor) => Promise<Result<PlanFeed, PlanFailure>>
+  /**
+   * Calls `listener` with where the plan stands after each write that changed its revision: at once for one saved
+   * here, within a few seconds for one saved by another process (the MCP server, `pnpm run plan`). `since` is the
+   * revision the caller already holds, so a write between its read and the watch is told too. The answer stops it.
+   */
+  readonly watch: (
+    actor: Actor,
+    listener: (written: PlanWritten) => void,
+    since?: PlanRevision | null,
+  ) => Promise<Result<() => void, PlanFailure>>
 }
+
+/** How often a watched plan's revision is read, to notice a write by another process */
+const WATCH_POLL_MS = 3_000
 
 /** The stored history, or an empty one from `edits` when they were changed past it, by hand or by `git pull`. */
 const historyFor = (history: PlanHistory, edits: PlanEdits): PlanHistory =>
@@ -223,6 +236,33 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     read: async (actor) => {
       const opened = await openPlan(ports, actor)
       return opened.ok ? ok(opened.value.stored.plan) : opened
+    },
+
+    watch: async (actor, listener, since) => {
+      const place = await placeOf(ports, actor)
+      if (!place.ok) return place
+      const revisionNow = async () => (ports.host.writable() ? await ports.plans.revision(place.value.id) : null)
+      let seen = since === undefined ? await revisionNow() : since
+      let live = true
+      const check = async () => {
+        if ((await revisionNow()) === seen) return
+        const opened = await openPlan(ports, actor)
+        if (!opened.ok || !live) return
+        const { stored, access } = opened.value
+        // The revision of what was read, not of the first look: a write between the two is told by the next check.
+        const revision = ports.host.writable() ? stored.revision : null
+        if (revision === seen) return
+        seen = revision
+        listener(planWritten(revision, viewOf(stored, access, ports.clock.now()).history))
+      }
+      // Every save made here publishes on the owner's feed (`createPlanServices`); the poll catches the rest.
+      const unsubscribe = ports.focusFeed.subscribe(place.value.owner, () => void check())
+      const timer = setInterval(() => void check(), WATCH_POLL_MS)
+      return ok(() => {
+        live = false
+        clearInterval(timer)
+        unsubscribe()
+      })
     },
 
     revision: async (actor) => {

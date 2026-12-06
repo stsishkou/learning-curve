@@ -28,6 +28,7 @@ import { Route as ApiProviderCallbackRouteImport } from './routes/api/$provider.
 import { Route as ApiProviderConnectRouteImport } from './routes/api/$provider.connect'
 import { Route as ApiFocusEventsRouteImport } from './routes/api/focus_.events'
 import { Route as ApiIcsCalendarIdRouteImport } from './routes/api/ics.$calendarId'
+import { Route as ApiPlanEventsRouteImport } from './routes/api/plan_.events'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -124,6 +125,11 @@ const ApiIcsCalendarIdRoute = ApiIcsCalendarIdRouteImport.update({
   path: '/api/ics/$calendarId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanEventsRoute = ApiPlanEventsRouteImport.update({
+  id: '/api/plan_/events',
+  path: '/api/plan/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/api/$provider/connect': typeof ApiProviderConnectRoute
   '/api/focus/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
+  '/api/plan/events': typeof ApiPlanEventsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/api/$provider/connect': typeof ApiProviderConnectRoute
   '/api/focus/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
+  '/api/plan/events': typeof ApiPlanEventsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/api/$provider/connect': typeof ApiProviderConnectRoute
   '/api/focus_/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
+  '/api/plan_/events': typeof ApiPlanEventsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/api/$provider/connect'
     | '/api/focus/events'
     | '/api/ics/$calendarId'
+    | '/api/plan/events'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/api/$provider/connect'
     | '/api/focus/events'
     | '/api/ics/$calendarId'
+    | '/api/plan/events'
   id:
     | '__root__'
     | '/'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/api/$provider/connect'
     | '/api/focus_/events'
     | '/api/ics/$calendarId'
+    | '/api/plan_/events'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -275,6 +287,7 @@ export interface RootRouteChildren {
   ApiProviderConnectRoute: typeof ApiProviderConnectRoute
   ApiFocusEventsRoute: typeof ApiFocusEventsRoute
   ApiIcsCalendarIdRoute: typeof ApiIcsCalendarIdRoute
+  ApiPlanEventsRoute: typeof ApiPlanEventsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -412,6 +425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIcsCalendarIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan_/events': {
+      id: '/api/plan_/events'
+      path: '/api/plan/events'
+      fullPath: '/api/plan/events'
+      preLoaderRoute: typeof ApiPlanEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -435,6 +455,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProviderConnectRoute: ApiProviderConnectRoute,
   ApiFocusEventsRoute: ApiFocusEventsRoute,
   ApiIcsCalendarIdRoute: ApiIcsCalendarIdRoute,
+  ApiPlanEventsRoute: ApiPlanEventsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

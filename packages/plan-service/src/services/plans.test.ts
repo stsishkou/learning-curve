@@ -360,3 +360,50 @@ test('an update applied on the revision it was previewed on is stored; once the 
   expect(failureMessage(late.ok ? { kind: 'conflict' } : late.error)).toContain('Preview it again')
   expect(value(await plans.view(LOCAL_ACTOR)).plan.meta.title).toBe('Elsewhere')
 })
+
+test('a watch tells of each write saved here at once, with the latest step, and of none after it stops', async () => {
+  const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
+  const told = vi.fn()
+  const stop = value(await plans.watch(LOCAL_ACTOR, told))
+  value(await plans.apply(LOCAL_ACTOR, [rename('A')], { source: 'assistant' }))
+  await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1))
+  const { revision } = value(await plans.preview(LOCAL_ACTOR, []))
+  expect(told.mock.lastCall?.[0]).toMatchObject({
+    revision,
+    cursor: 1,
+    total: 1,
+    latest: { kind: 'plan.rename', source: 'assistant' },
+  })
+
+  stop()
+  value(await plans.apply(LOCAL_ACTOR, [rename('B')]))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  expect(told).toHaveBeenCalledTimes(1)
+})
+
+test('a watch notices a write saved by another process within its poll', async () => {
+  vi.useFakeTimers()
+  try {
+    const ports = createMemoryPorts({ now: NOW })
+    const told = vi.fn()
+    const stop = value(await createPlanServices(ports).plans.watch(LOCAL_ACTOR, told))
+    // Another process: it saves the same store and publishes nothing here.
+    value(await createPlanService(ports, () => undefined).apply(LOCAL_ACTOR, [rename('Elsewhere')]))
+    expect(told).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(told.mock.lastCall?.[0]).toMatchObject({ cursor: 1, latest: { kind: 'plan.rename', subject: 'Elsewhere' } })
+    stop()
+
+    // A caller that read the plan before a write and watched only after it is told of it all the same.
+    const { revision } = value(await createPlanServices(ports).plans.preview(LOCAL_ACTOR, []))
+    value(await createPlanService(ports, () => undefined).apply(LOCAL_ACTOR, [rename('Later')]))
+    const late = vi.fn()
+    const stopLate = value(await createPlanServices(ports).plans.watch(LOCAL_ACTOR, late, revision))
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(late.mock.lastCall?.[0]).toMatchObject({ cursor: 2, latest: { subject: 'Later' } })
+    stopLate()
+  } finally {
+    vi.useRealTimers()
+  }
+})

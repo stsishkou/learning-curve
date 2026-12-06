@@ -66,6 +66,27 @@ export function historyReport(history: HistoryView, query: HistoryQuery = {}): H
   return { cursor: history.cursor, total: history.steps.length, steps: steps.slice(Math.max(0, steps.length - last)) }
 }
 
+/** A write of the plan as a stream tells of it: where the plan and its history stand after it. */
+export interface PlanWritten {
+  /** The revision of the plan, as a preview answers it and `GET /api/plan` tags it; null where it cannot be written */
+  revision: string | null
+  cursor: number
+  total: number
+  /** The latest change applied, the one an undo takes back; null at the start of the history */
+  latest: ReportedStep | null
+}
+
+/** Where the plan at `revision` and its history stand, for a stream to tell. */
+export function planWritten(revision: string | null, history: HistoryView): PlanWritten {
+  const step = history.cursor > 0 ? history.steps.at(history.cursor - 1) : undefined
+  return {
+    revision,
+    cursor: history.cursor,
+    total: history.steps.length,
+    latest: step ? reported(step, history.cursor - 1, history.cursor, false) : null,
+  }
+}
+
 /** An undo or a redo as a tool or a route answers it: the steps it moved over and what that did to the plan. */
 export interface HistoryMove extends HistoryReport {
   effect: ReturnType<typeof reportPreview>

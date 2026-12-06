@@ -8,9 +8,11 @@ export {
   HISTORY_RESULT_SCHEMA,
   historyMove,
   historyReport,
+  planWritten,
   type HistoryMove,
   type HistoryQuery,
   type HistoryReport,
+  type PlanWritten,
   type ReportedStep,
 } from './history'
 export {
