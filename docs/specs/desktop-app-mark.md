@@ -1,0 +1,95 @@
+# Desktop app rules: the reminder mark
+
+Reviewed: 2026-12-06 at 5da557a. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+`docs/superpowers/specs/2026-12-06-reminder-mark-design.md`.
+
+These rules cover the reminder mark of the Mac app in `apps/apple`: what it reminds of, how loud it is, where it sits
+and what a press on it does. The rest of the app is in `desktop-app.md`, whose terms these rules share.
+
+## Terms
+
+- **mark**: the small breathing point the app keeps on the desktop while a reminder is due.
+- **reminder**: one thing the mark may remind of: the start of a session, or the end of a block.
+- **zero**: the moment a reminder counts to: the session's start, or the block's end.
+- **lead**: how long before its zero a reminder becomes due.
+- **usual lead**: the lead Settings keeps for a session with no reminder of its own.
+- **card**: what opens from the mark under the pointer, with the time to zero and the reason.
+- **hop**: the mark's move to another place of the screen.
+
+## What is due
+
+- **MAC-mark-session** (holds) An open session of today is due from its lead before its start until its end.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionIsDueFromItsLeadUntilItsEnd"
+- **MAC-mark-own-lead** (holds) A session's own reminder is its lead; without one it takes the usual lead. A lead of
+  nothing is due at the start.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionsOwnReminderBeatsTheUsualLead"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aLeadOfNothingIsDueAtTheStart"
+- **MAC-mark-never** (holds) A session is never due when its reminder is off, when it has no hours, when it is on the
+  stopwatch, when it is not open, or when its start cannot be read.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionWithItsReminderOffOrWithoutHoursNeverReminds"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func onlyAnOpenSessionOffTheStopwatchReminds"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aStartThatCannotBeReadGivesNothing"
+- **MAC-mark-block** (holds) A running work block of a rhythm, and a break, are due from a fifth of their length before
+  their end, at most 5 minutes, and stay due past it.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aWorkBlockRemindsFromAFifthOfItAtMostFiveMinutes"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aBreakRemindsFromAFifthOfIt"
+- **MAC-mark-no-block** (holds) A session timed whole and a paused work block are never due.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionTimedWholeAndAPausedBlockDoNotRemind"
+- **MAC-mark-silenced** (holds) Settings can silence the sessions, the blocks, or the mark as a whole.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func eachReasonCanBeSilenced"
+- **MAC-mark-one** (holds) There is one mark. Of the reminders due and not snoozed it shows the one with the least time
+  to its zero.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func theMarkShowsTheOneWithTheLeastTimeLeftAndSkipsASnoozedOne"
+
+## The press
+
+- **MAC-mark-click** (holds) A click on the mark starts the session, takes the break, or goes back to work. For a
+  reader it sends nothing.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aClickDoesWhatTheReminderIsFor"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aReaderSendsNothing"
+- **MAC-mark-snooze** (holds) With a snooze set in Settings the card has a Later button, and Later hides that
+  reminder for the snooze's minutes. Without one, which is how the app comes, the mark stays until it is answered.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func theMarkShowsTheOneWithTheLeastTimeLeftAndSkipsASnoozedOne"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSnoozeIsDroppedWithItsReminder"
+  Why: the owner, 2026-12-06: a mark that can be swatted away falls back into the blind spot.
+- **MAC-mark-through** (holds) A click anywhere but on the mark or its card goes to what lies under it.
+  Pin: `apps/apple/Mac/ReminderMark/MarkPanel.swift` "Until the pointer is on the mark, every click belongs to what lies under the window."
+
+## How loud
+
+- **MAC-mark-louder** (holds) The mark only grows as time runs out: from 12 pt across, a quarter dense and one breath in
+  4.2 s when its lead begins, to 32 pt, three quarters dense and 1.4 s at zero, to 50 pt and 0.95 s three minutes past.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theMarkIsQuietWhenItsLeadBegins"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theMarkIsLoudAtZero"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theMarkIsLoudestThreeMinutesPastZero"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theMarkOnlyGrowsLouderAsTimeRunsOut"
+- **MAC-mark-breath** (holds) The mark breathes on a smooth curve and never blinks. Past zero the breath is a double
+  beat.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func aBreathSwellsAndSinksSmoothlyBeforeZero"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func pastZeroTheBreathIsADoubleBeat"
+- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar and the smudge. The sonar sends one ring, then
+  two, then three as time runs out.
+  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case smudge"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theSonarSendsMoreRingsAsTimeRunsOut"
+- **MAC-mark-reduce-motion** (holds) With the system's Reduce Motion the mark neither breathes nor flies. The timer's
+  still mode does not still it.
+  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "let still = reduceMotion || state.posed != nil"
+  Why: the owner keeps the timer's face still, and a mark that never moves is the banner he already misses.
+
+## Where
+
+- **MAC-mark-place** (holds) A reminder's mark appears at a random place of the screen the pointer is on, 60 pt or more
+  from its sides and 200 pt or more from the pointer.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPlaceTests.swift` "func aSpotKeepsFromTheSidesThePointerAndWhereTheMarkWas"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPlaceTests.swift` "func anAreaTooSmallStillAnswersInsideIt"
+- **MAC-mark-drag** (holds) With dragging on in Settings, a press that moves carries the mark, and never past the
+  60 pt from the sides.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPlaceTests.swift` "func aHeldPointIsKeptInsideTheMargins"
+- **MAC-mark-hop** (holds) With Fidget on in Settings the mark hops every 30 to 60 seconds: it crouches, flies along
+  an arc bent by three tenths of the way, and lands. It does not hop under the pointer or while dragged.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theMarkCrouchesFliesAndLands"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theArcBendsAwayFromTheStraightLineByThreeTenthsOfTheWay"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func aLongerWayTakesLongerWithinLimits"
+  Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` ".random(in: 30...60, using: &generator)"
+- **MAC-mark-trail** (holds) A hop draws its path: a tail that follows the mark and never passes it.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theTailFollowsTheHeadAndNeverPassesIt"

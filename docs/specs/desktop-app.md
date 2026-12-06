@@ -1,10 +1,10 @@
 # Desktop app rules
 
-Reviewed: 2026-12-03 at 41343d0. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+Reviewed: 2026-12-06 at 5da557a. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-01-shared-stopwatch-and-apple-apps-design.md`.
 
 These rules cover the Mac menu-bar app in `apps/apple`: its contract with the server, its presses and connection, its
-lists and its timer. The stopwatch's own rules belong to the server. Those rules are the queue, the rhythm, what
+lists and its timer. The reminder mark is in `desktop-app-mark.md`. The stopwatch's own rules belong to the server. Those rules are the queue, the rhythm, what
 Finish logs and taking a session ahead. They are pinned by the tests in `packages/plan-domain/src/focus/`, and the app
 follows them as the snapshot gives them.
 
@@ -25,8 +25,9 @@ follows them as the snapshot gives them.
 ## The contract
 
 - **MAC-no-plan-rules** (holds) The app decides nothing about the plan. What is listed, which session is timed and
-  what Finish logs all come from the snapshot. The app computes only two things itself: the elapsed time, and the
-  start and pause presses. The shared transitions hold both to the server's rules.
+  what Finish logs all come from the snapshot. The app computes only three things itself: the elapsed time, the
+  start and pause presses, and which reminder is due (MAC-mark-session, MAC-mark-block). The shared transitions hold
+  the first two to the server's rules.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ElapsedTests.swift` "func replaysStartAndPauseTransitions"
 - **MAC-shared-fixtures** (holds) The protocol's fixtures are the files in `packages/plan-domain/src/focus/fixtures/`.
   The app decodes every snapshot in them, and every command makes a round trip through encoding and decoding.

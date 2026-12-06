@@ -24,11 +24,12 @@ then goes into its row of [coverage.md](coverage.md).
   Chapter 28, `shared-stopwatch`. Commits: `b64dda3`, `116499e`, `8a30eb8`.
   Visual: a sequence of a press in one screen reaching another; the stories of `Planner/Page/FocusPage`.
 - **The same protocol in Swift** (area: Mac app)
-  Chapter 29, `protocol-in-swift`. Commits: `a89f0a8`, `2018ac5`, `d4e2d19`.
+  Chapter 29, `protocol-in-swift`. Commits: `a89f0a8`, `2018ac5`, `d4e2d19`, `982e527` (a field added on both sides).
   Visual: a topology of one protocol and two clients; the map gains `apps/apple`.
 - **The Mac menu-bar app** (area: Mac app)
-  Chapter 30, `mac-app`. Commits: `271e0f7`, `6256706`, `ea786e9`, `0657b92`, `2899e0c`, `31a42c3`, `0b73bf6`.
-  Visual: pictures of the menu (Plan, Today, day done), the timer's faces and Settings; a sequence of launch, snapshot and event stream.
+  Chapter 30, `mac-app`. Commits: `271e0f7`, `6256706`, `ea786e9`, `0657b92`, `2899e0c`, `31a42c3`, `0b73bf6`;
+  the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`.
+  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence of launch, snapshot and event stream.
 - **Plans in a database** (area: Database store)
   Blocked: the migration has no design and no code yet. Written in the change that lands the store.
   Visual: a topology of the ports with two stores behind them.

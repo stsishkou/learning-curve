@@ -13,6 +13,7 @@ FocusKit/                 a Swift package every Apple app shares
     Sessions/             the list in groups, the plan cut down to one day, and what its numbers hint at
     Faces/                the ring, the grid and the hourglass, each a Canvas; the digits face draws none
     Cling/                where the floating timer clings to the screen
+    Reminders/            which reminder is due, how loud its mark is, where it sits and how it hops
     Design/               the time's text and shared sizes
   Tests/FocusKitTests/    Swift Testing
 Mac/                      the macOS app, by feature
@@ -38,7 +39,7 @@ runs on Linux.
 
 - **What the app does is in `docs/specs/desktop-app.md`.** Each behaviour is a rule there, with the test that holds it.
   Change the rule before the code it covers. Four of the rules shape the code:
-  - MAC-no-plan-rules. The app computes only `elapsedAt` and the `start` and `pause` cases of the reducer, in `Stopwatch/Elapsed.swift`.
+  - MAC-no-plan-rules. The app computes only `elapsedAt` and the `start` and `pause` cases of the reducer, in `Stopwatch/Elapsed.swift`, and which reminder is due, in `Reminders/ReminderBoard.swift`.
   - MAC-shared-fixtures. The tests read `packages/plan-domain/src/focus/fixtures/*.json` where they lie.
   - MAC-server-clock. Times are read against `snapshot.now`.
   - MAC-link. The link is the only way into the app; there is no server inside it.
@@ -54,10 +55,22 @@ take a session of the next day. A session taken that way is started with `pull`:
 moves the rest of its course up behind it (`pullStep` in `plan-domain/src/focus`), so the app still decides nothing
 about the plan. The hints read the snapshot's `progress`; a planner older than that field gives the view without them.
 
+## The reminder mark
+
+While a session is about to start, or a block is ending, a small breathing mark sits at a random place of the desktop
+and grows louder as the time runs out; the pointer opens its card and a click does what it reminds of. Its rules are
+`docs/specs/desktop-app-mark.md`. It lives in two clear windows (`Mac/ReminderMark/MarkPanelController.swift`): a small
+one that lets every click through until the pointer is on the mark, and one over the whole screen, shown only while a
+hop draws its path. The blur under the mark is the system's (`BackdropBlur.swift`), cut to the look's shape; its
+strength cannot be set, so the breath shows in size, density and glow.
+
+A debug build poses a mark without a plan: `-markLeft 45` gives one with 45 seconds to its zero (`-markLead` sets the
+lead, `-markX` and `-markY` the place).
+
 ## Looking at the app without a screen
 
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds
-(`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings.png`. Add `-AppleLanguages "(en)"` to
+(`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings.png`, `mark-<look>-<stage>.png`, `mark-card.png`. Add `-AppleLanguages "(en)"` to
 see another language and `-dark YES` to see them in the dark.
 
 ## Not here yet

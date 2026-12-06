@@ -120,7 +120,7 @@ mockup also changed the blur radius. **(call)**
 - **Mac/ReminderMark**: `MarkPanelController` (the two windows, the pointer, the drag, the hops), `MarkView` and the
   three looks, `MarkCard`, `MarkTrailView`, `BlurDisc` (the masked material).
 - **Settings**: a "Reminder mark" section; the values live in `AppSettings`.
-- **Rules**: `docs/specs/desktop-app.md` gains the MAC-mark rules, each pinned to a FocusKit test.
+- **Rules**: `docs/specs/desktop-app.md` gains the rules of the mark, each pinned to a FocusKit test.
 - Strings in `Localizable.xcstrings` in ru, en and es.
 
 ## Left to the builder

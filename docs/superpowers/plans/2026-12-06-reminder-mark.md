@@ -157,7 +157,7 @@ Testing. No third-party packages.
 ### Task 7: Rules and the guide
 
 **Files:**
-- Modify: `docs/specs/desktop-app.md` (MAC-mark rules pinned to the tests of tasks 2 and 3, by the rule-specs skill),
+- Modify: `docs/specs/desktop-app.md` (the mark's rules pinned to the tests of tasks 2 and 3, by the rule-specs skill),
   `apps/apple/README.md`, the guide or its untold list (by the guide-coverage skill)
 
 - [ ] Write the rules, run the skills' checks, `pnpm run check`, commit `docs(apple): rules of the reminder mark`.
