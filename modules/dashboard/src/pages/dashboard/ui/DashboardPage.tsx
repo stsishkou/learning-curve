@@ -15,7 +15,7 @@ import {
 import { useMemo } from 'react'
 
 import { planSummary, useNow } from '../../../shared/lib'
-import { DISCLOSURE } from '../../../shared/ui'
+import { DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
 import { BiasTrend } from '../../../widgets/bias-trend'
 import { BurnUp } from '../../../widgets/burn-up'
 import { CourseBars } from '../../../widgets/course-bars'
@@ -76,6 +76,7 @@ export function DashboardPage({
   const stats = useMemo(() => planStats(plan, now ?? 0), [plan, now])
   const finish = useMemo<number | null>(() => (now === null ? null : paceForecast(plan, now).finish), [plan, now])
   const rows = useMemo(() => tableRows(stats.weeks), [stats])
+  const budget = plan.meta.weeklyBudgetHours
   const range = useMemo(() => (now === null ? null : finishRange(plan, now)), [plan, now])
   const [byLabel, setByLabel] = useByLabel()
   const labelled = plan.calendars.some((c) => c.labels?.length)
@@ -183,7 +184,7 @@ export function DashboardPage({
       <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
         <summary className={`${DISCLOSURE} text-[14px]`}>{m.dash_table()}</summary>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse text-[13px] tabular-nums">
+          <table className={`${DATA_TABLE} min-w-[520px]`}>
             <thead>
               <tr className="border-b border-line text-left text-muted">
                 <th scope="col" className="py-1.5 pr-3 font-medium">
@@ -197,19 +198,54 @@ export function DashboardPage({
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ week, totals }) => (
-                <tr key={week.monday} className="border-b border-line-soft last:border-b-0">
-                  <th scope="row" className="py-1.5 pr-3 text-left font-normal">
-                    {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
-                  </th>
-                  {totals.map((hours, i) => (
-                    // oxlint-disable-next-line react/no-array-index-key -- four fixed columns
-                    <td key={i} className="py-1.5 pl-3 text-right">
-                      {fmtHours(hours)}
+              {rows.map(({ week, totals: [planned = 0, done = 0, ...running] }) => {
+                const current = now !== null && now >= week.monday && now < week.monday + 7 * DAY
+                const ahead = now !== null && now < week.monday
+                return (
+                  <tr
+                    key={week.monday}
+                    aria-current={current ? 'date' : undefined}
+                    className={`border-b border-line-soft last:border-b-0 ${current ? 'bg-[color-mix(in_srgb,var(--today)_7%,var(--surface))] font-semibold' : ''}`}
+                  >
+                    <th
+                      scope="row"
+                      className={`py-1.5 pr-3 text-left whitespace-nowrap ${current ? 'font-semibold' : 'font-normal'}`}
+                    >
+                      {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
+                      {current && (
+                        <span className="ml-2 rounded-full border border-today px-1.5 py-px text-[11px] font-medium text-today-ink">
+                          {m.dash_today()}
+                        </span>
+                      )}
+                    </th>
+                    {/* More than the weekly budget is the number to notice in this column. */}
+                    <td className={`py-1.5 pl-3 text-right ${planned > budget ? 'text-today-ink' : ''}`}>
+                      {fmtHours(planned)}
                     </td>
-                  ))}
-                </tr>
-              ))}
+                    <td className="py-1.5 pl-3 text-right">
+                      {/* A week that has not come has nothing done yet, which is not a zero to read. */}
+                      {ahead && !done ? <span className="text-muted">—</span> : fmtHours(done)}
+                      {!ahead && planned > 0 && (
+                        <span
+                          aria-hidden
+                          className="mt-0.5 ml-auto block h-1 w-14 overflow-hidden rounded-full bg-line"
+                        >
+                          <span
+                            className="block h-full rounded-full bg-done"
+                            style={{ width: `${Math.min(1, done / planned) * 100}%` }}
+                          />
+                        </span>
+                      )}
+                    </td>
+                    {running.map((hours, i) => (
+                      // oxlint-disable-next-line react/no-array-index-key -- two fixed columns
+                      <td key={i} className={`py-1.5 pl-3 text-right ${ahead && i === 1 ? 'text-muted' : ''}`}>
+                        {fmtHours(hours)}
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

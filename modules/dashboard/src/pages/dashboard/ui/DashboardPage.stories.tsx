@@ -42,6 +42,23 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /**
+ * The weekly numbers as a table: the week on screen today is marked, and a week that has not come shows no "0 h
+ * done".
+ */
+export const DataTableMarksThisWeek: Story = {
+  play: async ({ canvasElement }) => {
+    const summary = await within(canvasElement).findByText(m.dash_table())
+    await userEvent.click(summary)
+    const table = summary.closest('details')?.querySelector('table')
+    const current = table?.querySelectorAll('tr[aria-current="date"]') ?? []
+    await expect(current).toHaveLength(1)
+    await expect(current[0]).toHaveTextContent(m.dash_today())
+    const last = table?.querySelector('tbody tr:last-child td:nth-of-type(2)')
+    await expect(last).toHaveTextContent('—')
+  },
+}
+
+/**
  * From 1500 px the cards between the tiles and the weekly load stand two to a row, each pair one height; the tiles
  * keep the whole width. A narrower window keeps one column.
  */
