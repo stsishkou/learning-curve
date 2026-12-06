@@ -53,3 +53,8 @@ Features built after the guide's pinned commit that no chapter tells.
   Source: `docs/superpowers/plans/2026-12-01-timeline-weekly-load.md`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.
+- **An API for agents** (area: MCP server)
+  Source: `docs/api-research.md` (A1–A12). Commits: `11b1eee` to `88f5beb` on `feat/api-edge`. Since `language-models`:
+  apply, undo and redo are marked destructive; each tool that answers data declares an `outputSchema`; an update is
+  bound to the `revision` its preview answered; three prompts, not one; routes for the history, catch-up, free time,
+  re-balance, quick add, a CSV log and a stream of plan writes.

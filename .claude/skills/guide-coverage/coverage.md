@@ -34,7 +34,7 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | Tooling and guardrails | Nx, Oxlint, Oxfmt | `nx.json`, `.oxlintrc.json`, `steiger.config.ts`, `commitlint.config.js`, `scripts/check-graph.ts` | `guardrails`, `workspace`, `affected-ci` | terminal |
 | CI and deployment | GitHub Actions | `.github/workflows`, `docs/deployment.md` | `affected-ci`, `shipping` | hosting table |
 | Container and environment | Docker | `apps/web/Dockerfile`, `compose.yaml`, `Caddyfile`, `planner.env.example`, `scripts/docker-smoke.sh` | none yet | none yet |
-| Shared stopwatch | TypeScript, SSE | `packages/plan-domain/src/focus`, `packages/plan-service/src/services/focus.ts`, `apps/web/src/routes/api/focus.ts`, `apps/web/src/routes/api/focus_.events.ts`, `modules/planner/src/pages/focus` | `planner-grows` | none yet |
+| Shared stopwatch | TypeScript, SSE | `packages/plan-domain/src/focus`, `packages/plan-service/src/services/focus.ts`, `apps/web/src/routes/api/focus.ts`, `apps/web/src/routes/api/focus_.events.ts`, `apps/web/src/server/event-stream.ts`, `modules/planner/src/pages/focus` | `planner-grows` | none yet |
 | Mac app | Swift, SwiftUI | `apps/apple` | none yet | none yet |
 | Database store | none yet | none yet | none yet | none yet |
 | API in Python | Python, FastAPI | none yet | none yet | none yet |

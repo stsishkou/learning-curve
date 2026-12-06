@@ -10,6 +10,34 @@ endpoint, schemas, the guide), `docs/calendar-integration-research.md` and `docs
 the sync), `docs/competitive-landscape-research.md` (5 Dec: rivals, matrix row C16), `docs/competitive-direction.md`
 (5 Dec: stages and decisions D1–D12), `docs/phone-reach-research.md` and `docs/course-intake-research.md`.
 
+**Status, 6 Dec.** Items 1 to 12 of the ranking (§7) are built on `feat/api-edge`, in the order §7 recommends:
+
+| Item | Built as | Commits |
+|---|---|---|
+| A5 | `apply_update`, `undo_changes` and `redo_changes` marked destructive; `get_plan` answers 8 weeks by default | `11b1eee` |
+| A4 | every tool that answers data declares an `outputSchema` and answers `structuredContent` | `a7f4f03` |
+| A1 | `get_history`, `undo_changes`, `redo_changes`; `GET` and `POST /api/plan-history`; an assistant's steps marked | `7ced5ac` |
+| A2 | `get_catch_up`, `GET /api/plan-catch-up` | `b774c3d` |
+| A3 | `status` per course in `get_accuracy`: you vs plan, plan vs target, forecast vs target | `604357c` |
+| A7 | previews answer `revision`; an apply on a moved plan is `stale`, 409; `ETag`, 304 and `If-Match` over HTTP | `8172573`, `99080d0` |
+| A6 | `find_free_time`, `GET /api/plan-free-time`; the free slot now keeps the day limit | `de7c0f8`, `38e2dda` |
+| A10 | `POST /api/plan-rebalance`; the argument reader moved into `plan-service` | `a275daf` |
+| A9 | `GET /api/plan/events` | `435048e` |
+| A8 | `POST /api/plan-quick` | `ab237d0` |
+| A11 | prompts `review_week` and `catch_up` | `e2fbbcb` |
+| A12 | `GET /api/plan-log.csv` | `88f5beb` |
+
+Where the build differs from §6:
+
+- A6's route is `/api/plan-free-time`, named like the other plan routes, and its use case sits on the busy service.
+- A7's revision travels in the update itself as well as in `If-Match`. `GET /api/plan` sends an `ETag` only where the
+  plan can be written.
+- A8 stores the step as the person's own, not an assistant's, in the `personal` calendar unless the body names one.
+- A11's `add_course` still waits on I1.
+- A12 adds whether the stopwatch measured the time, and a status: done, skipped, missed or planned.
+
+Next by §7: A13, `POST /mcp` on localhost (E3).
+
 Legend:
 
 - **(d)** read on the page that owns the claim. Pages were read with WebFetch, which returns a summary of the page, so
