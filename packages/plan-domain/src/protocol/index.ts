@@ -13,3 +13,10 @@ export {
   type HistoryReport,
   type ReportedStep,
 } from './history'
+export {
+  CATCH_UP_RESULT_SCHEMA,
+  catchUpReport,
+  type CatchUpReport,
+  type CatchUpReportOption,
+  type OutlookReport,
+} from './catch-up'

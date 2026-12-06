@@ -3,6 +3,7 @@ import { accuracyReport } from '@lc/plan-domain/insights'
 import {
   PLAN_SCHEMA,
   UPDATE_SCHEMA,
+  catchUpReport,
   compactPlan,
   historyMove,
   historyReport,
@@ -103,6 +104,8 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
           return typed(accuracyReport(plan, now(), typeof args.calendar === 'string' ? args.calendar : undefined))
         case 'get_history':
           return typed(historyReport(unwrap(await services.plans.view(actor)).history, parseHistoryQuery(args)))
+        case 'get_catch_up':
+          return typed(catchUpReport(plan, now()))
         case 'undo_changes':
         case 'redo_changes': {
           const { cursor, steps } = parseHistoryStep(args)

@@ -1,13 +1,7 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { nextDeadline, type Plan, type PlanChange } from '@lc/plan-domain'
-import {
-  catchUpScenarios,
-  planOutlook,
-  withMoves,
-  type CatchUpScenario,
-  type PlanOutlook,
-} from '@lc/plan-domain/insights'
+import { catchUpOptions, type CatchUpScenario, type PlanOutlook } from '@lc/plan-domain/insights'
 import { Button, Modal } from '@lc/ui'
 import { useMemo, useState } from 'react'
 
@@ -65,12 +59,9 @@ export function CatchUpDialog({ plan, open, now, onChange, onShift, onRebalance,
 
 function Scenarios({ plan, now, open, onChange, onShift, onRebalance, onClose }: Omit<Props, 'now'> & { now: number }) {
   const { keep, options } = useMemo(() => {
-    const asIs: Option = { id: 'keep', moves: [], unplaced: [], outlook: planOutlook(plan, now) }
-    const scenarios = catchUpScenarios(plan, now).map((scenario): Option => ({
-      ...scenario,
-      outlook: planOutlook(withMoves(plan, scenario.moves), now),
-    }))
-    return { keep: asIs, options: [asIs, ...scenarios] }
+    const { asIs, scenarios } = catchUpOptions(plan, now)
+    const kept: Option = { id: 'keep', moves: [], unplaced: [], outlook: asIs }
+    return { keep: kept, options: [kept, ...scenarios] }
   }, [plan, now])
   const [choice, setChoice] = useState<Choice>(options[1]?.id ?? 'keep')
   const [error, setError] = useState('')

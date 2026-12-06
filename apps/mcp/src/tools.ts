@@ -1,5 +1,6 @@
 import {
   ACCURACY_RESULT_SCHEMA,
+  CATCH_UP_RESULT_SCHEMA,
   HISTORY_MOVE_SCHEMA,
   HISTORY_RESULT_SCHEMA,
   PREVIEW_RESULT_SCHEMA,
@@ -81,6 +82,15 @@ export const TOOLS = [
       },
     },
     outputSchema: HISTORY_RESULT_SCHEMA,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_catch_up',
+    title: 'Work out ways to catch up',
+    description:
+      "Whether the plan is on track, and when it is not, the ways to bring it back in line, each worked out and priced as Catch-up in the planner does. `asIs` is the plan as it stands: missed sessions, the finish, the nearest deadline with the days to spare before it, the heaviest week and the weeks over budget, and `onTrack`. Each option is one of `push` (every open session slides to a later study day: the weekly load stays, the plan ends later), `squeeze` (only the missed sessions move, into the Saturday buffers and an extra hour after the coming days' sessions: the end stays, those weeks get heavier) or `pace` (every session ahead gets the length it really takes at its course's pace so far). It comes with the `update` that does it, ready for preview_update and apply_update, the sessions it found no room for, its outlook, and `buys`: how that outlook differs from the plan as it stands. Nothing is stored. Say the verdict first, then the options with their price, and store one only when the person picks it.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    outputSchema: CATCH_UP_RESULT_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {

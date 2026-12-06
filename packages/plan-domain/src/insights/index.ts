@@ -25,7 +25,15 @@ export { weekLoads, type WeekLoad } from './week-load'
 export { studyStreak, type StudyDay, type StudyStreak } from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
 export { finishRange, paceForecast, type FinishRange, type PaceForecast, type RangeOptions } from './forecast'
-export { catchUpScenarios, planOutlook, withMoves, type CatchUpScenario, type PlanOutlook } from './replan'
+export {
+  catchUpOptions,
+  catchUpScenarios,
+  planOutlook,
+  withMoves,
+  type CatchUpOption,
+  type CatchUpScenario,
+  type PlanOutlook,
+} from './replan'
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { planStats, type PlanStats, type WeekStats } from './stats'

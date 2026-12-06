@@ -17,6 +17,7 @@ import { Route as ApiFocusRouteImport } from './routes/api/focus'
 import { Route as ApiIcsZipRouteImport } from './routes/api/ics-zip'
 import { Route as ApiPlanRouteImport } from './routes/api/plan'
 import { Route as ApiPlanAccuracyRouteImport } from './routes/api/plan-accuracy'
+import { Route as ApiPlanCatchUpRouteImport } from './routes/api/plan-catch-up'
 import { Route as ApiPlanGuideRouteImport } from './routes/api/plan-guide'
 import { Route as ApiPlanHistoryRouteImport } from './routes/api/plan-history'
 import { Route as ApiPlanSchemaRouteImport } from './routes/api/plan-schema'
@@ -64,6 +65,11 @@ const ApiPlanRoute = ApiPlanRouteImport.update({
 const ApiPlanAccuracyRoute = ApiPlanAccuracyRouteImport.update({
   id: '/api/plan-accuracy',
   path: '/api/plan-accuracy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanCatchUpRoute = ApiPlanCatchUpRouteImport.update({
+  id: '/api/plan-catch-up',
+  path: '/api/plan-catch-up',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPlanGuideRoute = ApiPlanGuideRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
+  '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
+  '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
+  '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/api/ics-zip'
     | '/api/plan'
     | '/api/plan-accuracy'
+    | '/api/plan-catch-up'
     | '/api/plan-guide'
     | '/api/plan-history'
     | '/api/plan-schema'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/api/ics-zip'
     | '/api/plan'
     | '/api/plan-accuracy'
+    | '/api/plan-catch-up'
     | '/api/plan-guide'
     | '/api/plan-history'
     | '/api/plan-schema'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/api/ics-zip'
     | '/api/plan'
     | '/api/plan-accuracy'
+    | '/api/plan-catch-up'
     | '/api/plan-guide'
     | '/api/plan-history'
     | '/api/plan-schema'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   ApiIcsZipRoute: typeof ApiIcsZipRoute
   ApiPlanRoute: typeof ApiPlanRoute
   ApiPlanAccuracyRoute: typeof ApiPlanAccuracyRoute
+  ApiPlanCatchUpRoute: typeof ApiPlanCatchUpRoute
   ApiPlanGuideRoute: typeof ApiPlanGuideRoute
   ApiPlanHistoryRoute: typeof ApiPlanHistoryRoute
   ApiPlanSchemaRoute: typeof ApiPlanSchemaRoute
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/api/plan-accuracy'
       fullPath: '/api/plan-accuracy'
       preLoaderRoute: typeof ApiPlanAccuracyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-catch-up': {
+      id: '/api/plan-catch-up'
+      path: '/api/plan-catch-up'
+      fullPath: '/api/plan-catch-up'
+      preLoaderRoute: typeof ApiPlanCatchUpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/plan-guide': {
@@ -364,6 +384,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIcsZipRoute: ApiIcsZipRoute,
   ApiPlanRoute: ApiPlanRoute,
   ApiPlanAccuracyRoute: ApiPlanAccuracyRoute,
+  ApiPlanCatchUpRoute: ApiPlanCatchUpRoute,
   ApiPlanGuideRoute: ApiPlanGuideRoute,
   ApiPlanHistoryRoute: ApiPlanHistoryRoute,
   ApiPlanSchemaRoute: ApiPlanSchemaRoute,

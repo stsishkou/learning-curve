@@ -24,6 +24,7 @@ test('the tools, readers first and each writer after the reader it needs', async
     'get_plan',
     'get_accuracy',
     'get_history',
+    'get_catch_up',
     'preview_update',
     'apply_update',
     'undo_changes',
@@ -87,6 +88,7 @@ test('every tool with an output schema answers an object that fits it, which the
   expect(typed).toEqual([
     'get_accuracy',
     'get_history',
+    'get_catch_up',
     'preview_update',
     'apply_update',
     'undo_changes',
@@ -112,7 +114,10 @@ test('every tool with an output schema answers an object that fits it, which the
   expect(answers.at(3)?.structuredContent).toMatchObject({ ok: true, applied: 1 })
 })
 
-const structured = (answer: Awaited<ReturnType<Client['callTool']>>) => answer.structuredContent ?? {}
+function structured(answer: Awaited<ReturnType<Client['callTool']>>): Record<string, unknown> {
+  const content: unknown = answer.structuredContent
+  return typeof content === 'object' && content !== null ? { ...content } : {}
+}
 
 test('an assistant reads the history, undoes its own change with the cursor it read, and redoes it', async () => {
   const client = await connected()
@@ -138,4 +143,16 @@ test('undo with nothing to undo says so, and changes nothing', async () => {
   const answer = await client.callTool({ name: 'undo_changes', arguments: { cursor: 0 } })
   expect(answer.isError).toBe(true)
   expect(JSON.stringify(answer.content)).toContain('Nothing to undo')
+})
+
+test('get_catch_up on a plan behind gives the verdict, then each way back as an update the plan takes', async () => {
+  const client = await connected()
+  await client.listTools()
+  const report = structured(await client.callTool({ name: 'get_catch_up', arguments: {} }))
+  expect(report).toMatchObject({ asIs: { onTrack: false }, options: [{ id: 'push' }, { id: 'squeeze' }] })
+  const squeeze: unknown = Array.isArray(report.options) ? report.options.at(1) : null
+  const update: unknown = typeof squeeze === 'object' && squeeze !== null && 'update' in squeeze ? squeeze.update : null
+  if (typeof update !== 'object' || update === null) throw new Error('squeeze comes with an update')
+  const preview = await client.callTool({ name: 'preview_update', arguments: { ...update } })
+  expect(structured(preview)).toMatchObject({ ok: true })
 })
