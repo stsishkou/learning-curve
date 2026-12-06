@@ -24,12 +24,12 @@ const OWNED = 'mac-'
 const LAST = 'menu-sizes.txt'
 const WAIT_MS = 20_000
 
-// What a picture shows reaches further than its own view: shared design, strings, the snapshot mode, this script and
-// the fixture. A change in any of them is worth a note, so every picture names them all.
+// What a picture shows reaches further than its own view: shared design, strings, the snapshot mode and the fixture.
+// A change in any of them is worth a note, so every picture names them all. This script is not among them: it is
+// newer than the commit the Mac chapters are written against, and it decides how a picture is made, not what is in it.
 const SOURCES = [
   'apps/apple/Mac',
   'apps/apple/FocusKit/Sources',
-  'apps/apple/scripts',
   'packages/plan-domain/src/focus/fixtures/snapshot-progress.json',
 ]
 
