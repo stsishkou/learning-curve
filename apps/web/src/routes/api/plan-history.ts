@@ -3,11 +3,8 @@ import { parseHistoryQuery, parseHistoryTravel } from '@lc/plan-service'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { actorOf } from '#/server/actor'
-import { failed, respond } from '#/server/respond'
+import { failed, respond, unreadable } from '#/server/respond'
 import { services } from '#/server/services'
-
-const unreadable = (err: unknown) =>
-  Response.json({ ok: false, problem: { message: err instanceof Error ? err.message : String(err) } }, { status: 422 })
 
 /**
  * GET /api/plan-history — the changes stored in the plan, oldest first, and `cursor`, how many are applied. Each step

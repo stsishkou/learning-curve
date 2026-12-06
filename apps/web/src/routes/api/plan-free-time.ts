@@ -3,11 +3,8 @@ import { parseFreeTimeQuery } from '@lc/plan-service'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { actorOf } from '#/server/actor'
-import { respond } from '#/server/respond'
+import { respond, unreadable } from '#/server/respond'
 import { services } from '#/server/services'
-
-const unreadable = (err: unknown) =>
-  Response.json({ ok: false, problem: { message: err instanceof Error ? err.message : String(err) } }, { status: 422 })
 
 /**
  * GET /api/plan-free-time — free times for a session, as the planner's Move finds them: `?minutes=<n>` for a new one,

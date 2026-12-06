@@ -2,14 +2,11 @@ import { parseFocusCommand, type FocusCommand } from '@lc/plan-domain/focus'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { actorOf } from '#/server/actor'
-import { failed, respond, statusOf } from '#/server/respond'
+import { failed, respond, statusOf, unreadable } from '#/server/respond'
 import { services } from '#/server/services'
 
 /** The service's own words for a conflict are about the plan */
 const MOVED = 'The stopwatch was changed elsewhere meanwhile'
-
-const unreadable = (err: unknown) =>
-  Response.json({ ok: false, problem: { message: err instanceof Error ? err.message : String(err) } }, { status: 422 })
 
 /**
  * GET /api/focus — the shared stopwatch and today's queue, everything a screen draws (`FOCUS_SNAPSHOT_SCHEMA`).

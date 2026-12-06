@@ -2,12 +2,9 @@ import { parseUpdate, reportPreview, updateOutcome, type PlanUpdate } from '@lc/
 import { createFileRoute } from '@tanstack/react-router'
 
 import { actorOf } from '#/server/actor'
-import { failed, respond } from '#/server/respond'
+import { failed, respond, unreadable } from '#/server/respond'
 import { revisionOf, tagOf } from '#/server/revision-tag'
 import { services } from '#/server/services'
-
-const unreadable = (err: unknown) =>
-  Response.json({ ok: false, problem: { message: err instanceof Error ? err.message : String(err) } }, { status: 422 })
 
 /**
  * POST /api/plan-update — takes an update (see `/api/plan-schema`) as JSON, or as the text of a chat answer that

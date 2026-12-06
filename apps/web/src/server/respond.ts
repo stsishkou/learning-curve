@@ -16,6 +16,10 @@ export const statusOf = (failure: PlanFailure): number => STATUS[failure.kind]
 export const failed = (failure: PlanFailure): Response =>
   Response.json({ ok: false, problem: { message: failureMessage(failure) } }, { status: statusOf(failure) })
 
+/** A request an `/api/*` route cannot read, answered as a failure is: `{ ok: false, problem: { message } }`, 422. */
+export const unreadable = (err: unknown): Response =>
+  Response.json({ ok: false, problem: { message: err instanceof Error ? err.message : String(err) } }, { status: 422 })
+
 /**
  * What a server function answers for a call on the plan: its value, or its failure thrown as an error whose message
  * the page shows.
