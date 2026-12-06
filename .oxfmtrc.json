@@ -11,6 +11,7 @@
     "**/plan-content/src/content.ts",
     "**/routeTree.gen.ts",
     "**/messages/",
+    "**/*.xcassets/",
     "pnpm-lock.yaml",
     "*.md",
     ".idea/",
