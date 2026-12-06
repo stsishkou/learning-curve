@@ -178,7 +178,10 @@ export interface Proposal {
 export type Reading =
   /** Nothing the plan follows changed (the app's own write coming back, a colour, a reminder): note the etag */
   | { kind: 'seen'; uid: string; etag: string }
-  /** Its title was cleared, or a whole series was moved: the plan cannot take that, so its version is written back */
+  /**
+   * Its title was cleared, a whole series was moved, or it changed between timed and whole-day: the plan cannot take
+   * that, so its version is written back
+   */
   | { kind: 'reset'; uid: string; etag: string }
   | { kind: 'proposal'; proposals: Proposal[] }
   /** Nothing to note: not an event the app keeps, or a repeat that matches the plan again */
@@ -190,6 +193,11 @@ const marked = (summary: string) => summary.startsWith('✓')
 
 /** A plan wall-clock moment for a time read back: a whole day starts at midnight. */
 const wallStart = (wall: string) => (wall.length === 10 ? `${wall}T00:00` : wall)
+/**
+ * Whether an event read back changed between timed and whole-day. A patch cannot set `allDay`, so taking its times
+ * would store a bare date as a session's end, read as midnight: a session 24 hours long.
+ */
+const reshapedIn = (event: PlanEvent, start: string) => (start.length === 10) !== (event.allDay === true)
 
 /**
  * What an event read from a calendar app proposes. A ✓ typed before the title marks the session done and taking it
@@ -213,15 +221,16 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
     if (item.cancelled) return event.skip?.includes(day) ? NONE : propose(skipDay(event, day))
     const { start, end } = item
     const slot = `${day}T${event.start.slice(11, 16)}`
-    if (!start || !end || event.allDay || start === slot) return NONE
+    if (!start || !end || event.allDay || start === slot || reshapedIn(event, start)) return NONE
     return propose({ type: 'event.detach', uid, day, start, end })
   }
   if (etag === row.etag) return { kind: 'seen', uid, etag }
 
   if (item.cancelled) return propose(null)
 
-  const changes: PlanChange[] = []
   const { summary, start, end } = item
+  if (start && reshapedIn(event, start)) return { kind: 'reset', uid, etag }
+  const changes: PlanChange[] = []
   if (marked(summary) !== marked(row.summary) && marked(summary) !== (event.done === true)) {
     changes.push({ type: 'events.done', uids: [uid], done: marked(summary) })
   }

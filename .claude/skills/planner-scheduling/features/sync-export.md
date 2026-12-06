@@ -1,6 +1,6 @@
 # Sync and export
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth:
+Reviewed: 2026-12-06 at f02a357. Source of truth:
 
 - `docs/google-compatibility-research.md` (defects D1–D7, absences and tasks);
 - `docs/calendar-sync-research.md` and `docs/calendar-integration-research.md`;
@@ -19,6 +19,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
   - weekly repeats with an end and skipped days;
   - busy or free.
 - **D1–D3 are fixed** (360e6dc): an all-day repeat's skipped days and last day are written as dates.
+- **D5 is fixed** (6 Dec): an event that changed between timed and whole-day in the app is never taken. `readRemote` answers `reset` and the plan's version is written back (`calendar-sync.test.ts`, `google.test.ts`); one repeat changed that way is ignored. `googleTime` sends the form it does not use as null, so the patch clears it.
 - **The feed and a synced calendar open a session's title with its calendar's short name** (`titleOutside`), and a title read back loses it (`titleInside`), so what Google and Outlook hold did not change when titles became topics (625c918). See [Event shapes](../concepts/event-shapes.md).
 
 ## Rules that hold
@@ -29,19 +30,19 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 ## Open
 
-1. **D5: a session turned into an all-day event in Google comes back as a patch whose end is a bare date,** and the sync accepts it. The session could become 24 h long and count toward the week. This can corrupt data, so fix it first. Size S.
-2. **D4: an all-day event resized in Google is ignored on the way back.** Size S.
-3. **D6: one day of an all-day series moved in Google is ignored.** Size S.
-4. **D7: restoring a deleted day of an all-day series writes a timed event.** Size S.
-5. **A moved repeat is exported as a separate event plus a skipped day,** instead of an override of that one repeat. Size M.
-6. **Days off are not synced or exported** (time-off stage F).
-7. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar.
+1. **D4: an all-day event resized in Google is ignored on the way back.** Size S.
+2. **D6: one day of an all-day series moved in Google is ignored.** Size S.
+3. **D7: restoring a deleted day of an all-day series writes a timed event.** Size S.
+4. **A moved repeat is exported as a separate event plus a skipped day,** instead of an override of that one repeat. Size M.
+5. **Days off are not synced or exported** (time-off stage F).
+6. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar. The reset of D5 leans on one of them: that a patch with `date: null` clears the whole-day form, which only the fake Google confirms so far.
+7. **One repeat of a timed series made a whole day in the app is ignored,** like a moved day of an all-day series (D6): the app shows it, the plan does not, and nothing tells the person. Source: 6 Dec. Size S.
 
 ## Trajectory
 
-- **Next:** D5, then D4, D6 and D7.
+- **Next:** D4, D6 and D7.
 - **Then:** overrides for single repeats, and stage F.
 
 ## Lessons
 
-None yet.
+- **A fake that replaces a field hides what a patch leaves behind.** `FakeGoogle` overwrote `start` whole, so writing hours back over a whole-day event looked right; Google merges the fields of an object. The fake now merges and clears nulls as Google does (6 Dec).

@@ -244,3 +244,32 @@ test('an edit made in the app is taken unless the planner changed the same thing
   const backwards = { start: `${day}T08:00`, end: `${day}T07:00` }
   expect(triage(fixturePlan, state, proposed(backwards, state)).hold).toMatchObject([{ hold: 'misfit' }])
 })
+
+test('a session made a whole day in the app is written back as the plan has it, not stretched to 24 hours', () => {
+  const state = synced(fixturePlan)
+  const day = session.start.slice(0, 10)
+  const reading = readRemote(remote(session.uid, { start: day, end: '2099-01-01' }), fixturePlan, state)
+  expect(reading).toEqual({ kind: 'reset', uid: session.uid, etag: 'edited' })
+})
+
+test('a whole-day event given hours in the app is written back as a whole day', () => {
+  const trip = { ...session, allDay: true, start: '2026-12-01T00:00', end: '2026-12-04T00:00' }
+  const plan = { ...fixturePlan, events: fixturePlan.events.map((e) => (e.uid === trip.uid ? trip : e)) }
+  const item: RemoteEvent = {
+    id: `id-${trip.uid}`,
+    uid: trip.uid,
+    etag: 'edited',
+    cancelled: false,
+    summary: writtenOf(trip, plan).summary,
+    start: '2026-12-01T10:00',
+    end: '2026-12-01T11:00',
+  }
+  expect(readRemote(item, plan, synced(plan))).toEqual({ kind: 'reset', uid: trip.uid, etag: 'edited' })
+})
+
+test('one repeat made a whole day in the app proposes nothing the plan cannot hold', () => {
+  const state = synced(fixturePlan)
+  const day = repeat.start.slice(0, 10)
+  const item = remote(repeat.uid, { id: 'one', day, start: day, end: day })
+  expect(readRemote(item, fixturePlan, state)).toEqual({ kind: 'none' })
+})

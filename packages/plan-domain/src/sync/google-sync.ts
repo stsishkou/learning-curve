@@ -52,9 +52,9 @@ export function uidOfGoogleId(id: string): string | null {
 }
 
 export interface GoogleTime {
-  dateTime?: string
-  date?: string
-  timeZone?: string
+  dateTime?: string | null
+  date?: string | null
+  timeZone?: string | null
 }
 
 /** A Google Calendar event as the API returns it: the fields the sync reads. */
@@ -85,9 +85,13 @@ export interface GoogleBody {
   extendedProperties: { private: { lcUid: string } }
 }
 
-/** A plan wall-clock string as a Google time on the plan's clock. */
+/**
+ * A plan wall-clock string as a Google time on the plan's clock. The form it does not use is sent as null: a patch
+ * merges into the event's time, so an event made whole-day in Google would otherwise keep its `date` beside the
+ * `dateTime` written back.
+ */
 export const googleTime = (wall: string, timeZone: string): GoogleTime =>
-  wall.length === 10 ? { date: wall } : { dateTime: `${wall}:00`, timeZone }
+  wall.length === 10 ? { date: wall, dateTime: null, timeZone: null } : { dateTime: `${wall}:00`, timeZone, date: null }
 
 /** The plan event `uid` as it is written to Google. */
 export function googleBody(uid: string, written: Written, timeZone: string): GoogleBody {

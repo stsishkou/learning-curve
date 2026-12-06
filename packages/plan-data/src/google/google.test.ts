@@ -133,6 +133,18 @@ test('a move and a new title made in Google go into the plan, and Undo writes th
   expect(google.event(idOf(renamed))?.summary).toBe(renamed.title)
 })
 
+test('a session made a whole day in Google stays as long as it was, and Google gets its hours back', async () => {
+  const session = itemAt(await sessions(), 3)
+  google.edit(idOf(session), { start: { date: day(session) }, end: { date: addDays(day(session), 1) } })
+  expect(await sync()).toMatchObject({ inbox: [], error: null })
+  expect(await planEvent(session.uid)).toMatchObject({ start: session.start, end: session.end })
+  expect(google.event(idOf(session))).toMatchObject({
+    start: { dateTime: `${session.start}:00`, timeZone: 'Europe/Minsk' },
+    end: { dateTime: `${session.end}:00`, timeZone: 'Europe/Minsk' },
+  })
+  expect(google.event(idOf(session))?.start).not.toHaveProperty('date')
+})
+
 test('an edit to what the planner changed too waits, and is left alone in Google until decided', async () => {
   const [kept, taken] = [itemAt(await sessions(), 3), itemAt(await sessions(), 4)]
   // Changed in Google, then in the planner before any round read Google: a save starts a round at once.
