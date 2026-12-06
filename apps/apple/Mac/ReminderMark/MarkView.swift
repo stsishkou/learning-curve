@@ -8,6 +8,7 @@ struct MarkView: View {
     let state: MarkState
     /// The mark was pressed: its controller follows the pointer from there
     var pressed: () -> Void = {}
+    var started: () -> Void = {}
     var snoozed: () -> Void = {}
     var later: () -> Void = {}
     /// A look other than the chosen one, for a picture of it
@@ -35,7 +36,7 @@ struct MarkView: View {
                             for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue,
                             chosen: settings.tint.color
                         ),
-                        pressed: pressed, snoozed: settings.markSnooze > 0 ? snoozed : nil, snooze: settings.markSnooze,
+                        pressed: pressed, start: state.startable ? started : nil, snoozed: settings.markSnooze > 0 ? snoozed : nil, snooze: settings.markSnooze,
                         later: state.movable ? later : nil, move: settings.markLater
                     )
                     .offset(x: state.cardShift)

@@ -59,6 +59,8 @@ final class MarkPanelController {
         state.reminder = reminder
         let movable = model.focus.snapshot.flatMap { reminder.later(in: $0, minutes: model.settings.markLater) } != nil
         if state.movable != movable { state.movable = movable }
+        let startable = model.focus.snapshot.flatMap { reminder.press(in: $0) } != nil
+        if state.startable != startable { state.startable = startable }
         if fresh || panel?.isVisible != true { show(fresh: fresh) }
         panel?.level = model.settings.aboveFullScreen ? .statusBar : .floating
     }
@@ -124,6 +126,7 @@ final class MarkPanelController {
         let view = MarkView(
             settings: model.settings, state: state,
             pressed: { [weak self] in self?.pressed() },
+            started: { [weak self] in self?.start() },
             snoozed: { [weak self] in self?.snooze() },
             later: { [weak self] in self?.later() }
         )
@@ -224,6 +227,12 @@ final class MarkPanelController {
             let press = reminder.press(in: snapshot)
         else { return }
         model.press(press)
+    }
+
+    /// The card's own button: the same as a click on the mark, with no press to follow.
+    private func start() {
+        press = nil
+        act()
     }
 
     private func later() {

@@ -45,10 +45,12 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 
 ## The press
 
-- **MAC-mark-click** (holds) A click on the mark starts the session, takes the break, or goes back to work. For a
-  reader it sends nothing.
+- **MAC-mark-click** (holds) A click on the mark, or on the button the card names it with (Start, Take a break, Back
+  to work), starts the session, takes the break, or goes back to work. For a reader it sends nothing, and the card
+  has no such button.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aClickDoesWhatTheReminderIsFor"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aReaderSendsNothing"
+  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "start: state.startable ? started : nil"
 - **MAC-mark-snooze** (holds) With a snooze set in Settings the card has an A bit later button, which hides that
   reminder for the snooze's minutes and moves nothing in the plan. Without one, which is how the app comes, the mark
   stays until it is answered or its session is put off.

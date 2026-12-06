@@ -5,8 +5,10 @@ import SwiftUI
 struct MarkCard: View {
     var reminder: Reminder
     var tint: Color
-    /// The card was pressed anywhere but on Later
+    /// The card was pressed anywhere but on a button
     var pressed: () -> Void = {}
+    /// Does what the reminder is for; nil for a reader, who can start nothing
+    var start: (() -> Void)?
     /// Hides the mark for a while; nil when there is no snooze
     var snoozed: (() -> Void)?
     /// Minutes the mark is hidden for
@@ -16,7 +18,7 @@ struct MarkCard: View {
     /// Minutes the session is put off by
     var move = 0
 
-    static let width = 450.0
+    static let width = 520.0
     static let height = 56.0
     private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
@@ -42,16 +44,37 @@ struct MarkCard: View {
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            // Later is outside this: a press on it must never count as a press on the mark.
+            // The buttons are outside this: a press on one must never count as a press on the mark.
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed() })
-            // The words stay: an arrow alone was not read as a way to put the reminder off.
-            if let snoozed {
-                chip("A bit later", symbol: "moon.zzz.fill", action: snoozed)
-                    .help(Text("Remind again in \(snooze) min"))
+            if let start {
+                Button(action: start) {
+                    Label(act, systemImage: symbol)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(.black)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 11)
+                        .frame(height: 30)
+                        .background(.white.opacity(0.94), in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
             }
-            if let later {
-                chip("Later", symbol: "arrow.clockwise", action: later)
-                    .help(Text("Move the session about \(move) min later"))
+            // The one thing to do is the one loud button. The ways to put it off stand one over the other, small
+            // and quiet, and keep their words: an arrow alone was not read as a way to put the reminder off.
+            if snoozed != nil || later != nil {
+                VStack(alignment: .leading, spacing: 3) {
+                    if let snoozed {
+                        chip("A bit later", symbol: "moon.zzz.fill", action: snoozed)
+                            .help(Text("Remind again in \(snooze) min"))
+                    }
+                    if let later {
+                        chip("Later", symbol: "arrow.clockwise", action: later)
+                            .help(Text("Move the session about \(move) min later"))
+                    }
+                }
+                // As wide as its longer word, and no wider: left to itself it takes all the card can give.
+                .fixedSize()
             }
         }
         .padding(.leading, 11)
@@ -70,11 +93,14 @@ struct MarkCard: View {
     private func chip(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                .padding(.horizontal, 10)
-                .frame(height: 28)
-                .background(.white.opacity(0.18), in: .capsule)
-                .contentShape(.capsule)
+                .labelStyle(.titleAndIcon)
+                .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.78))
+                .padding(.horizontal, 7)
+                .frame(height: 21)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white.opacity(0.1), in: .rect(cornerRadius: 7))
+                .contentShape(.rect(cornerRadius: 7))
         }
         .buttonStyle(.plain)
     }
@@ -82,6 +108,18 @@ struct MarkCard: View {
     /// `4:12` before the reminder's zero, `+0:31` past it
     static func time(_ left: Double) -> String {
         (left < 0 ? "+" : "") + TimeText.clock(abs(left))
+    }
+
+    private var act: LocalizedStringKey {
+        switch reminder.reason {
+        case .session: "Start"
+        case .work: "Take a break"
+        case .rest: "Back to work"
+        }
+    }
+
+    private var symbol: String {
+        if case .work = reminder.reason { "cup.and.saucer.fill" } else { "play.fill" }
     }
 
     private var title: Text {

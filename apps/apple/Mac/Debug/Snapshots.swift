@@ -107,6 +107,7 @@ enum Snapshots {
                     let both = mark(left: 252, hovered: true)
                     both.reminder = Reminder(reason: .session(session), id: "picture", left: 252_000, lead: 600_000)
                     both.movable = true
+                    both.startable = true
                     write(
                         MarkView(settings: model.settings, state: both),
                         to: directory.appending(path: "mark-card-session.png"),
@@ -133,6 +134,7 @@ enum Snapshots {
         let state = MarkState()
         state.reminder = Reminder(reason: .work, id: "picture", left: left * 1000, lead: 600_000)
         state.hovered = hovered
+        state.startable = hovered
         state.posed = 0.6
         return state
     }
