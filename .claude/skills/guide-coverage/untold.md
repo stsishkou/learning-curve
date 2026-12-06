@@ -11,15 +11,6 @@ then goes into its row of [coverage.md](coverage.md).
 
 ## Ranked
 
-- **Ports and use cases** (area: Service layer)
-  Chapter 25, `service-layer`. Commits: `d36a31e`, `18eea25`, `9ea411c`, `4e78c55`.
-  Visual: the map gains `plan-service` and `plan-content`; a sequence of one edit from a route through a use case to a port.
-- **A contract suite per port** (area: Service layer)
-  Chapter 26, `contract-suites`. Commits: `3c5c673`, `5c35247`, `b56da6e`, `e83923d`.
-  Visual: a sequence of two writers and a conflict; a topology of one suite and two adapters.
-- **The planner in a container** (area: Container and environment)
-  Chapter 27, `container`. Commits: `31397e8`, `12fc6ad`, `db94db3`.
-  Visual: a topology of proxy, planner and volume; a terminal.
 - **One stopwatch on the server** (area: Shared stopwatch)
   Chapter 28, `shared-stopwatch`. Commits: `b64dda3`, `116499e`, `8a30eb8`.
   Visual: a sequence of a press in one screen reaching another; the stories of `Planner/Page/FocusPage`.
@@ -43,6 +34,8 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **The owner's courses leave the domain** (area: The owner's courses)
+  Source: commit `169291a`. Chapter 25's map shows `plan-content` from that chapter on, but no chapter tells the move.
 - **A posed Settings picture** (area: Mac app)
   Source: `apps/apple/Mac/Debug/Snapshots.swift`. `settings.png` shows live connection figures and a clock warning,
   so two runs differ and `apps/apple/scripts/shots.mjs` leaves it out. The snapshot mode needs a posed Settings view

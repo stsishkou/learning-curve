@@ -1,0 +1,230 @@
+### A fake is a second implementation
+
+<ChapterLink id="service-layer" /> left every use case written against ports. That pays off in tests only when a test
+can hand a use case ports that need no disk, so the repository now has a second implementation of each one, kept in
+memory.
+
+A second implementation raises a question a mock never does: does it behave like the first? A TypeScript interface
+answers a small part of it. It says `save` takes an id, a write and a revision. It does not say that `get` answers
+`null` for an unknown id, that a refused save leaves the files alone, or that the object a caller reads is its own to
+change. Those are promises, and the port states them in TSDoc, where nothing runs them. If the in-memory adapter keeps
+them slightly differently, every use case test passes against a store that does not exist in production.
+
+The fix is to write the promises once, as tests, and run them against both.
+
+### The testing entry
+
+The kit is a second entry of the service package, `@lc/plan-service/testing`: one `describe*` function per port, and
+`createMemoryPorts`.
+
+```ts file=packages/plan-service/src/testing/index.ts
+
+```
+
+It lives with the ports and not with an adapter because it is part of what a port means: `plan-data` imports the suite
+the same way it imports the interface. Two details keep the entry out of production code. Vitest is an optional peer
+dependency of the package, so only a project that tests needs it. And a lint override lets `src/testing/**` import the
+domain and Vitest and nothing else, so the kit cannot quietly lean on the file adapter it is supposed to judge.
+
+### Reading a contract suite
+
+The suite for `PlanRepository` is the one to read closely, because it holds the promise this chapter cares about most.
+
+<Walkthrough>
+
+```ts file=packages/plan-service/src/testing/contracts/plans.ts lines=1-100
+
+```
+
+<WalkStep lines="18-26" title="A function that takes a factory">
+
+A contract suite is an ordinary exported function. It takes a name for the `describe` block and `make`, which builds a
+fresh repository. The comment is the factory's own contract: one plan, owned by `owner`, no edits, writable. Everything
+that differs between adapters (a temporary directory, a variable) stays inside `make`.
+
+</WalkStep>
+
+<WalkStep lines="28-35" title="A fresh store per test">
+
+Every test starts with `await make()`. No test relies on what another left behind, so an adapter may fail one promise
+and still show clearly that it keeps the others.
+
+</WalkStep>
+
+<WalkStep lines="9-16" title="A write that really differs">
+
+`written` builds what a save replaces: edits, history and plan. It records a change, so the history it returns is not
+the one that was read. The first version reused `stored.history`, and an adapter that never wrote the history would have
+passed; commit `5c35247` closed that gap.
+
+</WalkStep>
+
+<WalkStep lines="44-61" title="A save with the revision that was read">
+
+The save answers a new revision, `revision` and the next `get` report the same one, and all three parts read back.
+Line 58 is a guard on the test itself: it fails if the history being saved equals the stored one, because then line 59
+would prove nothing.
+
+</WalkStep>
+
+<WalkStep lines="63-78" title="The conflict">
+
+Two writes are prepared from one read. The first is saved. The second still carries the revision of that read, so the
+store must answer `{ ok: false, error: 'conflict' }` and keep the first write untouched. The result is compared as a
+value: the port answers a `Result`, it does not throw.
+
+</WalkStep>
+
+<WalkStep lines="80-98" title="Copies in, copies out">
+
+The test changes the object it saved and the object it read, then reads again and expects neither change. A file
+adapter passes this without trying, since it parses JSON on every read. The test exists for the adapter that keeps
+objects.
+
+</WalkStep>
+
+</Walkthrough>
+
+### Running it twice
+
+The memory adapter's test file is mostly a list of calls, one per port:
+
+```ts file=packages/plan-service/src/testing/memory.test.ts lines=16-30
+
+```
+
+The file adapter does the same over a temporary directory that holds a `plan.json`, which is what makes a checkout
+writable:
+
+```ts file=packages/plan-data/src/fs/fs.test.ts lines=34-64
+
+```
+
+Below those lines `fs.test.ts` goes on with tests of its own: that a conflicting save creates no `edits.json`, that
+`local.json` is readable by its owner only, how `sync.json` is laid out. None of that belongs in the suite. The contract
+holds what every implementation can promise; how one implementation keeps the promise is tested beside it.
+
+### The adapter in memory
+
+`createMemoryPorts()` answers a complete `PlanPorts`. The plan repository is a variable, a counter and four short
+functions:
+
+```ts file=packages/plan-service/src/testing/memory.ts lines=109-126
+
+```
+
+Three things are worth noticing. `structuredClone` on every read and inside `save` is what keeps the "copies" promise.
+The revision is `r0`, then `r1`, `r2`: the port says revisions are only ever compared for equality, so a counter is
+enough. And `conflictsLeft` is not part of any port: it is a hook for tests, a number of saves that will be refused
+before anything is compared. It matters two sections below.
+
+### The conflict a save must handle
+
+The plan has more than one writer. The web app saves edits, the MCP server saves updates from a chat, and
+`pnpm run plan` regenerates the files. They are separate processes that share a directory. If each wrote what it
+computed from its last read, the later save would erase the earlier one without anybody noticing.
+
+So every read carries a revision, and `save` takes the one the caller read:
+
+```ts file=packages/plan-service/src/ports/plans.ts lines=59-65
+
+```
+
+<Diagram name="two-writers-one-conflict">
+  The revisions are the memory adapter's. The file adapter's are longer strings, compared the same way.
+</Diagram>
+
+In the file adapter the revision is the size and modification time of `plan.json`, `edits.json` and `history.json`,
+joined into one string. It moves when any of them is written, also by a script that has never heard of the services:
+
+```ts file=packages/plan-data/src/fs/plans.ts lines=96-103
+
+```
+
+Read this as it is, not as more than it is. The check on line 98 and the three renames after it are separate steps. The
+adapter's own comment says a writer that starts between the check and the first rename is not noticed. The contract
+suite cannot see that window, since it calls one method at a time. The revision catches the common case, a save computed
+on an old read, and that is what the port promises.
+
+What a use case does with `conflict` is decided once, in the plan service:
+
+```ts file=packages/plan-service/src/services/plans.ts lines=120-124
+
+```
+
+`write` is a function that reads the plan, applies the change and saves. Running it again therefore reads again, and the
+second attempt is computed on what the other writer stored. A second conflict is returned to the caller as a failure.
+
+### A test that could not fail
+
+The first test of that retry set `conflictsLeft = 1` and checked that `apply` succeeded. It passed. It would also
+have passed for a retry that reused its first read, because with `conflictsLeft` nothing is stored in between: the old
+read is still correct. Commit `e83923d` replaced it with a test in which a second writer really writes.
+
+```ts file=packages/plan-service/src/services/plans.test.ts lines=50-77
+
+```
+
+The test wraps `save` of the memory repository. On the first call it lets another writer through first: a read, a
+change to the title of one event, a save. Then it passes the original call on, which now carries a stale revision. After
+`apply` returns, the stored plan must have the new plan title and the other writer's event title. The commit body names
+the two wrong retries this catches: with the stale revision the retry conflicts again, and with only the revision
+refreshed the other writer's change is lost.
+
+`conflictsLeft` stays for the next test in the file, where the outcome is the refusal itself and nothing needs to have
+been stored.
+
+### One calendar round at a time, in any process
+
+A calendar round is different from a save. It reads the sync state, sends changes to Google or Outlook, and then saves
+what it sent. If two rounds overlap, the damage is done before either saves: both insert the same event in the app, and
+the later write of `sync.json` forgets the ids the earlier one stored. A conflict at the end would come too late. The
+round has to be kept from starting.
+
+Inside one process the calendar sync already queued its rounds. The web app and the MCP server each have their own
+queue, though, and commit `b56da6e` records that this was the fault. The port gains a lock:
+
+```ts file=packages/plan-service/src/ports/sync-state.ts lines=27-34
+
+```
+
+The contract states it without saying how: two holders of one plan take turns, a holder whose work rejects still
+releases, and a holder of another plan does not wait. The first of the three tests:
+
+```ts file=packages/plan-service/src/testing/contracts/sync-state.ts lines=98-120
+
+```
+
+The memory adapter keeps the promise with a promise per plan, each job waiting for the one before it. The file adapter
+needs something another process can see, so it uses a file, `sync.lock`, beside `sync.json`:
+
+```ts file=packages/plan-data/src/fs/lock.ts lines=103-137
+
+```
+
+`create` opens the file with the `wx` flag, which fails if the file exists, so of two processes exactly one gets it. The
+other looks again every 150 ms. A file can outlive the process that made it, so the lock names its holder's pid and the
+holder renews the file's modification time every 15 seconds. A lock whose pid no longer runs, or that was not renewed
+for a minute, is stale. A waiter reads a stale lock once more and removes it only if it has not changed, so two waiters
+do not both take over.
+
+The service takes the lock around everything a round reads, sends and saves, and around every inbox decision. A round
+takes it only on the owner's plan and for a connected app, so a read-only host never creates the file. The lock is per
+plan: rounds for two calendar apps of the same plan also take turns. Pids, renewal and takeover are tested in
+`fs.test.ts`, with a lock file written by hand as another holder would leave it: they are how the file adapter keeps the
+promise, and the memory adapter has nothing like them.
+
+### What the suites do not prove
+
+Passing the suite means an adapter can stand in for another under a use case. It does not mean the adapters are equally
+safe. The file adapter's non-atomic save, the trust the lock places in pids and clocks of one machine, and the layout of
+the files are outside the contract and stay the file adapter's responsibility.
+
+To see both adapters answer the same questions, run each test file with the verbose reporter and compare the titles:
+
+<Terminal
+  commands={[
+    'pnpm --filter @lc/plan-service exec vitest run src/testing/memory.test.ts --reporter=verbose',
+    'pnpm --filter @lc/plan-data exec vitest run src/fs/fs.test.ts --reporter=verbose',
+  ]}
+/>

@@ -40,7 +40,7 @@ test('the drawer opens on the topic, speaks the host language and follows a chan
   await page.goto(HOME)
   await openDocs(page)
   await expect(drawer(page).getByRole('heading', { level: 1 })).toHaveText('Как это устроено')
-  await expect(page.getByTestId('events')).toContainText('ready 1.1.0')
+  await expect(page.getByTestId('events')).toContainText('ready 1.2.0')
   await expect(page.getByTestId('events')).toContainText('open {"topicId":"planner/widgets/week-grid"}')
 
   await page.keyboard.press('Escape')

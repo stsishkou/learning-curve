@@ -42,6 +42,18 @@ const CHAPTER_TITLES: Record<ChapterId, Translations> = {
     ru: 'Это руководство как remote: контракт, изоляция, деплой',
     es: 'Esta guía como remote: contrato, aislamiento, despliegue',
   },
+  'service-layer': {
+    ru: 'Одно место для каждой операции: слой сервисов',
+    es: 'Un lugar para cada operación: una capa de servicios',
+  },
+  'contract-suites': {
+    ru: 'Контрактные наборы: одни тесты, два адаптера',
+    es: 'Suites de contrato: unas pruebas, dos adaptadores',
+  },
+  container: {
+    ru: 'Планировщик в контейнере: образ, том, начальные данные, прокси',
+    es: 'El planificador en un contenedor: imagen, volumen, datos iniciales, proxy',
+  },
 }
 
 const PART_TITLES: Record<PartId, Translations> = {
@@ -54,6 +66,7 @@ const PART_TITLES: Record<PartId, Translations> = {
   features: { ru: 'Новые возможности', es: 'Más funciones' },
   shipping: { ru: 'Надёжность и выпуск', es: 'Solidez y puesta en marcha' },
   runtime: { ru: 'Микрофронтенды во время выполнения', es: 'Microfrontends en tiempo de ejecución' },
+  seams: { ru: 'Швы: слой сервисов и контейнер', es: 'Costuras: una capa de servicios y un contenedor' },
 }
 
 export function chapterTitle(id: ChapterId, locale: DocsLocale): string {

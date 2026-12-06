@@ -9,13 +9,19 @@ import { m } from '../paraglide/messages'
 const WIDTH = 960
 const NODE_W = 172
 const NODE_H = 52
-const ROW_Y: Record<Row, number> = { entry: 24, module: 150, package: 276 }
-const ROW_COLUMNS: Record<Row, number> = { entry: 5, module: 3, package: 5 }
+const ROW_GAP = 126
+const ROW_COLUMNS: Record<Row, number> = { entry: 5, module: 3, service: 3, package: 5 }
 
-function position(node: MapNode) {
+/** The rows from the top; the service row takes room only once something stands in it. */
+function rowsOf(nodes: readonly MapNode[]): readonly Row[] {
+  const rows: readonly Row[] = ['entry', 'module', 'service', 'package']
+  return rows.filter((row) => row !== 'service' || nodes.some((node) => node.row === 'service'))
+}
+
+function position(node: MapNode, rows: readonly Row[]) {
   const columns = ROW_COLUMNS[node.row]
   const slot = WIDTH / columns
-  return { x: slot * node.column + (slot - NODE_W) / 2, y: ROW_Y[node.row] }
+  return { x: slot * node.column + (slot - NODE_W) / 2, y: 24 + ROW_GAP * rows.indexOf(node.row) }
 }
 
 /**
@@ -28,6 +34,8 @@ export function ArchitectureMap({ initialChapter = CHAPTERS.length }: { initialC
   const sliderId = useId()
   const titleId = useId()
   const nodes = NODES.filter((node) => visibleAt(node, chapter))
+  const rows = rowsOf(nodes)
+  const height = 24 + ROW_GAP * (rows.length - 1) + NODE_H + 24
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const edges = EDGES.flatMap((edge) => {
     const from = byId.get(edge.from)
@@ -44,7 +52,7 @@ export function ArchitectureMap({ initialChapter = CHAPTERS.length }: { initialC
         </span>
         <span className="text-sm text-muted">{title}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${WIDTH} 352`} className="h-auto w-full" role="img" aria-labelledby={titleId}>
+      <svg viewBox={`0 0 ${WIDTH} ${height}`} className="h-auto w-full" role="img" aria-labelledby={titleId}>
         <defs>
           <marker
             id={`${sliderId}-arrow`}
@@ -59,12 +67,14 @@ export function ArchitectureMap({ initialChapter = CHAPTERS.length }: { initialC
           </marker>
         </defs>
         {edges.map(({ from, to, runtime }) => {
-          const a = position(from)
-          const b = position(to)
+          const a = position(from, rows)
+          const b = position(to, rows)
+          // An adapter depends on the ports above it: that arrow leaves the top of its box.
+          const up = b.y < a.y
           const x1 = a.x + NODE_W / 2
-          const y1 = a.y + NODE_H
+          const y1 = up ? a.y : a.y + NODE_H
           const x2 = b.x + NODE_W / 2
-          const y2 = b.y
+          const y2 = up ? b.y + NODE_H + 4 : b.y
           const middle = (y1 + y2) / 2
           return (
             <path
@@ -77,7 +87,7 @@ export function ArchitectureMap({ initialChapter = CHAPTERS.length }: { initialC
           )
         })}
         {nodes.map((node) => {
-          const { x, y } = position(node)
+          const { x, y } = position(node, rows)
           const fresh = node.since === chapter
           return (
             <g key={node.id} className="motion-safe:animate-[lc-fade-in_300ms_ease-out]">

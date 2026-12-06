@@ -7,6 +7,11 @@ The contract between the docs remote (`lc_docs`) and its hosts. It follows semve
 - **minor**: something new a host may use (a chapter, a feature id, an event, an optional option).
 - **patch**: no change a host can see.
 
+## 1.2.0
+
+- Part 7, `seams`, and chapters 25 to 27: `service-layer`, `contract-suites`, `container`.
+- The feature id `plan-service`.
+
 ## 1.1.0
 
 - A chapter may name the commit it is written against (`pin`) and the pictures that show what it builds

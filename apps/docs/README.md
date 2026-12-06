@@ -53,7 +53,7 @@ src/
   app/          site shell: header, search, theme, the environment context both modes share
   components/   chapter page, decision cards, code blocks, walkthroughs, the hosting matrix…
   content/
-    syllabus/   the chapters as typed data (part-1.ts … part-5.ts); types.ts is the schema
+    syllabus/   the chapters as typed data (part-1.ts … part-7.ts, one file per batch of chapters); types.ts is the schema
     diagrams/   diagrams as data: sequences and topologies, by name (types.ts is the schema)
     shots/      pictures: <name>-light.png and <name>-dark.png, and manifest.json that describes them
     en/ ru/ es/ prose per page as MDX: <chapter id>.mdx, integration.mdx

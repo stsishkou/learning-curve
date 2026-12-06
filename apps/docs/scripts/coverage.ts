@@ -10,6 +10,7 @@ import { PART_2 } from '../src/content/syllabus/part-2'
 import { PART_3 } from '../src/content/syllabus/part-3'
 import { PART_4 } from '../src/content/syllabus/part-4'
 import { PART_5 } from '../src/content/syllabus/part-5'
+import { PART_7 } from '../src/content/syllabus/part-7'
 import { chapterTitle } from '../src/content/titles'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -45,7 +46,9 @@ const sourceMessages = [...messageKeys(DOCS_SOURCE_LOCALE)]
 const sourceProse = [...proseSlugs(DOCS_SOURCE_LOCALE)].toSorted()
 const chapterIds = CHAPTERS.map((chapter) => chapter.id)
 // Syllabi are written once, in English; a reader of another language sees them with the fallback notice.
-const withSyllabus = new Set([...PART_1, ...PART_2, ...PART_3, ...PART_4, ...PART_5].map((syllabus) => syllabus.id))
+const withSyllabus = new Set(
+  [...PART_1, ...PART_2, ...PART_3, ...PART_4, ...PART_5, ...PART_7].map((syllabus) => syllabus.id),
+)
 
 const report = DOCS_LOCALES.map((locale) => {
   const keys = messageKeys(locale)

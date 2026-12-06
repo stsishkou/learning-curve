@@ -15,10 +15,11 @@ import { PART_2 } from '../src/content/syllabus/part-2'
 import { PART_3 } from '../src/content/syllabus/part-3'
 import { PART_4 } from '../src/content/syllabus/part-4'
 import { PART_5 } from '../src/content/syllabus/part-5'
+import { PART_7 } from '../src/content/syllabus/part-7'
 import type { FileRef, Syllabus } from '../src/content/syllabus/types'
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
-const syllabi: readonly Syllabus[] = [...PART_1, ...PART_2, ...PART_3, ...PART_4, ...PART_5]
+const syllabi: readonly Syllabus[] = [...PART_1, ...PART_2, ...PART_3, ...PART_4, ...PART_5, ...PART_7]
 const problems: string[] = []
 
 function git(args: readonly string[]): string | null {
@@ -109,6 +110,11 @@ for (const syllabus of syllabi) {
 
   const pictures = [...new Set([...chapterPictures(chapter), ...namedInProse(chapter, 'Shot')])]
   problems.push(...pictureProblems(chapter, pictures, shotFiles, shotRecords))
+
+  for (const name of namedInProse(chapter, 'Diagram')) {
+    if (syllabus.diagrams?.includes(name))
+      problems.push(`${chapter}: diagram "${name}" is drawn at the top and again in the prose`)
+  }
 
   for (const decision of syllabus.decisions) {
     if (!decision.options.some((option) => option.name === decision.chosen)) {

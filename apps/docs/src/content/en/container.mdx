@@ -1,0 +1,224 @@
+### From a checkout to something a server can run
+
+<ChapterLink id="shipping" /> ended with a requirement, not a deployment: the planner needs a process that stays up and
+a disk it can write. So far only a laptop with a checkout, Node 26, pnpm and a finished build met it.
+
+A container image answers the first half: the built server and the exact Node it runs on, as one thing a host can
+start. The second half is the part a React engineer rarely thinks about: **where do the files go?** The planner writes
+JSON on every edit, and a container's own file system is deleted with the container, so an edit written there lasts
+until the next update.
+
+### What the build is allowed to see
+
+The build context is the repository root, because the planner imports the workspace's packages as source. That makes
+`COPY . .` dangerous here: the data folder holds the live plan, its history and `local.json`, a file of calendar
+secrets, and anything copied into a layer can be read by whoever can pull the image.
+
+```txt file=.dockerignore lines=16-25
+
+```
+
+Everything in the data folder is excluded, with one exception. `plan.json` stays, because the server build imports it:
+it is the plan the planner serves when it finds no data directory. That exception has a price, which the deployment
+guide names: the image contains your plan, so it belongs in a private registry only.
+
+### The image, stage by stage
+
+Two `FROM` lines, two images. The first has pnpm, every dependency and every source file, and exists only to produce
+one folder. The second is the one that runs.
+
+<Walkthrough>
+
+```dockerfile file=apps/web/Dockerfile lines=1-53
+
+```
+
+<WalkStep lines="6-13" title="One Node for both stages">
+
+`NODE_VERSION` is declared before the first `FROM`, so both stages start from the same slim Node image. The
+environment line switches off what makes no sense inside a build: git hooks, the Nx daemon, Nx Cloud and the terminal
+UI.
+
+</WalkStep>
+
+<WalkStep lines="15-18" title="pnpm, at the pinned version">
+
+Only `package.json` is copied, and only to read its `packageManager` field. The comment records why npm installs it
+and not corepack: Node 26 ships without corepack.
+
+</WalkStep>
+
+<WalkStep lines="20-23" title="Dependencies from the lockfile alone">
+
+`pnpm fetch` needs nothing but the lockfile to download every package into the store. Docker reuses a layer while its
+instruction and the files it copied are unchanged, so this layer, the slow one, is rebuilt only when the lockfile
+changes. The cache mount keeps the store between builds as well.
+
+</WalkStep>
+
+<WalkStep lines="25-29" title="Then the sources">
+
+Now the whole context is copied, minus what `.dockerignore` removed. `pnpm install --offline` links the workspace from
+the store without touching the network, its prepare script compiles the translations, and Nx builds `@lc/web`. Every
+commit rebuilds from this line down and no further up.
+
+</WalkStep>
+
+<WalkStep lines="31-38" title="A second image with one folder in it">
+
+The runtime stage starts again from the slim image and copies `.output` out of the build stage. Nitro traced the
+server's dependencies into that folder, the solver and its `.wasm` included (<ChapterLink id="shipping" /> shows the
+two lines of `vite.config.ts` that make it so). Three variables are set: production mode, the port, and
+`PLAN_DATA_DIR=/data`.
+
+</WalkStep>
+
+<WalkStep lines="40-43" title="A place for the files">
+
+`/data` is created, given to the `node` user and declared a volume. A Docker volume mounted over it starts with that
+owner, so it starts writable. While it is empty, the server serves the bundled plan and refuses writes.
+
+</WalkStep>
+
+<WalkStep lines="45-47" title="Root for one moment">
+
+The second commit's change. The first had `USER node` here; the section on hosted volumes says why it was not enough.
+
+</WalkStep>
+
+<WalkStep lines="49-53" title="Healthy while the plan answers">
+
+The health check requests `/api/plan` every thirty seconds. The slim image has no curl, so the request is one line of
+Node. `CMD` is the same command `pnpm start` runs in a checkout.
+
+</WalkStep>
+
+</Walkthrough>
+
+### The volume: where the plan lives
+
+The file adapter of chapter 26 never knew where its directory was: it is told. In a checkout it searches upwards for
+`packages/plan-data/data`; with `PLAN_DATA_DIR` set, it takes that path and looks no further.
+
+```ts file=packages/plan-data/src/fs/files.ts lines=7-18
+
+```
+
+That one `if` is all the planner's own code needs to run in a container. The image sets the variable to `/data`, and Compose
+mounts a named volume there:
+
+```yaml file=compose.yaml lines=8-27
+
+```
+
+Three details: the environment file is optional, so the planner starts with no settings at all; the files and the
+calendar-sync lock assume a single server, so it is one container per volume, the limit <ChapterLink id="shipping" />
+predicted; and the port is published on `127.0.0.1`, so the planner answers on its own machine and nowhere else.
+
+### The seed: filling an empty volume once
+
+Start the planner now and it works, in a way that surprises: it shows a plan, and nothing can be edited. The volume is
+empty, so the adapter falls back to the plan bundled in the image, and a directory without a writable `plan.json` is a
+read-only host. That is a safe default. A write that would vanish with the container is refused instead.
+
+To make it your planner, a plan has to be copied in. The `seed` service does that:
+
+```yaml file=compose.yaml lines=29-53
+
+```
+
+It has a profile, so `docker compose up` never starts it. It runs the image that is already built, as `node`, so the
+planner can change the files it finds, and its script stops at the first line when the volume already holds a plan.
+What it leaves out matters as much: `local.json`, the file with secrets, stays behind, the OAuth clients go into
+`planner.env`, and the calendar apps are connected again on the server. `sync.json` is copied, so the server carries
+on with the calendars the checkout created instead of adding new ones.
+
+<Terminal
+  commands={[
+    'cp planner.env.example planner.env',
+    'docker compose up -d --build',
+    'docker compose --profile seed run --rm seed',
+    'docker compose logs -f planner',
+  ]}
+/>
+
+Open http://localhost:3000 before the third command and after it: first the bundled plan with no editing controls,
+then your own plan, editable. From here on the container and `pnpm run dev` keep separate data.
+
+### A volume the server does not own
+
+Locally the story could end here, and in the first commit it did. The second commit exists because hosted volumes
+behave differently: Fly.io, Railway and Render mount them owned by root. A server running as `node` finds a `/data` it
+cannot write, and the planner stays read-only on its own disk.
+
+```sh file=apps/web/docker-entrypoint.sh lines=1-16
+
+```
+
+The script is short because it does one thing. Started as root, it makes `node` the owner of the data directory and
+then `exec`s the server as `node`: the shell is replaced, so the server is process 1 and no root process remains.
+Started as some other user already (`docker run --user`, Kubernetes), it has nothing to hand over and runs the
+command as it is. When the volume cannot change owners at all, it says so in the log and still starts.
+
+### A door with a lock
+
+The planner has no sign-in of its own. On a laptop that is fine. On a server, anyone who reaches port 3000 can edit
+the plan and connect calendars. The answer here is not in the planner: it is a second container in front of it.
+
+```yaml file=compose.yaml lines=55-74
+
+```
+
+It is the only service that publishes ports to the outside, and a profile too. Its configuration is nineteen lines:
+
+```txt file=Caddyfile lines=1-19
+
+```
+
+Caddy reads the domain, the user and the password hash from the same `planner.env`, obtains the certificate for the
+domain, and forwards to `planner:3000`: inside a Compose project a service is reachable by its name. The commented
+block records a real limit of this setup. Calendar apps that subscribe to the `.ics` feeds cannot type a password, and
+leaving the feeds open makes them readable by anyone who has their address.
+
+Ending HTTPS at a proxy has one consequence inside the app. The planner now receives plain HTTP, and a calendar app
+accepts its sign-in callback only on the exact `https` address registered for it. The callback is therefore built from
+the scheme the proxy forwards:
+
+```ts file=apps/web/src/server/public-url.ts lines=1-12
+
+```
+
+### A test that cleans up after itself
+
+Every claim above can be checked by starting a container and asking it. `scripts/docker-smoke.sh` does that, and its
+first lines are about not disturbing anything:
+
+```bash file=scripts/docker-smoke.sh lines=9-26
+
+```
+
+Its own project name and port, a temporary settings file so that your `planner.env` is never read, and a clean-up
+registered with `trap` before anything starts. Then the checks, in the order of this chapter:
+
+```bash file=scripts/docker-smoke.sh lines=46-60
+
+```
+
+Read the two `write` lines together. The same request answers 403 on the empty volume and 200 after the seed: the
+read-only fallback and the seed, shown by one status code each. The rest of the script mounts a volume it made
+root-owned on purpose and expects a stored write, starts the image with `--user node`, and, with `--proxy`, runs Caddy
+on `https://localhost` and expects 401 without the password and 200 with it.
+
+<Terminal commands={['pnpm run docker:smoke', 'pnpm run docker:smoke --proxy']} />
+
+Each check prints `ok` or `FAIL`, and the run ends with `All checks passed.` or a failing exit code.
+
+### What this chapter does not do
+
+The planner is still not deployed. The third commit adds `docs/deployment.md`, which takes these files to a server
+with a domain and to Fly.io, Railway, Render and Azure, with updates, backups and troubleshooting. It states its own
+limits: the server setup was tested on `https://localhost`, and the hosted steps follow each provider's documentation
+and were not run from this repository. Which host to choose stays where it was: <ChapterLink id="shipping" />.
+
+Two limits carry forward: one container per volume means no replicas and a short gap on every update, and one
+password at the proxy is one account for everyone, until the planner has sign-in of its own.

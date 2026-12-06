@@ -10,6 +10,7 @@ export const FEATURES = [
   'web/shell',
   'plan-domain',
   'plan-data',
+  'plan-service',
   'i18n',
   'ui',
   'planner/pages/planner',
@@ -64,6 +65,7 @@ export const PARTS = [
   { id: 'features', number: 4, title: 'More features', color: '#7a5ac8' },
   { id: 'shipping', number: 5, title: 'Hardening and shipping', color: '#c2456e' },
   { id: 'runtime', number: 6, title: 'Runtime microfrontends', color: '#7d8796' },
+  { id: 'seams', number: 7, title: 'Seams: a service layer and a container', color: '#3f7d3a' },
 ] as const
 
 export type PartId = (typeof PARTS)[number]['id']
@@ -387,6 +389,39 @@ export const CHAPTERS = [
     stories: [],
     minutes: 40,
   },
+  {
+    id: 'service-layer',
+    number: 25,
+    part: 'seams',
+    title: 'One place for every operation: a service layer',
+    commits: ['d36a31e', '18eea25', '9ea411c', '4e78c55', 'a616d99', '644261a'],
+    features: ['plan-service', 'plan-data', 'web/shell'],
+    stories: [],
+    minutes: 40,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
+  {
+    id: 'contract-suites',
+    number: 26,
+    part: 'seams',
+    title: 'Contract suites: one set of tests, two adapters',
+    commits: ['3c5c673', '5c35247', 'b56da6e', 'e83923d'],
+    features: ['plan-service', 'plan-data'],
+    stories: [],
+    minutes: 35,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
+  {
+    id: 'container',
+    number: 27,
+    part: 'seams',
+    title: 'The planner in a container: image, volume, seed, proxy',
+    commits: ['31397e8', '12fc6ad', 'ea854d5', 'db94db3'],
+    features: ['web/shell'],
+    stories: [],
+    minutes: 35,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
 ] as const satisfies readonly ChapterEntry[]
 
 export type Chapter = (typeof CHAPTERS)[number]
@@ -404,7 +439,7 @@ export function chapterById(id: ChapterId): Chapter {
   return chapter
 }
 
-// Read through the entry's type: no chapter written so far names a commit or a picture of its own.
+// Read through the entry's type: not every chapter names a commit or a picture of its own.
 const entries: readonly ChapterEntry[] = CHAPTERS
 
 /** The commit a chapter's excerpts, links and pictures refer to: its own, else the guide's pinned one. */
