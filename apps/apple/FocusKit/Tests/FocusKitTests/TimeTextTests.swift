@@ -24,6 +24,7 @@ import Testing
         #expect(work.shownTime(for: .tide) == 900_000)
         #expect(work.shownTime(for: .candle) == 900_000)
         #expect(work.shownTime(for: .sundown) == 900_000)
+        #expect(work.shownTime(for: .fuse) == 900_000)
         #expect(work.shownTime(for: .grid) == 600_000)
         #expect(work.shownTime(for: .digits) == 600_000)
     }

@@ -63,6 +63,8 @@ struct MarkLookSample: View {
             Circle().frame(width: pulse.size * swell, height: pulse.size * swell)
         case .fly, .fruitFly:
             EmptyView()
+        case .crack:
+            Circle().frame(width: CrackBody.reach(pulse) * 0.6, height: CrackBody.reach(pulse) * 0.6)
         case .sparkler:
             Circle().frame(width: pulse.size * swell * 0.55, height: pulse.size * swell * 0.55)
         case .sonar:

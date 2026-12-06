@@ -11,6 +11,7 @@ extension FaceKind {
         case .tide: "Tide"
         case .candle: "Candle"
         case .sundown: "Sundown"
+        case .fuse: "Fuse"
         }
     }
 }

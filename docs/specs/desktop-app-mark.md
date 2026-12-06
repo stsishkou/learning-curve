@@ -82,9 +82,9 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func aBreathSwellsAndSinksSmoothlyBeforeZero"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func pastZeroTheBreathIsADoubleBeat"
 - **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge, the sparkler, the peeper, the
-  fly and the fruit fly. The sonar sends one ring, then two, then three as time runs out. The sparkler moves in every part at once,
+  fly, the fruit fly and the cracked glass. The sonar sends one ring, then two, then three as time runs out. The sparkler moves in every part at once,
   and holds all of it with the breath.
-  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case fruitFly"
+  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case crack"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theSonarSendsMoreRingsAsTimeRunsOut"
 - **MAC-mark-peeper** (holds) The peeper is an eye that rests on a point and darts to the next. With time to spare it
   looks around and glances at the pointer; with none left every look is at the pointer. It blinks; its upper lid is
@@ -119,6 +119,14 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   than a third as often and buzzes less than half as often.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func aFruitFlyIsLessThanHalfAHouseFlyAndWalksLessOften"
   Why: the owner, 2026-12-07: a fruit fly "has not to steal so much attention".
+- **MAC-mark-crack** (holds) The cracked glass is a crack in the screen at the mark's place: cracks from one point
+  that branch and are joined by rings. It is a chip when the lead begins and only ever gets longer as time runs
+  out, each stretch showing once the crack has reached it; it never leaves its reach.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theCrackStaysInsideItsReach"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theCrackOnlyEverGetsLonger"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func aStretchShowsOnlyOnceTheCrackHasReachedIt"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func itBranchesAndItsCracksAreJoinedByRings"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theSamePaneCracksTheSameWay"
 - **MAC-mark-reduce-motion** (holds) With the system's Reduce Motion the mark neither breathes nor flies. The timer's
   still mode does not still it.
   Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "let still = reduceMotion || state.posed != nil"

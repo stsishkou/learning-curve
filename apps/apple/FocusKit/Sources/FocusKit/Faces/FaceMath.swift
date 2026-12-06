@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 public enum FaceMath {
@@ -60,6 +61,30 @@ public enum FaceMath {
     public static func sun(fraction: Double) -> Sun {
         let angle = min(1, max(0, fraction)) * .pi
         return Sun(across: (1 - cos(angle)) / 2, height: sin(angle))
+    }
+
+    /// A fuse coiled a turn and a half round a bomb, in a disc of radius one: from the bomb's cap at the top out to
+    /// its free end
+    public static let coil: [CGPoint] = (0...120).map { step in
+        let part = Double(step) / 120
+        let angle = -Double.pi / 2 + part * 3 * .pi
+        let far = 0.56 + 0.44 * part
+        return CGPoint(x: cos(angle) * far, y: sin(angle) * far)
+    }
+
+    /// The first `share`, 0…1, of a line by its length: a fuse burns at one pace however it is coiled.
+    public static func cut(_ line: [CGPoint], to share: Double) -> [CGPoint] {
+        guard let first = line.first, share < 1 else { return line }
+        let lengths = zip(line, line.dropFirst()).map { hypot($1.x - $0.x, $1.y - $0.y) }
+        var left = lengths.reduce(0, +) * min(1, max(0, share))
+        var kept = [first]
+        for (to, length) in zip(line.dropFirst(), lengths) {
+            guard let from = kept.last, left > 0 else { break }
+            let part = length > 0 ? min(1, left / length) : 1
+            kept.append(part < 1 ? CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part) : to)
+            left -= length
+        }
+        return kept
     }
 
     /// The fraction a face draws: in still mode it moves once a minute, not once a second.

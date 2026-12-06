@@ -154,6 +154,7 @@ struct FloatingTimerView: View {
         case .tide: TideOrb(scene: scene)
         case .candle: GridTile(scene: scene, face: .candle)
         case .sundown: GridTile(scene: scene, face: .sundown)
+        case .fuse: GridTile(scene: scene, face: .fuse)
         }
     }
 

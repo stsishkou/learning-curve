@@ -17,7 +17,7 @@ follows them as the snapshot gives them.
   - the progress.
 - **press**: a command the app sends to the server, such as start, pause, finish or pull.
 - **floating timer**: the small frameless window that shows a face.
-- **face**: the picture of the time: ring, grid, hourglass, digits, tide, candle or sundown.
+- **face**: the picture of the time: ring, grid, hourglass, digits, tide, candle, sundown or fuse.
 - **block**: the current work or rest part of a rhythm.
 - **Today view**: the menu's view of one day.
 - **Plan view**: the menu's list of today, the queue and the days ahead.
@@ -132,11 +132,11 @@ follows them as the snapshot gives them.
 
 ## The timer
 
-- **MAC-faces** (holds) The faces are the ring, the grid, the hourglass, the digits, the tide, the candle
-  and the sundown.
-  Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/FaceKind.swift` "case ring, grid, hourglass, digits, tide, candle, sundown"
+- **MAC-faces** (holds) The faces are the ring, the grid, the hourglass, the digits, the tide, the candle,
+  the sundown and the fuse.
+  Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/FaceKind.swift` "case ring, grid, hourglass, digits, tide, candle, sundown, fuse"
 - **MAC-time-shown** (holds) The time beside a face runs the way the face does: down for the ring, the hourglass,
-  the tide, the candle and the sundown, up for the grid and the digits. Settings can instead set time passed or time left for every face.
+  the tide, the candle, the sundown and the fuse, up for the grid and the digits. Settings can instead set time passed or time left for every face.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func theFacesThatEmptyCountDownTheOthersUp"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func theWayCanBeSetForEveryFace"
   Yields to: MAC-break-time
@@ -171,6 +171,12 @@ follows them as the snapshot gives them.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FaceMathTests.swift` "func theSunComesUpOnTheLeftStandsHighestAtTheHalfAndIsDownOnTheRight"
   Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/SundownFace.swift` "let shines = reading.running && run < 1"
   Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/SundownFace.swift` "let calm = still || compact || reduceMotion || !shines"
+- **MAC-fuse** (holds) The fuse is a cord coiled round a bomb that burns from its free end at one pace, so the cord
+  left is the share of the block left. Its spark spits only while the stopwatch runs. At the end of the block the
+  bomb has gone off.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FaceMathTests.swift` "func aFuseBurnsAtOnePaceHoweverItIsCoiled"
+  Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/FuseFace.swift` "let burns = reading.running && left > 0"
+  Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/FuseFace.swift` "guard left > 0 else { return blast("
 - **MAC-still** (holds) In still mode, a face changes only on whole minutes.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FaceMathTests.swift` "func stillShowsWholeMinutes"
 

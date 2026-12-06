@@ -17,6 +17,8 @@ enum MarkLook: String, CaseIterable, Identifiable {
     case fly
     /// The same, less than half the size and far less busy: a mark that is not to take much of the eye
     case fruitFly
+    /// The screen's glass cracked at the mark's place, the crack running farther the less time is left
+    case crack
 
     var id: String { rawValue }
 
@@ -29,6 +31,7 @@ enum MarkLook: String, CaseIterable, Identifiable {
         case .peeper: "Peeper"
         case .fly: "Fly"
         case .fruitFly: "Fruit fly"
+        case .crack: "Cracked glass"
         }
     }
 
@@ -37,7 +40,7 @@ enum MarkLook: String, CaseIterable, Identifiable {
         switch self {
         case .fly: .house
         case .fruitFly: .fruit
-        case .bead, .sonar, .smudge, .sparkler, .peeper: nil
+        case .bead, .sonar, .smudge, .sparkler, .peeper, .crack: nil
         }
     }
 }

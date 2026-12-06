@@ -1234,6 +1234,28 @@
         }
       }
     },
+    "Cracked glass": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Треснувшее стекло"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cracked glass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cristal roto"
+          }
+        }
+      }
+    },
     "Day": {
       "localizations": {
         "ru": {
@@ -1604,6 +1626,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mosca de la fruta"
+          }
+        }
+      }
+    },
+    "Fuse": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фитиль"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mecha"
           }
         }
       }

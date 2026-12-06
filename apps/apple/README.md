@@ -11,7 +11,7 @@ FocusKit/                 a Swift package every Apple app shares
     Client/               HTTP, the event stream, the server's address, the link scheme
     Stopwatch/            the reading of a snapshot at a moment, and the model a screen observes
     Sessions/             the list in groups, the plan cut down to one day, and what its numbers hint at
-    Faces/                the ring, the grid, the hourglass, the tide, the candle and the sundown, each a Canvas; the digits face draws none
+    Faces/                the ring, the grid, the hourglass, the tide, the candle, the sundown and the fuse, each a Canvas; the digits face draws none
     Cling/                where the floating timer clings to the screen
     Reminders/            which reminder is due, how loud its mark is, where it sits and how it hops
     Design/               the time's text and shared sizes
