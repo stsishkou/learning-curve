@@ -94,6 +94,38 @@ test('no sooner slot is named when the first free one is inside the budget', () 
   expect(freeSlots(crowded, { from, length: HOUR, preferHour: 14 }).sooner).toBeNull()
 })
 
+/** The crowded weeks under a budget that never bites: Monday to Wednesday of each hold 3 h, the other days 2 h. */
+const limited = (dayLimit: number): Plan => ({ ...crowded, meta: { ...crowded.meta, weeklyBudgetHours: 40, dayLimit } })
+
+const slotUnder = (dayLimit: number) => nextFreeSlot(limited(dayLimit), { from: monday, length: HOUR, preferHour: 14 })
+
+test('a day the session would take past the day limit is passed over', () => {
+  expect(slotUnder(4)).toMatchObject({ s: parseLocal('2026-12-07T13:00') })
+  expect(slotUnder(3)).toMatchObject({ s: parseLocal('2026-12-10T13:00') })
+  expect(slotUnder(2)).toMatchObject({ s: parseLocal('2026-12-23T14:00') })
+})
+
+test('a session moved inside its own day adds nothing to it, so a day past the limit still takes it', () => {
+  const slot = nextFreeSlot(limited(2), { from: monday, length: HOUR, preferHour: 14, except: moved })
+  expect(slot && toLocalString(slot.s)).toBe('2026-12-09T17:00')
+})
+
+test('a personal event counts toward neither the budget nor the day limit, so a full week still takes it', () => {
+  const gym: PlanEvent = {
+    ...session('2026-12-08', 14),
+    uid: 'gym',
+    calendar: 'personal',
+    kind: 'personal',
+    start: '2026-12-08T09:00',
+    end: '2026-12-08T10:00',
+  }
+  const plan: Plan = { ...crowded, meta: { ...crowded.meta, dayLimit: 2 }, events: [...crowded.events, gym] }
+  const except = { uid: 'gym', s: parseLocal(gym.start), e: parseLocal(gym.end), study: false }
+  const { inside, sooner } = freeSlots(plan, { from: monday, length: HOUR, preferHour: 9, except })
+  expect(inside && toLocalString(inside.s)).toBe('2026-12-08T09:30')
+  expect(sooner).toBeNull()
+})
+
 test('a plan with a study time is offered only its days and hours, a weekend day included when it names one', () => {
   const saturdays: Plan = {
     ...fixturePlan,

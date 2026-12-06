@@ -19,6 +19,16 @@ const FREE = new Set(['SKILL.md', 'trajectory.md', 'lessons.md'])
 const LONG = 150
 const IN_REPO = /^(apps|modules|packages|docs|scripts|\.claude)\//
 
+// Build output, such as `apps/web/.output`, is ignored by git: a fresh checkout or a worktree has none yet.
+const ignored = (path) => {
+  try {
+    execFileSync('git', ['check-ignore', '-q', path], { cwd: root })
+    return true
+  } catch {
+    return false
+  }
+}
+
 const markdown = (dir) =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
@@ -47,7 +57,7 @@ for (const file of files) {
     if (!IN_REPO.test(token) || /[{}*<>]/.test(token)) continue
     const path = token.replace(/:\d+(?:-\d+)?$/, '')
     if (existsSync(join(root, path))) paths.add(path)
-    else problems.push(`${name}: names ${path}, which does not exist`)
+    else if (!ignored(path)) problems.push(`${name}: names ${path}, which does not exist`)
   }
 
   const lines = text.split('\n').length

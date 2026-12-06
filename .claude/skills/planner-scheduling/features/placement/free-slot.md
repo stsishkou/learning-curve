@@ -1,8 +1,8 @@
 # Free slot
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth:
+Reviewed: 2026-12-06 at 99080d0. Source of truth:
 
-- `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`) and its tests;
+- `packages/plan-domain/src/core/free-slot.ts` (`daySlots`, each day's first free slot; `freeSlots` and `nextFreeSlot` choose from them) and its tests;
 - `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`.
 
 ## Intent
@@ -18,18 +18,21 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 - **The time of day is kept.** When the session's own hour is busy, the nearest free time to it is tried.
 - **A session still ahead is offered later times only.**
 - **It reads the plan's study windows** (61e2632). Without them it uses weekdays, 08:00–21:00.
+- **It keeps the day limit.** A day the slot would take past `meta.dayLimit` offers none; a session moved inside its own day is exempt, as a move inside its own week is from the budget.
+- **A personal event counts toward neither the budget nor the day limit,** so moving one is never pushed out of a full week.
 
 ## Rules that hold
 
 - **A slot never spans the gap between two windows.** Pinned by `free-slot.test.ts`.
 - **A window past midnight offers slots up to its end, clear of what is busy after midnight.** Pinned by `free-slot.test.ts`: "a window past midnight offers a slot that runs past it…".
+- **A slot never takes its day past the day limit,** except for a session moved inside its own day. Pinned by `free-slot.test.ts`: "a day the session would take past the day limit…" and "a session moved inside its own day…".
+- **A personal event is never held to the budget or the day limit.** Pinned by `free-slot.test.ts`: "a personal event counts toward neither…".
 
 ## Open
 
-1. **It ignores the day limit.** Size S.
-2. **It ignores course order,** so part 1/3 can land after part 2/3. Size S.
-3. **One-click "Move to the next free slot"** (the Today card and the week review) takes only the in-budget slot, so a missed session can land a week or more out. Size S, and the choice is the owner's.
-4. **"Later only" means a Tuesday session cannot be pulled to Monday by this button.** It was the owner's call to reverse (260314f5) and is not yet answered.
+1. **It ignores course order,** so part 1/3 can land after part 2/3. Size S.
+2. **One-click "Move to the next free slot"** (the Today card and the week review) takes only the in-budget slot, so a missed session can land a week or more out. Size S, and the choice is the owner's.
+3. **"Later only" means a Tuesday session cannot be pulled to Monday by this button.** It was the owner's call to reverse (260314f5) and is not yet answered.
 
 ## Trajectory
 

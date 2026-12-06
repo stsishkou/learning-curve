@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-06 at 99080d0. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are seven. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -16,7 +16,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Placer | Code | Used by | Study windows | Blocked days | Day limit | Weekly budget | Course order |
 |---|---|---|---|---|---|---|---|
 | Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes | yes | yes | yes | yes |
-| Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | **no** | yes, with an over-budget offer | **no** |
+| Free slot | `packages/plan-domain/src/core/free-slot.ts` (`daySlots`) | the event card's Move, the Today card, the week review, booking the rest of an unfinished session (`bookRest`) | yes | yes | yes | yes, with an over-budget offer | **no** |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |
@@ -31,7 +31,7 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 
 ## Open
 
-1. **Free slot ignores the day limit and course order.** It can place part 1/3 after part 2/3 (260314f5). Size S.
+1. **Free slot ignores course order.** It can place part 1/3 after part 2/3 (260314f5). Size S.
 2. **New course ignores the study windows.** Size S.
 3. **Catch-up ignores the study windows and the day limit.** Size S.
 4. **Shift ignores blocked days and study windows.** Moving by calendar time is the point of a shift. Its preview could still name each session that lands on a blocked day or outside the windows, and offer to re-balance them. Size S.
