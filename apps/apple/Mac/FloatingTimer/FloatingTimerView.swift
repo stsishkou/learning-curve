@@ -37,7 +37,7 @@ struct FloatingTimerView: View {
                     dressed(ClungTimer(scene: scene, place: place, face: face), scene, place: place, round: false)
                         .transition(.scale(scale: 0.45, anchor: place.anchor).combined(with: .opacity))
                 } else {
-                    dressed(shape(face, scene), scene, place: place, round: face == .ring, closing: face)
+                    dressed(shape(face, scene), scene, place: place, round: face == .ring || face == .tide, closing: face)
                         .id(face)
                         .transition(
                             place.map { AnyTransition.scale(scale: 0.45, anchor: $0.anchor).combined(with: .opacity) }
@@ -84,11 +84,12 @@ struct FloatingTimerView: View {
         let swell = scene.armed ? 0.9 : scene.calm ? 1 : scene.hovered && place == nil ? 1.035 : pulse ? 1.04 : 1
         // On the right the corner of the timer is the corner of the screen: the button goes to the other side.
         let left = place.map { !$0.onLeft } ?? false
-        let side: CGFloat = closing == .ring ? 8 : closing == .hourglass ? 44 : place == nil ? -6 : 4
+        let orb = closing == .ring || closing == .tide
+        let side: CGFloat = orb ? 8 : closing == .hourglass ? 44 : place == nil ? -6 : 4
         // The pill is all time and buttons: its corner buttons stand outside it, on the side away from the screen's
         // edge when it hangs from the top.
         let pill = closing == .digits
-        let rise: CGFloat = closing == .ring ? 8 : place == nil || pill ? -6 : 4
+        let rise: CGFloat = orb ? 8 : place == nil || pill ? -6 : 4
         let under = pill && place?.atTop == true
         let near = Alignment(horizontal: left ? .leading : .trailing, vertical: under ? .bottom : .top)
         let far = Alignment(horizontal: left ? .trailing : .leading, vertical: under ? .bottom : .top)
@@ -150,6 +151,7 @@ struct FloatingTimerView: View {
         case .grid: GridTile(scene: scene)
         case .hourglass: HourglassBody(scene: scene)
         case .digits: DigitsPill(scene: scene)
+        case .tide: TideOrb(scene: scene)
         }
     }
 

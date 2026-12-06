@@ -17,7 +17,7 @@ follows them as the snapshot gives them.
   - the progress.
 - **press**: a command the app sends to the server, such as start, pause, finish or pull.
 - **floating timer**: the small frameless window that shows a face.
-- **face**: the picture of the time: ring, grid, hourglass or digits.
+- **face**: the picture of the time: ring, grid, hourglass, digits or tide.
 - **block**: the current work or rest part of a rhythm.
 - **Today view**: the menu's view of one day.
 - **Plan view**: the menu's list of today, the queue and the days ahead.
@@ -132,11 +132,11 @@ follows them as the snapshot gives them.
 
 ## The timer
 
-- **MAC-faces** (holds) The faces are the ring, the grid, the hourglass and the digits.
-  Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/FaceKind.swift` "case ring, grid, hourglass, digits"
-- **MAC-time-shown** (holds) The time beside a face runs the way the face does: down for the ring and the hourglass,
-  up for the grid and the digits. Settings can instead set time passed or time left for every face.
-  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func theRingAndTheHourglassCountDownTheOthersUp"
+- **MAC-faces** (holds) The faces are the ring, the grid, the hourglass, the digits and the tide.
+  Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/FaceKind.swift` "case ring, grid, hourglass, digits, tide"
+- **MAC-time-shown** (holds) The time beside a face runs the way the face does: down for the ring, the hourglass and
+  the tide, up for the grid and the digits. Settings can instead set time passed or time left for every face.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func theFacesThatEmptyCountDownTheOthersUp"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func theWayCanBeSetForEveryFace"
   Yields to: MAC-break-time
 - **MAC-break-time** (holds) A break always counts down. Past the end of a work block, the time shown is the time
@@ -156,6 +156,10 @@ follows them as the snapshot gives them.
   is not announced.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/BlockAnnouncerTests.swift` "func blockEndIsAnnouncedOncePerKey"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/BlockAnnouncerTests.swift` "func anEndFoundAtLaunchIsNotAnnounced"
+- **MAC-tide** (holds) The tide is a round glass whose water stands as high as the share of the block left fills.
+  The water moves only while the stopwatch runs, and lies flat in still mode and with Reduce Motion.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FaceMathTests.swift` "func theTideStandsAsHighAsWhatIsLeftFills"
+  Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/TideFace.swift` "let calm = still || compact || reduceMotion || !reading.running"
 - **MAC-still** (holds) In still mode, a face changes only on whole minutes.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FaceMathTests.swift` "func stillShowsWholeMinutes"
 

@@ -33,6 +33,23 @@ import Testing
         #expect(FaceMath.sand(fraction: -1) == FaceMath.Sand(top: 1, bottom: 0))
     }
 
+    @Test func theTideStandsAsHighAsWhatIsLeftFills() {
+        #expect(abs(FaceMath.tide(left: 0)) < 1e-9)
+        #expect(abs(FaceMath.tide(left: 1) - 1) < 1e-9)
+        #expect(abs(FaceMath.tide(left: 0.5) - 0.5) < 1e-9)
+        #expect(FaceMath.tide(left: 7) == FaceMath.tide(left: 1))
+        var before = 0.0
+        for step in 1...20 {
+            let left = Double(step) / 20
+            let level = FaceMath.tide(left: left)
+            #expect(level > before)
+            #expect(abs(level + FaceMath.tide(left: 1 - left) - 1) < 1e-9)
+            before = level
+        }
+        // A tenth of the water stands higher than a tenth of the glass: the bottom of a disc is narrow.
+        #expect(FaceMath.tide(left: 0.1) > 0.15)
+    }
+
     @Test func stillShowsWholeMinutes() {
         // 12 min 40 s of a 25 min block
         #expect(FaceMath.shown(fraction: 760.0 / 1500, length: 1_500_000, still: true) == 720.0 / 1500)

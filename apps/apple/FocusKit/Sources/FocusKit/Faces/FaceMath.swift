@@ -35,6 +35,20 @@ public enum FaceMath {
         return Sand(top: top, bottom: 1 - top)
     }
 
+    /// How high the water stands in a round glass, as a share of its height, when `left` of the glass is full. A
+    /// disc is widest in the middle, so the level falls fastest at the top and at the bottom.
+    public static func tide(left: Double) -> Double {
+        let share = min(1, max(0, left))
+        var (low, high) = (0.0, 1.0)
+        for _ in 0..<40 {
+            let level = (low + high) / 2
+            let reach = 1 - 2 * level
+            let full = (acos(reach) - reach * (1 - reach * reach).squareRoot()) / .pi
+            if full < share { low = level } else { high = level }
+        }
+        return (low + high) / 2
+    }
+
     /// The fraction a face draws: in still mode it moves once a minute, not once a second.
     public static func shown(fraction: Double, length: Double, still: Bool) -> Double {
         guard still, length > 0, fraction < 1 else { return fraction }

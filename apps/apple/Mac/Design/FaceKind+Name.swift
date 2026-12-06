@@ -8,6 +8,7 @@ extension FaceKind {
         case .grid: "Grid"
         case .hourglass: "Hourglass"
         case .digits: "Digits"
+        case .tide: "Tide"
         }
     }
 }

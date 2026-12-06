@@ -13,7 +13,7 @@ struct TimerReadout: View {
                     .font(.system(size: size, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(
-                        .numericText(countsDown: scene.reading.kind == .rest || scene.counts == .ring || scene.counts == .hourglass)
+                        .numericText(countsDown: scene.reading.kind == .rest || scene.counts.empties)
                     )
                     .animation(scene.still ? nil : .snappy(duration: 0.3), value: scene.time)
                     .accessibilityLabel(

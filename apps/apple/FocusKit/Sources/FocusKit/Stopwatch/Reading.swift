@@ -61,13 +61,13 @@ public func reading(_ snapshot: FocusSnapshot, serverNow: Double) -> Reading {
 }
 
 extension Reading {
-    /// The time written beside a face. The ring and the hourglass empty, so they are read as time left, as a break
-    /// always is; the other faces fill, so they are read as the stopwatch. Past their block those two show the
+    /// The time written beside a face. The ring, the hourglass and the tide empty, so they are read as time left, as a break
+    /// always is; the other faces fill, so they are read as the stopwatch. Past their block they show the
     /// stopwatch too. `counting` sets the way for every face; a break still counts down, and a block that ran out
     /// has nothing left to count down.
     public func shownTime(for face: FaceKind, counting: TimeCounting = .face) -> Double {
         if kind == .rest { return remaining }
-        let down = counting == .down || (counting == .face && (face == .ring || face == .hourglass))
+        let down = counting == .down || (counting == .face && face.empties)
         return down && remaining > 0 ? remaining : elapsed
     }
 }
