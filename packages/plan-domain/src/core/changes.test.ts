@@ -1203,6 +1203,16 @@ describe('events.slide', () => {
     expect(slidden.warnings.filter((w) => w.rule === 'holiday')).toEqual([])
   })
 
+  test('a day saved with its slide is one change that does both, and is not refused when nothing is under it', () => {
+    const together = planOf(apply([{ ...SLIDE_DAY, slide: true }]))
+    expect(open(together, 'certs').map((e) => [e.uid, e.start])).toEqual(
+      open(after, 'certs').map((e) => [e.uid, e.start]),
+    )
+    const empty: PlanChange = { type: 'day.save', entry: { kind: 'off', from: '2026-11-22' }, slide: true }
+    expect(parseChange(structuredClone(empty))).toEqual(empty)
+    expect(() => apply([empty])).not.toThrow()
+  })
+
   test('nothing to slide is refused, so a slide never stores an empty step', () => {
     expect(() => apply([{ type: 'events.slide', from: day, calendars: ['certs'] }])).toThrow(/No session/)
   })

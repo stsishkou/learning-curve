@@ -76,14 +76,12 @@ export const AddsAPauseForOneCourse: Story = {
     await userEvent.type(body.getByLabelText(m.days_off_name()), 'Trip')
     await userEvent.selectOptions(body.getByLabelText(m.days_off_scope()), course.id)
     await userEvent.click(body.getByRole('button', { name: m.add() }))
-    await expect(args.onApply).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        {
-          type: 'day.save',
-          entry: { kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Trip', calendars: [course.id] },
-        },
-      ]),
-    )
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({
+        type: 'day.save',
+        entry: { kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Trip', calendars: [course.id] },
+      }),
+    ])
   },
 }
 
@@ -109,8 +107,7 @@ export const SlidesTheSessionsPastTheDay: Story = {
     await expect(await body.findByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(args.onApply).toHaveBeenCalledWith([
-      { type: 'day.save', entry: { kind: 'off', from: day } },
-      { type: 'events.slide', from: day, calendars: undefined },
+      { type: 'day.save', entry: { kind: 'off', from: day }, slide: true },
     ])
   },
 }
@@ -162,14 +159,12 @@ export const ChangesAnEntryInPlace: Story = {
     )
     await userEvent.click(body.getByRole('radio', { name: m.day_kind_sick() }))
     await userEvent.click(body.getByRole('button', { name: m.save() }))
-    await expect(args.onApply).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        {
-          type: 'day.save',
-          entry: { id: 'day-trip', kind: 'sick', from: '2026-12-14', to: '2026-12-18', name: 'Trip' },
-        },
-      ]),
-    )
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({
+        type: 'day.save',
+        entry: { id: 'day-trip', kind: 'sick', from: '2026-12-14', to: '2026-12-18', name: 'Trip' },
+      }),
+    ])
   },
 }
 

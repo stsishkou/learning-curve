@@ -1367,6 +1367,7 @@
   "history_budget": "Presupuesto semanal: {hours}",
   "history_day_limit": "Límite diario: {hours}",
   "history_day_saved": "Días marcados, {name}: {days}",
+  "history_day_saved_slid": "Días marcados, {name}: {days}; las sesiones que caían en ellos se desplazaron",
   "history_day_removed": "Marca de días quitada: {name}",
   "history_slid": "Desplazado tras los días sin estudio: {name}",
   "day_kind_holiday": "Festivo",

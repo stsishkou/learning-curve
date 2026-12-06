@@ -202,8 +202,12 @@ export type PlanChange =
    * `from`, that session and the later ones refill the days the course studies on, in order
    */
   | { type: 'events.slide'; from: string; calendars?: string[] | undefined }
-  /** Sets days apart from study, or changes the entry with that `id`. It moves no session */
-  | { type: 'day.save'; entry: DayDraft }
+  /**
+   * Sets days apart from study, or changes the entry with that `id`. It moves no session unless `slide` is set: then
+   * the open sessions on those days go past them in the same step, as `events.slide` from the entry's first day would
+   * move them, and finding none to move is not a failure
+   */
+  | { type: 'day.save'; entry: DayDraft; slide?: true | undefined }
   /** Takes the entry away, one of the plan's own content too */
   | { type: 'day.remove'; id: string }
   /** Adds the review sessions of one finished module, as one step */
@@ -407,7 +411,8 @@ export function parseChange(input: unknown): PlanChange {
         return fail(`entry needs a kind (${DAY_KINDS.join(', ')}) and a day like 2026-12-24, with "to" on or after it`)
       }
       const id = isRecord(input.entry) && typeof input.entry.id === 'string' ? input.entry.id : ''
-      return { type: 'day.save', entry: id ? { ...entry, id } : entry }
+      if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
+      return { type: 'day.save', entry: id ? { ...entry, id } : entry, ...(input.slide ? { slide: true } : {}) }
     }
     case 'day.remove':
       return { type: 'day.remove', id: text('id') }
@@ -1010,7 +1015,13 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const unknown = entry.calendars?.find((calendar) => !calendarExists(calendar))
       if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
       next.days = { ...next.days, [id]: { id, ...entry } }
-      break
+      if (!change.slide) break
+      const { from, calendars } = entry
+      return slideMoves(applyEdits(base, next).plan, { from, calendars }).reduce(
+        (sofar, { uid, start, end }) =>
+          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        next,
+      )
     }
     case 'day.remove': {
       const own = dayEntries(base).some((entry) => entry.id === change.id)

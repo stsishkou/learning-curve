@@ -189,9 +189,9 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
       setError(m.days_off_error_order())
       return
     }
-    const save: PlanChange = { type: 'day.save', entry: draft }
-    const then: PlanChange[] = picked === 'slide' ? [{ type: 'events.slide', from, calendars: draft.calendars }] : []
-    void send([save, ...then], () => {
+    // One change, so one press of Undo takes back the days and the slide together.
+    const save: PlanChange = { type: 'day.save', entry: draft, ...(picked === 'slide' ? { slide: true } : {}) }
+    void send([save], () => {
       load(null)
       if (picked === 'rebalance' && course) onRebalance?.(from, course.id)
     })

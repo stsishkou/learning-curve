@@ -94,7 +94,9 @@ export function describeStep({ change, subject }: HistoryStep): string {
         from === to
           ? fmtShort(parseLocal(`${from}T00:00`))
           : `${fmtShort(parseLocal(`${from}T00:00`))} – ${fmtShort(parseLocal(`${to}T00:00`))}`
-      return m.history_day_saved({ name: name ?? dayKindName(kind), days })
+      return change.slide
+        ? m.history_day_saved_slid({ name: name ?? dayKindName(kind), days })
+        : m.history_day_saved({ name: name ?? dayKindName(kind), days })
     }
     case 'day.remove':
       return m.history_day_removed({ name: subject })

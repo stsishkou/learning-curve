@@ -236,7 +236,7 @@ The changes you can use:
 | \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step |
 | \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all; with \`deadlines: true\` their deadlines move by the same days |
 | \`events.slide\` | Moves the open sessions past the days without study from the day \`from\` on, in the \`calendars\` named or in all: each takes the next slot its course already studies in |
-| \`day.save\` | Sets the days of \`entry\` apart (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`calendars\`); with an \`id\` it changes that entry |
+| \`day.save\` | Sets the days of \`entry\` apart (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`calendars\`); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
 | \`day.remove\` | Takes away the entry \`id\` |
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
@@ -301,8 +301,8 @@ ${code(habit)}
 ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thursday}T19:35` })}
 
 - **Time off** (a trip, sick leave, a day off): \`day.save\` with the days. Its preview warns of each open session
-  left on them. Ask the person whether to slide those sessions past the days (\`events.slide\` from the first day,
-  in the same update), to re-balance a course, or to leave them. For one course on pause, name it in \`calendars\`.
+  left on them. Ask the person whether to slide those sessions past the days (\`slide: true\` in the same \`day.save\`,
+  one step to undo), to re-balance a course, or to leave them. For one course on pause, name it in \`calendars\`.
 - **A late start**: \`events.shift\` from the first affected day, then check that nothing landed on a holiday or a
   weekend and fix those with \`events.move\`.
 - **A whole course starts later or earlier**: \`events.shift\` of its calendar by whole weeks with

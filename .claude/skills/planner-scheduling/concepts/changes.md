@@ -12,7 +12,7 @@ This leaf keeps only what scheduling work adds to the repository's rules on edit
 
 ## Now
 
-- **Days off are changes of their own** (6 Dec): `day.save`, `day.remove` and `events.slide` are in `UPDATE_CHANGE_TYPES`, the schema and the guide, and a preview warns of each open session left on a day an update sets apart (`ruleWarnings` with the plan it started from). See [Time off](../features/time-off.md).
+- **Days off are changes of their own** (6 Dec): `day.save`, `day.remove` and `events.slide` are in `UPDATE_CHANGE_TYPES`, the schema and the guide; `day.save` with `slide: true` does both in one step, which is how a change that needs a second one stays one Undo: put the follow-up inside the change, not beside it, and a preview warns of each open session left on a day an update sets apart (`ruleWarnings` with the plan it started from). See [Time off](../features/time-off.md).
 
 - **One action of the person is one `PlanChange`,** one history step and one Undo.
 - **A re-balance is stored as one `events.move` with `reason: 'rebalance'`.** A deadline typed in the dialog is stored as its own step before the moves.

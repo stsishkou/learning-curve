@@ -1367,6 +1367,7 @@
   "history_budget": "Weekly budget: {hours}",
   "history_day_limit": "Day limit: {hours}",
   "history_day_saved": "Days marked, {name}: {days}",
+  "history_day_saved_slid": "Days marked, {name}: {days}; the sessions on them slid past",
   "history_day_removed": "Day mark removed: {name}",
   "history_slid": "Slid past the days off: {name}",
   "day_kind_holiday": "Holiday",

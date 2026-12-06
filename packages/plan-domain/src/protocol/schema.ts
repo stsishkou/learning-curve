@@ -657,8 +657,15 @@ const CHANGES: Schema[] = [
   ),
   change(
     'day.save',
-    'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session: the preview warns of each open session left on those days, so ask the person what to do with them.',
-    { entry: DAY_ENTRY },
+    'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session unless `slide` is true: the preview warns of each open session left on those days, so ask the person what to do with them.',
+    {
+      entry: DAY_ENTRY,
+      slide: {
+        type: 'boolean',
+        description:
+          'true moves the open sessions on those days past them in the same step of the history, as `events.slide` from the first day would. Only when the person agreed to it.',
+      },
+    },
     ['entry'],
   ),
   change(

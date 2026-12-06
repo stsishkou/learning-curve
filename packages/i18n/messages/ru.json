@@ -1371,6 +1371,7 @@
   "history_budget": "Бюджет недели: {hours}",
   "history_day_limit": "Предел дня: {hours}",
   "history_day_saved": "Отмечены дни, {name}: {days}",
+  "history_day_saved_slid": "Отмечены дни, {name}: {days}; занятия с них сдвинуты дальше",
   "history_day_removed": "Снята отметка дней: {name}",
   "history_slid": "Сдвинуто за дни без учёбы: {name}",
   "day_kind_holiday": "Праздник",
