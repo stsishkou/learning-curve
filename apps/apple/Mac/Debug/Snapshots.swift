@@ -44,7 +44,7 @@ enum Snapshots {
                         )
                     }
                 }
-                for (face, place) in zip(FaceKind.allCases, [Cling.left, .right, .topLeft, .bottomRight, .left]) {
+                for (face, place) in zip(FaceKind.allCases, [Cling.left, .right, .topLeft, .bottomRight, .left, .right]) {
                     for hovered in [false, true] {
                         write(
                             FloatingTimerView(

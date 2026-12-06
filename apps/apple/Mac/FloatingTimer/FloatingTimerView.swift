@@ -152,6 +152,7 @@ struct FloatingTimerView: View {
         case .hourglass: HourglassBody(scene: scene)
         case .digits: DigitsPill(scene: scene)
         case .tide: TideOrb(scene: scene)
+        case .candle: GridTile(scene: scene, face: .candle)
         }
     }
 

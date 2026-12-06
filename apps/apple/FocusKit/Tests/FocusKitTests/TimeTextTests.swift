@@ -22,6 +22,7 @@ import Testing
         #expect(work.shownTime(for: .ring) == 900_000)
         #expect(work.shownTime(for: .hourglass) == 900_000)
         #expect(work.shownTime(for: .tide) == 900_000)
+        #expect(work.shownTime(for: .candle) == 900_000)
         #expect(work.shownTime(for: .grid) == 600_000)
         #expect(work.shownTime(for: .digits) == 600_000)
     }

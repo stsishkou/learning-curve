@@ -1,10 +1,11 @@
 import FocusKit
 import SwiftUI
 
-/// The grid face: a tile of minutes with the time under them. Under the pointer the minutes spread over the whole
-/// tile and sink back, and the time and the buttons stand in front of them.
+/// The grid face, and the candle's: a tile with the picture and the time under it. Under the pointer the picture
+/// spreads over the whole tile and sinks back, and the time and the buttons stand in front of it.
 struct GridTile: View {
     var scene: TimerScene
+    var face = FaceKind.grid
 
     static let size: CGFloat = 132
     static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
@@ -13,7 +14,7 @@ struct GridTile: View {
         ZStack {
             Self.shape.fill(Color(white: 0.05).opacity(scene.open ? 0.86 : 0.5))
             if scene.timed {
-                FaceView(kind: .grid, reading: scene.reading, still: scene.still, tint: scene.tint)
+                FaceView(kind: face, reading: scene.reading, still: scene.still, tint: scene.tint)
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     .padding(.bottom, scene.busy ? 16 : 42)

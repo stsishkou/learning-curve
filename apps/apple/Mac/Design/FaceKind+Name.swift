@@ -9,6 +9,7 @@ extension FaceKind {
         case .hourglass: "Hourglass"
         case .digits: "Digits"
         case .tide: "Tide"
+        case .candle: "Candle"
         }
     }
 }
