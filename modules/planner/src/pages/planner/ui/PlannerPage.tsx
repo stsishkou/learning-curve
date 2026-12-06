@@ -32,6 +32,7 @@ import {
   type PlanChange,
   type PlanEvent,
   type RepeatScope,
+  type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
@@ -509,9 +510,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   const appsNotice = canEdit && fromApps.length > 0 && seenApps.unseen
   // What waits for an answer, in the order it is shown: folded into one line when there is more than one.
-  const [daysOffDay, setDaysOffDay] = useState<string | undefined>(undefined)
+  const [daysOffStart, setDaysOffStart] = useState<{ day: string; preset?: { kind: DayKind; to: string } } | null>(null)
   const openDaysOff = (day: string) => {
-    setDaysOffDay(day)
+    setDaysOffStart({ day })
     dialogs.show('daysOff')
   }
 
@@ -932,6 +933,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         busy={taken.blocks}
         anchor={dialogAnchor}
         reminders={reminders.supported ? reminders : undefined}
+        onTimeOff={
+          canEdit
+            ? ({ kind, from, to }) => {
+                setDaysOffStart({ day: from, preset: { kind, to } })
+                dialogs.show('daysOff')
+              }
+            : undefined
+        }
         onFocus={onFocus}
         onBooked={unfinished.openBooked}
         onOpen={(uid) => {
@@ -981,7 +990,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={wholePlan}
         now={now}
         open={dialogs.isOpen('daysOff')}
-        day={daysOffDay}
+        day={daysOffStart?.day}
+        preset={daysOffStart?.preset}
         onApply={canEdit ? session.changeAll : undefined}
         onRebalance={
           rebalance
@@ -993,7 +1003,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }
         onClose={() => {
           dialogs.hide('daysOff')
-          setDaysOffDay(undefined)
+          setDaysOffStart(null)
         }}
       />
       <RescheduleDialog

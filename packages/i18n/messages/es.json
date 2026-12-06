@@ -186,6 +186,7 @@
   "preset_day_off": "Día libre",
   "preset_sick": "Baja médica",
   "preset_busy": "Ocupado",
+  "preset_away_hint": "Las vacaciones, el día libre y la baja se guardan en Días sin estudio: esos días quedan sin estudio y las sesiones que caen en ellos pueden desplazarse.",
   "event_edited": "editado a mano",
   "reset_event": "Restaurar la versión del plan",
   "error_title_required": "Escribe un título.",

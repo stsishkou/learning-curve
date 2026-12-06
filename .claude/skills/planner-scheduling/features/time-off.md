@@ -27,6 +27,7 @@ Reviewed: 2026-12-06 at cb18945. Source of truth:
 - **Asking on save** (stage D, 6 Dec): when the chosen days hold open sessions, the Days off form asks what to do, with "Slide them past these days" chosen and its result shown (how many move, the last end before and after), or "Leave them". The entry and `events.slide` go as one update. `slideMoves` in `core/slide.ts`: in each calendar with a session on a blocked day, that session and the later ones refill the course's own slots in order, and the days past its end repeat its last week. Reviews, repeats, done sessions and other calendars stay. On the live plan a vacation on 8–11 Dec moves 25 sessions of one course and ends it on 30 Dec instead of 24 Dec.
 - **Days named in the grids** (stage H, 6 Dec): `DayMarks` writes, in the week header and the month cell, what each day is set apart for (a pause with its course, a label as a note); the month hatches a day off like the week. The mark opens the Days off dialog at that day, and a free day's header in the week offers the same on hover (`onDayOff`). Checked in stories only, not in the running app.
 - **A week's budget shrinks with its days off** (stage E, 6 Dec): `weekBudget(plan, monday)` in `core/weekly-hours.ts` takes a fifth off for each Monday-to-Friday day off for every course, down to the half hour (RB-budget). The update preview, re-balance and its report, free slot, New course, the forecast, the outlook, the week's progress, the budget panel and line, the plan map, the Progress table and `pnpm run plan` read it; the budget panel says when the number is lowered. The Progress chart still draws one budget line. On the live plan the weeks of 21 Dec and 4 Jan hold 9.5 h, and the week of 4 Jan, with 10 h planned, is now half an hour over.
+- **One place for time away** (6 Dec, the owner's go-ahead on my recommendation): in a new event's form the Vacation, Day off and Sick leave presets open the Days off dialog with the kind and the days filled in (`preset` on `DaysOffDialog`), instead of naming an all-day event that only warns.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
 
 ## Rules that hold
@@ -50,7 +51,7 @@ The design's build order:
 3. **The rest of D:**
    - The form does not offer "Catch up" for a sick spell in the past.
    - The late warning reads the deadline only, not a planned finish.
-   - A busy all-day event saved in the event form does not ask.
+   - A busy all-day event typed by hand in the event form does not ask; the three presets go to Days off, which does.
    - The entry and the slide are two steps of the history, so undoing takes two presses.
 4. **F:** sync and export of days off and multi-day events. See [Sync and export](sync-export.md).
 

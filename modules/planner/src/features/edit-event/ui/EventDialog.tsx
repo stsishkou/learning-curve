@@ -54,7 +54,7 @@ import { PartMark, RepeatScopeDialog, SittingBar, sittingLabel } from '../../../
 import { repeatText } from '../model/repeat-text'
 import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
 import { useEventExpanded } from '../model/use-event-expanded'
-import { EventForm } from './EventForm'
+import { EventForm, type TimeOff } from './EventForm'
 import { EventMoveTo } from './EventMoveTo'
 import { EventNudge } from './EventNudge'
 import { OverlapNote, type Overlap } from './OverlapNote'
@@ -140,6 +140,8 @@ interface Props {
   onBooked?: ((key: string, offer: ContinueOffer) => void) | undefined
   /** Present where this browser can remind: whether reminders are on, and the usual lead in minutes */
   reminders?: { on: boolean; lead: number } | undefined
+  /** Present where the page keeps days off: called, with the new event's form closed, to add time away there */
+  onTimeOff?: ((away: TimeOff) => void) | undefined
 }
 
 const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
@@ -166,6 +168,7 @@ export function EventDialog({
   onOpen,
   onBooked,
   reminders,
+  onTimeOff,
 }: Props) {
   // A closing dialog fades out with what it showed, not with the empty form for a new event.
   const kept = useKept(
@@ -590,6 +593,13 @@ export function EventDialog({
           overlaps={overlaps}
           error={error}
           reminders={reminders}
+          onTimeOff={
+            onTimeOff &&
+            ((away) => {
+              close()
+              onTimeOff(away)
+            })
+          }
           onSubmit={({ reminder, ...values }) =>
             void run(
               {

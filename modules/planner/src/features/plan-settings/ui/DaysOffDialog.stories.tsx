@@ -182,3 +182,15 @@ export const ReadOnly: Story = {
     await expect(body.queryByRole('button', { name: m.add() })).toBeNull()
   },
 }
+
+/** Asked for from the form of an event, the dialog opens as that kind of time away on those days. */
+export const OpensAsTheTimeAwayAskedFor: Story = {
+  args: { day: '2026-12-14', preset: { kind: 'sick', to: '2026-12-16' } },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await waitFor(() => expect(body.getByLabelText(m.days_off_from())).toBeVisible())
+    await expect(body.getByRole('radio', { name: m.day_kind_sick() })).toBeChecked()
+    await expect(body.getByLabelText(m.days_off_from())).toHaveValue('2026-12-14')
+    await expect(body.getByLabelText(m.days_off_to())).toHaveValue('2026-12-16')
+  },
+}

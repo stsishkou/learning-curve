@@ -1366,3 +1366,21 @@ export const AllDayHasNoReminder: Story = {
     await expect(body.queryByLabelText(m.field_reminder())).toBeNull()
   },
 }
+
+/**
+ * Where the page keeps days off, Vacation, Day off and Sick leave go there with the chosen days: no event is made, so
+ * the time away from study is all in one list.
+ */
+export const TimeAwayGoesToDaysOff: Story = {
+  args: { event: null, draft: newDraft, onTimeOff: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await setField(body.getByLabelText(m.field_end_date()), '2026-12-06')
+    await expect(body.getByText(m.preset_away_hint())).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: `${m.preset_vacation()}…` }))
+    await expect(args.onTimeOff).toHaveBeenCalledWith({ kind: 'vacation', from: '2026-12-04', to: '2026-12-06' })
+    await expect(args.onClose).toHaveBeenCalled()
+    await expect(args.onChange).not.toHaveBeenCalled()
+  },
+}

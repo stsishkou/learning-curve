@@ -37,6 +37,8 @@ interface Props {
   onRebalance?: ((from: string, calendar: string) => void) | undefined
   /** The day the form opens with, `YYYY-MM-DD`; today without it */
   day?: string | undefined
+  /** What the form opens as when it was asked for a kind of time away: the kind and the last day of a range */
+  preset?: { kind: DayKind; to?: string | undefined } | undefined
   onClose: () => void
 }
 
@@ -112,7 +114,7 @@ function Entry({
   )
 }
 
-function DaysOff({ plan, open, now, day, onApply, onRebalance, onClose }: Props) {
+function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }: Props) {
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
@@ -120,9 +122,9 @@ function DaysOff({ plan, open, now, day, onApply, onRebalance, onClose }: Props)
   const earlier = entries.filter((entry) => (entry.to ?? entry.from) < today)
 
   const [editing, setEditing] = useState<DayEntry | null>(null)
-  const [kind, setKind] = useState<DayKind>('off')
+  const [kind, setKind] = useState<DayKind>(preset?.kind ?? 'off')
   const [from, setFrom] = useState(day ?? today)
-  const [to, setTo] = useState('')
+  const [to, setTo] = useState(preset?.to && preset.to > (day ?? today) ? preset.to : '')
   const [name, setName] = useState('')
   const [calendar, setCalendar] = useState(ALL)
   const [choice, setChoice] = useState<'slide' | 'rebalance' | 'leave'>('slide')

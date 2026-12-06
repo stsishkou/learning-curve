@@ -186,6 +186,7 @@
   "preset_day_off": "Day off",
   "preset_sick": "Sick leave",
   "preset_busy": "Busy",
+  "preset_away_hint": "Vacation, a day off and sick leave are kept in Days off: study stays off those days, and the sessions on them can slide past.",
   "event_edited": "edited manually",
   "reset_event": "Restore the planned version",
   "error_title_required": "Enter a title.",

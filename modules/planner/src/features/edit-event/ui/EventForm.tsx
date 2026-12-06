@@ -56,7 +56,20 @@ const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
 const ENDS = ['never', 'until', 'count'] as const
 type Ends = (typeof ENDS)[number]
 const A_SUNDAY = parseLocal('2026-11-22T00:00')
-const PRESETS = [m.preset_vacation, m.preset_day_off, m.preset_sick, m.preset_busy]
+/** What a day without hours is often for. The ones with a `kind` are time away from study, kept in Days off */
+const PRESETS = [
+  { label: m.preset_vacation, kind: 'vacation' },
+  { label: m.preset_day_off, kind: 'off' },
+  { label: m.preset_sick, kind: 'sick' },
+  { label: m.preset_busy, kind: null },
+] as const
+
+/** Time away from study asked for in the form of an event: its kind and its days, `YYYY-MM-DD` */
+export interface TimeOff {
+  kind: 'vacation' | 'off' | 'sick'
+  from: string
+  to: string
+}
 
 // A finger needs the whole row; with a pointer the fields stay as compact as the rest of the app's.
 const CONTROL = `${INPUT} max-md:min-h-11`
@@ -89,6 +102,11 @@ interface Props {
   expanded?: boolean | undefined
   /** What the session is: given, the form offers to change it; left out for anything that is not a session */
   kind?: SessionKind | undefined
+  /**
+   * Present where the page keeps days off: Vacation, Day off and Sick leave then go there with the chosen days
+   * instead of naming an event, so one list holds the time away from study
+   */
+  onTimeOff?: ((away: TimeOff) => void) | undefined
   /** The event's own reminder; left out, it takes the usual lead */
   reminder?: Reminder | undefined
   /**
@@ -114,6 +132,7 @@ export function EventForm({
   kind,
   reminder,
   reminders,
+  onTimeOff,
 }: Props) {
   const ids = useId()
   const [title, setTitle] = useState(initial.title)
@@ -300,18 +319,35 @@ export function EventForm({
             </label>
             {whole && (
               <div role="group" aria-label={m.preset_label()} className="flex flex-wrap gap-1.5">
-                {PRESETS.map((preset) => (
-                  <button
-                    key={preset()}
-                    type="button"
-                    className={CHIP}
-                    aria-pressed={title === preset()}
-                    onClick={() => setTitle(preset())}
-                  >
-                    {preset()}
-                  </button>
-                ))}
+                {PRESETS.map(({ label, kind: away }) =>
+                  away && onTimeOff ? (
+                    <button
+                      key={label()}
+                      type="button"
+                      className={CHIP}
+                      aria-describedby={`${ids}-away-hint`}
+                      onClick={() => onTimeOff({ kind: away, from: date, to: lastDay < date ? date : lastDay })}
+                    >
+                      {label()}…
+                    </button>
+                  ) : (
+                    <button
+                      key={label()}
+                      type="button"
+                      className={CHIP}
+                      aria-pressed={title === label()}
+                      onClick={() => setTitle(label())}
+                    >
+                      {label()}
+                    </button>
+                  ),
+                )}
               </div>
+            )}
+            {whole && onTimeOff && (
+              <p id={`${ids}-away-hint`} className="text-[12.5px] text-muted">
+                {m.preset_away_hint()}
+              </p>
             )}
           </div>
         )}
