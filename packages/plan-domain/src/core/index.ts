@@ -167,6 +167,7 @@ export {
   daysOf,
 } from './occurrences'
 export { blockedDays } from './blocked-days'
+export { weekBudget } from './weekly-hours'
 export { planWithDay, slideMoves, type SlideMove } from './slide'
 export {
   DAY_KINDS,

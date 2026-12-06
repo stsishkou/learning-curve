@@ -3,6 +3,7 @@ import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ym
 import { nextDeadline } from '../core/deadlines'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
+import { weekBudget } from '../core/weekly-hours'
 import { finishOf, gapTo } from './schedule'
 
 export interface CatchUpScenario {
@@ -59,12 +60,13 @@ export function planOutlook(plan: Plan, now: number): PlanOutlook {
     if (monday >= mondayOf(now)) weeks.set(monday, (weeks.get(monday) ?? 0) + plannedHours(e))
   }
   const loads = [...weeks.values()]
+  const over = [...weeks].filter(([monday, hours]) => hours > weekBudget(plan, monday) + 1e-9)
   return {
     missed: open.filter((e) => isMissed(e, now)).length,
     finish: last ? startOfDay(parseLocal(last.start)) : null,
     deadlineMargin: deadline && finish ? gapTo({ kind: 'deadline', day: deadline.day }, finish) : null,
     peakWeek: Math.max(0, ...loads),
-    overWeeks: loads.filter((hours) => hours > plan.meta.weeklyBudgetHours + 1e-9).length,
+    overWeeks: over.length,
   }
 }
 

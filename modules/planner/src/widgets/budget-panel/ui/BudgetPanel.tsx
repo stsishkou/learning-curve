@@ -8,6 +8,7 @@ import {
   type Occurrence,
   parseLocal,
   type Plan,
+  weekBudget,
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Tag } from '@lc/ui'
 import type { ReactNode } from 'react'
@@ -17,6 +18,8 @@ interface Props {
   plan: Plan
   /** The occurrences of the week on screen; the ones outside the budget (gym, the buffer) are skipped */
   weekItems: Occurrence[]
+  /** The Monday of that week: its days off lower the budget. Without it the budget is the whole one */
+  week?: number | undefined
   /** Shown between the numbers and the closing note */
   children?: ReactNode
   /** Present where the plan can be changed: a week over the budget offers to reschedule it */
@@ -24,7 +27,7 @@ interface Props {
 }
 
 /** Study hours in the visible week against the weekly budget, by calendar and, once calendars have labels, by label. */
-export function BudgetPanel({ plan, weekItems, children, onReschedule }: Props) {
+export function BudgetPanel({ plan, weekItems, week, children, onReschedule }: Props) {
   const perCalendar: Record<string, number> = {}
   let total = 0
   for (const o of weekItems) {
@@ -32,7 +35,8 @@ export function BudgetPanel({ plan, weekItems, children, onReschedule }: Props) 
     perCalendar[o.calendar] = (perCalendar[o.calendar] ?? 0) + durationHours(o)
     total += durationHours(o)
   }
-  const budget = plan.meta.weeklyBudgetHours
+  const whole = plan.meta.weeklyBudgetHours
+  const budget = week === undefined ? whole : weekBudget(plan, week)
   const rows = plan.calendars.flatMap((calendar) => {
     const hours = perCalendar[calendar.id]
     return hours ? [{ calendar, hours }] : []
@@ -66,6 +70,11 @@ export function BudgetPanel({ plan, weekItems, children, onReschedule }: Props) 
             <i className="block h-full bg-today" style={{ width: `${((total - budget) / total) * 100}%` }} />
           )}
         </div>
+        {budget < whole && (
+          <p className="mt-2 text-[13px] text-muted" data-budget-lowered>
+            {m.budget_lowered({ whole: fmtHours(whole) })}
+          </p>
+        )}
         {total > budget && (
           <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
             <span>{m.budget_over({ hours: fmtHours(total - budget) })}</span>

@@ -755,7 +755,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             ? actions.filter((a) => a.id === 'panel-next' || a.id === 'panel-insights').map(toMenuItem)
             : undefined
         }
-        summary={expanded && view === 'week' && <BudgetLine plan={plan} weekItems={weekItems} />}
+        summary={expanded && view === 'week' && <BudgetLine plan={plan} weekItems={weekItems} week={weekStart} />}
         attention={attention}
       >
         <LabelFilter

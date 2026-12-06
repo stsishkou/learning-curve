@@ -3,6 +3,7 @@ import { parseLocal, weekday } from '../core/dates'
 import { isSession } from '../core/progress'
 import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
+import { weekBudget } from '../core/weekly-hours'
 import { solveInOrder, type OrderedSolution, type Solve } from './lp'
 import { buildModel, reachOf, readDays } from './model'
 import { placeDay } from './placement'
@@ -93,7 +94,6 @@ export async function planRebalance(
     throw new Error(`A re-balance takes at most ${MAX_SESSIONS} sessions; this one has ${sessions.length}`)
   }
   let room = roomOf(plan, request, sessions, now, busy)
-  const budget = plan.meta.weeklyBudgetHours
   let solved: OrderedSolution = { values: {}, provenBest: true, gap: 0 }
   let slots: (SessionMove | null)[] = []
   if (sessions.length) {
@@ -115,6 +115,16 @@ export async function planRebalance(
   const { provenBest, gap } = solved
   return {
     moves,
-    report: reportOf({ request, room, sessions, slots, moves, provenBest, gap, budget, dayLimit: plan.meta.dayLimit }),
+    report: reportOf({
+      request,
+      room,
+      sessions,
+      slots,
+      moves,
+      provenBest,
+      gap,
+      budget: (week) => weekBudget(plan, parseLocal(`${week}T00:00`)),
+      dayLimit: plan.meta.dayLimit,
+    }),
   }
 }

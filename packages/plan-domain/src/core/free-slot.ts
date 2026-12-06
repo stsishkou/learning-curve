@@ -4,7 +4,7 @@ import { DAY, HOUR, mondayOf, startOfDay, weekday, ymd } from './dates'
 import { occurrences } from './occurrences'
 import { windowsByDay } from './study-window'
 import type { Plan } from './types'
-import { weeklyHours } from './weekly-hours'
+import { weekBudget, weeklyHours } from './weekly-hours'
 
 const STEP = HOUR / 2
 const MINUTE = HOUR / 60
@@ -69,7 +69,7 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
     const own = except?.study && mondayOf(except.s) === week ? (except.e - except.s) / HOUR : 0
     const weekHours = before - own + length / HOUR
     // A week over the budget still takes what adds nothing to it: a session moved inside its own week.
-    const fits = weekHours <= Math.max(plan.meta.weeklyBudgetHours, before)
+    const fits = weekHours <= Math.max(weekBudget(plan, week), before)
     if (!fits && sooner) continue
     // A window past midnight reaches into the next day: what is busy there takes its slots too.
     const reach = Math.max(...spans.map((w) => w.close)) * MINUTE

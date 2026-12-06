@@ -30,7 +30,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 - **Blocked days** come from `blockedDays(plan)`: `meta.holidays` plus all-day events with "Count as busy time" on.
 - **Busy time** is the timed busy events of other calendars, plus the connected personal calendar's busy time. The personal calendar is read through the busy use case in `plan-service` and never written to.
 - **Day limit** is `meta.dayLimit`, stored by `plan.dayLimit`. `studyHoursOn` counts a day's study across all calendars.
-- **Weekly budget** is `meta.weeklyBudgetHours`, stored by `plan.budget`. Free events do not count toward it.
+- **Weekly budget** is `meta.weeklyBudgetHours`, stored by `plan.budget`. Free events do not count toward it. A week with days off holds less: read `weekBudget(plan, monday)`, never the flat number, when judging a week (RB-budget).
 
 ## Rules that hold
 
@@ -41,7 +41,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 ## Open
 
 1. **Study time is still a guess for this owner.** Offer to set it the first time a placer leans on the default (489f4c9b, "Not done"). Size S.
-2. **The budget does not shrink with days off.** This is stage E in [Time off](../features/time-off.md).
+2. **Catch-up, the timeline and the Progress chart still read the flat budget.** Catch-up compares its peak week with it; the chart draws one line. Source: 6 Dec, stage E of [Time off](../features/time-off.md). Size S.
 3. **Placers read the room differently.** See [Placers](../features/placement/README.md).
 4. **The default guess cannot wrap a session that starts after midnight.** `defaultStudyHours` follows sessions that start before midnight and end after it; a session from 00:30 to 01:30 is read as a morning one on its own date. Source: 3 Dec, overnight sessions. Size S.
 5. **Focus and the Mac app count a day by the date, not the study day.** `insights/progress.ts` puts a session on the date it starts on, and "today" turns at midnight, so a session from 00:00 inside a night window counts toward the new date. Source: 3 Dec, overnight sessions. Size S.

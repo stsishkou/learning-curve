@@ -1,4 +1,5 @@
-import { DAY, mondayOf, occurrences, parseLocal, type Plan } from '@lc/plan-domain'
+import { fmtHours } from '@lc/i18n/format'
+import { DAY, mondayOf, occurrences, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
@@ -30,6 +31,25 @@ export const Default: Story = {}
 export const ThreeCourses: Story = { args: { weekItems: week(mondayOf(parseLocal('2027-01-11'))) } }
 
 export const EmptyWeek: Story = { args: { weekItems: [] } }
+
+/** Two weekdays off leave three fifths of the budget, and the panel says why the number is smaller. */
+export const DaysOffLowerTheBudget: Story = {
+  args: {
+    week: fixtureWeek,
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        weeklyBudgetHours: 10,
+        holidays: [ymd(fixtureWeek + DAY), ymd(fixtureWeek + 2 * DAY)],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('small')?.textContent).toContain(fmtHours(6))
+    await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain(fmtHours(10))
+  },
+}
 
 /** The colour that `var(<name>)` computes to here, to compare a part of the bar with. */
 const tokenColor = (root: HTMLElement, name: string) => {

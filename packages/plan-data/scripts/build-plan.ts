@@ -3,7 +3,7 @@
 //   pnpm run plan --ics   → also writes exports/*.ics
 import { mkdirSync, writeFileSync } from 'node:fs'
 
-import { nextDeadline, parseLocal, weeklyHours } from '@lc/plan-domain'
+import { nextDeadline, parseLocal, weekBudget, weeklyHours } from '@lc/plan-domain'
 import { IMPORT_HOWTO, calendarICS, icsFileName } from '@lc/plan-domain/ics'
 import { DEFAULT_PLAN, LOCAL_ACTOR, createPlanServices, failureMessage } from '@lc/plan-service'
 
@@ -28,7 +28,7 @@ if (rebuilt.ok) {
   if (orphans.length)
     console.warn('Edits for events that no longer exist (remove them from data/edits.json):', orphans.join(', '))
 
-  const over = Object.entries(weeklyHours(plan)).filter(([, h]) => h > plan.meta.weeklyBudgetHours)
+  const over = Object.entries(weeklyHours(plan)).filter(([w, h]) => h > weekBudget(plan, parseLocal(`${w}T00:00`)))
   if (over.length) console.warn('Weeks over budget:', over.map(([w, h]) => `${w}: ${h} h`).join(', '))
 
   if (process.argv.includes('--ics')) {

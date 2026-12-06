@@ -1289,6 +1289,7 @@
   "diff_session_unskipped": "ya no está omitida",
   "reschedule_list": "Lo que se mueve: {count}",
   "budget_over": "{hours} por encima del presupuesto",
+  "budget_lowered": "Las {whole} habituales menos los días libres de esta semana",
   "runway_open_after": [
     {
       "declarations": [

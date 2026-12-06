@@ -78,7 +78,7 @@ const withMoves = (on: Plan, moves: SessionMove[]): Plan => {
 }
 
 describe('the worked example of docs/rebalancing.md', () => {
-  test('the room: Tuesdays lose their noon and their lab block, and each of the first two weeks has 5 h left', () => {
+  test('the room: Tuesdays lose their noon and their lab block, and the week with the holiday has less room than the next', () => {
     const request = ask({ mode: 'rhythm', perDay: 0.5 })
     const room = roomOf(plan, request, movingSessions(plan, request), NOW, [])
     expect(room.days.slice(0, 9).map(({ day, index, cap, lab }) => ({ day, index, cap, lab }))).toEqual([
@@ -93,7 +93,7 @@ describe('the worked example of docs/rebalancing.md', () => {
       { day: '2027-01-15', index: 9, cap: 3, lab: true },
     ])
     expect(Object.fromEntries([...room.weeks].slice(0, 3))).toEqual({
-      '2027-01-04': { left: 5, fixed: 1 },
+      '2027-01-04': { left: 3.5, fixed: 1 },
       '2027-01-11': { left: 5, fixed: 1 },
       '2027-01-18': { left: 6, fixed: 0 },
     })

@@ -1,6 +1,6 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, shownPlan, startOfDay, ymd, type Plan } from '@lc/plan-domain'
+import { DAY, shownPlan, startOfDay, weekBudget, ymd, type Plan } from '@lc/plan-domain'
 import { finishRange, paceForecast, planStats, type WeekStats } from '@lc/plan-domain/insights'
 import {
   PAGE_TITLE,
@@ -76,7 +76,6 @@ export function DashboardPage({
   const stats = useMemo(() => planStats(plan, now ?? 0), [plan, now])
   const finish = useMemo<number | null>(() => (now === null ? null : paceForecast(plan, now).finish), [plan, now])
   const rows = useMemo(() => tableRows(stats.weeks), [stats])
-  const budget = plan.meta.weeklyBudgetHours
   const range = useMemo(() => (now === null ? null : finishRange(plan, now)), [plan, now])
   const [byLabel, setByLabel] = useByLabel()
   const labelled = plan.calendars.some((c) => c.labels?.length)
@@ -219,7 +218,9 @@ export function DashboardPage({
                       )}
                     </th>
                     {/* More than the weekly budget is the number to notice in this column. */}
-                    <td className={`py-1.5 pl-3 text-right ${planned > budget ? 'text-today-ink' : ''}`}>
+                    <td
+                      className={`py-1.5 pl-3 text-right ${planned > weekBudget(plan, week.monday) ? 'text-today-ink' : ''}`}
+                    >
                       {fmtHours(planned)}
                     </td>
                     <td className="py-1.5 pl-3 text-right">

@@ -1,9 +1,10 @@
 import { PlanChangeError, applyChange, parseChange, type PlanChange } from '../core/changes'
+import { parseLocal } from '../core/dates'
 import { diffPlans, type PlanDiff } from '../core/diff'
 import { applyEdits, emptyEdits, isRecord } from '../core/edits'
 import { ruleWarnings, warningText, type RuleWarning } from '../core/rules'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
-import { weeklyHours } from '../core/weekly-hours'
+import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { UPDATE_CHANGE_TYPES, UPDATE_FORMAT } from './schema'
 
 /** Changes to a plan as a chat or a tool returns them: the document `UPDATE_SCHEMA` describes. */
@@ -133,7 +134,6 @@ export function previewUpdate(plan: Plan, changes: PlanChange[], now = Date.now(
 export function updateOutcome(plan: Plan, after: Plan, problem: UpdatePreview['problem'] = null): UpdatePreview {
   const known = new Set(plan.calendars.map((c) => c.id))
   const before = weeklyHours(plan)
-  const budget = plan.meta.weeklyBudgetHours
   const diff = diffPlans(plan, after)
   return {
     after,
@@ -141,7 +141,7 @@ export function updateOutcome(plan: Plan, after: Plan, problem: UpdatePreview['p
     calendars: after.calendars.filter((c) => !known.has(c.id)),
     problem,
     overBudget: Object.entries(weeklyHours(after))
-      .filter(([week, hours]) => hours > budget && hours > (before[week] ?? 0))
+      .filter(([week, hours]) => hours > weekBudget(after, parseLocal(`${week}T00:00`)) && hours > (before[week] ?? 0))
       .map(([week, hours]) => ({ week, hours }))
       .toSorted((a, b) => a.week.localeCompare(b.week)),
     warnings: ruleWarnings(after, diff, plan),

@@ -602,19 +602,19 @@ describe('on the generated schedule of this repository', () => {
     30_000,
   )
 
-  test('HF LLM from 4 January finishes before 16 February within the weekly budget', async () => {
+  test('HF LLM from 4 January finishes before 17 February within the budget of every week, the holiday week too', async () => {
     const plan = buildPlan(DEFAULT_CONFIG, '2026-11-22')
     const request: RebalanceRequest = {
       calendar: 'hfllm',
       from: '2027-01-04',
-      deadline: '2027-02-16',
+      deadline: '2027-02-17',
       target: { mode: 'deadline' },
       overBudget: false,
       windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
     }
     const result = await rebalance(plan, request, parseLocal('2027-01-04T08:00'))
     expect(result.report).toMatchObject({ late: 0, unplaced: 0 })
-    expect(result.report.finish && result.report.finish <= '2027-02-15').toBe(true)
+    expect(result.report.finish && result.report.finish <= '2027-02-16').toBe(true)
     expectValid(plan, request, result, parseLocal('2027-01-04T08:00'), [])
   }, 30_000)
 })

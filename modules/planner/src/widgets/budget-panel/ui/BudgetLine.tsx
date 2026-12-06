@@ -1,12 +1,14 @@
 import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { countsToBudget, durationHours, isDone, type Occurrence, type Plan } from '@lc/plan-domain'
+import { countsToBudget, durationHours, isDone, weekBudget, type Occurrence, type Plan } from '@lc/plan-domain'
 
 interface Props {
   /** Gives the weekly budget */
   plan: Plan
   /** The occurrences of the week on screen; the ones outside the budget (gym, the buffer) are skipped */
   weekItems: Occurrence[]
+  /** The Monday of that week: its days off lower the budget */
+  week: number
 }
 
 const share = (part: number, whole: number) => `${whole ? (part / whole) * 100 : 0}%`
@@ -15,7 +17,7 @@ const share = (part: number, whole: number) => `${whole ? (part / whole) * 100 :
  * The study hours of the week on screen in one line: done, planned and the budget. For the expanded calendar, which
  * has no side panel; the toolbar names the week.
  */
-export function BudgetLine({ plan, weekItems }: Props) {
+export function BudgetLine({ plan, weekItems, week }: Props) {
   let total = 0
   let done = 0
   for (const o of weekItems) {
@@ -23,7 +25,7 @@ export function BudgetLine({ plan, weekItems }: Props) {
     total += durationHours(o)
     if (isDone(o)) done += durationHours(o)
   }
-  const budget = plan.meta.weeklyBudgetHours
+  const budget = weekBudget(plan, week)
   const scale = Math.max(budget, total)
   const words = m.week_summary({ done: fmtHours(done), total: fmtHours(total), budget: fmtHours(budget) })
   // The pinned bar has little room: the numbers show, the sentence is the tooltip and what a screen reader says.

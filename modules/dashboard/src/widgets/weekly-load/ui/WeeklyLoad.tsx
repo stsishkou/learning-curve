@@ -1,6 +1,6 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, type Plan, type PlanCalendar } from '@lc/plan-domain'
+import { DAY, weekBudget, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
 import { Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
@@ -82,7 +82,9 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
   const center = (i: number) => PAD.left + band * (i + 0.5)
   const every = Math.max(1, Math.ceil(weeks.length / Math.max(1, Math.floor(plotW / 64))))
 
-  const over = weeks.filter((week) => week.planned > budget && (now === null || week.monday + 7 * DAY > now))
+  const over = weeks.filter(
+    (week) => week.planned > weekBudget(plan, week.monday) && (now === null || week.monday + 7 * DAY > now),
+  )
 
   const hovered = hover === null ? null : weeks[hover]
   const tip: Tip | null =

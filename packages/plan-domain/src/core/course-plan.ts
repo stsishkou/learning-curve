@@ -5,7 +5,7 @@ import type { SessionKind } from './kinds'
 import { occurrences } from './occurrences'
 import { studyHoursOn } from './rules'
 import type { Plan } from './types'
-import { weeklyHours } from './weekly-hours'
+import { weekBudget, weeklyHours } from './weekly-hours'
 
 /** One module of a pasted course: its title, its length when the list gave one, and what it is. */
 export interface CourseModule {
@@ -214,7 +214,7 @@ function firstFree(from: number, length: number, taken: { s: number; e: number }
  */
 export function planCourse(plan: Plan, input: CourseInput, now: number): CoursePlan {
   const blocks = courseBlocks(input)
-  const { weeklyBudgetHours: budget, dayLimit } = plan.meta
+  const { dayLimit } = plan.meta
   const planned = weeklyHours(plan)
   const added = new Map<string, number>()
   const off = blockedDays(plan)
@@ -234,7 +234,7 @@ export function planCourse(plan: Plan, input: CourseInput, now: number): CourseP
       const block = blocks[next]
       if (!block) break
       const inWeek = added.get(week) ?? 0
-      if ((planned[week] ?? 0) + inWeek + block.hours > budget) break
+      if ((planned[week] ?? 0) + inWeek + block.hours > weekBudget(plan, parseLocal(`${week}T00:00`))) break
       if (dayLimit !== undefined && studied + block.hours > dayLimit) break
       const s = firstFree(from, block.hours * HOUR, taken, day + DAY_END * HOUR)
       if (s === null) break

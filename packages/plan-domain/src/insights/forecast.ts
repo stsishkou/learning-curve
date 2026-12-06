@@ -5,6 +5,7 @@ import { courseProgress, isSession, plannedHours } from '../core/progress'
 import { studyTimeOf } from '../core/study-time'
 import { windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
+import { weekBudget } from '../core/weekly-hours'
 
 export interface PaceForecast {
   /** Real hours per planned hour of the logged sessions; 1 until enough are logged to say (`MIN_LOGGED`) */
@@ -50,7 +51,6 @@ function pourer(plan: Plan, open: readonly PlanEvent[], courses: ReadonlySet<str
   const [only] = courses.size === 1 ? courses : []
   const blocked = blockedDays(plan, only)
   const limit = plan.meta.dayLimit ?? Infinity
-  const budget = Math.max(plan.meta.weeklyBudgetHours, 1)
   const others = new Map<number, number>()
   const week = new Map<number, number>()
   for (const event of plan.events) {
@@ -90,7 +90,7 @@ function pourer(plan: Plan, open: readonly PlanEvent[], courses: ReadonlySet<str
       if (free < 0) carry -= free
       else if (carry > EPS) {
         const monday = mondayOf(day)
-        const spare = Math.max(0, budget - (week.get(monday) ?? 0)) - (extra.get(monday) ?? 0)
+        const spare = Math.max(0, weekBudget(plan, monday) - (week.get(monday) ?? 0)) - (extra.get(monday) ?? 0)
         const taken = Math.min(carry, free, Math.max(0, spare))
         extra.set(monday, (extra.get(monday) ?? 0) + taken)
         carry -= taken

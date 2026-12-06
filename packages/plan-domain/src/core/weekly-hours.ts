@@ -1,4 +1,4 @@
-import { DAY, parseLocal, weekday } from './dates'
+import { DAY, parseLocal, weekday, ymd } from './dates'
 import { studyDayOf, windowsByDay } from './study-window'
 import type { Plan } from './types'
 
@@ -18,4 +18,15 @@ export function weeklyHours(plan: Plan): Record<string, number> {
     weeks[key] = (weeks[key] ?? 0) + (parseLocal(e.end) - t) / 3_600_000
   }
   return weeks
+}
+
+/**
+ * Hours of study the week of `monday` may hold: the weekly budget, less a fifth for each of its weekdays that is a
+ * day without study for every course, down to the half hour. A day off on a Saturday or Sunday changes nothing, and
+ * neither does a label, one course's pause or a busy all-day event.
+ */
+export function weekBudget(plan: Plan, monday: number): number {
+  const off = new Set(plan.meta.holidays)
+  const open = [0, 1, 2, 3, 4].filter((i) => !off.has(ymd(monday + i * DAY))).length
+  return Math.floor(((plan.meta.weeklyBudgetHours * open) / 5) * 2) / 2
 }

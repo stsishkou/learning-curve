@@ -3,6 +3,7 @@ import { DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
 import { hiddenCalendarIds } from '../core/edits'
 import { isDone, isSession, plannedHours, spentHours } from '../core/progress'
 import type { Plan, ProgressDay, StudyProgress } from '../core/types'
+import { weekBudget } from '../core/weekly-hours'
 import { paceForecast } from './forecast'
 import { studyStreak } from './streak'
 
@@ -18,7 +19,7 @@ export function studyProgress(plan: Plan, now: number): StudyProgress {
   const monday = mondayOf(now)
   const days = new Map<number, ProgressDay>()
   for (let day = first; day <= today; day += DAY) days.set(day, { day: ymd(day), planned: 0, done: 0, pulled: 0 })
-  const week = { planned: 0, done: 0, budget: plan.meta.weeklyBudgetHours * MINUTES }
+  const week = { planned: 0, done: 0, budget: weekBudget(plan, monday) * MINUTES }
   let spent = 0
   const parked = hiddenCalendarIds(plan)
   for (const event of plan.events) {

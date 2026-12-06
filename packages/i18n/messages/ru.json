@@ -1289,6 +1289,7 @@
   "diff_session_unskipped": "больше не пропущено",
   "reschedule_list": "Что сдвинется: {count}",
   "budget_over": "{hours} сверх бюджета",
+  "budget_lowered": "Обычные {whole} за вычетом выходных дней этой недели",
   "runway_open_after": [
     {
       "declarations": [

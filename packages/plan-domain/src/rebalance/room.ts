@@ -5,7 +5,7 @@ import { deadlineOf } from '../core/deadlines'
 import { countsToBudget, durationHours, occurrences } from '../core/occurrences'
 import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
-import { weeklyHours } from '../core/weekly-hours'
+import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import type { MoveCause, RebalanceRequest } from './types'
 
 const MINUTE = 60_000
@@ -119,7 +119,7 @@ export function roomOf(
     const week = ymd(mondayOf(d))
     if (!weeks.has(week)) {
       const fixed = fixedByWeek[week] ?? 0
-      weeks.set(week, { left: Math.max(0, plan.meta.weeklyBudgetHours - fixed), fixed })
+      weeks.set(week, { left: Math.max(0, weekBudget(plan, mondayOf(d)) - fixed), fixed })
     }
     // A window past midnight reaches into the next day: what is busy there takes its slots too.
     const reach = Math.max(...spans.map((w) => w.close))

@@ -13,7 +13,8 @@ export interface ReportInput {
   moves: SessionMove[]
   provenBest: boolean
   gap: number
-  budget: number
+  /** The hours the week of a Monday (`YYYY-MM-DD`) may hold */
+  budget: (week: string) => number
   dayLimit?: number | undefined
 }
 
@@ -61,8 +62,8 @@ export function reportOf(input: ReportInput): RebalanceReport {
   }
   const weeks = [...room.weeks].map(([week, { fixed }]) => ({ week, hours: fixed + (perWeek.get(week) ?? 0) }))
   const overWeeks = weeks
-    .filter((w) => w.hours > budget + 1e-6)
-    .map((w) => ({ week: w.week, hours: round(w.hours - budget) }))
+    .filter((w) => w.hours > budget(w.week) + 1e-6)
+    .map((w) => ({ week: w.week, hours: round(w.hours - budget(w.week)) }))
 
   const weekBefore = new Map<string, number>()
   for (const e of sessions) {

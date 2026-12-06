@@ -175,7 +175,9 @@ hours, or something else takes the time. The report turns this into the reason e
 
 **Week room.** `fixed_w` is the hours of everything else in week `w` that counts towards the weekly budget. That
 is every timed event that is busy and does not repeat, the same rule the week's load bar uses. The room left in
-the week is `left_w = max(0, budget − fixed_w)`.
+the week is `left_w = max(0, budget_w − fixed_w)`, where `budget_w` is the week's own budget (`weekBudget`): the
+weekly budget less a fifth for each of its Monday-to-Friday days that is a day off for every course, down to the
+half hour.
 
 ## Step 2: which session on which day
 
@@ -465,7 +467,7 @@ RB-gentlest, RB-rhythm, RB-no-crunch and RB-stable.
 - **Lengths never change.** Sessions are not split or merged. Catch up's options work with lengths.
 - **Reviews and finished sessions stay**, and so do sessions before the first day.
 - **2 seconds a level.** On this repository's plan, HF LLM (35 sessions) is proven best at every rhythm and towards
-  every deadline tried, from 16 February to 31 May, each in 1.5 s or less in all. A larger or more crowded course
+  every deadline tried, from 17 February to 31 May, each in 1.5 s or less in all. A larger or more crowded course
   can still stop a level at its limit: the result is valid and the dialog says it may not be the best.
 - **The heaviest week is not the first aim.** Towards a deadline the rhythm ranks above it, so a week can be
   heavier than the lightest possible. It stays inside the budget unless going over is allowed.
@@ -519,16 +521,17 @@ remove.
 | 9 | Fri 15 Jan | 11:00–14:00 | 3 | yes |
 
 The weekends are not study days, because the study time names Monday to Friday. The sessions' own slots count as free, which is
-why Monday 4 still has three hours. Each talk takes an hour of its week's budget. The weeks of 4 and 11 January
-have `fixed_w = 1` and `left_w = 5`; the week of 18 January has 6.
+why Monday 4 still has three hours. Each talk takes an hour of its week's budget. The holiday leaves the week
+of 4 January four fifths of the budget, 4.5 h to the half hour, so it has `fixed_w = 1` and `left_w = 3.5`. The
+week of 11 January has `fixed_w = 1` and `left_w = 5`; the week of 18 January has 6.
 
 ### Towards a deadline of Friday 15 January
 
 **Earliest days.** The pass without a gap puts:
 
 - s1, s2 and s3 on Mon 4, which then holds its 3 h;
-- s4 on Wed 6. Tuesday has no two-hour block, and the week now holds 5 h of its 5;
-- s5 and s6 on Mon 11.
+- s4 on Mon 11: the first week holds 3 h of its 3.5 and has no room for a two-hour lab;
+- s5 on Mon 11 too, which then holds its 3 h, and s6 on Tue 12.
 
 Every session can be before the deadline, so the program is built only on the 8 study days before 15 January.
 
@@ -540,7 +543,7 @@ a gap `g`, the sessions aim at `d = 1, 1 + g, …, 1 + 5g`, each rounded down. s
 |---|---|---|---|---|
 | s1 | 1 | 1 | Mon 4 | its own slot |
 | s2 | ≈ 2.6 | 2 | Tue 5 | its own slot |
-| s3 | ≈ 4.2 | 4 | Fri 8 | the week holds 3 h of its 5 |
+| s3 | ≈ 4.2 | 4 | Fri 8 | the week holds 3 h of its 3.5 |
 | s4 | ≈ 5.8 | 5 | Mon 11 | a lab block |
 | s5 | ≈ 7.4 | 7 | Wed 13 | |
 | s6 | just under 9 | 8 | Thu 14 | the week holds 4 h of its 5 |
@@ -633,5 +636,5 @@ Re-balancing either result with the same request moves nothing.
 - **A placement preference.** Change the candidate order in `placeDay` and `placement.test.ts`. Keep the check
   that the rest of the day still fits, or a re-balance stops being stable ("asking again moves nothing").
 - **Always** run `pnpm run test`. The real-plan tests ("on the generated schedule of this repository": every
-  rhythm, far deadlines, and 16 February) show whether a change still solves within its time. If the worked example's numbers
+  rhythm, far deadlines, and 17 February) show whether a change still solves within its time. If the worked example's numbers
   change, change this document in the same commit and say why in the message.

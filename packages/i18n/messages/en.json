@@ -1289,6 +1289,7 @@
   "diff_session_unskipped": "no longer skipped",
   "reschedule_list": "What moves: {count}",
   "budget_over": "{hours} over the budget",
+  "budget_lowered": "The usual {whole}, less this week's days off",
   "runway_open_after": [
     {
       "declarations": [

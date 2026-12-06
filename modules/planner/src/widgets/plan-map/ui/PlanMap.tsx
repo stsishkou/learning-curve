@@ -12,6 +12,7 @@ import {
   startOfDay,
   ymd,
   type Plan,
+  weekBudget,
 } from '@lc/plan-domain'
 import { useEffect, useMemo, useRef } from 'react'
 
@@ -66,7 +67,7 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
         const hours = [...day.byCalendar.values()].reduce((sum, h) => sum + h, 0)
         return { hours, color: (main && colors.get(main[0])) ?? null, done: day.done === day.sessions }
       })
-      return { monday, cells, hours: cells.reduce((sum, c) => sum + c.hours, 0) }
+      return { monday, cells, hours: cells.reduce((sum, c) => sum + c.hours, 0), budget: weekBudget(plan, monday) }
     })
   }, [plan, hidden])
   const peak = Math.max(budget, ...weeks.map((w) => w.hours))
@@ -103,7 +104,7 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
             >
               <span className="flex items-end" style={{ height: BAR_HEIGHT }}>
                 <i
-                  className={`block w-full rounded-sm ${week.hours > budget ? 'bg-today' : 'bg-muted/50 group-hover:bg-muted'}`}
+                  className={`block w-full rounded-sm ${week.hours > week.budget ? 'bg-today' : 'bg-muted/50 group-hover:bg-muted'}`}
                   style={{ height: Math.max(week.hours ? 2 : 0, (week.hours / peak) * BAR_HEIGHT) }}
                 />
               </span>

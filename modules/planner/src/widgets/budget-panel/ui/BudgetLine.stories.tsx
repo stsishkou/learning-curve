@@ -12,7 +12,7 @@ const doneHours = week.filter((o) => countsToBudget(o) && o.done).reduce((sum, o
 const meta = {
   title: 'Planner/Widgets/BudgetLine',
   component: BudgetLine,
-  args: { plan: fixturePlan, weekItems: week },
+  args: { plan: fixturePlan, weekItems: week, week: fixtureWeek },
   argTypes: { plan: { control: false }, weekItems: { control: false } },
 } satisfies Meta<typeof BudgetLine>
 

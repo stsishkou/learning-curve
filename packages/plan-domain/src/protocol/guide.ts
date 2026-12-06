@@ -3,7 +3,7 @@ import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { isSession, plannedHours } from '../core/progress'
 import { studyTimeOf } from '../core/study-time'
 import type { Plan, PlanEvent } from '../core/types'
-import { weeklyHours } from '../core/weekly-hours'
+import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { accuracyReport } from '../insights/accuracy-report'
 import { UPDATE_FORMAT } from './schema'
 
@@ -54,8 +54,8 @@ function studyDays(plan: Plan): string {
 function weekLines(plan: Plan, now: number): string[] {
   const hours = weeklyHours(plan)
   const first = mondayOf(now)
-  return Array.from({ length: 8 }, (_, i) => ymd(first + i * 7 * DAY)).map(
-    (week) => `- week of ${week}: ${hours[week] ?? 0} of ${plan.meta.weeklyBudgetHours} h`,
+  return Array.from({ length: 8 }, (_, i) => first + i * 7 * DAY).map(
+    (monday) => `- week of ${ymd(monday)}: ${hours[ymd(monday)] ?? 0} of ${weekBudget(plan, monday)} h`,
   )
 }
 
@@ -151,7 +151,8 @@ ${weekLines(plan, now).join('\n')}
 
 ## Rules of the plan
 
-1. **Budget.** A week holds at most ${meta.weeklyBudgetHours} h of study. Busy, timed events that do not repeat count; \`free\`
+1. **Budget.** A week holds at most ${meta.weeklyBudgetHours} h of study, a fifth less for each of its Monday-to-Friday
+   days in \`meta.holidays\` (the weeks listed above say what each holds). Busy, timed events that do not repeat count; \`free\`
    events and repeats (the gym) do not. Do not fill a week past the budget unless the person asks for it, and say
    so in \`summary\` when you do.${meta.dayLimit ? ` A day holds at most ${meta.dayLimit} h of study, counted the same way (\`meta.dayLimit\`); a longer day comes back as a \`day\` warning.` : ''}
 2. **Days off.** No sessions on \`meta.holidays\`${meta.holidays.length ? ` (${meta.holidays.join(', ')})` : ''}. Study only on the person's study
