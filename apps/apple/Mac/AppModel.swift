@@ -22,6 +22,7 @@ final class AppModel {
     @ObservationIgnored private let alerts = BlockAlerts()
     @ObservationIgnored private lazy var panel = FloatingPanelController(model: self)
     @ObservationIgnored private lazy var status = StatusItemController(model: self)
+    @ObservationIgnored private lazy var mark = MarkPanelController(model: self)
     @ObservationIgnored private let hotKey = GlobalHotKey()
 
     private init() {
@@ -38,6 +39,7 @@ final class AppModel {
         follow()
         panel.follow()
         status.follow()
+        mark.follow()
         followHotKey()
         alerts.answer = { [weak self] in self?.answer($0) }
         alerts.listen()
@@ -143,6 +145,7 @@ final class AppModel {
     private func beat() {
         tick &+= 1
         focus.tidy()
+        mark.update()
         let reading = focus.reading() ?? .idle
         guard let announcement = announcer.due(reading, key: focus.snapshot?.block?.key) else { return }
         alerts.announce(announcement, sound: settings.sound)

@@ -78,6 +78,20 @@ enum Snapshots {
                     to: directory.appending(path: "label.png")
                 )
                 write(SettingsView(model: model), to: directory.appending(path: "settings.png"))
+                for look in MarkLook.allCases {
+                    for (stage, left) in [("whisper", 600.0), ("notice", 200), ("insist", 30), ("overdue", -200)] {
+                        write(
+                            MarkView(settings: model.settings, state: mark(left: left), wearing: look),
+                            to: directory.appending(path: "mark-\(look.rawValue)-\(stage).png"),
+                            over: desk
+                        )
+                    }
+                }
+                write(
+                    MarkView(settings: model.settings, state: mark(left: 252, hovered: true)),
+                    to: directory.appending(path: "mark-card.png"),
+                    over: desk
+                )
                 // The menu-bar window offers its content less room than a picture does: a list that gives way
                 // then is empty on the screen and whole in the picture. The three heights must agree.
                 let menu = NSHostingController(rootView: MenuBarContent(model: model))
@@ -91,6 +105,15 @@ enum Snapshots {
                 )
             }
         }
+    }
+
+    /// The mark of a work block with `left` seconds to its end, of a lead of ten minutes, held at one moment
+    private static func mark(left: Double, hovered: Bool = false) -> MarkState {
+        let state = MarkState()
+        state.reminder = Reminder(reason: .work, id: "picture", left: left * 1000, lead: 600_000)
+        state.hovered = hovered
+        state.posed = 0.6
+        return state
     }
 
     /// The app's real windows as they stand, the menu's among them once it was opened: a view drawn apart from its

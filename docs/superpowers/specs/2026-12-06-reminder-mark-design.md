@@ -96,8 +96,8 @@ mockup also changed the blur radius. **(call)**
   distance (0.52–1.1 s by distance, ease-in-out) with a comet tail and a dotted line of the whole path, and lands
   with a small bounce (0.26 s). The hop goes at least 220 pt. It never hops while hovered or dragged.
 - Tiny countdown under the mark (setting): in the last 2 minutes (default), never, or always.
-- With Reduce Motion, or "Keep the face still": no breath, no flight; the mark moves at once and only its size,
-  density and colour change. **(call)**
+- With the system's Reduce Motion: no breath, no flight; the mark moves at once and only its size, density and
+  colour change. "Keep the face still" is the timer's and does not still the mark. **(call)**
 
 ## Approaches
 
