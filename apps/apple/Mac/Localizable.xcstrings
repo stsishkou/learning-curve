@@ -2818,6 +2818,28 @@
         }
       }
     },
+    "Remind again in %lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Напомнить снова через %lld мин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind again in %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar otra vez en %lld min"
+          }
+        }
+      }
+    },
     "Reminder mark": {
       "localizations": {
         "ru": {

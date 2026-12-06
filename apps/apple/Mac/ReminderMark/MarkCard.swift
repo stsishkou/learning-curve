@@ -9,8 +9,10 @@ struct MarkCard: View {
     var pressed: () -> Void = {}
     /// nil when there is no snooze
     var later: (() -> Void)?
+    /// Minutes Later puts the reminder off for
+    var snooze = 0
 
-    static let width = 310.0
+    static let width = 350.0
     static let height = 56.0
     private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
@@ -39,9 +41,17 @@ struct MarkCard: View {
             // Later is outside this: a press on it must never count as a press on the mark.
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed() })
             if let later {
-                Button("Later", systemImage: "arrow.clockwise", action: later)
-                    .buttonStyle(RoundButtonStyle(fill: .white.opacity(0.18), size: 28))
-                    .help(Text("Later"))
+                // The word stays: the arrow alone was not read as a way to put the reminder off.
+                Button(action: later) {
+                    Label("Later", systemImage: "arrow.clockwise")
+                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .padding(.horizontal, 10)
+                        .frame(height: 28)
+                        .background(.white.opacity(0.18), in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .help(Text("Remind again in \(snooze) min"))
             }
         }
         .padding(.leading, 11)
