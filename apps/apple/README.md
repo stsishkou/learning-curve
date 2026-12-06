@@ -70,7 +70,7 @@ lead, `-markX` and `-markY` the place).
 ## Looking at the app without a screen
 
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds
-(`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings.png`, `mark-<look>-<stage>.png`, `mark-card.png`. Add `-AppleLanguages "(en)"` to
+(`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings-<tab>.png`, `mark-<look>-<stage>.png`, `mark-card.png`. Add `-AppleLanguages "(en)"` to
 see another language and `-dark YES` to see them in the dark.
 
 ## Not here yet

@@ -77,7 +77,12 @@ enum Snapshots {
                     .padding(4),
                     to: directory.appending(path: "label.png")
                 )
-                write(SettingsView(model: model), to: directory.appending(path: "settings.png"))
+                for pane in SettingsPane.allCases {
+                    write(
+                        SettingsView.content(pane, model: model).frame(width: SettingsView.size.width),
+                        to: directory.appending(path: "settings-\(pane.rawValue).png")
+                    )
+                }
                 for look in MarkLook.allCases {
                     for (stage, left) in [("whisper", 600.0), ("notice", 200), ("insist", 30), ("overdue", -200)] {
                         write(
