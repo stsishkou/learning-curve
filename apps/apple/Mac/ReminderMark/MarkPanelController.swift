@@ -126,7 +126,6 @@ final class MarkPanelController {
         let view = MarkView(
             settings: model.settings, state: state,
             pressed: { [weak self] in self?.pressed() },
-            started: { [weak self] in self?.start() },
             snoozed: { [weak self] in self?.snooze() },
             later: { [weak self] in self?.later() }
         )
@@ -227,12 +226,6 @@ final class MarkPanelController {
             let press = reminder.press(in: snapshot)
         else { return }
         model.press(press)
-    }
-
-    /// The card's own button: the same as a click on the mark, with no press to follow.
-    private func start() {
-        press = nil
-        act()
     }
 
     private func later() {

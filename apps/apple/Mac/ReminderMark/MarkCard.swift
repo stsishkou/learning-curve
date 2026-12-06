@@ -7,8 +7,8 @@ struct MarkCard: View {
     var tint: Color
     /// The card was pressed anywhere but on a button
     var pressed: () -> Void = {}
-    /// Does what the reminder is for; nil for a reader, who can start nothing
-    var start: (() -> Void)?
+    /// A press does what the reminder is for; false for a reader, who can start nothing
+    var startable = false
     /// Hides the mark for a while; nil when there is no snooze
     var snoozed: (() -> Void)?
     /// Minutes the mark is hidden for
@@ -18,16 +18,27 @@ struct MarkCard: View {
     /// Minutes the session is put off by
     var move = 0
 
-    static let width = 520.0
+    static let width = 450.0
     static let height = 56.0
     private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
-                Circle()
-                    .fill(tint)
-                    .frame(width: 9, height: 9)
+                // A press on the card does the thing, so the card says which thing where its dot was: a button
+                // for it beside the two that put it off was one button too many.
+                if startable {
+                    Image(systemName: symbol)
+                        .font(.system(size: 9, weight: .black))
+                        .foregroundStyle(.black.opacity(0.85))
+                        .frame(width: 22, height: 22)
+                        .background(tint, in: .circle)
+                        .help(Text(act))
+                } else {
+                    Circle()
+                        .fill(tint)
+                        .frame(width: 9, height: 9)
+                }
                 Text(verbatim: MarkCard.time(reminder.left))
                     .font(.system(size: 19, weight: .semibold, design: .rounded))
                     .monospacedDigit()
@@ -46,35 +57,16 @@ struct MarkCard: View {
             .contentShape(Rectangle())
             // The buttons are outside this: a press on one must never count as a press on the mark.
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed() })
-            if let start {
-                Button(action: start) {
-                    Label(act, systemImage: symbol)
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(.black)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 11)
-                        .frame(height: 30)
-                        .background(.white.opacity(0.94), in: .capsule)
-                        .contentShape(.capsule)
+            // The words stay: an arrow alone was not read as a way to put the reminder off.
+            HStack(spacing: 6) {
+                if let snoozed {
+                    chip("A bit later", symbol: "moon.zzz.fill", action: snoozed)
+                        .help(Text("Remind again in \(snooze) min"))
                 }
-                .buttonStyle(.plain)
-            }
-            // The one thing to do is the one loud button. The ways to put it off stand one over the other, small
-            // and quiet, and keep their words: an arrow alone was not read as a way to put the reminder off.
-            if snoozed != nil || later != nil {
-                VStack(alignment: .leading, spacing: 3) {
-                    if let snoozed {
-                        chip("A bit later", symbol: "moon.zzz.fill", action: snoozed)
-                            .help(Text("Remind again in \(snooze) min"))
-                    }
-                    if let later {
-                        chip("Later", symbol: "arrow.clockwise", action: later)
-                            .help(Text("Move the session about \(move) min later"))
-                    }
+                if let later {
+                    chip("Later", symbol: "arrow.clockwise", action: later)
+                        .help(Text("Move the session about \(move) min later"))
                 }
-                // As wide as its longer word, and no wider: left to itself it takes all the card can give.
-                .fixedSize()
             }
         }
         .padding(.leading, 11)
@@ -94,13 +86,14 @@ struct MarkCard: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.titleAndIcon)
-                .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                .foregroundStyle(.white.opacity(0.78))
-                .padding(.horizontal, 7)
-                .frame(height: 21)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white.opacity(0.1), in: .rect(cornerRadius: 7))
-                .contentShape(.rect(cornerRadius: 7))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .frame(height: 24)
+                .background(.white.opacity(0.13), in: .capsule)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
     }

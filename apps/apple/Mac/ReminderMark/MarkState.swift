@@ -13,7 +13,7 @@ final class MarkState {
     var hopping = false
     /// How far sideways the card is moved to stay on the screen
     var cardShift = 0.0
-    /// Start has something to do: this person may command the stopwatch
+    /// A press has something to do: this person may command the stopwatch
     var startable = false
     /// Later has something to move: the reminder is of a session this person may put off
     var movable = false
