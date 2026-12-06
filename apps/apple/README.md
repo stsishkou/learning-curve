@@ -18,7 +18,7 @@ FocusKit/                 a Swift package every Apple app shares
   Tests/FocusKitTests/    Swift Testing
 Mac/                      the macOS app, by feature
 Config/Mac-Info.plist     the link scheme and local-network HTTP
-Config/AppIcon.swift      draws the icon into Mac/Assets.xcassets: the curve, a smudge on it, the time under it
+Config/AppIcon.swift      draws the icon into Mac/Assets.xcassets: the curve with a glowing mark at its head
 LearningCurve.xcodeproj   one target; Mac/ is a synchronized folder, so a new file needs no project edit
 ```
 

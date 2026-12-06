@@ -1,6 +1,6 @@
 // Draws the app's icon: `swift Config/AppIcon.swift Mac/Assets.xcassets/AppIcon.appiconset`, from `apps/apple`.
-// The picture is the reminder mark at home: the learning curve, a smudge where the learner stands on it, and the
-// tiny countdown under the smudge.
+// The picture is the reminder mark at home: the learning curve, and at its head a mark in the colour of a time
+// that ran out, sending rings as the sonar does.
 import AppKit
 import SwiftUI
 
@@ -11,7 +11,7 @@ struct Icon: View {
     private func point(_ part: Double) -> CGPoint {
         func rise(_ at: Double) -> Double { 1 / (1 + exp(-10 * (at - 0.5))) }
         let risen = (rise(part) - rise(0)) / (rise(1) - rise(0))
-        return CGPoint(x: 215 + 594 * part, y: 730 - 400 * risen)
+        return CGPoint(x: 200 + 470 * part, y: 760 - 400 * risen)
     }
 
     private func curve(from: Double, to: Double) -> Path {
@@ -25,50 +25,54 @@ struct Icon: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 185, style: .continuous)
-        let now = 0.62
-        let mark = point(now)
+        let mark = point(1)
         ZStack {
             shape
                 .fill(
                     LinearGradient(
-                        colors: [Color(red: 0.15, green: 0.15, blue: 0.23), Color(red: 0.04, green: 0.04, blue: 0.08)],
+                        colors: [Color(red: 0.17, green: 0.17, blue: 0.3), Color(red: 0.04, green: 0.04, blue: 0.09)],
                         startPoint: .top, endPoint: .bottom
                     )
                 )
                 .shadow(color: .black.opacity(0.3), radius: 10, y: 10)
                 .frame(width: 824, height: 824)
             Canvas { context, _ in
-                context.stroke(
-                    curve(from: now, to: 1), with: .color(indigo.opacity(0.35)),
-                    style: StrokeStyle(lineWidth: 30, lineCap: .round, dash: [2, 58])
-                )
-                context.stroke(
-                    curve(from: 0, to: now),
-                    with: .linearGradient(
-                        Gradient(colors: [indigo.opacity(0.45), indigo]), startPoint: point(0), endPoint: mark
-                    ),
-                    style: StrokeStyle(lineWidth: 34, lineCap: .round)
-                )
-                // The smudge has no edge: it fades on a bell curve, as the mark does.
+                // The glow has no edge: it fades on a bell curve, as the smudge does.
                 let stops = (0...12).map { step -> Gradient.Stop in
                     let part = Double(step) / 12
                     let left = part >= 1 ? 0 : exp(-pow(part / 0.42, 2))
-                    return Gradient.Stop(color: Color(red: 0.86, green: 0.88, blue: 1).opacity(left), location: part)
+                    return Gradient.Stop(color: ember.opacity(0.8 * left), location: part)
                 }
-                let reach = 270.0
+                let reach = 330.0
+                context.fill(disc(mark, reach), with: .radialGradient(Gradient(stops: stops), center: mark, startRadius: 0, endRadius: reach))
+                // Drawn thick, so the curve is still a curve at the size of a list row.
+                context.stroke(
+                    curve(from: 0, to: 1),
+                    with: .linearGradient(
+                        Gradient(colors: [indigo.opacity(0.55), Color(red: 0.62, green: 0.66, blue: 1)]),
+                        startPoint: point(0), endPoint: mark
+                    ),
+                    style: StrokeStyle(lineWidth: 72, lineCap: .round)
+                )
+                context.stroke(disc(mark, 150), with: .color(ember.opacity(0.75)), lineWidth: 16)
+                context.stroke(disc(mark, 222), with: .color(ember.opacity(0.35)), lineWidth: 12)
                 context.fill(
-                    Path(ellipseIn: CGRect(x: mark.x - reach, y: mark.y - reach, width: 2 * reach, height: 2 * reach)),
-                    with: .radialGradient(Gradient(stops: stops), center: mark, startRadius: 0, endRadius: reach)
+                    disc(mark, 84),
+                    with: .radialGradient(
+                        Gradient(colors: [.white, Color(red: 1, green: 0.86, blue: 0.5), ember]),
+                        center: CGPoint(x: mark.x - 14, y: mark.y - 18), startRadius: 6, endRadius: 96
+                    )
                 )
             }
             .mask { shape.frame(width: 824, height: 824) }
-            Text(verbatim: "4:12")
-                .font(.system(size: 112, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.92))
-                .position(x: mark.x + 75, y: mark.y + 215)
         }
         .frame(width: 1024, height: 1024)
+    }
+
+    private let ember = Color(red: 1, green: 0.58, blue: 0.16)
+
+    private func disc(_ middle: CGPoint, _ radius: Double) -> Path {
+        Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius))
     }
 }
 
