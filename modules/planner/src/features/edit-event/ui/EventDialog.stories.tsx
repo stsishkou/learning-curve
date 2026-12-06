@@ -1323,3 +1323,46 @@ export const FormTargetsOnAPhone: Story = {
     for (const target of targets) await expect(target.offsetHeight).toBeGreaterThanOrEqual(44)
   },
 }
+
+/** A new event may ask for its own reminder; one that keeps the usual lead sends none. */
+export const NewEventWithItsOwnReminder: Story = {
+  args: { event: null, draft: newDraft, reminders: { on: true, lead: 10 } },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Созвон')
+    const reminder = body.getByLabelText(m.field_reminder())
+    await expect(reminder).toHaveValue('usual')
+    await expect(within(reminder).getAllByRole('option', { name: /10/ })).toHaveLength(2)
+    await userEvent.selectOptions(reminder, '30')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args)).toMatchObject({ title: 'Созвон', reminder: 30 })
+  },
+}
+
+/** An event gives up its reminder or changes it in its form, and the card names the one it has. */
+export const AnEventChangesItsReminder: Story = {
+  args: { event: { ...study, reminder: 60 }, reminders: { on: false, lead: 10 } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    const reminder = await body.findByLabelText(m.field_reminder())
+    await expect(reminder).toHaveValue('60')
+    await expect(reminder).toHaveAccessibleDescription(m.field_reminder_off_hint())
+    await userEvent.selectOptions(reminder, 'off')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'event.patch') throw new Error('not an event.patch')
+    await expect(change.patch?.reminder).toBe('off')
+  },
+}
+
+/** A day without hours has no start to remind before. */
+export const AllDayHasNoReminder: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await expect(body.getByLabelText(m.field_reminder())).toBeInTheDocument()
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await expect(body.queryByLabelText(m.field_reminder())).toBeNull()
+  },
+}

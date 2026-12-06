@@ -28,6 +28,7 @@ import {
   type RepeatScope,
   type PlanEvent,
   type SessionGroup,
+  type Reminder,
 } from '@lc/plan-domain'
 import {
   Button,
@@ -48,7 +49,7 @@ import {
 } from '@lc/ui'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { ratioOf, useKept } from '../../../shared/lib'
+import { ratioOf, reminderText, useKept } from '../../../shared/lib'
 import { PartMark, RepeatScopeDialog, SittingBar, sittingLabel } from '../../../shared/ui'
 import { repeatText } from '../model/repeat-text'
 import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
@@ -137,6 +138,8 @@ interface Props {
    * and the dialog stays until that sitting takes its place. Without it the dialog closes.
    */
   onBooked?: ((key: string, offer: ContinueOffer) => void) | undefined
+  /** Present where this browser can remind: whether reminders are on, and the usual lead in minutes */
+  reminders?: { on: boolean; lead: number } | undefined
 }
 
 const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
@@ -162,6 +165,7 @@ export function EventDialog({
   onFocus,
   onOpen,
   onBooked,
+  reminders,
 }: Props) {
   // A closing dialog fades out with what it showed, not with the empty form for a new event.
   const kept = useKept(
@@ -232,6 +236,26 @@ export function EventDialog({
     const change =
       pending.what === 'remove' ? removeRepeats(event, day, scope) : scopedSave(event, day, pending.values, scope)
     void run(change, 'close')
+  }
+
+  /**
+   * A repeat's form: its reminder is the series' own, stored for every repeat without a question; anything else it
+   * changed asks which repeats it is for.
+   */
+  async function saveRepeat(series: PlanEvent, on: string, values: RepeatValues & { reminder?: Reminder | 'usual' }) {
+    const { reminder, ...rest } = values
+    const shown = repeatOn(series, on)
+    const same =
+      rest.rrule === undefined &&
+      rest.title === series.title &&
+      rest.description === series.description &&
+      rest.calendar === series.calendar &&
+      rest.start === shown.start &&
+      rest.end === shown.end
+    if (reminder === undefined) ask({ what: 'change', values: rest })
+    else if ((await run({ type: 'event.patch', uid: series.uid, patch: { reminder } })) && !same) {
+      ask({ what: 'change', values: rest })
+    }
   }
 
   /** The day goes to the page once the move is stored: a refused one must not take the calendar anywhere. */
@@ -371,6 +395,9 @@ export function EventDialog({
               <Dot className="mr-2 inline-block size-2.5 align-[0.05em]" />
               {calendar?.name}, {when}
               {event.availability === 'free' ? `, ${m.event_free()}` : ''}
+              {event.reminder !== undefined && !event.allDay && !event.done
+                ? `, ${m.event_reminder({ text: reminderText(event.reminder) })}`
+                : ''}
             </span>
             {movedFrom && <span className="basis-full text-[12.5px]">{movedFrom}</span>}
             {event.done && (
@@ -562,7 +589,16 @@ export function EventDialog({
           kind="study"
           overlaps={overlaps}
           error={error}
-          onSubmit={(values) => void run({ type: 'event.add', event: values }, 'close')}
+          reminders={reminders}
+          onSubmit={({ reminder, ...values }) =>
+            void run(
+              {
+                type: 'event.add',
+                event: { ...values, ...(reminder === undefined || reminder === 'usual' ? {} : { reminder }) },
+              },
+              'close',
+            )
+          }
           onProblem={setError}
           onValues={onDraftChange}
         />
@@ -581,8 +617,10 @@ export function EventDialog({
           kind={isSessionKind(event.kind) && !event.rrule ? event.kind : undefined}
           overlaps={event.availability === 'free' ? undefined : overlaps}
           error={error}
+          reminder={event.reminder}
+          reminders={reminders}
           onSubmit={({ availability: _unchanged, allDay: _kept, ...patch }) => {
-            if (event.rrule && day) ask({ what: 'change', values: patch })
+            if (event.rrule && day) void saveRepeat(event, day, patch)
             else void run({ type: 'event.patch', uid: event.uid, patch })
           }}
           onProblem={setError}

@@ -2,6 +2,7 @@ import { titleOutside } from '../core/course-title'
 import { parseLocal, ymd } from '../core/dates'
 import { allDaySpan } from '../core/occurrences'
 import { wholeDayRule } from '../core/recurrence'
+import { reminderLead } from '../core/reminder'
 import { hashText, type Revisions } from '../core/revisions'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 
@@ -138,12 +139,14 @@ export function buildICS(
     const url = e.description.match(/Module: (\S+)/)?.[1]
     if (url && /^https?:/.test(url)) lines.push(`URL:${url}`)
     lines.push(`TRANSP:${e.availability === 'free' || finished ? 'TRANSPARENT' : 'OPAQUE'}`, 'STATUS:CONFIRMED')
-    if (options.alarm && !e.allDay && e.availability !== 'free' && !e.done) {
+    // The event's own reminder is the person's word for it: it goes out whatever the export's option says.
+    const lead = e.done ? null : reminderLead(e, e.availability === 'free' ? null : (options.alarm ?? null))
+    if (lead !== null && (lead > 0 || e.reminder === 0)) {
       lines.push(
         'BEGIN:VALARM',
         'ACTION:DISPLAY',
         `DESCRIPTION:${escapeText(e.title)}`,
-        `TRIGGER:-PT${options.alarm}M`,
+        `TRIGGER:${lead ? '-' : ''}PT${lead}M`,
         'END:VALARM',
       )
     }

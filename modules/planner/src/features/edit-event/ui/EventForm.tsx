@@ -16,11 +16,13 @@ import {
   weeklyRule,
   ymd,
   type PlanCalendar,
+  type Reminder,
   type SessionKind,
 } from '@lc/plan-domain'
 import { FIELD, INPUT } from '@lc/ui'
 import { useEffect, useId, useState, type SubmitEvent } from 'react'
 
+import { EVENT_REMINDERS, reminderText } from '../../../shared/lib'
 import { OverlapNote, type Overlap } from './OverlapNote'
 
 export interface EventFormValues {
@@ -36,6 +38,8 @@ export interface EventFormValues {
   rrule?: string
   /** Present when the person changed what the session is */
   kind?: SessionKind
+  /** Present when the person changed the event's own reminder; `usual` gives it up for the lead kept in Settings */
+  reminder?: Reminder | 'usual'
 }
 
 const KIND_OPTIONS: Record<SessionKind, () => string> = {
@@ -44,6 +48,9 @@ const KIND_OPTIONS: Record<SessionKind, () => string> = {
   quiz: m.kind_option_quiz,
   exam: m.kind_option_exam,
 }
+
+/** Reminder texts are written to follow other words; an option starts with them */
+const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
 
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
 const ENDS = ['never', 'until', 'count'] as const
@@ -77,11 +84,18 @@ interface Props {
   /** What a timed, busy event in this slot would overlap, `YYYY-MM-DDTHH:MM` to the same: shown as a warning */
   overlaps?: ((start: string, end: string) => Overlap[]) | undefined
   /** Called with the fields as they stand after every change, so the page can show the event before it is saved */
-  onValues?: ((values: EventFormValues) => void) | undefined
+  onValues?: ((values: Omit<EventFormValues, 'reminder'>) => void) | undefined
   /** In the expanded dialog: the description starts with more room */
   expanded?: boolean | undefined
   /** What the session is: given, the form offers to change it; left out for anything that is not a session */
   kind?: SessionKind | undefined
+  /** The event's own reminder; left out, it takes the usual lead */
+  reminder?: Reminder | undefined
+  /**
+   * Present where this browser can remind: whether reminders are on, and the usual lead in minutes. Without it the
+   * form still keeps the event's reminder, for the calendars the plan is exported to
+   */
+  reminders?: { on: boolean; lead: number } | undefined
 }
 
 export function EventForm({
@@ -98,6 +112,8 @@ export function EventForm({
   onValues,
   expanded = false,
   kind,
+  reminder,
+  reminders,
 }: Props) {
   const ids = useId()
   const [title, setTitle] = useState(initial.title)
@@ -110,6 +126,7 @@ export function EventForm({
   const [to, setTo] = useState(allDay ? '10:00' : initial.end.slice(11, 16))
   const [free, setFree] = useState(initial.availability === 'free')
   const [type, setType] = useState<SessionKind>(kind ?? 'study')
+  const [remind, setRemind] = useState<Reminder | 'usual'>(reminder ?? 'usual')
   const [repeats, setRepeats] = useState(rrule !== undefined)
   const [days, setDays] = useState<number[]>(rrule ? weekdaysOf(rrule) : [])
   const [until, setUntil] = useState(rrule ? (untilOf(rrule) ?? '') : '')
@@ -148,6 +165,7 @@ export function EventForm({
     ...(whole ? { allDay: true } : {}),
     ...(rule ? { rrule: rule } : {}),
     ...(typed && type !== kind ? { kind: type } : {}),
+    ...(!whole && remind !== (reminder ?? 'usual') ? { reminder: remind } : {}),
   }
   useEffect(() => {
     onValues?.({
@@ -458,6 +476,41 @@ export function EventForm({
         )}
       </div>
       {!whole && !free && end > start && <OverlapNote overlaps={overlaps?.(start, end) ?? []} />}
+      {!whole && (
+        <div className={FIELD}>
+          <label htmlFor={`${ids}-reminder`}>{m.field_reminder()}</label>
+          <select
+            id={`${ids}-reminder`}
+            className={CONTROL}
+            value={String(remind)}
+            aria-describedby={`${ids}-reminder-hint`}
+            onChange={(e) => {
+              const { value } = e.target
+              setRemind(value === 'usual' || value === 'off' ? value : Number(value))
+            }}
+          >
+            <option value="usual">
+              {reminders ? m.reminder_usual({ text: reminderText(reminders.lead) }) : m.reminder_usual_plain()}
+            </option>
+            <option value="off">{capital(reminderText('off'))}</option>
+            {/* A reminder set elsewhere, through a chat or a tool, may be one this list does not offer. */}
+            {[...new Set([...EVENT_REMINDERS, ...(typeof reminder === 'number' ? [reminder] : [])])]
+              .toSorted((a, b) => a - b)
+              .map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {capital(reminderText(minutes))}
+                </option>
+              ))}
+          </select>
+          <p id={`${ids}-reminder-hint`} className="text-[12.5px] text-muted">
+            {rrule !== undefined && !isNew
+              ? m.field_reminder_series()
+              : reminders && !reminders.on
+                ? m.field_reminder_off_hint()
+                : m.field_reminder_hint()}
+          </p>
+        </div>
+      )}
       {isNew && !whole && (
         <label className={CHECK}>
           <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} />

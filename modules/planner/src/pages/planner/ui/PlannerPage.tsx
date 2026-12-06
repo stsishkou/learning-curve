@@ -931,6 +931,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }}
         busy={taken.blocks}
         anchor={dialogAnchor}
+        reminders={reminders.supported ? reminders : undefined}
         onFocus={onFocus}
         onBooked={unfinished.openBooked}
         onOpen={(uid) => {

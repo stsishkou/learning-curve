@@ -215,6 +215,11 @@ const EVENT: Schema = {
       type: 'boolean',
       description: 'true when the length of the session was already adjusted to the real pace of its course.',
     },
+    reminder: {
+      anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off'] }],
+      description:
+        'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. Absent, the event takes the lead the person keeps for every event.',
+    },
   },
 }
 
@@ -371,6 +376,11 @@ const NEW_SESSION_PROPERTIES: Schema = {
     description:
       '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. Leave out for an ordinary session.',
   },
+  reminder: {
+    anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off'] }],
+    description:
+      'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. Leave out unless the person asked for one: the event then takes their usual lead.',
+  },
   rrule: {
     ...RRULE,
     description: `${String(RRULE.description)} \`start\` must fall on one of the named days. Only for a habit or a standing appointment (gym, a weekly call): a course session is never a repeat, because a repeat cannot be marked done. Give each session its own event.`,
@@ -451,6 +461,11 @@ const CHANGES: Schema[] = [
           start: LOCAL_TIME,
           end: LOCAL_TIME,
           calendar: { type: 'string', description: 'Moves the event to another calendar: its `id`.' },
+          reminder: {
+            anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off', 'usual'] }],
+            description:
+              'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. "usual" takes the event back to the lead the person keeps for every event.',
+          },
           kind: {
             enum: ['study', 'lab', 'quiz', 'exam'],
             description:

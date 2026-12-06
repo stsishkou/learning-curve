@@ -168,6 +168,7 @@ export {
 } from './occurrences'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
+export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
 export { planWithDay, slideMoves, type SlideMove } from './slide'
 export {
   DAY_KINDS,

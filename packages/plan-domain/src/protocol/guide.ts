@@ -227,7 +227,7 @@ The changes you can use:
 | \`course.add\` | A new course: a calendar (\`name\`, \`color\`, optional \`labels\` and \`finish\`) and all its \`sessions\`, as one step; without \`finish\` its planned finish is the day of its last session |
 | \`events.add\` | Several \`events\` in calendars that exist, as one step |
 | \`event.add\` | One \`event\` |
-| \`event.patch\` | Changes fields of the event \`uid\`: \`title\`, \`description\`, \`start\`, \`end\`, \`calendar\`, \`done\`, \`actual\`, \`skipped\`, \`rrule\`, \`skip\` |
+| \`event.patch\` | Changes fields of the event \`uid\`: \`title\`, \`description\`, \`start\`, \`end\`, \`calendar\`, \`done\`, \`actual\`, \`skipped\`, \`rrule\`, \`skip\`, \`reminder\` (minutes before the start, \`"off"\` or \`"usual"\`) |
 | \`event.detach\` | Moves one repeat (\`day\`) of a repeating event to \`start\`–\`end\`, with \`fields\` of its own; the series stays |
 | \`event.following\` | Changes a repeating event from the repeat on \`day\` on (\`patch\`), or stops it there (\`patch: null\`) |
 | \`event.split\` | Splits the session \`uid\` into \`parts\` (\`start\`, \`end\`) that add up to its length; the first part keeps the uid |

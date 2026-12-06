@@ -35,6 +35,7 @@ Reviewed: 2026-12-06 at f02a357. Source of truth:
 3. **D7: restoring a deleted day of an all-day series writes a timed event.** Size S.
 4. **A moved repeat is exported as a separate event plus a skipped day,** instead of an override of that one repeat. Size M.
 5. **Days off are not synced or exported** (time-off stage F).
+6. **An event's own reminder goes into the `.ics` alarm but not into the Google or Outlook push.** See [Creating events](event-creation.md), Open item 5. Source: 6 Dec. Size M.
 6. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar. The reset of D5 leans on one of them: that a patch with `date: null` clears the whole-day form, which only the fake Google confirms so far.
 7. **One repeat of a timed series made a whole day in the app is ignored,** like a moved day of an all-day series (D6): the app shows it, the plan does not, and nothing tells the person. Source: 6 Dec. Size S.
 

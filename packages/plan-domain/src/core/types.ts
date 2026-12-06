@@ -78,6 +78,11 @@ export interface PlanEvent {
   seriesDay?: string
   /** The day the session stood on before it was taken ahead and worked on earlier, `YYYY-MM-DD` */
   pulled?: string
+  /**
+   * The event's own reminder: minutes before its start, or `off` for none. Absent, it takes the lead the person keeps
+   * for every event
+   */
+  reminder?: number | 'off'
 }
 
 /** One stretch of a weekday kept for study; a weekday may keep several, with a gap between each two */

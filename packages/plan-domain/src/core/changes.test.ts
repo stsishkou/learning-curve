@@ -225,6 +225,46 @@ describe('event.patch', () => {
   })
 })
 
+const remind = (uid: string, reminder: number | 'off' | 'usual'): PlanChange => ({
+  type: 'event.patch',
+  uid,
+  patch: { reminder },
+})
+
+describe("an event's own reminder", () => {
+  test('a generated event keeps the minutes or the off it was given, and "usual" takes it back', () => {
+    const early = apply([remind(SESSION, 30)])
+    expect(find(planOf(early), SESSION)?.reminder).toBe(30)
+    const off = apply([remind(SESSION, 'off')], early)
+    expect(find(planOf(off), SESSION)?.reminder).toBe('off')
+    const usual = apply([remind(SESSION, 'usual')], off)
+    expect(find(planOf(usual), SESSION)?.reminder).toBeUndefined()
+    expect(usual.events).toEqual({})
+  })
+
+  test('a new event carries its reminder, changes it and gives it up', () => {
+    const edits = apply([{ type: 'event.add', event: session({ reminder: 0 }) }])
+    const { uid } = added(edits)
+    expect(added(edits).reminder).toBe(0)
+    expect(added(apply([remind(uid, 60)], edits)).reminder).toBe(60)
+    expect(added(apply([remind(uid, 'usual')], edits)).reminder).toBeUndefined()
+  })
+
+  test('survives the edits file', () => {
+    const edits = apply([remind(SESSION, 'off'), { type: 'event.add', event: session({ reminder: 15 }) }])
+    const read = parseEdits(structuredClone(edits))
+    expect(read.events[SESSION]).toEqual({ reminder: 'off' })
+    expect(read.added.at(-1)?.reminder).toBe(15)
+  })
+
+  test('refuses anything that is not minutes within a week, off or usual', () => {
+    for (const reminder of [-5, 1.5, 10_081, 'soon', true]) {
+      expect(() => parseChange({ type: 'event.patch', uid: SESSION, patch: { reminder } })).toThrow(/wrong type/)
+    }
+    expect(() => parseChange({ type: 'event.add', event: { ...session(), reminder: 'usual' } })).toThrow(/reminder/)
+  })
+})
+
 describe('checkpoints', () => {
   const ONLY_SESSIONS = 'Only a session (study, lab, quiz or exam) changes its kind'
 

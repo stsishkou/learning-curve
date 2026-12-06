@@ -73,3 +73,17 @@ export const KeptHoursAreNotSuggested: Story = {
     await expect(args.onClose).toHaveBeenCalled()
   },
 }
+
+/** Reminders are switched on where their lead is set, and nothing changes until Save. */
+export const RemindersAreSwitchedOnHere: Story = {
+  args: { reminder: { on: false, lead: 10, setLead: fn(), toggle: fn() } },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    const on = await body.findByLabelText(m.settings_reminders_on())
+    await expect(on).not.toBeChecked()
+    await userEvent.click(on)
+    await expect(args.reminder?.toggle).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(args.reminder?.toggle).toHaveBeenCalledTimes(1)
+  },
+}

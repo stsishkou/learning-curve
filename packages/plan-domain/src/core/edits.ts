@@ -3,6 +3,7 @@ import { dayEntries, daysOffForAll, mergeDays, parseDayEntry, type DayEntry } fr
 import { isSessionKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
+import { isReminder, type Reminder } from './reminder'
 import { parseStudyTime } from './study-window'
 import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote } from './types'
 
@@ -32,7 +33,10 @@ export type EventPatch = Partial<
     | 'skip'
     | 'kind'
   >
->
+> & {
+  /** The event's own reminder; `usual` takes it back to the lead kept for every event */
+  reminder?: Reminder | 'usual'
+}
 
 /** What the stopwatch records with a time it measured. Only `session.finish` writes it; a patch never may. */
 export const STOPWATCH_FIELDS = ['measured', 'began', 'paused'] as const
@@ -216,6 +220,10 @@ export function parsePatch(value: unknown): EventPatch | null {
     }
     patch.rrule = value.rrule
   }
+  if (value.reminder !== undefined) {
+    if (value.reminder !== 'usual' && !isReminder(value.reminder)) return null
+    patch.reminder = value.reminder
+  }
   if (value.skip !== undefined) {
     if (!Array.isArray(value.skip)) return null
     const days = value.skip.filter((day): day is string => typeof day === 'string' && DATE.test(day))
@@ -286,6 +294,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   }
   if (patch.pulled) event.pulled = patch.pulled
   if (patch.paced) event.paced = true
+  if (patch.reminder !== undefined && patch.reminder !== 'usual') event.reminder = patch.reminder
   if (value.allDay === true) event.allDay = true
   if (patch.rrule) event.rrule = patch.rrule
   if (patch.rrule && patch.skip?.length) event.skip = patch.skip
@@ -460,7 +469,10 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...plan.events.map((event) => {
       const patch = edits.events[event.uid]
       if (!patch || patchProblem(event, patch)) return event
-      const next = { ...event, ...patch }
+      const { reminder, ...fields } = patch
+      const next = { ...event, ...fields }
+      if (reminder === 'usual') delete next.reminder
+      else if (reminder !== undefined) next.reminder = reminder
       delete next.from
       delete next.series
       delete next.seriesDay

@@ -20,8 +20,11 @@ interface Props {
   open: boolean
   /** Present where the plan can be changed: stores the changes in order, rejecting with the reason */
   onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
-  /** Present where the browser can show reminders: how many minutes before a start they come, and its setter */
-  reminder?: { lead: number; setLead: (minutes: number) => void } | undefined
+  /**
+   * Present where the browser can show reminders: whether they are on, how many minutes before a start they come,
+   * and the setters. `toggle` asks the browser's leave when it switches them on
+   */
+  reminder?: { on: boolean; lead: number; setLead: (minutes: number) => void; toggle: () => void } | undefined
   onClose: () => void
 }
 
@@ -46,6 +49,7 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
   // person says so, by the tick or by changing them.
   const [mine, setMine] = useState(kept)
   const [lead, setLead] = useState(reminder?.lead ?? 0)
+  const [reminding, setReminding] = useState(reminder?.on ?? false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -57,6 +61,7 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
       return
     }
     if (reminder && lead !== reminder.lead) reminder.setLead(lead)
+    if (reminder && reminding !== reminder.on) reminder.toggle()
     const changes: PlanChange[] = []
     const hours = Number(budget)
     if (onApply && hours !== weeklyBudgetHours) changes.push({ type: 'plan.budget', hours })
@@ -168,6 +173,10 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
         {reminder && (
           <fieldset className={FIELD} aria-describedby={`${ids}-lead-hint`}>
             <legend>{m.settings_reminder()}</legend>
+            <label className="flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11">
+              <input type="checkbox" checked={reminding} onChange={(e) => setReminding(e.target.checked)} />
+              {m.settings_reminders_on()}
+            </label>
             <div className="flex flex-wrap gap-1.5">
               {REMINDER_LEADS.map((minutes) => (
                 <label

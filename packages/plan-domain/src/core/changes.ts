@@ -37,6 +37,7 @@ import {
   repeatsOn,
   weekdaysOf,
 } from './recurrence'
+import { REMINDER_MAX, isReminder, type Reminder } from './reminder'
 import { groupKey } from './sitting-state'
 import { slideMoves } from './slide'
 import { parseStudyTime } from './study-window'
@@ -69,6 +70,8 @@ export interface NewEvent {
    * keeps study off those days and leaves the weekly budget as it is
    */
   allDay?: boolean | undefined
+  /** The event's own reminder: minutes before its start, or `off`. Left out, it takes the person's usual lead */
+  reminder?: Reminder | undefined
 }
 
 /** A session of a course that is being added: its calendar is the course itself. */
@@ -284,6 +287,12 @@ function parseNewSession(raw: unknown): NewSession {
       )
     }
     event.allDay = true
+  }
+  if (raw.reminder !== undefined) {
+    if (!isReminder(raw.reminder)) {
+      return fail(`"${patch.title}": reminder is minutes before the start, up to ${REMINDER_MAX}, or "off"`)
+    }
+    event.reminder = raw.reminder
   }
   return event
 }
@@ -643,9 +652,10 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
   ) => {
     if (!calendarExists(event.calendar)) fail(`Unknown calendar "${event.calendar}"`)
     if (!LOCAL_TIME.test(event.start) || !LOCAL_TIME.test(event.end)) fail('Times must look like 2026-11-23T12:00')
-    const { allDay, ...fields } = event
+    const { allDay, reminder, ...fields } = event
     const created: PlanEvent = {
       ...fields,
+      ...(reminder === undefined ? {} : { reminder }),
       uid: `${newId('custom')}@learning-curve`,
       kind,
       ...(kind === 'milestone' || allDay ? { allDay: true } : {}),
@@ -683,7 +693,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (current) {
         if (!patch) return next
         if (patch.kind !== undefined && !isSessionKind(current.kind)) fail(PATCH_PROBLEMS.kind)
-        const { rrule, skip, ...fields } = patch
+        const { rrule, skip, reminder, ...fields } = patch
         // Only an event that repeats can change its days or skip one.
         const repeat = current.rrule ? { ...(rrule ? { rrule } : {}), ...(skip ? { skip } : {}) } : {}
         const kept = fields.actual === undefined ? current : withoutRecord(current)
@@ -692,6 +702,8 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         if (merged.estimate === undefined && length(merged) !== length(current)) {
           merged.estimate = length(current) / MINUTE
         }
+        if (reminder === 'usual') delete merged.reminder
+        else if (reminder !== undefined) merged.reminder = reminder
         if (!merged.skip?.length) delete merged.skip
         if (!merged.done) {
           delete merged.done
@@ -716,6 +728,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         // oxlint-disable-next-line typescript/no-dynamic-delete -- the key is one of the names above
         if (merged[key] === original[key]) delete merged[key]
       }
+      if (merged.reminder === (original.reminder ?? 'usual')) delete merged.reminder
       if (!(merged.done ?? original.done)) forgetFinish(merged)
       // An opened plan file carries its marks in the event itself: taking one back is a change to keep.
       if (!merged.unfinished === !original.unfinished) delete merged.unfinished
@@ -1091,7 +1104,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         fail('A sitting ends by midnight: book the rest on another day')
       }
       const key = groupKey(event)
-      const { calendar, title, description, availability, kind } = events.find((e) => e.uid === key) ?? event
+      const { calendar, title, description, availability, kind, reminder } = events.find((e) => e.uid === key) ?? event
       // A skipped sitting cannot carry the mark: the goal was missed in the last one worked.
       const worked = events
         .filter((e) => isSession(e) && groupKey(e) === key && isDone(e))
@@ -1108,6 +1121,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         description,
         availability,
         kind,
+        ...(reminder === undefined ? {} : { reminder }),
         start: change.start,
         end: change.end,
         from: key,
