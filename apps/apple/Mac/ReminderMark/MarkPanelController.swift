@@ -332,6 +332,10 @@ final class MarkPanelController {
             place()
             return schedule()
         }
+        // A screen counts up from its bottom, a view down from its top.
+        let way = CGSize(width: pose.point.x - center.x, height: center.y - pose.point.y)
+        if pose.flying, hypot(way.width, way.height) > 0.5 { state.flight = atan2(way.height, way.width) }
+        if !pose.flying, state.flight != nil { state.flight = nil }
         center = pose.point
         state.squash = pose.squash
         trailState.head = pose.head
@@ -343,6 +347,7 @@ final class MarkPanelController {
     /// Ends a hop wherever it is.
     private func land() {
         hop = nil
+        state.flight = nil
         state.squash = 1
         state.hopping = false
         trailState.path = nil

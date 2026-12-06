@@ -1476,6 +1476,28 @@
         }
       }
     },
+    "Fly": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Муха"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mosca"
+          }
+        }
+      }
+    },
     "General": {
       "localizations": {
         "ru": {

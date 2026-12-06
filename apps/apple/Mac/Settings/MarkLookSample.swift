@@ -58,6 +58,8 @@ struct MarkLookSample: View {
         switch look {
         case .bead, .peeper:
             Circle().frame(width: pulse.size * swell, height: pulse.size * swell)
+        case .fly:
+            EmptyView()
         case .sparkler:
             Circle().frame(width: pulse.size * swell * 0.55, height: pulse.size * swell * 0.55)
         case .sonar:

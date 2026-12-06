@@ -69,10 +69,10 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   beat.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func aBreathSwellsAndSinksSmoothlyBeforeZero"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func pastZeroTheBreathIsADoubleBeat"
-- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge, the sparkler and the peeper. The sonar
-  sends one ring, then two, then three as time runs out. The sparkler moves in every part at once, and holds all of
-  it with the breath.
-  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case peeper"
+- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge, the sparkler, the peeper and the
+  fly. The sonar sends one ring, then two, then three as time runs out. The sparkler moves in every part at once,
+  and holds all of it with the breath.
+  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case fly"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theSonarSendsMoreRingsAsTimeRunsOut"
 - **MAC-mark-peeper** (holds) The peeper is an eye that rests on a point and darts to the next. With time to spare it
   looks around and glances at the pointer; with none left every look is at the pointer. It blinks; its upper lid is
@@ -82,6 +82,15 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func withoutAPointerItLooksAround"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func itBlinksShutAndOpensAgain"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func itIsSleepyAtFirstWideAwakeAtZeroAndGlaresPastIt"
+- **MAC-mark-fly** (holds) The fly sits, runs a short way within its place and sits again, facing the way it ran;
+  sitting, it rubs its front legs. The less time is left the more it runs. Past its zero it buzzes its wings, and a
+  hop is a flight.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func theFlyNeverLeavesItsPlace"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itSitsStillBetweenItsRuns"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func theLessTimeIsLeftTheMoreItRuns"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itFacesTheWayItRuns"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itRubsItsLegsOnlyWhileItSits"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FlyPoseTests.swift` "func itBuzzesOnlyPastItsZero"
 - **MAC-mark-reduce-motion** (holds) With the system's Reduce Motion the mark neither breathes nor flies. The timer's
   still mode does not still it.
   Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "let still = reduceMotion || state.posed != nil"
