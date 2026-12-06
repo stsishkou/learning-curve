@@ -67,7 +67,8 @@ struct MarkView: View {
             MarkBody(
                 look: look, pulse: pulse,
                 tint: MarkTint.color(for: reminder, overdue: pulse.overdue, chosen: settings.tint.color),
-                phase: step.phase, breath: step.breath, squash: state.squash
+                phase: step.phase, breath: step.breath, squash: state.squash,
+                time: still ? 0 : date.timeIntervalSinceReferenceDate, gaze: state.gaze
             )
             Text(verbatim: MarkCard.time(reminder.left))
                 .font(.system(size: 8.5, weight: .semibold, design: .rounded))

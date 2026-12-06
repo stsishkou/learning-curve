@@ -139,6 +139,7 @@ final class MarkPanelController {
     private func step() {
         guard let reminder = state.reminder else { return }
         let pointer = NSEvent.mouseLocation
+        watch(pointer)
         if let hop { return fly(hop) }
         if let held = press { return follow(held, pointer: pointer) }
         let reach = MarkView.reach(MarkPulse(left: reminder.left, lead: reminder.lead))
@@ -152,6 +153,18 @@ final class MarkPanelController {
         } else if model.settings.markFidget, put != reminder.id, ProcessInfo.processInfo.systemUptime >= nextHop {
             jump(from: pointer)
         }
+    }
+
+    /// Tells the look that watches the pointer where it is.
+    private func watch(_ pointer: CGPoint) {
+        guard model.settings.markLook == .peeper else {
+            if state.gaze != nil { state.gaze = nil }
+            return
+        }
+        let gaze = CGSize(width: pointer.x - middle.x, height: middle.y - pointer.y)
+        // A redraw only for a move the eye would show.
+        if let seen = state.gaze, hypot(seen.width - gaze.width, seen.height - gaze.height) < 2 { return }
+        state.gaze = gaze
     }
 
     /// Where the card is drawn, with a little slack so its edge does not shake the pointer off

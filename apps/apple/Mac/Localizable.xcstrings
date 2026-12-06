@@ -2532,6 +2532,28 @@
         }
       }
     },
+    "Peeper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глазок"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peeper"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirón"
+          }
+        }
+      }
+    },
     "Pink": {
       "localizations": {
         "ru": {

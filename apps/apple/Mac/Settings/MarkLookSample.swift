@@ -20,7 +20,7 @@ struct MarkLookSample: View {
                     .mask { blurred(swell: 1 + pulse.swell * step.breath) }
                 MarkBody(
                     look: look, pulse: pulse, tint: tint, phase: step.phase, breath: step.breath, squash: 1,
-                    blurs: false
+                    time: still ? 0 : moment.date.timeIntervalSinceReferenceDate, blurs: false
                 )
             }
         }
@@ -56,7 +56,7 @@ struct MarkLookSample: View {
             }
         )
         switch look {
-        case .bead:
+        case .bead, .peeper:
             Circle().frame(width: pulse.size * swell, height: pulse.size * swell)
         case .sparkler:
             Circle().frame(width: pulse.size * swell * 0.55, height: pulse.size * swell * 0.55)

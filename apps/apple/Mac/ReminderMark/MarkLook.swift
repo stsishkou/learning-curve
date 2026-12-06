@@ -10,6 +10,8 @@ enum MarkLook: String, CaseIterable, Identifiable {
     case smudge
     /// Everything at once: a core, orbits, a turning rim and a burst of sparks on every beat
     case sparkler
+    /// An eye that looks around, and at the pointer the more the less time is left
+    case peeper
 
     var id: String { rawValue }
 
@@ -19,6 +21,7 @@ enum MarkLook: String, CaseIterable, Identifiable {
         case .sonar: "Sonar"
         case .smudge: "Smudge"
         case .sparkler: "Sparkler"
+        case .peeper: "Peeper"
         }
     }
 }

@@ -69,11 +69,19 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   beat.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func aBreathSwellsAndSinksSmoothlyBeforeZero"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func pastZeroTheBreathIsADoubleBeat"
-- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge and the sparkler. The sonar sends one
-  ring, then two, then three as time runs out. The sparkler moves in every part at once, and holds all of it with
-  the breath.
-  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case sparkler"
+- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge, the sparkler and the peeper. The sonar
+  sends one ring, then two, then three as time runs out. The sparkler moves in every part at once, and holds all of
+  it with the breath.
+  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case peeper"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theSonarSendsMoreRingsAsTimeRunsOut"
+- **MAC-mark-peeper** (holds) The peeper is an eye that rests on a point and darts to the next. With time to spare it
+  looks around and glances at the pointer; with none left every look is at the pointer. It blinks; its upper lid is
+  half shut at first, open at zero and lowered again past it.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func withNoTimeLeftItStaresAtThePointer"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func withTimeToSpareItOnlyGlancesAtThePointer"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func withoutAPointerItLooksAround"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func itBlinksShutAndOpensAgain"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PeeperPoseTests.swift` "func itIsSleepyAtFirstWideAwakeAtZeroAndGlaresPastIt"
 - **MAC-mark-reduce-motion** (holds) With the system's Reduce Motion the mark neither breathes nor flies. The timer's
   still mode does not still it.
   Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "let still = reduceMotion || state.posed != nil"

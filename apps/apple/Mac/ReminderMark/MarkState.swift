@@ -1,3 +1,4 @@
+import CoreGraphics
 import FocusKit
 import Observation
 
@@ -12,6 +13,8 @@ final class MarkState {
     var hopping = false
     /// How far sideways the card is moved to stay on the screen
     var cardShift = 0.0
+    /// Where the pointer is from the mark, y down; kept only for a look that watches it
+    var gaze: CGSize?
     /// Draws one moment of a breath and never moves, for a picture
     @ObservationIgnored var posed: Double?
 }

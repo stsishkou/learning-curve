@@ -11,6 +11,10 @@ struct MarkBody: View {
     /// 0…1 of the swell
     var breath: Double
     var squash: Double
+    /// Seconds on a clock that never wraps, for what does not keep time with the breath
+    var time = 0.0
+    /// Where the pointer is from the mark, y down
+    var gaze: CGSize?
     /// false for a picture of the mark inside a window, where there is nothing behind to blur
     var blurs = true
 
@@ -22,6 +26,12 @@ struct MarkBody: View {
             case .bead: bead(swollen)
             case .sonar: sonar(size)
             case .smudge: smudge(swollen)
+            case .peeper:
+                PeeperBody(
+                    pulse: pulse, tint: tint,
+                    pose: PeeperPose(time: time, urgency: pulse.urgency, overdue: pulse.overdue, pointer: gaze),
+                    breath: breath, squash: squash, blurs: blurs
+                )
             case .sparkler:
                 SparklerBody(pulse: pulse, tint: tint, phase: phase, breath: breath, squash: squash, blurs: blurs)
             }
