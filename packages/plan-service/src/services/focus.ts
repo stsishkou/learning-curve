@@ -3,6 +3,7 @@ import {
   EMPTY_FOCUS,
   finishStep,
   focusSnapshot,
+  postponeStep,
   pullStep,
   reduceFocus,
   type FocusCommand,
@@ -45,7 +46,8 @@ export interface FocusService {
   readonly view: (actor: Actor) => Promise<Result<FocusSnapshot, PlanFailure>>
   /**
    * Applies one press. `conflict` when the state moved since the revision the command names; `forbidden` for anyone
-   * who may not command; `invalid` for a finish of a session that is no longer open, the stopwatch kept.
+   * who may not command; `invalid` for a finish of a session that is no longer open, the stopwatch kept, and for a
+   * session that cannot be put off: not open, on the stopwatch, or with no room left before midnight.
    */
   readonly command: (actor: Actor, command: FocusCommand) => Promise<Result<FocusReply, PlanFailure>>
   /** Calls `listener` with a fresh snapshot after every change of the state or the plan; the answer stops it. */
@@ -62,6 +64,12 @@ interface Opened {
 }
 
 const NOT_OPEN: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is no longer open' }
+const BEING_TIMED: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is on the stopwatch' }
+const NO_ROOM: PlanFailure = {
+  kind: 'invalid',
+  index: 0,
+  message: 'That session cannot be put off without running past midnight',
+}
 
 export function createFocusService(ports: PlanPorts, plans: PlanService): FocusService {
   async function open(actor: Actor): Promise<Result<Opened, PlanFailure>> {
@@ -134,6 +142,14 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
         const pull = pullStep(plan, command.uid, toMinsk(at))
         const moved = pull ? await plans.apply(actor, [pull]) : null
         if (moved && !moved.ok) return moved
+      }
+      if (command.type === 'postpone') {
+        if (!isOpen(command.uid)) return fail(NOT_OPEN)
+        if (state.watch?.uid === command.uid) return fail(BEING_TIMED)
+        const step = postponeStep(plan, command.uid, toMinsk(at), command.minutes)
+        if (!step) return fail(NO_ROOM)
+        const moved = await plans.apply(actor, [step])
+        if (!moved.ok) return moved
       }
       if (command.type !== 'finish') {
         const snapshot = await stored(actor, owner, reduceFocus(state, command, at), state.revision)

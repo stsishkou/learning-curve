@@ -242,3 +242,30 @@ test('a start of something that is not an open session is refused and nothing is
   expect(await send({ type: 'start', uid })).toMatchObject({ ok: false, error: { kind: 'invalid' } })
   expect(value(await services.focus.view(LOCAL_ACTOR)).state).toEqual(EMPTY_FOCUS)
 })
+
+test('a session put off moves in the plan and the stopwatch stays as it was', async () => {
+  const { send, ports } = setup()
+  const session = await hourLong(ports)
+  const reply = value(await send({ type: 'postpone', uid: session.uid, minutes: 10 }))
+  expect(reply.snapshot.state.watch).toBeNull()
+  const after = await openSessions(ports)
+  const moved = after.find((e) => e.uid === session.uid)
+  const from = Math.max(parseLocal(session.start), toMinsk(NOW))
+  expect(parseLocal(moved?.start ?? '') - from).toBe(10 * MINUTE)
+  expect(parseLocal(moved?.end ?? '') - parseLocal(moved?.start ?? '')).toBe(60 * MINUTE)
+})
+
+test('a session on the stopwatch, or one that is not open, is not put off', async () => {
+  const { send, ports } = setup()
+  const session = await hourLong(ports)
+  expect(await send({ type: 'postpone', uid: 'no-such-session', minutes: 10 })).toMatchObject({
+    ok: false,
+    error: { kind: 'invalid' },
+  })
+  const started = value(await send({ type: 'start', uid: session.uid }))
+  expect(
+    await send({ type: 'postpone', uid: session.uid, minutes: 10, revision: started.snapshot.state.revision }),
+  ).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+  const after = await openSessions(ports)
+  expect(after.find((e) => e.uid === session.uid)).toEqual(session)
+})

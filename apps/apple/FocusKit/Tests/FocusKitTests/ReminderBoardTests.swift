@@ -175,6 +175,21 @@ import Testing
         #expect(reminder(.rest).press(in: running) == .start(uid: uid))
     }
 
+    @Test func laterPutsOffASessionAndNothingElse() throws {
+        let running: FocusSnapshot = try Fixtures.decode("snapshot-running")
+        let uid = try #require(running.state.watch?.uid)
+        let next = session("next", after: 5, in: running)
+        let timed = session(uid, after: 5, in: running)
+        let reminder = { (reason: ReminderReason) in Reminder(reason: reason, id: "x", left: 0, lead: 0) }
+        #expect(reminder(.session(next)).later(in: running, minutes: 10) == .postpone(uid: "next", minutes: 10))
+        #expect(reminder(.session(next)).later(in: running, minutes: 0) == nil)
+        #expect(reminder(.session(timed)).later(in: running, minutes: 10) == nil)
+        #expect(reminder(.work).later(in: running, minutes: 10) == nil)
+        #expect(reminder(.rest).later(in: running, minutes: 10) == nil)
+        let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
+        #expect(reminder(.session(next)).later(in: reader, minutes: 10) == nil)
+    }
+
     @Test func aReaderSendsNothing() throws {
         let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
         let next = session("next", after: 5, in: reader)

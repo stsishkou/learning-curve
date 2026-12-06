@@ -49,11 +49,23 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   reader it sends nothing.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aClickDoesWhatTheReminderIsFor"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aReaderSendsNothing"
-- **MAC-mark-snooze** (holds) With a snooze set in Settings the card has a Later button, and Later hides that
-  reminder for the snooze's minutes. Without one, which is how the app comes, the mark stays until it is answered.
+- **MAC-mark-snooze** (holds) With a snooze set in Settings the card has an A bit later button, which hides that
+  reminder for the snooze's minutes and moves nothing in the plan. Without one, which is how the app comes, the mark
+  stays until it is answered or its session is put off.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func theMarkShowsTheOneWithTheLeastTimeLeftAndSkipsASnoozedOne"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSnoozeIsDroppedWithItsReminder"
   Why: the owner, 2026-12-06: a mark that can be swatted away falls back into the blind spot.
+- **MAC-mark-later** (holds) The card of a session's reminder has a Later button, unless Settings switch it off. It
+  asks the server to put the session off by the minutes set there (5, 10, 15 or 30; 10 as the app comes). The server
+  counts them from the press, or from the session's start when that is still ahead, takes the nearest five minutes
+  that is later than both, keeps the session's length, and refuses a move past midnight, a session on the stopwatch
+  and one that is not open. A block's reminder and a reader have no Later.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func laterPutsOffASessionAndNothingElse"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session that is late is put off from the press, to the nearest five minutes"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session still ahead is put off from its own start"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "what is not an open session, or would run past midnight, is not moved"
+  Pin: `packages/plan-service/src/services/focus.test.ts` "a session on the stopwatch, or one that is not open, is not put off"
+  Why: the owner, 2026-12-07: Later is expected to move the event itself, not only to hide its mark.
 - **MAC-mark-through** (holds) A click anywhere but on the mark or its card goes to what lies under it.
   Pin: `apps/apple/Mac/ReminderMark/MarkPanel.swift` "Until the pointer is on the mark, every click belongs to what lies under the window."
 

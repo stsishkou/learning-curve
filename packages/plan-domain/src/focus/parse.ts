@@ -1,6 +1,7 @@
 import { isReminder, type ProgressDay, type StudyProgress } from '../core'
 import { isGlassMode, type FocusRhythm, type Sitting } from './blocks'
 import type { FinishAs, FocusCommand } from './commands'
+import { POSTPONE_MINUTES } from './postpone'
 import type { FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
 import { EMPTY_FOCUS, type FocusState, type FocusWatch } from './state'
 
@@ -64,6 +65,14 @@ export function parseFocusCommand(input: unknown): FocusCommand {
     case 'break':
     case 'skip':
       return { ...head, type }
+    case 'postpone': {
+      const { uid, minutes } = input
+      if (typeof uid !== 'string' || uid === '') throw new Error('uid must name a session')
+      if (typeof minutes !== 'number' || !POSTPONE_MINUTES.some((allowed) => allowed === minutes)) {
+        throw new Error(`minutes must be one of ${POSTPONE_MINUTES.join(', ')}`)
+      }
+      return { ...head, type, uid, minutes }
+    }
     case 'finish': {
       const as = finishAs(input['as'])
       return as === undefined ? { ...head, type } : { ...head, type, as }
@@ -79,7 +88,7 @@ export function parseFocusCommand(input: unknown): FocusCommand {
       return { ...head, type, rhythm }
     }
     default:
-      throw new Error('type must be start, pause, reset, finish, restore, rhythm, break or skip')
+      throw new Error('type must be start, pause, reset, finish, restore, rhythm, break, skip or postpone')
   }
 }
 

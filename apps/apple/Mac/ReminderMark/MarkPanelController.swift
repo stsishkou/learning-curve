@@ -57,6 +57,8 @@ final class MarkPanelController {
         guard let reminder = due() else { return hide() }
         let fresh = state.reminder?.id != reminder.id
         state.reminder = reminder
+        let movable = model.focus.snapshot.flatMap { reminder.later(in: $0, minutes: model.settings.markLater) } != nil
+        if state.movable != movable { state.movable = movable }
         if fresh || panel?.isVisible != true { show(fresh: fresh) }
         panel?.level = model.settings.aboveFullScreen ? .statusBar : .floating
     }
@@ -122,6 +124,7 @@ final class MarkPanelController {
         let view = MarkView(
             settings: model.settings, state: state,
             pressed: { [weak self] in self?.pressed() },
+            snoozed: { [weak self] in self?.snooze() },
             later: { [weak self] in self?.later() }
         )
         screens = NotificationCenter.default.addObserver(
@@ -224,6 +227,14 @@ final class MarkPanelController {
     }
 
     private func later() {
+        guard let reminder = state.reminder, let snapshot = model.focus.snapshot,
+            let press = reminder.later(in: snapshot, minutes: model.settings.markLater)
+        else { return }
+        self.press = nil
+        model.press(press)
+    }
+
+    private func snooze() {
         guard let reminder = state.reminder, model.settings.markSnooze > 0 else { return }
         snoozed[reminder.id] = model.focus.serverNow + Double(model.settings.markSnooze) * 60_000
         press = nil

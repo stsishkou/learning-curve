@@ -99,6 +99,20 @@ enum Snapshots {
                     to: directory.appending(path: "mark-card.png"),
                     over: desk
                 )
+                let lesson = Data(
+                    ##"{"uid":"picture","title":"ADK: tools (2/3)","calendar":"adk","calendarName":"ADK","labels":[],"color":"#2F5BEA","start":"2026-12-07T14:00","end":"2026-12-07T15:00","planned":60,"state":"open","allDay":false}"##
+                        .utf8
+                )
+                if let session = try? JSONDecoder().decode(FocusSession.self, from: lesson) {
+                    let both = mark(left: 252, hovered: true)
+                    both.reminder = Reminder(reason: .session(session), id: "picture", left: 252_000, lead: 600_000)
+                    both.movable = true
+                    write(
+                        MarkView(settings: model.settings, state: both),
+                        to: directory.appending(path: "mark-card-session.png"),
+                        over: desk
+                    )
+                }
                 // The menu-bar window offers its content less room than a picture does: a list that gives way
                 // then is empty on the screen and whole in the picture. The three heights must agree.
                 let menu = NSHostingController(rootView: MenuBarContent(model: model))

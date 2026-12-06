@@ -64,8 +64,17 @@ struct ReminderSettingsView: View {
                             Text("\(minutes) min").tag(minutes)
                         }
                     } label: {
-                        Text("Snooze")
-                        Text("With a snooze, the card under the pointer has a Later button. Without one, the mark stays until it is answered.")
+                        Text("A bit later")
+                        Text("A button on the card that hides the mark for this long. The session stays where it is in the plan.")
+                    }
+                    Picker(selection: $settings.markLater) {
+                        Text("Off").tag(0)
+                        ForEach(AppSettings.laters, id: \.self) { minutes in
+                            Text("\(minutes) min").tag(minutes)
+                        }
+                    } label: {
+                        Text("Later")
+                        Text("A button on a session's card that moves the session itself about this much later in the plan, to the nearest five minutes.")
                     }
                 }
             }

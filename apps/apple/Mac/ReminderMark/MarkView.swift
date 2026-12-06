@@ -8,6 +8,7 @@ struct MarkView: View {
     let state: MarkState
     /// The mark was pressed: its controller follows the pointer from there
     var pressed: () -> Void = {}
+    var snoozed: () -> Void = {}
     var later: () -> Void = {}
     /// A look other than the chosen one, for a picture of it
     var wearing: MarkLook?
@@ -16,7 +17,7 @@ struct MarkView: View {
 
     /// The window never changes its size: the mark swells and the card opens inside it. The room left over is
     /// clear, and the window lets every click through while the pointer is off the mark.
-    static let canvas = CGSize(width: 620, height: 320)
+    static let canvas = CGSize(width: 800, height: 320)
 
     var body: some View {
         ZStack {
@@ -34,7 +35,8 @@ struct MarkView: View {
                             for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue,
                             chosen: settings.tint.color
                         ),
-                        pressed: pressed, later: settings.markSnooze > 0 ? later : nil, snooze: settings.markSnooze
+                        pressed: pressed, snoozed: settings.markSnooze > 0 ? snoozed : nil, snooze: settings.markSnooze,
+                        later: state.movable ? later : nil, move: settings.markLater
                     )
                     .offset(x: state.cardShift)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))

@@ -280,6 +280,11 @@ describe('a command', () => {
     ['no revision', { type: 'pause', at: 5 }, /revision/],
     ['no moment', { type: 'pause', revision: 1 }, /at/],
     ['a uid that is not text', { type: 'start', uid: 7, revision: 1, at: 5 }, /uid/],
+    [
+      'minutes to put off by that are not offered',
+      { type: 'postpone', uid: 'a', minutes: 7, revision: 1, at: 5 },
+      /minutes/,
+    ],
     ['a pull that is not true', { type: 'start', uid: 'a', pull: false, revision: 1, at: 5 }, /pull/],
     ['recalled minutes under 5', { type: 'finish', as: { recalled: 4 }, revision: 1, at: 5 }, /recalled/],
     ['recalled minutes over a day', { type: 'finish', as: { recalled: 1441 }, revision: 1, at: 5 }, /recalled/],

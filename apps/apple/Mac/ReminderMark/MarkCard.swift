@@ -7,12 +7,16 @@ struct MarkCard: View {
     var tint: Color
     /// The card was pressed anywhere but on Later
     var pressed: () -> Void = {}
-    /// nil when there is no snooze
-    var later: (() -> Void)?
-    /// Minutes Later puts the reminder off for
+    /// Hides the mark for a while; nil when there is no snooze
+    var snoozed: (() -> Void)?
+    /// Minutes the mark is hidden for
     var snooze = 0
+    /// Puts the session itself off in the plan; nil when there is nothing to move
+    var later: (() -> Void)?
+    /// Minutes the session is put off by
+    var move = 0
 
-    static let width = 350.0
+    static let width = 450.0
     static let height = 56.0
     private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
@@ -40,18 +44,14 @@ struct MarkCard: View {
             .contentShape(Rectangle())
             // Later is outside this: a press on it must never count as a press on the mark.
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed() })
+            // The words stay: an arrow alone was not read as a way to put the reminder off.
+            if let snoozed {
+                chip("A bit later", symbol: "moon.zzz.fill", action: snoozed)
+                    .help(Text("Remind again in \(snooze) min"))
+            }
             if let later {
-                // The word stays: the arrow alone was not read as a way to put the reminder off.
-                Button(action: later) {
-                    Label("Later", systemImage: "arrow.clockwise")
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                        .padding(.horizontal, 10)
-                        .frame(height: 28)
-                        .background(.white.opacity(0.18), in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .help(Text("Remind again in \(snooze) min"))
+                chip("Later", symbol: "arrow.clockwise", action: later)
+                    .help(Text("Move the session about \(move) min later"))
             }
         }
         .padding(.leading, 11)
@@ -65,6 +65,18 @@ struct MarkCard: View {
         }
         .overlay { shape.strokeBorder(tint.opacity(0.5), lineWidth: 1) }
         .environment(\.colorScheme, .dark)
+    }
+
+    private func chip(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(.white.opacity(0.18), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
     }
 
     /// `4:12` before the reminder's zero, `+0:31` past it

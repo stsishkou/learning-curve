@@ -24,4 +24,13 @@ public struct Reminder: Equatable, Sendable {
         case .rest: return (snapshot.state.watch?.uid ?? snapshot.current).map { .start(uid: $0) }
         }
     }
+
+    /// What Later sends: put the session off by about `minutes`. nil for a block, which has nothing in the plan to
+    /// move, for a session on the stopwatch, and for a reader.
+    public func later(in snapshot: FocusSnapshot, minutes: Int) -> FocusPress? {
+        guard snapshot.canCommand, minutes > 0, case .session(let session) = reason,
+            snapshot.state.watch?.uid != session.uid
+        else { return nil }
+        return .postpone(uid: session.uid, minutes: minutes)
+    }
 }

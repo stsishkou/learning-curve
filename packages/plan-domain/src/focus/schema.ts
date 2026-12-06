@@ -1,6 +1,7 @@
 // JSON Schema (2020-12) of what a device reads and sends. `protocol.test.ts` holds it to the types and the parser.
 
 import { REMINDER_MAX } from '../core'
+import { POSTPONE_MINUTES } from './postpone'
 
 const count = { type: 'number', minimum: 0 } as const
 const moment = { type: ['number', 'null'], minimum: 0 } as const
@@ -164,6 +165,10 @@ export const FOCUS_COMMAND_SCHEMA = {
     command('reset'),
     command('break'),
     command('skip'),
+    command('postpone', { uid: { type: 'string', minLength: 1 }, minutes: { enum: [...POSTPONE_MINUTES] } }, [
+      'uid',
+      'minutes',
+    ]),
     command('finish', {
       as: {
         anyOf: [

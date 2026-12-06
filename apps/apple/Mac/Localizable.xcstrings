@@ -310,6 +310,28 @@
         }
       }
     },
+    "A bit later": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чуть позже"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bit later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un poco después"
+          }
+        }
+      }
+    },
     "A break always counts down. Past the end of a block the time passed is shown.": {
       "localizations": {
         "ru": {
@@ -328,6 +350,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un descanso siempre cuenta hacia atrás. Pasado el final de un bloque se muestra el tiempo transcurrido."
+          }
+        }
+      }
+    },
+    "A button on a session's card that moves the session itself about this much later in the plan, to the nearest five minutes.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка на карточке сессии, которая переносит саму сессию в плане примерно на столько позже, до ближайших пяти минут."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A button on a session's card that moves the session itself about this much later in the plan, to the nearest five minutes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un botón en la tarjeta de una sesión que mueve la propia sesión en el plan más o menos este tiempo, al múltiplo de cinco minutos más cercano."
+          }
+        }
+      }
+    },
+    "A button on the card that hides the mark for this long. The session stays where it is in the plan.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка на карточке, которая прячет метку на это время. Сессия остаётся в плане на своём месте."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A button on the card that hides the mark for this long. The session stays where it is in the plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un botón en la tarjeta que oculta la marca durante este tiempo. La sesión no se mueve en el plan."
           }
         }
       }
@@ -2180,6 +2246,28 @@
         }
       }
     },
+    "Move the session about %lld min later": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести сессию примерно на %lld мин позже"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the session about %lld min later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover la sesión unos %lld min más tarde"
+          }
+        }
+      }
+    },
     "My own": {
       "localizations": {
         "ru": {
@@ -3368,28 +3456,6 @@
         }
       }
     },
-    "Snooze": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отложить"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Snooze"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Posponer"
-          }
-        }
-      }
-    },
     "Sonar": {
       "localizations": {
         "ru": {
@@ -4530,28 +4596,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toda la sesión"
-          }
-        }
-      }
-    },
-    "With a snooze, the card under the pointer has a Later button. Without one, the mark stays until it is answered.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Если задано, на карточке под указателем есть кнопка «Позже». Если нет, метка остаётся, пока на неё не ответят."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "With a snooze, the card under the pointer has a Later button. Without one, the mark stays until it is answered."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con ello, la tarjeta bajo el puntero tiene un botón Luego. Sin ello, la marca se queda hasta que se le responde."
           }
         }
       }
