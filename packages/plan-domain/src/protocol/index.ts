@@ -34,3 +34,4 @@ export {
   type FreeTimeReport,
 } from './free-time'
 export { quickUpdate, type QuickUpdate } from './quick'
+export { catchUpPrompt, weekReviewPrompt } from './prompts'

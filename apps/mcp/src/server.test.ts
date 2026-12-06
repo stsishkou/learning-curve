@@ -213,3 +213,17 @@ test('find_free_time offers times for a length, and for an event each with the u
   expect(refused.isError).toBe(true)
   expect(JSON.stringify(refused.content)).toContain('No event has the uid')
 })
+
+test('the prompts open a change, a week review and a catch-up, each with its data in it', async () => {
+  const client = await connected()
+  const { prompts } = await client.listPrompts()
+  expect(prompts.map((p) => p.name)).toEqual(['change_plan', 'review_week', 'catch_up'])
+  const opened = async (name: string, args: Record<string, string> = {}) => {
+    const { messages } = await client.getPrompt({ name, arguments: args })
+    const content = messages.at(0)?.content
+    return content?.type === 'text' ? content.text : ''
+  }
+  expect(await opened('review_week', { week: '2026-11-26' })).toContain('"week":"2026-11-23"')
+  expect(await opened('catch_up')).toContain('<catch-up>')
+  expect(await opened('change_plan', { request: 'Move Friday' })).toContain('Move Friday')
+})

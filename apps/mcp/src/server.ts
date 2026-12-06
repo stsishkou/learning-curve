@@ -3,6 +3,7 @@ import { accuracyReport } from '@lc/plan-domain/insights'
 import {
   PLAN_SCHEMA,
   UPDATE_SCHEMA,
+  catchUpPrompt,
   catchUpReport,
   compactPlan,
   historyMove,
@@ -12,6 +13,7 @@ import {
   planGuide,
   reportPreview,
   updateOutcome,
+  weekReviewPrompt,
 } from '@lc/plan-domain/protocol'
 import { rebalanceReply } from '@lc/plan-domain/rebalance'
 import {
@@ -35,7 +37,7 @@ import {
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 
-import { PROMPT, RESOURCES, TOOLS } from './tools'
+import { PROMPTS, RESOURCES, TOOLS } from './tools'
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
 const json = (value: unknown) => text(JSON.stringify(value, null, 2))
@@ -162,14 +164,22 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
     return { contents: [{ uri: known.uri, mimeType: known.mimeType, text: body() }] }
   })
 
-  server.setRequestHandler(ListPromptsRequestSchema, () => ({ prompts: [PROMPT] }))
+  server.setRequestHandler(ListPromptsRequestSchema, () => ({ prompts: PROMPTS }))
 
   server.setRequestHandler(GetPromptRequestSchema, async ({ params }) => {
-    if (params.name !== PROMPT.name) throw new Error(`Unknown prompt "${params.name}"`)
-    const brief = planBrief(await readPlan(), now(), { request: params.arguments?.request })
+    const prompt = PROMPTS.find((p) => p.name === params.name)
+    if (!prompt) throw new Error(`Unknown prompt "${params.name}"`)
+    const plan = await readPlan()
+    const args = params.arguments ?? {}
+    const opening =
+      prompt.name === 'review_week'
+        ? weekReviewPrompt(plan, now(), args.week)
+        : prompt.name === 'catch_up'
+          ? catchUpPrompt(plan, now())
+          : planBrief(plan, now(), { request: args.request })
     return {
-      description: PROMPT.description,
-      messages: [{ role: 'user' as const, content: { type: 'text' as const, text: brief } }],
+      description: prompt.description,
+      messages: [{ role: 'user' as const, content: { type: 'text' as const, text: opening } }],
     }
   })
 

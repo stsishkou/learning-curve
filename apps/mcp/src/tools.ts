@@ -288,9 +288,31 @@ export const RESOURCES = [
   },
 ]
 /** The one prompt of the server: the guide and the plan in one message. */
-export const PROMPT = {
-  name: 'change_plan',
-  title: 'Change the study plan',
-  description: 'The guide and the plan in one message, with what you want to change.',
-  arguments: [{ name: 'request', description: 'What to change, in your own words', required: false }],
-}
+/** The prompts of the server, as `prompts/list` answers them: each opens a conversation with its data in it. */
+export const PROMPTS = [
+  {
+    name: 'change_plan',
+    title: 'Change the study plan',
+    description: 'The guide and the plan in one message, with what you want to change.',
+    arguments: [{ name: 'request', description: 'What to change, in your own words', required: false }],
+  },
+  {
+    name: 'review_week',
+    title: 'Review a study week',
+    description:
+      'How a week went: hours done and spent, the pace, the goals met and the sessions missed, with a place offered for each missed one.',
+    arguments: [
+      {
+        name: 'week',
+        description: 'Any day of the week, YYYY-MM-DD; the last full week when left out',
+        required: false,
+      },
+    ],
+  },
+  {
+    name: 'catch_up',
+    title: 'Catch up with the plan',
+    description: 'Whether the plan is on track, then the ways back, each with what it buys.',
+    arguments: [],
+  },
+]
