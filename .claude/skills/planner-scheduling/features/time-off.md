@@ -22,12 +22,13 @@ Reviewed: 2026-12-06 at 66a7ae9. Source of truth:
 - **The weekly part of stage C is built:** repeats for events.
 - **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause.
 - **The Days off dialog** (stage H, 6 Dec) lists the entries, folds the past ones away, and adds, changes or removes one at a time, each as a history step: `DaysOffDialog` in `features/plan-settings`, opened from the ⋮ menu and the command palette. Before saving it says how many open sessions sit on the chosen days (`sessionsUnder`); it moves none.
+- **Asking on save** (stage D, 6 Dec): when the chosen days hold open sessions, the Days off form asks what to do, with "Slide them past these days" chosen and its result shown (how many move, the last end before and after), or "Leave them". The entry and `events.slide` go as one update. `slideMoves` in `core/slide.ts`: in each calendar with a session on a blocked day, that session and the later ones refill the course's own slots in order, and the days past its end repeat its last week. Reviews, repeats, done sessions and other calendars stay. On the live plan a vacation on 8–11 Dec moves 25 sessions of one course and ends it on 30 Dec instead of 24 Dec.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
 
 ## Rules that hold
 
 - **A label never blocks a day.** A label is an entry of kind `note`, and `blocksStudy` leaves it out of `meta.holidays` (`changes.test.ts`, "a label on a day never keeps study off it").
-- **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). Until stage D is built, only a warning is shown.
+- **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). The Days off form asks; a busy all-day event added in the event form still only warns.
 
 ## Open
 
@@ -45,11 +46,12 @@ The design's build order:
    - A Days off dialog, and a menu on day headers.
    - Size L.
 2. **C:** repeating days off, and monthly repeats.
-3. **D:** ask on save, with a new `events.slide` change. When an entry lands on open sessions, the person picks one of three choices, each shown with its result:
-   - slide them past those days;
-   - re-balance a course from that day;
-   - leave them.
-   This is what the owner asked for on 24 Nov. Size M.
+3. **The rest of D:**
+   - The form does not offer "Re-balance a course from that day…" or "Catch up" for a sick spell in the past.
+   - The slide's result does not say when it carries a course past its deadline or planned finish.
+   - A busy all-day event saved in the event form does not ask.
+   - The entry and the slide are two steps of the history, so undoing takes two presses.
+   - `events.slide`, like `day.save`, is not in the update protocol.
 4. **F:** sync and export of days off and multi-day events. See [Sync and export](sync-export.md).
 
 **Questions only the owner can answer** (time-off research, section 9):

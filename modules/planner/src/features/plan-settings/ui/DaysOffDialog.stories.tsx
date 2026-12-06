@@ -76,12 +76,14 @@ export const AddsAPauseForOneCourse: Story = {
     await userEvent.type(body.getByLabelText(m.days_off_name()), 'Trip')
     await userEvent.selectOptions(body.getByLabelText(m.days_off_scope()), course.id)
     await userEvent.click(body.getByRole('button', { name: m.add() }))
-    await expect(args.onApply).toHaveBeenCalledWith([
-      {
-        type: 'day.save',
-        entry: { kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Trip', calendars: [course.id] },
-      },
-    ])
+    await expect(args.onApply).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        {
+          type: 'day.save',
+          entry: { kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Trip', calendars: [course.id] },
+        },
+      ]),
+    )
   },
 }
 
@@ -98,6 +100,33 @@ export const SaysHowManySessionsAreOnTheDays: Story = {
   },
 }
 
+/** A day off over open sessions asks what to do with them, with sliding chosen: the entry and the slide go together. */
+export const SlidesTheSessionsPastTheDay: Story = {
+  args: { plan: fixturePlan },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: day } })
+    await expect(await body.findByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'day.save', entry: { kind: 'off', from: day } },
+      { type: 'events.slide', from: day, calendars: undefined },
+    ])
+  },
+}
+
+/** Leaving them is one press away, and then only the entry is stored. */
+export const LeavesTheSessionsWhenAsked: Story = {
+  args: { plan: fixturePlan },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: day } })
+    await userEvent.click(await body.findByRole('radio', { name: new RegExp(m.days_off_leave()) }))
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([{ type: 'day.save', entry: { kind: 'off', from: day } }])
+  },
+}
+
 /** The pencil loads an entry into the form, and Save stores it under the same id. */
 export const ChangesAnEntryInPlace: Story = {
   play: async ({ args, canvasElement }) => {
@@ -107,9 +136,14 @@ export const ChangesAnEntryInPlace: Story = {
     )
     await userEvent.click(body.getByRole('radio', { name: m.day_kind_sick() }))
     await userEvent.click(body.getByRole('button', { name: m.save() }))
-    await expect(args.onApply).toHaveBeenCalledWith([
-      { type: 'day.save', entry: { id: 'day-trip', kind: 'sick', from: '2026-12-14', to: '2026-12-18', name: 'Trip' } },
-    ])
+    await expect(args.onApply).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        {
+          type: 'day.save',
+          entry: { id: 'day-trip', kind: 'sick', from: '2026-12-14', to: '2026-12-18', name: 'Trip' },
+        },
+      ]),
+    )
   },
 }
 

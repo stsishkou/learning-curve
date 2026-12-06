@@ -167,6 +167,7 @@ export {
   daysOf,
 } from './occurrences'
 export { blockedDays } from './blocked-days'
+export { planWithDay, slideMoves, type SlideMove } from './slide'
 export {
   DAY_KINDS,
   DAY_NAME_MAX,

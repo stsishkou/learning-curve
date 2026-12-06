@@ -16,7 +16,7 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 ## Next
 
 1. **Sync D4, D6 and D7** ([sync](features/sync-export.md)); D5, the one that could corrupt data, is fixed. Size S each.
-2. **Ask on save, and `events.slide`.** The owner asked on 24 Nov: "list and ask to accept days manually" ([time off](features/time-off.md), stage D). Size M.
+2. **The rest of time off** ([time off](features/time-off.md)): the days in the update protocol, a pause read by every placer, the day header menu, the budget and the streak. The list of days, its dialog and the slide on save are built (6 Dec). Size M.
 3. **One room for every placer.** Free slot gets the day limit and course order; New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
 4. **The time field** ([calendar views](features/calendar-views.md), Open item 1). Size M.
 

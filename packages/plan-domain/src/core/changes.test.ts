@@ -73,6 +73,14 @@ const milestoneOn = (day: string): PlanChange => ({
 })
 const parseShift = (by: object) => () => parseChange({ type: 'events.shift', from: '2026-11-23', ...by })
 
+const slid = base.events.find((e) => e.calendar === 'certs' && isSession(e) && !e.done && e.start >= '2026-11-24')
+if (!slid) throw new Error('The fixture plan has no open session to slide')
+/** A day off for the certs calendar on a day it has an open session */
+const SLIDE_DAY: PlanChange = {
+  type: 'day.save',
+  entry: { id: 'day-slide', kind: 'off', from: slid.start.slice(0, 10), calendars: ['certs'] },
+}
+
 /**
  * One example of every kind of change. The type makes a new kind fail to compile here until it has an example, so
  * the round trips below cover it.
@@ -151,6 +159,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
     },
   },
   'day.remove': { type: 'day.remove', id: 'day-trip' },
+  'events.slide': { type: 'events.slide', from: '2026-11-24', calendars: ['certs'] },
 }
 
 const refuseStudyTime = (value: unknown) => () => parseChange({ type: 'plan.studyTime', windows: value })
@@ -166,6 +175,7 @@ describe('every kind of change', () => {
     'label.rename': [EXAMPLES['calendar.labels']],
     'label.hide': [EXAMPLES['calendar.labels']],
     'day.remove': [EXAMPLES['day.save']],
+    'events.slide': [SLIDE_DAY],
   }
   test.each(Object.values(EXAMPLES))('$type applies to the generated plan', (change) => {
     expect(() => apply([...(before[change.type] ?? []), change])).not.toThrow()
@@ -1095,6 +1105,46 @@ describe('days set apart', () => {
       patch: { start: '2026-12-14T19:00', end: '2026-12-14T20:00' },
     }
     expect(previewUpdate(paused, [move], NOW).warnings.map((w) => w.rule)).toContain('holiday')
+  })
+})
+
+const open = (plan: Plan, calendar: string) =>
+  plan.events
+    .filter((e) => e.calendar === calendar && isSession(e) && !e.done && !e.rrule && e.kind !== 'review')
+    .toSorted((a, b) => a.start.localeCompare(b.start))
+
+describe('events.slide', () => {
+  const day = slid.start.slice(0, 10)
+  const before = planOf(apply([SLIDE_DAY]))
+  const after = planOf(apply([SLIDE_DAY, { type: 'events.slide', from: day, calendars: ['certs'] }]))
+
+  test('no open session of the course stays on the day off, and their order is kept', () => {
+    expect(open(before, 'certs').some((e) => e.start.startsWith(day))).toBe(true)
+    expect(open(after, 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+    expect(open(after, 'certs').map((e) => e.uid)).toEqual(open(before, 'certs').map((e) => e.uid))
+  })
+
+  test('each session takes the slot of the one after it, and the last goes past the old end', () => {
+    const was = open(before, 'certs').filter((e) => e.start >= day)
+    const now = open(after, 'certs').filter((e) => e.start >= day)
+    const freed = was.filter((e) => !e.start.startsWith(day)).map((e) => e.start)
+    expect(now.slice(0, freed.length).map((e) => e.start)).toEqual(freed)
+    expect(itemAt(now, now.length - 1).start > itemAt(was, was.length - 1).start).toBe(true)
+    for (const [i, e] of now.entries()) {
+      expect(parseLocal(e.end) - parseLocal(e.start)).toBe(
+        parseLocal(itemAt(was, i).end) - parseLocal(itemAt(was, i).start),
+      )
+    }
+  })
+
+  test('sessions before the day, other calendars and everything done stay where they were', () => {
+    const moved = after.events.filter((e) => find(before, e.uid)?.start !== e.start)
+    expect(moved.length).toBeGreaterThan(0)
+    expect(moved.every((e) => e.calendar === 'certs' && !e.done && e.start >= day)).toBe(true)
+  })
+
+  test('nothing to slide is refused, so a slide never stores an empty step', () => {
+    expect(() => apply([{ type: 'events.slide', from: day, calendars: ['certs'] }])).toThrow(/No session/)
   })
 })
 

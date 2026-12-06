@@ -101,6 +101,7 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'calendars.order':
       return ''
     case 'events.shift':
+    case 'events.slide':
       return (change.calendars ?? [])
         .map((id) => plan.calendars.find((c) => c.id === id)?.name ?? '')
         .filter(Boolean)

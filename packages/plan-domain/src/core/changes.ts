@@ -38,6 +38,7 @@ import {
   weekdaysOf,
 } from './recurrence'
 import { groupKey } from './sitting-state'
+import { slideMoves } from './slide'
 import { parseStudyTime } from './study-window'
 import { deleteFromTrash, purgeTrash } from './trash'
 import type { Plan, PlanEvent, SessionMove, StudyWindow, WeekNote } from './types'
@@ -193,6 +194,11 @@ export type PlanChange =
   | { type: 'plan.dayLimit'; hours: number | null }
   /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
   | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
+  /**
+   * Moves the open sessions past the days without study: in each calendar with a session on such a day on or after
+   * `from`, that session and the later ones refill the days the course studies on, in order
+   */
+  | { type: 'events.slide'; from: string; calendars?: string[] | undefined }
   /** Sets days apart from study, or changes the entry with that `id`. It moves no session */
   | { type: 'day.save'; entry: DayDraft }
   /** Takes the entry away, one of the plan's own content too */
@@ -372,6 +378,19 @@ export function parseChange(input: unknown): PlanChange {
         return fail('windows must have hours like 19:00 to 22:30, with a gap between two of one weekday, or be null')
       }
       return { type: 'plan.studyTime', windows }
+    }
+    case 'events.slide': {
+      const from = text('from')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return fail('from must look like 2026-11-23')
+      const { calendars } = input
+      if (calendars === undefined) return { type: 'events.slide', from }
+      const valid =
+        Array.isArray(calendars) &&
+        calendars.length > 0 &&
+        calendars.every((id): id is string => typeof id === 'string' && id !== '')
+      return valid
+        ? { type: 'events.slide', from, calendars: [...new Set(calendars)] }
+        : fail('calendars must be a list of calendar ids; leave it out for all')
     }
     case 'day.save': {
       const entry = parseDayDraft(input.entry)
@@ -962,6 +981,17 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (change.windows === null) delete next.studyTime
       else next.studyTime = change.windows
       break
+    case 'events.slide': {
+      const unknown = change.calendars?.find((id) => !calendarExists(id))
+      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      const moves = slideMoves(applyEdits(base, next).plan, change)
+      if (!moves.length) fail('No session is on a day without study')
+      return moves.reduce(
+        (sofar, { uid, start, end }) =>
+          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        next,
+      )
+    }
     case 'day.save': {
       const { id = newId('day'), ...entry } = change.entry
       const unknown = entry.calendars?.find((calendar) => !calendarExists(calendar))

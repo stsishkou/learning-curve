@@ -6,7 +6,9 @@ import {
   blocksStudy,
   dayEntries,
   parseLocal,
+  planWithDay,
   sessionsUnder,
+  slideMoves,
   ymd,
   type DayDraft,
   type DayEntry,
@@ -34,12 +36,15 @@ const ALL = ''
 const ICON = { size: 15, 'aria-hidden': true } as const
 const CHIP =
   'inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
+const CHOICE = 'flex cursor-pointer items-center gap-2 text-[13.5px] text-ink'
+const CHOICE_HINT = 'pl-[1.6rem] text-[12.5px] text-muted'
 const ROW_BUTTON =
   'inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus'
 
 const dayText = (day: string) => fmtShort(parseLocal(`${day}T00:00`))
 const rangeText = ({ from, to }: Pick<DayEntry, 'from' | 'to'>) =>
   to && to !== from ? `${dayText(from)} – ${dayText(to)}` : dayText(from)
+const lastEnd = (ends: (string | undefined)[]) => ends.reduce<string>((max, end) => (end && end > max ? end : max), '')
 const titleOf = (entry: Pick<DayEntry, 'name' | 'kind'>) => entry.name ?? dayKindName(entry.kind)
 
 /**
@@ -112,6 +117,7 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
   const [to, setTo] = useState('')
   const [name, setName] = useState('')
   const [calendar, setCalendar] = useState(ALL)
+  const [slide, setSlide] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -123,7 +129,14 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
     ...(name.trim() ? { name: name.trim() } : {}),
     ...(calendar === ALL ? {} : { calendars: [calendar] }),
   }
-  const under = from && (!to || to >= from) ? sessionsUnder(plan, draft).length : 0
+  const valid = Boolean(from) && (!to || to >= from)
+  const under = valid ? sessionsUnder(plan, draft).length : 0
+  const moves = under ? slideMoves(planWithDay(plan, draft), { from, calendars: draft.calendars }) : []
+  const moved = new Map(moves.map((move) => [move.uid, move.end]))
+  const ends = {
+    before: lastEnd(plan.events.filter((e) => moved.has(e.uid)).map((e) => e.end)),
+    after: lastEnd(moves.map((move) => move.end)),
+  }
 
   function load(entry: DayEntry | null) {
     setEditing(entry)
@@ -135,12 +148,12 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
     setError(null)
   }
 
-  async function send(change: PlanChange, after: () => void) {
+  async function send(changes: PlanChange[], after: () => void) {
     if (!onApply) return
     setBusy(true)
     setError(null)
     try {
-      await onApply([change])
+      await onApply(changes)
       after()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
@@ -155,7 +168,9 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
       setError(m.days_off_error_order())
       return
     }
-    void send({ type: 'day.save', entry: draft }, () => load(null))
+    const save: PlanChange = { type: 'day.save', entry: draft }
+    const then: PlanChange[] = slide && moves.length ? [{ type: 'events.slide', from, calendars: draft.calendars }] : []
+    void send([save, ...then], () => load(null))
   }
 
   const row = (entry: DayEntry) => (
@@ -166,7 +181,8 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
       onEdit={onApply ? () => load(entry) : undefined}
       onRemove={
         onApply
-          ? () => void send({ type: 'day.remove', id: entry.id }, () => (editing?.id === entry.id ? load(null) : null))
+          ? () =>
+              void send([{ type: 'day.remove', id: entry.id }], () => (editing?.id === entry.id ? load(null) : null))
           : undefined
       }
     />
@@ -282,9 +298,48 @@ function DaysOff({ plan, open, now, onApply, onClose }: Props) {
               )}
             </div>
             {under > 0 && (
-              <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13px] text-ink" role="status">
-                {m.days_off_sessions({ count: under })}
-              </p>
+              <fieldset className="grid gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+                <legend className="sr-only">{m.days_off_sessions({ count: under })}</legend>
+                <p className="text-[13px] font-medium text-ink" role="status">
+                  {m.days_off_sessions({ count: under })}
+                </p>
+                {moves.length > 0 && (
+                  <div>
+                    <label className={CHOICE}>
+                      <input
+                        type="radio"
+                        name="sessions"
+                        checked={slide}
+                        aria-describedby={`${ids}-slide-hint`}
+                        onChange={() => setSlide(true)}
+                      />
+                      {m.days_off_slide()}
+                    </label>
+                    <p id={`${ids}-slide-hint`} className={CHOICE_HINT}>
+                      {m.days_off_slide_hint({
+                        count: moves.length,
+                        before: dayText(ends.before.slice(0, 10)),
+                        after: dayText(ends.after.slice(0, 10)),
+                      })}
+                    </p>
+                  </div>
+                )}
+                <div>
+                  <label className={CHOICE}>
+                    <input
+                      type="radio"
+                      name="sessions"
+                      checked={!slide || moves.length === 0}
+                      aria-describedby={`${ids}-leave-hint`}
+                      onChange={() => setSlide(false)}
+                    />
+                    {m.days_off_leave()}
+                  </label>
+                  <p id={`${ids}-leave-hint`} className={CHOICE_HINT}>
+                    {m.days_off_leave_hint()}
+                  </p>
+                </div>
+              </fieldset>
             )}
             {error && (
               <p className="text-[13px] text-today-ink" role="alert">
