@@ -33,6 +33,17 @@ public enum MinskDay {
         return era * 146_097 + dayOfEra - 719_468
     }
 
+    /// Epoch ms of the moment written `YYYY-MM-DDTHH:mm`, as the plan writes its hours; nil for anything else
+    public static func moment(_ local: String) -> Double? {
+        let parts = local.split(separator: "T", omittingEmptySubsequences: false)
+        guard parts.count == 2, let day = number(String(parts[0])) else { return nil }
+        let clock = parts[1].split(separator: ":", omittingEmptySubsequences: false).map { Int($0) }
+        guard clock.count == 2, let hour = clock[0], let minute = clock[1], (0..<24).contains(hour),
+            (0..<60).contains(minute)
+        else { return nil }
+        return Double(day) * whole + Double(hour * 60 + minute) * 60_000 - offset
+    }
+
     public static func after(_ now: Double) -> String { of(now, ahead: 1) }
 
     /// `YYYY-MM-DDTHH:mm` of `now`, as the plan writes its hours
