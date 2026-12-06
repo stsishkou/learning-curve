@@ -1,6 +1,7 @@
 import {
   ACCURACY_RESULT_SCHEMA,
   CATCH_UP_RESULT_SCHEMA,
+  FREE_TIME_RESULT_SCHEMA,
   HISTORY_MOVE_SCHEMA,
   HISTORY_RESULT_SCHEMA,
   PREVIEW_RESULT_SCHEMA,
@@ -91,6 +92,40 @@ export const TOOLS = [
       "Whether the plan is on track, and when it is not, the ways to bring it back in line, each worked out and priced as Catch-up in the planner does. `asIs` is the plan as it stands: missed sessions, the finish, the nearest deadline with the days to spare before it, the heaviest week and the weeks over budget, and `onTrack`. Each option is one of `push` (every open session slides to a later study day: the weekly load stays, the plan ends later), `squeeze` (only the missed sessions move, into the Saturday buffers and an extra hour after the coming days' sessions: the end stays, those weeks get heavier) or `pace` (every session ahead gets the length it really takes at its course's pace so far). It comes with the `update` that does it, ready for preview_update and apply_update, the sessions it found no room for, its outlook, and `buys`: how that outlook differs from the plan as it stands. Nothing is stored. Say the verdict first, then the options with their price, and store one only when the person picks it.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     outputSchema: CATCH_UP_RESULT_SCHEMA,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'find_free_time',
+    title: 'Find free time for a session',
+    description:
+      "Free times for a session, as the planner's Move finds them: the first free time of each day, inside the study hours of the plan, off holidays and days off, clear of its events and of the person's own busy calendar, inside the day limit, and in a week the session keeps inside the weekly budget. `sooner` is an earlier time that would take its week over the budget, for the person to choose. Give `minutes` for a new session, or the `uid` of an event to move: then each time keeps its length and is near its hour, and comes with the `update` that moves it, for preview_update and apply_update; an event still ahead is offered later times only. `busy` says whether the busy calendar was read. Nothing is stored.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        minutes: {
+          type: 'integer',
+          minimum: 5,
+          maximum: 720,
+          description: 'How long the session is; the length of the event when `uid` is given and this is left out.',
+        },
+        uid: { type: 'string', description: 'The event to find a new time for, as read in the plan.' },
+        from: {
+          type: 'string',
+          pattern: DAY,
+          description: 'The first day to look on, "YYYY-MM-DD"; today when left out.',
+        },
+        days: { type: 'integer', minimum: 1, maximum: 90, default: 28, description: 'How many days to look at.' },
+        count: { type: 'integer', minimum: 1, maximum: 10, default: 5, description: 'At most this many times.' },
+        hour: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 23,
+          description: 'The hour of the day to try first; the hour of the event when `uid` is given.',
+        },
+      },
+    },
+    outputSchema: FREE_TIME_RESULT_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {

@@ -14,6 +14,7 @@ import {
   parseFileRef,
   parseFileRename,
   parseFileSave,
+  parseFreeTimeQuery,
   parseProposalIds,
   parseProvider,
   parseRebalanceInput,
@@ -196,5 +197,33 @@ describe('the history asked for by a tool or a route', () => {
   test('a move over HTTP needs the step to go to and the cursor read', () => {
     expect(parseHistoryTravel({ to: 0, cursor: 2 })).toEqual({ to: 0, cursor: 2 })
     expect(() => parseHistoryTravel({ to: -1, cursor: 2 })).toThrow('A step is required')
+  })
+})
+
+describe('the free time asked for by a tool or a route', () => {
+  test('a query reads a length or an event, and the window, as numbers or as text', () => {
+    expect(parseFreeTimeQuery({ minutes: 60 })).toEqual({
+      minutes: 60,
+      uid: undefined,
+      from: undefined,
+      days: undefined,
+      count: undefined,
+      hour: undefined,
+    })
+    expect(parseFreeTimeQuery({ uid: 'a', from: '2026-12-07', days: '14', count: '3', hour: '9' })).toMatchObject({
+      uid: 'a',
+      from: '2026-12-07',
+      days: 14,
+      count: 3,
+      hour: 9,
+    })
+  })
+
+  test('a query with neither, or a value out of range, is refused with what is wrong', () => {
+    expect(() => parseFreeTimeQuery({})).toThrow('minutes or uid is required')
+    expect(() => parseFreeTimeQuery({ minutes: 2 })).toThrow('minutes must be a whole number from 5 to 720')
+    expect(() => parseFreeTimeQuery({ minutes: 60, from: '2026-02-30' })).toThrow('from must be a day, YYYY-MM-DD')
+    expect(() => parseFreeTimeQuery({ minutes: 60, count: 11 })).toThrow('count must be a whole number from 1 to 10')
+    expect(() => parseFreeTimeQuery({ uid: 7 })).toThrow('uid must be the uid of an event')
   })
 })

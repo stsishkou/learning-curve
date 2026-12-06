@@ -16,7 +16,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Placer | Code | Used by | Study windows | Blocked days | Day limit | Weekly budget | Course order |
 |---|---|---|---|---|---|---|---|
 | Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes | yes | yes | yes | yes |
-| Free slot | `packages/plan-domain/src/core/free-slot.ts` (`daySlots`) | the event card's Move, the Today card, the week review, booking the rest of an unfinished session (`bookRest`) | yes | yes | yes | yes, with an over-budget offer | **no** |
+| Free slot | `packages/plan-domain/src/core/free-slot.ts` (`daySlots`) | the event card's Move, the Today card, the week review, booking the rest of an unfinished session (`bookRest`), MCP `find_free_time` and `GET /api/plan-free-time` | yes | yes | yes | yes, with an over-budget offer | **no** |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |

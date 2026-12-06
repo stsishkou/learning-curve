@@ -16,6 +16,7 @@ import {
 import { rebalanceReply } from '@lc/plan-domain/rebalance'
 import {
   failureMessage,
+  parseFreeTimeQuery,
   parseHistoryQuery,
   parseHistoryStep,
   type Actor,
@@ -106,6 +107,8 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
           return typed(historyReport(unwrap(await services.plans.view(actor)).history, parseHistoryQuery(args)))
         case 'get_catch_up':
           return typed(catchUpReport(plan, now()))
+        case 'find_free_time':
+          return typed(unwrap(await services.busy.freeTime(actor, parseFreeTimeQuery(args))))
         case 'undo_changes':
         case 'redo_changes': {
           const { cursor, steps } = parseHistoryStep(args)

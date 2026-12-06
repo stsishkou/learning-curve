@@ -18,6 +18,7 @@ import { Route as ApiIcsZipRouteImport } from './routes/api/ics-zip'
 import { Route as ApiPlanRouteImport } from './routes/api/plan'
 import { Route as ApiPlanAccuracyRouteImport } from './routes/api/plan-accuracy'
 import { Route as ApiPlanCatchUpRouteImport } from './routes/api/plan-catch-up'
+import { Route as ApiPlanFreeTimeRouteImport } from './routes/api/plan-free-time'
 import { Route as ApiPlanGuideRouteImport } from './routes/api/plan-guide'
 import { Route as ApiPlanHistoryRouteImport } from './routes/api/plan-history'
 import { Route as ApiPlanSchemaRouteImport } from './routes/api/plan-schema'
@@ -72,6 +73,11 @@ const ApiPlanCatchUpRoute = ApiPlanCatchUpRouteImport.update({
   path: '/api/plan-catch-up',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanFreeTimeRoute = ApiPlanFreeTimeRouteImport.update({
+  id: '/api/plan-free-time',
+  path: '/api/plan-free-time',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlanGuideRoute = ApiPlanGuideRouteImport.update({
   id: '/api/plan-guide',
   path: '/api/plan-guide',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
+  '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
+  '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
+  '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-history': typeof ApiPlanHistoryRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-catch-up'
+    | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
     | '/api/plan-schema'
@@ -202,6 +212,7 @@ export interface FileRouteTypes {
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-catch-up'
+    | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
     | '/api/plan-schema'
@@ -221,6 +232,7 @@ export interface FileRouteTypes {
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-catch-up'
+    | '/api/plan-free-time'
     | '/api/plan-guide'
     | '/api/plan-history'
     | '/api/plan-schema'
@@ -241,6 +253,7 @@ export interface RootRouteChildren {
   ApiPlanRoute: typeof ApiPlanRoute
   ApiPlanAccuracyRoute: typeof ApiPlanAccuracyRoute
   ApiPlanCatchUpRoute: typeof ApiPlanCatchUpRoute
+  ApiPlanFreeTimeRoute: typeof ApiPlanFreeTimeRoute
   ApiPlanGuideRoute: typeof ApiPlanGuideRoute
   ApiPlanHistoryRoute: typeof ApiPlanHistoryRoute
   ApiPlanSchemaRoute: typeof ApiPlanSchemaRoute
@@ -316,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlanCatchUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan-free-time': {
+      id: '/api/plan-free-time'
+      path: '/api/plan-free-time'
+      fullPath: '/api/plan-free-time'
+      preLoaderRoute: typeof ApiPlanFreeTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/plan-guide': {
       id: '/api/plan-guide'
       path: '/api/plan-guide'
@@ -385,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPlanRoute: ApiPlanRoute,
   ApiPlanAccuracyRoute: ApiPlanAccuracyRoute,
   ApiPlanCatchUpRoute: ApiPlanCatchUpRoute,
+  ApiPlanFreeTimeRoute: ApiPlanFreeTimeRoute,
   ApiPlanGuideRoute: ApiPlanGuideRoute,
   ApiPlanHistoryRoute: ApiPlanHistoryRoute,
   ApiPlanSchemaRoute: ApiPlanSchemaRoute,

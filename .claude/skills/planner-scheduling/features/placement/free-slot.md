@@ -20,6 +20,7 @@ Reviewed: 2026-12-06 at 99080d0. Source of truth:
 - **It reads the plan's study windows** (61e2632). Without them it uses weekdays, 08:00–21:00.
 - **It keeps the day limit.** A day the slot would take past `meta.dayLimit` offers none; a session moved inside its own day is exempt, as a move inside its own week is from the budget.
 - **A personal event counts toward neither the budget nor the day limit,** so moving one is never pushed out of a full week.
+- **Agents read it too.** `find_free_time` (MCP) and `GET /api/plan-free-time` list each day's first free time from `daySlots` (`packages/plan-domain/src/protocol/free-time.ts`), clear of the busy calendar, each with its `events.move` when asked for an event.
 
 ## Rules that hold
 

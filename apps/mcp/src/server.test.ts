@@ -25,6 +25,7 @@ test('the tools, readers first and each writer after the reader it needs', async
     'get_accuracy',
     'get_history',
     'get_catch_up',
+    'find_free_time',
     'preview_update',
     'apply_update',
     'undo_changes',
@@ -89,6 +90,7 @@ test('every tool with an output schema answers an object that fits it, which the
     'get_accuracy',
     'get_history',
     'get_catch_up',
+    'find_free_time',
     'preview_update',
     'apply_update',
     'undo_changes',
@@ -175,4 +177,39 @@ test('an update applied with the revision its preview answered is stored; after 
   const late = await client.callTool({ name: 'apply_update', arguments: { ...rename('B'), revision: second.revision } })
   expect(late.isError).toBe(true)
   expect(JSON.stringify(late.content)).toContain('Preview it again')
+})
+
+/** The uid of the first open, single study session a `get_plan` answer holds. */
+function openSession(answer: Awaited<ReturnType<Client['callTool']>>): string {
+  const block: unknown = Array.isArray(answer.content) ? answer.content[0] : undefined
+  const text =
+    typeof block === 'object' && block !== null && 'text' in block && typeof block.text === 'string' ? block.text : '{}'
+  const plan: unknown = JSON.parse(text)
+  const events: unknown[] =
+    typeof plan === 'object' && plan !== null && 'events' in plan && Array.isArray(plan.events) ? plan.events : []
+  for (const e of events) {
+    if (typeof e !== 'object' || e === null || !('uid' in e) || typeof e.uid !== 'string') continue
+    if ('kind' in e && e.kind === 'study' && !('done' in e) && !('rrule' in e)) return e.uid
+  }
+  throw new Error('the plan has an open session')
+}
+
+test('find_free_time offers times for a length, and for an event each with the update that moves it', async () => {
+  const client = await connected()
+  await client.listTools()
+  const found = structured(await client.callTool({ name: 'find_free_time', arguments: { minutes: 45, count: 2 } }))
+  expect(found).toMatchObject({ minutes: 45, busy: 'none' })
+  expect(Array.isArray(found.slots) && found.slots.length).toBe(2)
+
+  const uid = openSession(await client.callTool({ name: 'get_plan', arguments: {} }))
+  const moves = structured(await client.callTool({ name: 'find_free_time', arguments: { uid, count: 1 } }))
+  const offer: unknown = Array.isArray(moves.slots) ? moves.slots.at(0) : null
+  const update: unknown = typeof offer === 'object' && offer !== null && 'update' in offer ? offer.update : null
+  if (typeof update !== 'object' || update === null) throw new Error('an offer for an event comes with its update')
+  const preview = await client.callTool({ name: 'preview_update', arguments: { ...update } })
+  expect(structured(preview)).toMatchObject({ ok: true })
+
+  const refused = await client.callTool({ name: 'find_free_time', arguments: { uid: 'no-such-event' } })
+  expect(refused.isError).toBe(true)
+  expect(JSON.stringify(refused.content)).toContain('No event has the uid')
 })

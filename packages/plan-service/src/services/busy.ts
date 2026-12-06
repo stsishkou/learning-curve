@@ -1,4 +1,11 @@
-import { feedAddress, type BusyBlock, type PlanAccess } from '@lc/plan-domain'
+import { PlanChangeError, feedAddress, type BusyBlock, type PlanAccess } from '@lc/plan-domain'
+import {
+  freeTimeReport,
+  freeTimeSpan,
+  type BusyRead,
+  type FreeTimeQuery,
+  type FreeTimeReport,
+} from '@lc/plan-domain/protocol'
 
 import type { Actor } from '../actor'
 import type { PlanFailure } from '../failure'
@@ -32,6 +39,18 @@ export interface BusyService {
    * error when the address does not answer.
    */
   readonly blocks: (actor: Actor, from: number, to: number) => Promise<Result<readonly BusyBlock[], PlanFailure>>
+  /**
+   * The free time of the plan for the session `query` describes, clear of the busy calendar too. A calendar that does
+   * not answer leaves the offers without it and says so, rather than failing; `invalid` when the query names an event
+   * that has no single time to move.
+   */
+  readonly freeTime: (actor: Actor, query: FreeTimeQuery) => Promise<Result<FreeTimeReport, PlanFailure>>
+}
+
+/** The busy calendar as free time is found around it, and whether it could be read */
+interface BusyTime {
+  readonly blocks: readonly BusyBlock[]
+  readonly read: BusyRead
 }
 
 const addressOf = (setting: BusyFeedSetting) => feedAddress(setting.url ?? '')
@@ -66,6 +85,29 @@ export function createBusyService(ports: PlanPorts): BusyService {
       if (!place.ok) return place
       const url = addressOf(await ports.settings.busyFeed(place.value.owner))
       return ok(url ? await ports.busy.read(url, from, to) : [])
+    },
+
+    freeTime: async (actor, query) => {
+      const place = await placeOf(ports, actor)
+      if (!place.ok) return place
+      const stored = await ports.plans.get(place.value.id)
+      if (!stored) return fail({ kind: 'not-found' })
+      const now = ports.clock.now()
+      const url = addressOf(await ports.settings.busyFeed(place.value.owner))
+      let busy: BusyTime = { blocks: [], read: 'none' }
+      if (url) {
+        const { from, to } = freeTimeSpan(query, now)
+        busy = await ports.busy.read(url, from, to).then(
+          (blocks): BusyTime => ({ blocks, read: 'read' }),
+          (): BusyTime => ({ blocks: [], read: 'unreadable' }),
+        )
+      }
+      try {
+        return ok(freeTimeReport(stored.plan, query, now, busy))
+      } catch (err) {
+        if (err instanceof PlanChangeError) return fail({ kind: 'invalid', index: 0, message: err.message })
+        throw err
+      }
     },
   }
 }

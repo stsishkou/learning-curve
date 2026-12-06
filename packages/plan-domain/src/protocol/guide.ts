@@ -313,6 +313,10 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   \`reason: "rebalance"\`, previewed and applied like any update. It keeps to the study days and hours, the days off,
   the budget and the day limit, and says why each session moved; called with \`options: true\` the tool also says
   what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose.
+- **One session to another time, or a time for a new one**: the \`find_free_time\` tool (or
+  \`GET /api/plan-free-time\`) answers the first free time of each day inside the study hours, the day limit and the
+  budget, clear of the person's busy calendar; given the session's \`uid\`, each time comes with the
+  \`events.move\` that moves it there.
 - **A course is dropped**: \`event.remove\` for each session that is not done. Removing a calendar is left to the
   person.
 - **Renaming**: \`event.patch\` with \`title\`, keeping the naming pattern.

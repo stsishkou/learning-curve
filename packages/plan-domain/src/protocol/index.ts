@@ -20,3 +20,14 @@ export {
   type CatchUpReportOption,
   type OutlookReport,
 } from './catch-up'
+export {
+  FREE_TIME_COUNT,
+  FREE_TIME_DAYS,
+  FREE_TIME_RESULT_SCHEMA,
+  freeTimeReport,
+  freeTimeSpan,
+  type BusyRead,
+  type FreeTimeOffer,
+  type FreeTimeQuery,
+  type FreeTimeReport,
+} from './free-time'

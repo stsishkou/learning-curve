@@ -5,11 +5,13 @@ import {
   isCalendarProvider,
   isPlan,
   parseChange,
+  parseLocal,
+  ymd,
   type CalendarProvider,
   type Plan,
   type PlanChange,
 } from '@lc/plan-domain'
-import type { HistoryQuery } from '@lc/plan-domain/protocol'
+import type { FreeTimeQuery, HistoryQuery } from '@lc/plan-domain/protocol'
 import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 import type { PlanFileSave } from './services/library'
@@ -47,14 +49,26 @@ export function parseCursor(input: unknown): number {
   return input
 }
 
-/** A count from 1 to the history's length, given as a number or as the text of a query parameter */
-function stepCount(value: unknown, name: string): number | undefined {
+/** A whole number from `min` to `max`, given as a number or as the text of a query parameter; none when left out */
+function whole(value: unknown, name: string, min: number, max: number): number | undefined {
   if (value === undefined || value === '') return undefined
   const n = typeof value === 'string' ? Number(value) : value
-  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > HISTORY_LIMIT) {
-    throw new Error(`${name} must be a whole number from 1 to ${HISTORY_LIMIT}`)
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < min || n > max) {
+    throw new Error(`${name} must be a whole number from ${min} to ${max}`)
   }
   return n
+}
+
+/** A count from 1 to the history's length */
+const stepCount = (value: unknown, name: string) => whole(value, name, 1, HISTORY_LIMIT)
+
+/** A day, YYYY-MM-DD, that the calendar has; none when left out */
+function calendarDay(value: unknown, name: string): string | undefined {
+  if (value === undefined || value === '') return undefined
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || ymd(parseLocal(`${value}T00:00`)) !== value) {
+    throw new Error(`${name} must be a day, YYYY-MM-DD`)
+  }
+  return value
 }
 
 /** What a history report lists, from a tool's arguments or a route's query: after `since`, the newest `last`. */
@@ -78,6 +92,25 @@ export function parseHistoryStep(input: unknown): { cursor: number; steps: numbe
 export function parseHistoryTravel(input: unknown): { to: number; cursor: number } {
   const { to, cursor } = fields(input)
   return { to: parseCursor(to), cursor: parseCursor(cursor) }
+}
+
+/**
+ * What free time to look for, from a tool's arguments or a route's query: a length of 5 minutes to 12 hours, or an
+ * event to find a new time for, over 1 to 90 days, at most 10 offers.
+ */
+export function parseFreeTimeQuery(input: unknown): FreeTimeQuery {
+  const { minutes, uid, from, days, count, hour } = fields(input)
+  if (uid !== undefined && typeof uid !== 'string') throw new Error('uid must be the uid of an event')
+  const query: FreeTimeQuery = {
+    minutes: whole(minutes, 'minutes', 5, 720),
+    uid: optional(uid),
+    from: calendarDay(from, 'from'),
+    days: whole(days, 'days', 1, 90),
+    count: whole(count, 'count', 1, 10),
+    hour: whole(hour, 'hour', 0, 23),
+  }
+  if (query.minutes === undefined && query.uid === undefined) throw new Error('minutes or uid is required')
+  return query
 }
 
 /** The stretch of busy time to read, between two Minsk wall-clock moments at most 62 days apart. */

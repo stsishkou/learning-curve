@@ -10,6 +10,7 @@ export {
   parseFileRef,
   parseFileRename,
   parseFileSave,
+  parseFreeTimeQuery,
   parseHistoryQuery,
   parseHistoryStep,
   parseHistoryTravel,
