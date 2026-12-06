@@ -238,7 +238,7 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
         if (revision !== undefined && revision !== stored.value.revision) {
           return fail({
             kind: 'stale',
-            message: 'The plan changed after this update was previewed, so it was not stored. Preview it again.',
+            message: 'The plan changed since the revision this update names, so it was not stored. Preview it again.',
           })
         }
         const { base } = stored.value
