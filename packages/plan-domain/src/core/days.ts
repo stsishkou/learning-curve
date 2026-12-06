@@ -123,3 +123,22 @@ export function sessionsUnder(plan: Plan, entry: Pick<DayEntry, 'kind' | 'from' 
 export function entriesOn(plan: Plan, day: string): DayEntry[] {
   return dayEntries(plan).filter((entry) => entry.from <= day && day <= (entry.to ?? entry.from))
 }
+
+/**
+ * The sick leave that ended the day before `today` (`YYYY-MM-DD`), when today is not set apart already: the one to
+ * ask "still sick?" about. A spell is rarely as long as it was first marked, and the day after it is when that shows.
+ */
+export function endedSickLeave(plan: Plan, today: string): DayEntry | null {
+  const entries = plan.meta.days ?? []
+  const covered = entries.some(
+    (entry) => blocksStudy(entry) && entry.from <= today && today <= (entry.to ?? entry.from),
+  )
+  if (covered) return null
+  return entries.find((entry) => entry.kind === 'sick' && addDays(entry.to ?? entry.from, 1) === today) ?? null
+}
+
+/** The change that makes `entry` last through `day`, moving the open sessions it then covers past it. */
+export const extendedThrough = (entry: DayEntry, day: string): { entry: DayEntry; slide: true } => ({
+  entry: { ...entry, to: day },
+  slide: true,
+})

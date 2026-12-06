@@ -1026,3 +1026,41 @@ export const AnEventFromLastWeekIsStillShown: Story = {
     await waitFor(() => expect(days()).toEqual(['2026-11-30', '2026-12-01', '2026-12-02']))
   },
 }
+
+const yesterday = ymd(nowMinsk() - DAY)
+
+/**
+ * The day after a sick leave ended, the page asks whether it goes on: one press adds today to the same entry and
+ * slides today's sessions past it, as one change.
+ */
+export const AsksAboutASickLeaveThatEnded: Story = {
+  args: {
+    plan: {
+      view: {
+        ...viewOf('owner', []),
+        plan: {
+          ...fixturePlan,
+          meta: { ...fixturePlan.meta, days: [{ id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' }] },
+        },
+      },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement)
+    // Beside other things that wait for an answer the question is folded into their one line.
+    const fold = page.queryByRole('button', { expanded: false, name: new RegExp(m.sick_bar({ name: 'Flu' })) })
+    if (fold) await userEvent.click(fold)
+    await userEvent.click(await page.findByRole('button', { name: m.sick_bar_still() }))
+    await expect(args.plan.changeAll).toHaveBeenCalledWith([
+      {
+        type: 'day.save',
+        entry: { id: 'day-flu', kind: 'sick', from: yesterday, to: ymd(nowMinsk()), name: 'Flu' },
+        slide: true,
+      },
+    ])
+  },
+}

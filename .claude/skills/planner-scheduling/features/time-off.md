@@ -28,6 +28,7 @@ Reviewed: 2026-12-06 at cb18945. Source of truth:
 - **Days named in the grids** (stage H, 6 Dec): `DayMarks` writes, in the week header and the month cell, what each day is set apart for (a pause with its course, a label as a note); the month hatches a day off like the week. The mark opens the Days off dialog at that day, and a free day's header in the week offers the same on hover (`onDayOff`). Checked in stories only, not in the running app.
 - **A week's budget shrinks with its days off** (stage E, 6 Dec): `weekBudget(plan, monday)` in `core/weekly-hours.ts` takes a fifth off for each Monday-to-Friday day off for every course, down to the half hour (RB-budget). The update preview, re-balance and its report, free slot, New course, the forecast, the outlook, the week's progress, the budget panel and line, the plan map, the Progress table and `pnpm run plan` read it; the budget panel says when the number is lowered. The Progress chart still draws one budget line. On the live plan the weeks of 21 Dec and 4 Jan hold 9.5 h, and the week of 4 Jan, with 10 h planned, is now half an hour over.
 - **One place for time away** (6 Dec, the owner's go-ahead on my recommendation): in a new event's form the Vacation, Day off and Sick leave presets open the Days off dialog with the kind and the days filled in (`preset` on `DaysOffDialog`), instead of naming an all-day event that only warns.
+- **"Still sick?"** (6 Dec): the day after a sick leave ended, when that day is not set apart already, the planner page asks whether it goes on (`endedSickLeave`, `SickBar` among the notices). "Still sick: add today" makes the same entry last through today and slides today's sessions, as one change; "I'm back" is kept in the browser for that day. It asks on that one day only.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
 
 ## Rules that hold
@@ -43,7 +44,7 @@ The design's build order:
    - The year view and the plan map still read only the flat list, without names.
    - The dialog offers one calendar or all; the model holds several.
    - Catch-up moves whole days of every course at once, so it reads only the days for every calendar, not one course's pause.
-   - A part of a day, a repeating entry, and "Still sick?" for a spell that grows.
+   - A part of a day, and a repeating entry. A part of a day may not earn its place: a timed busy event already blocks hours (my doubt, 6 Dec; the owner has not ruled).
    - The plan's four holidays have no names: they are read as entries from `meta.holidays`, not declared in the content.
    - The streak skips blocked days.
    - Size L.

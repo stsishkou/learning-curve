@@ -71,7 +71,7 @@ import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
 import { appName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
-import { RepeatScopeDialog } from '../../../shared/ui'
+import { RepeatScopeDialog, dayKindName } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { MonthGrid } from '../../../widgets/month-grid'
@@ -89,6 +89,7 @@ import { usePlanSession, type PlannerPlan } from '../model/use-plan-session'
 import { usePlannerView } from '../model/use-planner-view'
 import { useQuietChange } from '../model/use-quiet-change'
 import { useRunwayOpen } from '../model/use-runway-open'
+import { useSickLeave } from '../model/use-sick-leave'
 import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
 import { InsightTabs } from './InsightTabs'
 import { NoticeFold } from './NoticeFold'
@@ -97,6 +98,7 @@ import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
 import { ProposalBar } from './ProposalBar'
 import { RuleWarningBar } from './RuleWarningBar'
+import { SickBar } from './SickBar'
 import { UndoBar } from './UndoBar'
 
 /** The part of the view kept in the URL, and how to change it */
@@ -528,7 +530,21 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     }
   }
 
+  const sick = useSickLeave(wholePlan, today, canEdit ? session.changeAll : undefined)
+  const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
+
   const notices: { key: string; title: string; bar: ReactNode }[] = [
+    ...(sick.entry
+      ? [
+          {
+            key: 'sick',
+            title: m.sick_bar({ name: sickName }),
+            bar: (
+              <SickBar name={sickName} busy={sick.busy} error={sick.error} onStill={sick.still} onBack={sick.back} />
+            ),
+          },
+        ]
+      : []),
     ...(proposed
       ? [
           {
