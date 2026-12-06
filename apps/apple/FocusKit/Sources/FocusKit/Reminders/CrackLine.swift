@@ -11,6 +11,8 @@ public struct CrackLine: Equatable, Sendable {
         case ring
         /// One of the short cracks of the crushed glass at the point itself
         case crush
+        /// A hair of a crack beside a larger one, running nearly the same way
+        case hair
     }
 
     public let kind: Kind

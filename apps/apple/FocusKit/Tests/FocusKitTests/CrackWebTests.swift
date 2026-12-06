@@ -11,7 +11,7 @@ import Testing
             #expect(hypot(line.from.x, line.from.y) <= 1.000_001)
             #expect(hypot(line.to.x, line.to.y) <= 1.000_001)
         }
-        #expect(web.shards.allSatisfy { shard in shard.corners.allSatisfy { hypot($0.x, $0.y) <= 1.000_001 } })
+        #expect((web.shards + web.flakes).allSatisfy { shard in shard.corners.allSatisfy { hypot($0.x, $0.y) <= 1.000_001 } })
     }
 
     @Test func theCrackOnlyEverGetsLonger() {
@@ -55,6 +55,19 @@ import Testing
         let rings = web.lines.filter { $0.kind == .ring }
         let near = rings.filter { hypot($0.from.x, $0.from.y) < 0.3 }.count
         #expect(near * 2 > rings.count)
+    }
+
+    @Test func slivesFlakeOffTheEdgesAndHairsRunBesideTheCracks() {
+        #expect(web.flakes.count >= 20)
+        // A sliver is small, and lies with two corners on the crack it came off.
+        for flake in web.flakes {
+            #expect(flake.corners.count == 3)
+            let width = hypot(flake.corners[2].x - flake.corners[0].x, flake.corners[2].y - flake.corners[0].y)
+            #expect(width <= 0.043)
+        }
+        let hairs = web.lines.filter { $0.kind == .hair }
+        #expect(hairs.count >= 15)
+        #expect(hairs.allSatisfy { hypot($0.to.x - $0.from.x, $0.to.y - $0.from.y) <= 0.051 })
     }
 
     @Test func theSamePaneCracksTheSameWay() {

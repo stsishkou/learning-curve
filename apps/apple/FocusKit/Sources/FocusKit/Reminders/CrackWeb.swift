@@ -3,11 +3,14 @@ import Foundation
 
 /// Glass hit at one point, as a pane breaks: crushed at the point, many fine cracks running out from it that
 /// waver, fork near their ends and close to nothing, and short cracks across from one to the next, close together
-/// by the hit and each sector with its own. The whole web is laid out once from `seed`; how much of it shows is a
+/// by the hit and each sector with its own. Along the cracks slivers have flaked off their edges and hairs of
+/// cracks run beside them. The whole web is laid out once from `seed`; how much of it shows is a
 /// matter of how far it has grown, so a crack only ever gets longer.
 public struct CrackWeb: Equatable, Sendable {
     public let lines: [CrackLine]
     public let shards: [CrackShard]
+    /// Slivers of glass flaked off the edge of a crack, each lying against it
+    public let flakes: [CrackShard]
 
     /// The pane every mark cracks
     public static let glass = CrackWeb(seed: 11)
@@ -105,8 +108,53 @@ public struct CrackWeb: Equatable, Sendable {
                 )
             )
         }
-        self.lines = lines
+        var flakes: [CrackShard] = []
+        var hairs: [CrackLine] = []
+        for line in lines where line.kind == .ray || line.kind == .ring {
+            let (dx, dy) = (line.to.x - line.from.x, line.to.y - line.from.y)
+            let long = hypot(dx, dy)
+            guard long > 0.01 else { continue }
+            let along = CGPoint(x: dx / long, y: dy / long)
+            let across = CGPoint(x: -along.y, y: along.x)
+            // The wider open the crack, the more of its edge has flaked.
+            if chance() < 0.25 + 0.6 * line.weight {
+                let at = 0.15 + 0.7 * chance()
+                let foot = CGPoint(x: line.from.x + dx * at, y: line.from.y + dy * at)
+                let wide = min(long * 0.45, 0.012 + 0.03 * chance())
+                let high = (chance() < 0.5 ? -1 : 1) * (0.005 + 0.014 * chance()) * (0.4 + 0.6 * line.weight)
+                let lean = wide * (chance() - 0.5)
+                flakes.append(
+                    CrackShard(
+                        corners: [
+                            CGPoint(x: foot.x - along.x * wide / 2, y: foot.y - along.y * wide / 2),
+                            CGPoint(x: foot.x + along.x * lean + across.x * high, y: foot.y + along.y * lean + across.y * high),
+                            CGPoint(x: foot.x + along.x * wide / 2, y: foot.y + along.y * wide / 2),
+                        ],
+                        birth: line.grown, shade: chance()
+                    )
+                )
+            }
+            guard line.kind == .ray else { continue }
+            for _ in 0..<Int(3 * chance()) {
+                let at = chance()
+                let aside = (chance() < 0.5 ? -1 : 1) * (0.008 + 0.024 * chance())
+                let turn = atan2(along.y, along.x) + 0.5 * (chance() - 0.5)
+                let reach = 0.015 + 0.035 * chance()
+                let start = Self.held(
+                    CGPoint(x: line.from.x + dx * at + across.x * aside, y: line.from.y + dy * at + across.y * aside)
+                )
+                let end = Self.held(CGPoint(x: start.x + cos(turn) * reach, y: start.y + sin(turn) * reach))
+                hairs.append(
+                    CrackLine(
+                        kind: .hair, from: start, to: end, birth: line.grown, grown: line.grown + reach,
+                        weight: 0.12, shine: chance()
+                    )
+                )
+            }
+        }
+        self.lines = lines + hairs
         self.shards = shards
+        self.flakes = flakes
     }
 
     /// The point of a ray `far` from the hit

@@ -121,13 +121,15 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Why: the owner, 2026-12-07: a fruit fly "has not to steal so much attention".
 - **MAC-mark-crack** (holds) The cracked glass is a crack in the screen at the mark's place, broken as a pane
   breaks: crushed at the point of the hit, cracks running out from it that close toward their tips and fork, and
-  cracks across from one to the next, most of them near the hit. It is a chip when the lead begins and only ever
+  cracks across from one to the next, most of them near the hit; slivers have flaked off the cracks' edges and
+  hairs of cracks run beside them. It is a chip when the lead begins and only ever
   gets longer as time runs out, no stretch showing farther out than the crack has run; it never leaves its reach.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theCrackStaysInsideItsReach"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theCrackOnlyEverGetsLonger"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func noStretchShowsFartherOutThanTheCrackHasRun"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func itIsCrushedAtTheHitForksAndIsCrackedAcross"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func aCrackClosesTowardItsTipAndTheCracksAcrossCrowdTheHit"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func slivesFlakeOffTheEdgesAndHairsRunBesideTheCracks"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CrackWebTests.swift` "func theSamePaneCracksTheSameWay"
 - **MAC-mark-crack-stays** (holds) The cracked glass neither hops nor wanders, whatever Settings say: it stays
   where it appeared or was dragged to.
