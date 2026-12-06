@@ -26,6 +26,8 @@ final class MarkPanelController {
     private var following: Task<Void, Never>?
     private var hop: (path: HopPath, began: TimeInterval)?
     private var nextHop = TimeInterval.infinity
+    /// The pace the next hop was set by: a change of it in Settings sets the hop anew
+    private var paced = 0
     /// A press on the mark that the button still holds: where it took the mark, and whether it became a drag
     private var press: (grab: CGSize, down: CGPoint, dragging: Bool)?
     /// The reminder whose mark was put somewhere by hand: it stays there
@@ -62,6 +64,8 @@ final class MarkPanelController {
     private func due() -> Reminder? {
         #if DEBUG
         if let posed = MarkPose.reminder { return posed }
+        // A run that only takes pictures would put a second mark beside the one of the app in use.
+        guard !Snapshots.asked else { return nil }
         #endif
         guard let rules = model.settings.reminderRules, let snapshot = model.focus.snapshot else { return nil }
         let now = model.focus.serverNow
@@ -146,6 +150,7 @@ final class MarkPanelController {
         let onMark = hypot(pointer.x - middle.x, pointer.y - middle.y) <= reach
         let inside = onMark || (state.hovered && card.contains(pointer))
         if state.hovered != inside { state.hovered = inside }
+        if paced != model.settings.markFidgetEvery { schedule() }
         if panel?.ignoresMouseEvents == inside { panel?.ignoresMouseEvents = !inside }
         wander(reminder, held: inside)
         if inside {
@@ -280,7 +285,9 @@ final class MarkPanelController {
     // MARK: Hop
 
     private func schedule() {
-        nextHop = ProcessInfo.processInfo.systemUptime + .random(in: 30...60, using: &generator)
+        paced = model.settings.markFidgetEvery
+        nextHop = ProcessInfo.processInfo.systemUptime
+            + (paced > 0 ? Double(paced) : .random(in: 30...60, using: &generator))
     }
 
     private func jump(from pointer: CGPoint) {

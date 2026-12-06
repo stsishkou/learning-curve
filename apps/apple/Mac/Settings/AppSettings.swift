@@ -46,6 +46,9 @@ final class AppSettings {
     /// The mark hops to another place now and then
     var markFidget: Bool { didSet { store.set(markFidget, forKey: Key.markFidget) } }
     /// Minutes a reminder is silent after Later; 0 for no Later at all
+    /// Seconds between two hops; 0 for a wait picked at random each time
+    var markFidgetEvery: Int { didSet { store.set(markFidgetEvery, forKey: Key.markFidgetEvery) } }
+    static let fidgetPaces = [15, 30, 60, 120, 300]
     var markSnooze: Int { didSet { store.set(markSnooze, forKey: Key.markSnooze) } }
     static let snoozes = [5, 10, 15]
 
@@ -74,6 +77,7 @@ final class AppSettings {
         static let markMovable = "markMovable"
         static let markFidget = "markFidget"
         static let markSnooze = "markSnooze"
+        static let markFidgetEvery = "markFidgetEvery"
         static let markWander = "markWander"
     }
 
@@ -108,6 +112,8 @@ final class AppSettings {
         markMovable = store.bool(forKey: Key.markMovable)
         markWander = store.bool(forKey: Key.markWander)
         markFidget = store.bool(forKey: Key.markFidget)
+        let every = store.integer(forKey: Key.markFidgetEvery)
+        markFidgetEvery = Self.fidgetPaces.contains(every) ? every : 0
         markSnooze = Self.snoozes.contains(store.integer(forKey: Key.markSnooze)) ? store.integer(forKey: Key.markSnooze) : 0
     }
 

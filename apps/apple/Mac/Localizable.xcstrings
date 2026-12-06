@@ -530,6 +530,28 @@
         }
       }
     },
+    "At random, every 30–60 s": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Случайно, раз в 30–60 с"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At random, every 30–60 s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al azar, cada 30–60 s"
+          }
+        }
+      }
+    },
     "At this pace the work runs out before the plan ends. Days to spare: %lld": {
       "localizations": {
         "ru": {
@@ -1278,24 +1300,46 @@
         }
       }
     },
-    "Every 30–60 seconds the mark hops somewhere else and draws its path on the way.": {
+    "Every %lld min": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Каждые 30–60 секунд метка перепрыгивает в другое место и рисует свой путь."
+            "value": "Раз в %lld мин"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every 30–60 seconds the mark hops somewhere else and draws its path on the way."
+            "value": "Every %lld min"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada 30–60 segundos la marca salta a otro sitio y dibuja su camino."
+            "value": "Cada %lld min"
+          }
+        }
+      }
+    },
+    "Every %lld s": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раз в %lld с"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %lld s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada %lld s"
           }
         }
       }
@@ -1604,6 +1648,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con cuánta antelación"
+          }
+        }
+      }
+    },
+    "How often it hops": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как часто прыгает"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How often it hops"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada cuánto salta"
           }
         }
       }
@@ -2374,6 +2440,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ahora"
+          }
+        }
+      }
+    },
+    "Now and then the mark hops somewhere else and draws its path on the way.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время от времени метка перепрыгивает в другое место и рисует свой путь."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now and then the mark hops somewhere else and draws its path on the way."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vez en cuando la marca salta a otro sitio y dibuja su camino."
           }
         }
       }

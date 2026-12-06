@@ -40,7 +40,19 @@ struct ReminderSettingsView: View {
                     Toggle("Can be dragged", isOn: $settings.markMovable)
                     Toggle(isOn: $settings.markFidget) {
                         Text("Fidget")
-                        Text("Every 30–60 seconds the mark hops somewhere else and draws its path on the way.")
+                        Text("Now and then the mark hops somewhere else and draws its path on the way.")
+                    }
+                    if settings.markFidget {
+                        Picker("How often it hops", selection: $settings.markFidgetEvery) {
+                            Text("At random, every 30–60 s").tag(0)
+                            ForEach(AppSettings.fidgetPaces, id: \.self) { seconds in
+                                if seconds < 60 {
+                                    Text("Every \(seconds) s").tag(seconds)
+                                } else {
+                                    Text("Every \(seconds / 60) min").tag(seconds)
+                                }
+                            }
+                        }
                     }
                     Toggle(isOn: $settings.markWander) {
                         Text("Wander when the time is over")

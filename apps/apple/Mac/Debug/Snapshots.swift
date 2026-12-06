@@ -7,6 +7,8 @@ import SwiftUI
 /// another app's window needs the screen-recording permission; an app may always draw its own.
 @MainActor
 enum Snapshots {
+    static var asked: Bool { UserDefaults.standard.string(forKey: "snapshots") != nil }
+
     static func followIfAsked(_ model: AppModel) -> Task<Void, Never>? {
         guard let folder = UserDefaults.standard.string(forKey: "snapshots") else { return nil }
         let directory = URL(filePath: folder)

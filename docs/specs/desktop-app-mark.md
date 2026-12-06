@@ -96,12 +96,14 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 - **MAC-mark-drag** (holds) With dragging on in Settings, a press that moves carries the mark, and never past the
   60 pt from the sides.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPlaceTests.swift` "func aHeldPointIsKeptInsideTheMargins"
-- **MAC-mark-hop** (holds) With Fidget on in Settings the mark hops every 30 to 60 seconds: it crouches, flies along
-  an arc bent by three tenths of the way, and lands. It does not hop under the pointer, while dragged, or once it was put somewhere by hand.
+- **MAC-mark-hop** (holds) With Fidget on in Settings the mark hops at the pace chosen there, a wait picked at random
+  between 30 and 60 seconds each time or a fixed one of 15 seconds to 5 minutes: it crouches, flies along an arc bent
+  by three tenths of the way, and lands. It does not hop under the pointer, while dragged, or once it was put somewhere by hand.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theMarkCrouchesFliesAndLands"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func theArcBendsAwayFromTheStraightLineByThreeTenthsOfTheWay"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/HopPathTests.swift` "func aLongerWayTakesLongerWithinLimits"
   Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` ".random(in: 30...60, using: &generator)"
+  Pin: `apps/apple/Mac/Settings/AppSettings.swift` "static let fidgetPaces = [15, 30, 60, 120, 300]"
 - **MAC-mark-wander** (holds) With wandering on in Settings, a mark of any look past its zero drifts slowly around its
   place, up to 110 pt to each side and 64 pt up and down, wider the longer it is overdue. Under the pointer it waits.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkWanderTests.swift` "func aMarkBeforeItsZeroStaysWhereItIs"
