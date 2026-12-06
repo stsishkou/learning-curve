@@ -26,6 +26,7 @@ struct MarkView: View {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { moment in
                     mark(reminder, at: moment.date, still: still)
                 }
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.2).combined(with: .opacity))
                 if state.hovered {
                     MarkCard(
                         reminder: reminder,
@@ -44,6 +45,10 @@ struct MarkView: View {
         .animation(
             // The timer's two paces: what opens under the pointer, and what leaves.
             state.hovered ? .smooth(duration: 0.38) : .easeIn(duration: 0.22), value: state.hovered
+        )
+        .animation(
+            state.reminder == nil ? .easeIn(duration: 0.22) : .spring(response: 0.34, dampingFraction: 0.6),
+            value: state.reminder == nil
         )
     }
 
@@ -69,7 +74,7 @@ struct MarkView: View {
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.9), radius: 1.5)
-                .offset(y: pulse.size * (look == .smudge ? 1.3 : 0.75) + 9)
+                .offset(y: pulse.size * (look == .sparkler ? 1.9 : look == .smudge ? 1.3 : 0.75) + 9)
                 .opacity(digits ? 0.85 : 0)
                 .animation(.easeOut(duration: 0.3), value: digits)
                 .accessibilityHidden(true)

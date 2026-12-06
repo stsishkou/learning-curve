@@ -8,6 +8,8 @@ enum MarkLook: String, CaseIterable, Identifiable {
     case sonar
     /// Blur and colour with no edge
     case smudge
+    /// Everything at once: a core, orbits, a turning rim and a burst of sparks on every beat
+    case sparkler
 
     var id: String { rawValue }
 
@@ -16,6 +18,7 @@ enum MarkLook: String, CaseIterable, Identifiable {
         case .bead: "Glass bead"
         case .sonar: "Sonar"
         case .smudge: "Smudge"
+        case .sparkler: "Sparkler"
         }
     }
 }

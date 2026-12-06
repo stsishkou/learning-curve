@@ -22,6 +22,8 @@ struct MarkBody: View {
             case .bead: bead(swollen)
             case .sonar: sonar(size)
             case .smudge: smudge(swollen)
+            case .sparkler:
+                SparklerBody(pulse: pulse, tint: tint, phase: phase, breath: breath, squash: squash, blurs: blurs)
             }
         }
         .allowsHitTesting(false)

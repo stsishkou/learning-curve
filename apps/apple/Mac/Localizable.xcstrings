@@ -3236,6 +3236,28 @@
         }
       }
     },
+    "Sparkler": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Искра"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparkler"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chispa"
+          }
+        }
+      }
+    },
     "Start": {
       "localizations": {
         "ru": {

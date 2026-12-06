@@ -58,6 +58,8 @@ struct MarkLookSample: View {
         switch look {
         case .bead:
             Circle().frame(width: pulse.size * swell, height: pulse.size * swell)
+        case .sparkler:
+            Circle().frame(width: pulse.size * swell * 0.55, height: pulse.size * swell * 0.55)
         case .sonar:
             let across = 4 + 4 * pulse.urgency + pulse.size * 2.3 * 0.7
             Circle()

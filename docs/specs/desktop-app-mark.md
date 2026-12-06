@@ -69,9 +69,10 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   beat.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func aBreathSwellsAndSinksSmoothlyBeforeZero"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func pastZeroTheBreathIsADoubleBeat"
-- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar and the smudge. The sonar sends one ring, then
-  two, then three as time runs out.
-  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case smudge"
+- **MAC-mark-looks** (holds) The looks are the glass bead, the sonar, the smudge and the sparkler. The sonar sends one
+  ring, then two, then three as time runs out. The sparkler moves in every part at once, and holds all of it with
+  the breath.
+  Pin: `apps/apple/Mac/ReminderMark/MarkLook.swift` "case sparkler"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/MarkPulseTests.swift` "func theSonarSendsMoreRingsAsTimeRunsOut"
 - **MAC-mark-reduce-motion** (holds) With the system's Reduce Motion the mark neither breathes nor flies. The timer's
   still mode does not still it.

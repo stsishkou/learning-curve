@@ -98,7 +98,7 @@ final class MarkPanelController {
     }
 
     private func hide() {
-        guard state.reminder != nil || panel?.isVisible == true else { return }
+        guard state.reminder != nil else { return }
         following?.cancel()
         following = nil
         land()
@@ -106,7 +106,12 @@ final class MarkPanelController {
         state.reminder = nil
         state.hovered = false
         panel?.ignoresMouseEvents = true
-        panel?.orderOut(nil)
+        // The mark shrinks away before its window goes, as the timer does when it is closed.
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(240))
+            guard let self, self.state.reminder == nil else { return }
+            self.panel?.orderOut(nil)
+        }
     }
 
     private func make() -> MarkPanel {
