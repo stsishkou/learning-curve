@@ -3,8 +3,11 @@ import { m } from '@lc/i18n/messages'
 import {
   DAY_KINDS,
   DAY_NAME_MAX,
+  DAY_REPEAT_WEEKS_MAX,
   blocksStudy,
   dayEntries,
+  lastDayOf,
+  parseDayDraft,
   deadlineOf,
   parseLocal,
   planWithDay,
@@ -88,6 +91,9 @@ function Entry({
         <span className="block truncate text-[12px] text-muted">
           {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
           {blocksStudy(entry) ? scope : m.day_kind_note()}
+          {entry.repeat
+            ? ` · ${m.days_off_repeat_row({ every: m.days_off_repeat_every({ count: entry.repeat.weeks }), day: dayText(entry.repeat.until) })}`
+            : ''}
         </span>
       </span>
       {onEdit && (
@@ -118,14 +124,17 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
-  const ahead = entries.filter((entry) => (entry.to ?? entry.from) >= today)
-  const earlier = entries.filter((entry) => (entry.to ?? entry.from) < today)
+  const ahead = entries.filter((entry) => lastDayOf(entry) >= today)
+  const earlier = entries.filter((entry) => lastDayOf(entry) < today)
 
   const [editing, setEditing] = useState<DayEntry | null>(null)
   const [kind, setKind] = useState<DayKind>(preset?.kind ?? 'off')
   const [from, setFrom] = useState(day ?? today)
   const [to, setTo] = useState(preset?.to && preset.to > (day ?? today) ? preset.to : '')
   const [name, setName] = useState('')
+  // 0 is an entry that comes once.
+  const [weeks, setWeeks] = useState(0)
+  const [until, setUntil] = useState('')
   const [calendar, setCalendar] = useState(ALL)
   const [choice, setChoice] = useState<'slide' | 'rebalance' | 'leave'>('slide')
   const [busy, setBusy] = useState(false)
@@ -138,8 +147,9 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
     ...(to && to !== from ? { to } : {}),
     ...(name.trim() ? { name: name.trim() } : {}),
     ...(calendar === ALL ? {} : { calendars: [calendar] }),
+    ...(weeks ? { repeat: { weeks, until } } : {}),
   }
-  const valid = Boolean(from) && (!to || to >= from)
+  const valid = Boolean(from) && (!to || to >= from) && parseDayDraft(draft) !== null
   const under = valid ? sessionsUnder(plan, draft).length : 0
   const moves = under ? slideMoves(planWithDay(plan, draft), { from, calendars: draft.calendars }) : []
   const moved = new Map(moves.map((move) => [move.uid, move.end]))
@@ -165,6 +175,8 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
     setFrom(entry?.from ?? today)
     setTo(entry?.to ?? '')
     setName(entry?.name ?? '')
+    setWeeks(entry?.repeat?.weeks ?? 0)
+    setUntil(entry?.repeat?.until ?? '')
     setCalendar(entry?.calendars?.[0] ?? ALL)
     setError(null)
   }
@@ -187,6 +199,10 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
     e.preventDefault()
     if (to && to < from) {
       setError(m.days_off_error_order())
+      return
+    }
+    if (weeks && !parseDayDraft(draft)) {
+      setError(m.days_off_error_repeat())
       return
     }
     // One change, so one press of Undo takes back the days and the slide together.
@@ -318,6 +334,38 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
                       </option>
                     ))}
                   </select>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-2 items-start gap-3">
+              <div className={FIELD}>
+                <label htmlFor={`${ids}-repeat`}>{m.days_off_repeat()}</label>
+                <select
+                  id={`${ids}-repeat`}
+                  className={INPUT}
+                  value={weeks}
+                  onChange={(e) => setWeeks(Number(e.target.value))}
+                >
+                  <option value={0}>{m.days_off_repeat_none()}</option>
+                  {Array.from({ length: DAY_REPEAT_WEEKS_MAX }, (_week, i) => i + 1).map((count) => (
+                    <option key={count} value={count}>
+                      {m.days_off_repeat_every({ count })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {weeks > 0 && (
+                <div className={FIELD}>
+                  <label htmlFor={`${ids}-until`}>{m.days_off_repeat_until()}</label>
+                  <input
+                    id={`${ids}-until`}
+                    className={INPUT}
+                    type="date"
+                    required
+                    min={from}
+                    value={until}
+                    onChange={(e) => setUntil(e.target.value)}
+                  />
                 </div>
               )}
             </div>

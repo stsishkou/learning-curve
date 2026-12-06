@@ -174,16 +174,20 @@ export {
   DAY_KINDS,
   DAY_NAME_MAX,
   blocksStudy,
+  DAY_REPEAT_WEEKS_MAX,
+  coversDay,
   dayEntries,
   endedSickLeave,
   entriesOn,
   entryDays,
   extendedThrough,
+  lastDayOf,
   parseDayDraft,
   sessionsUnder,
   type DayDraft,
   type DayEntry,
   type DayKind,
+  type DayRepeat,
 } from './days'
 export { SESSION_KINDS, isCheckpoint, isSessionKind, type SessionKind } from './kinds'
 export {

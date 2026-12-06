@@ -1407,6 +1407,28 @@
   "days_off_leave": "Оставить на месте",
   "days_off_leave_hint": "У каждого появится предупреждение. Позже их можно перенести через «Перепланировать».",
   "days_off_error_order": "Последний день не может быть раньше первого.",
+  "days_off_repeat": "Повтор",
+  "days_off_repeat_none": "Не повторяется",
+  "days_off_repeat_every": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Каждую неделю",
+        "countPlural=few": "Каждые {count} недели",
+        "countPlural=many": "Каждые {count} недель",
+        "countPlural=*": "Каждые {count} недель"
+      }
+    }
+  ],
+  "days_off_repeat_until": "Повторять до",
+  "days_off_repeat_row": "{every} до {day}",
+  "days_off_error_repeat": "Повтору нужен последний день позже первого, не дальше года, а сами дни должны быть короче промежутка между повторами.",
   "days_off_own": "из плана",
   "history_day_limit_off": "Предел дня снят",
   "ai_warn_day": "{title}: в {day} выходит {hours} учёбы, больше вашего предела {limit}",

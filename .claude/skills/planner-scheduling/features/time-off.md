@@ -1,6 +1,6 @@
 # Time off
 
-Reviewed: 2026-12-06 at cb18945. Source of truth:
+Reviewed: 2026-12-06 at 21be669. Source of truth:
 
 - `docs/superpowers/specs/2026-11-29-time-off-design.md`. Its section "Review of 1 December" says what is built; its stages are A to H.
 - The research behind it: `docs/time-off-research.md` and `docs/time-off-categories-research.md`.
@@ -29,6 +29,7 @@ Reviewed: 2026-12-06 at cb18945. Source of truth:
 - **A week's budget shrinks with its days off** (stage E, 6 Dec): `weekBudget(plan, monday)` in `core/weekly-hours.ts` takes a fifth off for each Monday-to-Friday day off for every course, down to the half hour (RB-budget). The update preview, re-balance and its report, free slot, New course, the forecast, the outlook, the week's progress, the budget panel and line, the plan map, the Progress table and `pnpm run plan` read it; the budget panel says when the number is lowered. The Progress chart still draws one budget line. On the live plan the weeks of 21 Dec and 4 Jan hold 9.5 h, and the week of 4 Jan, with 10 h planned, is now half an hour over.
 - **One place for time away** (6 Dec, the owner's go-ahead on my recommendation): in a new event's form the Vacation, Day off and Sick leave presets open the Days off dialog with the kind and the days filled in (`preset` on `DaysOffDialog`), instead of naming an all-day event that only warns.
 - **"Still sick?"** (6 Dec): the day after a sick leave ended, when that day is not set apart already, the planner page asks whether it goes on (`endedSickLeave`, `SickBar` among the notices). "Still sick: add today" makes the same entry last through today and slides today's sessions, as one change; "I'm back" is kept in the browser for that day. It asks on that one day only.
+- **Days that come back** (stage C for days, 6 Dec): an entry may carry `repeat: { weeks, until }`, as every second Friday off: its days again every 1 to 8 weeks, the last time starting on or before `until`, within a year. `entryDays` gives every day it covers, so the blocked days, the marks in the grids, the sessions under it and the slide read a repeat with no code of their own. The Days off form has Repeats and Repeat until.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
 
 ## Rules that hold
@@ -44,11 +45,11 @@ The design's build order:
    - The year view and the plan map still read only the flat list, without names.
    - The dialog offers one calendar or all; the model holds several.
    - Catch-up moves whole days of every course at once, so it reads only the days for every calendar, not one course's pause.
-   - A part of a day, and a repeating entry. A part of a day may not earn its place: a timed busy event already blocks hours (my doubt, 6 Dec; the owner has not ruled).
+   - A part of a day. It may not earn its place: a timed busy event already blocks hours (my doubt, 6 Dec; the owner has not ruled).
    - The plan's four holidays have no names: they are read as entries from `meta.holidays`, not declared in the content.
    - The streak skips blocked days.
    - Size L.
-2. **C:** repeating days off, and monthly repeats.
+2. **C:** monthly repeats, and taking one repeat of a day entry out (today the whole entry is changed or removed).
 3. **The rest of D:**
    - The form does not offer "Catch up" for a sick spell in the past.
    - The late warning reads the deadline only, not a planned finish.

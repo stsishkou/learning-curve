@@ -51,6 +51,17 @@ const DAY_ENTRY: Schema = {
       description:
         'The `id` of each calendar the days hold for: that course is paused and the others go on. Leave out for all.',
     },
+    repeat: {
+      type: 'object',
+      required: ['weeks', 'until'],
+      additionalProperties: false,
+      description:
+        'Makes the days come back, as every second Friday off: again every `weeks` weeks, the last time starting on or before `until`. The days must be shorter than the gap between repeats.',
+      properties: {
+        weeks: { type: 'integer', minimum: 1, maximum: 8 },
+        until: { ...DAY, description: 'After `from`, at most a year after it.' },
+      },
+    },
   },
 }
 

@@ -157,6 +157,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
       to: '2026-12-16',
       name: 'Trip',
       calendars: ['certs'],
+      repeat: { weeks: 4, until: '2027-03-01' },
     },
   },
   'day.remove': { type: 'day.remove', id: 'day-trip' },

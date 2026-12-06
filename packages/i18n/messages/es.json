@@ -1403,6 +1403,26 @@
   "days_off_leave": "Dejarlas donde están",
   "days_off_leave_hint": "Cada una recibe un aviso. Reprogramar puede moverlas después.",
   "days_off_error_order": "El último día no puede ser anterior al primero.",
+  "days_off_repeat": "Repetición",
+  "days_off_repeat_none": "No se repite",
+  "days_off_repeat_every": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Cada semana",
+        "countPlural=*": "Cada {count} semanas"
+      }
+    }
+  ],
+  "days_off_repeat_until": "Repetir hasta",
+  "days_off_repeat_row": "{every} hasta {day}",
+  "days_off_error_repeat": "Una repetición necesita un último día posterior al primero, como mucho un año después, y días más cortos que el intervalo entre repeticiones.",
   "days_off_own": "del plan",
   "history_day_limit_off": "Límite diario quitado",
   "ai_warn_day": "{title}: deja el {day} con {hours} de estudio, más que tu límite de {limit}",

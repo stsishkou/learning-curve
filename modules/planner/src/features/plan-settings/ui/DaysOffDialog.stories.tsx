@@ -189,3 +189,34 @@ export const OpensAsTheTimeAwayAskedFor: Story = {
     await expect(body.getByLabelText(m.days_off_to())).toHaveValue('2026-12-16')
   },
 }
+
+/** Every second Friday off: the days come back every few weeks until a last day, as one entry. */
+export const DaysThatComeBack: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: '2027-03-05' } })
+    await expect(body.queryByLabelText(m.days_off_repeat_until())).toBeNull()
+    await userEvent.selectOptions(body.getByLabelText(m.days_off_repeat()), '2')
+    await fireEvent.change(body.getByLabelText(m.days_off_repeat_until()), { target: { value: '2027-04-30' } })
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({
+        type: 'day.save',
+        entry: { kind: 'off', from: '2027-03-05', repeat: { weeks: 2, until: '2027-04-30' } },
+      }),
+    ])
+  },
+}
+
+/** A repeat whose last day is not after its first is refused with the reason, and nothing is sent. */
+export const ARepeatNeedsItsLastDay: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: '2027-03-05' } })
+    await userEvent.selectOptions(body.getByLabelText(m.days_off_repeat()), '1')
+    await fireEvent.change(body.getByLabelText(m.days_off_repeat_until()), { target: { value: '2027-03-05' } })
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(await body.findByRole('alert')).toHaveTextContent(m.days_off_error_repeat())
+    await expect(args.onApply).not.toHaveBeenCalled()
+  },
+}

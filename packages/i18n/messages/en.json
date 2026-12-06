@@ -1403,6 +1403,26 @@
   "days_off_leave": "Leave them where they are",
   "days_off_leave_hint": "Each gets a warning. Reschedule can move them later.",
   "days_off_error_order": "The last day must not be before the first.",
+  "days_off_repeat": "Repeats",
+  "days_off_repeat_none": "Does not repeat",
+  "days_off_repeat_every": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Every week",
+        "countPlural=*": "Every {count} weeks"
+      }
+    }
+  ],
+  "days_off_repeat_until": "Repeat until",
+  "days_off_repeat_row": "{every} until {day}",
+  "days_off_error_repeat": "A repeat needs a last day after the first one, at most a year later, and days shorter than the gap between repeats.",
   "days_off_own": "from the plan",
   "history_day_limit_off": "Day limit removed",
   "ai_warn_day": "{title}: makes {day} a day of {hours} of study, past your limit of {limit}",
