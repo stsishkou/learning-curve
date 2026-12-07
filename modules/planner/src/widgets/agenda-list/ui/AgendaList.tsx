@@ -1,9 +1,11 @@
-import { fmtDay, fmtDuration, fmtHours } from '@lc/i18n/format'
+import { fmtDay, fmtDirection, fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   countsToBudget,
   DAY,
+  doneWithoutTime,
   durationHours,
+  groupKey,
   hm,
   isSession,
   type Occurrence,
@@ -15,9 +17,10 @@ import {
   toLocalString,
 } from '@lc/plan-domain'
 import { Button, calendarColor, Check, Dot, Segmented, Trash2, X } from '@lc/ui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { eventKey, useFillHeight, useJustDone } from '../../../shared/lib'
+import { eventKey, linkedGroups, useFillHeight, useJustDone } from '../../../shared/lib'
+import { DoneMark, PartMark } from '../../../shared/ui'
 
 type Filter = 'all' | 'open' | 'done' | 'overdue'
 
@@ -34,6 +37,8 @@ interface Props {
    * changes of one action, to be stored in order.
    */
   onChanges?: ((changes: PlanChange[]) => void) | undefined
+  /** Present when the page asks for times before it marks sessions done; without it they are marked done at once */
+  onMarkDone?: ((uids: string[]) => void) | undefined
 }
 
 const matches = (o: Occurrence, filter: Filter, now: number | null) =>
@@ -46,13 +51,14 @@ const matches = (o: Occurrence, filter: Filter, now: number | null) =>
  * The whole plan grouped by day in its own scrolling box, opened at today. A filter narrows it to what is open,
  * done or overdue; on an editable plan several events can be ticked and changed together.
  */
-export function AgendaList({ plan, items, now, onSelect, onChanges }: Props) {
+export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const todayRef = useRef<HTMLHeadingElement>(null)
-  const maxHeight = useFillHeight(box)
+  const maxHeight = useFillHeight(box, true, { maxWidth: 960 })
   const [filter, setFilter] = useState<Filter>('all')
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const justDone = useJustDone(items)
+  const groups = useMemo(() => linkedGroups(plan), [plan])
   const today = now === null ? null : startOfDay(now)
   // Scrolls the box, not the page: the toolbar and the budget stay where they are.
   useEffect(() => {
@@ -104,7 +110,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges }: Props) {
           {fmtDay(d)}
           {d === today ? ` — ${m.today()}` : ''}
           {hoursOf.has(d) && (
-            <small className="ml-auto text-[12px] font-medium text-muted tabular-nums" title={m.study_that_day()}>
+            <small className="ml-auto text-[12px] font-medium text-muted tabular-nums" data-tip={m.study_that_day()}>
               {fmtHours(hoursOf.get(d) ?? 0)}
             </small>
           )}
@@ -112,6 +118,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges }: Props) {
       )
     }
     const real = realLength(o)
+    const group = groups.get(groupKey(o))
     rows.push(
       <div
         key={`${o.uid}-${o.s}`}
@@ -141,16 +148,20 @@ export function AgendaList({ plan, items, now, onSelect, onChanges }: Props) {
             {o.allDay ? m.all_day() : `${hm(o.s)}–${hm(o.e)}`}
           </time>
           <span
-            className={`flex items-baseline gap-2 ${o.availability === 'free' || o.done ? 'text-muted' : ''} ${o.done ? 'line-through decoration-done' : ''}`}
+            className={`flex items-baseline gap-2 ${o.availability === 'free' || o.done ? 'text-muted' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
           >
             <Dot className="size-[9px] -translate-y-px" />
             {o.title}
-            {o.done && (
-              <span className={`text-done-ink no-underline ${justDone.has(eventKey(o)) ? 'lc-done-pop' : ''}`}>✓</span>
+            {group && (
+              <PartMark
+                index={group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1}
+                count={group.sittings.length}
+              />
             )}
+            {o.done && <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} fresh={justDone.has(eventKey(o))} />}
             {real !== null && real !== o.e - o.s && (
               <small className="inline-block text-[12px] text-muted tabular-nums">
-                {m.grid_took({ time: fmtDuration(real) })}
+                {m.grid_took({ time: fmtDuration(real) })} {fmtDirection(real / (o.e - o.s))}
               </small>
             )}
           </span>
@@ -161,16 +172,26 @@ export function AgendaList({ plan, items, now, onSelect, onChanges }: Props) {
   return (
     <div
       ref={box}
-      className="relative max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl pb-1.5"
+      className="relative overflow-y-auto overscroll-contain rounded-2xl pb-1.5 max-lg:max-h-[70dvh] lg:max-h-full"
       style={{ maxHeight }}
     >
       <div className="sticky top-0 z-2 flex min-h-[49px] flex-wrap items-center gap-2 border-b border-line-soft bg-surface px-[18px] py-2 text-[13px]">
         {chosen.length > 0 ? (
           <div role="group" aria-label={m.bulk_actions()} className="flex flex-wrap items-center gap-1.5">
             <b className="mr-1 font-semibold tabular-nums">{m.list_selected({ count: chosen.length })}</b>
-            <Button className={BULK} onClick={() => act([{ type: 'events.done', uids, done: true }])}>
-              <Check size={14} aria-hidden /> {m.bulk_done()}
-            </Button>
+            <Button
+              className={BULK}
+              icon={<Check size={14} aria-hidden />}
+              label={m.bulk_done()}
+              onClick={() => {
+                if (onMarkDone) {
+                  onMarkDone(uids)
+                  setPicked(new Set())
+                } else {
+                  act([{ type: 'events.done', uids, done: true }])
+                }
+              }}
+            />
             <Button className={BULK} onClick={() => act([{ type: 'events.done', uids, done: false }])}>
               {m.bulk_undone()}
             </Button>
@@ -183,13 +204,16 @@ export function AgendaList({ plan, items, now, onSelect, onChanges }: Props) {
             <Button className={BULK} onClick={() => act(moveBy(7))}>
               {m.bulk_week_forward()}
             </Button>
-            <Button className={BULK} onClick={() => act(uids.map((uid) => ({ type: 'event.remove', uid })))}>
-              <Trash2 size={14} aria-hidden /> {m.bulk_trash()}
-            </Button>
+            <Button
+              className={BULK}
+              icon={<Trash2 size={14} aria-hidden />}
+              label={m.bulk_trash()}
+              onClick={() => act(uids.map((uid) => ({ type: 'event.remove', uid })))}
+            />
             <Button
               className={BULK}
               aria-label={m.bulk_clear()}
-              title={m.bulk_clear()}
+              data-tip={m.bulk_clear()}
               onClick={() => setPicked(new Set())}
             >
               <X size={14} aria-hidden />

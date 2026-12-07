@@ -4,6 +4,7 @@ import {
   countsToBudget,
   DAY,
   durationHours,
+  isDone,
   mondayOf,
   occurrences,
   parseLocal,
@@ -11,8 +12,9 @@ import {
   startOfDay,
   ymd,
   type Plan,
+  weekBudget,
 } from '@lc/plan-domain'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 interface Props {
   plan: Plan
@@ -53,7 +55,7 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
       const day = days.get(startOfDay(o.s)) ?? { byCalendar: new Map<string, number>(), sessions: 0, done: 0 }
       day.byCalendar.set(o.calendar, (day.byCalendar.get(o.calendar) ?? 0) + durationHours(o))
       day.sessions += 1
-      if (o.done) day.done += 1
+      if (isDone(o)) day.done += 1
       days.set(startOfDay(o.s), day)
     }
     return Array.from({ length: Math.max(1, (last - first) / (7 * DAY) + 1) }, (_week, w) => {
@@ -65,14 +67,26 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
         const hours = [...day.byCalendar.values()].reduce((sum, h) => sum + h, 0)
         return { hours, color: (main && colors.get(main[0])) ?? null, done: day.done === day.sessions }
       })
-      return { monday, cells, hours: cells.reduce((sum, c) => sum + c.hours, 0) }
+      return { monday, cells, hours: cells.reduce((sum, c) => sum + c.hours, 0), budget: weekBudget(plan, monday) }
     })
   }, [plan, hidden])
   const peak = Math.max(budget, ...weeks.map((w) => w.hours))
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = strip.current
+    const week = box?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (box && week) box.scrollLeft = week.offsetLeft - (box.clientWidth - week.offsetWidth) / 2
+  }, [weekStart, weeks.length])
 
   return (
     <div>
-      <div className="flex gap-[3px]" role="group" aria-label={m.plan_map()}>
+      {/* A week keeps room for its days: a longer plan scrolls instead of squeezing them to nothing. */}
+      <div
+        ref={strip}
+        className="relative flex [scrollbar-width:thin] gap-[3px] overflow-x-auto pb-1"
+        role="group"
+        aria-label={m.plan_map()}
+      >
         {weeks.map((week, i) => {
           const before = weeks[i - 1]
           const monthChanges = !before || new Date(week.monday).getUTCMonth() !== new Date(before.monday).getUTCMonth()
@@ -80,17 +94,17 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
             <button
               key={week.monday}
               type="button"
-              className={`group flex min-w-0 flex-1 flex-col gap-[3px] rounded-md p-[2px] hover:bg-surface-2 ${
+              className={`group flex min-w-3 flex-1 flex-col gap-[3px] rounded-md p-[2px] hover:bg-surface-2 ${
                 week.monday === weekStart ? 'bg-surface-2 outline-2 outline-ink' : ''
               }`}
               aria-current={week.monday === weekStart ? 'true' : undefined}
               aria-label={m.plan_map_week({ date: fmtShort(week.monday), hours: fmtHours(week.hours) })}
-              title={m.plan_map_week({ date: fmtShort(week.monday), hours: fmtHours(week.hours) })}
+              data-tip={m.plan_map_week({ date: fmtShort(week.monday), hours: fmtHours(week.hours) })}
               onClick={() => onPickWeek(week.monday)}
             >
               <span className="flex items-end" style={{ height: BAR_HEIGHT }}>
                 <i
-                  className={`block w-full rounded-sm ${week.hours > budget ? 'bg-today' : 'bg-muted/50 group-hover:bg-muted'}`}
+                  className={`block w-full rounded-sm ${week.hours > week.budget ? 'bg-today' : 'bg-muted/50 group-hover:bg-muted'}`}
                   style={{ height: Math.max(week.hours ? 2 : 0, (week.hours / peak) * BAR_HEIGHT) }}
                 />
               </span>

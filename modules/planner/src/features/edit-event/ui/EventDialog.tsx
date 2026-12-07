@@ -1,22 +1,34 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
+  bookRest,
+  groupBar,
+  groupKey,
+  groupOf,
   hm,
   isCustomEvent,
   isSession,
-  nextFreeSlot,
+  isSessionKind,
+  freeSlots,
   nowMinsk,
   overlapping,
   parseLocal,
-  skipDay,
+  removeRepeats,
   splitInHalves,
   toLocalString,
   type BusyBlock,
+  type ContinueOffer,
+  type FreeSlot,
+  type FreeSlots,
   type NewEvent,
   type Plan,
+  type EventPatch,
   type PlanChange,
+  type RepeatScope,
   type PlanEvent,
+  type SessionGroup,
+  type Reminder,
 } from '@lc/plan-domain'
 import {
   Button,
@@ -27,18 +39,23 @@ import {
   Copy,
   Dot,
   ExternalLink,
-  FOOT,
   Link2,
-  META,
+  Maximize2,
+  Minimize2,
   Modal,
   Scissors,
-  TITLE,
+  Timer,
   Trash2,
-  X,
 } from '@lc/ui'
-import { useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { EventForm } from './EventForm'
+import { ratioOf, reminderText, useKept } from '../../../shared/lib'
+import { PartMark, RepeatScopeDialog, SittingBar, sittingLabel } from '../../../shared/ui'
+import { repeatText } from '../model/repeat-text'
+import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
+import { useEventExpanded } from '../model/use-event-expanded'
+import { EventForm, type TimeOff } from './EventForm'
+import { EventMoveTo } from './EventMoveTo'
 import { EventNudge } from './EventNudge'
 import { OverlapNote, type Overlap } from './OverlapNote'
 import { SpentTime } from './SpentTime'
@@ -58,6 +75,13 @@ const linkify = (text: string) =>
   )
 
 const NO_BUSY: BusyBlock[] = []
+
+const HEAD_BUTTON =
+  'grid size-8 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink'
+
+const MINUTE = 60_000
+const plannedOf = (e: PlanEvent) => Math.round((parseLocal(e.end) - parseLocal(e.start)) / MINUTE)
+const nextAt = (t: number) => m.unfinished_next({ time: `${fmtDay(t)} ${hm(t)}` })
 
 const stamp = (local: string) => `${local.replaceAll(/[-:]/g, '')}00`
 
@@ -79,7 +103,10 @@ function eventLink(uid: string): string {
   return url.toString()
 }
 
+type Scoped = { what: 'remove' } | { what: 'change'; values: RepeatValues }
+
 interface Props {
+  /** The whole plan, hidden calendars included: a free slot and the overlap warning count their sessions too */
   plan: Plan
   /** The event to show; null with no `draft` keeps the dialog closed */
   event: PlanEvent | null
@@ -102,7 +129,22 @@ interface Props {
   busy?: BusyBlock[]
   /** Returns the element that shows the event on the page: the dialog opens beside it */
   anchor?: () => Element | null
+  /** Present when there is a focus page: called with the uid of a session not done, to time it there */
+  onFocus?: ((uid: string) => void) | undefined
+  /** Called with the uid of another sitting of the session, picked from the list of its sittings */
+  onOpen?: ((uid: string) => void) | undefined
+  /**
+   * Present when the page can open the sitting Book the rest adds: called once it is stored, with the group's key,
+   * and the dialog stays until that sitting takes its place. Without it the dialog closes.
+   */
+  onBooked?: ((key: string, offer: ContinueOffer) => void) | undefined
+  /** Present where this browser can remind: whether reminders are on, and the usual lead in minutes */
+  reminders?: { on: boolean; lead: number } | undefined
+  /** Present where the page keeps days off: called, with the new event's form closed, to add time away there */
+  onTimeOff?: ((away: TimeOff) => void) | undefined
 }
+
+const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
 
 /**
  * One event: what it is, and for an editable plan every way to change it. It is open while it has an `event` or a
@@ -111,44 +153,128 @@ interface Props {
  */
 export function EventDialog({
   plan,
-  event,
-  day = null,
+  event: askedEvent,
+  day: askedDay = null,
   onDayChange,
-  draft,
-  edited,
+  draft: askedDraft,
+  edited: askedEdited,
   canEdit,
   onChange,
   onClose,
   onDraftChange,
   busy: taken = NO_BUSY,
   anchor,
+  onFocus,
+  onOpen,
+  onBooked,
+  reminders,
+  onTimeOff,
 }: Props) {
+  // A closing dialog fades out with what it showed, not with the empty form for a new event.
+  const kept = useKept(
+    askedEvent !== null || askedDraft !== null
+      ? { event: askedEvent, day: askedDay, draft: askedDraft, edited: askedEdited }
+      : null,
+    (a, b) => a.event === b.event && a.day === b.day && a.draft === b.draft && a.edited === b.edited,
+  )
+  const { event, day, draft, edited } = kept.value ?? { event: null, day: null, draft: null, edited: false }
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [free, setFree] = useState<{ uid: string; slot: { s: number; e: number } | null } | null>(null)
+  // A change to a repeat that waits for the answer: this one, this and the following, or all.
+  const [pending, setPending] = useState<Scoped | null>(null)
+  const [scoping, setScoping] = useState(false)
+  const [free, setFree] = useState<({ uid: string } & FreeSlots) | null>(null)
   const [linked, setLinked] = useState(false)
+  /** The session whose Mark done asks for its time */
+  const [finishing, setFinishing] = useState<string | null>(null)
+  const { available: expandable, expanded, toggle: toggleExpanded } = useEventExpanded()
+  // A new event's form stays beside its draft, which shows the event on the page while it is filled in.
+  const big = expanded && event !== null
+  const formId = useId()
+  const inside = useRef<HTMLSpanElement>(null)
+  // Expand goes away when the window narrows: the focus it had would leave the dialog, so Close takes it.
+  useLayoutEffect(() => {
+    const dialog = inside.current?.closest('dialog')
+    if (!expandable && dialog && !dialog.contains(document.activeElement)) {
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    }
+  }, [expandable])
   const close = () => {
     setEditing(false)
     setError('')
     setFree(null)
     setLinked(false)
+    setFinishing(null)
     onClose()
   }
 
-  async function run(change: PlanChange, then: 'stay' | 'close' = 'stay') {
+  /** Stores `change`; true once it is stored, false when it was refused and the dialog shows why. */
+  async function run(change: PlanChange, then: 'stay' | 'close' = 'stay'): Promise<boolean> {
     setBusy(true)
     setError('')
     try {
       await onChange(change)
       setEditing(false)
       setFree(null)
+      setFinishing(null)
       if (then === 'close') close()
+      return true
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+      return false
     } finally {
       setBusy(false)
     }
+  }
+
+  function ask(scoped: Scoped) {
+    setPending(scoped)
+    setScoping(true)
+  }
+
+  function pickScope(scope: RepeatScope) {
+    setScoping(false)
+    if (!event || !day || !pending) return
+    const change =
+      pending.what === 'remove' ? removeRepeats(event, day, scope) : scopedSave(event, day, pending.values, scope)
+    void run(change, 'close')
+  }
+
+  /**
+   * A repeat's form: its reminder is the series' own, stored for every repeat without a question; anything else it
+   * changed asks which repeats it is for.
+   */
+  async function saveRepeat(series: PlanEvent, on: string, values: RepeatValues & { reminder?: Reminder | 'usual' }) {
+    const { reminder, ...rest } = values
+    const shown = repeatOn(series, on)
+    const same =
+      rest.rrule === undefined &&
+      rest.title === series.title &&
+      rest.description === series.description &&
+      rest.calendar === series.calendar &&
+      rest.start === shown.start &&
+      rest.end === shown.end
+    if (reminder === undefined) ask({ what: 'change', values: rest })
+    else if ((await run({ type: 'event.patch', uid: series.uid, patch: { reminder } })) && !same) {
+      ask({ what: 'change', values: rest })
+    }
+  }
+
+  /** The day goes to the page once the move is stored: a refused one must not take the calendar anywhere. */
+  async function moveAndTell(uid: string, patch: EventPatch, landed: string) {
+    if (await run({ type: 'event.patch', uid, patch })) onDayChange?.(landed)
+  }
+
+  /** Books the rest of a session in the next free slot after its latest sitting, and goes on to that sitting. */
+  async function bookTheRest(group: SessionGroup) {
+    const offer = bookRest(plan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy: taken })
+    if (!offer) {
+      setError(m.free_slot_none())
+      return
+    }
+    if (!onBooked) await run(offer.change, 'close')
+    else if (await run(offer.change)) onBooked(group.key, offer)
   }
 
   async function copyLink(uid: string) {
@@ -162,23 +288,51 @@ export function EventDialog({
 
   // An offer made for another event is not shown on this one.
   const offer = free && free.uid === event?.uid ? free : null
+  const moveTo = (slot: FreeSlot) => (
+    <Button
+      className="px-2.5 py-1 text-[13px]"
+      disabled={busy}
+      onClick={() =>
+        event &&
+        void run({
+          type: 'event.patch',
+          uid: event.uid,
+          patch: { start: toLocalString(slot.s), end: toLocalString(slot.e) },
+        })
+      }
+    >
+      {m.free_slot_move()}
+    </Button>
+  )
+  const asking = event !== null && !event.done && isSession(event) && finishing === event.uid
+  const found = event && isSession(event) ? groupOf(plan, event.uid) : null
+  const group = found?.linked ? found : null
   const calendar = plan.calendars.find((c) => c.id === event?.calendar)
+  // A hidden calendar stays offered to the event already in it, so its form keeps a value.
+  const offered = plan.calendars.filter((c) => !c.hidden || c.id === event?.calendar)
   let when = ''
   if (event) {
     const s = parseLocal(event.start)
     const e = parseLocal(event.end)
     when = event.rrule
-      ? m.event_recurring({ from: hm(s), to: hm(e), date: fmtDay(s) })
+      ? m.event_recurring({ rule: repeatText(event.rrule), from: hm(s), to: hm(e), date: fmtDay(s) })
       : event.allDay
         ? m.event_all_day({ date: fmtDay(s) })
         : `${fmtDay(s)} ${hm(s)}–${hm(e)}`
   }
+  const series = event?.series ? plan.events.find((e) => e.uid === event.series) : undefined
+  const movedFrom =
+    series && event?.seriesDay
+      ? m.repeat_moved_note({ name: series.title, date: fmtDay(parseLocal(`${event.seriesDay}T00:00`)) })
+      : ''
   const courseUrl = event?.description.match(URL_PATTERN)?.[0]
   const halves = event ? splitInHalves(event) : null
+  // A sitting may lie in its session's own slot, as one continued right after the session stopped: not a clash.
+  const own = event ? groupKey(event) : null
   const overlaps = (start: string, end: string): Overlap[] => {
     const slot = { s: parseLocal(start), e: parseLocal(end) }
     return [
-      ...overlapping(plan, slot, event?.uid),
+      ...overlapping(plan, slot, event?.uid).filter((o) => groupKey(o) !== own),
       ...taken
         .filter((b) => !b.allDay && b.s < slot.e && slot.s < b.e)
         .map((b) => ({ title: b.title || m.busy_block(), s: b.s, e: b.e })),
@@ -191,66 +345,64 @@ export function EventDialog({
       ? overlaps(`${shownDay}T${event.start.slice(11, 16)}`, `${shownDay}T${event.end.slice(11, 16)}`)
       : []
 
-  return (
-    <Modal open={Boolean(event) || Boolean(draft)} anchor={anchor} onClose={close}>
-      {draft && !event && (
-        <EventForm
-          // A fresh form per slot, so fields never carry over from the previous one.
-          key={draft.start}
-          heading={m.new_event()}
-          initial={draft}
-          calendars={plan.calendars}
-          chooseAvailability
-          overlaps={overlaps}
-          busy={busy}
-          error={error}
-          onCancel={close}
-          onSubmit={(values) => void run({ type: 'event.add', event: values }, 'close')}
-          onProblem={setError}
-          onValues={onDraftChange}
-        />
-      )}
-      {event && editing && (
-        <EventForm
-          key={event.uid}
-          heading={m.edit()}
-          initial={{ ...event }}
-          calendars={plan.calendars}
-          allDay={event.allDay}
-          recurring={Boolean(event.rrule)}
-          overlaps={event.availability === 'free' ? undefined : overlaps}
-          busy={busy}
-          error={error}
-          onCancel={() => {
-            setEditing(false)
-            setError('')
-          }}
-          onSubmit={({ availability: _unchanged, ...patch }) =>
-            void run({ type: 'event.patch', uid: event.uid, patch })
-          }
-          onProblem={setError}
-        />
-      )}
-      {event && !editing && (
-        <>
-          <div className="flex items-start gap-3">
-            <h3 className={`${TITLE} min-w-0 flex-1 ${event.done ? 'text-muted line-through decoration-done' : ''}`}>
-              {event.title}
-            </h3>
-            <button
-              type="button"
-              className="-mt-1 -mr-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
-              aria-label={m.close()}
-              title={m.close()}
-              onClick={close}
-            >
-              <X size={18} aria-hidden />
-            </button>
-          </div>
-          <div className={META} style={calendarColor(calendar?.color)}>
-            <Dot className="size-2.5" />
-            {calendar?.name}, {when}
-            {event.availability === 'free' ? `, ${m.event_free()}` : ''}
+  const viewing = event !== null && !editing
+  const formFooter = (
+    <>
+      <Button
+        type="button"
+        onClick={
+          event && editing
+            ? () => {
+                setEditing(false)
+                setError('')
+              }
+            : close
+        }
+      >
+        {m.cancel()}
+      </Button>
+      <Button primary type="submit" form={formId} disabled={busy}>
+        {m.save()}
+      </Button>
+    </>
+  )
+  const frame = viewing
+    ? {
+        title: (
+          <span
+            className={
+              event.done ? `text-muted line-through ${event.skipped ? 'decoration-today' : 'decoration-done'}` : ''
+            }
+          >
+            {event.title}
+          </span>
+        ),
+        titleSize: big ? ('large' as const) : ('normal' as const),
+        // Absent rather than empty without Expand: an empty slot would still take a line of its own on a phone.
+        actions: expandable ? (
+          <button
+            type="button"
+            className={HEAD_BUTTON}
+            aria-pressed={big}
+            aria-label={m.expand()}
+            data-tip={m.event_expand_hint()}
+            onClick={toggleExpanded}
+          >
+            {big ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
+          </button>
+        ) : undefined,
+        meta: (
+          <span ref={inside} className="contents" style={calendarColor(calendar?.color)}>
+            {/* One run of text with its dot, so a long name wraps after the dot instead of leaving it on a line alone. */}
+            <span>
+              <Dot className="mr-2 inline-block size-2.5 align-[0.05em]" />
+              {calendar?.name}, {when}
+              {event.availability === 'free' ? `, ${m.event_free()}` : ''}
+              {event.reminder !== undefined && !event.allDay && !event.done
+                ? `, ${m.event_reminder({ text: reminderText(event.reminder) })}`
+                : ''}
+            </span>
+            {movedFrom && <span className="basis-full text-[12.5px]">{movedFrom}</span>}
             {event.done && (
               <span className="rounded-md border border-current px-[5px] text-[11.5px] text-done-ink">{m.done()}</span>
             )}
@@ -259,81 +411,23 @@ export function EventDialog({
                 {isCustomEvent(event) ? m.event_added() : m.event_edited()}
               </span>
             )}
-          </div>
-          {ownOverlaps.length > 0 && (
-            <div className="mt-2.5">
-              <OverlapNote overlaps={ownOverlaps} />
-            </div>
-          )}
-          {event.description && (
-            <pre className="mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 font-sans text-[14px]/[1.55] wrap-anywhere whitespace-pre-wrap">
-              {linkify(event.description)}
-            </pre>
-          )}
-          {canEdit && (
-            <EventNudge
-              event={event}
-              day={day}
-              disabled={busy}
-              onMove={(patch, landed) => {
-                onDayChange?.(landed)
-                void run({ type: 'event.patch', uid: event.uid, patch })
-              }}
-            />
-          )}
-          {canEdit && event.done && isSession(event) && (
-            <SpentTime
-              event={event}
-              disabled={busy}
-              onLog={(actual) => void run({ type: 'event.patch', uid: event.uid, patch: { actual } })}
-            />
-          )}
-          {offer && (
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-[13.5px]" role="status">
-              {offer.slot ? (
-                <>
-                  {m.free_slot_offer({ when: `${fmtDay(offer.slot.s)} ${hm(offer.slot.s)}–${hm(offer.slot.e)}` })}
-                  <Button
-                    className="px-2.5 py-1 text-[13px]"
-                    disabled={busy}
-                    onClick={() =>
-                      offer.slot &&
-                      void run({
-                        type: 'event.patch',
-                        uid: event.uid,
-                        patch: { start: toLocalString(offer.slot.s), end: toLocalString(offer.slot.e) },
-                      })
-                    }
-                  >
-                    {m.free_slot_move()}
-                  </Button>
-                </>
-              ) : (
-                m.free_slot_none()
-              )}
-            </p>
-          )}
-          {error && (
-            <p className="mt-2 text-[13px] text-today-ink" role="alert">
-              {error}
-            </p>
-          )}
-          <div className={FOOT}>
+          </span>
+        ),
+        footer: (
+          <>
             <span className="mr-auto flex flex-wrap gap-2">
               {canEdit && (
                 <Button
                   className="grid place-items-center px-2.5 text-today-ink"
                   disabled={busy}
-                  aria-label={event.rrule ? m.delete_series() : m.delete_event()}
-                  title={`${event.rrule ? m.delete_series() : m.delete_event()}. ${m.delete_event_hint()}`}
-                  onClick={() => void run({ type: 'event.remove', uid: event.uid }, 'close')}
+                  aria-label={m.delete_event()}
+                  data-tip={`${m.delete_event()}. ${m.delete_event_hint()}`}
+                  onClick={() => {
+                    if (event.rrule && day) ask({ what: 'remove' })
+                    else void run({ type: 'event.remove', uid: event.uid }, 'close')
+                  }}
                 >
                   <Trash2 size={16} aria-hidden />
-                </Button>
-              )}
-              {canEdit && event.rrule && day && (
-                <Button disabled={busy} onClick={() => void run(skipDay(event, day), 'close')}>
-                  {m.skip_day({ date: fmtDay(parseLocal(day)) })}
                 </Button>
               )}
               {canEdit && edited && !isCustomEvent(event) && (
@@ -346,7 +440,7 @@ export function EventDialog({
                   className="grid place-items-center px-2.5"
                   disabled={busy}
                   aria-label={m.duplicate()}
-                  title={m.duplicate()}
+                  data-tip={m.duplicate()}
                   onClick={() =>
                     void run(
                       {
@@ -372,10 +466,20 @@ export function EventDialog({
                   className="grid place-items-center px-2.5"
                   disabled={busy}
                   aria-label={m.split_in_two()}
-                  title={`${m.split_in_two()}. ${m.split_hint()}`}
+                  data-tip={`${m.split_in_two()}. ${m.split_hint()}`}
                   onClick={() => void run(halves, 'close')}
                 >
                   <Scissors size={16} aria-hidden />
+                </Button>
+              )}
+              {onFocus && isSession(event) && !event.done && (
+                <Button
+                  className="grid place-items-center px-2.5 text-focus"
+                  aria-label={m.focus_start_this()}
+                  data-tip={m.focus_start_this()}
+                  onClick={() => onFocus(event.uid)}
+                >
+                  <Timer size={16} aria-hidden />
                 </Button>
               )}
               {canEdit && isSession(event) && !event.done && (
@@ -383,18 +487,19 @@ export function EventDialog({
                   className="grid place-items-center px-2.5"
                   disabled={busy}
                   aria-label={m.free_slot_find()}
-                  title={`${m.free_slot_find()}. ${m.free_slot_hint()}`}
+                  data-tip={`${m.free_slot_find()}. ${m.free_slot_hint()}`}
                   onClick={() => {
                     const s = parseLocal(event.start)
                     const e = parseLocal(event.end)
                     setFree({
                       uid: event.uid,
-                      slot: nextFreeSlot(plan, {
+                      ...freeSlots(plan, {
                         from: nowMinsk(),
                         length: e - s,
                         preferHour: new Date(s).getUTCHours(),
                         except: { uid: event.uid, s, e, study: event.calendar !== 'personal' },
                         busy: taken,
+                        calendar: event.calendar,
                       }),
                     })
                   }}
@@ -405,7 +510,7 @@ export function EventDialog({
               <Button
                 className={`grid place-items-center px-2.5 ${linked ? 'text-done-ink' : ''}`}
                 aria-label={m.copy_link()}
-                title={linked ? m.copied() : m.copy_link()}
+                data-tip={linked ? m.copied() : m.copy_link()}
                 onClick={() => void copyLink(event.uid)}
               >
                 {linked ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
@@ -417,7 +522,7 @@ export function EventDialog({
                   target="_blank"
                   rel="noreferrer"
                   aria-label={m.add_to_google()}
-                  title={m.add_to_google()}
+                  data-tip={m.add_to_google()}
                 >
                   <CalendarPlus size={16} aria-hidden />
                 </a>
@@ -433,23 +538,275 @@ export function EventDialog({
                 </a>
               )}
             </span>
-            {canEdit && isSession(event) && (
+            {canEdit && isSession(event) && !event.done && !asking && (
+              <Button
+                disabled={busy}
+                data-tip={m.skip_session_hint()}
+                onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: { done: true, skipped: true } })}
+              >
+                {m.skip_session()}
+              </Button>
+            )}
+            {canEdit && isSession(event) && !asking && (
               <Button
                 className={`flex items-center gap-1.5 ${event.done ? '' : 'border-done text-done-ink'}`}
                 disabled={busy}
-                onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: { done: !event.done } })}
-              >
-                {!event.done && <Check size={15} aria-hidden />}
-                {event.done ? m.mark_not_done() : m.mark_done()}
-              </Button>
+                icon={event.done ? undefined : <Check size={15} aria-hidden />}
+                label={event.skipped ? m.unskip_session() : event.done ? m.mark_not_done() : m.mark_done()}
+                onClick={() =>
+                  event.done
+                    ? void run({ type: 'event.patch', uid: event.uid, patch: { done: false } })
+                    : setFinishing(event.uid)
+                }
+              />
             )}
             {canEdit && (
               <Button primary onClick={() => setEditing(true)}>
                 {m.edit()}
               </Button>
             )}
-          </div>
+          </>
+        ),
+        // Not Expand, which comes first: a stray Enter would change how every later event opens.
+        focusClose: true,
+      }
+    : { title: event ? m.edit() : m.new_event(), footer: formFooter }
+
+  return (
+    <Modal
+      open={kept.open}
+      anchor={big ? undefined : anchor}
+      size={big || !event || editing ? 'wide' : 'normal'}
+      closeLabel={m.close()}
+      onClose={close}
+      {...frame}
+    >
+      {draft && !event && (
+        <EventForm
+          // A fresh form per slot, so fields never carry over from the previous one.
+          key={draft.start}
+          id={formId}
+          initial={draft}
+          calendars={offered}
+          isNew
+          kind="study"
+          overlaps={overlaps}
+          error={error}
+          reminders={reminders}
+          onTimeOff={
+            onTimeOff &&
+            ((away) => {
+              close()
+              onTimeOff(away)
+            })
+          }
+          onSubmit={({ reminder, ...values }) =>
+            void run(
+              {
+                type: 'event.add',
+                event: { ...values, ...(reminder === undefined || reminder === 'usual' ? {} : { reminder }) },
+              },
+              'close',
+            )
+          }
+          onProblem={setError}
+          onValues={onDraftChange}
+        />
+      )}
+      {event && editing && (
+        <EventForm
+          key={event.uid}
+          id={formId}
+          expanded={big}
+          // A repeat is edited as the one that was opened: which repeats the change is for is asked on Save.
+          initial={event.rrule && day ? { ...event, ...repeatOn(event, day) } : { ...event }}
+          calendars={offered}
+          allDay={event.allDay}
+          rrule={event.rrule}
+          // A repeat is a habit, never a course session.
+          kind={isSessionKind(event.kind) && !event.rrule ? event.kind : undefined}
+          overlaps={event.availability === 'free' ? undefined : overlaps}
+          error={error}
+          reminder={event.reminder}
+          reminders={reminders}
+          onSubmit={({ availability: _unchanged, allDay: _kept, ...patch }) => {
+            if (event.rrule && day) void saveRepeat(event, day, patch)
+            else void run({ type: 'event.patch', uid: event.uid, patch })
+          }}
+          onProblem={setError}
+        />
+      )}
+      {event && !editing && (
+        <>
+          {group && (
+            <div className="mt-2.5 grid gap-2" style={calendarColor(calendar?.color)}>
+              <SittingBar bar={groupBar(group)} current={event.uid} size="bar" label={sittingLabel(group)} />
+              <div className="flex flex-wrap items-center gap-x-3 text-[12.5px] text-muted">
+                <PartMark
+                  index={group.sittings.findIndex((e) => e.uid === event.uid) + 1}
+                  count={group.sittings.length}
+                />
+                {sittingLabel(group)}
+              </div>
+              <p id="sitting-list" className="text-[12.5px] font-semibold">
+                {m.sitting_list()}
+              </p>
+              <ul aria-labelledby="sitting-list" className="grid gap-0.5 text-[13px]">
+                {group.sittings.map((s) => {
+                  const at = parseLocal(s.start)
+                  const text = `${fmtDay(at)} ${hm(at)}`
+                  const state = s.skipped
+                    ? m.skipped_mark()
+                    : s.done
+                      ? m.sitting_row_done({ minutes: s.actual ?? plannedOf(s) })
+                      : m.sitting_row_booked()
+                  return (
+                    <li key={s.uid}>
+                      {s.uid === event.uid || !onOpen ? (
+                        <span className={`flex gap-2 px-1.5 py-0.5 ${s.uid === event.uid ? 'font-semibold' : ''}`}>
+                          {text} <span className="text-muted">{state}</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="flex w-full gap-2 rounded-md px-1.5 py-0.5 text-left hover:bg-surface-2"
+                          onClick={() => onOpen(s.uid)}
+                        >
+                          {text} <span className="text-muted">{state}</span>
+                        </button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+          {ownOverlaps.length > 0 && (
+            <div className="mt-2.5">
+              <OverlapNote overlaps={ownOverlaps} />
+            </div>
+          )}
+          {event.description && (
+            <pre
+              className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 font-sans ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'} wrap-anywhere whitespace-pre-wrap`}
+            >
+              {linkify(event.description)}
+            </pre>
+          )}
+          {canEdit && (
+            <EventNudge
+              event={event}
+              day={day}
+              disabled={busy}
+              onMove={(patch, landed) => void moveAndTell(event.uid, patch, landed)}
+            />
+          )}
+          {canEdit && (!event.rrule || (!event.allDay && day !== null)) && (
+            <EventMoveTo
+              key={event.uid}
+              event={event}
+              day={day}
+              disabled={busy}
+              onMove={(patch, landed) => void moveAndTell(event.uid, patch, landed)}
+            />
+          )}
+          {canEdit && event.done && isSession(event) && (
+            <>
+              <SpentTime
+                event={event}
+                spent={event.actual}
+                disabled={busy}
+                onLog={(actual) => void run({ type: 'event.patch', uid: event.uid, patch: { actual } })}
+              />
+              <label className="mt-2.5 flex items-center gap-2 text-[13px]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(event.unfinished)}
+                  disabled={busy}
+                  onChange={(e) =>
+                    void run({ type: 'event.patch', uid: event.uid, patch: { unfinished: e.target.checked } })
+                  }
+                />
+                {m.unfinished_label()}
+              </label>
+              {/* The group, not the sitting: the first sitting keeps its mark after a later one finished the session. */}
+              {found?.state === 'open' && !found.next && (
+                <Button
+                  className="mt-2 px-2.5 py-1 text-[13px]"
+                  disabled={busy}
+                  onClick={() => void bookTheRest(found)}
+                >
+                  {m.sitting_book_rest()}
+                </Button>
+              )}
+              {found?.state === 'open' && found.next && (
+                <p className="mt-2 text-[13px] text-muted">{nextAt(parseLocal(found.next.start))}</p>
+              )}
+            </>
+          )}
+          {canEdit && asking && (
+            <>
+              <SpentTime
+                event={event}
+                spent={undefined}
+                asking
+                disabled={busy}
+                onLog={(actual) => void run({ type: 'event.patch', uid: event.uid, patch: { done: true, actual } })}
+              />
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <Button
+                  className="px-2.5 py-1 text-[13px]"
+                  disabled={busy}
+                  onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: { done: true } })}
+                >
+                  {m.spent_done_without()}
+                </Button>
+                <Button className="px-2.5 py-1 text-[13px]" disabled={busy} onClick={() => setFinishing(null)}>
+                  {m.cancel()}
+                </Button>
+              </div>
+            </>
+          )}
+          {offer && (
+            <div className="mt-3 grid gap-1.5 text-[13.5px]" role="status">
+              {offer.sooner && (
+                <p className="flex flex-wrap items-center gap-2">
+                  {m.free_slot_sooner({
+                    when: whenOf(offer.sooner),
+                    hours: fmtHours(offer.sooner.weekHours),
+                    budget: fmtHours(plan.meta.weeklyBudgetHours),
+                  })}
+                  {moveTo(offer.sooner)}
+                </p>
+              )}
+              {offer.inside ? (
+                <p className="flex flex-wrap items-center gap-2">
+                  {offer.sooner
+                    ? m.free_slot_inside({ when: whenOf(offer.inside) })
+                    : m.free_slot_offer({ when: whenOf(offer.inside) })}
+                  {moveTo(offer.inside)}
+                </p>
+              ) : (
+                <p>{m.free_slot_none()}</p>
+              )}
+            </div>
+          )}
+          {error && (
+            <p className="mt-2 text-[13px] text-today-ink" role="alert">
+              {error}
+            </p>
+          )}
         </>
+      )}
+      {event && day && (
+        <RepeatScopeDialog
+          what={scoping ? (pending?.what ?? null) : null}
+          day={day}
+          // A new rule cannot belong to one repeat alone.
+          scopes={pending?.what === 'change' && pending.values.rrule ? ['following', 'all'] : undefined}
+          onPick={pickScope}
+          onClose={() => setScoping(false)}
+        />
       )}
     </Modal>
   )

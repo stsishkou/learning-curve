@@ -1,7 +1,19 @@
-import { DAY, occurrences } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
+import { fmtDuration } from '@lc/i18n/format'
+import { m } from '@lc/i18n/messages'
+import {
+  DAY,
+  doneWithoutTime,
+  isSession,
+  occurrences,
+  parseLocal,
+  toLocalString,
+  type Plan,
+  type PlanChange,
+  type PlanEvent,
+} from '@lc/plan-domain'
+import { fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { AgendaList } from './AgendaList'
 
@@ -24,3 +36,102 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 export const Empty: Story = { args: { items: [] } }
+
+const next = fixturePlan.events.filter((e) => isSession(e) && !e.done && parseLocal(e.start) > fixtureNow).slice(0, 2)
+
+/**
+ * Picked sessions marked done in bulk go to the page with their uids, so it can ask how long each took, instead of
+ * being stored at once without a time.
+ */
+export const MarkDoneAsksForTimes: Story = {
+  args: { onChanges: fn((_changes: PlanChange[]) => {}), onMarkDone: fn((_uids: string[]) => {}) },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const e of next)
+      // oxlint-disable-next-line no-await-in-loop -- a person ticks one box after another
+      await userEvent.click(canvas.getByRole('checkbox', { name: m.list_select({ title: e.title }) }))
+    await userEvent.click(canvas.getByRole('button', { name: m.bulk_done() }))
+    await expect(args.onMarkDone).toHaveBeenCalledWith(next.map((e) => e.uid))
+    await expect(args.onChanges).not.toHaveBeenCalled()
+  },
+}
+
+const firstDone = fixturePlan.events.find((e) => isSession(e) && e.done)
+const partlyLogged = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e === firstDone ? { ...e, actual: 75 } : e)),
+}
+const partlyLoggedItems = occurrences(partlyLogged, fixtureWeek - 7 * DAY, fixtureWeek + 21 * DAY, new Set())
+
+/** A logged time says which way it went from the plan with a glyph, not with colour alone. */
+export const TookLongerPointsUp: Story = {
+  args: { plan: partlyLogged, items: partlyLoggedItems },
+  play: async ({ canvasElement }) => {
+    if (!firstDone || parseLocal(firstDone.end) - parseLocal(firstDone.start) >= 75 * 60_000) {
+      throw new Error('The first done session must be planned shorter than the 75 minutes it took')
+    }
+    const took = `${m.grid_took({ time: fmtDuration(75 * 60_000) })} ▲`
+    await expect(within(canvasElement).getByText(took)).toBeVisible()
+  },
+}
+
+/**
+ * A done session without a logged time has a hollow tick, and a screen reader hears that its time is not logged; one
+ * with a time keeps the plain tick.
+ */
+export const DoneWithoutTime: Story = {
+  args: { plan: partlyLogged, items: partlyLoggedItems },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const unlogged = partlyLoggedItems.filter(doneWithoutTime).length
+    await expect(unlogged).toBe(partlyLoggedItems.filter((o) => o.done).length - 1)
+    await expect(canvas.getAllByText(m.spent_not_logged())).toHaveLength(unlogged)
+  },
+}
+
+const MINUTE = 60_000
+const ROOT = 'certs-011@learning-curve'
+const SECOND = 'sitting-2@learning-curve'
+/** An ordinary session of the fixture week */
+const ORDINARY = 'certs-012@learning-curve'
+
+/** The fixture plan where the session ROOT stopped unfinished and went on in a second sitting the next day. */
+const linked: Plan = (() => {
+  const first = itemAt(fixturePlan.events.filter((e) => e.uid === ROOT))
+  const start = toLocalString(parseLocal(first.start) + DAY)
+  const second: PlanEvent = {
+    ...first,
+    uid: SECOND,
+    start,
+    end: toLocalString(parseLocal(start) + 30 * MINUTE),
+    from: ROOT,
+    done: false,
+  }
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+      second,
+    ],
+  }
+})()
+/** "Part 2 of 2" with any numbers */
+const partText = () => new RegExp(m.sitting_part({ index: 0, count: 0 }).replaceAll('0', String.raw`\d+`))
+
+const linkedItems = occurrences(linked, fixtureWeek - 7 * DAY, fixtureWeek + 21 * DAY, new Set())
+const rowsOf = (canvasElement: HTMLElement, uid: string) => {
+  const title = itemAt(linked.events.filter((e) => e.uid === uid)).title
+  return [...canvasElement.querySelectorAll('button')].filter((b) => b.textContent.includes(title))
+}
+
+/** The sittings of a split session say which part they are after the title; an ordinary session's row says nothing. */
+export const SittingsLinked: Story = {
+  args: { plan: linked, items: linkedItems },
+  play: async ({ canvasElement }) => {
+    const parts = rowsOf(canvasElement, ROOT).map((b) => b.textContent.match(partText())?.[0])
+    await expect(parts).toEqual([1, 2].map((index) => m.sitting_part({ index, count: 2 })))
+    const ordinary = rowsOf(canvasElement, ORDINARY)
+    await expect(ordinary.length).toBeGreaterThan(0)
+    for (const row of ordinary) await expect(row.textContent).not.toMatch(partText())
+  },
+}

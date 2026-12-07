@@ -1,15 +1,17 @@
+import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { parseLocal, type Plan } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { DAY, deadlineOf, isSession, parseLocal, type EventKind, type Plan, type PlanEvent, ymd } from '@lc/plan-domain'
+import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, within } from 'storybook/test'
+import { useState, type ComponentProps } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { Runway } from './Runway'
 
 const meta = {
   title: 'Planner/Widgets/Runway',
   component: Runway,
-  args: { plan: fixturePlan, now: fixtureNow, onSelect: fn() },
+  args: { plan: fixturePlan, now: fixtureNow, onSelect: fn(), open: true, onToggle: fn() },
   argTypes: { plan: { control: false } },
 } satisfies Meta<typeof Runway>
 
@@ -22,6 +24,122 @@ export const Default: Story = {
     await expect(
       within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }),
     ).toBeVisible()
+  },
+}
+
+const certsDay = deadlineOf(fixturePlan, 'certs') ?? ''
+const hfllmName = fixturePlan.calendars.find((c) => c.id === 'hfllm')?.name ?? ''
+const counting = (plan: Plan, calendar: string): Plan => ({ ...plan, meta: { ...plan.meta, countdown: calendar } })
+const hfllmDeadline: PlanEvent = {
+  uid: 'hfllm-deadline',
+  calendar: 'hfllm',
+  title: 'Дедлайн: LLM Course',
+  start: '2027-02-15T00:00',
+  end: '2027-02-15T00:00',
+  allDay: true,
+  kind: 'milestone',
+  availability: 'free',
+  description: '',
+}
+
+/** The bar names the course and the day it counts to; Set up opens the settings of the countdown. */
+export const NamesItsCourseAndDay: Story = {
+  args: { onConfigure: fn() },
+  play: async ({ args, canvasElement }) => {
+    const bar = within(within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }))
+    await expect(bar.getByText(`Gemini Certs · ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)).toBeVisible()
+    await userEvent.click(bar.getByRole('button', { name: m.countdown_edit() }))
+    await expect(args.onConfigure).toHaveBeenCalled()
+  },
+}
+
+/** A course chosen in the settings is followed, though the certificates' deadline comes first. */
+export const FollowsTheChosenCourse: Story = {
+  args: { plan: counting({ ...fixturePlan, events: [...fixturePlan.events, hfllmDeadline] }, 'hfllm') },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('region', { name: m.runway_label({ name: hfllmName }) })).toBeVisible()
+  },
+}
+
+/** The chosen course has no deadline yet: the bar says so and offers to set one. */
+export const ChosenCourseWithoutADeadline: Story = {
+  args: { plan: counting(fixturePlan, 'hfllm'), onConfigure: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(m.countdown_no_deadline({ name: hfllmName }))).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: m.countdown_set() }))
+    await expect(args.onConfigure).toHaveBeenCalled()
+  },
+}
+
+const certsStudy = fixturePlan.events.filter((e) => e.calendar === 'certs' && e.kind === 'study')
+const asKind = (e: PlanEvent, kind: EventKind): PlanEvent => ({ ...e, kind })
+const quiz = asKind(itemAt(certsStudy, 2), 'quiz')
+const exam = asKind(itemAt(certsStudy, certsStudy.length - 1), 'exam')
+const withTests: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === quiz.uid ? quiz : e.uid === exam.uid ? exam : e)),
+}
+const markOf = (e: PlanEvent, kind: string) =>
+  m.runway_mark({ kind, number: 1, title: e.title, date: fmtDay(parseLocal(e.start)) })
+const shapeOf = (mark: HTMLElement) => `${getComputedStyle(mark).borderRadius} ${getComputedStyle(mark).transform}`
+
+/** Quizzes and exams are marked beside the labs, each kind in a shape of its own, and open their event. */
+export const QuizzesAndExams: Story = {
+  args: { plan: withTests },
+  play: async ({ args, canvasElement }) => {
+    const bar = within(within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }))
+    const marks = [
+      bar.getByRole('button', { name: markOf(quiz, m.kind_option_quiz()) }),
+      bar.getByRole('button', { name: markOf(exam, m.kind_option_exam()) }),
+    ]
+    const lab = bar.getAllByRole('button').find((button) => button.dataset.kind === 'lab')
+    if (!lab) throw new Error('no lab mark')
+    await expect(marks.map((mark) => mark.dataset.kind)).toEqual(['quiz', 'exam'])
+    await expect(new Set([lab, ...marks].map(shapeOf)).size).toBe(3)
+    await userEvent.click(itemAt(marks, 1))
+    await expect(args.onSelect).toHaveBeenCalledWith(exam)
+  },
+}
+
+/** The line marks them too, in the same shapes. */
+export const QuizzesAndExamsOnTheLine: Story = {
+  args: { plan: withTests, open: false },
+  play: async ({ canvasElement }) => {
+    const bar = within(within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }))
+    const marks = [
+      bar.getByRole('button', { name: markOf(quiz, m.kind_option_quiz()) }),
+      bar.getByRole('button', { name: markOf(exam, m.kind_option_exam()) }),
+    ]
+    await expect(marks.map((mark) => mark.dataset.kind)).toEqual(['quiz', 'exam'])
+    const dots = marks.map((mark) => mark.querySelector('i'))
+    await expect(new Set(dots.map((dot) => (dot ? shapeOf(dot) : ''))).size).toBe(2)
+  },
+}
+
+/** The certificates' deadline moved onto the day of their last sessions. */
+const onTheLastDay: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.kind === 'milestone' && e.calendar === 'certs' ? { ...e, start: '2026-12-23T00:00', end: '2026-12-23T00:00' } : e,
+  ),
+}
+
+/**
+ * Sessions on the deadline day are already late, since sessions must end before it starts: the strip says the plan
+ * ends a day after the deadline, as План к цели counts it, and how many sessions fall on or after that day.
+ */
+export const SessionsOnTheDeadlineDay: Story = {
+  args: { plan: onTheLastDay, onReschedule: fn() },
+  play: async ({ canvasElement }) => {
+    const deadline = parseLocal('2026-12-23T00:00')
+    const late = onTheLastDay.events.filter(
+      (e) => e.calendar === 'certs' && isSession(e) && !e.done && parseLocal(e.end) > deadline,
+    ).length
+    await expect(late).toBeGreaterThan(0)
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(m.runway_plan_late({ days: 1 }))).toBeVisible()
+    await expect(canvas.getByText(m.runway_late({ count: late }))).toBeVisible()
   },
 }
 
@@ -38,10 +156,191 @@ export const AfterTheDeadline: Story = {
 
 const noDeadline: Plan = { ...fixturePlan, events: fixturePlan.events.filter((e) => e.kind !== 'milestone') }
 
-/** A plan without any deadline has no strip. */
+/** A plan without any deadline has no strip where it cannot be changed. */
 export const NoDeadline: Story = {
   args: { plan: noDeadline },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('section')).toBeNull()
+  },
+}
+
+/** Where the plan can be changed, a plan with nothing to count to offers to set a deadline instead of hiding the bar. */
+export const NoDeadlineToCountTo: Story = {
+  args: { plan: noDeadline, onConfigure: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(m.countdown_empty())).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: m.countdown_set() }))
+    await expect(args.onConfigure).toHaveBeenCalled()
+  },
+}
+
+const reserveInside = async (canvasElement: HTMLElement) => {
+  const strip = within(canvasElement).getByRole('region')
+  const inner = strip.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(strip).paddingRight)
+  const reserve = within(strip).getByText(m.reserve())
+  await expect(reserve.getBoundingClientRect().right).toBeLessThanOrEqual(inner)
+}
+
+// Three spare days after the last session, as in a plan with little room left.
+const shortReserve: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.uid === 'certs-041@learning-curve' ? { ...e, start: '2026-12-26T00:00', end: '2026-12-26T00:00' } : e,
+  ),
+}
+
+/** A short reserve sits at the very end of the strip: its label, dates and all, stays inside the card. */
+export const ShortReserveStaysInside: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { plan: shortReserve },
+  play: async ({ canvasElement }) => reserveInside(canvasElement),
+}
+
+/** On a phone too, where the strip is short and the reserve a sliver at its end. */
+export const ShortReserveStaysInsideOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { plan: shortReserve },
+  play: async ({ canvasElement }) => reserveInside(canvasElement),
+}
+
+const certsName = fixturePlan.calendars.find((c) => c.id === 'certs')?.name ?? ''
+const runwayOf = (root: HTMLElement) => within(root).getByRole('region', { name: m.runway_label({ name: certsName }) })
+
+/** The default: one line with the days, the course, the date and a thin strip. Its button opens the card. */
+export const Line: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { open: false },
+  play: async ({ args, canvasElement }) => {
+    const line = runwayOf(canvasElement)
+    await expect(line.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await expect(within(line).queryByText(m.reserve())).toBeNull()
+    await expect(within(line).queryByRole('button', { name: m.countdown_edit() })).toBeNull()
+    const more = within(line).getByRole('button', { name: m.runway_expand() })
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(more)
+    await expect(args.onToggle).toHaveBeenCalledOnce()
+  },
+}
+
+/** Keeps the form as the page does. */
+function Toggling(props: ComponentProps<typeof Runway>) {
+  const [open, setOpen] = useState(false)
+  return <Runway {...props} open={open} onToggle={() => setOpen(!open)} />
+}
+
+/** The button that changes the form keeps the keyboard's place: after a press it is still the focused control. */
+export const ToggleKeepsFocus: Story = {
+  render: (args) => <Toggling {...args} />,
+  play: async ({ canvasElement }) => {
+    const more = within(runwayOf(canvasElement)).getByRole('button', { name: m.runway_expand() })
+    more.focus()
+    await userEvent.keyboard('{Enter}')
+    const less = await within(runwayOf(canvasElement)).findByRole('button', { name: m.runway_collapse() })
+    await waitFor(() => expect(less).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(within(runwayOf(canvasElement)).getByRole('button', { name: m.runway_expand() })).toHaveFocus(),
+    )
+  },
+}
+
+/** The card goes back to the line by the same button. */
+export const CardCollapses: Story = {
+  args: { onConfigure: fn() },
+  play: async ({ args, canvasElement }) => {
+    const less = within(runwayOf(canvasElement)).getByRole('button', { name: m.runway_collapse() })
+    await expect(less).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(less)
+    await expect(args.onToggle).toHaveBeenCalledOnce()
+  },
+}
+
+// A session booked three days after the deadline of its course.
+const lateDay = ymd(parseLocal(`${certsDay}T00:00`) + 3 * DAY)
+const lateUid = fixturePlan.events.findLast((e) => e.calendar === 'certs' && isSession(e) && !e.done)?.uid
+const behind: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.uid === lateUid ? { ...e, start: `${lateDay}T18:00`, end: `${lateDay}T19:00` } : e,
+  ),
+}
+
+/** A course behind its deadline says so on the line too, with the way to fix it. */
+export const LineBehind: Story = {
+  args: { plan: behind, open: false, onReschedule: fn() },
+  play: async ({ args, canvasElement }) => {
+    const line = runwayOf(canvasElement)
+    await expect(within(line).getByText(m.runway_late({ count: 1 }))).toBeVisible()
+    await userEvent.click(within(line).getByRole('button', { name: m.reschedule_course({ name: certsName }) }))
+    await expect(args.onReschedule).toHaveBeenCalledWith('certs')
+  },
+}
+
+/** On a phone the line keeps the days, the course and the date; the strip is left to the card. */
+export const LineOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { open: false },
+  play: async ({ canvasElement }) => {
+    const line = runwayOf(canvasElement)
+    await expect(within(line).getByText(new RegExp(fmtDay(parseLocal(`${certsDay}T00:00`))))).toBeVisible()
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
+  },
+}
+
+const LONG_NAME = 'Certified Partner Specialist: Gemini Agent Development and Deployment on Vertex AI Agent Engine'
+const behindLong: Plan = {
+  ...behind,
+  calendars: behind.calendars.map((c) => (c.id === 'certs' ? { ...c, name: LONG_NAME } : c)),
+}
+const middle = (el: Element) => {
+  const { top, bottom } = el.getBoundingClientRect()
+  return (top + bottom) / 2
+}
+const lines = (el: Element) => {
+  const text = document.createRange()
+  text.selectNodeContents(el)
+  return text.getClientRects().length
+}
+const phoneLine = (root: HTMLElement) => {
+  const line = within(root).getByRole('region', { name: m.runway_label({ name: LONG_NAME }) })
+  const days = line.querySelector('b')
+  if (!days) throw new Error('no days')
+  return {
+    line,
+    days,
+    name: within(line).getByText(LONG_NAME),
+    toggle: within(line).getByRole('button', { name: m.runway_expand() }),
+    late: within(line).getByText(m.runway_late({ count: 1 })),
+    fix: within(line).getByRole('button', { name: m.reschedule_course({ name: LONG_NAME }) }),
+  }
+}
+
+/**
+ * On a phone a course behind its deadline takes two lines, not a column of words: the days, the course and its day
+ * share the first with the toggle, and what is late sits under them beside the way to fix it.
+ */
+export const LineBehindOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { plan: behindLong, open: false, onReschedule: fn() },
+  play: async ({ canvasElement }) => {
+    const { days, name, toggle, late, fix } = phoneLine(canvasElement)
+    await expect(Math.abs(middle(days) - middle(name))).toBeLessThan(6)
+    await expect(Math.abs(middle(toggle) - middle(name))).toBeLessThan(6)
+    await expect(Math.abs(middle(late) - middle(fix))).toBeLessThan(6)
+  },
+}
+
+/** On the narrowest phone the first line still holds; what is late may go under it, but only as whole phrases. */
+export const LineBehindOnTheNarrowestPhone: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  args: { plan: behindLong, open: false, onReschedule: fn() },
+  play: async ({ canvasElement }) => {
+    const { line, days, name, toggle, late, fix } = phoneLine(canvasElement)
+    await expect(Math.abs(middle(days) - middle(name))).toBeLessThan(6)
+    await expect(Math.abs(middle(toggle) - middle(name))).toBeLessThan(6)
+    await expect(lines(late)).toBe(1)
+    await expect(lines(fix)).toBe(1)
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
   },
 }

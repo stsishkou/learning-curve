@@ -1,5 +1,7 @@
+import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY } from '@lc/plan-domain'
+import { DAY, parseLocal } from '@lc/plan-domain'
+import type { Target } from '@lc/plan-domain/insights'
 import type { CSSProperties } from 'react'
 
 import { clampPct, type Scale } from '../lib/scale'
@@ -19,6 +21,12 @@ export const spareDays = (last: number, deadline: number) => Math.round((deadlin
 /** Spare or late days, in words. */
 export const spareText = (spare: number) =>
   spare >= 0 ? m.timeline_spare({ days: spare }) : m.timeline_late({ days: -spare })
+
+/** What a lane's spare days count to, named with its day. */
+export const targetText = (target: Target) => {
+  const date = fmtShort(parseLocal(`${target.day}T00:00`))
+  return target.kind === 'deadline' ? m.target_deadline({ date }) : m.target_planned({ date })
+}
 
 /** A number of days or weeks with its sign: `+14`, `−7`. */
 export const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`

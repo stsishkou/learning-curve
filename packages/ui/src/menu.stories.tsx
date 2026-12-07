@@ -66,3 +66,22 @@ export const WithToggle: Story = {
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   },
 }
+
+/** A menu of its own in a toolbar shows its own icon instead of the `⋮`, and keeps its name. */
+export const WithIcon: Story = {
+  args: { label: 'Side panels', icon: <Calendar size={17} aria-hidden /> },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'Side panels' })
+    await expect(trigger.querySelector('.lucide-calendar')).not.toBeNull()
+    await expect(trigger.querySelector('.lucide-ellipsis-vertical')).toBeNull()
+  },
+}
+
+/** A dot on the trigger says that something in the menu waits for the person, before the menu is opened. */
+export const WithDot: Story = {
+  args: { dot: true },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'More actions' })
+    await expect(trigger.querySelector('[data-dot]')).toBeVisible()
+  },
+}

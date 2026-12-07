@@ -1,10 +1,11 @@
 import { m } from '@lc/i18n/messages'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { fakeFullscreen } from '@lc/ui/testing'
+import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { planSummary } from '../../../shared/lib'
 import { DashboardPage } from './DashboardPage'
 
 /** Keeps `expanded` the way the app keeps it in the URL. */
@@ -27,7 +28,7 @@ const meta = {
   component: DashboardPage,
   parameters: { layout: 'fullscreen' },
   args: { plan: fixturePlan, now: fixtureNow, onExpandedChange: fn() },
-  argTypes: { plan: { control: false }, headerAside: { control: false } },
+  argTypes: { plan: { control: false } },
   render: (args) => <Host {...args} />,
 } satisfies Meta<typeof DashboardPage>
 
@@ -39,6 +40,52 @@ type Story = StoryObj<typeof meta>
  * story pins it so the picture does not depend on the day it is opened.
  */
 export const Default: Story = {}
+
+/**
+ * The weekly numbers as a table: the week on screen today is marked, and a week that has not come shows no "0 h
+ * done".
+ */
+export const DataTableMarksThisWeek: Story = {
+  play: async ({ canvasElement }) => {
+    const summary = await within(canvasElement).findByText(m.dash_table())
+    await userEvent.click(summary)
+    const table = summary.closest('details')?.querySelector('table')
+    const current = table?.querySelectorAll('tr[aria-current="date"]') ?? []
+    await expect(current).toHaveLength(1)
+    await expect(current[0]).toHaveTextContent(m.dash_today())
+    const last = table?.querySelector('tbody tr:last-child td:nth-of-type(2)')
+    await expect(last).toHaveTextContent('—')
+  },
+}
+
+/**
+ * From 1500 px the cards between the tiles and the weekly load stand two to a row, each pair one height; the tiles
+ * keep the whole width. A narrower window keeps one column.
+ */
+export const CardsPairUpOnAWideWindow: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const page = pageOf(canvasElement)
+    const card = (title: string) => {
+      const section = within(page).getByRole('heading', { level: 2, name: title }).closest('section')
+      if (!section) throw new Error(`No card is titled ${title}`)
+      return section.getBoundingClientRect()
+    }
+    const streak = card(m.dash_streak())
+    const outcomes = card(m.dash_outcomes())
+    if (window.innerWidth >= 1500) {
+      await expect(outcomes.top).toBe(streak.top)
+      await expect(outcomes.height).toBe(streak.height)
+      await expect(outcomes.left).toBeGreaterThan(streak.right)
+    } else {
+      await expect(outcomes.top).toBeGreaterThanOrEqual(streak.bottom)
+    }
+    const tiles = within(page).getAllByText(m.dash_progress()).at(0)?.closest('.grid')
+    const padding =
+      Number.parseFloat(getComputedStyle(page).paddingLeft) + Number.parseFloat(getComputedStyle(page).paddingRight)
+    await expect(tiles?.getBoundingClientRect().width).toBeCloseTo(page.getBoundingClientRect().width - padding, 0)
+  },
+}
 
 // The browser's full screen as the story sees it; set up anew before each story that uses it.
 let screen: ReturnType<typeof fakeFullscreen> | null = null
@@ -54,21 +101,56 @@ const pageOf = (canvasElement: HTMLElement) => {
 }
 
 /**
- * Expand gives the charts the whole window: the page header goes, the page is no longer held to a column in the
- * middle, and the plan's name and end stay above the charts. Collapse brings the page back.
+ * The page has no header of its own: the app's bar names it and holds Expand and Full screen. It still says what it
+ * is to a screen reader.
+ */
+export const NoHeaderOfItsOwn: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(page.queryByRole('banner')).toBeNull()
+    await expect(page.getByRole('heading', { level: 1, name: m.dashboard() })).toBeInTheDocument()
+    await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
+    await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
+  },
+}
+
+/** The page starts with the plan's name and the line about it, as the other top pages do. */
+export const ShowsThePlanHeading: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(page.getByRole('heading', { level: 2, name: fixturePlan.meta.title })).toBeVisible()
+    await expect(page.getByText(planSummary(fixturePlan))).toBeVisible()
+  },
+}
+
+/**
+ * Expand gives the charts the whole window: the page is no longer held to a column in the middle, and the plan's
+ * name and end stay above the charts, beside Collapse, which brings the page back.
  */
 export const ExpandSpreadsTheCharts: Story = {
   play: async ({ args, canvasElement }) => {
     const page = within(canvasElement)
-    await expect(page.getByRole('heading', { level: 1, name: m.dashboard() })).toBeVisible()
-    await userEvent.click(page.getByRole('button', { name: m.expand() }))
+    await page.findByText(fixturePlan.meta.title, { exact: false })
+    await userEvent.keyboard('e')
     await expect(args.onExpandedChange).toHaveBeenCalledWith(true)
-    await waitFor(() => expect(page.queryByRole('heading', { level: 1 })).toBeNull())
-    await expect(getComputedStyle(pageOf(canvasElement)).maxWidth).toBe('none')
+    await waitFor(() => expect(getComputedStyle(pageOf(canvasElement)).maxWidth).toBe('none'))
     await expect(page.getByText(fixturePlan.meta.title, { exact: false })).toBeVisible()
     await userEvent.click(page.getByRole('button', { name: m.collapse() }))
     await expect(args.onExpandedChange).toHaveBeenLastCalledWith(false)
-    await waitFor(() => expect(page.getByRole('heading', { level: 1, name: m.dashboard() })).toBeVisible())
+    await waitFor(() => expect(page.queryByRole('button', { name: m.collapse() })).toBeNull())
+  },
+}
+
+/** Expanded, the bar with the plan's name and Collapse stays at the top while the charts scroll under it. */
+export const ExpandedKeepsItsBar: Story = {
+  args: { expanded: true },
+  play: async ({ canvasElement }) => {
+    const collapse = within(canvasElement).getByRole('button', { name: m.collapse() })
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    await waitFor(() => expect(window.scrollY).toBeGreaterThan(200))
+    await expect(collapse.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    await expect(collapse.getBoundingClientRect().bottom).toBeLessThan(80)
+    window.scrollTo(0, 0)
   },
 }
 
@@ -77,13 +159,13 @@ export const FullScreen: Story = {
   beforeEach: withScreen,
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    await userEvent.click(page.getByRole('button', { name: m.fullscreen() }))
+    await page.findByText(fixturePlan.meta.title, { exact: false })
+    await userEvent.keyboard('{Shift>}F{/Shift}')
     await expect(screen?.calls.requests).toBe(1)
-    await waitFor(() => expect(page.queryByRole('heading', { level: 1 })).toBeNull())
     await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
-    await userEvent.click(page.getByRole('button', { name: m.fullscreen_exit() }))
+    await userEvent.click(await page.findByRole('button', { name: m.fullscreen_exit() }))
     await expect(screen?.calls.exits).toBe(1)
-    await waitFor(() => expect(page.getByRole('heading', { level: 1, name: m.dashboard() })).toBeVisible())
+    await waitFor(() => expect(page.queryByRole('button', { name: m.fullscreen_exit() })).toBeNull())
   },
 }
 
@@ -91,10 +173,24 @@ export const FullScreen: Story = {
 export const ExpandAndFullScreenByKeys: Story = {
   beforeEach: withScreen,
   play: async ({ args, canvasElement }) => {
-    await expect(within(canvasElement).getByRole('heading', { level: 1, name: m.dashboard() })).toBeVisible()
+    await within(canvasElement).findByText(fixturePlan.meta.title, { exact: false })
     await userEvent.keyboard('e')
     await expect(args.onExpandedChange).toHaveBeenCalledWith(true)
     await userEvent.keyboard('{Shift>}F{/Shift}')
     await expect(screen?.calls.requests).toBe(1)
+  },
+}
+
+/** In the icons-only mode Collapse and Exit full screen keep their icons, named in their tooltips. */
+export const IconsOnly: Story = {
+  args: { expanded: true },
+  // As the app's head script sets it.
+  beforeEach: () => {
+    document.documentElement.setAttribute('data-icons', 'only')
+    return clearIconsOnly
+  },
+  play: async ({ canvasElement }) => {
+    const collapse = within(canvasElement).getByRole('button', { name: m.collapse() })
+    await expect(within(collapse).getByText(m.collapse()).getBoundingClientRect().width).toBeLessThanOrEqual(1)
   },
 }

@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
-import { Button, FIELD, FOOT, INPUT, META, Modal, TITLE } from '@lc/ui'
-import { useState, type SubmitEvent } from 'react'
+import { Button, FIELD, INPUT, Modal } from '@lc/ui'
+import { useId, useState, type SubmitEvent } from 'react'
 
 interface Props {
   open: boolean
@@ -16,6 +16,7 @@ interface Props {
  * address is never shown again once it is saved: only the host it points at.
  */
 export function BusyFeedDialog({ open, host, onSave, onClose }: Props) {
+  const formId = useId()
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -40,10 +41,31 @@ export function BusyFeedDialog({ open, host, onSave, onClose }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={onClose}>
-      <form onSubmit={submit}>
-        <h2 className={TITLE}>{m.busy_calendar()}</h2>
-        <p className={META}>{m.busy_hint()}</p>
+    <Modal
+      open={open}
+      title={m.busy_calendar()}
+      closeLabel={m.close()}
+      meta={m.busy_hint()}
+      footer={
+        <>
+          {onSave && host && (
+            <Button type="button" className="mr-auto text-today-ink" disabled={busy} onClick={() => void save(null)}>
+              {m.busy_disconnect()}
+            </Button>
+          )}
+          <Button type="button" onClick={onClose}>
+            {m.close()}
+          </Button>
+          {onSave && (
+            <Button primary type="submit" form={formId} disabled={busy || !url.trim()}>
+              {host ? m.busy_replace() : m.busy_connect()}
+            </Button>
+          )}
+        </>
+      }
+      onClose={onClose}
+    >
+      <form id={formId} onSubmit={submit}>
         {host && (
           <p className="mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[14px]">{m.busy_connected({ host })}</p>
         )}
@@ -70,19 +92,6 @@ export function BusyFeedDialog({ open, host, onSave, onClose }: Props) {
             {error}
           </p>
         )}
-        <div className={FOOT}>
-          {onSave && host && (
-            <Button className="mr-auto text-today-ink" disabled={busy} onClick={() => void save(null)}>
-              {m.busy_disconnect()}
-            </Button>
-          )}
-          <Button onClick={onClose}>{m.close()}</Button>
-          {onSave && (
-            <Button primary type="submit" disabled={busy || !url.trim()}>
-              {host ? m.busy_replace() : m.busy_connect()}
-            </Button>
-          )}
-        </div>
       </form>
     </Modal>
   )

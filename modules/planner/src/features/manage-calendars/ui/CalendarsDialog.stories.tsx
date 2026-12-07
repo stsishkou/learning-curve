@@ -1,6 +1,7 @@
+import { m } from '@lc/i18n/messages'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { CalendarsDialog } from './CalendarsDialog'
 
@@ -33,4 +34,40 @@ export const WithUndoAndTrash: Story = {
 /** The host rejects every change: rename a calendar to see the reason in the dialog. */
 export const SaveFails: Story = {
   args: { onChange: fn(async () => Promise.reject(new Error('The plan is read-only on this host'))) },
+}
+
+/**
+ * A calendar's short name is the course in a feed and in a synced calendar. It is saved with the name and the
+ * color, as one change.
+ */
+export const AShortNameIsSavedWithTheCalendar: Story = {
+  play: async ({ args }) => {
+    const dialog = within(document.body)
+    const fields = await dialog.findAllByLabelText<HTMLInputElement>(m.field_calendar_short())
+    const named = fields.find((field) => field.value === 'HF LLM')
+    if (!named) throw new Error('no calendar shows its short name')
+    await userEvent.clear(named)
+    await userEvent.type(named, 'LLM{Enter}')
+    await expect(args.onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'calendar.save', id: 'hfllm', short: 'LLM' }),
+    )
+  },
+}
+
+/** Every control of a row is inside the dialog, and the name keeps the most room: a row never runs out of it. */
+export const ARowFitsTheDialog: Story = {
+  play: async () => {
+    const dialog = within(document.body)
+    const names = await dialog.findAllByLabelText<HTMLInputElement>(m.field_calendar_name())
+    const name = names.find((field) => field.value === 'Hugging Face: LLM Course')
+    const row = name?.closest('form')
+    const box = name?.closest('dialog')?.getBoundingClientRect()
+    if (!name || !row || !box) throw new Error('no row of the calendar')
+    const short = within(row).getByLabelText(m.field_calendar_short())
+    await expect(name.getBoundingClientRect().width).toBeGreaterThan(short.getBoundingClientRect().width)
+    const outside = [...row.querySelectorAll<HTMLElement>('input, button')]
+      .map((control) => control.getBoundingClientRect())
+      .filter((at) => at.left < box.left || at.right > box.right)
+    await expect(outside).toEqual([])
+  },
 }

@@ -1,21 +1,45 @@
 import { m } from '@lc/i18n/messages'
 import { X } from '@lc/ui'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 interface Props {
   /** What was just changed */
   label: string
+  /** Milliseconds it floats for before it goes by itself */
+  hideAfter?: number | undefined
+  /** In the flow of the page, and there until it is answered: for a change the person did not just make */
+  notice?: boolean | undefined
   onUndo: () => void
   onHistory: () => void
   onDismiss: () => void
 }
 
-/** Offers to take back the change that was just made. */
-export function UndoBar({ label, onUndo, onHistory, onDismiss }: Props) {
+const FLOATING =
+  // Floats over the page: a bar in the flow would push the calendar down right after every drag.
+  'fixed inset-x-3 bottom-4 z-20 mx-auto max-w-[560px] px-3.5 py-2.5 shadow-[0_12px_32px_rgb(10_16_30/0.28)]'
+const NOTICE = 'mb-3 px-3.5 py-2'
+
+/**
+ * Offers to take back the change that was just made. Over the calendar it would cover the last events of the day,
+ * so it goes by itself after a moment, unless the pointer or the keyboard is on it; the toolbar's Undo stays.
+ */
+export function UndoBar({ label, hideAfter = 8000, notice = false, onUndo, onHistory, onDismiss }: Props) {
+  const [held, setHeld] = useState(false)
+  const dismiss = useEffectEvent(onDismiss)
+  useEffect(() => {
+    if (notice || held) return undefined
+    const timer = setTimeout(dismiss, hideAfter)
+    return () => clearTimeout(timer)
+  }, [notice, held, hideAfter, label])
   return (
-    // Floats over the page: a bar in the flow would push the calendar down right after every drag.
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only watches whether someone is on it
     <div
-      className="fixed inset-x-3 bottom-4 z-20 mx-auto flex max-w-[560px] flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] shadow-[0_12px_32px_rgb(10_16_30/0.28)]"
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface text-[13.5px] ${notice ? NOTICE : FLOATING}`}
       role="status"
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
     >
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <button type="button" className="font-semibold text-focus hover:underline" onClick={onUndo}>

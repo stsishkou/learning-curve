@@ -1,0 +1,57 @@
+# Time and room
+
+Reviewed: 2026-12-03 at 41343d0. Source of truth:
+
+- `packages/plan-domain/src/core/study-time.ts`, `packages/plan-domain/src/core/study-window.ts`, `packages/plan-domain/src/core/blocked-days.ts`, `packages/plan-domain/src/core/rules.ts`;
+- `docs/rebalancing.md`, sections "What moves" and "Step 1: room".
+
+**Room** means what the plan allows: the days, the half-hours and the hours a day and a week in which study may go. Every placer should read the same room. [Placers](../features/placement/README.md) tracks where they differ.
+
+## Intent
+
+- **4 Dec:** "Day could contain more than 1 course (probably from 1 to 3, but it is preliminary)". So the number of courses in a study day is a setting from 1 to 3, not a fixed 1; how many courses run at once is still open (`docs/growing-plan-research.md` §6, C7).
+- **4 Dec:** asked whether review sessions count against the 12 h budget: "yes".
+- **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". So a study window may run past midnight, and the hour after midnight is that evening's study.
+- **3 Dec:** "in real life count of slots could be more than 1, for instance morning time, laucnh time, evening time. Because of nature of achieveing additional education". So a study day keeps several windows.
+- **1 Dec:** "events should not put to the day offs, weekends after re-balancing".
+- **24 Nov:** "set up days for possible other occupation and lock them for scheduling automatically". The days-off side of this is in [Time off](../features/time-off.md).
+
+## Now
+
+- **Half-hour grid.** Slots, windows and starts sit on :00 and :30.
+- **Study time** is `meta.studyTime`, a list of `StudyWindow {day, from, to}`.
+  - It is stored by the `plan.studyTime` change and set in Settings → Study days and hours. The Reschedule dialog can override it for one re-balance.
+  - The editor is `modules/planner/src/shared/ui/StudyTimeEditor.tsx`.
+  - `windowsByDay` gives each weekday's windows as minutes of the day, earliest first. An end before the start is on the next day, so a window past midnight closes after 1440 (`spanOf`).
+- **Study day of a moment** is `studyDayOf(t, windowsByDay(...))`: after midnight inside a window that opened the evening before, it is that evening; otherwise the day it falls on. The re-balance room, the plan's warnings (`ruleWarnings`), the week's hours (`weeklyHours`) and the free slot all count by it. Warnings and the week's hours read the plan's own study time, not the default guess.
+- **With no study time set,** re-balance guesses one with `defaultStudyHours` (RB-default-time).
+  - Free slot keeps a default of its own ([Free slot](../features/placement/free-slot.md)).
+  - The owner's live plan sets no study time.
+- **Blocked days** come from `blockedDays(plan)`: `meta.holidays` plus all-day events with "Count as busy time" on.
+- **Busy time** is the timed busy events of other calendars, plus the connected personal calendar's busy time. The personal calendar is read through the busy use case in `plan-service` and never written to.
+- **Day limit** is `meta.dayLimit`, stored by `plan.dayLimit`. `studyHoursOn` counts a day's study across all calendars.
+- **Weekly budget** is `meta.weeklyBudgetHours`, stored by `plan.budget`. Free events do not count toward it. A week with days off holds less: read `weekBudget(plan, monday)`, never the flat number, when judging a week (RB-budget).
+
+## Rules that hold
+
+- **Study time:** RB-windows-gap, RB-windows-night, RB-windows-order, RB-default-time and RB-study-day-of in `docs/specs/rebalance-room.md`. The terms "study window", "study day", "study day of a moment", "day off" and "free slot" are defined there. Use them in the same sense here.
+- **Outside re-balance, a session past midnight counts once, toward its study day:** `rules.test.ts` "a session past midnight counts toward the day it starts on, not toward both" and "after midnight, inside a study window that opened the evening before…"; `weekly-hours.test.ts` "a session counts toward the week of its study day…".
+- **A session never spans the gap between two windows.** For re-balance this is RB-one-window. For free slot it is pinned by `free-slot.test.ts`: "a day with several windows offers each…".
+
+## Open
+
+1. **Study time is still a guess for this owner.** Offer to set it the first time a placer leans on the default (489f4c9b, "Not done"). Size S.
+2. **Catch-up, the timeline and the Progress chart still read the flat budget.** Catch-up compares its peak week with it; the chart draws one line. Source: 6 Dec, stage E of [Time off](../features/time-off.md). Size S.
+3. **Placers read the room differently.** See [Placers](../features/placement/README.md).
+4. **The default guess cannot wrap a session that starts after midnight.** `defaultStudyHours` follows sessions that start before midnight and end after it; a session from 00:30 to 01:30 is read as a morning one on its own date. Source: 3 Dec, overnight sessions. Size S.
+5. **Focus and the Mac app count a day by the date, not the study day.** `insights/progress.ts` puts a session on the date it starts on, and "today" turns at midnight, so a session from 00:00 inside a night window counts toward the new date. Source: 3 Dec, overnight sessions. Size S.
+6. **No placer knows how many courses a day may hold.** The owner set it at 1 to 3 on 4 Dec; a setting, the week panel's count and the placers' respect for it are C7 in `docs/growing-plan-research.md`. Size S, then M.
+
+## Trajectory
+
+- **One room service** that every placer asks two questions: "is this slot allowed for this session?" and "what are the free slots on this day?". The re-balance room (`packages/plan-domain/src/rebalance/room.ts`) is the most complete start.
+
+## Lessons
+
+- **`24:00` is a valid end for a window,** but a time input cannot show it. The editor shows and takes midnight as `00:00` and keeps `24:00` (`typed` and `untypedEnd` in `StudyTimeEditor.tsx`); until 3 Dec it showed 23:30, which read as a different end.
+- **Build per-weekday structures from a set of weekdays.** Iterating over windows lists a weekday once per window. Once, that built overlapping windows, which the parser refused, and re-balance quietly fell back to the plan's windows.

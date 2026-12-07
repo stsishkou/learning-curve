@@ -3,8 +3,15 @@ import { m } from '@lc/i18n/messages'
 const DOT = 'size-2 rounded-full'
 const SWATCH = 'h-2.5 w-4 rounded-sm'
 
-/** What every mark on the lanes means; the two marks of a change only while there is one. */
-export function TimelineLegend({ changed }: { changed: boolean }) {
+interface Props {
+  changed: boolean
+  paused: boolean
+  /** The weekly load is drawn */
+  load: boolean
+}
+
+/** What every mark on the lanes means; the pause, the load and the two marks of a change only while there is one. */
+export function TimelineLegend({ changed, paused, load }: Props) {
   const items: { label: string; mark: string }[] = [
     { label: m.timeline_legend_done(), mark: `${DOT} bg-muted` },
     { label: m.timeline_legend_ahead(), mark: `${DOT} bg-[color-mix(in_srgb,var(--muted)_45%,var(--surface))]` },
@@ -15,6 +22,8 @@ export function TimelineLegend({ changed }: { changed: boolean }) {
       mark: `${SWATCH} bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--line)_4px_6px)]`,
     },
     { label: m.timeline_legend_late(), mark: `${SWATCH} bg-[color-mix(in_srgb,var(--today)_40%,transparent)]` },
+    ...(paused ? [{ label: m.timeline_legend_pause(), mark: 'h-0 w-4 border-t-2 border-dotted border-muted' }] : []),
+    ...(load ? [{ label: m.timeline_legend_over(), mark: `${SWATCH} bg-today` }] : []),
     ...(changed
       ? [
           { label: m.timeline_legend_before(), mark: 'h-0 w-4 border-t-2 border-dashed border-muted' },

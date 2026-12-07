@@ -1,4 +1,4 @@
-import { fmtDay, fmtMonth, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtMonth, fmtMonthShort, fmtShort } from '@lc/i18n/format'
 import {
   DAY,
   mondayOf,
@@ -12,6 +12,7 @@ import {
 } from '@lc/plan-domain'
 
 import type { PlannerSearch, PlannerView, PlannerZoom } from './search'
+import { slideTo, type SlideHint } from './slide'
 
 function defaultWeek(plan: Plan) {
   const now = nowMinsk()
@@ -21,15 +22,17 @@ function defaultWeek(plan: Plan) {
 
 /** The first Monday of a month: its Thursday is always inside that month. */
 const firstWeekOf = (month: number) => mondayOf(month + 6 * DAY)
-/** The Monday of a year's first week: the week that holds 4 January. */
-const firstWeekOfYear = (year: number) => mondayOf(Date.UTC(year, 0, 4))
 const yearOf = (t: number) => new Date(t).getUTCFullYear()
 
 const ZOOM: (PlannerZoom | undefined)[] = ['compact', undefined, 'large']
 const HOUR_HEIGHT = { compact: 40, normal: 56, large: 84 }
 
 /** What the URL says is on screen, as dates, and the ways to move it. */
-export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange: (patch: PlannerSearch) => void) {
+export function usePlannerView(
+  plan: Plan,
+  search: PlannerSearch,
+  onSearchChange: (patch: PlannerSearch, hint?: SlideHint) => void,
+) {
   const view: PlannerView = search.view ?? 'week'
   const expanded = search.expanded === true
   const fullDay = search.fullDay === true
@@ -39,7 +42,9 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
   const monthStart = startOfMonth(weekStart + 3 * DAY)
   const monthGridStart = mondayOf(monthStart)
   const monthWeeks = Math.ceil((startOfMonth(monthStart, 1) - monthGridStart) / (7 * DAY))
-  const year = yearOf(weekStart + 3 * DAY)
+  // The year view runs twelve months from the month on screen, so in December it still shows the plan ahead.
+  const yearStart = monthStart
+  const yearEnd = startOfMonth(yearStart, 11)
 
   // Without a day in the URL the day view shows today, or the Monday of a week that today is not in.
   const today = startOfDay(nowMinsk())
@@ -51,8 +56,30 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
   /** The day columns of the grid: one day, a work week or a week */
   const grid = view === 'day' ? { start: dayStart, days: 1 } : { start: weekStart, days: workWeek ? 5 : 7 }
 
+  /** The URL keys of the period that holds `day`, in the view that is on screen */
+  const periodOf = (day: number): PlannerSearch => ({
+    week: ymd(mondayOf(day)),
+    day: view === 'day' ? ymd(day) : undefined,
+  })
+  /** The days on screen, for telling which way another day lies. The year and the list do not slide. */
+  const shown =
+    view === 'day'
+      ? { start: dayStart, days: 1 }
+      : view === 'week'
+        ? { start: weekStart, days: 7 }
+        : view === 'month'
+          ? // Every day the month's grid draws, the ends of its neighbours too: a day already drawn is not gone to.
+            { start: monthGridStart, days: monthWeeks * 7 }
+          : null
+  const hintTo = (day: number, live = false): SlideHint | undefined => {
+    const slide = shown && slideTo(shown, day)
+    if (!slide) return undefined
+    return { slide, axis: view === 'month' ? 'y' : 'x', ...(live && { live }) }
+  }
+  const change = (patch: PlannerSearch, hint: SlideHint | undefined) =>
+    hint ? onSearchChange(patch, hint) : onSearchChange(patch)
   /** Shows the period that holds `day`, in the view that is on screen */
-  const goTo = (day: number) => onSearchChange({ week: ymd(mondayOf(day)), day: view === 'day' ? ymd(day) : undefined })
+  const goTo = (day: number, live = false) => change(periodOf(day), hintTo(day, live))
   const zoomBy = (direction: 1 | -1) => {
     const next = Math.max(0, Math.min(ZOOM.length - 1, ZOOM.indexOf(search.zoom) + direction))
     onSearchChange({ zoom: ZOOM[next] })
@@ -63,14 +90,14 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
     day: `${fmtDay(dayStart)} ${yearOf(dayStart)}`,
     week: `${fmtShort(weekStart)} – ${fmtShort(lastDay)} ${yearOf(lastDay)}`,
     month: fmtMonth(monthStart),
-    year: String(year),
+    year: `${fmtMonthShort(yearStart)} ${yearOf(yearStart)} – ${fmtMonthShort(yearEnd)} ${yearOf(yearEnd)}`,
     list: '',
   }
   const steps: Record<PlannerView, (direction: 1 | -1) => number> = {
     day: (direction) => dayStart + direction * DAY,
     week: (direction) => weekStart + direction * 7 * DAY,
     month: (direction) => firstWeekOf(startOfMonth(monthStart, direction)),
-    year: (direction) => firstWeekOfYear(year + direction),
+    year: (direction) => firstWeekOf(startOfMonth(monthStart, 12 * direction)),
     list: () => weekStart,
   }
 
@@ -85,16 +112,24 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
     monthStart,
     monthGridStart,
     monthWeeks,
-    year,
+    /** The first month of the year view, wall-clock ms */
+    yearStart,
     hourHeight: HOUR_HEIGHT[search.zoom ?? 'normal'],
     /** The day the date picker shows as chosen */
     anchorDay: view === 'day' ? dayStart : weekStart,
     /** The period on screen, as the toolbar names it */
     title: titles[view],
+    periodOf,
     goTo,
     /** One period back or forward: a day, a week, a month or a year, as the view has it */
-    step: (direction: 1 | -1) => goTo(steps[view](direction)),
-    today: () => onSearchChange({ week: undefined, day: undefined }),
+    step: (direction: 1 | -1, live = false) => goTo(steps[view](direction), live),
+    /** Which way the calendar would go to show `day`, or undefined when it is on screen */
+    hintTo,
+    today: () => {
+      const week = defaultWeek(plan)
+      const day = view === 'day' ? (today >= week && today < week + 7 * DAY ? today : week) : week + 3 * DAY
+      change({ week: undefined, day: undefined }, hintTo(day))
+    },
     show: (next: PlannerView) => onSearchChange({ view: next, day: next === 'day' ? search.day : undefined }),
     /** Opens one day in the day view */
     showDay: (day: number) => onSearchChange({ view: 'day', day: ymd(day), week: ymd(mondayOf(day)) }),
@@ -104,6 +139,8 @@ export function usePlannerView(plan: Plan, search: PlannerSearch, onSearchChange
     toggleExpanded: () => onSearchChange({ expanded: expanded ? undefined : true }),
     hideDone: search.hideDone === true,
     toggleHideDone: () => onSearchChange({ hideDone: search.hideDone ? undefined : true }),
+    threads: search.threads !== false,
+    toggleThreads: () => onSearchChange({ threads: search.threads === false ? undefined : false }),
     toggleWorkWeek: () => onSearchChange({ workWeek: workWeek ? undefined : true }),
     canZoomIn: search.zoom !== 'large',
     canZoomOut: search.zoom !== 'compact',

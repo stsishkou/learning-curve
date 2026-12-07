@@ -1,9 +1,8 @@
 import { m } from '@lc/i18n/messages'
 import type { Occurrence, Plan, PlanEvent } from '@lc/plan-domain'
 import { Hint, Segmented } from '@lc/ui'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
-import { useFillHeight } from '../../../shared/lib'
 import { BudgetPanel } from '../../../widgets/budget-panel'
 import { CourseProgress } from '../../../widgets/course-progress'
 import { GoalLadder } from '../../../widgets/goal-ladder'
@@ -31,6 +30,8 @@ interface Props {
   onPickWeek: (monday: number) => void
   onPickDay: (day: number) => void
   onReview: () => void
+  /** Present where the plan can be changed and the week is not over: opens Reschedule for it */
+  onReschedule?: (() => void) | undefined
 }
 
 /**
@@ -48,13 +49,11 @@ export function InsightTabs({
   onPickWeek,
   onPickDay,
   onReview,
+  onReschedule,
 }: Props) {
   const [tab, setTab] = useState<Tab>('week')
-  const body = useRef<HTMLDivElement>(null)
-  // 961 is the `lg` breakpoint; the gap is the page's bottom padding plus the card's own.
-  const maxHeight = useFillHeight(body, true, { minWidth: 961, minHeight: 80, bottomGap: 66 })
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-surface p-4">
+    <section className="min-w-0 rounded-2xl border border-line bg-surface p-4 lg:flex lg:h-full lg:flex-col">
       <div className="mb-3.5 grid justify-items-end gap-2 text-[13px] *:first:w-full">
         <Segmented
           label={m.insights()}
@@ -70,10 +69,10 @@ export function InsightTabs({
         />
         <Hint title={HELP[tab].title()} text={HELP[tab].text()} />
       </div>
-      {/* Capped on a wide screen so a long course list scrolls inside the card instead of stretching the page. */}
-      <div ref={body} className="lg:overflow-y-auto lg:pr-3" style={{ maxHeight }}>
+      {/* On a wide screen the card is as tall as its column: a long course list scrolls inside it. */}
+      <div className="lc-scroll-fade lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
         {tab === 'week' && (
-          <BudgetPanel plan={plan} weekItems={weekItems}>
+          <BudgetPanel plan={plan} weekItems={weekItems} week={weekStart} onReschedule={onReschedule}>
             <GoalLadder plan={plan} weekStart={weekStart} onReview={onReview} />
           </BudgetPanel>
         )}

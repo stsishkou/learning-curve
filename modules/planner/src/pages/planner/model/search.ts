@@ -18,16 +18,29 @@ export interface PlannerSearch {
   zoom?: PlannerZoom | undefined
   /** The week grid shows all 24 hours instead of only the hours that have events */
   fullDay?: true | undefined
-  /** The calendar takes the whole window: the header, the runway and the side panel are hidden */
+  /**
+   * The calendar takes the whole window: the header and the runway are hidden, the side panels show only when
+   * turned on
+   */
   expanded?: true | undefined
   /** Sessions marked done are left out of the day, week and month views */
   hideDone?: true | undefined
+  /** The week and month grids draw no thread between the parts of a topic or the sittings of a session */
+  threads?: false | undefined
   /** uid of the event whose dialog is open */
   event?: string | undefined
+  /** The done sessions without a time open in a list, to fill in how long each took */
+  fill?: true | undefined
   /** The calendar app a sign-in just came back from; its dialog opens to say how it went */
   link?: CalendarProvider | undefined
   /** How that sign-in went */
   signin?: SignInEnd | undefined
+  /** A dialog to open on arrival: another page links here to fix what it shows */
+  open?: 'catchUp' | undefined
+  /** Reschedule opens from this day, YYYY-MM-DD */
+  reschedule?: string | undefined
+  /** With `reschedule`: the calendar to re-balance */
+  calendar?: string | undefined
 }
 
 const VIEWS: readonly unknown[] = ['day', 'week', 'month', 'year', 'list'] satisfies PlannerView[]
@@ -45,7 +58,12 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   fullDay: search.fullDay === true ? true : undefined,
   expanded: search.expanded === true ? true : undefined,
   hideDone: search.hideDone === true ? true : undefined,
+  threads: search.threads === false ? false : undefined,
   event: typeof search.event === 'string' && search.event ? search.event : undefined,
+  fill: search.fill === true ? true : undefined,
   link: isCalendarProvider(search.link) ? search.link : undefined,
   signin: isSignInEnd(search.signin) ? search.signin : undefined,
+  open: search.open === 'catchUp' ? 'catchUp' : undefined,
+  reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,
+  calendar: typeof search.calendar === 'string' && search.calendar ? search.calendar : undefined,
 })

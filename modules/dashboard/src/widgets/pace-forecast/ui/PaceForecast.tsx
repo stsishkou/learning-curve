@@ -1,52 +1,208 @@
-import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, courseProgress, nextDeadline, paceForecast, parseLocal, type Plan } from '@lc/plan-domain'
+import {
+  MIN_LOGGED,
+  countdown,
+  courseProgress,
+  doneWithoutTime,
+  parseLocal,
+  ymd,
+  type Accuracy,
+  type Plan,
+} from '@lc/plan-domain'
+import {
+  finishRange,
+  forecastGap,
+  paceForecast,
+  scheduleStatus,
+  type FinishRange,
+  type ScheduleStatus,
+} from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
+import { useMemo, type MouseEvent } from 'react'
 
-import { Card } from '../../../shared/ui'
+import { Card, DATA_TABLE, CARD_ID } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
   /** Wall-clock ms; null before the clock is known */
   now: number | null
+  /** Present when the host can open the done sessions without a time to fill them in */
+  onFillTimes?: (() => void) | undefined
+  /** Present when the host can open Reschedule: offered for a course whose forecast passes its deadline */
+  onReschedule?: ((calendar: string) => void) | undefined
 }
 
-const fmtPace = (pace: number) => `×${pace.toFixed(2).replace(/0$/, '')}`
-const days = (ms: number) => Math.round(ms / DAY)
+/**
+ * Прогноз к цели (`docs/specs/schedule.md`) for a forecast that ends on `finish`, in words: against the course's
+ * deadline or planned finish, else against its own plan.
+ */
+function Verdict({ gap, target }: { gap: number; target: boolean }) {
+  if (gap < 0) {
+    return (
+      <span className="text-today-ink">
+        ▼ {target ? m.gap_late({ count: -gap }) : m.forecast_late({ count: -gap })}
+      </span>
+    )
+  }
+  if (gap > 0) {
+    return (
+      <span className="text-done-ink">▲ {target ? m.gap_spare({ count: gap }) : m.forecast_early({ count: gap })}</span>
+    )
+  }
+  return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
+}
 
-/** A slip of a day or more against the plan, in words. */
-function Slip({ planned, finish }: { planned: number; finish: number }) {
-  const late = days(finish - planned)
-  if (late > 0) return <span className="text-today-ink">▼ {m.forecast_late({ count: late })}</span>
-  if (late < 0) return <span className="text-done-ink">▲ {m.forecast_early({ count: -late })}</span>
-  return <span className="text-muted">✓ {m.forecast_on_time()}</span>
+/** A course's pace with the logged sessions it rests on; no pace until there are enough of them. */
+function Pace({ accuracy }: { accuracy: Accuracy }) {
+  if (!accuracy.done) return '—'
+  const note = 'block text-[12px] text-muted'
+  return (
+    <>
+      {accuracy.pace === null ? '—' : fmtRatio(accuracy.pace)}
+      <span className={note}>{m.dash_pace_logged({ logged: accuracy.logged, done: accuracy.done })}</span>
+      {accuracy.pace === null ? (
+        <span className={note}>{m.dash_pace_wait({ count: MIN_LOGGED })}</span>
+      ) : (
+        accuracy.ifPlanned !== null && (
+          <span className={note}>{m.dash_pace_if_planned({ pace: fmtRatio(accuracy.ifPlanned) })}</span>
+        )
+      )}
+    </>
+  )
+}
+
+/** Runs an action offered inside a help note, and closes the note it was pressed in. */
+const act = (run: () => void) => (e: MouseEvent<HTMLElement>) => {
+  e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
+  run()
+}
+
+interface HelpProps {
+  /** Done sessions without a logged time */
+  unlogged: number
+  /** Logged sessions in all */
+  logged: number
+  /** The first course forecast past its deadline */
+  late: { id: string; name: string } | undefined
+  onFillTimes?: (() => void) | undefined
+  onReschedule?: ((calendar: string) => void) | undefined
+}
+
+/**
+ * The note behind the card's help mark: how to read each column, what the forecast assumes, and the one thing worth
+ * doing now with its button, so the note answers "what is this and what do I do" without another screen.
+ */
+function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: HelpProps) {
+  const action = 'mt-1 block font-semibold text-focus hover:underline'
+  return (
+    <>
+      <b>{m.help_forecast_read()}</b>
+      <ul>
+        <li>{m.help_forecast_legend_pace({ count: MIN_LOGGED })}</li>
+        <li>{m.help_forecast_legend_left()}</li>
+        <li>{m.help_forecast_legend_dates()}</li>
+        <li>{m.help_forecast_legend_range()}</li>
+      </ul>
+      <b>{m.help_forecast_expect()}</b>
+      <p>{m.help_forecast_expect_text()}</p>
+      <b>{m.help_forecast_advice()}</b>
+      <p data-advice>
+        {unlogged > 0 ? (
+          <>
+            {m.help_forecast_advice_fill({ count: unlogged })}
+            {onFillTimes && (
+              <button type="button" className={action} onClick={act(onFillTimes)}>
+                {m.unlogged_fill()}
+              </button>
+            )}
+          </>
+        ) : late ? (
+          <>
+            {m.help_forecast_advice_late({ name: late.name })}
+            {onReschedule && (
+              <button type="button" className={action} onClick={act(() => onReschedule(late.id))}>
+                {m.reschedule()}
+              </button>
+            )}
+          </>
+        ) : logged < MIN_LOGGED ? (
+          m.help_forecast_advice_wait({ count: MIN_LOGGED })
+        ) : (
+          m.help_forecast_advice_ok()
+        )}
+      </p>
+    </>
+  )
 }
 
 /**
  * The plan corrected by reality: how long a planned hour takes in each course, judged by the time logged on done
  * sessions, and the day the rest will be finished at that pace.
  */
-export function PaceForecast({ plan, now }: Props) {
+export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
+  const ranges = useMemo(
+    () =>
+      new Map<string, FinishRange | null>(
+        now === null
+          ? []
+          : courseProgress(plan).map((c) => [c.calendar.id, finishRange(plan, now, { calendar: c.calendar.id })]),
+      ),
+    [plan, now],
+  )
   if (now === null) return null
   const courses = courseProgress(plan)
   const rows = courses.map((course) => ({ course, forecast: paceForecast(plan, now, course.calendar.id) }))
   const logged = rows.reduce((sum, row) => sum + row.forecast.logged, 0)
-  const next = nextDeadline(plan, now)
-  const towards = next && rows.find((row) => row.course.calendar.id === next.calendar)
-  const deadline = next && parseLocal(`${next.day}T00:00`)
-  const finish = towards ? towards.forecast.finish : null
-  const margin = deadline === null || finish === null ? null : days(deadline - finish)
+  const unlogged = plan.events.filter(doneWithoutTime).length
+  const statuses = new Map<string, ScheduleStatus>(
+    courses.map((course) => [course.calendar.id, scheduleStatus(plan, now, course.calendar.id)]),
+  )
+  const gapOf = (calendar: string, finish: number | null) => {
+    const status = statuses.get(calendar)
+    return status && finish !== null ? forecastGap(status, ymd(finish)) : null
+  }
+  const next = countdown(plan, now)
+  const towards = next?.day ? rows.find((row) => row.course.calendar.id === next.calendar) : undefined
+  const deadline = next?.day ? parseLocal(`${next.day}T00:00`) : null
+  const margin = towards ? gapOf(towards.course.calendar.id, towards.forecast.finish) : null
   const name = towards ? towards.course.calendar.name : ''
+  const lateRow = rows.find(({ course, forecast }) => {
+    const gap = gapOf(course.calendar.id, forecast.finish)
+    return statuses.get(course.calendar.id)?.target?.kind === 'deadline' && gap !== null && gap < 0
+  })
+  const lateCourse = lateRow && { id: lateRow.course.calendar.id, name: lateRow.course.calendar.name }
 
   return (
     <Card
+      id={CARD_ID.forecast}
       title={m.dash_forecast_title()}
       hint={m.dash_forecast_hint()}
-      help={<Hint title={m.help_forecast_title()} text={m.help_forecast()} />}
+      help={
+        <Hint title={m.help_forecast_title()}>
+          <ForecastHelp
+            unlogged={unlogged}
+            logged={logged}
+            late={lateCourse}
+            onFillTimes={onFillTimes}
+            onReschedule={onReschedule}
+          />
+        </Hint>
+      }
     >
       {!logged && <p className="mb-3 text-[13px] text-muted">{m.dash_forecast_none()}</p>}
+      {unlogged > 0 && (
+        <p className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[13px] text-muted">
+          <span>{m.unlogged_bar({ count: unlogged })}</span>
+          {onFillTimes && (
+            <button type="button" className="font-semibold text-focus hover:underline" onClick={onFillTimes}>
+              {m.unlogged_fill()}
+            </button>
+          )}
+        </p>
+      )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-[13px] tabular-nums">
+        <table className={`${DATA_TABLE} min-w-[560px]`}>
           <thead>
             <tr className="border-b border-line text-left text-muted">
               {[
@@ -63,51 +219,77 @@ export function PaceForecast({ plan, now }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ course, forecast }) => (
-              <tr key={course.calendar.id} className="border-b border-line-soft align-top last:border-b-0">
-                <th
-                  scope="row"
-                  className="py-2 pr-3 text-left font-medium"
-                  style={calendarColor(course.calendar.color)}
-                >
-                  <span className="flex items-baseline gap-2">
-                    <Dot className="size-2.5 -translate-y-px" />
-                    {course.calendar.name}
-                  </span>
-                </th>
-                <td className="py-2 pl-3">
-                  {course.doneSessions ? fmtPace(forecast.pace) : '—'}
-                  {course.doneSessions > 0 && (
-                    <span className="block text-[12px] text-muted">
-                      {m.dash_spent({ hours: fmtHours(course.spentHours) })}
+            {rows.map(({ course, forecast }) => {
+              const range = ranges.get(course.calendar.id)
+              const target = statuses.get(course.calendar.id)?.target ?? null
+              const gap = gapOf(course.calendar.id, forecast.finish)
+              const late = target?.kind === 'deadline' && gap !== null && gap < 0
+              return (
+                <tr key={course.calendar.id} className="border-b border-line-soft align-top last:border-b-0">
+                  <th
+                    scope="row"
+                    className="py-2 pr-3 text-left font-medium"
+                    style={calendarColor(course.calendar.color)}
+                  >
+                    <span className="flex items-baseline gap-2">
+                      <Dot className="size-2.5 -translate-y-px" />
+                      {course.calendar.name}
                     </span>
-                  )}
-                </td>
-                <td className="py-2 pl-3">
-                  {forecast.finish === null
-                    ? m.dash_forecast_done()
-                    : Math.abs(forecast.needed - forecast.remaining) < 0.05
-                      ? fmtHours(forecast.remaining)
-                      : m.dash_forecast_left_value({
-                          planned: fmtHours(forecast.remaining),
-                          needed: fmtHours(forecast.needed),
-                        })}
-                </td>
-                <td className="py-2 pl-3">{forecast.planned === null ? '—' : fmtShort(forecast.planned)}</td>
-                <td className="py-2 pl-3">
-                  {forecast.finish === null || forecast.planned === null ? (
-                    '—'
-                  ) : (
-                    <>
-                      {fmtShort(forecast.finish)}
-                      <span className="block text-[12px]">
-                        <Slip planned={forecast.planned} finish={forecast.finish} />
-                      </span>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
+                  </th>
+                  <td className="py-2 pl-3">
+                    <Pace accuracy={course.accuracy} />
+                  </td>
+                  <td className="py-2 pl-3">
+                    {forecast.finish === null
+                      ? m.dash_forecast_done()
+                      : Math.abs(forecast.needed - forecast.remaining) < 0.05
+                        ? fmtHours(forecast.remaining)
+                        : m.dash_forecast_left_value({
+                            planned: fmtHours(forecast.remaining),
+                            needed: fmtHours(forecast.needed),
+                          })}
+                  </td>
+                  <td className="py-2 pl-3">{forecast.planned === null ? '—' : fmtShort(forecast.planned)}</td>
+                  <td className="py-2 pl-3">
+                    {forecast.finish === null || forecast.planned === null ? (
+                      '—'
+                    ) : (
+                      <>
+                        {fmtShort(forecast.finish)}
+                        {gap !== null && (
+                          <span className="block text-[12px]">
+                            <Verdict gap={gap} target={target !== null} />
+                          </span>
+                        )}
+                        {range && (
+                          <span className="block text-[12px] text-muted">
+                            {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
+                            {range.scope === 'all' && ` · ${m.dash_forecast_range_all()}`}
+                          </span>
+                        )}
+                        {target && (
+                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
+                            {target.kind === 'deadline'
+                              ? m.target_deadline({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })
+                              : m.target_planned({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })}
+                            {late && onReschedule && (
+                              <button
+                                type="button"
+                                className="font-semibold text-focus hover:underline"
+                                aria-label={m.reschedule_course({ name: course.calendar.name })}
+                                onClick={() => onReschedule(course.calendar.id)}
+                              >
+                                {m.reschedule()}
+                              </button>
+                            )}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -116,7 +298,12 @@ export function PaceForecast({ plan, now }: Props) {
           {m.dash_forecast_deadline({
             name,
             date: fmtDay(deadline),
-            verdict: margin < 0 ? m.dash_forecast_miss({ count: -margin }) : m.dash_forecast_ok({ count: margin }),
+            verdict:
+              margin < 0
+                ? m.gap_late({ count: -margin })
+                : margin > 0
+                  ? m.gap_spare({ count: margin })
+                  : m.gap_on_time(),
           })}
         </p>
       )}

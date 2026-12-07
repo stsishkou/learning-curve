@@ -1,0 +1,620 @@
+import { DEFAULT_CONFIG, buildPlan } from '@lc/plan-content'
+import {
+  DAY,
+  HOUR,
+  mondayOf,
+  occurrences,
+  parseLocal,
+  spanOf,
+  studyDayOf,
+  toLocalString,
+  weekday,
+  weeklyHours,
+  windowsByDay,
+  ymd,
+  type BusyBlock,
+  type Plan,
+  type PlanEvent,
+  type SessionMove,
+} from '@lc/plan-domain'
+import { itemAt } from '@lc/plan-domain/fixtures'
+import {
+  RHYTHMS,
+  WORK_DAYS,
+  movingSessions,
+  rebalanceOptions,
+  planRebalance,
+  roomOf,
+  windowsOn,
+  type RebalanceRequest,
+  type RebalanceResult,
+} from '@lc/plan-domain/rebalance'
+import { describe, expect, test } from 'vitest'
+
+import { solveLp } from './solver'
+
+const MONDAY = parseLocal('2026-12-07T00:00')
+const BEFORE_IT = parseLocal('2026-12-07T08:00')
+
+/** A small seeded generator (mulberry32), so every failing case can be replayed. */
+function random(seed: number) {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296
+  }
+}
+
+const event = (calendar: string, uid: string, start: number, length: number, extra: Partial<PlanEvent> = {}) => ({
+  uid,
+  calendar,
+  title: `${calendar} ${uid}`,
+  start: toLocalString(start),
+  end: toLocalString(start + length),
+  description: '',
+  kind: 'study' as const,
+  availability: 'busy' as const,
+  ...extra,
+})
+
+const planOf = (events: PlanEvent[], holidays: string[] = [], calendars = 3): Plan => ({
+  meta: {
+    title: 'Generated',
+    version: 1,
+    timezone: 'Europe/Minsk',
+    generated: '2026-11-22',
+    weeklyBudgetHours: 12,
+    holidays,
+    planEnd: '2027-12-31',
+  },
+  calendars: Array.from({ length: calendars }, (_, i) => ({
+    id: `c${i}`,
+    name: `Course ${i}`,
+    color: '#2F5BEA',
+    isNew: false,
+  })),
+  events,
+})
+
+/** `count` sessions of `c0`, one a weekday from `from`, a lab now and then. */
+function course(count: number, next: () => number, from = MONDAY): PlanEvent[] {
+  const sessions: PlanEvent[] = []
+  let day = from
+  for (let i = 0; i < count; i++) {
+    while (weekday(day) % 6 === 0) day += DAY
+    const lab = next() < 0.15
+    const hour = lab ? 11 : 11 + Math.floor(next() * 3)
+    sessions.push(
+      event('c0', `c0-${String(i).padStart(3, '0')}`, day + hour * HOUR, (lab ? 2 : 1) * HOUR, {
+        kind: lab ? 'lab' : 'study',
+      }),
+    )
+    day += DAY
+  }
+  return sessions
+}
+
+/** A plan of 2–4 calendars: `c0` is re-balanced, the others are fixed ground, with holidays now and then. */
+function generated(seed: number): { plan: Plan; request: RebalanceRequest } {
+  const next = random(seed)
+  const calendars = 2 + Math.floor(next() * 3)
+  const sessions = course(10 + Math.floor(next() * 31), next)
+  const fixed: PlanEvent[] = []
+  for (let c = 1; c < calendars; c++) {
+    for (let k = 0; k < 20; k++) {
+      const day = MONDAY + Math.floor(next() * 70) * DAY
+      if (weekday(day) % 6 === 0) continue
+      const hour = 9 + Math.floor(next() * 7)
+      fixed.push(
+        event(`c${c}`, `c${c}-${k}`, day + hour * HOUR, HOUR, { availability: next() < 0.2 ? 'free' : 'busy' }),
+      )
+    }
+  }
+  const holidays = Array.from({ length: Math.floor(next() * 3) }, () => ymd(MONDAY + Math.floor(next() * 40) * DAY))
+  const deadlineMode = next() < 0.5
+  const perDay = itemAt(RHYTHMS, Math.floor(next() * RHYTHMS.length))
+  const request: RebalanceRequest = {
+    calendar: 'c0',
+    from: '2026-12-07',
+    deadline: deadlineMode ? ymd(MONDAY + Math.ceil(sessions.length * 1.2) * DAY) : undefined,
+    target: deadlineMode ? { mode: 'deadline' } : { mode: 'rhythm', perDay },
+    overBudget: next() < 0.3,
+    windows: windowsOn(WORK_DAYS, next() < 0.5 ? { from: '11:00', to: '14:00' } : { from: '10:00', to: '15:00' }),
+  }
+  return { plan: planOf([...sessions, ...fixed], holidays, calendars), request }
+}
+
+const rebalance = (plan: Plan, request: RebalanceRequest, now = BEFORE_IT, busy: BusyBlock[] = []) =>
+  planRebalance(plan, request, now, busy, solveLp)
+
+const withMoves = (plan: Plan, moves: SessionMove[]): Plan => {
+  const to = new Map(moves.map((m) => [m.uid, m]))
+  return {
+    ...plan,
+    events: plan.events.map((e) => {
+      const move = to.get(e.uid)
+      return move ? { ...e, start: move.start, end: move.end } : e
+    }),
+  }
+}
+
+/** Every rule a re-balanced calendar must keep, checked on the plan with the moves applied. */
+function expectValid(plan: Plan, request: RebalanceRequest, result: RebalanceResult, now: number, busy: BusyBlock[]) {
+  const before = movingSessions(plan, request)
+  const after = withMoves(plan, result.moves)
+  const moving = new Set(before.map((e) => e.uid))
+  const sessions = after.events.filter((e) => moving.has(e.uid))
+  const moved = new Set(result.moves.map((m) => m.uid))
+
+  // The order of the course is kept.
+  const byStart = sessions.toSorted((a, b) => a.start.localeCompare(b.start) || a.uid.localeCompare(b.uid))
+  expect(byStart.map((e) => e.uid)).toEqual(before.map((e) => e.uid))
+
+  const away = new Set(busy.filter((b) => b.allDay).map((b) => ymd(b.s)))
+  const end = parseLocal('2028-01-01T00:00')
+  const others = occurrences(after, MONDAY, end, new Set()).filter(
+    (o) => !moving.has(o.uid) && !o.allDay && o.availability !== 'free',
+  )
+  const byDay = windowsByDay(request.windows)
+  for (const e of sessions.filter((s) => moved.has(s.uid))) {
+    const s = parseLocal(e.start)
+    const t = parseLocal(e.end)
+    const dayStart = studyDayOf(s, byDay)
+    const day = ymd(dayStart)
+    expect(after.meta.holidays, e.uid).not.toContain(day)
+    expect(away.has(day), e.uid).toBe(false)
+    expect(
+      request.windows.some((w) => w.day === weekday(dayStart)),
+      `${e.uid} on ${day}`,
+    ).toBe(true)
+    expect(s, e.uid).toBeGreaterThanOrEqual(now)
+    const inside = request.windows.some((w) => {
+      const { open, close } = spanOf(w)
+      return w.day === weekday(dayStart) && s - dayStart >= open * 60_000 && t - dayStart <= close * 60_000
+    })
+    expect(inside, `${e.uid} at ${e.start} inside one study window`).toBe(true)
+    const clash = [...others, ...busy.filter((b) => !b.allDay)].find((o) => o.s < t && s < o.e)
+    expect(clash, `${e.uid} at ${e.start}`).toBeUndefined()
+    const twin = sessions.find((o) => o.uid !== e.uid && o.start < e.end && e.start < o.end)
+    expect(twin, `${e.uid} at ${e.start}`).toBeUndefined()
+  }
+
+  if (!request.overBudget && result.report.unplaced === 0) {
+    const total = weeklyHours(after)
+    const without = weeklyHours({ ...after, events: after.events.filter((e) => !moving.has(e.uid)) })
+    for (const [week, hours] of Object.entries(total)) {
+      if (week < ymd(mondayOf(MONDAY))) continue
+      expect(hours, week).toBeLessThanOrEqual(Math.max(12, without[week] ?? 0) + 1e-6)
+    }
+  }
+}
+
+const SEEDS = [1, 2, 3, 4, 5, 6]
+
+// A level may take its two seconds, and a case solves up to three rounds of them.
+describe('planRebalance on generated plans', { timeout: 20_000 }, () => {
+  test.each(SEEDS)('seed %i keeps the order, the room, the budget and the study hours', async (seed) => {
+    const { plan, request } = generated(seed)
+    const result = await rebalance(plan, request)
+    expectValid(plan, request, result, BEFORE_IT, [])
+  })
+
+  test.each(SEEDS.slice(0, 3))('seed %i: asking again moves nothing, and the same answer comes twice', async (seed) => {
+    const { plan, request } = generated(seed)
+    const first = await rebalance(plan, request)
+    expect(await rebalance(plan, request)).toEqual(first)
+    const again = await rebalance(withMoves(plan, first.moves), request)
+    if (first.report.unplaced === 0) expect(again.moves).toEqual([])
+  })
+})
+
+describe('planRebalance in particular cases', () => {
+  test('a course that starts later keeps its start, however far the deadline', async () => {
+    const start = MONDAY + 28 * DAY
+    const sessions = course(10, random(7), start)
+    const plan = planOf(sessions)
+    for (const deadline of ['2027-01-29', '2027-03-31']) {
+      const request: RebalanceRequest = {
+        calendar: 'c0',
+        from: '2026-12-07',
+        deadline,
+        target: { mode: 'deadline' },
+        overBudget: false,
+        windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+      }
+      // oxlint-disable-next-line no-await-in-loop -- two deadlines, one after the other
+      const result = await rebalance(plan, request)
+      const first = withMoves(plan, result.moves)
+        .events.map((e) => e.start)
+        .toSorted()[0]
+      expect(first?.slice(0, 10), deadline).toBe(ymd(start))
+    }
+  })
+
+  test('never on another busy event, a holiday, a day away or a weekend', async () => {
+    const next = random(42)
+    const sessions = course(12, next)
+    const meeting = event('c1', 'meeting', parseLocal('2026-12-08T11:00'), 3 * HOUR)
+    const plan = planOf([...sessions, meeting], ['2026-12-09'])
+    const busy: BusyBlock[] = [
+      { title: 'Trip', s: parseLocal('2026-12-10T00:00'), e: parseLocal('2026-12-11T00:00'), allDay: true },
+      { title: 'Call', s: parseLocal('2026-12-11T11:00'), e: parseLocal('2026-12-11T12:30') },
+    ]
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 2 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    }
+    const result = await rebalance(plan, request, BEFORE_IT, busy)
+    expect(result.report.unplaced).toBe(0)
+    expectValid(plan, request, result, BEFORE_IT, busy)
+    expect(result.report.reasons).toContainEqual({ kind: 'days-off', days: ['2026-12-09', '2026-12-10'] })
+  })
+
+  test('at half a session a day the sessions are two study days apart', async () => {
+    const plan = planOf(course(10, () => 0.5))
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 1 / 2 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    }
+    const result = await rebalance(plan, request)
+    const room = roomOf(plan, request, movingSessions(plan, request), BEFORE_IT, [])
+    const index = new Map(room.days.map((d) => [d.day, d.index]))
+    const days = movingSessions(withMoves(plan, result.moves), request).map((e) => index.get(e.start.slice(0, 10)) ?? 0)
+    expect(days.slice(1).map((d, i) => d - (days[i] ?? 0))).toEqual(Array.from({ length: 9 }, () => 2))
+  })
+
+  test('a session at 21:00 whose day stays keeps 21:00, and reviews never move', async () => {
+    const sessions = course(8, () => 0.5)
+    const late = event('c0', 'c0-late', parseLocal('2026-12-17T21:00'), HOUR)
+    const review = event('c0', 'c0-review', parseLocal('2026-12-08T13:00'), HOUR / 2, { kind: 'review' })
+    const plan = planOf([...sessions.filter((e) => !e.start.startsWith('2026-12-17')), late, review])
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 1 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    }
+    const { moves } = await rebalance(plan, request)
+    expect(moves.map((m) => m.uid)).not.toContain('c0-late')
+    expect(moves.map((m) => m.uid)).not.toContain('c0-review')
+  })
+
+  test('hours the person names take in every session that stands outside them, and each says why', async () => {
+    const sessions = course(8, () => 0.5)
+    const plan = planOf(sessions)
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 1 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '15:00', to: '18:00' }),
+    }
+    const kept = await rebalance(plan, request)
+    expect(kept.moves).toEqual([])
+    const { moves, report } = await rebalance(plan, { ...request, intoHours: true })
+    expect(moves.map((m) => m.uid)).toEqual(sessions.map((e) => e.uid))
+    expect(moves.every((m) => m.start.slice(11) >= '15:00' && m.end.slice(11) <= '18:00')).toBe(true)
+    expect(moves.map((m, i) => m.start.slice(0, 10) === sessions[i]?.start.slice(0, 10))).not.toContain(false)
+    expect(new Set(Object.values(report.causes))).toEqual(new Set(['outside-hours']))
+  })
+
+  test('a calendar with nothing left to move returns no moves and says so', async () => {
+    const plan = planOf(course(5, () => 0.5).map((e) => ({ ...e, done: true })))
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 1 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    }
+    const result = await rebalance(plan, request)
+    expect(result.moves).toEqual([])
+    expect(result.report.reasons).toEqual([{ kind: 'nothing-to-move' }])
+  })
+
+  test('a session missed earlier today goes to a slot that is still ahead', async () => {
+    const plan = planOf(course(6, () => 0))
+    const now = parseLocal('2026-12-07T12:10')
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 1 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    }
+    const result = await rebalance(plan, request, now)
+    const missed = result.moves.find((m) => m.uid === 'c0-000')
+    expect(missed && parseLocal(missed.start)).toBeGreaterThanOrEqual(now)
+    expectValid(plan, request, result, now, [])
+  })
+
+  test('refuses more than 300 sessions', async () => {
+    const plan = planOf(course(301, () => 0.5))
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: '2026-12-07',
+      target: { mode: 'rhythm', perDay: 3 },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    }
+    await expect(rebalance(plan, request)).rejects.toThrow('at most 300 sessions')
+  })
+})
+
+/**
+ * The best a deadline can get on a small case, by trying every placement: each session on one of the study days
+ * before it in order, within each day's room, one lab a day, and each week's room. The fewest sessions the busiest
+ * day of such a placement must hold, or null when none finishes in time.
+ */
+function bruteForce(plan: Plan, request: RebalanceRequest): number | null {
+  const sessions = movingSessions(plan, request)
+  const room = roomOf(plan, request, sessions, BEFORE_IT, [])
+  const days = room.days.filter((d) => room.deadline !== null && d.day < room.deadline)
+  const hours = sessions.map((e) => (parseLocal(e.end) - parseLocal(e.start)) / HOUR)
+  let best: number | null = null
+  const pick = (i: number, first: number, chosen: number[]) => {
+    if (i === sessions.length) {
+      const load = new Map<number, number>()
+      const labs = new Map<number, number>()
+      for (const [k, d] of chosen.entries()) {
+        load.set(d, (load.get(d) ?? 0) + (hours[k] ?? 0))
+        if (sessions[k]?.kind === 'lab') labs.set(d, (labs.get(d) ?? 0) + 1)
+      }
+      for (const [d, h] of load) {
+        const day = days[d]
+        if (!day || h > day.cap + 1e-9 || (labs.get(d) ?? 0) > (day.lab ? 1 : 0)) return
+      }
+      for (const [week, { left }] of room.weeks) {
+        const placed = [...load].filter(([d]) => days[d]?.week === week).reduce((sum, [, h]) => sum + h, 0)
+        if (placed > left + 1e-9) return
+      }
+      const count = new Map<number, number>()
+      for (const d of chosen) count.set(d, (count.get(d) ?? 0) + 1)
+      const busiest = Math.max(...count.values())
+      if (best === null || busiest < best) best = busiest
+      return
+    }
+    for (let d = first; d < days.length; d++) pick(i + 1, d, [...chosen, d])
+  }
+  pick(0, 0, [])
+  return best
+}
+
+describe('towards a deadline, against every possible placement', () => {
+  test.each([11, 12, 13, 14, 15])(
+    'seed %i finishes in time whenever that is possible, no day busier than it must',
+    async (seed) => {
+      const next = random(seed)
+      const sessions = course(3 + Math.floor(next() * 4), next)
+      const fixed = Array.from({ length: 8 }, (_, k) =>
+        event('c1', `c1-${k}`, MONDAY + Math.floor(next() * 10) * DAY + (11 + Math.floor(next() * 3)) * HOUR, HOUR),
+      )
+      const plan = planOf([...sessions, ...fixed])
+      // Eight study days before the deadline: two weeks of weekdays less two days.
+      const request: RebalanceRequest = {
+        calendar: 'c0',
+        from: '2026-12-07',
+        deadline: '2026-12-17',
+        target: { mode: 'deadline' },
+        overBudget: false,
+        windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+      }
+      const best = bruteForce(plan, request)
+      const result = await rebalance(plan, request)
+      if (best === null) return
+      expect(result.report.late).toBe(0)
+      expect(result.report.unplaced).toBe(0)
+      expect(crowd(plan, request, result)).toBe(best)
+    },
+  )
+})
+
+/** The day of each moving session once the moves are applied, in order. */
+const daysAfter = (plan: Plan, request: RebalanceRequest, result: RebalanceResult) =>
+  movingSessions(withMoves(plan, result.moves), request).map((e) => e.start.slice(0, 10))
+
+/** The most sessions of the course on one day once the moves are applied. */
+const crowd = (plan: Plan, request: RebalanceRequest, result: RebalanceResult) => {
+  const count = new Map<string, number>()
+  for (const day of daysAfter(plan, request, result)) count.set(day, (count.get(day) ?? 0) + 1)
+  return Math.max(0, ...count.values())
+}
+
+const rhythmRequest = (calendar: string, from: string, perDay: number): RebalanceRequest => ({
+  calendar,
+  from,
+  target: { mode: 'rhythm', perDay },
+  overBudget: false,
+  windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+})
+
+describe('a re-balance never makes up for lost days with a crunch', () => {
+  test('from a day already past, the missed sessions start again today, one a day', async () => {
+    // One a weekday from Monday 7 December; it is now Wednesday 16 December, so seven of them were missed.
+    const plan = planOf(course(15, () => 0.5))
+    const now = parseLocal('2026-12-16T08:00')
+    const request = rhythmRequest('c0', '2026-12-07', 1)
+    const result = await rebalance(plan, request, now)
+    expect(crowd(plan, request, result)).toBe(1)
+    expect(daysAfter(plan, request, result)[0]).toBe('2026-12-16')
+    expectValid(plan, request, result, now, [])
+  })
+
+  test('after a week with no budget left, the course keeps its own rhythm', async () => {
+    // Another course takes the whole budget of the week of 7 December in the evenings; this one starts on the 14th.
+    const sessions = course(10, () => 0.5, MONDAY + 7 * DAY)
+    const evenings = Array.from({ length: 6 }, (_, k) =>
+      event('c1', `c1-${k}`, parseLocal('2026-12-07T17:00') + k * DAY, 2 * HOUR),
+    )
+    const plan = planOf([...sessions, ...evenings])
+    const request = rhythmRequest('c0', '2026-12-07', 1)
+    const result = await rebalance(plan, request)
+    expect(crowd(plan, request, result)).toBe(1)
+    expect(result.moves).toEqual([])
+  })
+
+  test('a course kept to Saturdays by its study time keeps one a Saturday, or one every other Saturday', async () => {
+    const saturday = parseLocal('2026-12-12T00:00')
+    const sessions = Array.from({ length: 10 }, (_, i) =>
+      event('c0', `c0-${String(i).padStart(3, '0')}`, saturday + i * 7 * DAY + 11 * HOUR, HOUR),
+    )
+    const plan = planOf(sessions)
+    const now = parseLocal('2026-12-12T08:00')
+    const windows = windowsOn([6], { from: '11:00', to: '14:00' })
+    const weekly = await rebalance(plan, { ...rhythmRequest('c0', '2026-12-12', 1), windows }, now)
+    expect(weekly.moves).toEqual([])
+    const request = { ...rhythmRequest('c0', '2026-12-12', 1 / 2), windows }
+    const fortnightly = await rebalance(plan, request, now)
+    const days = daysAfter(plan, request, fortnightly).map((day) => parseLocal(`${day}T00:00`))
+    expect(days.slice(1).map((d, i) => (d - (days[i] ?? 0)) / DAY)).toEqual(Array.from({ length: 9 }, () => 14))
+  })
+
+  test('sessions left on a weekend go to the study days, and each says why it moved', async () => {
+    const saturday = parseLocal('2026-12-12T00:00')
+    const sessions = Array.from({ length: 4 }, (_, i) =>
+      event('c0', `c0-${String(i).padStart(3, '0')}`, saturday + i * 7 * DAY + 11 * HOUR, HOUR),
+    )
+    const plan = planOf(sessions)
+    const request = rhythmRequest('c0', '2026-12-12', 1)
+    const result = await rebalance(plan, request, parseLocal('2026-12-12T08:00'))
+    expect(result.report.unplaced).toBe(0)
+    expect(daysAfter(plan, request, result)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'])
+    expect(Object.values(result.report.causes)).toEqual(Array.from({ length: 4 }, () => 'not-study-day'))
+  })
+
+  test('the options are the ways that end a course kept to Mondays sooner, the soonest first', async () => {
+    const plan = planOf(course(10, () => 0.5))
+    const request = { ...rhythmRequest('c0', '2026-12-07', 1), windows: windowsOn([1], { from: '11:00', to: '12:00' }) }
+    const base = await rebalance(plan, request, BEFORE_IT)
+    const options = await rebalanceOptions(plan, request, base.report, BEFORE_IT, [], solveLp)
+    // At one session a study day a longer Monday brings nothing, and the budget is not what holds the course.
+    expect(options.map((o) => o.kind)).toEqual(['weekend', 'saturday'])
+    const finishes = options.map((o) => o.report.finish ?? '')
+    expect(finishes).toEqual(finishes.toSorted())
+    expect(finishes.every((day) => day < (base.report.finish ?? ''))).toBe(true)
+    // An option is the same request on other terms: asking it gives the report it showed.
+    const [first] = options
+    const taken = first && (await rebalance(plan, first.request, BEFORE_IT))
+    expect(taken?.report).toEqual(first?.report)
+  })
+
+  test('a day of several windows takes a session at the usual start, the next in a later window', async () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14']
+    const sessions = days.map((day, i) => event('c0', `c0-00${i}`, parseLocal(`${day}T12:30`), HOUR))
+    const plan = planOf(sessions)
+    const windows = WORK_DAYS.flatMap((day) => [
+      { day, from: '07:00', to: '08:00' },
+      { day, from: '12:30', to: '13:30' },
+      { day, from: '20:00', to: '22:00' },
+    ])
+    const request = { ...rhythmRequest('c0', '2026-12-07', 2), windows }
+    const result = await rebalance(plan, request)
+    expectValid(plan, request, result, BEFORE_IT, [])
+    expect(withMoves(plan, result.moves).events.map((e) => e.start)).toEqual([
+      '2026-12-07T12:30',
+      '2026-12-07T20:00',
+      '2026-12-08T12:30',
+      '2026-12-08T20:00',
+      '2026-12-09T12:30',
+      '2026-12-09T20:00',
+    ])
+  })
+
+  test('a window past midnight takes sessions after midnight, and a session at 23:00 that changes day keeps 23:00', async () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']
+    const sessions = days.map((day, i) => event('c0', `c0-00${i}`, parseLocal(`${day}T23:00`), HOUR))
+    const plan = planOf(sessions)
+    const request = {
+      ...rhythmRequest('c0', '2026-12-07', 2),
+      windows: windowsOn(WORK_DAYS, { from: '22:00', to: '01:00' }),
+    }
+    const result = await rebalance(plan, request)
+    expectValid(plan, request, result, BEFORE_IT, [])
+    expect(withMoves(plan, result.moves).events.map((e) => e.start)).toEqual([
+      '2026-12-07T23:00',
+      '2026-12-08T00:00',
+      '2026-12-08T23:00',
+      '2026-12-09T00:00',
+    ])
+    expect(result.report.finish).toBe('2026-12-08')
+  })
+
+  test('under a day limit no day holds more than the limit', async () => {
+    const base = planOf(course(8, () => 0.5))
+    const plan = { ...base, meta: { ...base.meta, dayLimit: 1 } }
+    const request = rhythmRequest('c0', '2026-12-07', 3)
+    const result = await rebalance(plan, request, BEFORE_IT)
+    expect(result.report.unplaced).toBe(0)
+    expect(result.report.peakDay).toBeLessThanOrEqual(1)
+    expect(result.report.reasons.map((r) => r.kind)).toContain('day-limit')
+  })
+})
+
+describe('on the generated schedule of this repository', () => {
+  const START = parseLocal('2027-01-04T08:00')
+
+  // Each rhythm solves a real course of some 35 sessions; a level may take its two seconds.
+  test.each(RHYTHMS.map((perDay) => [perDay]))(
+    'HF LLM at %d a day finds room for every session and never crowds a day beyond the rhythm',
+    async (perDay) => {
+      const plan = buildPlan(DEFAULT_CONFIG, '2026-11-22')
+      const request = rhythmRequest('hfllm', '2027-01-04', perDay)
+      const result = await rebalance(plan, request, START)
+      expect(result.report.unplaced).toBe(0)
+      expect(crowd(plan, request, result)).toBeLessThanOrEqual(Math.ceil(perDay))
+      expectValid(plan, request, result, START, [])
+    },
+    30_000,
+  )
+
+  test('HF LLM at one every three days moves the course and ends later than at one a day', async () => {
+    const plan = buildPlan(DEFAULT_CONFIG, '2026-11-22')
+    const slow = await rebalance(plan, rhythmRequest('hfllm', '2027-01-04', 1 / 3), START)
+    const daily = await rebalance(plan, rhythmRequest('hfllm', '2027-01-04', 1), START)
+    expect(slow.moves.length).toBeGreaterThan(0)
+    expect((slow.report.finish ?? '') > (daily.report.finish ?? '')).toBe(true)
+  }, 30_000)
+
+  test.each([['2027-03-31'], ['2027-05-31']])(
+    'HF LLM towards a far deadline of %s starts at once and spreads out, one session a day at most',
+    async (deadline) => {
+      const plan = buildPlan(DEFAULT_CONFIG, '2026-11-22')
+      const request: RebalanceRequest = {
+        ...rhythmRequest('hfllm', '2027-01-04', 1),
+        deadline,
+        target: { mode: 'deadline' },
+      }
+      const result = await rebalance(plan, request, START)
+      expect(result.report).toMatchObject({ late: 0, unplaced: 0 })
+      expect(daysAfter(plan, request, result)[0]).toBe('2027-01-04')
+      expect(crowd(plan, request, result)).toBe(1)
+      expectValid(plan, request, result, START, [])
+    },
+    30_000,
+  )
+
+  test('HF LLM from 4 January finishes before 17 February within the budget of every week, the holiday week too', async () => {
+    const plan = buildPlan(DEFAULT_CONFIG, '2026-11-22')
+    const request: RebalanceRequest = {
+      calendar: 'hfllm',
+      from: '2027-01-04',
+      deadline: '2027-02-17',
+      target: { mode: 'deadline' },
+      overBudget: false,
+      windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    }
+    const result = await rebalance(plan, request, parseLocal('2027-01-04T08:00'))
+    expect(result.report).toMatchObject({ late: 0, unplaced: 0 })
+    expect(result.report.finish && result.report.finish <= '2027-02-16').toBe(true)
+    expectValid(plan, request, result, parseLocal('2027-01-04T08:00'), [])
+  }, 30_000)
+})

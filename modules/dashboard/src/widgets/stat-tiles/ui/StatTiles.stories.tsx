@@ -1,9 +1,12 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { planStats, type Plan } from '@lc/plan-domain'
+import { DAY, isSession, parseLocal, startOfDay, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { planStats } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
+import { CARD_ID } from '../../../shared/ui'
 import { StatTiles } from './StatTiles'
 
 const stats = planStats(fixturePlan, fixtureNow)
@@ -18,16 +21,34 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The fixture's Wednesday, 2 December: 28 days to the certificates' deadline. */
+/**
+ * The fixture's Wednesday, 2 December: 28 days to the certificates' deadline on 30 December. Their forecast, with
+ * nothing logged, is their plan's last day, 23 December: six days before 29 December, the last allowed day.
+ */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(m.dash_days({ count: 28 }))).toBeVisible()
+    await expect(
+      within(canvasElement).getByText(m.dash_forecast_vs_target({ verdict: m.gap_spare({ count: 6 }) })),
+    ).toBeVisible()
   },
 }
 
 const noDeadline: Plan = { ...fixturePlan, events: fixturePlan.events.filter((e) => e.kind !== 'milestone') }
 
 /** Without a deadline the last tile has no count. */
+/** Each tile is a link to the card that explains its number: the page scrolls there on a press. */
+export const TilesLeadToTheirCards: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const hrefOf = (name: string) => canvas.getByRole('link', { name }).getAttribute('href')
+    await expect(hrefOf(m.dash_hours())).toBe(`#${CARD_ID.hours}`)
+    await expect(hrefOf(m.dash_deadline())).toBe(`#${CARD_ID.forecast}`)
+    await expect(hrefOf(m.dash_done_vs_plan())).toBe(`#${CARD_ID.weeks}`)
+    await expect(canvas.getAllByRole('link')).toHaveLength(5)
+  },
+}
+
 export const NoDeadline: Story = {
   args: { plan: noDeadline },
   play: async ({ canvasElement }) => {
@@ -38,3 +59,33 @@ export const NoDeadline: Story = {
 
 /** The clock is not known yet, as on the server. */
 export const BeforeTheClock: Story = { args: { now: null } }
+
+const over = fixturePlan.events
+  .filter((e) => isSession(e) && parseLocal(e.end) <= fixtureNow)
+  .toSorted((a, b) => a.start.localeCompare(b.start))
+const missed = over.at(-1)
+/** Every session over by now is done but the latest one; nothing ahead is done yet. */
+const behind: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    isSession(e) ? { ...e, done: parseLocal(e.end) <= fixtureNow && e.uid !== missed?.uid, skipped: false } : e,
+  ),
+}
+
+/**
+ * The latest session over by now is not done: Сделано к плану counts back to its day, in days of the plan, and its
+ * hours are under the number, with Catch up offered.
+ */
+export const BehindThePlan: Story = {
+  args: { plan: behind, stats: planStats(behind, fixtureNow), onCatchUp: () => {} },
+  play: async ({ canvasElement }) => {
+    if (!missed) throw new Error('the fixture has a session before now')
+    const late = Math.round((startOfDay(fixtureNow) - startOfDay(parseLocal(missed.start))) / DAY)
+    const hours = (parseLocal(missed.end) - parseLocal(missed.start)) / 3_600_000
+    const tile = within(canvasElement).getByText(m.dash_done_vs_plan()).parentElement
+    if (!tile) throw new Error('no tile')
+    await expect(within(tile).getByText(`▼ −${m.dash_days({ count: late })}`)).toBeVisible()
+    await expect(within(tile).getByText(m.dash_in_hours({ hours: `−${fmtHours(hours)}` }))).toBeVisible()
+    await expect(within(tile).getByRole('button', { name: m.catchup() })).toBeVisible()
+  },
+}

@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { Button, FOOT, Modal, TITLE } from '@lc/ui'
+import { Button, Modal } from '@lc/ui'
 
 interface Props {
   open: boolean
@@ -10,15 +10,21 @@ interface Props {
 /** Asks before a navigation drops a draft that was never applied. */
 export function LeaveDraftDialog({ open, onStay, onLeave }: Props) {
   return (
-    <Modal open={open} onClose={onStay}>
-      <h2 className={TITLE}>{m.timeline_leave_title()}</h2>
+    <Modal
+      open={open}
+      title={m.timeline_leave_title()}
+      closeLabel={m.close()}
+      footer={
+        <>
+          <Button onClick={onLeave}>{m.timeline_leave()}</Button>
+          <Button primary onClick={onStay}>
+            {m.timeline_stay()}
+          </Button>
+        </>
+      }
+      onClose={onStay}
+    >
       <p className="text-[14px] text-muted">{m.timeline_leave_text()}</p>
-      <div className={FOOT}>
-        <Button onClick={onLeave}>{m.timeline_leave()}</Button>
-        <Button primary onClick={onStay}>
-          {m.timeline_stay()}
-        </Button>
-      </div>
     </Modal>
   )
 }

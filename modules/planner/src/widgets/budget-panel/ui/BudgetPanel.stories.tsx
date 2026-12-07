@@ -1,6 +1,8 @@
-import { DAY, mondayOf, occurrences, parseLocal } from '@lc/plan-domain'
+import { fmtHours } from '@lc/i18n/format'
+import { DAY, mondayOf, occurrences, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
 
 import { BudgetPanel } from './BudgetPanel'
 
@@ -29,3 +31,85 @@ export const Default: Story = {}
 export const ThreeCourses: Story = { args: { weekItems: week(mondayOf(parseLocal('2027-01-11'))) } }
 
 export const EmptyWeek: Story = { args: { weekItems: [] } }
+
+/** Two weekdays off leave three fifths of the budget, and the panel says why the number is smaller. */
+export const DaysOffLowerTheBudget: Story = {
+  args: {
+    week: fixtureWeek,
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        weeklyBudgetHours: 10,
+        holidays: [ymd(fixtureWeek + DAY), ymd(fixtureWeek + 2 * DAY)],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('small')?.textContent).toContain(fmtHours(6))
+    await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain(fmtHours(10))
+  },
+}
+
+/** The colour that `var(<name>)` computes to here, to compare a part of the bar with. */
+const tokenColor = (root: HTMLElement, name: string) => {
+  const probe = document.createElement('i')
+  probe.style.background = `var(${name})`
+  root.append(probe)
+  const color = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  return color
+}
+const barParts = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[role="img"] > i')]
+
+/** Within the budget the bar is one calm part, whatever the courses' colours: a full week is not an alarm. */
+export const WithinBudget: Story = {
+  play: async ({ canvasElement }) => {
+    const parts = barParts(canvasElement)
+    await expect(parts).toHaveLength(1)
+    const [within] = parts
+    await expect(within && getComputedStyle(within).backgroundColor).toBe(tokenColor(canvasElement, '--muted'))
+  },
+}
+
+/** Over the budget, only the hours past it are drawn in the colour of a warning, after the budget's share. */
+export const OverBudget: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, weeklyBudgetHours: 2 } } },
+  play: async ({ canvasElement }) => {
+    const parts = barParts(canvasElement)
+    await expect(parts).toHaveLength(2)
+    const [within, over] = parts
+    if (!within || !over) throw new Error('the bar has no parts')
+    await expect(getComputedStyle(within).backgroundColor).toBe(tokenColor(canvasElement, '--muted'))
+    await expect(getComputedStyle(over).backgroundColor).toBe(tokenColor(canvasElement, '--today'))
+  },
+}
+
+const longName: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) =>
+    c.id === 'certs' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development and Deployment' } : c,
+  ),
+}
+
+/** In a narrow side column a long course name wraps; its hours stay whole, the number with its unit. */
+export const HoursDoNotWrap: Story = {
+  args: { plan: longName },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 246 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const hours = [...canvasElement.querySelectorAll('li em')]
+    await expect(hours.length).toBeGreaterThan(0)
+    for (const em of hours) {
+      // The boxes of the text itself: the element is as tall as its row whatever its text does.
+      const text = document.createRange()
+      text.selectNodeContents(em)
+      await expect(text.getClientRects()).toHaveLength(1)
+    }
+  },
+}

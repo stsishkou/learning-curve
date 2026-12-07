@@ -1,4 +1,5 @@
 import { m } from '@lc/i18n/messages'
+import type { Plan, PlanCalendar } from '@lc/plan-domain'
 import {
   ALARM_MINUTES,
   calendarICS,
@@ -7,10 +8,8 @@ import {
   icsFileName,
   IMPORT_HOWTO,
   planFileName,
-  type Plan,
-  type PlanCalendar,
-} from '@lc/plan-domain'
-import { Button, calendarColor, Dot, FOOT, META, Modal, Segmented, TITLE } from '@lc/ui'
+} from '@lc/plan-domain/ics'
+import { Button, calendarColor, Dot, Modal, Segmented } from '@lc/ui'
 import { useEffect, useMemo, useState } from 'react'
 
 import { downloadBlob, zipBlob } from '../../../shared/lib'
@@ -112,9 +111,30 @@ export function ExportDialog({
   }
 
   return (
-    <Modal open={open} onClose={onClose}>
-      <h3 className={TITLE}>{m.export_to_calendar()}</h3>
-      <div className={META}>{mode === 'separate' ? m.export_hint() : m.export_hint_single()}</div>
+    <Modal
+      open={open}
+      title={m.export_to_calendar()}
+      closeLabel={m.close()}
+      meta={mode === 'separate' ? m.export_hint() : m.export_hint_single()}
+      footer={
+        <>
+          <Button onClick={() => downloadBlob(planFileName(plan), JSON.stringify(plan, null, 2), 'application/json')}>
+            {m.download_plan_json()}
+          </Button>
+          {mode === 'separate' ? (
+            <Button primary onClick={() => void downloadZip()}>
+              {m.download_zip()}
+            </Button>
+          ) : (
+            <Button primary onClick={downloadCombined}>
+              {m.download_ics()}
+            </Button>
+          )}
+          <Button onClick={onClose}>{m.close()}</Button>
+        </>
+      }
+      onClose={onClose}
+    >
       <div className="mt-3">
         <Segmented
           label={m.export_mode()}
@@ -203,21 +223,6 @@ export function ExportDialog({
       <p className="mt-2 min-h-[1.4em] text-[13px] text-muted" role="status">
         {status}
       </p>
-      <div className={FOOT}>
-        <Button onClick={() => downloadBlob(planFileName(plan), JSON.stringify(plan, null, 2), 'application/json')}>
-          {m.download_plan_json()}
-        </Button>
-        {mode === 'separate' ? (
-          <Button primary onClick={() => void downloadZip()}>
-            {m.download_zip()}
-          </Button>
-        ) : (
-          <Button primary onClick={downloadCombined}>
-            {m.download_ics()}
-          </Button>
-        )}
-        <Button onClick={onClose}>{m.close()}</Button>
-      </div>
     </Modal>
   )
 }

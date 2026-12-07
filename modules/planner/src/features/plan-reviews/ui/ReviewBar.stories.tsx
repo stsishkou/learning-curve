@@ -1,3 +1,4 @@
+import { m } from '@lc/i18n/messages'
 import { itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
@@ -45,3 +46,26 @@ export const Default: Story = {
 
 /** Other finished modules wait their turn: the bar offers one at a time. */
 export const MoreWaiting: Story = { args: { more: 2 } }
+
+const longTitle =
+  'ADK: агенты, инструменты, runner, сессии, память, артефакты, колбэки, оценка и развёртывание на Agent Engine'
+
+/** From a tablet up the offer is one line, however long the module's name: the whole sentence is its tooltip. */
+export const OneLineFromMd: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 700 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: { offer: { ...meta.args.offer, title: longTitle } },
+  play: async ({ canvasElement }) => {
+    const bar = within(canvasElement).getByRole('status')
+    await expect(bar.getBoundingClientRect().height).toBeLessThanOrEqual(40)
+    const text = bar.querySelector<HTMLElement>('span[data-tip]')
+    await expect(text?.dataset.tip).toContain(m.reviews_offer({ title: longTitle }))
+    await expect(text?.dataset.tip).toBe(text?.textContent)
+  },
+}

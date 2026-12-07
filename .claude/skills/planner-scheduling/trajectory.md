@@ -1,0 +1,47 @@
+# Trajectory
+
+Reviewed: 2026-12-05 at 9abd09e.
+
+This is the plan across areas. Each leaf keeps its own trajectory; this file orders them against each other.
+
+## How to rank
+
+1. **What the owner asked for** comes first, oldest first, unless they set an order themselves.
+2. **What can corrupt the owner's data** comes next: a wrong length, a lost edit, a session on a blocked day.
+3. **What blocks a goal the owner stated:** re-balance as the heart of the app; the plan bending to real life.
+4. **Polish** comes last.
+
+Inside a rank, take the smaller item first when it unblocks a bigger one.
+
+## Next
+
+1. **Sync D4, D6 and D7** ([sync](features/sync-export.md)); D5, the one that could corrupt data, is fixed. Size S each.
+2. **The rest of time off** ([time off](features/time-off.md)): the days in the update protocol, a pause read by every placer, the streak. The list of days, repeating entries, "Still sick?", one undo step for an entry and its slide, its dialog, the slide on save, the protocol, the pause in every placer, the day marks and the budget are built (6 Dec). Size M.
+3. **One room for every placer.** Free slot gets the day limit and course order; New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
+4. **The time field** ([calendar views](features/calendar-views.md), Open item 1). Size M.
+
+## Soon
+
+- **The rest of the lateness vocabulary** (`docs/specs/schedule.md`): the New course form shows the planned finish it sets; the timeline legend names the planned finish and says "to the target" for its bands; one pace labelled темп everywhere (SC-one-pace); a cleared planned finish on an opened plan file comes back, because clearing only drops the edit.
+- **The growing plan,** ranked in `docs/growing-plan-research.md` §5: course tags, the course lifecycle with a queue and a Пройдено logbook, courses per day (1 to 3), the Progress hero, the Past / Now / Next timeline, course reviews, month reviews, a streak of weeks that met a minimum, and spaced reviews of finished courses inside the budget (both answered on 4 Dec, §6).
+- **The competitive direction** (`docs/competitive-direction.md`) orders the experience review's X1–X12 with the growing plan's C items into stages by competitive value: fix what is broken and reach the phone, show the edge (re-balance drawn on the calendar), the pipeline (course states, courses at once, the queue forecast, intake from any provider), the session loop, then beyond the laptop. Its §6 lists the twelve owner decisions that gate the stages. F1–F8 are done.
+- **Time off A, E and H:** the list of days with kinds, the pro-rata budget, the streak, the Days off dialog, and the menu on day headers.
+- **Re-balance of several courses at once,** with the reasons shown on the timeline.
+- **Monthly repeats,** and turning an event into a repeat and back.
+- **Questions for the owner:**
+  - spread a day's sessions over its windows, or fill one window first (RB-spread-windows);
+  - split sessions into sittings to fit short windows (RB-split-sittings);
+  - re-balance several courses at once (RB-several-calendars);
+  - the time-off questions in [time off](features/time-off.md).
+
+## Later
+
+- **Lengths from reality:** real pace in re-balance and in the forecast.
+- **Sessions split into sittings by the placers.**
+- **Explain and coach:** the room shown per week, and what-ifs compared side by side.
+- **Public holidays from a source;** sync and export of days off; overrides for single repeats.
+- **The 7-day carousel,** if the owner still wants it.
+
+## Harvest mark
+
+Sessions read up to **2026-12-03T07:01Z** (session `abace12f`), which covers all 18 transcripts of this repository. Read from this mark next: `node .claude/skills/planner-scheduling/scripts/session-digest.mjs --since 2026-12-03T07:01Z`.

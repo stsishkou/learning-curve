@@ -1,28 +1,52 @@
-import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, paceForecast, parseLocal, planStats, type Plan, type WeekStats } from '@lc/plan-domain'
-import { HelpToggle, PageHeader, ScreenButtons, useFullscreen, useShortcuts } from '@lc/ui'
-import { useMemo, type ReactNode } from 'react'
+import { DAY, shownPlan, startOfDay, weekBudget, ymd, type Plan } from '@lc/plan-domain'
+import { finishRange, paceForecast, planStats, type WeekStats } from '@lc/plan-domain/insights'
+import {
+  PAGE_TITLE,
+  PAGE_WIDTH,
+  PageHeading,
+  ScreenButtons,
+  Segmented,
+  stickyTop,
+  useFullscreen,
+  useShortcuts,
+} from '@lc/ui'
+import { useMemo } from 'react'
 
-import { useNow } from '../../../shared/lib'
+import { planSummary, useNow } from '../../../shared/lib'
+import { DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
+import { BiasTrend } from '../../../widgets/bias-trend'
 import { BurnUp } from '../../../widgets/burn-up'
 import { CourseBars } from '../../../widgets/course-bars'
+import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
+import { RatioStrip } from '../../../widgets/ratio-strip'
 import { StatTiles } from '../../../widgets/stat-tiles'
 import { StudyStreak } from '../../../widgets/study-streak'
+import { WeekOutcomes } from '../../../widgets/week-outcomes'
 import { WeeklyLoad } from '../../../widgets/weekly-load'
+import { useByLabel } from '../model/use-by-label'
 
 interface Props {
   plan: Plan
-  /** Shown next to the title: controls the host owns, such as navigation and the language switcher */
-  headerAside?: ReactNode
   /** Minsk wall-clock time to show the plan at, instead of the running clock */
   now?: number
-  /** The charts take the whole window: no page header */
+  /** The charts take the whole window */
   expanded?: boolean | undefined
   /** Present when the host keeps `expanded`: the page then offers Expand */
   onExpandedChange?: ((expanded: boolean) => void) | undefined
+  /** Present when the host can open the done sessions without a time, to fill them in */
+  onFillTimes?: (() => void) | undefined
+  /** Present when the host can open Catch up for the missed sessions */
+  onCatchUp?: (() => void) | undefined
+  /** Present when the host can open Reschedule from a day, `YYYY-MM-DD`, with the calendar to re-balance */
+  onReschedule?: ((target: { from: string; calendar?: string | undefined }) => void) | undefined
 }
+
+// The negative margins take the bar to the edges of the page padding, as the page header does.
+const PINNED =
+  'sticky top-0 z-20 -mx-3 -mt-3 border-b border-line-soft bg-bg/90 px-3 py-2.5 backdrop-blur-md md:-mx-5 md:px-5'
 
 /** Each week with its hours and the running totals up to it. */
 function tableRows(weeks: WeekStats[]) {
@@ -36,11 +60,25 @@ function tableRows(weeks: WeekStats[]) {
 }
 
 /** Progress of the plan in numbers and charts. Read-only: marks are made in the planner. */
-export function DashboardPage({ plan, headerAside, now: fixed, expanded = false, onExpandedChange }: Props) {
+export function DashboardPage({
+  plan: wholePlan,
+  now: fixed,
+  expanded = false,
+  onExpandedChange,
+  onFillTimes,
+  onCatchUp,
+  onReschedule,
+}: Props) {
   const clock = useNow()
   const now = fixed ?? clock
+  // Calendars hidden from the list in the planner are out of the charts too.
+  const plan = useMemo(() => shownPlan(wholePlan), [wholePlan])
   const stats = useMemo(() => planStats(plan, now ?? 0), [plan, now])
+  const finish = useMemo<number | null>(() => (now === null ? null : paceForecast(plan, now).finish), [plan, now])
   const rows = useMemo(() => tableRows(stats.weeks), [stats])
+  const range = useMemo(() => (now === null ? null : finishRange(plan, now)), [plan, now])
+  const [byLabel, setByLabel] = useByLabel()
+  const labelled = plan.calendars.some((c) => c.labels?.length)
   const fullscreen = useFullscreen()
   // The whole screen is for the charts: it is laid out as Expand lays it out.
   const wide = expanded || fullscreen.on
@@ -51,53 +89,101 @@ export function DashboardPage({ plan, headerAside, now: fixed, expanded = false,
     ...(fullscreen.supported && { 'shift+f': fullscreen.toggle }),
   })
 
+  const heading = (
+    <PageHeading
+      title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>}
+      summary={planSummary(plan)}
+      actions={
+        (labelled || (wide && toggleExpanded)) && (
+          <>
+            {labelled && (
+              <div className="text-[13px]">
+                <Segmented
+                  label={m.dash_group()}
+                  value={byLabel ? 'label' : 'course'}
+                  options={[
+                    { value: 'course', label: m.dash_group_course() },
+                    { value: 'label', label: m.dash_group_label() },
+                  ]}
+                  onChange={(next) => setByLabel(next === 'label')}
+                />
+              </div>
+            )}
+            {/* The app's bar has Expand and Full screen; the wide layout leaves it out. */}
+            {wide && toggleExpanded && (
+              <ScreenButtons
+                expanded={expanded}
+                onToggleExpanded={toggleExpanded}
+                fullscreen={fullscreen.supported ? fullscreen : undefined}
+                labels={{
+                  expand: m.expand(),
+                  collapse: m.collapse(),
+                  expandHint: m.dash_expand_hint(),
+                  fullscreen: m.fullscreen(),
+                  fullscreenExit: m.fullscreen_exit(),
+                  fullscreenHint: m.fullscreen_hint(),
+                }}
+                className="py-1! text-[13px]"
+              />
+            )}
+          </>
+        )
+      }
+    />
+  )
+
   return (
     <div
-      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : 'mx-auto max-w-[1240px] pt-3.5 pb-10 md:pt-5 md:pb-12'}`}
+      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-10 md:pt-5 md:pb-12`}`}
     >
-      {!wide && (
-        <PageHeader aside={headerAside} actions={<HelpToggle label={m.help_toggle()} className="max-md:flex-none!" />}>
-          <h1 className="text-[22px]/[1.2] font-semibold tracking-[-0.01em]">{m.dashboard()}</h1>
-        </PageHeader>
+      {/* The app's bar names the page on screen. */}
+      <h1 className="sr-only">{m.dashboard()}</h1>
+      {/* The plan stays named in the wide layout, which leaves the app's bar out: the row then sticks at the top. */}
+      {wide ? (
+        <div ref={stickyTop} className={PINNED}>
+          {heading}
+        </div>
+      ) : (
+        heading
       )}
-      {/* Out of the header, so the plan stays named while the header is hidden. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="min-w-0 flex-1 basis-[240px] text-[14px] text-muted">
-          {plan.meta.title} · {m.dash_until({ date: fmtDay(parseLocal(plan.meta.planEnd)) })}
-        </p>
-        {toggleExpanded && (
-          <div className="flex gap-2">
-            <ScreenButtons
-              expanded={expanded}
-              onToggleExpanded={toggleExpanded}
-              fullscreen={fullscreen.supported ? fullscreen : undefined}
-              labels={{
-                expand: m.expand(),
-                collapse: m.collapse(),
-                expandHint: m.dash_expand_hint(),
-                fullscreen: m.fullscreen(),
-                fullscreenExit: m.fullscreen_exit(),
-                fullscreenHint: m.fullscreen_hint(),
-              }}
-              className="py-1! text-[13px]"
-            />
-          </div>
-        )}
+
+      <StatTiles plan={plan} stats={stats} now={now} onCatchUp={onCatchUp} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
+        <StudyStreak plan={plan} now={now} />
+        <WeekOutcomes plan={plan} now={now} />
+        <BurnUp stats={stats} now={now} forecast={finish} range={range} />
+        <PaceForecast
+          plan={plan}
+          now={now}
+          onFillTimes={onFillTimes}
+          onReschedule={
+            onReschedule && now !== null ? (calendar) => onReschedule({ from: ymd(now), calendar }) : undefined
+          }
+        />
+        <RatioStrip plan={plan} />
+        <BiasTrend plan={plan} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <WeeklyLoad
+          plan={plan}
+          stats={stats}
+          now={now}
+          byLabel={labelled && byLabel}
+          onReschedule={
+            onReschedule && now !== null
+              ? (monday) => onReschedule({ from: ymd(Math.max(monday, startOfDay(now))) })
+              : undefined
+          }
+        />
+        <CourseBars plan={plan} now={now} byLabel={labelled && byLabel} />
       </div>
 
-      <StatTiles plan={plan} stats={stats} now={now} />
-      <StudyStreak plan={plan} now={now} />
-      <BurnUp stats={stats} now={now} forecast={now === null ? null : paceForecast(plan, now).finish} />
-      <PaceForecast plan={plan} now={now} />
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <WeeklyLoad plan={plan} stats={stats} now={now} />
-        <CourseBars plan={plan} />
-      </div>
+      <ModuleOverruns plan={plan} />
 
       <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
-        <summary className="cursor-pointer text-[14px] font-semibold">{m.dash_table()}</summary>
+        <summary className={`${DISCLOSURE} text-[14px]`}>{m.dash_table()}</summary>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse text-[13px] tabular-nums">
+          <table className={`${DATA_TABLE} min-w-[520px]`}>
             <thead>
               <tr className="border-b border-line text-left text-muted">
                 <th scope="col" className="py-1.5 pr-3 font-medium">
@@ -111,19 +197,56 @@ export function DashboardPage({ plan, headerAside, now: fixed, expanded = false,
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ week, totals }) => (
-                <tr key={week.monday} className="border-b border-line-soft last:border-b-0">
-                  <th scope="row" className="py-1.5 pr-3 text-left font-normal">
-                    {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
-                  </th>
-                  {totals.map((hours, i) => (
-                    // oxlint-disable-next-line react/no-array-index-key -- four fixed columns
-                    <td key={i} className="py-1.5 pl-3 text-right">
-                      {fmtHours(hours)}
+              {rows.map(({ week, totals: [planned = 0, done = 0, ...running] }) => {
+                const current = now !== null && now >= week.monday && now < week.monday + 7 * DAY
+                const ahead = now !== null && now < week.monday
+                return (
+                  <tr
+                    key={week.monday}
+                    aria-current={current ? 'date' : undefined}
+                    className={`border-b border-line-soft last:border-b-0 ${current ? 'bg-[color-mix(in_srgb,var(--today)_7%,var(--surface))] font-semibold' : ''}`}
+                  >
+                    <th
+                      scope="row"
+                      className={`py-1.5 pr-3 text-left whitespace-nowrap ${current ? 'font-semibold' : 'font-normal'}`}
+                    >
+                      {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
+                      {current && (
+                        <span className="ml-2 rounded-full border border-today px-1.5 py-px text-[11px] font-medium text-today-ink">
+                          {m.dash_today()}
+                        </span>
+                      )}
+                    </th>
+                    {/* More than the weekly budget is the number to notice in this column. */}
+                    <td
+                      className={`py-1.5 pl-3 text-right ${planned > weekBudget(plan, week.monday) ? 'text-today-ink' : ''}`}
+                    >
+                      {fmtHours(planned)}
                     </td>
-                  ))}
-                </tr>
-              ))}
+                    <td className="py-1.5 pl-3 text-right">
+                      {/* A week that has not come has nothing done yet, which is not a zero to read. */}
+                      {ahead && !done ? <span className="text-muted">—</span> : fmtHours(done)}
+                      {!ahead && planned > 0 && (
+                        <span
+                          aria-hidden
+                          className="mt-0.5 ml-auto block h-1 w-14 overflow-hidden rounded-full bg-line"
+                        >
+                          <span
+                            className="block h-full rounded-full bg-done"
+                            style={{ width: `${Math.min(1, done / planned) * 100}%` }}
+                          />
+                        </span>
+                      )}
+                    </td>
+                    {running.map((hours, i) => (
+                      // oxlint-disable-next-line react/no-array-index-key -- two fixed columns
+                      <td key={i} className={`py-1.5 pl-3 text-right ${ahead && i === 1 ? 'text-muted' : ''}`}>
+                        {fmtHours(hours)}
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

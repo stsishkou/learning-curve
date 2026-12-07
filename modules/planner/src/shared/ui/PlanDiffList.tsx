@@ -1,4 +1,4 @@
-import { fmtDay, fmtDuration } from '@lc/i18n/format'
+import { fmtDay, fmtDirection, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { changedFields, hm, HOUR, parseLocal, type Plan, type PlanDiff, type PlanEvent } from '@lc/plan-domain'
 import { calendarColor, Dot } from '@lc/ui'
@@ -13,6 +13,8 @@ interface Props {
   before: Plan
   /** Headings of the three groups, each given the number of events in it */
   labels: { added: (count: number) => string; removed: (count: number) => string; changed: (count: number) => string }
+  /** Why a changed event changed, by uid, in the person's language: shown under its row */
+  notes?: Record<string, string> | undefined
 }
 
 const colorOf = (p: Plan, id: string) => p.calendars.find((c) => c.id === id)?.color
@@ -25,16 +27,20 @@ export function changeText(was: PlanEvent, now: PlanEvent): string {
   const fields = changedFields(was, now)
   if (fields.includes('start') || fields.includes('end')) return `${slotText(was)} → ${slotText(now)}`
   if (fields.includes('title')) return was.title
+  if (fields.includes('skipped')) return now.skipped ? m.diff_session_skipped() : m.diff_session_unskipped()
   if (fields.includes('done')) return now.done ? m.diff_done() : m.diff_not_done()
-  if (fields.includes('actual') && now.actual !== undefined)
-    return m.grid_took({ time: fmtDuration((now.actual / 60) * HOUR) })
+  if (fields.includes('unfinished') && now.unfinished) return m.diff_unfinished()
+  if (fields.includes('actual') && now.actual !== undefined) {
+    const real = (now.actual / 60) * HOUR
+    return `${m.grid_took({ time: fmtDuration(real) })} ${fmtDirection(real / (parseLocal(now.end) - parseLocal(now.start)))}`.trim()
+  }
   const skipped = (now.skip ?? []).filter((day) => !(was.skip ?? []).includes(day))
   if (skipped.length) return m.diff_skipped({ days: skipped.map((day) => fmtDay(parseLocal(day))).join(', ') })
   return m.diff_details()
 }
 
 /** The events one plan adds, removes and changes compared with another, as three folding groups. */
-export function PlanDiffList({ diff, after, before, labels }: Props) {
+export function PlanDiffList({ diff, after, before, labels, notes }: Props) {
   return (
     <div className="grid gap-2">
       <Group tone="text-done-ink" sign="+" label={labels.added(diff.added.length)} count={diff.added.length}>
@@ -49,7 +55,13 @@ export function PlanDiffList({ diff, after, before, labels }: Props) {
       </Group>
       <Group tone="text-focus" sign="~" label={labels.changed(diff.changed.length)} count={diff.changed.length}>
         {diff.changed.slice(0, SHOWN).map(({ before: was, after: now }) => (
-          <Row key={now.uid} color={colorOf(after, now.calendar)} title={now.title} detail={changeText(was, now)} />
+          <Row
+            key={now.uid}
+            color={colorOf(after, now.calendar)}
+            title={now.title}
+            detail={changeText(was, now)}
+            note={notes?.[now.uid]}
+          />
         ))}
       </Group>
     </div>
@@ -78,12 +90,20 @@ function Group({ tone, sign, label, count, children }: GroupProps) {
   )
 }
 
-function Row({ color, title, detail }: { color: string | undefined; title: string; detail: string }) {
+interface RowProps {
+  color: string | undefined
+  title: string
+  detail: string
+  note?: string | undefined
+}
+
+function Row({ color, title, detail, note }: RowProps) {
   return (
-    <li className="flex items-baseline gap-2" style={calendarColor(color)}>
+    <li className="flex flex-wrap items-baseline gap-x-2" style={calendarColor(color)}>
       <Dot className="size-2 -translate-y-px" />
       <span className="min-w-0 flex-1 truncate">{title}</span>
       <em className="flex-none text-[12.5px] text-muted not-italic tabular-nums">{detail}</em>
+      {note && <span className="w-full pl-4 text-[12px] text-muted">{note}</span>}
     </li>
   )
 }

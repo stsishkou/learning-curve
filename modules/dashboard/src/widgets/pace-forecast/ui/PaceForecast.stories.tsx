@@ -1,19 +1,40 @@
-import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
+import { fmtShort } from '@lc/i18n/format'
+import { m } from '@lc/i18n/messages'
+import { MIN_LOGGED, doneWithoutTime, isSession, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { PaceForecast } from './PaceForecast'
 
-/** The fixture with a time logged on every done session: `ratio` times its planned length. */
-const logged = (ratio: number): Plan => ({
-  ...fixturePlan,
-  events: fixturePlan.events.map((e) =>
-    e.done && isSession(e)
-      ? { ...e, actual: Math.round(((parseLocal(e.end) - parseLocal(e.start)) / 60_000) * ratio) }
-      : e,
-  ),
-})
+/** The fixture with a time logged on the first `count` done sessions (all by default): `ratio` times their plan. */
+const logged = (ratio: number, count = Infinity): Plan => {
+  let left = count
+  return {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => {
+      if (!e.done || !isSession(e) || left-- <= 0) return e
+      return { ...e, actual: Math.round(((parseLocal(e.end) - parseLocal(e.start)) / 60_000) * ratio) }
+    }),
+  }
+}
+
+/** The fixture with a time logged on every done session, its ratio to the plan taken from `ratios` in turn. */
+const loggedAt = (ratios: number[]): Plan => {
+  let i = 0
+  return {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => {
+      if (!e.done || !isSession(e)) return e
+      const ratio = ratios[i++ % ratios.length] ?? 1
+      return { ...e, actual: Math.round(((parseLocal(e.end) - parseLocal(e.start)) / 60_000) * ratio) }
+    }),
+  }
+}
+
+/** Text as the page reads: Testing Library turns a no-break space into a plain one. */
+const asRead = (text: string) => text.replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Dashboard/Widgets/PaceForecast',
@@ -32,6 +53,68 @@ export const NothingLogged: Story = {
   },
 }
 
+/**
+ * Done sessions without a time are counted above the table, and a host that can open them offers to fill them in:
+ * the dashboard is read-only, so the planner opens the list.
+ */
+export const FillTimes: Story = {
+  args: { onFillTimes: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const count = fixturePlan.events.filter(doneWithoutTime).length
+    await expect(canvas.getByText(m.unlogged_bar({ count }))).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: m.unlogged_fill() }))
+    await expect(args.onFillTimes).toHaveBeenCalled()
+  },
+}
+
+/** The help marks are on while the story runs, as after pressing "Explain the page". */
+const withHelp = () => {
+  localStorage.setItem('lc-help', '1')
+  return () => localStorage.removeItem('lc-help')
+}
+
+/** The card's help note, opened as a press on its mark opens it: a scripted click does not invoke a popover. */
+async function openHelp(canvasElement: HTMLElement): Promise<HTMLElement> {
+  await within(canvasElement).findByRole('button', { name: m.help_forecast_title() })
+  const note = canvasElement.querySelector<HTMLElement>('[role="note"]')
+  if (!note) throw new Error('No help note')
+  note.showPopover()
+  // The note fades in.
+  await waitFor(() => expect(within(note).getByText(m.help_forecast_read())).toBeVisible())
+  return note
+}
+
+/**
+ * The help mark explains the columns, says what the forecast assumes, and ends with the one thing worth doing now and
+ * its button: here, done sessions have no time, so it offers to fill them in and closes itself on the press.
+ */
+export const HelpSaysWhatToDo: Story = {
+  args: { onFillTimes: fn() },
+  beforeEach: withHelp,
+  play: async ({ args, canvasElement }) => {
+    const box = await openHelp(canvasElement)
+    const note = within(box)
+    await expect(note.getByText(m.help_forecast_read())).toBeVisible()
+    await expect(note.getByText(m.help_forecast_expect())).toBeVisible()
+    const count = fixturePlan.events.filter(doneWithoutTime).length
+    await expect(note.getByText(m.help_forecast_advice_fill({ count }), { exact: false })).toBeVisible()
+    await userEvent.click(note.getByRole('button', { name: m.unlogged_fill() }))
+    await expect(args.onFillTimes).toHaveBeenCalled()
+    await expect(box.matches(':popover-open')).toBe(false)
+  },
+}
+
+/** With every time logged and no course past its deadline, the help says there is nothing to change. */
+export const HelpSaysNothingToChange: Story = {
+  args: { plan: logged(1) },
+  beforeEach: withHelp,
+  play: async ({ canvasElement }) => {
+    const note = within(await openHelp(canvasElement))
+    await expect(note.getByText(m.help_forecast_advice_ok())).toBeVisible()
+  },
+}
+
 const noDeadline: Plan = { ...fixturePlan, events: fixturePlan.events.filter((e) => e.kind !== 'milestone') }
 
 /** Without a deadline the forecast has no line about one. */
@@ -47,3 +130,87 @@ export const SlowerThanPlanned: Story = { args: { plan: logged(1.5) } }
 
 /** Sessions took three quarters of their slot: the work runs out before the last planned day. */
 export const FasterThanPlanned: Story = { args: { plan: logged(0.75) } }
+
+/**
+ * A few sessions logged, all slow: too few to judge, so the course shows no pace and the forecast keeps to the
+ * plan until six are logged.
+ */
+export const TooFewLogged: Story = {
+  args: { plan: logged(2, 3) },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(m.dash_pace_wait({ count: MIN_LOGGED }))).toBeVisible()
+  },
+}
+
+/** Most sessions logged: the pace comes from them, and a second line shows what it would be if the rest took their plan. */
+export const PartlyLogged: Story = { args: { plan: logged(1.5, 8) } }
+
+/**
+ * Logged times that vary: under each forecast a range says by when half and nine in ten of the simulated futures
+ * are done. A course with too few logged sessions of its own draws from those of every course, and says so.
+ */
+export const WithRange: Story = {
+  args: { plan: loggedAt([1, 1.5, 0.75, 2, 1.25]) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const lines = fixturePlan.calendars.flatMap((calendar) => {
+      const range = finishRange(args.plan, fixtureNow, { calendar: calendar.id })
+      if (!range) return []
+      const text = m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })
+      return [asRead(range.scope === 'all' ? `${text} · ${m.dash_forecast_range_all()}` : text)]
+    })
+    await expect(lines.length).toBeGreaterThan(1)
+    await Promise.all(lines.map((line) => expect(canvas.getByText(line)).toBeVisible()))
+  },
+}
+
+const slower = logged(1.5)
+/** Slower than planned, with a planned finish for the LLM course: the certificates keep their deadline, Python has neither. */
+const targets: Plan = {
+  ...slower,
+  calendars: slower.calendars.map((c) => (c.id === 'hfllm' ? { ...c, finish: '2027-02-28' } : c)),
+}
+
+const gapOf = (id: string) => {
+  const finish = paceForecast(targets, fixtureNow, id).finish
+  return finish === null ? null : forecastGap(scheduleStatus(targets, fixtureNow, id), ymd(finish))
+}
+const day = (ymdDay: string) => fmtShort(parseLocal(`${ymdDay}T00:00`))
+
+/**
+ * Each forecast is measured against the course's target, which is named under it: the deadline of the certificates,
+ * the planned finish of the LLM course. Python has neither, so its forecast is measured against its own plan.
+ */
+export const ForecastAgainstTheTarget: Story = {
+  args: { plan: targets },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const rowOf = (id: string) => {
+      const name = targets.calendars.find((c) => c.id === id)?.name ?? id
+      const row = canvas.getByRole('rowheader', { name }).closest('tr')
+      if (!row) throw new Error(`no row for ${id}`)
+      return within(row)
+    }
+    const certs = gapOf('certs')
+    const llm = gapOf('hfllm')
+    const python = gapOf('pypy')
+    if (certs === null || llm === null || python === null) throw new Error('every course has a forecast')
+    await expect(rowOf('certs').getByText(asRead(m.target_deadline({ date: day('2026-12-30') })))).toBeVisible()
+    await expect(
+      rowOf('certs').getByText(certs < 0 ? `▼ ${m.gap_late({ count: -certs })}` : `▲ ${m.gap_spare({ count: certs })}`),
+    ).toBeVisible()
+    await expect(rowOf('hfllm').getByText(asRead(m.target_planned({ date: day('2027-02-28') })))).toBeVisible()
+    await expect(
+      rowOf('hfllm').getByText(llm < 0 ? `▼ ${m.gap_late({ count: -llm })}` : `▲ ${m.gap_spare({ count: llm })}`),
+    ).toBeVisible()
+    // Without a target the forecast is measured against the course's own plan.
+    const planVerdict =
+      python < 0
+        ? `▼ ${m.forecast_late({ count: -python })}`
+        : python > 0
+          ? `▲ ${m.forecast_early({ count: python })}`
+          : `✓ ${m.forecast_on_time()}`
+    await expect(rowOf('pypy').getByText(planVerdict)).toBeVisible()
+    await expect(rowOf('pypy').queryByText(/дедлайн|плановому|deadline|planned finish/)).toBeNull()
+  },
+}

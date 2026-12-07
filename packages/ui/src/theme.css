@@ -36,6 +36,8 @@
   --breakpoint-*: initial;
   --breakpoint-md: 701px;
   --breakpoint-lg: 961px;
+  --breakpoint-xl: 1500px;
+  --breakpoint-2xl: 1800px;
   --font-sans: 'Golos Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --font-display: 'Unbounded', 'Golos Text', 'Segoe UI', system-ui, sans-serif;
 }
@@ -216,6 +218,47 @@
   }
 }
 
+/* A box that scrolls up and down fades its content at an edge with more beyond it, and only there, so a row cut by
+   the edge reads as "more below" rather than as broken. Each band grows as the person scrolls away from its end;
+   while the content fits the scroll timeline is inactive and nothing fades. The bands are registered so they
+   interpolate, and focus stops clear of them. Without scroll-driven animations nothing fades and the scrollbar is
+   the cue. */
+@property --lc-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --lc-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.lc-scroll-fade {
+  --lc-fade-size: 2rem;
+  scroll-padding-block: var(--lc-fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--lc-fade-start) no-repeat no-clip,
+    linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--lc-fade-end) no-repeat no-clip;
+  animation:
+    lc-fade-start linear both,
+    lc-fade-end linear both;
+  animation-timeline: scroll(self block);
+  animation-range:
+    0 var(--lc-fade-size),
+    calc(100% - var(--lc-fade-size)) 100%;
+}
+@keyframes lc-fade-start {
+  to {
+    --lc-fade-start: var(--lc-fade-size);
+  }
+}
+@keyframes lc-fade-end {
+  from {
+    --lc-fade-end: var(--lc-fade-size);
+  }
+}
+
 /* Only the calendar changes between two views or two weeks: it alone gets a name, the rest of the page is one
    picture that does not move. */
 .lc-calendar {
@@ -224,6 +267,62 @@
 ::view-transition-old(lc-calendar),
 ::view-transition-new(lc-calendar) {
   animation-duration: 180ms;
+}
+/* A step in time slides the way it goes: the next week comes from the right, the next month from below. The box
+   clips both pictures, so neither passes over the side panel. */
+::view-transition-group(lc-calendar) {
+  overflow: clip;
+}
+html:active-view-transition-type(lc-slide) {
+  &::view-transition-old(lc-calendar) {
+    animation: 260ms ease-in-out both lc-slide-out;
+  }
+  &::view-transition-new(lc-calendar) {
+    animation: 260ms ease-in-out both lc-slide-in;
+  }
+}
+html:active-view-transition-type(lc-forward) {
+  --lc-slide: 100%;
+}
+html:active-view-transition-type(lc-back) {
+  --lc-slide: -100%;
+}
+/* The edge a dragged event is held at fills while it waits to turn the period. */
+@keyframes lc-turn {
+  from {
+    opacity: 0.08;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+@keyframes lc-slide-out {
+  to {
+    translate: calc(var(--lc-slide) * -1) 0;
+  }
+}
+@keyframes lc-slide-in {
+  from {
+    translate: var(--lc-slide) 0;
+  }
+}
+html:active-view-transition-type(lc-axis-y) {
+  &::view-transition-old(lc-calendar) {
+    animation-name: lc-slide-out-y;
+  }
+  &::view-transition-new(lc-calendar) {
+    animation-name: lc-slide-in-y;
+  }
+}
+@keyframes lc-slide-out-y {
+  to {
+    translate: 0 calc(var(--lc-slide) * -1);
+  }
+}
+@keyframes lc-slide-in-y {
+  from {
+    translate: 0 var(--lc-slide);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -260,4 +359,53 @@
       flip-inline,
       flip-block flip-inline;
   }
+}
+
+/* The one tooltip of the page (tooltip.ts), placed by script under or over its element. A popover, so the rules
+   that the browser gives one, a frame in the middle of the window, are taken back here. */
+.lc-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgb(10 16 30 / 0.25);
+}
+
+/* Icons only (icons-only.tsx): a button with an icon keeps its word for a screen reader but does not show it, and
+   its tooltip names it. Shortcut keys go with the word. */
+:root[data-icons='only'] [data-label] {
+  padding-inline: 0.625rem;
+  & > .lc-label {
+    /* Left where it was, a word at the end of a row that scrolls sideways would get out of the row and widen the page. */
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & kbd {
+    display: none;
+  }
+}
+.lc-tip > b {
+  display: block;
+  font-weight: 600;
+}
+.lc-tip > b + span {
+  display: block;
+  font-weight: 400;
+  opacity: 0.8;
 }

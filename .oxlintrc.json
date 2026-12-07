@@ -140,7 +140,7 @@
     "react/exhaustive-deps": "error",
     "paraglide/no-dynamic-message-access": ["error", { "messageModuleDirectories": ["paraglide"] }]
   },
-  // Workspace dependency rules: app → modules → domain and shared; data → domain. pnpm already refuses an import
+  // Workspace dependency rules: the layer rule of docs/architecture.md, checked on package.json by scripts/check-graph.ts. pnpm already refuses an import
   // of a package that is not in package.json; these rules say which dependencies may be added at all.
   "overrides": [
     {
@@ -185,8 +185,17 @@
                 "message": "A module never imports another module or the app: the app composes them through props and slots."
               },
               {
-                "group": ["@lc/plan-data", "node:*", "@tanstack/react-start", "@tanstack/react-start/**"],
-                "message": "Modules are browser-safe and transport-free: the app owns storage and server functions and passes data in."
+                "group": [
+                  "@lc/plan-data",
+                  "@lc/plan-data/*",
+                  "@lc/plan-service",
+                  "@lc/plan-service/*",
+                  "@lc/plan-content",
+                  "node:*",
+                  "@tanstack/react-start",
+                  "@tanstack/react-start/**"
+                ],
+                "message": "Modules are browser-safe and transport-free: the app owns storage, services and server functions and passes data in."
               }
             ]
           }
@@ -210,6 +219,324 @@
       }
     },
     {
+      "files": ["packages/plan-domain/src/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../insights",
+                  "../insights/**",
+                  "../protocol",
+                  "../protocol/**",
+                  "../ics",
+                  "../ics/**",
+                  "../sync",
+                  "../sync/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
+                ],
+                "message": "core imports no other area: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/insights/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../protocol",
+                  "../protocol/**",
+                  "../ics",
+                  "../ics/**",
+                  "../sync",
+                  "../sync/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
+                ],
+                "message": "insights may import only core: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/focus/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../insights",
+                  "../insights/**",
+                  "../protocol",
+                  "../protocol/**",
+                  "../ics",
+                  "../ics/**",
+                  "../sync",
+                  "../sync/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**"
+                ],
+                "message": "focus may import only core: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/protocol/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../ics",
+                  "../ics/**",
+                  "../sync",
+                  "../sync/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
+                ],
+                "message": "protocol may import only core, insights: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/ics/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../insights",
+                  "../insights/**",
+                  "../protocol",
+                  "../protocol/**",
+                  "../sync",
+                  "../sync/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
+                ],
+                "message": "ics may import only core: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/sync/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../insights",
+                  "../insights/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
+                ],
+                "message": "sync may import only core, protocol, ics: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/rebalance/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../insights",
+                  "../insights/**",
+                  "../protocol",
+                  "../protocol/**",
+                  "../ics",
+                  "../ics/**",
+                  "../sync",
+                  "../sync/**",
+                  "../fixtures",
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**"
+                ],
+                "message": "rebalance may import only core: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // A test may use the fixtures and any area to set a scene; the direction rule is for the code under test.
+      "files": ["packages/plan-domain/src/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-content/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "!@lc/plan-domain", "react", "react/**", "react-dom", "node:*"],
+                "message": "The content depends on the domain only: no framework, no Node."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-service/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*/src", "@lc/*/src/**", "**/apps/**", "**/modules/**", "**/packages/**"],
+                "message": "Depend on the package and import it through its public entry, not by path."
+              },
+              {
+                "group": [
+                  "@lc/*",
+                  "!@lc/plan-domain",
+                  "!@lc/plan-domain/*",
+                  "react",
+                  "react/**",
+                  "react-dom",
+                  "react-dom/**",
+                  "node:*"
+                ],
+                "message": "The service depends on the domain only: stores and outside services come in as ports."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-service/src/testing/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*/src", "@lc/*/src/**", "**/apps/**", "**/modules/**", "**/packages/**"],
+                "message": "Depend on the package and import it through its public entry, not by path."
+              },
+              {
+                "group": [
+                  "@lc/*",
+                  "!@lc/plan-domain",
+                  "!@lc/plan-domain/*",
+                  "react",
+                  "react/**",
+                  "react-dom",
+                  "react-dom/**",
+                  "node:*"
+                ],
+                "message": "The testing kit depends on the domain and Vitest only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/plan-data/**"],
       "rules": {
         "no-restricted-imports": [
@@ -217,8 +544,33 @@
           {
             "patterns": [
               {
-                "group": ["@lc/*", "!@lc/plan-domain", "react", "react/**"],
-                "message": "The data store depends on the domain only."
+                "group": ["@lc/*", "!@lc/plan-domain", "!@lc/plan-content", "!@lc/plan-service", "react", "react/**"],
+                "message": "The data store depends on the domain, the content and the service only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-data/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@lc/*",
+                  "!@lc/plan-domain",
+                  "!@lc/plan-domain/*",
+                  "!@lc/plan-content",
+                  "!@lc/plan-service",
+                  "!@lc/plan-service/testing",
+                  "react",
+                  "react/**"
+                ],
+                "message": "The data store depends on the domain, the content and the service only."
               }
             ]
           }
@@ -235,6 +587,113 @@
               {
                 "group": ["@lc/*", "node:*"],
                 "message": "Shared packages know nothing about the plan, the modules or the app."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/docs-contract/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*/src", "@lc/*/src/**", "**/apps/**", "**/modules/**", "**/packages/**"],
+                "message": "Depend on the package and import it through its public entry, not by path."
+              },
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "react-dom/**", "node:*"],
+                "message": "The docs contract is types and pure helpers: importing it puts no code of the guide in a host."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/remote-host/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*/src", "@lc/*/src/**", "**/apps/**", "**/modules/**", "**/packages/**"],
+                "message": "Depend on the package and import it through its public entry, not by path."
+              },
+              {
+                "group": ["@lc/*", "node:*"],
+                "message": "The remote host imports no workspace package, so any React host can use it; only ./docs reads the docs contract."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/remote-host/src/docs/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*/src", "@lc/*/src/**", "**/apps/**", "**/modules/**", "**/packages/**"],
+                "message": "Depend on the package and import it through its public entry, not by path."
+              },
+              {
+                "group": ["@lc/*", "!@lc/docs-contract", "node:*"],
+                "message": "The docs hook depends on the docs contract only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/docs/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*/src", "@lc/*/src/**", "**/apps/**", "**/modules/**", "**/packages/**"],
+                "message": "Depend on the package and import it through its public entry, not by path."
+              },
+              {
+                "group": ["@lc/*", "!@lc/docs-contract", "!@lc/ui", "!@lc/ui/*"],
+                "message": "The guide reads the planner from git and never imports it: it depends on the contract and the UI kit only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/docs-harness/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*/src", "@lc/*/src/**", "**/apps/**", "**/modules/**", "**/packages/**"],
+                "message": "Depend on the package and import it through its public entry, not by path."
+              },
+              {
+                "group": [
+                  "@lc/*",
+                  "!@lc/docs-contract",
+                  "!@lc/remote-host",
+                  "!@lc/remote-host/*",
+                  "!@lc/ui",
+                  "!@lc/ui/*"
+                ],
+                "message": "The harness loads the guide through federation, as a host does: it never imports @lc/docs."
               }
             ]
           }

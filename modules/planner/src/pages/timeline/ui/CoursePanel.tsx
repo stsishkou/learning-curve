@@ -1,14 +1,15 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { addDays, laneSpare, parseLocal, type CalendarLane, type LaneChange, type RuleWarning } from '@lc/plan-domain'
+import { addDays, DAY, parseLocal, type RuleWarning } from '@lc/plan-domain'
+import { laneSpare, stepLaneMove, type CalendarLane, type LaneChange } from '@lc/plan-domain/insights'
 import { Button, calendarColor, Dot, FIELD, INPUT, X } from '@lc/ui'
 
 import { RuleWarningList } from '../../../shared/ui'
-import type { CourseEdit } from '../model/use-timeline-draft'
+import { deadlineEdit, type CourseEdit } from '../model/course-steps'
 
 interface Props {
-  /** The picked course as the plan has it; null when none is picked */
-  lane: CalendarLane | null
+  /** The picked course as the plan has it */
+  lane: CalendarLane
   /** How the draft changes it */
   change?: LaneChange | undefined
   /** What the draft asks of it */
@@ -23,7 +24,9 @@ interface Props {
   today: string | null
   /** Changes what the draft asks of the course; null takes it out of the draft. Without it the panel only shows */
   onEdit?: ((patch: CourseEdit | null) => void) | undefined
-  /** How far the whole move may go, in days; null when nothing is left to move */
+  /** Has the course go on in the week of the day, `YYYY-MM-DD` */
+  onStartOn?: ((day: string) => void) | undefined
+  /** How far the whole move may go, in days: 0 or within them; null when nothing is left to move */
   bounds: { min: number; max: number } | null
   /** Present when the host can re-balance: the finish-by controls show */
   canRebalance: boolean
@@ -38,11 +41,19 @@ const datesOf = (lane: CalendarLane) =>
   m.timeline_dates({ from: fmtShort(day(lane.first)), to: fmtShort(day(lane.last)) })
 const deadlineText = (lane: CalendarLane) =>
   lane.deadline === null ? m.timeline_no_deadline() : fmtDay(day(lane.deadline))
+const plannedText = (lane: CalendarLane) =>
+  lane.calendar.finish === undefined ? m.timeline_no_deadline() : fmtDay(day(lane.calendar.finish))
 
 function spareOf(lane: CalendarLane): string {
   const spare = laneSpare(lane)
   if (spare === null) return '—'
   return spare < 0 ? m.timeline_late({ days: -spare }) : m.timeline_spare({ days: spare })
+}
+
+function pauseOf(lane: CalendarLane): string {
+  if (!lane.pause) return '—'
+  const days = Math.round((day(lane.pause.to) - day(lane.pause.from)) / DAY) + 1
+  return m.timeline_paused_days({ days })
 }
 
 const weeksText = (days: number) => {
@@ -76,16 +87,19 @@ function Fact({ label, now, draft }: FactProps) {
 /** The picked course: its dates, deadline and spare days now and in the draft, and the ways to change them. */
 export function CoursePanel(props: Props) {
   const { lane, change, edit, warnings, working, failed, today, bounds, onEdit, canRebalance, onMore, onClose } = props
-  if (!lane) {
-    return (
-      <section aria-label={m.timeline_course()} className="rounded-2xl border border-line bg-surface p-4 md:p-5">
-        <p className="text-[13.5px]/[1.5] text-muted">{m.timeline_pick()}</p>
-      </section>
-    )
-  }
+  const { onStartOn } = props
   const after = change?.after
-  const deadline = edit?.deadline ?? lane.deadline
+  // What the draft makes of the deadline: the day it sets, none when it removes it, else where a move takes it.
+  const deadline = edit?.deadline === undefined ? (after ?? lane).deadline : edit.deadline
   const move = edit?.move ?? 0
+  const earlier = bounds ? stepLaneMove(bounds, move, -1) : move
+  const later = bounds ? stepLaneMove(bounds, move, 1) : move
+  const resume = (after ?? lane).openFrom
+  // The deadline as the plan or the draft sets it, not where a move would carry it: a finish asked for keeps it there.
+  const ownDeadline = edit?.deadline === undefined ? lane.deadline : edit.deadline
+  const storedFinish = lane.calendar.finish ?? null
+  const plannedFinish = edit?.plannedFinish === undefined ? storedFinish : edit.plannedFinish
+  const earliestFinish = resume !== null && today !== null && resume > today ? resume : today
   return (
     <section
       aria-label={m.timeline_course()}
@@ -102,7 +116,7 @@ export function CoursePanel(props: Props) {
             type="button"
             className="-mt-1 -mr-1 ml-auto grid size-7 flex-none place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
             aria-label={m.close()}
-            title={m.close()}
+            data-tip={m.close()}
             onClick={onClose}
           >
             <X size={16} aria-hidden />
@@ -126,7 +140,11 @@ export function CoursePanel(props: Props) {
         <tbody>
           <Fact label={m.timeline_row_dates()} now={datesOf(lane)} draft={after && datesOf(after)} />
           <Fact label={m.reschedule_deadline()} now={deadlineText(lane)} draft={after && deadlineText(after)} />
-          <Fact label={m.timeline_row_spare()} now={spareOf(lane)} draft={after && spareOf(after)} />
+          <Fact label={m.timeline_row_planned_finish()} now={plannedText(lane)} draft={after && plannedText(after)} />
+          <Fact label={m.timeline_row_plan_gap()} now={spareOf(lane)} draft={after && spareOf(after)} />
+          {(lane.pause ?? after?.pause) && (
+            <Fact label={m.timeline_row_paused()} now={pauseOf(lane)} draft={after && pauseOf(after)} />
+          )}
           {change && <Fact label={m.timeline_row_moved()} now="0" draft={String(change.moved)} />}
         </tbody>
       </table>
@@ -145,16 +163,32 @@ export function CoursePanel(props: Props) {
           <div className="grid gap-1.5">
             <span className="text-[13px] text-muted">
               {m.timeline_move_by()}
-              {move ? ` · ${weeksText(move)}` : ''}
+              {move
+                ? ` · ${move % 7 === 0 ? weeksText(move) : m.timeline_delta_days({ days: `${move > 0 ? '+' : '−'}${Math.abs(move)}` })}`
+                : ''}
             </span>
             <div className="flex flex-wrap gap-2 *:flex-1">
-              <Button disabled={!bounds || move - 7 < bounds.min} onClick={() => onEdit({ move: move - 7 })}>
+              <Button disabled={earlier === move} onClick={() => onEdit({ move: earlier })}>
                 {m.timeline_earlier_week()}
               </Button>
-              <Button disabled={!bounds || move + 7 > bounds.max} onClick={() => onEdit({ move: move + 7 })}>
+              <Button disabled={later === move} onClick={() => onEdit({ move: later })}>
                 {m.timeline_later_week()}
               </Button>
             </div>
+            {onStartOn && bounds && resume !== null && (
+              <label className={FIELD}>
+                {m.timeline_start_on()}
+                <input
+                  type="date"
+                  className={INPUT}
+                  value={resume}
+                  min={today ?? undefined}
+                  onChange={(e) => {
+                    if (e.target.value) onStartOn(e.target.value)
+                  }}
+                />
+              </label>
+            )}
           </div>
           {canRebalance && (
             <div className="grid gap-1.5">
@@ -164,26 +198,57 @@ export function CoursePanel(props: Props) {
                   type="date"
                   className={INPUT}
                   value={edit?.finishBy ?? ''}
-                  min={today ?? undefined}
+                  min={earliestFinish ?? undefined}
                   onChange={(e) => onEdit({ finishBy: e.target.value || undefined })}
                 />
               </label>
-              {deadline !== null && (
-                <Button onClick={() => onEdit({ finishBy: addDays(deadline, -1) })}>
+              {ownDeadline && (
+                <Button onClick={() => onEdit({ finishBy: addDays(ownDeadline, -1) })}>
                   {m.timeline_finish_by_deadline()}
                 </Button>
               )}
             </div>
           )}
+          <div className="grid gap-1.5">
+            <label className={FIELD}>
+              {m.reschedule_deadline()}
+              <input
+                type="date"
+                className={INPUT}
+                value={deadline ?? ''}
+                onChange={(e) => {
+                  const picked = e.target.value
+                  onEdit(picked ? deadlineEdit(lane.deadline, edit, picked) : { deadline: undefined })
+                }}
+              />
+            </label>
+            {lane.deadline !== null && move !== 0 && !edit?.finishBy && edit?.deadline === undefined && (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={!edit?.deadlineStays}
+                  onChange={(e) => onEdit({ deadlineStays: e.target.checked ? undefined : true })}
+                />
+                {m.timeline_deadline_moves()}
+              </label>
+            )}
+            {deadline && (
+              // A deadline only the draft has is dropped from the draft; one the plan has is removed.
+              <Button onClick={() => onEdit({ deadline: lane.deadline === null ? undefined : null })}>
+                {m.timeline_remove_deadline()}
+              </Button>
+            )}
+          </div>
           <label className={FIELD}>
-            {m.reschedule_deadline()}
+            {m.timeline_row_planned_finish()}
             <input
               type="date"
               className={INPUT}
-              value={deadline ?? ''}
+              value={plannedFinish ?? ''}
               onChange={(e) => {
-                const picked = e.target.value
-                onEdit({ deadline: picked && picked !== lane.deadline ? picked : undefined })
+                const picked = e.target.value || null
+                // The day the plan already has asks nothing; an emptied field clears a stored one.
+                onEdit({ plannedFinish: picked === storedFinish ? undefined : picked })
               }}
             />
           </label>

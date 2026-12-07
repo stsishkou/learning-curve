@@ -1,17 +1,27 @@
+import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
   HOUR,
+  addDays,
+  deadlineOf,
+  doneWithoutTime,
+  hiddenCalendarIds,
   isSession,
   mondayOf,
   moveOccurrence,
+  moveRepeats,
+  nextFreeSlot,
+  nowMinsk,
   occurrences,
   parseLocal,
-  planFileName,
+  planLabels,
   planStart,
   removeOccurrence,
-  reviewOffers,
+  removeRepeats,
+  shownPlan,
   startOfDay,
+  startOfMonth,
   toLocalString,
   ymd,
   zoneShift,
@@ -21,13 +31,17 @@ import {
   type Plan,
   type PlanChange,
   type PlanEvent,
-  type RebalanceRequest,
-  type RebalanceResult,
+  type RepeatScope,
+  type DayKind,
 } from '@lc/plan-domain'
-import { Button, CalendarSync, HelpToggle, Hint, useFullscreen, useHelpMode, useShortcuts } from '@lc/ui'
-import { useMemo, useState, type ReactNode } from 'react'
+import { planFileName } from '@lc/plan-domain/ics'
+import { reviewOffers } from '@lc/plan-domain/insights'
+import { previewUpdate } from '@lc/plan-domain/protocol'
+import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
+import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { Backlog } from '../../../features/backlog'
+import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
 import { BusyFeedDialog, useBusy, type BusySource } from '../../../features/busy-overlay'
 import {
   attentionOf,
@@ -43,18 +57,21 @@ import {
 import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
 import { EventDialog } from '../../../features/edit-event'
-import { CalendarFilter, useHiddenCalendars } from '../../../features/filter-calendars'
+import { CalendarFilter, LabelFilter, useHiddenCalendars } from '../../../features/filter-calendars'
 import { describeStep, HistoryDialog } from '../../../features/history'
 import { ShortcutsDialog } from '../../../features/keyboard-shortcuts'
-import { CalendarsDialog } from '../../../features/manage-calendars'
-import { FileBanner, OpenPlanFile, type PlanLibrary } from '../../../features/open-plan-file'
+import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from '../../../features/log-done'
+import { CalendarsDialog, NewCourseDialog } from '../../../features/manage-calendars'
+import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/open-plan-file'
 import { ReviewBar, useDismissedReviews } from '../../../features/plan-reviews'
+import { CountdownDialog, DaysOffDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
-import { RescheduleDialog } from '../../../features/reschedule'
+import { RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
-import { WeekReviewDialog } from '../../../features/week-review'
-import { appName, eventKey, useModKey, useNow } from '../../../shared/lib'
+import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
+import { appName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
+import { RepeatScopeDialog, dayKindName } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { MonthGrid } from '../../../widgets/month-grid'
@@ -63,52 +80,77 @@ import { Runway } from '../../../widgets/runway'
 import { WeekGrid } from '../../../widgets/week-grid'
 import { YearGrid } from '../../../widgets/year-grid'
 import { buildActions, type DialogName } from '../model/build-actions'
-import { toCommands, toMenuItems, toShortcutRows, toShortcuts } from '../model/planner-actions'
+import { toCommands, toMenuItem, toMenuItems, toShortcutRows, toShortcuts } from '../model/planner-actions'
 import type { PlannerSearch } from '../model/search'
+import type { SlideHint } from '../model/slide'
 import { useDialogFlags } from '../model/use-dialog-flags'
 import { useEventDraft } from '../model/use-event-draft'
-import { usePlanSession, type PlannerState } from '../model/use-plan-session'
+import { usePlanSession, type PlannerPlan } from '../model/use-plan-session'
 import { usePlannerView } from '../model/use-planner-view'
 import { useQuietChange } from '../model/use-quiet-change'
+import { useRunwayOpen } from '../model/use-runway-open'
+import { useSickLeave } from '../model/use-sick-leave'
+import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
 import { InsightTabs } from './InsightTabs'
+import { NoticeFold } from './NoticeFold'
 import { OverdueBar } from './OverdueBar'
-import { PlannerHeader } from './PlannerHeader'
+import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
+import { ProposalBar } from './ProposalBar'
+import { RuleWarningBar } from './RuleWarningBar'
+import { SickBar } from './SickBar'
 import { UndoBar } from './UndoBar'
 
-interface Props {
-  /** The plan with what the host knows about it: `{ plan, canEdit, edited, trash, history }` */
-  state: PlannerState
-  /** The part of the view kept in the URL: the week, the view, the open event */
+/** The part of the view kept in the URL, and how to change it */
+export interface PlannerUrl {
+  /** The week, the view, the open event */
   search: PlannerSearch
-  /** Merges the given keys into the URL; `undefined` removes a key. */
-  onSearchChange: (patch: PlannerSearch) => void
-  /** Stores one change. Resolves once `state` is fresh; rejects with the reason. */
-  onChange: (change: PlanChange) => Promise<void>
-  /** Moves the plan to a point of its history: 0 is before the first change. Resolves once `state` is fresh. */
-  onTravel: (cursor: number) => Promise<void>
-  /** Stores the changes of an update in order, all or none. Without it they are sent to `onChange` one by one */
-  onChangeAll?: (changes: PlanChange[]) => Promise<void>
+  /**
+   * Merges the given keys into the URL; `undefined` removes a key. `hint` says which way the period goes, for a
+   * host that animates the change.
+   */
+  onSearchChange: (patch: PlannerSearch, hint?: SlideHint) => void
+}
+
+/** What the host may be able to do beyond the plan itself; each one the host lacks is left out and its controls hide */
+export interface PlannerAbilities {
   /** Present when the host keeps plan files with versions: the plan file reader lists them */
   library?: PlanLibrary | undefined
-  /** Shown next to the title: controls the host owns, such as the language switcher */
-  headerAside?: ReactNode
-  /** More header actions that work on the plan as it is shown now, such as export */
-  renderActions?: (shown: { plan: Plan; hidden: ReadonlySet<string> }) => ReactNode
-  /** Present when the host has a focus page: called with the uid of the session to time there */
-  onFocus?: (uid: string) => void
   /** Present when the host can read the person's own calendar: its busy time is drawn behind the plan */
-  busy?: BusySource
+  busy?: BusySource | undefined
   /** The calendar apps the host can keep the plan in and read edits made there back from; absent where it cannot */
-  sync?: CalendarSyncSource[] | undefined
+  sync?: readonly CalendarSyncSource[] | undefined
+  /** Present when the host can work out a re-balance of a calendar: the Reschedule dialog then offers it */
+  rebalance?: ((plan: Plan, request: RebalanceRequest, options?: boolean) => Promise<RebalanceAnswer>) | undefined
+  /**
+   * Present when the host has a focus page: called with the uid of the session to time there, and `start` when the
+   * page is to start its stopwatch as it opens, as Continue now does
+   */
+  focus?: ((uid: string, start?: boolean) => void) | undefined
+}
+
+/** What other modules and the host put into the page: their own controls and dialogs */
+export interface PlannerSlots {
+  /** More actions that work on the plan as it is shown now, such as export: at the end of the plan's name row */
+  renderActions?: ((shown: { plan: Plan; hidden: ReadonlySet<string> }) => ReactNode) | undefined
   /** The export dialog, from the module that writes the files: the calendar integrations offer it when present */
   renderExport?:
     | ((dialog: { plan: Plan; hidden: ReadonlySet<string>; open: boolean; onClose: () => void }) => ReactNode)
     | undefined
   /** Host actions listed in the command palette, such as the theme */
-  commands?: Command[]
-  /** Present when the host can work out a re-balance of a calendar: the Reschedule dialog then offers it */
-  rebalance?: ((plan: Plan, request: RebalanceRequest) => Promise<RebalanceResult>) | undefined
+  commands?: readonly Command[] | undefined
+}
+
+/** What the planner page takes from its host */
+export interface PlannerPageProps {
+  /** The plan on screen and how it is changed */
+  plan: PlannerPlan
+  /** The part of the view kept in the URL */
+  url: PlannerUrl
+  /** What the host can do besides; absent, the page offers none of it */
+  abilities?: PlannerAbilities | undefined
+  /** The controls and dialogs the host adds to the page */
+  slots?: PlannerSlots | undefined
 }
 
 const NO_CALENDARS: ReadonlySet<string> = new Set()
@@ -131,36 +173,60 @@ function takenLabel(steps: HistoryStep[]): string {
  * saves nothing itself. The host passes the plan and the URL state in and receives each edit as one `PlanChange`
  * and each undo or redo as a position in the history.
  */
-export function PlannerPage({
-  state,
-  search,
-  onSearchChange,
-  onChange,
-  onTravel,
-  onChangeAll,
-  library,
-  headerAside,
-  renderActions,
-  onFocus,
-  busy,
-  sync,
-  renderExport,
-  commands,
-  rebalance,
-}: Props) {
+export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPageProps) {
+  const { search, onSearchChange } = url
+  const { library, busy, sync, rebalance, focus: onFocus } = abilities ?? {}
+  const { renderActions, renderExport, commands } = slots ?? {}
   const now = useNow()
   const mod = useModKey()
-  const { hidden, toggle, solo, showAll, reset } = useHiddenCalendars()
-  const session = usePlanSession(state, { onChange, onTravel, onChangeAll })
-  const { plan, canEdit } = session
+  const { hidden, toggle, solo, showOnly, showAll, reset } = useHiddenCalendars()
+  const session = usePlanSession(hostPlan)
+  const { plan: wholePlan } = session
+  // A change shown on the calendar before it is stored: every view draws the plan as it would be, and nothing can be
+  // edited until it is stored or dropped, so that no edit is made to sessions that are not where they look.
+  const [proposal, setProposal] = useState<PlanChange[] | null>(null)
+  const [storing, setStoring] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
+  const proposedPlan = useMemo(() => {
+    const preview = proposal ? previewUpdate(wholePlan, proposal) : null
+    return preview && !preview.problem ? preview : null
+  }, [wholePlan, proposal])
+  const proposed = useMemo(
+    () =>
+      proposedPlan
+        ? new Map(
+            proposedPlan.diff.changed
+              .filter(({ before, after }) => before.start !== after.start)
+              .map(({ before }) => [before.uid, { s: parseLocal(before.start), e: parseLocal(before.end) }]),
+          )
+        : undefined,
+    [proposedPlan],
+  )
+  const canEdit = session.canEdit && !proposedPlan
+  // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
+  const plan = useMemo(() => shownPlan(proposedPlan?.after ?? wholePlan), [proposedPlan, wholePlan])
   const nav = usePlannerView(plan, search, onSearchChange)
   const { view, weekStart } = nav
   const fullscreen = useFullscreen()
   // The whole screen is for the calendar: it is laid out as Expand lays it out.
   const expanded = nav.expanded || fullscreen.on
+  const widePanels = useWidePanels()
+  const runway = useRunwayOpen()
+  // What is remembered for the wide layout never hides a panel of the regular one.
+  const side: WidePanels = expanded ? widePanels.shown : { next: true, insights: true }
+  const timeGrid = view === 'week' || view === 'day'
+  // The side column takes the width a wide window has to spare: from 1800px two panels stand side by side.
+  const bothPanels = side.next && side.insights
+  const sideColumn = bothPanels
+    ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_680px]'
+    : side.next || side.insights
+      ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
+      : ''
   const quiet = useQuietChange(session)
   // A sign-in to a calendar app comes back to the page with its outcome: that app's dialog shows how it went.
-  const dialogs = useDialogFlags<DialogName>(search.link ? ['sync'] : [])
+  const dialogs = useDialogFlags<DialogName>([
+    ...(search.link ? (['sync'] as const) : []),
+    ...(search.open === 'catchUp' ? (['catchUp'] as const) : []),
+  ])
   const [shownApp, setShownApp] = useState<CalendarProvider | null>(search.link ?? null)
   const apps = useCalendarSync(sync ?? NO_APPS)
   const shownSource = sync?.find((source) => source.status.provider === shownApp)
@@ -185,9 +251,78 @@ export function PlannerPage({
   // A calendar that is connected but cannot be changed here has nothing to open.
   const busyAction = busy && (busy.save || busy.host) ? { host: busy.host } : undefined
 
-  // The day Reschedule opens from; null while it is closed.
-  const [reschedule, setReschedule] = useState<string | null>(null)
+  // The day Reschedule opens from, and the calendar it opens with; null while it is closed.
+  /** Re-balances one calendar from a day: to finish before its deadline while that is still ahead. */
+  const rebalanceFrom = (from: string, calendar: string): ReschedulePreset => {
+    const deadline = deadlineOf(wholePlan, calendar)
+    return { calendar, mode: 'rebalance', finishBy: deadline && deadline > from ? addDays(deadline, -1) : undefined }
+  }
+  const [reschedule, setReschedule] = useState<{ from: string; preset?: ReschedulePreset | undefined } | null>(() => {
+    if (!search.reschedule) return null
+    const linked = wholePlan.calendars.find((c) => c.id === search.calendar)
+    return { from: search.reschedule, preset: linked ? rebalanceFrom(search.reschedule, linked.id) : undefined }
+  })
   const [overdueHidden, setOverdueHidden] = useState(false)
+  // The week the review dialog shows when it is opened for one other than the week on screen.
+  const [reviewMonday, setReviewMonday] = useState<number | null>(null)
+  const [lastWeekHidden, setLastWeekHidden] = useState(false)
+  const [unloggedHidden, setUnloggedHidden] = useState(false)
+  // Done sessions without a time, in date order: the pace cannot count them until their time is filled in.
+  const unlogged = useMemo(
+    () =>
+      plan.events
+        .filter(doneWithoutTime)
+        .toSorted((a, b) => a.start.localeCompare(b.start))
+        .map((e) => e.uid),
+    [plan],
+  )
+  /**
+   * Sessions waiting for their times: marked done in bulk, or done without one. Kept as they were when the list
+   * opened, so saving does not change its rows under it.
+   */
+  const [logDone, setLogDone] = useState<string[]>(() => (search.fill ? unlogged : []))
+  const [resized, setResized] = useState<ResizedDone | null>(null)
+  // A done session made longer or shorter may mean the time it took rather than a new plan: the page asks which.
+  const moveInGrid = (o: Occurrence, slot: { s: number; e: number }) => {
+    if (o.done && isSession(o) && slot.e - slot.s !== o.e - o.s) setResized({ event: o, slot })
+    else if (o.rrule) askScope({ o, slot })
+    else quiet.change(moveOccurrence(o, slot))
+  }
+  // A repeat moved or removed in a calendar waits for the answer: this one, this and the following, or all.
+  const [scoped, setScoped] = useState<{ o: Occurrence; slot: { s: number; e: number } | null } | null>(null)
+  const [scoping, setScoping] = useState(false)
+  const askScope = (asked: { o: Occurrence; slot: { s: number; e: number } | null }) => {
+    setScoped(asked)
+    // After the click that ends the drag: it would land on the dialog's backdrop and close it at once.
+    window.setTimeout(() => setScoping(true))
+  }
+  const removeInGrid = (o: Occurrence) => {
+    if (o.rrule) askScope({ o, slot: null })
+    else quiet.change(removeOccurrence(o))
+  }
+  const pickScope = (scope: RepeatScope) => {
+    setScoping(false)
+    if (!scoped) return
+    const { o, slot } = scoped
+    quiet.change(slot ? moveRepeats(o, slot, scope) : removeRepeats(o, ymd(o.s), scope))
+  }
+  // An event moved from its card to a day that is not on screen takes the calendar along.
+  const follow = (day: number) => {
+    if (nav.hintTo(day)) nav.goTo(day)
+  }
+  // A date typed by hand passes through other dates, and the title is typed in the same form: the calendar goes
+  // to the draft's day once it has stayed the same for a moment.
+  const draftDay = useRef<{ day: number; timer: number } | null>(null)
+  const followSoon = (day: number) => {
+    if (draftDay.current?.day === day) return
+    window.clearTimeout(draftDay.current?.timer)
+    draftDay.current = { day, timer: window.setTimeout(() => latestFollow.current(day), 700) }
+  }
+  const latestFollow = useRef(follow)
+  useEffect(() => {
+    latestFollow.current = follow
+  })
+  useEffect(() => () => window.clearTimeout(draftDay.current?.timer), [])
   // Which repeat of a repeating event was opened, `YYYY-MM-DD`: the URL only names the series.
   const [pickedDay, setPickedDay] = useState<string | null>(null)
 
@@ -196,7 +331,13 @@ export function PlannerPage({
     setPickedDay('s' in e ? ymd(e.s) : null)
     onSearchChange({ event: e.uid })
   }
+  // A sitting of the unfinished row may be in any week: the grid goes there as it opens.
+  const selectSitting = (e: PlanEvent) => {
+    setPickedDay(null)
+    onSearchChange({ ...nav.periodOf(parseLocal(e.start)), event: e.uid })
+  }
   const trashCount = session.trash.events.length + session.trash.calendars.length
+  const exportHidden = useMemo(() => new Set([...hidden, ...hiddenCalendarIds(wholePlan)]), [hidden, wholePlan])
 
   const weekItems = useMemo(() => occurrences(plan, weekStart, weekStart + 7 * DAY, hidden), [plan, weekStart, hidden])
   const kept = (o: Occurrence) => !(nav.hideDone && o.done)
@@ -205,11 +346,12 @@ export function PlannerPage({
       ? occurrences(plan, nav.monthGridStart, nav.monthGridStart + nav.monthWeeks * 7 * DAY, hidden).filter(kept)
       : []
   const gridItems = weekItems.filter(
-    (o) => o.s >= nav.grid.start && o.s < nav.grid.start + nav.grid.days * DAY && kept(o),
+    // What began before these days and reaches into them is shown too.
+    (o) => o.e > nav.grid.start && o.s < nav.grid.start + nav.grid.days * DAY && kept(o),
   )
   const yearItems = useMemo(
-    () => (view === 'year' ? occurrences(plan, Date.UTC(nav.year, 0, 1), Date.UTC(nav.year + 1, 0, 1), hidden) : []),
-    [plan, hidden, view, nav.year],
+    () => (view === 'year' ? occurrences(plan, nav.yearStart, startOfMonth(nav.yearStart, 12), hidden) : []),
+    [plan, hidden, view, nav.yearStart],
   )
   const allItems = useMemo(
     () => (view === 'list' ? occurrences(plan, planStart(plan), parseLocal(plan.meta.planEnd) + 8 * DAY, hidden) : []),
@@ -223,6 +365,7 @@ export function PlannerPage({
 
   const reminders = useReminders(upcoming)
   const [helpOn, toggleHelp] = useHelpMode()
+  const [iconsOnly, toggleIconsOnly] = useIconsOnly()
 
   // Sessions that should be over and are not marked done: the plan and the reality have drifted apart.
   const overdue = useMemo(
@@ -234,12 +377,61 @@ export function PlannerPage({
             .toSorted((a, b) => a.start.localeCompare(b.start)),
     [plan, now],
   )
-  // A missed session being dragged from the backlog onto the grid.
+  // Last week, while it had sessions and has no review kept yet.
+  const lastMonday = today === null ? null : mondayOf(today) - 7 * DAY
+  const lastWeekOpen = useMemo(
+    () =>
+      lastMonday !== null &&
+      !wholePlan.weekNotes?.some((note) => note.week === ymd(lastMonday)) &&
+      plan.events.some((e) => {
+        const start = parseLocal(e.start)
+        return isSession(e) && start >= lastMonday && start < lastMonday + 7 * DAY
+      }),
+    [plan, wholePlan.weekNotes, lastMonday],
+  )
+  const sessionActions: SessionActions | undefined = canEdit
+    ? {
+        done: (uid) => setLogDone([uid]),
+        skip: (uid) => quiet.change({ type: 'event.patch', uid, patch: { done: true, skipped: true } }),
+        unskip: (uid) => quiet.change({ type: 'event.patch', uid, patch: { done: false } }),
+        move: (o) => {
+          // The whole plan: a hidden calendar's sessions still take their slots.
+          const slot = nextFreeSlot(wholePlan, {
+            from: nowMinsk(),
+            length: o.e - o.s,
+            preferHour: new Date(o.s).getUTCHours(),
+            except: { uid: o.uid, s: o.s, e: o.e, study: o.calendar !== 'personal' },
+            busy: taken.blocks,
+            calendar: o.calendar,
+          })
+          if (!slot) return false
+          quiet.change({
+            type: 'event.patch',
+            uid: o.uid,
+            patch: { start: toLocalString(slot.s), end: toLocalString(slot.e) },
+          })
+          return true
+        },
+      }
+    : undefined
+
+  const unfinished = useUnfinished({
+    plan,
+    hidden,
+    wholePlan,
+    busy: taken.blocks,
+    change: session.change,
+    focus: onFocus,
+    select: selectSitting,
+  })
+
+  // A missed session, or a sitting of the unfinished row, being dragged onto the grid.
   const [carried, setCarried] = useState<PlanEvent | null>(null)
   const dropCarried = (start: number) => {
     if (!carried) return
     // Not left to the end of the drag: the chip may be gone before it, and the grid would go on taking drops.
     setCarried(null)
+    if (unfinished.drop(carried, start)) return
     const length = parseLocal(carried.end) - parseLocal(carried.start)
     quiet.change({
       type: 'event.patch',
@@ -268,12 +460,9 @@ export function PlannerPage({
         ? document.querySelector(`[data-key="${CSS.escape(selectedKey)}"]`)
         : null
 
-  const only = (id: string) =>
-    solo(
-      id,
-      plan.calendars.map((c) => c.id),
-    )
-  const shift = () => setReschedule(ymd(today ?? weekStart))
+  const allIds = plan.calendars.map((c) => c.id)
+  const only = (id: string) => solo([id], allIds)
+  const shift = () => setReschedule({ from: ymd(today ?? weekStart) })
 
   const { cursor, steps } = session.history
   const actions = buildActions({
@@ -283,10 +472,12 @@ export function PlannerPage({
     hiddenCount: hidden.size,
     history: { cursor, total: steps.length, ...quiet },
     secondZone: secondZone?.label,
-    integrations: { waiting: apps.held.length },
+    integrations: { waiting: apps.held.length, attention },
     reminders: reminders.supported ? reminders : undefined,
     fullscreen: fullscreen.supported ? fullscreen : undefined,
+    panels: expanded ? widePanels : undefined,
     help: { on: helpOn, toggle: toggleHelp },
+    iconsOnly: { on: iconsOnly, toggle: toggleIconsOnly },
     trashCount,
     overdueCount: overdue.length,
     open: dialogs.show,
@@ -295,7 +486,17 @@ export function PlannerPage({
     only,
     showAll,
   })
-  const palette: Command[] = [...toCommands(actions), ...(commands ?? [])]
+  const palette: Command[] = [
+    ...toCommands(actions),
+    ...planLabels(plan).map((label): Command => ({
+      id: `label:${label.name}`,
+      label: m.palette_only_label({ label: label.name }),
+      group: m.labels(),
+      pinned: true,
+      run: () => showOnly(label.calendars, allIds),
+    })),
+    ...(commands ?? []),
+  ]
 
   useShortcuts({
     'mod+k': () => dialogs.show('palette'),
@@ -309,8 +510,158 @@ export function PlannerPage({
     arrowright: () => nav.step(1),
   })
 
+  const appsNotice = canEdit && fromApps.length > 0 && seenApps.unseen
+  // What waits for an answer, in the order it is shown: folded into one line when there is more than one.
+  const [daysOffStart, setDaysOffStart] = useState<{ day: string; preset?: { kind: DayKind; to: string } } | null>(null)
+  const openDaysOff = (day: string) => {
+    setDaysOffStart({ day })
+    dialogs.show('daysOff')
+  }
+
+  async function storeProposal() {
+    if (!proposal) return
+    setStoring({ busy: true, error: null })
+    try {
+      await session.changeAll(proposal)
+      setProposal(null)
+      setStoring({ busy: false, error: null })
+    } catch (err) {
+      setStoring({ busy: false, error: err instanceof Error ? err.message : String(err) })
+    }
+  }
+
+  const sick = useSickLeave(wholePlan, today, canEdit ? session.changeAll : undefined)
+  const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
+
+  const notices: { key: string; title: string; bar: ReactNode }[] = [
+    ...(sick.entry
+      ? [
+          {
+            key: 'sick',
+            title: m.sick_bar({ name: sickName }),
+            bar: (
+              <SickBar name={sickName} busy={sick.busy} error={sick.error} onStill={sick.still} onBack={sick.back} />
+            ),
+          },
+        ]
+      : []),
+    ...(proposed
+      ? [
+          {
+            key: 'proposal',
+            title: m.proposal_bar({ count: proposed.size }),
+            bar: (
+              <ProposalBar
+                count={proposed.size}
+                busy={storing.busy}
+                error={storing.error}
+                onApply={() => void storeProposal()}
+                onDiscard={() => {
+                  setProposal(null)
+                  setStoring({ busy: false, error: null })
+                }}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(canEdit && overdue.length > 0 && !overdueHidden
+      ? [
+          {
+            key: 'overdue',
+            title: m.overdue({ count: overdue.length }),
+            bar: (
+              <>
+                <OverdueBar
+                  count={overdue.length}
+                  onMarkDone={() => setLogDone(overdue.map((e) => e.uid))}
+                  onCatchUp={() => dialogs.show('catchUp')}
+                  onDismiss={() => setOverdueHidden(true)}
+                />
+                {timeGrid && <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />}
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(canEdit && unlogged.length > 0 && !unloggedHidden
+      ? [
+          {
+            key: 'unlogged',
+            title: m.unlogged_bar({ count: unlogged.length }),
+            bar: (
+              <UnloggedBar
+                count={unlogged.length}
+                onFill={() => setLogDone(unlogged)}
+                onDismiss={() => setUnloggedHidden(true)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(canEdit && apps.held.length > 0
+      ? [
+          {
+            key: 'held',
+            title: m.sync_review_bar({ count: apps.held.length }),
+            bar: <CalendarReviewBar count={apps.held.length} onReview={() => dialogs.show('syncReview')} />,
+          },
+        ]
+      : []),
+    ...(canEdit && lastWeekOpen && lastMonday !== null && !lastWeekHidden
+      ? [
+          {
+            key: 'last-week',
+            title: m.last_week_unreviewed({ dates: `${fmtShort(lastMonday)} – ${fmtShort(lastMonday + 6 * DAY)}` }),
+            bar: (
+              <LastWeekBar
+                monday={lastMonday}
+                onReview={() => setReviewMonday(lastMonday)}
+                onDismiss={() => setLastWeekHidden(true)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(offer
+      ? [
+          {
+            key: 'reviews',
+            title: m.reviews_plan(),
+            bar: (
+              <ReviewBar
+                offer={offer}
+                more={waiting.length - 1}
+                onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
+                onDismiss={() => declined.dismiss(offer.key)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(appsNotice
+      ? [
+          {
+            key: 'apps',
+            title: takenLabel(fromApps),
+            bar: (
+              <UndoBar
+                notice
+                label={takenLabel(fromApps)}
+                onUndo={() => quiet.back(fromApps.length)}
+                onHistory={() => dialogs.show('history')}
+                onDismiss={seenApps.dismiss}
+              />
+            ),
+          },
+        ]
+      : []),
+  ]
+
   return (
-    <div className={`mx-auto px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12 ${expanded ? '' : 'max-w-[1240px]'}`}>
+    <div
+      className={`px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12 lg:flex lg:h-[calc(100dvh-var(--lc-sticky-top,0px))] lg:flex-col lg:pb-4 print:h-auto ${expanded ? '' : PAGE_WIDTH}`}
+    >
       {session.file && (
         <FileBanner
           name={session.file.name}
@@ -329,44 +680,83 @@ export function PlannerPage({
 
       {!expanded && (
         <>
-          <PlannerHeader
+          <PlanHeading
             plan={plan}
             onRename={canEdit ? (title) => quiet.change({ type: 'plan.rename', title }) : undefined}
-            aside={headerAside}
+            actions={renderActions?.({ plan, hidden })}
           >
-            {/* On a phone the two plan buttons fill the row: the switch is in the menu there. */}
-            <HelpToggle label={m.help_toggle()} className="max-md:hidden" />
-            <Hint title={m.help_file_title()} text={m.help_file()} className="self-center max-md:hidden" />
-            <OpenPlanFile
-              shown={{ name: session.file?.name ?? planFileName(plan), plan, origin: session.file?.origin }}
-              project={state.plan}
-              onOpen={(file) => {
-                session.openFile(file.name, file.plan, file.origin)
-                reset()
-                onSearchChange({ week: undefined, event: undefined })
-              }}
-              library={library}
-              now={now}
-              onApply={canEdit ? session.changeAll : undefined}
-            />
-            {renderActions?.({ plan, hidden })}
-            <Button
-              className="relative flex items-center justify-center gap-1.5"
-              onClick={() => dialogs.show('integrations')}
-            >
-              <CalendarSync size={16} aria-hidden /> {m.integrations()}
-              {attention && (
-                <span
-                  aria-hidden
-                  className="absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-bg bg-today"
-                />
-              )}
-            </Button>
-          </PlannerHeader>
+            <Hint title={m.help_file_title()} text={m.help_file()} />
+          </PlanHeading>
 
-          <Runway plan={plan} now={now} onSelect={select} />
+          <Runway
+            plan={plan}
+            now={now}
+            open={runway.open}
+            onToggle={runway.toggle}
+            onSelect={select}
+            onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
+            onReschedule={
+              canEdit
+                ? (calendar) => {
+                    const from = ymd(today ?? weekStart)
+                    setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+                  }
+                : undefined
+            }
+          />
         </>
       )}
+
+      {/* What waits for an answer is above the calendar's controls, never between them and the calendar, and never
+          takes the calendar's room: past a third of the page it scrolls. */}
+      <div data-region="notices" className="lg:max-h-[30%] lg:flex-none lg:overflow-y-auto">
+        {/* What failed comes first: at the end it could be under the fold of this region. */}
+        {unfinished.error && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {unfinished.error}
+          </p>
+        )}
+        {reminders.blocked && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {m.reminders_blocked()}
+          </p>
+        )}
+        {taken.error && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {m.busy_failed({ reason: taken.error })}
+          </p>
+        )}
+        {quiet.saveError && (
+          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+            {quiet.saveError}
+          </p>
+        )}
+        <RuleWarningBar warnings={session.lastWarnings} onDismiss={session.dismissWarnings} />
+        <NoticeFold titles={notices.map((notice) => notice.title)}>
+          {notices.map((notice) => (
+            <Fragment key={notice.key}>{notice.bar}</Fragment>
+          ))}
+        </NoticeFold>
+        {/* With Next on screen they are a section of it; this row is for when it is not. Work in hand, so never folded. */}
+        {timeGrid && !side.next && (
+          <UnfinishedRow
+            plan={wholePlan}
+            groups={unfinished.groups}
+            onSelect={selectSitting}
+            onCarry={setCarried}
+            actions={canEdit ? unfinished.actions : undefined}
+          />
+        )}
+        {/* Floats, so it is not one of the folded: it shows whether they are open or not. */}
+        {!appsNotice && quiet.lastStep && (
+          <UndoBar
+            label={quiet.lastStep.label}
+            onUndo={quiet.undo}
+            onHistory={() => dialogs.show('history')}
+            onDismiss={session.dismissLastStep}
+          />
+        )}
+      </div>
 
       <PlannerToolbar
         nav={nav}
@@ -377,8 +767,20 @@ export function PlannerPage({
         history={canEdit ? quiet : undefined}
         pinned={expanded}
         fullscreen={fullscreen.supported ? fullscreen : undefined}
-        summary={expanded && view === 'week' && <BudgetLine plan={plan} weekItems={weekItems} />}
+        panels={
+          expanded
+            ? actions.filter((a) => a.id === 'panel-next' || a.id === 'panel-insights').map(toMenuItem)
+            : undefined
+        }
+        summary={expanded && view === 'week' && <BudgetLine plan={plan} weekItems={weekItems} week={weekStart} />}
+        attention={attention}
       >
+        <LabelFilter
+          calendars={plan.calendars}
+          hidden={hidden}
+          onOnly={(ids) => solo(ids, allIds)}
+          onShowAll={showAll}
+        />
         <Hint title={m.help_calendars_title()} text={m.help_calendars()} />
         <CalendarFilter
           calendars={plan.calendars}
@@ -390,66 +792,10 @@ export function PlannerPage({
         />
       </PlannerToolbar>
 
-      {canEdit && overdue.length > 0 && !overdueHidden && (
-        <OverdueBar
-          count={overdue.length}
-          onMarkDone={() => quiet.change({ type: 'events.done', uids: overdue.map((e) => e.uid), done: true })}
-          onCatchUp={() => dialogs.show('catchUp')}
-          onDismiss={() => setOverdueHidden(true)}
-        />
-      )}
-
-      {canEdit && !overdueHidden && (view === 'week' || view === 'day') && (
-        <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />
-      )}
-
-      {canEdit && apps.held.length > 0 && (
-        <CalendarReviewBar count={apps.held.length} onReview={() => dialogs.show('syncReview')} />
-      )}
-
-      {offer && (
-        <ReviewBar
-          offer={offer}
-          more={waiting.length - 1}
-          onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
-          onDismiss={() => declined.dismiss(offer.key)}
-        />
-      )}
-
-      {reminders.blocked && (
-        <p className="mb-3 text-[13px] text-today-ink" role="alert">
-          {m.reminders_blocked()}
-        </p>
-      )}
-      {taken.error && (
-        <p className="mb-3 text-[13px] text-today-ink" role="alert">
-          {m.busy_failed({ reason: taken.error })}
-        </p>
-      )}
-      {quiet.saveError && (
-        <p className="mb-3 text-[13px] text-today-ink" role="alert">
-          {quiet.saveError}
-        </p>
-      )}
-      {canEdit && fromApps.length > 0 && seenApps.unseen ? (
-        <UndoBar
-          label={takenLabel(fromApps)}
-          onUndo={() => quiet.back(fromApps.length)}
-          onHistory={() => dialogs.show('history')}
-          onDismiss={seenApps.dismiss}
-        />
-      ) : (
-        quiet.lastStep && (
-          <UndoBar
-            label={quiet.lastStep.label}
-            onUndo={quiet.undo}
-            onHistory={() => dialogs.show('history')}
-            onDismiss={session.dismissLastStep}
-          />
-        )
-      )}
-
-      <div className={`grid grid-cols-1 items-start gap-4 ${expanded ? '' : 'lg:grid-cols-[1fr_280px]'}`}>
+      <div
+        data-region="body"
+        className={`grid grid-cols-1 items-start gap-4 lg:min-h-[360px] lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${sideColumn}`}
+      >
         <section className="lc-calendar relative min-w-0 rounded-2xl border border-line bg-surface">
           {(view === 'week' || view === 'day') && (
             <Hint title={m.help_grid_title()} text={m.help_grid()} className="absolute top-1.5 left-1.5 z-10" />
@@ -461,18 +807,22 @@ export function PlannerPage({
               dayCount={nav.grid.days}
               hourHeight={nav.hourHeight}
               fullDay={nav.fullDay}
+              threads={nav.threads}
               items={gridItems}
               now={now}
               onSelect={select}
-              onMove={canEdit ? (o, slot) => quiet.change(moveOccurrence(o, slot)) : undefined}
-              onRemove={canEdit ? (o) => quiet.change(removeOccurrence(o)) : undefined}
+              onMove={canEdit ? moveInGrid : undefined}
+              onRemove={canEdit ? removeInGrid : undefined}
               onCreate={canEdit ? drafting.begin : undefined}
               draft={drafting.slot}
+              proposed={proposed}
+              onDayOff={canEdit ? openDaysOff : undefined}
               secondZone={secondZone}
               busy={taken.blocks}
               selectedKey={selectedKey}
               carried={carried}
               onDropIn={canEdit ? dropCarried : undefined}
+              onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
             />
           )}
           {view === 'month' && (
@@ -482,16 +832,19 @@ export function PlannerPage({
               gridStart={nav.monthGridStart}
               weeks={nav.monthWeeks}
               items={monthItems}
+              threads={nav.threads}
               now={now}
               onSelect={select}
               onPickDay={nav.showWeek}
-              onMove={canEdit ? (o, slot) => quiet.change(moveOccurrence(o, slot)) : undefined}
+              onMove={canEdit ? moveInGrid : undefined}
+              onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
+              onDayOff={canEdit ? openDaysOff : undefined}
             />
           )}
           {view === 'year' && (
             <YearGrid
               plan={plan}
-              year={nav.year}
+              from={nav.yearStart}
               items={yearItems}
               now={now}
               onPickDay={nav.showWeek}
@@ -505,40 +858,82 @@ export function PlannerPage({
               now={now}
               onSelect={select}
               onChanges={canEdit ? quiet.changeAll : undefined}
+              onMarkDone={canEdit ? setLogDone : undefined}
             />
           )}
         </section>
-        {!expanded && (
-          // The list is long: on one column the side panel goes above it instead of far below.
-          <aside className={`grid min-w-0 gap-4 print:hidden ${view === 'list' ? 'order-first lg:order-none' : ''}`}>
-            <NowNext plan={plan} upcoming={upcoming} now={now} onSelect={select} onFocus={onFocus} />
-            <InsightTabs
-              plan={plan}
-              weekItems={weekItems}
-              hidden={hidden}
-              now={now}
-              weekStart={weekStart}
-              shown={nav.grid}
-              onPickDay={nav.goTo}
-              onSelect={select}
-              onReview={() => dialogs.show('review')}
-              onPickWeek={(monday) =>
-                onSearchChange({
-                  week: ymd(monday),
-                  day: undefined,
-                  view: view === 'week' || view === 'month' ? view : 'week',
-                })
-              }
-            />
+        {(side.next || side.insights) && (
+          // On one column the day comes before the calendar; the list is long, so its insights go above it too.
+          <aside className="flex min-h-0 min-w-0 flex-col gap-4 max-lg:contents 2xl:flex-row print:hidden">
+            {side.next && (
+              <div
+                data-panel="next"
+                // Under Insights it keeps at most half of the column; beside it, or alone, the whole height.
+                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
+              >
+                <NowNext
+                  plan={plan}
+                  upcoming={upcoming}
+                  now={now}
+                  onSelect={select}
+                  onFocus={onFocus}
+                  actions={sessionActions}
+                >
+                  {timeGrid && unfinished.groups.length > 0 && (
+                    <UnfinishedRow
+                      variant="list"
+                      plan={wholePlan}
+                      groups={unfinished.groups}
+                      onSelect={selectSitting}
+                      onCarry={setCarried}
+                      actions={canEdit ? unfinished.actions : undefined}
+                    />
+                  )}
+                </NowNext>
+              </div>
+            )}
+            {side.insights && (
+              <div
+                data-panel="insights"
+                className={`min-w-0 lg:min-h-0 lg:flex-1 print:hidden ${view === 'list' ? 'max-lg:order-first' : ''}`}
+              >
+                <InsightTabs
+                  plan={plan}
+                  weekItems={weekItems}
+                  hidden={hidden}
+                  now={now}
+                  weekStart={weekStart}
+                  shown={nav.grid}
+                  onPickDay={nav.goTo}
+                  onSelect={select}
+                  onReview={() => dialogs.show('review')}
+                  onReschedule={
+                    canEdit && weekStart + 7 * DAY > (today ?? weekStart)
+                      ? () => setReschedule({ from: ymd(Math.max(weekStart, today ?? weekStart)) })
+                      : undefined
+                  }
+                  onPickWeek={(monday) =>
+                    onSearchChange({
+                      week: ymd(monday),
+                      day: undefined,
+                      view: view === 'week' || view === 'month' ? view : 'week',
+                    })
+                  }
+                />
+              </div>
+            )}
           </aside>
         )}
       </div>
 
       <EventDialog
-        plan={plan}
+        plan={wholePlan}
         event={selected}
         day={pickedDay}
-        onDayChange={setPickedDay}
+        onDayChange={(day) => {
+          setPickedDay(day)
+          follow(parseLocal(`${day}T00:00`))
+        }}
         draft={drafting.draft}
         edited={selected !== null && session.edited.has(selected.uid)}
         canEdit={canEdit}
@@ -547,12 +942,30 @@ export function PlannerPage({
           drafting.clear()
           if (search.event) onSearchChange({ event: undefined })
         }}
-        onDraftChange={drafting.show}
+        onDraftChange={(draft) => {
+          drafting.show(draft)
+          followSoon(startOfDay(parseLocal(draft.start)))
+        }}
         busy={taken.blocks}
         anchor={dialogAnchor}
+        reminders={reminders.supported ? reminders : undefined}
+        onTimeOff={
+          canEdit
+            ? ({ kind, from, to }) => {
+                setDaysOffStart({ day: from, preset: { kind, to } })
+                dialogs.show('daysOff')
+              }
+            : undefined
+        }
+        onFocus={onFocus}
+        onBooked={unfinished.openBooked}
+        onOpen={(uid) => {
+          const sitting = plan.events.find((e) => e.uid === uid)
+          if (sitting) selectSitting(sitting)
+        }}
       />
       <CalendarsDialog
-        plan={plan}
+        plan={wholePlan}
         open={dialogs.isOpen('calendars')}
         onChange={session.change}
         undo={quiet.lastStep}
@@ -561,33 +974,121 @@ export function PlannerPage({
           dialogs.hide('calendars')
           dialogs.show('trash')
         }}
+        onNewCourse={() => {
+          dialogs.hide('calendars')
+          dialogs.show('course')
+        }}
         onClose={() => dialogs.hide('calendars')}
       />
-      <RescheduleDialog
-        plan={plan}
-        from={reschedule}
+      <NewCourseDialog
+        plan={wholePlan}
+        now={now}
+        open={canEdit && dialogs.isOpen('course')}
         onApply={session.changeAll}
+        onAdded={(start) => nav.goTo(parseLocal(start))}
+        onClose={() => dialogs.hide('course')}
+      />
+      <CountdownDialog
+        plan={plan}
+        now={now}
+        open={dialogs.isOpen('countdown')}
+        onApply={session.changeAll}
+        onClose={() => dialogs.hide('countdown')}
+      />
+      <SettingsDialog
+        plan={wholePlan}
+        open={dialogs.isOpen('settings')}
+        onApply={canEdit ? session.changeAll : undefined}
+        reminder={reminders.supported ? reminders : undefined}
+        onClose={() => dialogs.hide('settings')}
+      />
+      <DaysOffDialog
+        plan={wholePlan}
+        now={now}
+        open={dialogs.isOpen('daysOff')}
+        day={daysOffStart?.day}
+        preset={daysOffStart?.preset}
+        onApply={canEdit ? session.changeAll : undefined}
+        onRebalance={
+          rebalance
+            ? (from, calendar) => {
+                dialogs.hide('daysOff')
+                setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+              }
+            : undefined
+        }
+        onClose={() => {
+          dialogs.hide('daysOff')
+          setDaysOffStart(null)
+        }}
+      />
+      <RescheduleDialog
+        plan={wholePlan}
+        from={reschedule?.from ?? null}
+        preset={reschedule?.preset}
+        onApply={session.changeAll}
+        onShow={(changes) => {
+          setProposal(changes)
+          const first = previewUpdate(wholePlan, changes)
+            .diff.changed.map(({ after }) => after.start)
+            .toSorted()
+            .at(0)
+          if (first && (view === 'week' || view === 'day')) nav.goTo(parseLocal(first))
+        }}
         rebalance={rebalance}
-        onClose={() => setReschedule(null)}
+        onClose={() => {
+          setReschedule(null)
+          if (search.reschedule) onSearchChange({ reschedule: undefined, calendar: undefined })
+        }}
       />
       <WeekReviewDialog
         plan={plan}
-        monday={dialogs.isOpen('review') ? weekStart : null}
+        monday={reviewMonday ?? (dialogs.isOpen('review') ? weekStart : null)}
         now={now}
         onCatchUp={canEdit ? () => dialogs.show('catchUp') : undefined}
-        onNextWeek={() => nav.showWeek(weekStart + 7 * DAY)}
-        onClose={() => dialogs.hide('review')}
+        onNextWeek={() => nav.showWeek((reviewMonday ?? weekStart) + 7 * DAY)}
+        actions={sessionActions}
+        onChange={canEdit ? session.change : undefined}
+        onClose={() => {
+          setReviewMonday(null)
+          dialogs.hide('review')
+        }}
+      />
+      <ResizedDoneDialog resized={resized} onChange={session.change} onClose={() => setResized(null)} />
+      {scoped && (
+        <RepeatScopeDialog
+          what={scoping ? (scoped.slot ? 'change' : 'remove') : null}
+          day={ymd(scoped.o.s)}
+          onPick={pickScope}
+          onClose={() => setScoping(false)}
+        />
+      )}
+      <LogDoneDialog
+        plan={wholePlan}
+        uids={logDone}
+        onChange={session.change}
+        onClose={() => {
+          setLogDone([])
+          if (search.fill) onSearchChange({ fill: undefined })
+        }}
       />
       <CatchUpDialog
-        plan={plan}
+        plan={wholePlan}
         open={dialogs.isOpen('catchUp')}
         now={now}
         onChange={session.change}
-        onShift={() => setReschedule((overdue[0]?.start ?? ymd(today ?? weekStart)).slice(0, 10))}
-        onClose={() => dialogs.hide('catchUp')}
+        onShift={() => setReschedule({ from: (overdue[0]?.start ?? ymd(today ?? weekStart)).slice(0, 10) })}
+        onRebalance={(calendar) => {
+          const from = ymd(today ?? weekStart)
+          setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+        }}
+        onClose={() => {
+          dialogs.hide('catchUp')
+          if (search.open) onSearchChange({ open: undefined })
+        }}
       />
       <TrashDialog
-        plan={plan}
+        plan={wholePlan}
         trash={session.trash}
         open={dialogs.isOpen('trash')}
         onChange={session.change}
@@ -599,6 +1100,7 @@ export function PlannerPage({
         mod={mod}
         now={now}
         onTravel={session.travel}
+        onTrim={session.trimHistory}
         onClose={() => dialogs.hide('history')}
       />
       <SecondZoneDialog
@@ -614,6 +1116,21 @@ export function PlannerPage({
         onSave={busy?.save}
         onClose={() => dialogs.hide('busy')}
       />
+      <PlanFileReader
+        open={dialogs.isOpen('planFile')}
+        shown={{ name: session.file?.name ?? planFileName(wholePlan), plan: wholePlan }}
+        project={hostPlan.view.plan}
+        onOpen={(file) => {
+          session.openFile(file.name, file.plan, file.origin)
+          reset()
+          onSearchChange({ week: undefined, event: undefined })
+        }}
+        library={library}
+        origin={session.file?.origin}
+        now={now}
+        onApply={canEdit ? session.changeAll : undefined}
+        onClose={() => dialogs.hide('planFile')}
+      />
       <IntegrationsDialog
         open={dialogs.isOpen('integrations')}
         apps={apps.statuses}
@@ -628,7 +1145,12 @@ export function PlannerPage({
         onBusy={() => dialogs.show('busy')}
         onClose={() => dialogs.hide('integrations')}
       />
-      {renderExport?.({ plan, hidden, open: dialogs.isOpen('export'), onClose: () => dialogs.hide('export') })}
+      {renderExport?.({
+        plan: wholePlan,
+        hidden: exportHidden,
+        open: dialogs.isOpen('export'),
+        onClose: () => dialogs.hide('export'),
+      })}
       {shownSource && shownStatus && (
         <CalendarSyncDialog
           // Each app's form starts empty.
@@ -651,7 +1173,7 @@ export function PlannerPage({
       )}
       <CalendarReviewDialog
         open={dialogs.isOpen('syncReview') && apps.held.length > 0}
-        plan={plan}
+        plan={wholePlan}
         items={apps.held}
         working={apps.working()}
         error={apps.error()}

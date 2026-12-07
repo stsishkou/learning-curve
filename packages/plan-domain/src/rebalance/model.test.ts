@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
-import { parseLocal } from '../dates'
-import type { PlanEvent } from '../types'
+import { parseLocal } from '../core/dates'
+import { WORK_DAYS, windowsOn } from '../core/study-time'
+import type { PlanEvent } from '../core/types'
 import type { LpModel, LpTerm } from './lp'
 import { buildModel, earliestDays, reachOf, readDays, rhythmDays, targetDays } from './model'
 import type { Room, RoomDay } from './room'
@@ -31,6 +32,7 @@ const roomDay = (index: number, day: string, week: string, cap: number, lab: boo
   slots: [],
   cap,
   lab,
+  limited: false,
 })
 
 const own = (start: string, end: string, outside = false) => ({
@@ -54,6 +56,7 @@ const room: Room = {
   ]),
   deadline: '2026-12-15',
   daysOff: [],
+  causes: new Map(),
   own: new Map([
     ['s1', own('2026-12-07T11:00', '2026-12-07T12:00')],
     ['s2', own('2026-12-14T11:00', '2026-12-14T13:00')],
@@ -66,7 +69,7 @@ const request = (overrides: Partial<RebalanceRequest> = {}): RebalanceRequest =>
   from: '2026-12-07',
   target: { mode: 'deadline' },
   overBudget: false,
-  hours: { from: '11:00', to: '14:00' },
+  windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
   ...overrides,
 })
 
@@ -82,6 +85,7 @@ const plainRoom = (count: number, change: (d: RoomDay) => RoomDay = (d) => d): R
   weeks: new Map([['2027-01-04', { left: 100, fixed: 0 }]]),
   deadline: null,
   daysOff: [],
+  causes: new Map(),
   own: new Map(),
 })
 
@@ -110,9 +114,9 @@ describe('rhythmDays', () => {
 })
 
 describe('targetDays', () => {
-  test('at a pace the rhythm starts at the first session of the course, not at the first day', () => {
-    const pace = request({ target: { mode: 'pace', perDay: 1 } })
-    expect(targetDays(plainRoom(8), hours(3, '2027-01-06'), pace)).toEqual([3, 4, 5])
+  test('at a rhythm the rhythm starts at the first session of the course, not at the first day', () => {
+    const rhythm = request({ target: { mode: 'rhythm', perDay: 1 } })
+    expect(targetDays(plainRoom(8), hours(3, '2027-01-06'), rhythm)).toEqual([3, 4, 5])
   })
 
   test('towards a deadline it is the slowest rhythm that still ends before it', () => {
@@ -121,10 +125,12 @@ describe('targetDays', () => {
     expect(targetDays(due, hours(4), request())).toEqual([1, 3, 5, 7])
   })
 
-  test('towards a deadline the rhythm starts at the first day when that lets it run slower', () => {
-    // From the course's own start on day 5, four sessions would need two a day; from day 1, one every other day fits.
+  test('towards a deadline the rhythm starts at the first session of the course too, even when tighter', () => {
+    // From the course's own start on day 5, four sessions need two on one day; from day 1 they would not.
     const due: Room = { ...plainRoom(10), deadline: '2027-01-11' }
-    expect(targetDays(due, hours(4, '2027-01-08'), request())).toEqual([1, 3, 5, 7])
+    const days = targetDays(due, hours(4, '2027-01-08'), request())
+    expect(days[0]).toBe(5)
+    expect(days.every((d) => d !== null && d >= 5 && d < 8)).toBe(true)
   })
 
   test('towards a deadline the budget holds whenever that still ends in time, even where going over is allowed', () => {
@@ -156,8 +162,8 @@ describe('reachOf', () => {
   test('otherwise keeps ten study days after the furthest day a session aims at', () => {
     const tight: Room = { ...room, days: room.days.map((d) => (d.index === 1 ? { ...d, cap: 2 } : d)) }
     expect(reachOf(tight, sessions, request()).days).toHaveLength(4)
-    const pace = request({ target: { mode: 'pace', perDay: 1 } })
-    expect(reachOf(plainRoom(40), hours(5), pace).days.at(-1)?.index).toBe(15)
+    const rhythm = request({ target: { mode: 'rhythm', perDay: 1 } })
+    expect(reachOf(plainRoom(40), hours(5), rhythm).days.at(-1)?.index).toBe(15)
   })
 })
 
@@ -180,7 +186,7 @@ describe('buildModel', () => {
 
   test('starts from the days the sessions aim at, or the earliest when those leave one out, meeting every row', () => {
     for (const overBudget of [false, true]) {
-      for (const target of [{ mode: 'deadline' }, { mode: 'pace', perDay: 1 }] as const) {
+      for (const target of [{ mode: 'deadline' }, { mode: 'rhythm', perDay: 1 }] as const) {
         const { model, start } = buildModel(room, sessions, request({ overBudget, target }))
         expect(Object.keys(start).toSorted()).toEqual(names(model).toSorted())
         for (const { name, terms, op, rhs } of model.constraints) {
@@ -271,9 +277,9 @@ describe('buildModel', () => {
     ])
   })
 
-  test('at a pace the target is the rhythm asked for, and a session it cannot place has none', () => {
+  test('at a rhythm the target is the rhythm asked for, and a session it cannot place has none', () => {
     // One every two days: day 1, then the lab waits for day 4, and nothing fits after it.
-    const { levels } = buildModel(room, sessions, request({ target: { mode: 'pace', perDay: 1 / 2 } }))
+    const { levels } = buildModel(room, sessions, request({ target: { mode: 'rhythm', perDay: 1 / 2 } }))
     expect(levels[1]).toEqual([
       { v: 'y_0_3', c: 2 },
       { v: 'y_0_4', c: 3 },
@@ -298,8 +304,8 @@ describe('buildModel', () => {
     expect(levels.at(-1)).toEqual(sum('t_0', 't_1', 't_2'))
   })
 
-  test('at a pace: nothing unplaced, then the rhythm, and a level without terms is left out', () => {
-    const { levels } = buildModel(room, sessions, request({ target: { mode: 'pace', perDay: 1 } }))
+  test('at a rhythm: nothing unplaced, then the rhythm, and a level without terms is left out', () => {
+    const { levels } = buildModel(room, sessions, request({ target: { mode: 'rhythm', perDay: 1 } }))
     expect(levels[1]?.every(({ v }) => v.startsWith('y_'))).toBe(true)
     expect(levels[2]).toEqual(sum('Pw'))
   })

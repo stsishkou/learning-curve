@@ -16,6 +16,18 @@ const json = (status: number, data: unknown = {}) =>
     status,
     headers: { 'content-type': 'application/json' },
   })
+/**
+ * `data` written over `before` as Google does it: a field sent as null is cleared, and on a patch the fields of an
+ * object are merged one by one, so a time keeps the form (`date` or `dateTime`) the patch did not name.
+ */
+function written(before: Item, data: Item): Item {
+  const merged = Object.entries(data).map(([key, value]): [string, unknown] => {
+    const old = before[key]
+    return [key, isRecord(value) && !Array.isArray(value) ? written(isRecord(old) ? old : {}, value) : value]
+  })
+  return Object.fromEntries(Object.entries({ ...before, ...Object.fromEntries(merged) }).filter(([, v]) => v !== null))
+}
+
 const failure = (status: number, reason: string) => json(status, { error: { code: status, errors: [{ reason }] } })
 
 export class FakeGoogle {
@@ -109,7 +121,7 @@ export class FakeGoogle {
     }
     const ifMatch = headers.get('if-match')
     if (ifMatch && ifMatch !== stored.item.etag) return failure(412, 'conditionNotMet')
-    return json(200, this.put(calendar, method === 'PUT' ? { ...data, id } : { ...stored.item, ...data }))
+    return json(200, this.put(calendar, written(method === 'PUT' ? {} : stored.item, { ...data, id })))
   }
 
   private token(form: URLSearchParams) {
@@ -140,7 +152,7 @@ export class FakeGoogle {
   private insert(calendar: string, data: Item) {
     const id = String(data.id)
     if (this.stored.has(id)) return failure(409, 'duplicate')
-    return json(200, this.put(calendar, { status: 'confirmed', ...data }))
+    return json(200, this.put(calendar, written({ status: 'confirmed' }, data)))
   }
 
   private move(stored: Stored, destination: string) {

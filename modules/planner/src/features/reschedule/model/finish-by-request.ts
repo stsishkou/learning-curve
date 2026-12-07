@@ -1,4 +1,5 @@
-import { addDays, defaultStudyHours, type Plan, type RebalanceRequest } from '@lc/plan-domain'
+import { addDays, type Plan, type StudyWindow } from '@lc/plan-domain'
+import { studyTimeOf, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 interface FinishBy {
   calendar: string
@@ -7,7 +8,10 @@ interface FinishBy {
   /** The last day a session may take, `YYYY-MM-DD` */
   finishBy: string
   overBudget?: boolean | undefined
-  hours?: { from: string; to: string } | undefined
+  /** The study days and hours of this one re-balance; the plan's own when left out */
+  windows?: StudyWindow[] | undefined
+  /** Sessions outside the study hours move into them */
+  intoHours?: boolean | undefined
 }
 
 /**
@@ -16,7 +20,15 @@ interface FinishBy {
  */
 export function finishByRequest(
   plan: Plan,
-  { calendar, from, finishBy, overBudget = false, hours = defaultStudyHours(plan) }: FinishBy,
+  { calendar, from, finishBy, overBudget = false, windows = studyTimeOf(plan), intoHours = false }: FinishBy,
 ): RebalanceRequest {
-  return { calendar, from, deadline: addDays(finishBy, 1), target: { mode: 'deadline' }, overBudget, hours }
+  return {
+    calendar,
+    from,
+    deadline: addDays(finishBy, 1),
+    target: { mode: 'deadline' },
+    overBudget,
+    windows,
+    ...(intoHours ? { intoHours } : {}),
+  }
 }

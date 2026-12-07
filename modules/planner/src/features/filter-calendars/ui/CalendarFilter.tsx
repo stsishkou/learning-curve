@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import type { PlanCalendar } from '@lc/plan-domain'
-import { calendarColor, Dot, Eye, Plus } from '@lc/ui'
+import { calendarColor, Dot, Eye, Label, Plus } from '@lc/ui'
 
 const CHIP =
   'group inline-flex shrink-0 items-center gap-[7px] rounded-full border border-line bg-surface py-[5px] pr-[11px] pl-[9px] text-[13px] whitespace-nowrap'
@@ -23,14 +23,12 @@ interface Props {
 /**
  * One chip per calendar. A click hides or shows the calendar; a double click or Alt+click leaves it as the only
  * one, and the same again brings the others back; the eye that appears on a chip under the pointer does the same
- * for those who do not know the gesture. The component keeps no state: the page owns the hidden set.
+ * for those who do not know the gesture. The chips stay on one line: the row they are put in scrolls. The component
+ * keeps no state: the page owns the hidden set.
  */
 export function CalendarFilter({ calendars, hidden, onToggle, onSolo, onShowAll, onManage }: Props) {
   return (
-    <div
-      className="-mx-3 flex w-[calc(100%+24px)] min-w-0 flex-none [scrollbar-width:none] gap-1.5 overflow-x-auto px-3 md:mx-0 md:w-auto md:flex-1 md:flex-wrap md:overflow-visible md:px-0"
-      aria-label={m.calendars()}
-    >
+    <div className="flex flex-none gap-1.5" aria-label={m.calendars()}>
       {calendars.map((c) => (
         <span key={c.id} className="group/chip relative inline-flex shrink-0">
           <button
@@ -38,19 +36,20 @@ export function CalendarFilter({ calendars, hidden, onToggle, onSolo, onShowAll,
             className={`${CHIP} aria-[pressed=false]:border-line-soft aria-[pressed=false]:bg-transparent aria-[pressed=false]:text-muted`}
             style={calendarColor(c.color)}
             aria-pressed={!hidden.has(c.id)}
-            title={m.calendar_chip_hint()}
+            data-tip={m.calendar_chip_hint()}
             onClick={(e) => (e.altKey ? onSolo(c.id) : onToggle(c.id))}
             onDoubleClick={() => onSolo(c.id)}
           >
-            <Dot className="size-2.5 group-aria-[pressed=false]:bg-transparent group-aria-[pressed=false]:shadow-[inset_0_0_0_2px_var(--c)]" />
-            {c.name}
+            <Dot className="size-2.5 flex-none group-aria-[pressed=false]:bg-transparent group-aria-[pressed=false]:shadow-[inset_0_0_0_2px_var(--c)]" />
+            {/* A long name is cut so more calendars fit the line; the eye's hint names it in full. */}
+            <span className="max-w-[26ch] truncate">{c.name}</span>
           </button>
           {/* Laid over the end of the chip so the row does not reflow; a touch screen has no hover and keeps the double tap. */}
           <button
             type="button"
             className="absolute top-1/2 right-[3px] grid size-6 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-muted opacity-0 group-hover/chip:opacity-100 hover:text-ink focus-visible:opacity-100 [@media(hover:none)]:hidden"
             aria-label={m.calendar_only({ name: c.name })}
-            title={m.calendar_only({ name: c.name })}
+            data-tip={m.calendar_only({ name: c.name })}
             onClick={() => onSolo(c.id)}
           >
             <Eye size={14} aria-hidden />
@@ -58,13 +57,25 @@ export function CalendarFilter({ calendars, hidden, onToggle, onSolo, onShowAll,
         </span>
       ))}
       {onShowAll && (
-        <button type="button" className={`${CHIP} font-medium text-focus`} onClick={onShowAll}>
-          <Eye size={14} aria-hidden /> {m.calendars_show_all()}
+        <button
+          type="button"
+          className={`${CHIP} font-medium text-focus`}
+          data-label={m.calendars_show_all()}
+          onClick={onShowAll}
+        >
+          <Eye size={14} aria-hidden />
+          <Label>{m.calendars_show_all()}</Label>
         </button>
       )}
       {onManage && (
-        <button type="button" className={`${CHIP} border-dashed text-muted hover:text-ink`} onClick={onManage}>
-          <Plus size={14} aria-hidden /> {m.manage_calendars()}
+        <button
+          type="button"
+          className={`${CHIP} border-dashed text-muted hover:text-ink`}
+          data-label={m.manage_calendars()}
+          onClick={onManage}
+        >
+          <Plus size={14} aria-hidden />
+          <Label>{m.manage_calendars()}</Label>
         </button>
       )}
     </div>

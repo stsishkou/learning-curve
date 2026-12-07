@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
+import { addDays } from '../core/dates'
+import { WORK_DAYS, defaultStudyHours, windowsOn } from '../core/study-time'
+import type { Plan, PlanEvent } from '../core/types'
 import { fixturePlan } from '../fixtures'
-import type { Plan, PlanEvent } from '../types'
-import { defaultStudyHours, movingSessions, parseRebalanceRequest } from './request'
+import { currentRhythm, movingSessions, nearestRhythm, parseRebalanceRequest } from './request'
 
 const event = (calendar: string, start: string, end: string, extra: Partial<PlanEvent> = {}): PlanEvent => ({
   uid: `${calendar}-${start}`,
@@ -16,14 +18,14 @@ const event = (calendar: string, start: string, end: string, extra: Partial<Plan
   ...extra,
 })
 
-const plan = (events: PlanEvent[]): Plan => ({
+const plan = (events: PlanEvent[], holidays: string[] = []): Plan => ({
   meta: {
     title: 'Test',
     version: 1,
     timezone: 'Europe/Minsk',
     generated: '2026-11-22',
     weeklyBudgetHours: 12,
-    holidays: [],
+    holidays,
     planEnd: '2027-12-31',
   },
   calendars: [
@@ -36,9 +38,9 @@ const plan = (events: PlanEvent[]): Plan => ({
 const valid = {
   calendar: 'c',
   from: '2026-12-07',
-  target: { mode: 'pace', perDay: 1 },
+  target: { mode: 'rhythm', perDay: 1 },
   overBudget: false,
-  hours: { from: '11:00', to: '14:00' },
+  windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
 }
 const withMilestone = plan([event('c', '2027-01-15T00:00', '2027-01-15T00:00', { kind: 'milestone', allDay: true })])
 
@@ -47,9 +49,16 @@ const refuse =
   () =>
     parseRebalanceRequest({ ...valid, ...overrides }, on)
 
+const limited = (dayLimit: number) => ({ ...fixturePlan, meta: { ...fixturePlan.meta, dayLimit } })
+
 describe('defaultStudyHours', () => {
   test('is the smallest window that holds nine of ten open weekday sessions', () => {
     expect(defaultStudyHours(fixturePlan)).toEqual({ from: '11:00', to: '14:00' })
+  })
+
+  test('ends once it holds the day limit, and a limit longer than the window leaves it', () => {
+    expect(defaultStudyHours(limited(2))).toEqual({ from: '11:00', to: '13:00' })
+    expect(defaultStudyHours(limited(5))).toEqual({ from: '11:00', to: '14:00' })
   })
 
   test('is not stretched by a couple of sessions put late in the evening by hand', () => {
@@ -62,6 +71,15 @@ describe('defaultStudyHours', () => {
       to: '14:00',
     })
   })
+
+  test('runs past midnight when the sessions do, and a day limit ends it after that many hours', () => {
+    const nights = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((day) =>
+      event('night', `${day}T23:00`, `${addDays(day, 1)}T01:00`),
+    )
+    const owl = { ...fixturePlan, events: nights }
+    expect(defaultStudyHours(owl)).toEqual({ from: '23:00', to: '01:00' })
+    expect(defaultStudyHours({ ...owl, meta: { ...owl.meta, dayLimit: 1.5 } })).toEqual({ from: '23:00', to: '00:30' })
+  })
 })
 
 describe('parseRebalanceRequest', () => {
@@ -70,17 +88,16 @@ describe('parseRebalanceRequest', () => {
   })
 
   test('takes the default study hours when none are given', () => {
-    const { hours: _hours, ...rest } = valid
-    expect(parseRebalanceRequest({ ...rest, calendar: 'certs' }, fixturePlan).hours).toEqual({
-      from: '11:00',
-      to: '14:00',
-    })
+    const { windows: _windows, ...rest } = valid
+    expect(parseRebalanceRequest({ ...rest, calendar: 'certs' }, fixturePlan).windows).toEqual(
+      windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
+    )
   })
 
   test('takes a third of a session a day as it comes back from JSON', () => {
-    const target: unknown = JSON.parse('{"mode":"pace","perDay":0.3333333333333333}')
+    const target: unknown = JSON.parse('{"mode":"rhythm","perDay":0.3333333333333333}')
     const third = { ...valid, target }
-    expect(parseRebalanceRequest(third, plan([])).target).toEqual({ mode: 'pace', perDay: 1 / 3 })
+    expect(parseRebalanceRequest(third, plan([])).target).toEqual({ mode: 'rhythm', perDay: 1 / 3 })
   })
 
   test('refuses an unknown calendar', () => {
@@ -92,9 +109,9 @@ describe('parseRebalanceRequest', () => {
     expect(refuse({ deadline: '15 Jan' })).toThrow('deadline must look like 2026-11-23')
   })
 
-  test('refuses a pace that is not offered', () => {
-    expect(refuse({ target: { mode: 'pace', perDay: 0.7 } })).toThrow(
-      'The pace must be one of 1/3, 1/2, 1, 3/2, 2, 3 sessions a day',
+  test('refuses a rhythm that is not offered', () => {
+    expect(refuse({ target: { mode: 'rhythm', perDay: 0.7 } })).toThrow(
+      'The rhythm must be one of 1/3, 1/2, 1, 3/2, 2, 3 sessions a day',
     )
   })
 
@@ -114,9 +131,73 @@ describe('parseRebalanceRequest', () => {
     )
   })
 
-  test('refuses study hours that end before they start', () => {
-    expect(refuse({ hours: { from: '14:00', to: '11:00' } })).toThrow('The study hours must end after they start')
-    expect(refuse({ hours: { from: '11:15', to: '14:00' } })).toThrow('Study hours must look like 11:00 or 11:30')
+  test('refuses study hours that end where they start, or off the half hour', () => {
+    const { windows: _windows, ...rest } = valid
+    const hours = (from: string, to: string) => () => parseRebalanceRequest({ ...rest, hours: { from, to } }, plan([]))
+    expect(hours('14:00', '14:00')).toThrow('The study hours must end after they start')
+    expect(hours('11:15', '14:00')).toThrow('Study hours must look like 11:00 or 11:30')
+    expect(refuse({ windows: windowsOn([1, 1], { from: '11:00', to: '14:00' }) })).toThrow(/gap between two/)
+  })
+
+  test("a named day keeps every window the plan has on it, and one set of hours replaces a day's windows", () => {
+    const { windows: _windows, ...rest } = valid
+    const split = [
+      { day: 1, from: '07:00', to: '08:00' },
+      { day: 1, from: '19:00', to: '22:00' },
+      { day: 3, from: '12:30', to: '13:30' },
+    ]
+    const own = { ...plan([]), meta: { ...plan([]).meta, studyTime: split } }
+    expect(parseRebalanceRequest(rest, own).windows).toEqual(split)
+    expect(parseRebalanceRequest({ ...rest, days: [1, 6] }, own).windows).toEqual([
+      ...split.slice(0, 2),
+      { day: 6, from: '10:00', to: '18:00' },
+    ])
+    expect(parseRebalanceRequest({ ...rest, hours: { from: '08:00', to: '09:00' } }, own).windows).toEqual(
+      windowsOn([1, 3], { from: '08:00', to: '09:00' }),
+    )
+  })
+
+  test('hours that end before they start run past midnight; hours that end where they start are refused', () => {
+    const { windows: _windows, ...rest } = valid
+    const own = {
+      ...plan([]),
+      meta: { ...plan([]).meta, studyTime: windowsOn([1, 3], { from: '19:00', to: '22:00' }) },
+    }
+    expect(parseRebalanceRequest({ ...rest, hours: { from: '22:00', to: '01:00' } }, own).windows).toEqual(
+      windowsOn([1, 3], { from: '22:00', to: '01:00' }),
+    )
+    expect(() => parseRebalanceRequest({ ...rest, hours: { from: '22:00', to: '22:00' } }, own)).toThrow(/hours/)
+  })
+
+  test('keeps to the study time of the plan, on other days or at other hours when the request names them', () => {
+    const { windows: _windows, ...rest } = valid
+    const evenings = [
+      { day: 1, from: '19:00', to: '22:00' },
+      { day: 3, from: '18:00', to: '21:00' },
+    ]
+    const own = { ...plan([]), meta: { ...plan([]).meta, studyTime: evenings } }
+    expect(parseRebalanceRequest(rest, own).windows).toEqual(evenings)
+    expect(parseRebalanceRequest({ ...rest, days: [1, 6] }, own).windows).toEqual([
+      { day: 1, from: '19:00', to: '22:00' },
+      { day: 6, from: '10:00', to: '18:00' },
+    ])
+    expect(parseRebalanceRequest({ ...rest, hours: { from: '08:00', to: '09:00' } }, own).windows).toEqual(
+      windowsOn([1, 3], { from: '08:00', to: '09:00' }),
+    )
+    expect(() => parseRebalanceRequest({ ...rest, days: [7] }, own)).toThrow(/days must list weekdays/)
+  })
+
+  test("sessions go into the study hours when the hours are the person's: the plan's own, or named for this once", () => {
+    const { windows, ...rest } = valid
+    const guessed = plan([])
+    const own = { ...guessed, meta: { ...guessed.meta, studyTime: windows } }
+    expect(parseRebalanceRequest(rest, guessed).intoHours).toBeUndefined()
+    expect(parseRebalanceRequest(valid, guessed).intoHours).toBeUndefined()
+    expect(parseRebalanceRequest(rest, own).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...rest, days: [1, 2] }, guessed).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...rest, hours: { from: '15:00', to: '18:00' } }, guessed).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...valid, intoHours: true }, guessed).intoHours).toBe(true)
+    expect(parseRebalanceRequest({ ...rest, intoHours: false }, own).intoHours).toBeUndefined()
   })
 })
 
@@ -134,5 +215,38 @@ describe('movingSessions', () => {
     ]
     const moving = movingSessions(plan(events), parseRebalanceRequest(valid, plan(events)))
     expect(moving.map((e) => e.uid)).toEqual([first.uid, later.uid])
+  })
+})
+
+/** A session of `c` of 45 minutes */
+const at = (day: string, hour: string, extra: Partial<PlanEvent> = {}) =>
+  event('c', `${day}T${hour}`, `${day}T${hour.slice(0, 2)}:45`, extra)
+
+describe('currentRhythm', () => {
+  // Monday 7 to Friday 11 December, the Wednesday a holiday: six open sessions on four study days.
+  const week = [
+    at('2026-12-07', '11:00'),
+    at('2026-12-07', '12:00'),
+    at('2026-12-08', '11:00'),
+    at('2026-12-10', '11:00'),
+    at('2026-12-10', '12:00'),
+    at('2026-12-11', '11:00'),
+  ]
+
+  test('the open sessions per study day from the first to the last; holidays and weekends it does not use are not', () => {
+    expect(currentRhythm(plan([...week, at('2026-12-04', '11:00')], ['2026-12-09']), 'c', '2026-12-07')).toBe(1.5)
+  })
+
+  test('done sessions and reviews do not count, and nothing is known of fewer than two sessions', () => {
+    const done = week.map((e, i) => (i > 0 ? { ...e, done: true } : e))
+    expect(currentRhythm(plan(done), 'c', '2026-12-07')).toBeNull()
+    expect(currentRhythm(plan([...week, at('2026-12-11', '13:00', { kind: 'review' })]), 'c', '2026-12-07')).toBe(1.2)
+  })
+
+  test('the rhythm the dialog offers that comes nearest, by ratio', () => {
+    expect(nearestRhythm(1.36)).toBe(1.5)
+    expect(nearestRhythm(0.7)).toBe(0.5)
+    expect(nearestRhythm(0.75)).toBe(1)
+    expect(nearestRhythm(9)).toBe(3)
   })
 })

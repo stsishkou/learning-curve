@@ -1,11 +1,21 @@
 import { m } from '@lc/i18n/messages'
 import { getLocale, localizeHref } from '@lc/i18n/runtime'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { ICONS_ONLY_BOOT, PAGE_WIDTH, Tooltips } from '@lc/ui'
+import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
 
+import { type DocsConfig, getDocsConfig } from '#/server/docs'
+import { getPlanRevision } from '#/server/plan'
+import { FollowPlan } from '#/shell/FollowPlan'
+import { reloadOnStaleBuild } from '#/shell/reload-on-stale-build'
+import { ShellBar } from '#/shell/ShellBar'
 import { THEME_BOOT_SCRIPT } from '#/shell/theme'
 import { TodayIcon, todayIcon } from '#/shell/TodayIcon'
 
 import appCss from '../styles.css?url'
+
+let docsAddress: Promise<DocsConfig> | undefined
+const docsConfig = () => (docsAddress ??= getDocsConfig())
 
 export const Route = createRootRoute({
   head: () => ({
@@ -26,11 +36,18 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', href: todayIcon() },
     ],
-    scripts: [{ children: THEME_BOOT_SCRIPT }],
+    scripts: [{ children: THEME_BOOT_SCRIPT }, { children: ICONS_ONLY_BOOT }],
   }),
+  // Every page reads the plan again after a change of its own; this is the one it was loaded with, to notice the others.
+  // The docs address is fixed for the life of the server, so it is asked once rather than on every reload.
+  loader: async () => {
+    const [revision, docs] = await Promise.all([getPlanRevision(), docsConfig()])
+    return { revision, docs }
+  },
   shellComponent: RootDocument,
+  component: Root,
   notFoundComponent: () => (
-    <div className="mx-auto max-w-[1240px] px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12">
+    <div className={`${PAGE_WIDTH} px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12`}>
       <p className="px-[18px] py-10 text-center text-muted">
         {m.not_found()}{' '}
         <a className="text-focus underline" href={localizeHref('/')}>
@@ -41,15 +58,29 @@ export const Route = createRootRoute({
   ),
 })
 
+function Root() {
+  useEffect(() => reloadOnStaleBuild(window), [])
+  return (
+    <>
+      {/* Once for every page, so moving between them never draws it again. */}
+      <ShellBar />
+      <Outlet />
+      <FollowPlan revision={Route.useLoaderData({ select: (data) => data.revision })} />
+    </>
+  )
+}
+
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={getLocale()}>
+    // The head script marks <html> for the icons-only mode before React takes the page over.
+    <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
         {children}
         <TodayIcon />
+        <Tooltips />
         <Scripts />
       </body>
     </html>

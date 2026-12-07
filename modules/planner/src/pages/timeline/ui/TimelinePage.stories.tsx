@@ -1,37 +1,41 @@
+import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
   applyChange,
   applyEdits,
-  calendarLanes,
   DAY,
+  deadlineChange,
   deadlineOf,
   emptyHistory,
+  emptyTrash,
   historyEdits,
   historyView,
   isSession,
-  lanesRange,
   mondayOf,
   nowMinsk,
   parseLocal,
-  previewUpdate,
-  rebalanceChange,
+  parsePlanId,
   recordChange,
   toLocalString,
   travel,
   ymd,
   type Plan,
+  type PlanAccess,
   type PlanChange,
-  type RebalanceRequest,
-  type RebalanceResult,
+  type PlanView,
 } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
-import { fakeFullscreen } from '@lc/ui/testing'
+import { calendarLanes, lanesRange } from '@lc/plan-domain/insights'
+import { previewUpdate } from '@lc/plan-domain/protocol'
+import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
+import { AppBar } from '@lc/ui'
+import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import { deadlineChange } from '../../../features/reschedule'
+import { planSummary } from '../../../shared/lib'
 import { TimelinePage } from './TimelinePage'
 
 // The page follows the real clock: the fixture is moved by whole weeks to the week the stand is opened in.
@@ -49,6 +53,17 @@ const plan: Plan = {
     ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
   })),
 }
+
+const hiddenCalendar = plan.calendars.find((c) => plan.events.some((e) => e.calendar === c.id))
+const hiddenCalendarPlan: Plan = {
+  ...plan,
+  calendars: plan.calendars.map((c) => (c.id === hiddenCalendar?.id ? { ...c, hidden: true } : c)),
+}
+const hiddenSummary = m.plan_summary({
+  events: m.events_count({ count: plan.events.filter((e) => e.calendar !== hiddenCalendar?.id).length }),
+  calendars: m.in_calendars({ count: plan.calendars.length - 1 }),
+  date: fmtDay(parseLocal(plan.meta.planEnd)),
+})
 
 const NONE: ReadonlySet<string> = new Set()
 const LLM = /Hugging Face: LLM Course/
@@ -76,13 +91,16 @@ function resultFor(calendar: string, days: number): RebalanceResult {
       finishBefore: ahead(calendar).at(-1)?.start.slice(0, 10) ?? today,
       deadline: deadlineOf(plan, calendar),
       peakWeek: 6,
+      peakWeekBefore: 6,
       peakDay: 2,
       overWeeks: [],
       moved: moves.length,
       late: 0,
+      lateBefore: 0,
       unplaced: 0,
       provenBest: true,
       reasons: [],
+      causes: {},
     },
   }
 }
@@ -105,22 +123,32 @@ function heldSolver() {
   }
 }
 
+const planId = parsePlanId('default')
+const viewOf = (shown: Plan, access: PlanAccess): PlanView => ({
+  id: planId,
+  plan: shown,
+  access,
+  edited: [],
+  trash: emptyTrash(),
+  history: historyView(emptyHistory()),
+})
+
 /**
  * Stands in for the app: stores changes with the same reducer the server uses, each as its own step of the
  * history, so Apply and Undo work and nothing is saved.
  */
 function Host(props: ComponentProps<typeof TimelinePage>) {
-  const base = props.state.plan
+  const base = props.view.plan
   const [history, setHistory] = useState(emptyHistory)
   const [expanded, setExpanded] = useState(props.expanded ?? false)
-  const state = useMemo(
-    () => ({ ...props.state, plan: applyEdits(base, historyEdits(history)).plan, history: historyView(history) }),
-    [props.state, base, history],
+  const view = useMemo<PlanView>(
+    () => ({ ...props.view, plan: applyEdits(base, historyEdits(history)).plan, history: historyView(history) }),
+    [props.view, base, history],
   )
   return (
     <TimelinePage
       {...props}
-      state={state}
+      view={view}
       expanded={expanded}
       onExpandedChange={(next) => {
         props.onExpandedChange?.(next)
@@ -148,13 +176,13 @@ const meta = {
   component: TimelinePage,
   parameters: { layout: 'fullscreen' },
   args: {
-    state: { plan, canEdit: true, history: historyView(emptyHistory()) },
+    view: viewOf(plan, 'owner'),
     onChangeAll: fn(async () => {}),
     onTravel: fn(async () => {}),
     onExpandedChange: fn(),
     rebalance: fn(async (_plan: Plan, request: RebalanceRequest) => resultFor(request.calendar, 1)),
   },
-  argTypes: { state: { control: false } },
+  argTypes: { view: { control: false } },
   // The zoom is remembered per browser: every story starts from the whole plan.
   beforeEach: () => localStorage.removeItem('learning-curve:timeline-zoom'),
   render: (args) => <Host {...args} />,
@@ -202,7 +230,7 @@ export const Default: Story = {
     const region = within(await chart(canvasElement))
     await expect(region.getByText('Gemini Certs')).toBeVisible()
     await expect(region.getByText('Practical Python')).toBeVisible()
-    await expect(panel(canvasElement).getByText(m.timeline_pick())).toBeVisible()
+    await expect(region.getByText(m.timeline_pick())).toBeVisible()
     await expect(draftBar(canvasElement)).toBeNull()
   },
 }
@@ -232,12 +260,34 @@ export const ApplyStoresTheDraft: Story = {
     await userEvent.click(apply)
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
     await expect(args.onChangeAll).toHaveBeenCalledWith([
-      { type: 'events.shift', calendar: 'hfllm', from: today, days: 7 },
+      { type: 'events.shift', calendars: ['hfllm'], from: today, days: 7 },
     ])
     await expect(await within(canvasElement).findByText(m.timeline_applied({ count: 1 }))).toBeVisible()
     await expect(draftBar(canvasElement)).toBeNull()
     await userEvent.click(within(canvasElement).getByRole('button', { name: m.undo() }))
     await waitFor(() => expect(args.onTravel).toHaveBeenCalledWith(0))
+  },
+}
+
+/**
+ * The planned finish is picked in the course panel like the deadline: the draft shows what the course would then
+ * count its days to, and Apply stores it as one step that moves no session.
+ */
+export const PlannedFinishFromThePanel: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, LLM)
+    const day = addDays(today, 120)
+    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_row_planned_finish()), {
+      target: { value: day },
+    })
+    await expect(
+      await panel(canvasElement).findByText(fmtDay(parseLocal(`${day}T00:00`)), { exact: false }),
+    ).toBeVisible()
+    const apply = await applyButton(canvasElement)
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'calendar.finish', id: 'hfllm', day }])
   },
 }
 
@@ -338,7 +388,7 @@ export const TwoCoursesInOrder: Story = {
     const moved = deadlineChange(plan, 'certs', deadline)
     const expected: PlanChange[] = [
       ...(moved ? [moved] : []),
-      { type: 'events.shift', calendar: 'hfllm', from: today, days: 7 },
+      { type: 'events.shift', calendars: ['hfllm'], from: today, days: 7 },
     ]
     const bar = await findDraftBar(canvasElement)
     await waitFor(() =>
@@ -452,9 +502,9 @@ export const LeavingWithADraftAsks: Story = {
   },
 }
 
-/** `canEdit: false`: courses can be picked and read, not changed. */
+/** A reader, not the owner: courses can be picked and read, not changed. */
 export const ReadOnly: Story = {
-  args: { state: { plan, canEdit: false, history: historyView(emptyHistory()) } },
+  args: { view: viewOf(plan, 'reader') },
   play: async ({ canvasElement }) => {
     const region = within(await chart(canvasElement))
     await expect(region.queryAllByRole('slider')).toEqual([])
@@ -466,7 +516,7 @@ export const ReadOnly: Story = {
 
 /** With nothing ahead in any course the page says so instead of an empty chart. */
 export const NoCourses: Story = {
-  args: { state: { plan: { ...plan, events: [] }, canEdit: true, history: historyView(emptyHistory()) } },
+  args: { view: viewOf({ ...plan, events: [] }, 'owner') },
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByText(m.timeline_empty())).toBeVisible()
     await expect(within(canvasElement).queryByRole('region', { name: m.timeline() })).toBeNull()
@@ -475,21 +525,23 @@ export const NoCourses: Story = {
 
 /**
  * On a phone the page never scrolls sideways: only the chart's own days do, and the panel follows it. Scrolled, the
- * chart passes under the header that stays at the top.
+ * chart passes under the app's bar that stays at the top.
  */
 export const Phone: Story = {
-  args: {
-    // Like the app's sections: a row that scrolls sideways and is wider than a phone.
-    headerAside: (
-      <div className="flex min-w-0 gap-1.5 overflow-x-auto">
-        {['Plan', 'Timeline', 'Focus', 'Progress', 'Components', 'Settings', 'Library', 'Help'].map((name) => (
-          <button key={name} type="button" className="px-3 py-2 whitespace-nowrap">
+  render: (args) => (
+    <>
+      <AppBar
+        label="Sections"
+        // Like the app's sections: a row that scrolls sideways and is wider than a phone.
+        nav={['Plan', 'Timeline', 'Focus', 'Progress', 'Components', 'Settings', 'Library', 'Help'].map((name) => (
+          <a key={name} href={`#${name}`} className="px-3 py-2 whitespace-nowrap">
             {name} section
-          </button>
+          </a>
         ))}
-      </div>
-    ),
-  },
+      />
+      <Host {...args} />
+    </>
+  ),
   globals: { viewport: { value: 'mobile2', isRotated: false } },
   play: async ({ canvasElement }) => {
     const root = canvasElement.ownerDocument.documentElement
@@ -499,16 +551,12 @@ export const Phone: Story = {
     await laterWeek(canvasElement)
     await findDraftBar(canvasElement)
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
-    // Scrolled under the header that stays at the top, the chart's own sticky column stays under it too.
+    // Scrolled under the bar that stays at the top, the chart's own sticky column stays under it too.
     const region = await chart(canvasElement)
     window.scrollTo(0, region.getBoundingClientRect().top + window.scrollY + 120)
-    const top = [...canvasElement.querySelectorAll<HTMLElement>('.sticky')].find(
-      (el) => !region.contains(el) && el.getBoundingClientRect().height > 0,
-    )
-    if (!top) throw new Error('no sticky header')
-    const bar = top.getBoundingClientRect()
+    const bar = within(canvasElement).getByRole('banner').getBoundingClientRect()
     const hit = canvasElement.ownerDocument.elementFromPoint(bar.left + 40, bar.top + bar.height / 2)
-    await expect(top.contains(hit)).toBe(true)
+    await expect(within(canvasElement).getByRole('banner').contains(hit)).toBe(true)
     window.scrollTo(0, 0)
   },
 }
@@ -521,16 +569,84 @@ const withScreen = () => {
 }
 
 /**
- * Expand gives the timeline the whole window: the page header goes, the chart reaches the bottom of the window and
- * the course panel shows only while a course is picked, with a way to close it. Collapse brings the page back.
+ * The page has no header of its own: the app's bar names it and holds Expand and Full screen. It is as wide as the
+ * app's other pages, so moving between them moves nothing, and says what it is to a screen reader.
+ */
+export const NoHeaderOfItsOwn: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const region = await chart(canvasElement)
+    await expect(page.queryByRole('banner')).toBeNull()
+    await expect(page.getByRole('heading', { level: 1, name: m.timeline() })).toBeInTheDocument()
+    await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
+    await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
+    // 1240 px of page, 20 px of it padding, in the middle of the room the page has: the window less its scrollbar's.
+    const room = canvasElement.clientWidth
+    await expect(room).toBeGreaterThan(1240)
+    await expect(region.getBoundingClientRect().left).toBe((room - 1200) / 2)
+  },
+}
+
+/**
+ * A course is picked on its lane: until then the chart has the whole width of the page and says so in a line under
+ * its legend. The panel takes its column only when there is a course to show.
+ */
+export const ChartTakesTheWidthUntilACourseIsPicked: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const region = await chart(canvasElement)
+    const row = region.parentElement?.parentElement
+    const width = row?.getBoundingClientRect().width ?? 0
+    await expect(Math.abs(region.getBoundingClientRect().width - width)).toBeLessThanOrEqual(1)
+    const legend = within(region).getByRole('list', { name: m.timeline_legend() })
+    const sentence = within(region).getByText(m.timeline_pick())
+    await expect(sentence).toBeVisible()
+    await expect(legend.compareDocumentPosition(sentence) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await expect(within(canvasElement).queryByRole('region', { name: m.timeline_course() })).toBeNull()
+
+    await userEvent.click(within(region).getByRole('button', { name: LLM }))
+    await waitFor(() => expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(width - 340))
+    await expect(within(canvasElement).queryByText(m.timeline_pick())).toBeNull()
+    await expect(panel(canvasElement).getByRole('heading', { level: 2 })).toBeVisible()
+
+    // Closing the panel gives the chart its width back.
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(Math.abs(region.getBoundingClientRect().width - width)).toBeLessThanOrEqual(1))
+    await expect(within(region).getByText(m.timeline_pick())).toBeVisible()
+  },
+}
+
+/** The page starts with the plan's name and the line about it, as the other top pages do. */
+export const ShowsThePlanHeading: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await chart(canvasElement)
+    await expect(page.getByRole('heading', { level: 2, name: plan.meta.title })).toBeVisible()
+    await expect(page.getByText(planSummary(plan))).toBeVisible()
+  },
+}
+
+/** The line counts what the plan shows: a calendar hidden from the list is not in it, as on the Plan page. */
+export const SummaryLeavesHiddenCalendarsOut: Story = {
+  args: { view: viewOf(hiddenCalendarPlan, 'owner') },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await chart(canvasElement)
+    await expect(page.getByText(hiddenSummary)).toBeVisible()
+  },
+}
+
+/**
+ * Expand gives the timeline the whole window: the chart reaches the bottom of the window and the course panel shows
+ * only while a course is picked, with a way to close it. Collapse, in the chart's own row, brings the page back.
  */
 export const ExpandFillsTheWindow: Story = {
   play: async ({ args, canvasElement }) => {
     const page = within(canvasElement)
-    await expect(page.getByRole('heading', { level: 1, name: m.timeline() })).toBeVisible()
-    await userEvent.click(within(await chart(canvasElement)).getByRole('button', { name: m.expand() }))
+    await chart(canvasElement)
+    await userEvent.keyboard('e')
     await expect(args.onExpandedChange).toHaveBeenCalledWith(true)
-    await waitFor(() => expect(page.queryByRole('heading', { level: 1 })).toBeNull())
     const region = await chart(canvasElement)
     await waitFor(() => expect(window.innerHeight - region.getBoundingClientRect().bottom).toBeLessThan(40))
     await expect(page.queryByRole('region', { name: m.timeline_course() })).toBeNull()
@@ -541,7 +657,7 @@ export const ExpandFillsTheWindow: Story = {
     await waitFor(() => expect(page.queryByRole('region', { name: m.timeline_course() })).toBeNull())
     await userEvent.click(within(region).getByRole('button', { name: m.collapse() }))
     await expect(args.onExpandedChange).toHaveBeenLastCalledWith(false)
-    await waitFor(() => expect(page.getByRole('heading', { level: 1, name: m.timeline() })).toBeVisible())
+    await waitFor(() => expect(page.queryByRole('button', { name: m.collapse() })).toBeNull())
   },
 }
 
@@ -549,15 +665,13 @@ export const ExpandFillsTheWindow: Story = {
 export const FullScreen: Story = {
   beforeEach: withScreen,
   play: async ({ canvasElement }) => {
-    const page = within(canvasElement)
     const region = within(await chart(canvasElement))
-    await userEvent.click(region.getByRole('button', { name: m.fullscreen() }))
+    await userEvent.keyboard('{Shift>}F{/Shift}')
     await expect(screen?.calls.requests).toBe(1)
-    await waitFor(() => expect(page.queryByRole('heading', { level: 1 })).toBeNull())
     await expect(region.queryByRole('button', { name: m.expand() })).toBeNull()
-    await userEvent.click(region.getByRole('button', { name: m.fullscreen_exit() }))
+    await userEvent.click(await region.findByRole('button', { name: m.fullscreen_exit() }))
     await expect(screen?.calls.exits).toBe(1)
-    await waitFor(() => expect(page.getByRole('heading', { level: 1, name: m.timeline() })).toBeVisible())
+    await waitFor(() => expect(region.queryByRole('button', { name: m.fullscreen_exit() })).toBeNull())
   },
 }
 
@@ -573,14 +687,226 @@ export const ExpandAndFullScreenByKeys: Story = {
   },
 }
 
-/** The how-to under the title folds to one line, and stays folded in this browser. */
-export const TheHintFolds: Story = {
-  beforeEach: () => localStorage.removeItem('learning-curve:timeline-hint'),
+/** How the page works is a help mark in the chart's own row, shown with the other marks. */
+export const HowItWorksIsAHelpMark: Story = {
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
   play: async ({ canvasElement }) => {
-    const page = within(canvasElement)
-    await expect(page.getByText(m.timeline_page_hint())).toBeVisible()
-    await userEvent.click(page.getByText(m.timeline_how()))
-    await waitFor(() => expect(page.getByText(m.timeline_page_hint())).not.toBeVisible())
-    await expect(localStorage.getItem('learning-curve:timeline-hint')).toBe('folded')
+    const region = within(await chart(canvasElement))
+    await expect(region.getByRole('button', { name: m.help_timeline_title() })).toBeVisible()
+  },
+}
+
+/** In the icons-only mode Collapse and Exit full screen keep their icons, named in their tooltips. */
+export const IconsOnly: Story = {
+  args: { expanded: true },
+  // As the app's head script sets it.
+  beforeEach: () => {
+    document.documentElement.setAttribute('data-icons', 'only')
+    return clearIconsOnly
+  },
+  play: async ({ canvasElement }) => {
+    const collapse = within(await chart(canvasElement)).getByRole('button', { name: m.collapse() })
+    await waitFor(async () =>
+      expect(within(collapse).getByText(m.collapse()).getBoundingClientRect().width).toBeLessThanOrEqual(1),
+    )
+  },
+}
+
+const certsDeadline = deadlineOf(plan, 'certs') ?? ''
+const certsMilestone = plan.events.find((e) => e.calendar === 'certs' && e.kind === 'milestone')?.uid ?? ''
+const certsResume =
+  plan.events
+    .filter((e) => e.calendar === 'certs' && isSession(e) && !e.done)
+    .map((e) => e.start.slice(0, 10))
+    .toSorted()
+    .at(0) ?? today
+/** The shift a move of the certs course by a week is stored as, the missed sessions with the rest */
+const certsWeekLater = {
+  type: 'events.shift',
+  calendars: ['certs'],
+  from: certsResume < today ? certsResume : today,
+  days: 7,
+}
+
+async function applyDraft(canvas: HTMLElement) {
+  const apply = await applyButton(canvas)
+  await waitFor(() => expect(apply).toBeEnabled())
+  await userEvent.click(apply)
+}
+
+/** A course moved a week takes its deadline along: the panel shows the day it goes to, and one shift stores both. */
+export const MoveTakesTheDeadline: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    const moved = fmtDay(parseLocal(`${addDays(certsDeadline, 7)}T00:00`))
+    await waitFor(() => expect(panel(canvasElement).getByText(moved)).toBeVisible())
+    await expect(panel(canvasElement).getByRole('checkbox', { name: m.timeline_deadline_moves() })).toBeChecked()
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([{ ...certsWeekLater, deadlines: true }]))
+  },
+}
+
+/** With "The deadline moves too" off the sessions move and the deadline stays where it is. */
+export const DeadlineStays: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    await userEvent.click(panel(canvasElement).getByRole('checkbox', { name: m.timeline_deadline_moves() }))
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([certsWeekLater]))
+  },
+}
+
+/** Remove deadline takes the course's deadline off, as a draft like any other change. */
+export const RemoveDeadline: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.timeline_remove_deadline() }))
+    await waitFor(() => expect(panel(canvasElement).getByLabelText(m.reschedule_deadline())).toHaveValue(''))
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'event.remove', uid: certsMilestone }]))
+  },
+}
+
+/** Start on a day moves the course by whole weeks into the week of that day. */
+export const StartOnADay: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, LLM)
+    const field = panel(canvasElement).getByLabelText(m.timeline_start_on())
+    const resume = ahead('hfllm').at(0)?.start.slice(0, 10) ?? today
+    await expect(field).toHaveValue(resume)
+    await fireEvent.change(field, { target: { value: addDays(resume, 21) } })
+    await waitFor(() => expect(field).toHaveValue(addDays(resume, 21)))
+    await applyDraft(canvasElement)
+    await waitFor(() =>
+      expect(args.onChangeAll).toHaveBeenCalledWith([
+        { type: 'events.shift', calendars: ['hfllm'], from: today, days: 21 },
+      ]),
+    )
+  },
+}
+
+const lag = Math.round((parseLocal(certsResume) - parseLocal(addDays(today, -10))) / DAY)
+/** The certs course ten days behind: what is not done starts ten days before today */
+const behindPlan: Plan = {
+  ...plan,
+  events: plan.events.map((e) =>
+    e.calendar === 'certs' && isSession(e) && !e.done
+      ? {
+          ...e,
+          start: toLocalString(parseLocal(e.start) - lag * DAY),
+          end: toLocalString(parseLocal(e.end) - lag * DAY),
+        }
+      : e,
+  ),
+}
+
+/**
+ * A course ten days behind cannot move by one week, which would leave missed sessions in the past: "A week later"
+ * takes it the two weeks that bring them all ahead, and "A week earlier" then puts it back.
+ */
+export const WeekButtonsOfACourseBehind: Story = {
+  args: { view: viewOf(behindPlan, 'owner') },
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    const earlier = panel(canvasElement).getByRole('button', { name: m.timeline_earlier_week() })
+    await expect(earlier).toBeDisabled()
+    await laterWeek(canvasElement)
+    await waitFor(() => expect(earlier).toBeEnabled())
+    await userEvent.click(earlier)
+    await waitFor(() => expect(draftBar(canvasElement)).toBeNull())
+    await laterWeek(canvasElement)
+    await applyDraft(canvasElement)
+    await waitFor(() =>
+      expect(args.onChangeAll).toHaveBeenCalledWith([
+        { type: 'events.shift', calendars: ['certs'], from: addDays(today, -10), days: 14, deadlines: true },
+      ]),
+    )
+  },
+}
+
+const llmDays = ahead('hfllm').map((e) => e.start.slice(0, 10))
+const llmResume = llmDays.at(0) ?? today
+const llmLast = llmDays.at(-1) ?? today
+const startSlider = async (canvas: HTMLElement) =>
+  within(await chart(canvas)).getByRole('slider', { name: m.timeline_start({ name: 'Hugging Face: LLM Course' }) })
+
+/** The start dragged three days later keeps the finish: the solver lays the course out from the new start to its old last day. */
+export const StartHandleKeepsTheFinish: Story = {
+  play: async ({ args, canvasElement }) => {
+    const start = await startSlider(canvasElement)
+    start.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{Enter}')
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ calendar: 'hfllm', from: addDays(llmResume, 3), deadline: addDays(llmLast, 1) }),
+      ),
+    )
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([
+      { type: 'events.shift', calendars: ['hfllm'], from: today, days: 3 },
+      expect.objectContaining({ type: 'events.move' }),
+    ])
+  },
+}
+
+/** With a finish-by day set, Start on takes the very day: the course runs from one to the other. */
+export const StartAndFinishTogether: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, LLM)
+    await fireEvent.change(panel(canvasElement).getByLabelText(m.reschedule_finish_by()), {
+      target: { value: addDays(llmLast, 7) },
+    })
+    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_start_on()), {
+      target: { value: addDays(llmResume, 10) },
+    })
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ from: addDays(llmResume, 10), deadline: addDays(llmLast, 8) }),
+      ),
+    )
+    await applyDraft(canvasElement)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([
+      { type: 'events.shift', calendars: ['hfllm'], from: today, days: 10 },
+      expect.objectContaining({ type: 'events.move' }),
+    ])
+  },
+}
+
+/**
+ * "Finish by the deadline" aims at the deadline the plan has, also after a move has carried it along in the draft:
+ * with a finish asked for, the deadline stays where it is.
+ */
+export const FinishByTheDeadlineAfterAMove: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.timeline_finish_by_deadline() }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ calendar: 'certs', deadline: certsDeadline }),
+      ),
+    )
+  },
+}
+
+/** The weekly load under the axis follows the draft: a moved course takes its hours to other weeks. */
+export const LoadFollowsTheDraft: Story = {
+  play: async ({ canvasElement }) => {
+    const row = within(await chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
+    await waitFor(() => expect(row.querySelectorAll('[data-week]').length).toBeGreaterThan(0))
+    await expect(row.querySelectorAll('[data-was]').length).toBe(0)
+    await select(canvasElement, CERTS)
+    await laterWeek(canvasElement)
+    await waitFor(() => expect(row.querySelectorAll('[data-was]').length).toBeGreaterThan(0))
   },
 }

@@ -54,9 +54,9 @@ export function ReaderOverview({ plan, compareWith, compareName }: Props) {
         ))}
       </ul>
 
-      <h4 className="mt-5 mb-2 text-[14px] font-semibold">
+      <h3 className="mt-5 mb-2 text-[14px] font-semibold">
         {compareName ? m.lib_compare_with({ name: compareName }) : m.file_compare()}
-      </h4>
+      </h3>
       {!compareWith ? (
         <p className="text-[13.5px] text-muted">{m.reader_is_project()}</p>
       ) : same ? (

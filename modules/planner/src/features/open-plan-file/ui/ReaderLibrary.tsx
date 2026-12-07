@@ -158,20 +158,20 @@ export function ReaderLibrary({ library, shown, origin, onView, onOpen }: Props)
                   <Button type="submit">{m.save()}</Button>
                 </form>
               ) : (
-                <h4 className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold">
                   {file.name}
                   {file.id === origin && (
                     <span className="ml-2 rounded-md border border-current px-[5px] text-[11.5px] font-medium text-focus">
                       {m.lib_on_screen()}
                     </span>
                   )}
-                </h4>
+                </h3>
               )}
               <Button
                 className="grid place-items-center px-2.5"
                 disabled={busy}
                 aria-label={m.lib_rename({ name: file.name })}
-                title={m.lib_rename({ name: file.name })}
+                data-tip={m.lib_rename({ name: file.name })}
                 onClick={() => setRenaming({ id: file.id, name: file.name })}
               >
                 <Pencil size={15} aria-hidden />
@@ -191,7 +191,7 @@ export function ReaderLibrary({ library, shown, origin, onView, onOpen }: Props)
                 className={`grid place-items-center px-2.5 ${doomed === file.id ? 'border-today' : ''} text-today-ink`}
                 disabled={busy}
                 aria-label={m.lib_delete_file({ name: file.name })}
-                title={m.lib_delete_file({ name: file.name })}
+                data-tip={m.lib_delete_file({ name: file.name })}
                 onClick={() => remove(file.id, file.id)}
               >
                 {doomed === file.id ? m.lib_delete_sure() : <Trash2 size={15} aria-hidden />}

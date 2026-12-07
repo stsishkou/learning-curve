@@ -1,6 +1,7 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { addDays, DAY, type CalendarLane, type LaneSession } from '@lc/plan-domain'
+import { addDays, DAY, ymd } from '@lc/plan-domain'
+import { clampLaneMove, laneMoveBounds, type CalendarLane, type LaneSession } from '@lc/plan-domain/insights'
 import type { ReactNode } from 'react'
 
 import { clampPct, dayMs, type Scale } from '../lib/scale'
@@ -19,8 +20,6 @@ interface SliderProps extends Common {
   describedBy: string
 }
 
-// Half a year: a course moved further than that is a new plan, made in the dialog.
-const MAX_MOVE = 182
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus'
 const HANDLE = `absolute inset-y-0 w-6 cursor-ew-resize rounded-md touch-none ${FOCUS}`
 
@@ -40,39 +39,44 @@ function Tip({ at, children }: { at: number; children: ReactNode }) {
 const valueOf = (scale: Scale, t: number) => Math.round((t - scale.start) / DAY)
 
 /**
- * The bar of a course: a click selects it; a drag moves its sessions from today on by whole weeks, so each keeps its
- * weekday.
+ * The bar of a course: a click selects it; a drag moves its sessions that are not done by whole weeks, so each keeps
+ * its weekday, and its deadline with them unless that is `fixed`.
  */
 export function LaneBody({
   lane,
   scale,
   today,
   moving,
+  fixed,
   selected,
   onSelect,
   onMove,
 }: Common & {
   moving: LaneSession[]
+  /** The deadline stays where it is when the course moves */
+  fixed: boolean
   selected: boolean
   onSelect: () => void
   onMove?: ((days: number) => void) | undefined
 }) {
   const [head] = moving
   const firstMoved = head ? dayMs(head.day) : null
-  const canMove = onMove !== undefined && firstMoved !== null
+  const bounds = laneMoveBounds(lane, ymd(today))
+  const canMove = onMove !== undefined && firstMoved !== null && bounds !== null
   const nudge = useNudge({
     days: scale.days,
     step: 7,
-    // Nothing moves into the past: the first session moved stays on or after today.
-    min: firstMoved === null ? 0 : -Math.floor((firstMoved - today) / DAY / 7) * 7,
-    max: canMove ? MAX_MOVE : 0,
+    min: bounds?.min ?? 0,
+    max: bounds?.max ?? 0,
+    clamp: (offset) => (bounds ? clampLaneMove(bounds, offset) : 0),
     onCommit: (days) => onMove?.(days),
   })
   const start = dayMs(lane.first)
   const end = dayMs(lane.last) + DAY
   const shift = nudge.offset * DAY
   const left = clampPct(scale.at(start))
-  const late = lane.deadline === null ? 0 : spareDays(end - DAY + shift, dayMs(lane.deadline))
+  const deadline = lane.deadline === null ? null : dayMs(lane.deadline)
+  const late = deadline === null || !fixed ? 0 : spareDays(end - DAY + shift, deadline)
   return (
     <>
       <button
@@ -114,7 +118,71 @@ export function LaneBody({
             {m.timeline_shift_weeks({ weeks: signed(nudge.offset / 7) })} ·{' '}
             {m.timeline_sessions({ count: moving.length })} ·{' '}
             {m.timeline_dates({ from: fmtShort(firstMoved + shift), to: fmtShort(end - DAY + shift) })}
+            {deadline !== null && !fixed && ` · ${m.deadline_on({ date: fmtShort(deadline + shift) })}`}
             {late < 0 && ` · ${spareText(late)}`}
+          </Tip>
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * The start of what is left of a course, moved by days to ask for it to go on from the day it points at and finish
+ * when it does now. It lies before the day, so that on a short course it never covers the end.
+ */
+export function StartHandle({
+  lane,
+  scale,
+  today,
+  describedBy,
+  from,
+  moving,
+  onStart,
+}: SliderProps & { from: string; moving: number; onStart: (day: string) => void }) {
+  const first = dayMs(from)
+  const last = dayMs(lane.last)
+  const nudge = useNudge({
+    days: scale.days,
+    step: 1,
+    min: Math.round((today - first) / DAY),
+    max: Math.round((last - first) / DAY),
+    onCommit: (days) => onStart(addDays(from, days)),
+  })
+  const day = first + nudge.offset * DAY
+  const at = scale.at(day)
+  return (
+    <>
+      <span
+        role="slider"
+        tabIndex={0}
+        aria-label={m.timeline_start({ name: lane.calendar.name })}
+        aria-valuemin={valueOf(scale, Math.min(today, first))}
+        aria-valuemax={valueOf(scale, last)}
+        aria-valuenow={valueOf(scale, day)}
+        aria-valuetext={fmtDay(day)}
+        aria-describedby={describedBy}
+        className={`${HANDLE} z-10 -ml-6 flex items-center justify-end`}
+        style={{ left: `${clampPct(at)}%` }}
+        onPointerDown={nudge.onPointerDown}
+        onPointerMove={nudge.onPointerMove}
+        onPointerUp={nudge.onPointerUp}
+        onPointerCancel={nudge.onPointerCancel}
+        onKeyDown={nudge.onKeyDown}
+        onBlur={nudge.onBlur}
+      >
+        <i className="-mr-0.5 h-3.5 w-1 rounded-full bg-cal" />
+      </span>
+      {nudge.offset !== 0 && (
+        <>
+          <i
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-cal"
+            style={{ left: `${clampPct(at)}%` }}
+          />
+          <Tip at={at}>
+            {m.timeline_start_day({ day: fmtShort(day) })} · {m.timeline_finish_stays({ day: fmtShort(last) })} ·{' '}
+            {m.timeline_sessions({ count: moving })}
           </Tip>
         </>
       )}
@@ -207,6 +275,7 @@ export function DeadlineHandle({
           style={{ left: `${scale.at(deadline)}%` }}
         />
       )}
+      {/* Over the end of the course when the two meet, under the names the days scroll past (z-20). */}
       <span
         role="slider"
         tabIndex={0}
@@ -216,8 +285,8 @@ export function DeadlineHandle({
         aria-valuenow={valueOf(scale, day)}
         aria-valuetext={fmtDay(day)}
         aria-describedby={describedBy}
-        title={m.deadline_on({ date: fmtDay(day) })}
-        className={`${HANDLE} z-20 -ml-3 grid place-items-center`}
+        data-tip={m.deadline_on({ date: fmtDay(day) })}
+        className={`${HANDLE} z-[15] -ml-3 grid place-items-center`}
         style={{ left: `${clampPct(scale.at(day))}%` }}
         onPointerDown={nudge.onPointerDown}
         onPointerMove={nudge.onPointerMove}

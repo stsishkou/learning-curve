@@ -9,15 +9,18 @@ import {
   Hint,
   Kbd,
   Menu,
+  PanelRight,
   Plus,
   Redo2,
   Search,
   Segmented,
+  SlidersHorizontal,
   stickyTop,
   Undo2,
   ZoomIn,
   ZoomOut,
   type MenuItem,
+  Link2,
 } from '@lc/ui'
 import { useRef, type ReactNode } from 'react'
 
@@ -34,28 +37,49 @@ interface Props {
   /** Present when the plan can be edited */
   onNewEvent?: (() => void) | undefined
   /** Present when the plan can be edited: `can` says whether there is a step to take */
-  history?: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void } | undefined
-  /** The calendar chips, on the second row */
+  history?:
+    | {
+        canUndo: boolean
+        canRedo: boolean
+        undo: () => void
+        redo: () => void
+        /** The change each would act on, named in its hint */
+        undoLabel?: string | undefined
+        redoLabel?: string | undefined
+      }
+    | undefined
+  /** The label and calendar filters: one line above the bar */
   children: ReactNode
-  /** Shown at the end of the second row, on a phone too */
+  /** Shown at the end of the calendars' line, on a phone too */
   summary?: ReactNode
   /**
-   * Keeps the toolbar at the top while the page scrolls. For the expanded calendar, where the page header is
-   * gone and the toolbar is the only way to another view or period.
+   * Keeps the bar at the top while the page scrolls. For the expanded calendar, where the page header is gone and
+   * the bar is the only way to another view or period.
    */
   pinned?: boolean
   /** Present where the browser can fill the whole screen */
   fullscreen?: { on: boolean; toggle: () => void } | undefined
+  /** Present in the wide layout: the switches of the side panels */
+  panels?: MenuItem[] | undefined
+  /** Something in the `⋮` menu waits for the person, such as a calendar app to sign in to again */
+  attention?: boolean | undefined
 }
 
-// The negative margins take the bar to the edges of the page padding, as the page header does.
+// The negative margins take the bar to the edges of the page padding while it sticks; from `lg` the page does not
+// scroll and the bar stays where it is, on the calendar.
 const PINNED =
-  'sticky top-0 z-20 -mx-3 -mt-3.5 border-b border-line-soft bg-bg/90 px-3 py-2.5 backdrop-blur-md md:-mx-5 md:-mt-5 md:px-5 md:py-3'
-const PRESSED = 'aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg'
+  'z-20 max-lg:sticky max-lg:top-0 max-lg:-mx-3 max-lg:border-b max-lg:border-line-soft max-lg:bg-bg/90 max-lg:px-3 max-lg:py-2.5 max-lg:backdrop-blur-md md:max-lg:-mx-5 md:max-lg:px-5'
+// Below the widest screens the bar keeps to one row: these buttons show their icon and keep their word for readers
+// and the tooltip, the way the icons-only mode does, shortcut keys included.
+const COMPACT =
+  'relative max-2xl:px-2.5 max-2xl:[&>.lc-label]:sr-only max-2xl:[&>.lc-label]:top-0 max-2xl:[&>.lc-label]:left-0 max-2xl:[&>kbd]:hidden'
 const STEP =
   'grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
 
-/** Two rows above the calendar: which view and period, search and editing; then the calendars and how they show. */
+/**
+ * The calendars on one line, then one bar that touches the calendar: which view and period, how it shows (zoom, work
+ * week, whole day), search and editing. Nothing else stands between the bar and the days it drives.
+ */
 export function PlannerToolbar({
   nav,
   mod,
@@ -67,16 +91,27 @@ export function PlannerToolbar({
   summary,
   pinned = false,
   fullscreen,
+  panels,
+  attention = false,
 }: Props) {
   const datePicker = useRef<HTMLInputElement>(null)
   const timeGrid = nav.view === 'week' || nav.view === 'day'
   return (
     // The single column may not grow with its content: the calendar chips scroll inside their row instead.
-    <div
-      ref={pinned ? stickyTop : undefined}
-      className={`mb-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 print:hidden ${pinned ? PINNED : ''}`}
-    >
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+    <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 print:hidden">
+      {/* One line whatever the number of calendars: it scrolls sideways and never pushes the calendar down. */}
+      <div
+        data-row="filters"
+        className="flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin]"
+      >
+        {children}
+        {summary !== undefined && summary !== false && <div className="ml-auto flex-none pl-2">{summary}</div>}
+      </div>
+      <div
+        ref={pinned ? stickyTop : undefined}
+        data-row="controls"
+        className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 ${pinned ? PINNED : ''}`}
+      >
         <Segmented
           label={m.view()}
           value={nav.view}
@@ -96,14 +131,20 @@ export function PlannerToolbar({
             aria-label={m.palette_navigate()}
             className="order-last flex w-full items-center gap-1.5 md:order-none md:w-auto"
           >
-            <button type="button" className={STEP} aria-label={m.previous_period()} onClick={() => nav.step(-1)}>
+            <button
+              type="button"
+              className={STEP}
+              aria-label={m.previous_period()}
+              data-tip={m.previous_period()}
+              onClick={() => nav.step(-1)}
+            >
               <ChevronLeft size={18} aria-hidden />
             </button>
             <h2 className="relative mx-0.5 flex-1 text-center md:min-w-[170px] md:flex-none">
               <button
                 type="button"
                 className="w-full rounded-lg px-2 py-1.5 text-[14px]/[1.2] font-semibold whitespace-nowrap hover:bg-surface-2 md:text-[16px]/[1.2]"
-                title={m.jump_to_date()}
+                data-tip={m.jump_to_date()}
                 onClick={() => datePicker.current?.showPicker()}
               >
                 {nav.title}
@@ -119,16 +160,96 @@ export function PlannerToolbar({
                 onChange={(e) => e.target.value && nav.goTo(parseLocal(`${e.target.value}T00:00`))}
               />
             </h2>
-            <button type="button" className={STEP} aria-label={m.next_period()} onClick={() => nav.step(1)}>
+            <button
+              type="button"
+              className={STEP}
+              aria-label={m.next_period()}
+              data-tip={m.next_period()}
+              onClick={() => nav.step(1)}
+            >
               <ChevronRight size={18} aria-hidden />
             </button>
             <Button onClick={nav.today}>{m.go_today()}</Button>
           </div>
         )}
+        <div role="group" aria-label={m.view()} className="hidden items-center gap-1.5 md:flex">
+          {timeGrid && (
+            <div role="group" aria-label={m.time_scale()} className="flex gap-1.5">
+              <button
+                type="button"
+                className={STEP}
+                aria-label={m.zoom_out()}
+                data-tip={m.zoom_out()}
+                disabled={!nav.canZoomOut}
+                onClick={nav.zoomOut}
+              >
+                <ZoomOut size={16} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className={STEP}
+                aria-label={m.zoom_in()}
+                data-tip={m.zoom_in()}
+                disabled={!nav.canZoomIn}
+                onClick={nav.zoomIn}
+              >
+                <ZoomIn size={16} aria-hidden />
+              </button>
+            </div>
+          )}
+          {/* The switches of how the grid shows share one menu, so the week's bar keeps to one line and the calendar
+              starts where it does in every other view. */}
+          {(timeGrid || nav.view === 'month') && (
+            <Menu
+              label={m.calendar_display()}
+              icon={<SlidersHorizontal size={16} aria-hidden />}
+              items={[
+                ...(nav.view === 'week'
+                  ? [
+                      {
+                        id: 'work-week',
+                        label: m.work_week(),
+                        icon: <Briefcase size={15} aria-hidden />,
+                        keys: '5',
+                        checked: nav.workWeek,
+                        run: nav.toggleWorkWeek,
+                      },
+                    ]
+                  : []),
+                ...(timeGrid
+                  ? [
+                      {
+                        id: 'full-day',
+                        label: m.full_day(),
+                        icon: <Clock size={15} aria-hidden />,
+                        keys: 'F',
+                        checked: nav.fullDay,
+                        run: nav.toggleFullDay,
+                      },
+                    ]
+                  : []),
+                {
+                  id: 'threads',
+                  label: m.show_threads(),
+                  icon: <Link2 size={15} aria-hidden />,
+                  keys: 'K',
+                  checked: nav.threads,
+                  run: nav.toggleThreads,
+                },
+              ]}
+            />
+          )}
+        </div>
         <div className="ml-auto flex items-center gap-1.5">
           <Hint title={m.help_event_title()} text={m.help_event()} />
-          <Button className="hidden items-center gap-2 text-muted md:flex" onClick={onSearch}>
-            <Search size={15} aria-hidden /> {m.search()} <Kbd>{mod} K</Kbd>
+          <Button
+            className={`hidden items-center gap-2 text-muted md:flex ${COMPACT}`}
+            icon={<Search size={15} aria-hidden />}
+            label={m.search()}
+            data-tip={`${m.palette_title()} · ${mod} K`}
+            onClick={onSearch}
+          >
+            <Kbd>{mod} K</Kbd>
           </Button>
           {history && (
             <div role="group" aria-label={m.history()} className="hidden gap-1.5 md:flex">
@@ -136,7 +257,7 @@ export function PlannerToolbar({
                 type="button"
                 className={STEP}
                 aria-label={m.undo()}
-                title={m.undo()}
+                data-tip={history.undoLabel ? m.undo_named({ change: history.undoLabel }) : m.undo()}
                 disabled={!history.canUndo}
                 onClick={history.undo}
               >
@@ -146,7 +267,7 @@ export function PlannerToolbar({
                 type="button"
                 className={STEP}
                 aria-label={m.redo()}
-                title={m.redo()}
+                data-tip={history.redoLabel ? m.redo_named({ change: history.redoLabel }) : m.redo()}
                 disabled={!history.canRedo}
                 onClick={history.redo}
               >
@@ -155,70 +276,30 @@ export function PlannerToolbar({
             </div>
           )}
           {onNewEvent && (
-            <Button primary className="flex items-center gap-1.5" title={m.new_event_hint()} onClick={onNewEvent}>
-              <Plus size={16} aria-hidden /> {m.event()}
-            </Button>
+            <Button
+              primary
+              className="flex items-center gap-1.5"
+              icon={<Plus size={16} aria-hidden />}
+              label={m.event()}
+              data-tip={m.new_event_hint()}
+              onClick={onNewEvent}
+            />
           )}
           {history && <Hint title={m.help_history_title()} text={m.help_history()} className="max-md:hidden" />}
-          <Menu label={m.more_actions()} items={menu} />
+          <Menu label={m.more_actions()} items={menu} dot={attention} />
           <Hint title={m.help_more_title()} text={m.help_more()} />
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {children}
-        <div className="ml-auto flex items-center gap-3">
-          {summary}
-          <div role="group" aria-label={m.view()} className="hidden gap-1.5 md:flex">
-            {timeGrid && (
-              <div role="group" aria-label={m.time_scale()} className="flex gap-1.5">
-                <button
-                  type="button"
-                  className={STEP}
-                  aria-label={m.zoom_out()}
-                  title={m.zoom_out()}
-                  disabled={!nav.canZoomOut}
-                  onClick={nav.zoomOut}
-                >
-                  <ZoomOut size={16} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  className={STEP}
-                  aria-label={m.zoom_in()}
-                  title={m.zoom_in()}
-                  disabled={!nav.canZoomIn}
-                  onClick={nav.zoomIn}
-                >
-                  <ZoomIn size={16} aria-hidden />
-                </button>
-              </div>
+          <div className="hidden items-center gap-1.5 md:flex">
+            {panels && <Menu label={m.side_panels()} icon={<PanelRight size={17} aria-hidden />} items={panels} />}
+            {/* The app's bar has Expand and Full screen; where it is gone the pinned bar has them. */}
+            {pinned && (
+              <ScreenButtons
+                expanded={nav.expanded}
+                expandHint={m.expand_hint()}
+                onToggleExpanded={nav.toggleExpanded}
+                fullscreen={fullscreen}
+                className={COMPACT}
+              />
             )}
-            {nav.view === 'week' && (
-              <Button
-                className={`flex items-center gap-1.5 ${PRESSED}`}
-                aria-pressed={nav.workWeek}
-                title={m.work_week_hint()}
-                onClick={nav.toggleWorkWeek}
-              >
-                <Briefcase size={15} aria-hidden /> {m.work_week()}
-              </Button>
-            )}
-            {timeGrid && (
-              <Button
-                className={`flex items-center gap-1.5 ${PRESSED}`}
-                aria-pressed={nav.fullDay}
-                title={m.full_day_hint()}
-                onClick={nav.toggleFullDay}
-              >
-                <Clock size={15} aria-hidden /> {m.full_day()}
-              </Button>
-            )}
-            <ScreenButtons
-              expanded={nav.expanded}
-              expandHint={m.expand_hint()}
-              onToggleExpanded={nav.toggleExpanded}
-              fullscreen={fullscreen}
-            />
           </div>
         </div>
       </div>

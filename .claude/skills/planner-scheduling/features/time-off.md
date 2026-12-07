@@ -1,0 +1,74 @@
+# Time off
+
+Reviewed: 2026-12-06 at 21be669. Source of truth:
+
+- `docs/superpowers/specs/2026-11-29-time-off-design.md`. Its section "Review of 1 December" says what is built; its stages are A to H.
+- The research behind it: `docs/time-off-research.md` and `docs/time-off-categories-research.md`.
+- The code: `packages/plan-domain/src/core/days.ts` (the entries) and `blocked-days.ts` (what they block).
+
+## Intent
+
+- **24 Nov:** "need to set up days for possible other occupation and lock them for scheduling automatically (list and ask to accept days manually in such case)".
+- **25 Nov:** "don't forget to add or let me know how to add day off / holiday / busy hours, ets and your thouhgts regarding how to manage them".
+- **28 Nov:**
+  - "days that must taken into account by rescheduling/re-balance processes, such as day of, holidays, vacations, ill, some of them could be just a labels … as corporation calendars has".
+  - Rulings: approach 3 for time off; "regarding full day - count as busy time option".
+- **1 Dec:** "from to also for range of busy time / vacation / ill / day off / etc".
+- **6 Dec:** asked what a slide past a deadline should do, the owner said "re-balance is fine": the form warns and offers "Re-balance <course> from that day…", which stores the days and opens Reschedule (`DaysOffDialog.stories.tsx`, "Offers a re-balance when the slide is late").
+- **6 Dec:** asked whether a week's budget should divide by the five weekdays (two days off leave 7 h of 12) or by the days the plan studies, with weekdays recommended, the owner said "your decisions are awesome, continue with all of that". So RB-budget divides by the weekdays. Two calls of mine ride on it: the plan's public holidays lower the budget like any other day off, and a busy all-day event does not.
+- **5 Dec:** "adding specific days, such as ill/vacation/busy days etc, should not related to the specific cource calendar … what about add some specific to calendar `rest` day (specific slot for the full day, or part of day, that could related to all calendars and to specific calendar". On 6 Dec the owner said to go on with the recommendations made for it, so these are calls, not their words: the days live in their own list beside the calendars; an entry for one calendar pauses that calendar alone; saving one asks what to do with the sessions under it, with "slide" preselected; a part of a day is drawn as shading and blocks no day.
+
+## Now
+
+- **Stage B is built:** all-day, multi-day and overnight events. An all-day event with "Count as busy time" on blocks study on its days.
+- **The weekly part of stage C is built:** repeats for events.
+- **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause. The rule check, re-balance, free slot, a continued sitting, the reviews and one course's forecast read the pause.
+- **The Days off dialog** (stage H, 6 Dec) lists the entries, folds the past ones away, and adds, changes or removes one at a time, each as a history step: `DaysOffDialog` in `features/plan-settings`, opened from the ⋮ menu and the command palette. Before saving it says how many open sessions sit on the chosen days (`sessionsUnder`); it moves none.
+- **Asking on save** (stage D, 6 Dec): when the chosen days hold open sessions, the Days off form asks what to do, with "Slide them past these days" chosen and its result shown (how many move, the last end before and after), or "Leave them". The entry goes as one change, `day.save` with `slide: true`, so one Undo takes back the days and the slide together; `events.slide` stays for sliding past days already set. `slideMoves` in `core/slide.ts`: in each calendar with a session on a blocked day, that session and the later ones refill the course's own slots in order, and the days past its end repeat its last week. Reviews, repeats, done sessions and other calendars stay. On the live plan a vacation on 8–11 Dec moves 25 sessions of one course and ends it on 30 Dec instead of 24 Dec.
+- **Days named in the grids** (stage H, 6 Dec): `DayMarks` writes, in the week header and the month cell, what each day is set apart for (a pause with its course, a label as a note); the month hatches a day off like the week. The mark opens the Days off dialog at that day, and a free day's header in the week offers the same on hover (`onDayOff`). Checked in stories only, not in the running app.
+- **A week's budget shrinks with its days off** (stage E, 6 Dec): `weekBudget(plan, monday)` in `core/weekly-hours.ts` takes a fifth off for each Monday-to-Friday day off for every course, down to the half hour (RB-budget). The update preview, re-balance and its report, free slot, New course, the forecast, the outlook, the week's progress, the budget panel and line, the plan map, the Progress table and `pnpm run plan` read it; the budget panel says when the number is lowered. The Progress chart still draws one budget line. On the live plan the weeks of 21 Dec and 4 Jan hold 9.5 h, and the week of 4 Jan, with 10 h planned, is now half an hour over.
+- **One place for time away** (6 Dec, the owner's go-ahead on my recommendation): in a new event's form the Vacation, Day off and Sick leave presets open the Days off dialog with the kind and the days filled in (`preset` on `DaysOffDialog`), instead of naming an all-day event that only warns.
+- **"Still sick?"** (6 Dec): the day after a sick leave ended, when that day is not set apart already, the planner page asks whether it goes on (`endedSickLeave`, `SickBar` among the notices). "Still sick: add today" makes the same entry last through today and slides today's sessions, as one change; "I'm back" is kept in the browser for that day. It asks on that one day only.
+- **Days that come back** (stage C for days, 6 Dec): an entry may carry `repeat: { weeks, until }`, as every second Friday off: its days again every 1 to 8 weeks, the last time starting on or before `until`, within a year. `entryDays` gives every day it covers, so the blocked days, the marks in the grids, the sessions under it and the slide read a repeat with no code of their own. The Days off form has Repeats and Repeat until.
+- **Every placer skips blocked days.** See [Placers](placement/README.md).
+
+## Rules that hold
+
+- **A label never blocks a day.** A label is an entry of kind `note`, and `blocksStudy` leaves it out of `meta.holidays` (`changes.test.ts`, "a label on a day never keeps study off it").
+- **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). The Days off form asks; a busy all-day event added in the event form still only warns.
+
+## Open
+
+The design's build order:
+
+1. **The rest of A, then E and H:**
+   - The year view and the plan map still read only the flat list, without names.
+   - The dialog offers one calendar or all; the model holds several.
+   - Catch-up moves whole days of every course at once, so it reads only the days for every calendar, not one course's pause.
+   - A part of a day. It may not earn its place: a timed busy event already blocks hours (my doubt, 6 Dec; the owner has not ruled).
+   - The plan's four holidays have no names: they are read as entries from `meta.holidays`, not declared in the content.
+   - The streak skips blocked days.
+   - Size L.
+2. **C:** monthly repeats, and taking one repeat of a day entry out (today the whole entry is changed or removed).
+3. **The rest of D:**
+   - The form does not offer "Catch up" for a sick spell in the past.
+   - The late warning reads the deadline only, not a planned finish.
+   - A busy all-day event typed by hand in the event form does not ask; the three presets go to Days off, which does.
+4. **F:** sync and export of days off and multi-day events. See [Sync and export](sync-export.md).
+
+**Questions only the owner can answer** (time-off research, section 9):
+
+- Is 31 Dec a day off of their own?
+- Do they study on 8 Mar 2027?
+- Should an all-day busy block in their own calendar lower the budget by itself? Today it does not (my call, 6 Dec).
+- Should a public holiday lower the budget? Today it does (my call, 6 Dec): it costs the week of 4 Jan 2.5 h.
+- What should happen by default to sessions on a new day off?
+
+## Trajectory
+
+- **D moves ahead of A when the owner's 24 Nov ask is the goal.** D works on the busy all-day events that exist today, and A's kinds can come after it.
+- **Public holidays from a source, ticked by the person** (research, recommendation 5). This comes after A.
+
+## Lessons
+
+- **Google can show a vacation only as an ordinary all-day busy event.** Its out-of-office type is only for the primary calendar and cannot be all-day through the API (google-compatibility research, section 4).

@@ -1,0 +1,82 @@
+[
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "start",
+    "uid": "certs-015@learning-curve"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "start",
+    "uid": "certs-015@learning-curve",
+    "pull": true
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "pause"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "reset"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "break"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "skip"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "postpone",
+    "uid": "certs-015@learning-curve",
+    "minutes": 10
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "finish"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "finish",
+    "as": "measured"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "finish",
+    "as": {
+      "recalled": 45
+    }
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "restore",
+    "watch": {
+      "uid": "certs-015@learning-curve",
+      "startedAt": null,
+      "banked": 1500000,
+      "began": 1796202600000
+    }
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "rhythm",
+    "rhythm": {
+      "mode": "custom",
+      "work": 40,
+      "rest": 8
+    }
+  }
+]

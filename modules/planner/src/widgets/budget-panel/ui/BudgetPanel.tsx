@@ -1,7 +1,16 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { countsToBudget, durationHours, type Occurrence, parseLocal, type Plan } from '@lc/plan-domain'
-import { calendarColor, Dot } from '@lc/ui'
+import {
+  countsToBudget,
+  countsTwice,
+  durationHours,
+  groupByLabel,
+  type Occurrence,
+  parseLocal,
+  type Plan,
+  weekBudget,
+} from '@lc/plan-domain'
+import { calendarColor, Dot, Tag } from '@lc/ui'
 import type { ReactNode } from 'react'
 
 interface Props {
@@ -9,12 +18,16 @@ interface Props {
   plan: Plan
   /** The occurrences of the week on screen; the ones outside the budget (gym, the buffer) are skipped */
   weekItems: Occurrence[]
+  /** The Monday of that week: its days off lower the budget. Without it the budget is the whole one */
+  week?: number | undefined
   /** Shown between the numbers and the closing note */
   children?: ReactNode
+  /** Present where the plan can be changed: a week over the budget offers to reschedule it */
+  onReschedule?: (() => void) | undefined
 }
 
-/** Study hours in the visible week against the weekly budget. */
-export function BudgetPanel({ plan, weekItems, children }: Props) {
+/** Study hours in the visible week against the weekly budget, by calendar and, once calendars have labels, by label. */
+export function BudgetPanel({ plan, weekItems, week, children, onReschedule }: Props) {
   const perCalendar: Record<string, number> = {}
   let total = 0
   for (const o of weekItems) {
@@ -22,11 +35,14 @@ export function BudgetPanel({ plan, weekItems, children }: Props) {
     perCalendar[o.calendar] = (perCalendar[o.calendar] ?? 0) + durationHours(o)
     total += durationHours(o)
   }
-  const budget = plan.meta.weeklyBudgetHours
+  const whole = plan.meta.weeklyBudgetHours
+  const budget = week === undefined ? whole : weekBudget(plan, week)
   const rows = plan.calendars.flatMap((calendar) => {
     const hours = perCalendar[calendar.id]
     return hours ? [{ calendar, hours }] : []
   })
+  const groups = groupByLabel(rows, (row) => row.calendar)
+  const labelled = groups.some((group) => group.label !== null)
 
   return (
     <div>
@@ -42,14 +58,33 @@ export function BudgetPanel({ plan, weekItems, children }: Props) {
           role="img"
           aria-label={m.budget_progress({ total, budget })}
         >
-          {rows.map(({ calendar: c, hours }) => (
+          {/* The bar says how full the week is; the courses' share is the list under it. In the courses' colours a
+              full week of a red course read as an alarm, so only the hours past the budget take the warning colour. */}
+          {total > 0 && (
             <i
-              key={c.id}
-              className="block h-full"
-              style={{ background: c.color, width: `${(hours / Math.max(budget, total)) * 100}%` }}
+              className="block h-full bg-muted"
+              style={{ width: `${(Math.min(total, budget) / Math.max(budget, total)) * 100}%` }}
             />
-          ))}
+          )}
+          {total > budget && (
+            <i className="block h-full bg-today" style={{ width: `${((total - budget) / total) * 100}%` }} />
+          )}
         </div>
+        {budget < whole && (
+          <p className="mt-2 text-[13px] text-muted" data-budget-lowered>
+            {m.budget_lowered({ whole: fmtHours(whole) })}
+          </p>
+        )}
+        {total > budget && (
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
+            <span>{m.budget_over({ hours: fmtHours(total - budget) })}</span>
+            {onReschedule && (
+              <button type="button" className="font-semibold text-focus hover:underline" onClick={onReschedule}>
+                {m.reschedule()}
+              </button>
+            )}
+          </p>
+        )}
       </div>
       <ul className="mt-3.5 grid gap-1.5 text-[13px]">
         {rows.length ? (
@@ -59,13 +94,32 @@ export function BudgetPanel({ plan, weekItems, children }: Props) {
                 <Dot className="size-[9px]" />
                 {c.name}
               </span>
-              <em className="text-muted not-italic tabular-nums">{fmtHours(hours)}</em>
+              <em className="whitespace-nowrap text-muted not-italic tabular-nums">{fmtHours(hours)}</em>
             </li>
           ))
         ) : (
           <li>{m.no_study_events()}</li>
         )}
       </ul>
+      {labelled && (
+        <div className="mt-3.5 border-t border-line-soft pt-3 text-[13px]">
+          <h4 className="mb-1.5 text-[12px] font-semibold text-muted">{m.dash_group_label()}</h4>
+          <ul className="grid gap-1.5">
+            {groups.map((group) => (
+              <li key={group.label ?? ''} className="flex justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-[7px]">
+                  <Tag size={12} aria-hidden className="flex-none text-muted" />
+                  <span className="truncate">{group.label ?? m.label_none()}</span>
+                </span>
+                <em className="whitespace-nowrap text-muted not-italic tabular-nums">
+                  {fmtHours(group.items.reduce((sum, row) => sum + row.hours, 0))}
+                </em>
+              </li>
+            ))}
+          </ul>
+          {countsTwice(groups) && <p className="mt-1.5 text-[12px] text-muted">{m.dash_counts_twice()}</p>}
+        </div>
+      )}
       {children && <div className="mt-4 border-t border-line-soft pt-3.5">{children}</div>}
       <div className="mt-4 border-t border-line-soft pt-3.5 text-[12.5px] text-muted">
         {m.budget_note({ timezone: plan.meta.timezone, date: fmtDay(parseLocal(plan.meta.generated)) })}

@@ -55,7 +55,7 @@
   ],
   "no_study_events": "No study events",
   "budget_note": "The Saturday buffer and the gym do not count toward the budget. Time zone {timezone}, plan updated {date}.",
-  "event_recurring": "every Tue and Thu {from}–{to}, from {date}",
+  "event_recurring": "{rule} · {from}–{to}, from {date}",
   "event_all_day": "{date}, all day",
   "event_free": "does not block time",
   "close": "Close",
@@ -98,6 +98,27 @@
   "download_plan_json": "Download the plan (.json)",
   "download_zip": "Download .zip with .ics",
   "runway_label": "On the way to the deadline: {name}",
+  "runway_expand": "Show the deadline runway",
+  "runway_collapse": "Collapse to one line",
+  "runway_mark": "{kind} {number}: {title}, {date}",
+  "countdown_edit": "Set up",
+  "countdown_edit_hint": "Choose the course and the deadline day the days are counted to",
+  "countdown_title": "Countdown",
+  "countdown_hint": "The days on the plan count to one course's deadline. The deadline is a milestone in the course's calendar: the grid, the timeline, the exports and the Progress page show it too.",
+  "countdown_target": "Count the days to",
+  "countdown_nearest": "the nearest deadline of any course",
+  "countdown_nearest_now": "Now that is {name}, {date}.",
+  "countdown_none_ahead": "No deadline is ahead: choose a course and set its day.",
+  "countdown_option": "{name} — {date}",
+  "countdown_option_none": "{name} — no deadline",
+  "countdown_deadline": "The course's deadline",
+  "countdown_deadline_hint": "The course's sessions must end before this day. Leave it empty for no deadline.",
+  "countdown_remove": "Remove the deadline",
+  "countdown_no_deadline": "“{name}” has no deadline to count the days to.",
+  "countdown_empty": "No deadline ahead to count the days to.",
+  "countdown_set": "Set a deadline",
+  "history_countdown": "Countdown to the deadline of {name}",
+  "history_countdown_nearest": "Countdown to the nearest deadline",
   "days_to_deadline": [
     {
       "declarations": [
@@ -116,7 +137,7 @@
   "to_deadline": "until the deadline",
   "deadline_today": "the deadline is today",
   "deadline_passed": "the deadline has passed",
-  "reserve": "Reserve",
+  "reserve": "Spare days",
   "deadline_on": "Deadline: {date}",
   "edit": "Edit",
   "save": "Save",
@@ -126,9 +147,48 @@
   "field_date": "Date",
   "field_start": "Start",
   "field_end": "End",
+  "field_all_day": "All day",
+  "field_count_busy": "Count as busy time",
+  "field_count_busy_hint": "No study on these days; the weekly budget stays the same",
+  "field_start_date": "Start date",
+  "field_start_time": "Start time",
+  "field_end_date": "End date",
+  "field_end_time": "End time",
+  "field_ends_next_day": "{length}, ends the next day",
+  "field_repeat": "Repeat",
+  "repeat_none": "Does not repeat",
+  "repeat_weekly": "Every week",
+  "repeat_days": "Days of the week",
+  "repeat_until": "Last day",
+  "repeat_every": "Every (weeks)",
+  "repeat_ends": "Ends",
+  "repeat_ends_never": "Never",
+  "repeat_ends_until": "On a day",
+  "repeat_ends_count": "After a number of times",
+  "repeat_count": "Times",
+  "repeat_text_weekly": "every week on {days}",
+  "repeat_text_every": "every {weeks} weeks on {days}",
+  "repeat_text_until": "{rule}, until {date}",
+  "repeat_text_count": "{rule}, {count} times",
+  "repeat_scope_change": "Change the repeating event",
+  "repeat_scope_remove": "Delete the repeating event",
+  "repeat_scope_this": "This one",
+  "repeat_scope_this_hint": "Only {date}; the other repeats stay as they are",
+  "repeat_scope_following": "This and the following ones",
+  "repeat_scope_following_hint": "From {date} on; the earlier repeats stay as they are",
+  "repeat_scope_all": "All of them",
+  "repeat_scope_all_hint": "Every repeat, the past ones too",
+  "repeat_moved_note": "A repeat of “{name}”, moved from {date}",
+  "error_repeat_until": "The repeat must end on or after its first day.",
+  "error_repeat_long": "A repeating event must be shorter than a day.",
+  "preset_label": "What it is",
+  "preset_vacation": "Vacation",
+  "preset_day_off": "Day off",
+  "preset_sick": "Sick leave",
+  "preset_busy": "Busy",
+  "preset_away_hint": "Vacation, a day off and sick leave are kept in Days off: study stays off those days, and the sessions on them can slide past.",
   "event_edited": "edited manually",
   "reset_event": "Restore the planned version",
-  "recurring_hint": "The change applies to every repeat.",
   "error_title_required": "Enter a title.",
   "error_time_order": "The end must be after the start.",
   "save_failed": "Could not save: {reason}",
@@ -151,18 +211,32 @@
   "export_done_single": "Downloaded {name}.",
   "full_day": "24 hours",
   "full_day_hint": "Show every hour of the day, not only the hours with events",
+  "calendar_display": "Calendar display",
   "expand": "Expand",
   "collapse": "Collapse",
-  "expand_hint": "Calendar across the whole window: no header, runway or budget",
+  "expand_hint": "Calendar across the whole window: no top bar or runway, side panels only when turned on",
+  "event_expand_hint": "Show the event large in the middle of the screen; the next events open the same way",
+  "side_panels": "Side panels",
+  "panel_next": "Next panel",
+  "panel_insights": "Insights panel",
+  "panel_next_show": "Show the Next panel beside the expanded calendar",
+  "panel_next_hide": "Hide the Next panel",
+  "panel_insights_show": "Show the Insights panel beside the expanded calendar",
+  "panel_insights_hide": "Hide the Insights panel",
   "fullscreen": "Full screen",
   "fullscreen_exit": "Exit full screen",
   "fullscreen_hint": "This view across the whole screen, without the browser's bars; Esc leaves it",
   "field_calendar": "Calendar",
   "field_free_time": "Free time: does not count toward the weekly budget",
+  "field_kind": "Type",
+  "field_kind_hint": "Labs, quizzes and exams are marked on the deadline runway",
+  "kind_option_study": "Study session",
+  "kind_option_lab": "Lab",
+  "kind_option_quiz": "Quiz",
+  "kind_option_exam": "Exam",
   "history_renamed": "Plan renamed: {name}",
   "rename_plan": "Rename the plan",
   "plan_title": "Plan title",
-  "plan_label": "Study plan",
   "new_event": "New event",
   "new_event_hint": "New event. In the week grid, double-click an empty slot",
   "event": "Event",
@@ -172,16 +246,23 @@
   "open_course": "Open the course",
   "mark_done": "Mark done",
   "mark_not_done": "Mark not done",
-  "calendars_hint": "Rename, recolor, add, clear or remove a calendar. What you remove goes to the trash.",
+  "calendars_hint": "Drag the handle to reorder. Rename, recolor, label, add, hide, clear or remove a calendar. What you remove goes to the trash.",
   "new_calendar": "New calendar",
   "field_color": "Color",
   "field_calendar_name": "Calendar name",
   "calendar_name_placeholder": "For example, “English”",
+  "field_calendar_short": "Short name",
+  "calendar_short_hint": "The course in two or three words: a feed and a synced calendar open session titles with it",
   "add": "Add",
   "delete_calendar": "Move the calendar “{name}” and its events to the trash",
   "calendar_only": "Only {name}",
   "calendars_show_all": "Show all",
   "calendar_chip_hint": "Click to hide or show. Double-click to show only this calendar",
+  "calendar_move": "Move “{name}”: drag it, or press ↑ or ↓",
+  "calendar_moved": "“{name}” is now {position} of {count}",
+  "calendar_hide": "Hide “{name}” and its events from every view",
+  "calendar_show": "Show “{name}” and its events again",
+  "calendar_hidden": "hidden",
   "manage_calendars": "Calendars",
   "file_generated": "generated {date}",
   "stat_events": "Events",
@@ -244,7 +325,26 @@
   "trash": "Trash",
   "trash_hint": "Removed items stay here for {days} days and can be restored; after that they are removed for good.",
   "trash_empty": "The trash is empty.",
-  "trash_empty_confirm": "This cannot be undone.",
+  "trash_select_all": "Select all",
+  "trash_restore_selected": "Restore selected: {count}",
+  "trash_delete_selected": "Delete forever: {count}",
+  "trash_delete_one": "Delete forever: {title}",
+  "trash_delete_now": "Delete",
+  "trash_delete_confirm": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Delete {count} item for good?",
+        "countPlural=*": "Delete {count} items for good?"
+      }
+    }
+  ],
   "trash_empty_now": "Empty the trash",
   "trash_restore_all": "Restore everything",
   "trash_days_left": "{count} d left",
@@ -254,8 +354,6 @@
   "clear_calendar": "Clear",
   "clear_calendar_hint": "Move every event of the calendar to the trash and keep the calendar",
   "delete_event_hint": "The event goes to the trash",
-  "delete_series": "Delete every repeat",
-  "skip_day": "Skip {date}",
   "nudge_day": "Day",
   "nudge_day_back": "One day earlier",
   "nudge_day_forward": "One day later",
@@ -265,6 +363,10 @@
   "nudge_length": "Length",
   "nudge_shorter": "30 minutes shorter",
   "nudge_longer": "30 minutes longer",
+  "move_to": "Move",
+  "move_ends_next_day": "Ends the next day, at {time}",
+  "turn_soon_back": "Hold to go earlier",
+  "turn_soon_forward": "Hold to go later",
   "shortcut_move_event": "Move the focused event",
   "shortcut_resize_event": "Change the length of the focused event",
   "shortcut_delete_event": "Remove the focused event (a repeat is skipped)",
@@ -296,32 +398,64 @@
   "history_start": "Before these changes",
   "history_here": "now",
   "history_undone": "undone",
+  "history_trim": "Clear history",
+  "history_trim_confirm": "Keep only the first change and the current one? The changes between them fold into the current one, and undone ones are dropped. The plan stays as it is.",
+  "history_trim_now": "Clear",
+  "history_folded_hint": "Cleared from the history: undoing this change takes them back too",
+  "history_folded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "+{count} earlier change",
+        "countPlural=*": "+{count} earlier changes"
+      }
+    }
+  ],
   "history_added": "Added: {name}",
   "history_calendar_changed": "Calendar changed: {name}",
+  "history_calendars_ordered": "Calendars reordered",
+  "history_calendar_hidden": "Calendar hidden: {name}",
+  "history_calendar_shown": "Calendar shown again: {name}",
   "history_restored": "Restored from the trash",
   "history_trash_emptied": "Trash emptied",
+  "history_trash_deleted": "Deleted from the trash for good: {count}",
   "history_reset": "Planned version restored: {name}",
   "history_done": "Done: {name}",
   "history_not_done": "Not done again: {name}",
+  "history_unfinished": "Continues next time: {name}",
   "history_skipped": "Day skipped: {name}",
   "history_moved": "Moved: {name}",
+  "history_pulled": "Taken ahead: {name}",
+  "history_following": "Changed from here on: {name}",
+  "history_following_stopped": "Stopped repeating: {name}",
   "redo": "Redo",
   "dashboard": "Progress",
   "dash_until": "plan until {date}",
-  "dash_expand_hint": "The charts across the whole window: no header or navigation",
+  "dash_expand_hint": "The charts across the whole window: no top bar",
   "dash_progress": "Completed",
   "dash_hours": "Hours",
   "dash_of": "of {total}",
   "dash_sessions": "Sessions",
-  "dash_pace": "Pace",
   "dash_on_track": "on plan",
-  "dash_ahead": "ahead of the plan ({hours} due by now)",
-  "dash_behind": "behind the plan ({hours} due by now)",
+  "dash_done_vs_plan": "Done vs plan",
+  "dash_in_hours": "in plan hours: {hours}",
+  "gap_late": "{count} d late",
+  "gap_spare": "{count} d to spare",
+  "gap_on_time": "on time",
+  "target_deadline": "to the deadline, {date}",
+  "target_planned": "to the planned finish, {date}",
   "dash_deadline": "To the deadline",
   "dash_days": "{count} d",
-  "dash_forecast": "at this pace: {date}",
+  "dash_forecast_vs_target": "forecast vs target: {verdict}",
   "dash_burnup": "Hours added up",
   "dash_burnup_hint": "The plan climbs to the total; the green line is what is done so far.",
+  "dash_burnup_range": "50–90% range",
   "dash_planned": "Planned",
   "dash_done": "Done",
   "dash_today": "today",
@@ -338,6 +472,9 @@
   "nav": "Sections",
   "nav_plan": "Plan",
   "nav_components": "Components",
+  "nav_docs": "How it's built",
+  "app_menu": "Language, theme and display",
+  "docs_unavailable": "The guide could not be loaded here: open it on its site",
   "more_actions": "More actions",
   "jump_to_date": "Go to a date",
   "duplicate": "Duplicate",
@@ -358,25 +495,29 @@
   "reschedule_hour_earlier": "−1 h",
   "reschedule_deadline": "Deadline",
   "reschedule_deadline_hint": "Finish before this day; kept as the calendar's deadline",
-  "reschedule_pace": "Pace",
-  "reschedule_pace_1_3": "1 every 3 days",
-  "reschedule_pace_1_2": "1 every 2 days",
-  "reschedule_pace_1": "1 a day",
-  "reschedule_pace_3_2": "3 in 2 days",
-  "reschedule_pace_2": "2 a day",
-  "reschedule_pace_3": "3 a day",
+  "reschedule_rhythm": "Rhythm",
+  "reschedule_rhythm_1_3": "1 every 3 days",
+  "reschedule_rhythm_1_2": "1 every 2 days",
+  "reschedule_rhythm_1": "1 a day",
+  "reschedule_rhythm_3_2": "3 in 2 days",
+  "reschedule_rhythm_2": "2 a day",
+  "reschedule_rhythm_3": "3 a day",
   "reschedule_finish_by": "Finish by",
+  "reschedule_aim": "Aim",
+  "reschedule_rhythm_now": "Now about {rhythm}",
+  "reschedule_rhythm_hint": "Sessions per study day: the days switched on below, without days off. When the weeks are full, sessions wait and the course ends later.",
+  "reschedule_finish_hint": "Spreads the open sessions evenly up to this day: the later the day, the later each session.",
   "timeline": "Timeline",
   "timeline_lane": "{name}: {from} – {to}, {done} of {total} done",
   "timeline_finish": "End of {name}",
   "timeline_deadline": "Deadline of {name}",
   "timeline_keys": "Arrow keys move it a day, Page Up and Page Down a week, Home and End to the ends. Enter applies, Escape cancels.",
   "timeline_finish_by": "Finish by {day}",
+  "timeline_start": "Start of {name}",
+  "timeline_start_day": "Start {day}",
+  "timeline_finish_stays": "finish stays {day}",
   "help_timeline_title": "Timeline",
-  "help_timeline": "Each course in its colour, from its first to its last session: a dot is a session, a filled one is done, one with a red ring was missed. ◆ is the course's deadline, hatching is the spare time before it, red after it is late.\nDrag a course to move its open sessions by weeks, its end to re-balance it towards a new finish, ◆ to move the deadline; or pick a course and change it on the panel. Changes gather in a draft drawn over the plan as it is: a dashed line shows where the course was. Review the draft, then apply or discard it.",
-  "reschedule_study_hours": "Study hours",
-  "reschedule_study_from": "Study hours start",
-  "reschedule_study_to": "Study hours end",
+  "help_timeline": "Each course in its colour, from its first to its last session: a dot is a session, a filled one is done, one with a red ring was missed. ◆ is the course's deadline, hatching is the spare time before it, red after it is late. Under the months every week has its study hours against the budget: a red bar is a week over it, and a blue tick is where the week stood before the draft.\nDrag a course to move its sessions that are not done by weeks, the missed ones and its deadline with them, its start to begin later and still finish on the same day, its end to re-balance it towards a new finish, ◆ to move the deadline; or pick a course and change it on the panel. Changes gather in a draft drawn over the plan as it is: a dashed line shows where the course was. Review the draft, then apply or discard it.",
   "reschedule_over_budget": "May go over {hours} h a week",
   "reschedule_ends": "Ends {day} (was {before})",
   "reschedule_peak": "heaviest week {hours}",
@@ -414,8 +555,8 @@
   ],
   "reschedule_reason_nothing_to_move": "The calendar has no open sessions from this day on.",
   "reschedule_reason_full_weeks": "The weeks of {from} – {to} are full: widen the study hours or allow going over the budget to finish sooner.",
-  "reschedule_reason_days_off": "No free study hours on {days}.",
-  "reschedule_reason_late": "Fits {placed} of {total} sessions before {deadline}: a later deadline, wider study hours or going over the budget would help.",
+  "reschedule_reason_days_off": "Days off, so nothing goes there: {days}.",
+  "reschedule_reason_late": "Fits {placed} of {total} sessions before {deadline}: a later deadline, wider study hours, going over the budget or starting the course sooner with Move would help.",
   "reschedule_reason_no_lab_block": "“{title}” needs two free hours in a row, and the study hours have none.",
   "reschedule_reason_limit": "Some sessions find no room within a year: widen the study hours or allow going over the budget.",
   "reschedule_reason_not_proven": "The search stopped at its time limit, so a better placement may exist.",
@@ -423,6 +564,10 @@
   "reschedule_need_calendar": "Re-balancing needs one calendar",
   "reschedule_failed": "Could not work it out: {reason}",
   "reschedule_apply": "Apply",
+  "reschedule_show": "Show on the calendar",
+  "proposal_bar": "Preview, nothing is stored yet. Sessions that move: {count}. A dashed outline is where one was.",
+  "proposal_ghost": "→ {to}",
+  "proposal_failed": "Not stored: {reason}",
   "overdue": "Past sessions not marked done: {count}",
   "overdue_mark": "Mark them done",
   "history_shifted": "Shifted by {amount}: {name}",
@@ -433,29 +578,136 @@
   "spent_less": "15 minutes less",
   "spent_more": "15 minutes more",
   "spent_hint": "Your pace and the finish forecast are worked out from this time.",
-  "pace_note": "pace ×{pace}",
+  "spent_not_logged": "not logged",
+  "spent_as_planned": "As planned",
+  "spent_over_plan": "{time} more than planned",
+  "spent_under_plan": "{time} less than planned",
+  "spent_ask": "How long did it take?",
+  "spent_done_without": "Done without time",
+  "spent_measured": "by the stopwatch, started {time}",
+  "spent_paused": "paused {time}",
+  "log_done_title": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Mark {count} session done",
+        "countPlural=*": "Mark {count} sessions done"
+      }
+    }
+  ],
+  "log_done_hint": "Choose how long each one took. A session left without a time is marked done without one, and the pace does not count it.",
+  "log_done_unlogged": "{count} without a time",
+  "log_fill_title": "Done sessions without a time: {count}",
+  "log_fill_hint": "Choose how long each one took. A session left without a choice stays as it is.",
+  "unlogged_bar": "Done sessions without a time: {count}. The pace leaves them out.",
+  "unlogged_fill": "Fill in times",
+  "resize_done_title": "This session is done",
+  "resize_done_hint": "Its length in the calendar is the plan. Did it take a different time, or should the plan change?",
+  "resize_done_time": "It took {time}",
+  "resize_done_plan": "Change the plan to {slot}",
+  "ratio_longer": "{percent} longer",
+  "ratio_shorter": "{percent} shorter",
+  "ratio_as_planned": "as planned",
+  "focus_like_course": "Sessions like this took {ratio} · n {count}: about {time}",
+  "focus_like_kind": "Sessions of this kind in all courses took {ratio} · n {count}: about {time}",
+  "focus_logged_typical": "typical {factor} · n {count}",
+  "dash_strip_title": "Each session against its plan",
+  "dash_strip_hint": "One mark per session with a logged time, on a log scale: ×2 and ×0.5 lie equally far from the plan. Right of the line it took longer.",
+  "dash_strip_none": "No session has a logged time yet. Each one you log adds a mark here.",
+  "dash_strip_n_typical": "n {count} · typical {ratio}",
+  "dash_strip_n_wait": "n {count} · a typical session from {min} logged",
+  "dash_strip_typical_label": "typical session",
+  "dash_strip_interval_label": "95% interval",
+  "dash_strip_of_planned": "of {time} planned",
+  "dash_strip_plan": "the plan",
+  "kind_study": "study",
+  "kind_lab": "lab",
+  "kind_review": "review",
+  "dash_strip_table": "Sessions as a table",
+  "dash_strip_session": "Session",
+  "dash_strip_date": "Date",
+  "dash_strip_logged": "Logged",
+  "dash_strip_ratio": "Real ÷ plan",
+  "help_strip_title": "Each session against its plan",
+  "help_strip": "Every session with a logged time is a mark: a circle for a study session, a triangle for a lab, a square for a review. Its place is the time it took divided by its plan, on a scale where ×2 and ×0.5 lie equally far from the line of the plan. From 6 logged sessions a course also shows its typical session, the diamond, with the band it lies in with 95% certainty; with fewer, a summary would be a guess. Hover a mark to see its session, or Tab to a row and walk it with the arrow keys, Home and End; the table under the chart lists them all.",
+  "dash_trend_title": "The typical session over time",
+  "dash_trend_hint": "The line is a course's typical session after each logged one, the band where it lies with 95% certainty. A band that narrows is the estimate settling; a line that leaves ×1 is the plan drifting from the work.",
+  "dash_trend_none": "No session has a logged time yet. A course's line starts at {min} logged.",
+  "dash_trend_wait": "The line starts once {min} are logged: {left} to go.",
+  "dash_trend_from": "at n {count} it was {ratio}",
+  "dash_trend_axis": "Across: how many of the course's sessions were logged by then.",
+  "dash_trend_table": "The lines as a table",
+  "dash_trend_typical": "Typical session",
+  "dash_trend_interval": "95% interval",
+  "help_trend_title": "The typical session over time",
+  "help_trend": "Each course with logged time gets its own panel. Across is how many of its sessions are logged, up is its typical session at that point: the geometric mean of real ÷ planned, on a log scale every panel shares. The band is the 95% interval: wide at first, it narrows as the logged sessions agree. A line that stays away from ×1 is a lasting bias of the plan rather than chance, and a reason to change the length of the sessions ahead. The line starts at 6 logged: with fewer there is no interval. Hover a panel to read its values, or Tab to it and walk the line with the arrow keys, Home and End; the table under the panels lists them all.",
+  "dash_modules_title": "Modules: real against plan",
+  "dash_modules_count": "with a ratio: {count}",
+  "dash_modules_hint": "The plan estimated modules, not sessions: a session can end on time and leave its module's goal to an added one. Here are the hours a module was first planned with against those logged on all its sessions, added ones included. A ratio appears once every session of the module is done with a logged time and the last one met its goal.",
+  "dash_modules_none": "No module has a done session yet.",
+  "dash_modules_module": "Module",
+  "dash_modules_sessions": "Sessions",
+  "dash_modules_added": "Added",
+  "dash_modules_unfinished": "Unfinished",
+  "dash_modules_of": "{done} of {sessions}",
+  "dash_modules_waiting": "No ratio yet",
+  "dash_modules_open": "in progress",
+  "dash_modules_unlogged": "without a time: {count}",
+  "dash_modules_rest": "the rest is still ahead",
+  "unfinished_label": "Goal not met: continues next time",
+  "diff_unfinished": "continues next time",
+  "focus_unfinished_book": "Not finished: book the rest",
+  "focus_unfinished_open": "Not finished: leave it open",
+  "focus_unfinished_done": "Marked: it continues next time",
+  "focus_rest_booked": "Booked {time}, {minutes} min",
+  "focus_goal_met_drop": "Goal met: drop the rest",
+  "focus_before_sitting": "{done} of {total} min before this sitting",
+  "focus_check_title": "Were you working all of this?",
+  "focus_check_hint": "The stopwatch counted {time} against a plan of {planned}.",
+  "focus_check_overnight": "It ran past midnight too.",
+  "focus_check_why": "A stopwatch left running moves a course's pace more than anything, so check the time first.",
+  "focus_check_all": "Yes, log all {time}",
+  "focus_adjust_title": "How long did it really take?",
+  "focus_adjust_hint": "{time} is logged. Choose the time you really worked.",
+  "focus_worked": "Time worked",
+  "focus_minutes_label": "or in minutes",
+  "focus_log_time": "Log {time}",
+  "focus_adjust": "Adjust the time",
+  "focus_undone": "Undone: the stopwatch holds {time} again",
   "forecast_late": "{count} d later than planned",
   "forecast_early": "{count} d earlier than planned",
   "forecast_on_time": "on time",
-  "dash_spent": "spent {hours}",
   "dash_forecast_title": "Forecast at your pace",
   "dash_forecast_hint": "How long a planned hour really takes, judging by the time you logged, and when the rest will be finished at that pace.",
   "dash_forecast_course": "Course",
   "dash_forecast_pace": "Pace",
+  "dash_pace_logged": "logged {logged} of {done}",
+  "dash_pace_wait": "a pace from {count} logged",
+  "dash_pace_if_planned": "{pace} if the rest took their plan",
+  "pace_note_logged": "pace {ratio} · n {count}",
+  "pace_wait_n": "a pace from {min} logged, {count} so far",
   "dash_forecast_left": "Left",
   "dash_forecast_plan": "Planned",
   "dash_forecast_real": "Forecast",
+  "dash_forecast_range": "50% by {likely} · 90% by {late}",
+  "dash_forecast_range_all": "from every course",
   "dash_forecast_left_value": "{planned} → {needed}",
   "dash_forecast_none": "Log the time you spent in a session's card and the forecast will appear here.",
   "dash_forecast_done": "done",
   "dash_forecast_deadline": "Deadline of {name}, {date}: {verdict}",
-  "dash_forecast_miss": "the forecast is {count} d past it",
-  "dash_forecast_ok": "{count} d to spare",
   "history_spent": "Time logged: {name}",
   "catchup": "Catch up",
   "catchup_title": "How to catch up",
   "catchup_hint": "Sessions missed: {count}. Compare the options: each is applied as one step and can be undone from the history.",
   "catchup_nothing": "Nothing is missed and your pace matches the plan: there is nothing to change.",
+  "catchup_plan_late": "Nothing is missed, but the plan of {name} ends {days} d after its deadline.",
+  "catchup_rebalance": "Re-plan to the deadline",
   "catchup_keep": "Leave the plan as it is",
   "catchup_keep_hint": "Nothing changes.",
   "catchup_push": "Push the whole plan back",
@@ -469,7 +721,21 @@
   "catchup_peak": "Heaviest week",
   "catchup_over": "weeks over budget: {count}",
   "catchup_moved": "Sessions that move",
-  "catchup_unplaced": "No room was found for {count} sessions",
+  "catchup_unplaced": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No room was found for {count} session",
+        "countPlural=*": "No room was found for {count} sessions"
+      }
+    }
+  ],
   "catchup_manual": "Shift by days by hand…",
   "catchup_apply": "Apply",
   "history_replanned": "Plan rearranged: {count} sessions",
@@ -507,13 +773,26 @@
   "second_zone": "Second time zone",
   "second_zone_hint": "Every event of the plan is written in Minsk time. Choose a second zone here: its clock goes into the hour column, left of the Minsk one, so each hour also reads as the time there.",
   "second_zone_none": "Remove the second zone",
-  "reminders": "Remind 10 minutes before a start",
+  "reminders": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Remind {count} minute before a start",
+        "countPlural=*": "Remind {count} minutes before a start"
+      }
+    }
+  ],
   "reminders_short": "Reminders",
   "reminder_body": "Starts at {time}",
   "reminders_blocked": "The browser does not allow notifications for this site. Allow them in the site settings and switch the reminders on again.",
   "focus": "Focus",
-  "focus_hint": "One session and a stopwatch: the time it really takes is logged in the plan.",
-  "focus_expand_hint": "The stopwatch across the whole window: no header or navigation",
+  "focus_expand_hint": "The stopwatch across the whole window: no top bar",
   "focus_planned": "planned {time}",
   "focus_elapsed": "Time elapsed",
   "focus_left": "{time} left",
@@ -528,7 +807,6 @@
   "focus_empty": "Every session of the plan is done.",
   "focus_start_this": "Start in focus",
   "focus_on": "Focus on: {title}",
-  "today_also": "Also today",
   "missed": "missed",
   "reviews_offer": "The module “{title}” is done. Plan three short reviews so it stays in memory?",
   "reviews_plan": "Plan the reviews",
@@ -626,20 +904,22 @@
   "zone_not_found": "No such zone. Try the city in Latin letters or an offset such as UTC+2.",
   "zone_plan_short": "plan",
   "help_toggle": "Help marks: what is on this page",
+  "icons_only": "Icons only",
+  "icons_only_hint": "Buttons with an icon hide their word: it shows on hover",
   "help_views_title": "Calendar views",
-  "help_views": "Day, week, month, year and the whole plan as a list. Keys D, W, M, Y, L switch the view, the ← → arrows move by a period, and the date in the title opens a day picker.\nOn a wide screen there are also the time scale (+ and −), Work week, 24 hours and Expand, which gives the calendar the whole window.",
+  "help_views": "Day, week, month, year and the whole plan as a list. Keys D, W, M, Y, L switch the view, the ← → arrows move by a period, and the date in the title opens a day picker.\nOn a wide screen there are also the time scale (+ and −), the Calendar display menu with Work week and 24 hours, and Expand, which gives the calendar the whole window.",
   "help_event_title": "New event and search",
-  "help_event": "Three ways to add an event: the Event button, a double click on a free slot, or dragging across a day; the form opens beside it.\nThe fastest is a line in the search (Ctrl/⌘ K or /): “Review tomorrow 14:00 1h”. The same search finds events and commands.",
+  "help_event": "Three ways to add an event: the Event button, a double click on a free slot, or dragging across a day; the form opens beside it.\nThe fastest is a line in the search (Ctrl/⌘ K or /): “Review tomorrow 14:00 1h”. The same search finds events and commands.\nIn the form: All day turns the hours into a range of days (a vacation, sick leave, a day off) that keeps study off them; Repeat makes it weekly, on the days you press, until a day or without an end.",
   "help_calendars_title": "Calendars",
-  "help_calendars": "Every course is a calendar with its own color. A click on a chip hides or shows it, the eye on the chip (or a double click) leaves it alone, and Show all brings the rest back.\nCalendars renames, recolors and adds new ones.",
+  "help_calendars": "Every course is a calendar with its own color. A click on a chip hides or shows it, the eye on the chip (or a double click) leaves it alone, and Show all brings the rest back.\nLabels, above the chips once some calendar has one, show only the calendars of one label; a second click shows them all again.\nCalendars renames, recolors, reorders and adds them, gives them labels, and hides a calendar with all its events from every view: it stays in the plan and counts toward the week.",
   "help_grid_title": "Moving events",
-  "help_grid": "Drag an event to another time or day; drag an edge to change its length. One repeat of a repeating event moves alone, the others stay.\nWith the keyboard: Alt + arrows move, Alt Shift ↑ ↓ change the length, Delete sends it to the trash. The number next to a weekday is the hours of study that day.",
+  "help_grid": "Drag an event to another time or day; drag an edge to change its length. One repeat of a repeating event moves alone, the others stay.\nHold a dragged event at the edge of the week to go to the next or the previous one; Esc gives the drag up. The event's card moves it to any date and time.\nWith the keyboard: Alt + arrows move, Alt Shift ↑ ↓ change the length, Delete sends it to the trash. The number next to a weekday is the hours of study that day.",
   "help_more_title": "More actions",
-  "help_more": "In the ⋮ menu: the history of changes, the trash (keeps what was removed for 30 days), shifting the plan by some days, Catch up, a second time zone, your real calendar in grey behind the plan, reminders 10 minutes before a start, and the list of keys.",
+  "help_more": "In the ⋮ menu: the plan file, the calendar integrations (a dot on ⋮ means something there waits for you), the history of changes, the trash (keeps what was removed for 30 days), shifting the plan by some days, Catch up, a second time zone, your real calendar in grey behind the plan, reminders before a start, Settings (the weekly budget, the day limit, how early a reminder comes) and the list of keys.",
   "help_history_title": "Undo and history",
   "help_history": "Every change is a step you can take back and redo: the arrows here, Ctrl/⌘ Z and Ctrl/⌘ Shift Z. The History window (key H) returns the plan to any point; the last 100 steps are kept.",
   "help_next_title": "Now and next",
-  "help_next": "The session going on now, or the next one with a countdown. Start in focus opens a page with a stopwatch: Finish marks the session done and logs the time it really took.",
+  "help_next": "The session going on now, or the next one with a countdown. Start in focus opens a page with a stopwatch: Finish marks the session done and logs the time it really took.\nToday lists every event of the day with its state. A session not done yet has its own focus button, and ⋮ marks it done (asking the time it took), skips it, or moves it to the next free slot. A skipped session is no longer open work but counts as missed.",
   "help_budget_title": "Week: budget and goals",
   "help_budget": "The hours of study planned for this week against the plan's budget; the gym and the Saturday buffer do not count. Below are the goals the schedule implies: they tick themselves as sessions are done.\nWeek review sums the week up and offers ways to catch up.",
   "help_courses_title": "Courses: progress",
@@ -649,17 +929,28 @@
   "help_dates_title": "Jump to a date",
   "help_dates": "A month to navigate with: a click on a day opens it in the calendar, a click on a week number opens the whole week. Days with sessions are marked.",
   "help_runway_title": "The way to the deadline",
-  "help_runway": "On the left, the days left until the nearest deadline. The strip shows the stages of that course in order, the circles are labs and checkpoints, and the red mark is today. A click on a circle opens its event.",
+  "help_runway": "On the left, the days left until the deadline and whose deadline it is; Set up chooses the course and its day. The strip shows the stages of that course in order, the red mark is today, and the marks on it are its checkpoints: a circle is a lab, a square a quiz, a diamond an exam. A click on a mark opens its event.",
   "help_file_title": "Plan file, AI chat and export",
   "help_file": "Plan file shows the plan as an overview, a list of events and JSON; its Library tab keeps plan files with versions and compares them, and its AI chat tab gives a text for any language model and applies the answer as steps you can undo.\nExport to calendar sends the courses to Google, Outlook or Apple Calendar.",
   "help_burnup_title": "How to read this chart",
-  "help_burnup": "Two lines of hours added up: what the plan expects by each day and what is really done. Your line above the planned one means you are ahead, below it means behind. The dashed part continues your real pace to the end of the plan.",
+  "help_burnup": "Two lines of hours added up: what the plan expects by each day and what is really done. Your line above the planned one means you are ahead, below it means behind. The dashed part continues your real pace to the end of the plan. The band by the dashed line runs from the day half of the simulated futures are done to the day nine in ten are.",
   "help_forecast_title": "Where the forecast comes from",
-  "help_forecast": "When a session is marked done, its card takes the time it really took. From that comes the pace of a course, real hours per planned hour, and the day the rest of the course would end at that pace. The margin is the days left before the deadline.",
+  "help_forecast_read": "How to read it",
+  "help_forecast_legend_pace": "Pace ×1.2: an hour of the plan takes you 1 h 12 min. It appears once {count} sessions of the course have a logged time; until then the forecast follows the plan.",
+  "help_forecast_legend_left": "Left 27 → 28 h: the planned hours that are left, and what they take at your pace.",
+  "help_forecast_legend_dates": "Planned is the day of the last session; Forecast is the day the work really ends. ▲ earlier, ▼ later, ✓ the same day.",
+  "help_forecast_legend_range": "50% by · 90% by: of 1,000 simulated futures, half end by the first day and nine in ten by the second. “From every course” means the course has too few logged sessions of its own.",
+  "help_forecast_expect": "What to expect",
+  "help_forecast_expect_text": "A session that runs a little long still ends the course on the same day while that day’s study hours have room. Only work a day cannot hold moves on: to the next study days, past days off, within the weekly budget. The fewer sessions are logged, the wider the range.",
+  "help_forecast_advice": "What to do now",
+  "help_forecast_advice_fill": "Done sessions without a time: {count}. Log it: the pace counts only logged sessions.",
+  "help_forecast_advice_late": "“{name}” is forecast past its deadline. Re-balance it to see what being on time takes.",
+  "help_forecast_advice_wait": "Too little is logged, so the forecast repeats the plan. Log the time of {count} sessions of a course.",
+  "help_forecast_advice_ok": "Nothing to change: no course is forecast past its deadline.",
   "help_weekly_title": "Load by week",
   "help_weekly": "A bar is the hours of one week and its colors are the courses. The line is the weekly budget: anything above it is overload. Hover a bar for the numbers; the same data is in the table under the chart.",
   "help_focus_title": "How focus works",
-  "help_focus": "One session and a stopwatch. Start runs the time and pause holds it; the stopwatch survives a reload. Finish marks the session done and logs the time spent in quarter-hour steps, which feeds your pace on the Progress page. Breaks, once turned on, chime after 25 or 50 minutes of study and count the rest down.",
+  "help_focus": "One session and a stopwatch. Start runs the time and pause holds it; the stopwatch survives a reload. Finish marks the session done and logs the minutes it took, with when it began and how long it stood paused, which feeds your pace on the Progress page. The hourglass button picks the picture beside the digits: an hourglass or a ring runs out, and the digits count down what is left; a minute grid or a sand strip fills up, and the digits count the time worked. The same button sets breaks of 25 + 5, 50 + 10 or your own rhythm: a block that runs out chimes, and on a break the digits count the break down. The tab title shows the minutes left.",
   "ai_templates": "Ready requests",
   "ai_tpl_course": "A new course",
   "ai_tpl_course_text": "Add the course <name and link>. Modules: <list with hours>. Sessions on Tuesdays and Thursdays at 19:00, starting on <date>, inside the weekly budget.",
@@ -705,8 +996,10 @@
   "bulk_clear": "Clear the selection",
   "bulk_actions": "Actions on the selection",
   "free_slot_find": "Find a free slot",
-  "free_slot_hint": "The nearest time with no overlaps: not on weekends or holidays and inside the weekly budget",
+  "free_slot_hint": "The nearest time with no overlaps, at the session's hour when that is free: not on weekends or holidays. A slot in a week over the budget is offered apart",
   "free_slot_offer": "Free: {when}",
+  "free_slot_sooner": "Sooner, over the budget: {when} (the week comes to {hours} of {budget})",
+  "free_slot_inside": "Inside the budget: {when}",
   "free_slot_move": "Move here",
   "free_slot_none": "There is no free time inside the budget in the next four weeks.",
   "copy_link": "Copy a link to the event",
@@ -722,6 +1015,8 @@
   "streak_legend_ahead": "ahead",
   "hide_done": "Hide what is done",
   "hide_done_hint": "Hide the finished sessions in the calendar",
+  "show_threads": "Connect the parts",
+  "show_threads_hint": "Join the parts of a topic or a session with a line when one is pointed at or selected",
   "print_view": "Print or PDF",
   "print_view_hint": "Print the calendar on screen or save it as a PDF",
   "ai_warnings": "Check before applying",
@@ -733,18 +1028,42 @@
   "ai_warn_done_removed": "{title}: already done, and the update removes it",
   "grid_took": "took {time}",
   "history_split": "Split {name} into {count} parts",
+  "history_continued": "Booked another sitting of {name}, {time}",
   "split_in_two": "Split in two",
   "split_hint": "The second part starts right after the first: drag it to another time",
-  "focus_breaks": "Breaks",
-  "focus_breaks_off": "None",
   "focus_breaks_short": "25 + 5 min",
   "focus_breaks_long": "50 + 10 min",
   "focus_break_due": "Time for a {time} break",
   "focus_break_take": "Take a break",
   "focus_break_skip": "Later",
-  "focus_break_left": "Break: {time} left",
   "focus_break_end": "Back to work",
   "focus_break_over": "The break is over: resume when you are ready.",
+  "focus_glass": "Hourglass",
+  "focus_glass_session": "No breaks",
+  "focus_glass_custom": "Custom",
+  "focus_glass_work": "Work, min",
+  "focus_glass_rest": "Break, min",
+  "focus_glass_still": "Still sand",
+  "focus_glass_still_hint": "No stream and no turn: the sand drops a grain at a time",
+  "focus_glass_out": "The planned time is up.",
+  "focus_break_in": "Break in {minutes} min",
+  "focus_settings": "Timer face and breaks",
+  "focus_face": "Timer face",
+  "focus_face_grid": "Minute grid",
+  "focus_face_strip": "Sand strip",
+  "focus_face_ring": "Ring",
+  "focus_face_none": "Digits only",
+  "focus_breaks": "Breaks",
+  "focus_caption_left": "left in the session",
+  "focus_caption_over": "over the plan",
+  "focus_caption_to_break": "to the break",
+  "focus_caption_break": "left of the break",
+  "focus_worked_time": "{time} worked",
+  "focus_break_on": "On a break",
+  "focus_title_left": "{minutes} min left",
+  "focus_title_break": "Break, {minutes} min",
+  "focus_title_due": "Time for a break",
+  "focus_title_out": "Time is up",
   "week_summary": "{done} of {total} done · budget {budget}",
   "backlog": "Missed sessions",
   "backlog_hint": "Drag a missed session onto the calendar to give it a new time, or open it to pick one.",
@@ -837,6 +1156,7 @@
   "timeline_legend_done": "done",
   "timeline_legend_ahead": "ahead",
   "timeline_legend_missed": "missed",
+  "timeline_legend_pause": "pause",
   "timeline_legend_deadline": "deadline",
   "timeline_legend_spare": "spare days",
   "timeline_legend_late": "past the deadline",
@@ -850,15 +1170,15 @@
   "timeline_dates": "{from} – {to}",
   "timeline_changed": "changed",
   "timeline_days": "Days on the timeline",
-  "timeline_page_hint": "Every course on its lane. Drag a course, its end or its ◆ deadline, or pick a course and change it on the panel. Changes gather in a draft and are saved only when you press Apply.",
-  "timeline_how": "How it works",
-  "timeline_expand_hint": "The timeline across the whole window: no header or hint",
+  "timeline_expand_hint": "The timeline across the whole window: no top bar",
   "timeline_course": "Course",
   "timeline_pick": "Pick a course on the timeline: its dates, deadline and spare days show here, with ways to change them.",
   "timeline_now": "Now",
   "timeline_draft": "Draft",
   "timeline_row_dates": "Dates",
-  "timeline_row_spare": "Spare",
+  "planned_finish_on": "Planned finish: {date}",
+  "timeline_row_plan_gap": "Plan vs target",
+  "timeline_row_planned_finish": "Planned finish",
   "timeline_row_moved": "Sessions moved",
   "timeline_no_deadline": "none",
   "timeline_move_by": "Move",
@@ -867,6 +1187,12 @@
   "timeline_finish_by_deadline": "Finish by the deadline",
   "timeline_reset_course": "Reset this course",
   "timeline_more": "More options…",
+  "timeline_finish_before_start": "The finish is before the start",
+  "timeline_start_on": "Start on",
+  "timeline_deadline_moves": "The deadline moves too",
+  "timeline_remove_deadline": "Remove deadline",
+  "timeline_row_paused": "Paused",
+  "timeline_paused_days": "{days} d",
   "timeline_draft_summary": "Courses: {courses} · sessions: {sessions}",
   "timeline_warnings": "warnings: {count}",
   "timeline_problem": "The draft does not fit the plan: {reason}",
@@ -878,5 +1204,480 @@
   "timeline_leave_title": "Leave without applying the draft?",
   "timeline_leave_text": "The draft is not stored: leaving drops it.",
   "timeline_stay": "Stay",
-  "timeline_leave": "Discard and leave"
+  "timeline_leave": "Discard and leave",
+  "history_labels_set": "Labels changed: {name}",
+  "history_finish_set": "Planned finish: {name}",
+  "history_finish_cleared": "Planned finish removed: {name}",
+  "history_label_renamed": "Label renamed: {from} → {to}",
+  "history_label_removed": "Label removed: {name}",
+  "history_label_hidden": "Calendars labelled {name} hidden",
+  "history_label_shown": "Calendars labelled {name} shown again",
+  "labels": "Labels",
+  "labels_hint": "Group courses by provider or program; a course can carry several labels. They filter the planner, group the timeline and give totals on Progress.",
+  "label_add": "Label",
+  "label_add_to": "Add a label to {name}",
+  "label_new": "New label for {name}",
+  "label_remove_from": "Remove the label {label} from {name}",
+  "label_rename": "Rename the label {label}",
+  "label_name": "Name of the label {label}",
+  "label_delete": "Remove the label {label} from every calendar",
+  "label_hide": "Hide every calendar labelled {label}",
+  "label_show": "Show every calendar labelled {label}",
+  "label_all": "All",
+  "label_none": "No label",
+  "palette_only_label": "Show only “{label}”",
+  "timeline_group_labels": "Group by label",
+  "dash_group": "Group",
+  "dash_group_course": "By course",
+  "dash_group_label": "By label",
+  "dash_counts_twice": "A course with two labels counts under both.",
+  "dash_first_label": "Each course counts under its first label.",
+  "calendars_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} calendar",
+        "countPlural=*": "{count} calendars"
+      }
+    }
+  ],
+  "courses_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} course",
+        "countPlural=*": "{count} courses"
+      }
+    }
+  ],
+  "sessions_left": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session left",
+        "countPlural=*": "{count} sessions left"
+      }
+    }
+  ],
+  "today_title": "Today",
+  "skipped_mark": "skipped",
+  "skip_session": "Skip",
+  "skip_session_hint": "Not doing it: it leaves the open work and counts as missed",
+  "unskip_session": "Not skipped",
+  "move_next_free": "Move to the next free slot",
+  "session_actions": "More for {title}",
+  "history_session_skipped": "Skipped: {name}",
+  "now_short": "now",
+  "diff_session_skipped": "skipped",
+  "diff_session_unskipped": "no longer skipped",
+  "reschedule_list": "What moves: {count}",
+  "budget_over": "{hours} over the budget",
+  "budget_lowered": "The usual {whole}, less this week's days off",
+  "runway_open_after": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session is still open",
+        "countPlural=*": "{count} sessions are still open"
+      }
+    }
+  ],
+  "runway_plan_late": "The plan ends {days} d after the deadline",
+  "runway_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session falls after the deadline",
+        "countPlural=*": "{count} sessions fall after the deadline"
+      }
+    }
+  ],
+  "reschedule_course": "Reschedule “{name}”",
+  "reschedule_week": "Reschedule the week {week}",
+  "dash_over_weeks": "Weeks ahead over the budget:",
+  "review_skipped": "skipped on purpose: {count}",
+  "review_note": "How did the week go?",
+  "review_note_hint": "One line for later, e.g. what got in the way",
+  "review_save": "Keep the review",
+  "review_update": "Update the review",
+  "review_saved": "Kept with this week's numbers",
+  "last_week_unreviewed": "Last week ({dates}) is not reviewed yet",
+  "last_week_review": "Review it",
+  "history_week_reviewed": "Week reviewed: {week}",
+  "dash_outcomes": "Weeks: plan against what happened",
+  "dash_outcomes_hint": "Hours of each week: planned, done and the time it really took. A reviewed week shows the numbers kept with its review.",
+  "dash_outcomes_notes": "Review notes",
+  "dash_outcomes_table": "Weeks as a table",
+  "dash_missed": "Missed",
+  "dash_skipped": "Skipped on purpose",
+  "dash_note": "Note",
+  "dash_course_missed": "missed: {count}",
+  "runway_ahead": "Other deadlines",
+  "runway_in_days": "in {count} d",
+  "settings": "Settings",
+  "settings_hint": "The limits the plan keeps to, and how early a reminder comes.",
+  "settings_budget": "Study hours a week",
+  "settings_budget_hint": "From {min} to {max} h. A week past it is marked, and a re-balance stays inside it.",
+  "settings_day_limit": "Most study hours in one day",
+  "settings_day_limit_hint": "From {min} to {max} h; empty for no limit. A longer day is marked in the week and warned about when the plan changes, and a re-balance never fills a day past it.",
+  "settings_reminder": "Remind before a start",
+  "settings_reminder_hint": "For every event without a reminder of its own, in this browser while the planner is open. An event sets its own in its form.",
+  "field_reminder": "Reminder",
+  "field_reminder_hint": "For this event alone. The usual one is set in Settings.",
+  "field_reminder_series": "For every repeat of the series.",
+  "field_reminder_off_hint": "Reminders are off in this browser: switch them on in Settings. A calendar the plan is exported to still gets this one.",
+  "reminder_usual": "As usual: {text}",
+  "reminder_usual_plain": "As usual",
+  "reminder_none": "no reminder",
+  "reminder_at_start": "at the start",
+  "reminder_before": "{time} before",
+  "event_reminder": "reminder: {text}",
+  "settings_reminders_on": "Show reminders in this browser",
+  "settings_minutes": "{count} min",
+  "history_budget": "Weekly budget: {hours}",
+  "history_day_limit": "Day limit: {hours}",
+  "history_day_saved": "Days marked, {name}: {days}",
+  "history_day_saved_slid": "Days marked, {name}: {days}; the sessions on them slid past",
+  "sick_bar": "{name} ended yesterday. Still sick today?",
+  "sick_bar_still": "Still sick: add today",
+  "sick_bar_back": "I'm back",
+  "history_day_removed": "Day mark removed: {name}",
+  "history_slid": "Slid past the days off: {name}",
+  "day_kind_holiday": "Holiday",
+  "day_kind_off": "Day off",
+  "day_kind_sick": "Sick leave",
+  "day_kind_vacation": "Vacation",
+  "day_kind_note": "Label",
+  "days_off": "Days off",
+  "days_off_hint": "A holiday, a day off, sick leave or a vacation keeps study off its days, in every course or only in the one you choose. A label only names a day. These days belong to no calendar.",
+  "days_off_none": "No days set apart yet.",
+  "days_off_earlier": "Earlier: {count}",
+  "days_off_new": "Set days apart",
+  "days_off_mark_day": "Set {day} apart",
+  "days_off_changing": "Changing: {name}",
+  "days_off_from": "First day",
+  "days_off_to": "Last day",
+  "days_off_to_hint": "Leave empty for one day.",
+  "days_off_name": "Name",
+  "days_off_scope": "For",
+  "days_off_scope_all": "Every course",
+  "days_off_scope_all_short": "every course",
+  "days_off_remove": "Remove {name}",
+  "days_off_change": "Change {name}",
+  "days_off_sessions": "Open sessions on these days: {count}. What happens to them?",
+  "days_off_slide": "Slide them past these days",
+  "days_off_slide_hint": "Moves {count} sessions, each to the next day its course studies on. The last one ends {after} instead of {before}.",
+  "days_off_slide_late": "This carries past its deadline: {name}.",
+  "days_off_rebalance": "Re-balance {name} from that day…",
+  "days_off_rebalance_hint": "Stores the days, then opens Reschedule to fit the course before its deadline.",
+  "days_off_leave": "Leave them where they are",
+  "days_off_leave_hint": "Each gets a warning. Reschedule can move them later.",
+  "days_off_error_order": "The last day must not be before the first.",
+  "days_off_repeat": "Repeats",
+  "days_off_repeat_none": "Does not repeat",
+  "days_off_repeat_every": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Every week",
+        "countPlural=*": "Every {count} weeks"
+      }
+    }
+  ],
+  "days_off_repeat_until": "Repeat until",
+  "days_off_repeat_row": "{every} until {day}",
+  "days_off_error_repeat": "A repeat needs a last day after the first one, at most a year later, and days shorter than the gap between repeats.",
+  "days_off_own": "from the plan",
+  "history_day_limit_off": "Day limit removed",
+  "ai_warn_day": "{title}: makes {day} a day of {hours} of study, past your limit of {limit}",
+  "day_over_limit": "Study that day, more than your limit of {limit}",
+  "new_course": "New course",
+  "course_hint": "Paste the modules: the sessions go into free time, within the weekly budget and the day limit. Nothing is added until you confirm.",
+  "course_name": "Course name",
+  "course_short": "Short name",
+  "course_short_hint": "In a feed or a synced calendar sessions are titled “{short} — module”. In the plan a title is the module alone.",
+  "course_link": "Course link",
+  "course_link_hint": "Optional: written into every session's description.",
+  "course_modules": "Modules",
+  "course_modules_hint": "Paste a Google Skills path copied from its page, or one module a line: “Title — 2h 30m”. A word in front marks a checkpoint: “Lab:” or “Skill badge” a two-hour lab, “Quiz:” a quiz, “Exam:” an exam. The buttons above put it on the line with the cursor.",
+  "course_mark_line": "Mark the line",
+  "course_keyword_lab": "Lab",
+  "course_keyword_quiz": "Quiz",
+  "course_keyword_exam": "Exam",
+  "course_modules_placeholder": "Intro to agents — 2h 30m\nLab: Deploy an agent — 1h 30m",
+  "course_modules_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} module",
+        "countPlural=*": "{count} modules"
+      }
+    }
+  ],
+  "course_labs": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} lab",
+        "countPlural=*": "{count} labs"
+      }
+    }
+  ],
+  "course_quizzes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} quiz",
+        "countPlural=*": "{count} quizzes"
+      }
+    }
+  ],
+  "course_exams": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} exam",
+        "countPlural=*": "{count} exams"
+      }
+    }
+  ],
+  "course_unknown": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} without a length counts as 1 h",
+        "countPlural=*": "{count} without a length count as 1 h each"
+      }
+    }
+  ],
+  "course_first_day": "First day",
+  "course_days": "Days",
+  "course_no_days": "Choose at least one day.",
+  "course_start": "Starts at",
+  "course_per_day": "Sessions a day",
+  "course_deadline": "Deadline",
+  "course_deadline_hint": "Optional. A session after it is flagged.",
+  "course_new_label": "Another label",
+  "course_preview": "What will be added",
+  "course_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session",
+        "countPlural=*": "{count} sessions"
+      }
+    }
+  ],
+  "course_unplaced": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session finds no free time in the year after the first day and is left out",
+        "countPlural=*": "{count} sessions find no free time in the year after the first day and are left out"
+      }
+    }
+  ],
+  "course_empty": "Name the course and paste its modules to see the sessions.",
+  "course_add": "Add course",
+  "course_name_taken": "A calendar with this name already exists.",
+  "course_after_deadline": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session ends after the deadline, {day}",
+        "countPlural=*": "{count} sessions end after the deadline, {day}"
+      }
+    }
+  ],
+  "course_starts_late": "Nothing fits before {day}: until then every week is at the weekly budget, or the chosen days are full.",
+  "label_add_named": "Label: add one to {name}",
+  "sitting_part": "Part {index} of {count}",
+  "sitting_progress": "{done} of {total} min",
+  "sitting_over": "{minutes} min over the plan",
+  "sitting_earlier": "Earlier: {count}",
+  "sitting_later": "Later: {count}",
+  "unfinished_row": "Unfinished",
+  "unfinished_row_hint": "Sessions you started and have not finished: book the rest, continue now, or close the ones whose goal is met.",
+  "unfinished_sittings": "Sittings: {count}",
+  "unfinished_next": "next {time}",
+  "unfinished_nothing_booked": "nothing booked",
+  "sitting_book_rest": "Book the rest",
+  "sitting_continue_now": "Continue now",
+  "sitting_goal_met": "Goal met",
+  "sitting_list": "Sittings",
+  "sitting_row_done": "{minutes} min done",
+  "sitting_row_booked": "booked",
+  "focus_start_held": "The stopwatch is still timing “{title}”: finish or reset it first",
+  "timeline_load": "Hours a week",
+  "timeline_load_week": "Week of {date}: {hours} of {budget}",
+  "timeline_load_was": "was {hours}",
+  "timeline_legend_over": "week over the budget",
+  "undo_named": "Undo: {change}",
+  "redo_named": "Redo: {change}",
+  "notices_waiting": "Waiting for you: {count}",
+  "focus_waiting": "Waiting for the planner…",
+  "focus_offline": "No connection to the planner. The timer keeps counting; your last press is sent when it is back.",
+  "focus_finish_unsent": "no connection to the planner. Nothing was logged: press Finish again.",
+  "focus_changed_elsewhere": "The timer was changed on another device.",
+  "study_time_day_on": "{day}: a study day",
+  "study_time_day_off": "no study",
+  "study_time_from": "{day}: study from",
+  "study_time_to": "{day}: study until",
+  "study_time_none": "Switch on at least one study day.",
+  "study_time_invalid": "On {day} the study hours start and end at the same time.",
+  "study_time_add": "Add",
+  "study_time_add_named": "Add study hours on {day}",
+  "study_time_add_hint": "One more window on this day, such as a morning, a lunch break or an evening",
+  "study_time_remove": "Remove {from}–{to} on {day}",
+  "study_time_overlap": "On {day} the study hours overlap or meet: leave a gap between them.",
+  "study_time_into_next_day": "On {day} the study hours run past midnight into those of {next}.",
+  "study_time_next_day": "next day",
+  "settings_study_time": "Study days and hours",
+  "settings_study_time_hint": "Sessions are put only on these days and inside these hours: by a re-balance, by a search for a free slot and when a session is carried over. A day that is switched off never gets one. A day can keep several windows, such as a morning, a lunch break and an evening: a session goes inside one of them.",
+  "history_study_time": "Study time: {text}",
+  "history_study_time_off": "Study time back to the usual hours on weekdays",
+  "reschedule_study_time": "Study days and hours: {text}",
+  "reschedule_study_time_hint": "Changed here, they hold for this re-balance only. The plan's own are in Settings.",
+  "reschedule_study_time_guess": "These hours are a guess from where your sessions stand, so a session outside them keeps its place. Change them or save them, and sessions will move into them.",
+  "reschedule_keep_outside": "Keep sessions outside these hours where they are",
+  "reschedule_gain_sooner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ends {count} day sooner: {day}.",
+        "countPlural=*": "Ends {count} days sooner: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_later": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ends {count} day later: {day}.",
+        "countPlural=*": "Ends {count} days later: {day}."
+      }
+    }
+  ],
+  "reschedule_gain_same_day": "Ends the same day: {day}.",
+  "reschedule_gain_peak": "Heaviest week {hours}, was {before}.",
+  "reschedule_gain_peak_same": "Heaviest week stays {hours}.",
+  "reschedule_gain_on_time": "Nothing is late any more.",
+  "reschedule_gain_none": "Nothing gained: the same finish and no lighter week. The sessions would move only to even out the pace.",
+  "reschedule_gain_nothing": "Nothing to change: the plan already does this.",
+  "reschedule_save_study_time": "Save as my study days and hours",
+  "settings_study_time_guess": "Not saved yet: suggested from where your sessions stand. Tick them as yours or change them, and a re-balance will move sessions into them.",
+  "reschedule_reason_day_limit": "The day limit of {hours} is reached on {days}: a higher limit in Settings would finish sooner.",
+  "reschedule_cause_not_study_day": "was not on a study day",
+  "reschedule_cause_day_off": "was on a day off",
+  "reschedule_cause_outside_hours": "was outside the study hours",
+  "reschedule_cause_taken": "its time is taken",
+  "reschedule_cause_past": "its time has passed",
+  "reschedule_cause_pace": "to keep the pace",
+  "reschedule_options": "What would give more",
+  "reschedule_options_ask": "What would finish sooner?",
+  "reschedule_options_working": "Trying weekend days, longer days and weeks over the budget…",
+  "reschedule_options_none": "Nothing tried finishes sooner: not weekend days, not an hour more a day, not weeks over the budget.",
+  "reschedule_option_over_budget": "Go over {hours} h a week",
+  "reschedule_option_saturday": "Study on Saturdays too",
+  "reschedule_option_weekend": "Study on Saturdays and Sundays too",
+  "reschedule_option_longer_days": "An hour more on every study day",
+  "reschedule_option_ends": "ends {day}",
+  "reschedule_option_all_fit": "every session fits",
+  "reschedule_option_use": "Use"
 }

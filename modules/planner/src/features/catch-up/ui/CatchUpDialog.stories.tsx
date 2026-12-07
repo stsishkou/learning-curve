@@ -1,7 +1,9 @@
+import { m } from '@lc/i18n/messages'
 import { DAY, startOfDay, parseLocal, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { useState, type ComponentProps } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { CatchUpDialog } from './CatchUpDialog'
 
@@ -40,3 +42,54 @@ export const TwoWeeksBehind: Story = { args: { plan: behind(14) } }
 
 /** Nothing is missed: only "leave as it is" is listed and there is nothing to apply. */
 export const NothingMissed: Story = { args: { plan: fixturePlan } }
+
+/** The certificates' deadline brought forward to before their last sessions: the plan runs past it. */
+const earlyDeadline: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.kind === 'milestone' && e.calendar === 'certs' ? { ...e, start: '2026-12-20T00:00', end: '2026-12-20T00:00' } : e,
+  ),
+}
+
+/**
+ * Nothing is missed, yet the plan of the certificates ends after their deadline: the dialog says by how many days,
+ * counted as the course's План к цели, and offers to re-plan the course to its deadline instead of "nothing to change".
+ */
+export const PlanEndsAfterTheDeadline: Story = {
+  args: { plan: earlyDeadline, onRebalance: fn() },
+  play: async ({ args }) => {
+    const dialog = within(document.body).getByRole('dialog')
+    // The last sessions are on 23 Dec and the deadline is 20 Dec, so 19 Dec is the last allowed day.
+    await waitFor(() =>
+      expect(within(dialog).getByText(m.catchup_plan_late({ name: 'Gemini Certs', days: 4 }))).toBeVisible(),
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: m.catchup_rebalance() }))
+    await expect(args.onRebalance).toHaveBeenCalledWith('certs')
+    await expect(args.onClose).toHaveBeenCalled()
+  },
+}
+
+function TicksBesideIt(args: ComponentProps<typeof CatchUpDialog>) {
+  const [ticks, setTicks] = useState(0)
+  return (
+    <>
+      <button type="button" onClick={() => setTicks(ticks + 1)}>
+        Tick {ticks}
+      </button>
+      <CatchUpDialog {...args} now={fixtureNow + ticks * 60_000} />
+    </>
+  )
+}
+
+/** The page around the dialog re-renders all the time, as the clock ticks: the open dialog must stay as it is. */
+export const SurvivesItsParentRendering: Story = {
+  render: (args) => <TicksBesideIt {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByRole('dialog')
+    await userEvent.click(body.getByRole('button', { name: /^Tick/ }))
+    await expect(await body.findByRole('button', { name: 'Tick 1' })).toBeVisible()
+    // The dialog grows in: it is not visible until the animation is done.
+    await waitFor(() => expect(body.getByRole('dialog', { name: m.catchup_title() })).toBeVisible())
+  },
+}

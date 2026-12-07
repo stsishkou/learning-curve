@@ -1,13 +1,14 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, laneSpare, startOfDay, type CalendarLane, type LaneChange, type LaneSessionState } from '@lc/plan-domain'
+import { DAY, startOfDay } from '@lc/plan-domain'
+import { laneSpare, type CalendarLane, type LaneChange, type LaneSessionState } from '@lc/plan-domain/insights'
 import { calendarColor, Dot } from '@lc/ui'
 import type { CSSProperties } from 'react'
 
 import { clampPct, dayMs, type Scale, type Ticks } from '../lib/scale'
 import type { LaneEditing } from '../model/editing'
-import { BAND, signed, spareText, span } from './lane-parts'
-import { DeadlineHandle, FinishHandle, LaneBody } from './LaneHandles'
+import { BAND, signed, spareText, span, targetText } from './lane-parts'
+import { DeadlineHandle, FinishHandle, LaneBody, StartHandle } from './LaneHandles'
 
 interface Props {
   /** The course as it is, or as the draft would leave it */
@@ -28,6 +29,8 @@ interface Props {
   working: boolean
   /** Without it the lane only shows; it also waits for the clock, which says what "from today on" is */
   edit?: LaneEditing | undefined
+  /** The draft keeps or sets the course's deadline: a drag does not take it along */
+  fixedDeadline: boolean
   /** Id of the text that tells the slider keys */
   keysHint: string
 }
@@ -68,20 +71,26 @@ function deltaOf(change: LaneChange): { days: number; at: number } | null {
 /** One course on the timeline: its name and dates, and a track with its sessions, spare or late days and deadline. */
 export function LaneRow(props: Props) {
   const { lane, change, showBefore, moved, scale, ticks, weekLines, now, selected, working, edit, keysHint } = props
+  const { fixedDeadline } = props
   const { calendar } = lane
   const color = calendarColor(calendar.color)
   const start = dayMs(lane.first)
   const end = dayMs(lane.last) + DAY
   const deadline = lane.deadline === null ? null : dayMs(lane.deadline)
+  const planned = lane.target?.kind === 'planned' ? dayMs(lane.target.day) : null
+  // Where the course's allowed days end: the start of its deadline day, or the end of its planned finish.
+  const limit = deadline ?? (planned === null ? null : planned + DAY)
   const from = scale.at(start)
   const to = scale.at(end)
   const cut: Cut | undefined = from < 0 ? (to > 100 ? 'both' : 'start') : to > 100 ? 'end' : undefined
   const today = now === null ? null : startOfDay(now)
   const todayAt = now === null ? null : scale.at(now)
-  // The sessions a move takes along: the ones not done, from today on, as `events.shift` picks them.
-  const moving = today === null ? [] : lane.sessions.filter((s) => s.state !== 'done' && dayMs(s.day) >= today)
+  // The sessions a move takes along: every one that is not done, the missed ones with the rest.
+  const moving = today === null ? [] : lane.sessions.filter((s) => s.state !== 'done')
+  const pause = lane.pause && lane.openFrom !== null ? { from: dayMs(lane.pause.from), to: dayMs(lane.openFrom) } : null
+  const bar = `${BAND} rounded-full bg-[color-mix(in_srgb,var(--c)_24%,var(--surface))] ${working ? 'motion-safe:animate-pulse' : ''}`
   const handles = edit && today !== null ? { lane, scale, today } : null
-  const { onFinish, onDeadline, onMove } = edit ?? {}
+  const { onStart, onFinish, onDeadline, onMove } = edit ?? {}
   const spare = laneSpare(lane)
   const before = change && showBefore ? change.before : null
   const oldDeadline = before?.deadline !== lane.deadline && before?.deadline ? dayMs(before.deadline) : null
@@ -95,11 +104,11 @@ export function LaneRow(props: Props) {
       >
         <div className="flex min-w-0 items-center gap-2 text-[13px]">
           <Dot className="size-2.5" />
-          <span className="truncate font-medium" title={calendar.name}>
+          <span className="truncate font-medium" data-tip={calendar.name}>
             {calendar.name}
           </span>
           {change && (
-            <span className="size-1.5 flex-none rounded-full bg-focus" title={m.timeline_changed()}>
+            <span className="size-1.5 flex-none rounded-full bg-focus" data-tip={m.timeline_changed()}>
               <span className="sr-only">{m.timeline_changed()}</span>
             </span>
           )}
@@ -112,7 +121,12 @@ export function LaneRow(props: Props) {
           {spare !== null && (
             <>
               {' · '}
-              <span className={spare < 0 ? 'font-medium text-today-ink' : ''}>{spareText(spare)}</span>
+              <span
+                className={spare < 0 ? 'font-medium text-today-ink' : ''}
+                data-tip={lane.target ? targetText(lane.target) : undefined}
+              >
+                {spareText(spare)}
+              </span>
             </>
           )}
         </div>
@@ -147,22 +161,29 @@ export function LaneRow(props: Props) {
           )}
           {/* Fades while the course is dragged: the ghost shows where it would go. */}
           <div data-course className="absolute inset-0 group-has-[[data-ghost]]/track:opacity-40">
-            <div
-              data-bar
-              data-cut={cut}
-              className={`${BAND} rounded-full bg-[color-mix(in_srgb,var(--c)_24%,var(--surface))] ${working ? 'motion-safe:animate-pulse' : ''}`}
-              style={{ ...span(scale, start, end), ...fadeOf(cut) }}
-            />
-            {deadline !== null && deadline > end && (
+            {pause ? (
+              <>
+                <div data-bar className={bar} style={span(scale, start, pause.from)} />
+                <div
+                  data-pause
+                  className="absolute top-1/2 h-0 -translate-y-1/2 border-t-2 border-dotted border-cal opacity-60"
+                  style={span(scale, pause.from, pause.to)}
+                />
+                <div data-bar className={bar} style={span(scale, pause.to, end)} />
+              </>
+            ) : (
+              <div data-bar data-cut={cut} className={bar} style={{ ...span(scale, start, end), ...fadeOf(cut) }} />
+            )}
+            {limit !== null && limit > end && (
               <div
                 className={`${BAND} bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--line)_4px_6px)]`}
-                style={span(scale, end, deadline)}
+                style={span(scale, end, limit)}
               />
             )}
-            {deadline !== null && deadline < end && (
+            {limit !== null && limit < end && (
               <div
                 className={`${BAND} bg-[color-mix(in_srgb,var(--today)_40%,transparent)]`}
-                style={span(scale, Math.max(deadline, start), end)}
+                style={span(scale, Math.max(limit, start), end)}
               />
             )}
             {lane.sessions.map((session) => (
@@ -189,9 +210,20 @@ export function LaneRow(props: Props) {
           <LaneBody
             {...handles}
             moving={moving}
+            fixed={fixedDeadline}
             selected={selected}
             onSelect={() => edit.onSelect(calendar.id)}
             onMove={onMove && ((days) => onMove(calendar.id, days))}
+          />
+        )}
+        {/* A course that ended before today has no day left to start on and still finish when it did. */}
+        {handles && onStart && moving.length > 0 && lane.openFrom !== null && end > handles.today && (
+          <StartHandle
+            {...handles}
+            describedBy={keysHint}
+            from={lane.openFrom}
+            moving={moving.length}
+            onStart={(day) => onStart(calendar.id, day)}
           />
         )}
         {handles && onFinish && moving.length > 0 && (
@@ -216,12 +248,23 @@ export function LaneRow(props: Props) {
                 data-deadline
                 role="img"
                 aria-label={m.deadline_on({ date: fmtDay(deadline) })}
-                title={m.deadline_on({ date: fmtDay(deadline) })}
+                data-tip={m.deadline_on({ date: fmtDay(deadline) })}
                 className={`${DIAMOND} bg-ink ring-2 ring-surface`}
                 style={{ left: `${scale.at(deadline)}%` }}
               />
             )
           ))}
+        {planned !== null && (
+          // Dashed, not a diamond: a day the course is meant to end by, which no rule holds it to.
+          <span
+            data-planned-finish
+            role="img"
+            aria-label={m.planned_finish_on({ date: fmtDay(planned) })}
+            data-tip={m.planned_finish_on({ date: fmtDay(planned) })}
+            className="absolute inset-y-2 -ml-px w-0 border-l-2 border-dashed border-ink/60"
+            style={{ left: `${scale.at(planned + DAY)}%` }}
+          />
+        )}
         {todayAt !== null && todayAt >= 0 && todayAt <= 100 && (
           <i
             data-today

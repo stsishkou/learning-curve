@@ -1,0 +1,63 @@
+# Untold
+
+Stories the guide has not told yet. An item leaves this list in the change that lands its chapter, and the chapter's id
+then goes into its row of [coverage.md](coverage.md).
+
+- An item is one line, `- **<title>** (area: <Area of the map>)`, then what it would quote and show. The script reads
+  that first line.
+- Ranked items are in the order to write them. The design that set this order, and the chapters' subjects, is
+  `docs/superpowers/specs/2026-12-06-guide-extension-design.md`.
+- A new item goes under "Not ranked yet" with its source, and is ranked when someone plans to write it.
+
+## Ranked
+
+- **Ports and use cases** (area: Service layer)
+  Chapter 25, `service-layer`. Commits: `d36a31e`, `18eea25`, `9ea411c`, `4e78c55`.
+  Visual: the map gains `plan-service` and `plan-content`; a sequence of one edit from a route through a use case to a port.
+- **A contract suite per port** (area: Service layer)
+  Chapter 26, `contract-suites`. Commits: `3c5c673`, `5c35247`, `b56da6e`, `e83923d`.
+  Visual: a sequence of two writers and a conflict; a topology of one suite and two adapters.
+- **The planner in a container** (area: Container and environment)
+  Chapter 27, `container`. Commits: `31397e8`, `12fc6ad`, `db94db3`.
+  Visual: a topology of proxy, planner and volume; a terminal.
+- **One stopwatch on the server** (area: Shared stopwatch)
+  Chapter 28, `shared-stopwatch`. Commits: `b64dda3`, `116499e`, `8a30eb8`.
+  Visual: a sequence of a press in one screen reaching another; the stories of `Planner/Page/FocusPage`.
+- **The same protocol in Swift** (area: Mac app)
+  Chapter 29, `protocol-in-swift`. Commits: `a89f0a8`, `2018ac5`, `d4e2d19`, `982e527` (a field added on both sides).
+  Visual: a topology of one protocol and two clients; the map gains `apps/apple`.
+- **The Mac menu-bar app** (area: Mac app)
+  Chapter 30, `mac-app`. Commits: `271e0f7`, `6256706`, `ea786e9`, `0657b92`, `2899e0c`, `31a42c3`, `0b73bf6`;
+  the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`; its Later, the stopwatch's `postpone` command that
+  moves a session in the plan (`382938b`).
+  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence of launch, snapshot and event stream.
+- **Plans in a database** (area: Database store)
+  Blocked: the migration has no design and no code yet. Written in the change that lands the store.
+  Visual: a topology of the ports with two stores behind them.
+- **An API in Python** (area: API in Python)
+  Blocked the same way. What FastAPI may own is decided in the migration's design.
+  Visual: a topology of what runs where; a sequence of one request.
+- **Database, API and planner together** (area: Container and environment)
+  Blocked the same way.
+  Visual: a topology of the compose file; a terminal.
+
+## Not ranked yet
+
+Features built after the guide's pinned commit that no chapter tells.
+
+- **A window over the planner** (area: Desktop window)
+  Source: `docs/superpowers/specs/2026-12-07-desktop-app-design.md`, `docs/specs/planner-window.md`; commits `ac7564a`, `fa903c6`, `f01b32a`, `eb43bc4`, `26bd009`. A Tauri shell with the server's address built in, its own page while the server does not answer, a link scheme that carries no address, and the menu-bar app choosing the window or the browser. Belongs after chapter 30, `mac-app`. Visual: a topology of one server and three clients with the two link schemes; the stories of `Desktop window/Own page`.
+- **A thread through a topic, and a forecast that keeps a small overrun on its day** (area: Planner)
+  Source: `docs/reschedule-research.md`; commits `054c4f4`, `ad9538c`, `f17e1fc`. The chapter on the pace forecast still describes the overflow going to the weekly budget.
+- **Time off** (area: Planner)
+  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`. A week with days off holds less of the budget (`35d75ec`); the chapters on the budget describe one number for every week.
+- **An event's own reminder** (area: Planner)
+  Source: `.claude/skills/planner-scheduling/features/event-creation.md`. A `reminder` field on an event, in `event.add`, `event.patch` and the update schema; the chapter on reminders describes one lead for every event, switched on in the ⋮ menu.
+- **A course moves whole** (area: Planner)
+  Source: `docs/superpowers/plans/2026-12-01-course-moves-whole.md`, `docs/superpowers/plans/2026-12-01-course-start-and-finish.md`.
+- **Choosing what leaves the trash** (area: Planner)
+  Source: `docs/superpowers/plans/2026-11-29-trash-selection.md`.
+- **The timeline's weekly load** (area: Planner)
+  Source: `docs/superpowers/plans/2026-12-01-timeline-weekly-load.md`.
+- **Continuing an unfinished session** (area: Planner)
+  Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.

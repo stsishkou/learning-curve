@@ -1,67 +1,113 @@
+import { fmtDuration, fmtMonth } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   applyChange,
   applyEdits,
+  DAY,
+  doneWithoutTime,
   editedUids,
   emptyHistory,
   emptyTrash,
+  groupOf,
   historyEdits,
   historyView,
+  isSession,
+  mondayOf,
+  nowMinsk,
+  occurrences,
+  parseLocal,
+  parsePlanId,
   recordChange,
+  referenceClass,
+  restMinutes,
+  startOfDay,
+  startOfMonth,
   trashOf,
   travel,
+  trimHistory,
   ymd,
+  type Plan,
+  type PlanAccess,
+  type PlanChange,
+  type PlanView,
 } from '@lc/plan-domain'
-import { fixtureEdited, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
-import { fakeFullscreen } from '@lc/ui/testing'
+import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
-import { PlannerPage } from './PlannerPage'
+import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
+import type { PlannerSearch } from '../model/search'
+import { RUNWAY_KEY } from '../model/use-runway-open'
+import { WIDE_PANELS_KEY } from '../model/use-wide-panels'
+import { PlannerPage, type PlannerUrl } from './PlannerPage'
 
 /**
  * Stands in for the app: keeps the URL state in memory and stores changes with the same reducer the server uses,
  * so everything on the page works and nothing is saved.
  */
 function Host(props: ComponentProps<typeof PlannerPage>) {
-  const base = props.state.plan
-  const [search, setSearch] = useState(props.search)
+  const { plan: hostPlan, url } = props
+  const base = hostPlan.view.plan
+  const [search, setSearch] = useState(url.search)
   const [history, setHistory] = useState(emptyHistory)
   const edits = historyEdits(history)
-  const state = useMemo(
+  const view = useMemo<PlanView>(
     () => ({
-      ...props.state,
+      ...hostPlan.view,
       plan: applyEdits(base, edits).plan,
-      edited: [...props.state.edited, ...editedUids(edits)],
+      edited: [...hostPlan.view.edited, ...editedUids(edits)],
       trash: trashOf(base, edits),
       history: historyView(history),
     }),
-    [props.state, base, edits, history],
+    [hostPlan.view, base, edits, history],
   )
   return (
     <PlannerPage
       {...props}
-      state={state}
-      search={search}
-      onSearchChange={(patch) => {
-        setSearch((prev) => ({ ...prev, ...patch }))
-        props.onSearchChange(patch)
+      plan={{
+        view,
+        change: async (change) => {
+          await hostPlan.change(change)
+          setHistory((prev) => {
+            const before = historyEdits(prev)
+            return recordChange(prev, applyEdits(base, before).plan, change, applyChange(base, before, change))
+          })
+        },
+        changeAll: hostPlan.changeAll,
+        travel: async (cursor) => {
+          await hostPlan.travel(cursor)
+          setHistory((prev) => travel(prev, cursor))
+        },
+        trimHistory: async () => {
+          await hostPlan.trimHistory()
+          setHistory(trimHistory)
+        },
       }}
-      onChange={async (change) => {
-        await props.onChange(change)
-        setHistory((prev) => {
-          const before = historyEdits(prev)
-          return recordChange(prev, applyEdits(base, before).plan, change, applyChange(base, before, change))
-        })
-      }}
-      onTravel={async (cursor) => {
-        await props.onTravel(cursor)
-        setHistory((prev) => travel(prev, cursor))
+      url={{
+        search,
+        onSearchChange: (patch, hint) => {
+          setSearch((prev) => ({ ...prev, ...patch }))
+          if (hint) url.onSearchChange(patch, hint)
+          else url.onSearchChange(patch)
+        },
       }}
     />
   )
 }
+
+const planId = parsePlanId('default')
+const viewOf = (access: PlanAccess, edited: readonly string[]): PlanView => ({
+  id: planId,
+  plan: fixturePlan,
+  access,
+  edited,
+  trash: emptyTrash(),
+  history: historyView(emptyHistory()),
+})
+// A fresh spy per story, so one story's calls never count in another's.
+const urlAt = (search: PlannerSearch): PlannerUrl => ({ search, onSearchChange: fn() })
 
 const meta = {
   title: 'Planner/Page/PlannerPage',
@@ -73,20 +119,17 @@ const meta = {
     },
   },
   args: {
-    state: {
-      plan: fixturePlan,
-      canEdit: true,
-      edited: fixtureEdited,
-      trash: emptyTrash(),
-      history: historyView(emptyHistory()),
+    plan: {
+      view: viewOf('owner', fixtureEdited),
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
     },
-    search: { week: ymd(fixtureWeek) },
-    onSearchChange: fn(),
-    onChange: fn(async () => {}),
-    onTravel: fn(async () => {}),
-    commands: [{ id: 'host', group: 'Host', label: 'A command the host adds', run: fn() }],
+    url: urlAt({ week: ymd(fixtureWeek) }),
+    slots: { commands: [{ id: 'host', group: 'Host', label: 'A command the host adds', run: fn() }] },
   },
-  argTypes: { state: { control: false } },
+  argTypes: { plan: { control: false } },
   render: (args) => <Host {...args} />,
 } satisfies Meta<typeof PlannerPage>
 
@@ -95,28 +138,199 @@ type Story = StoryObj<typeof meta>
 
 /**
  * The page as the app renders it at `/`. A small in-memory host stands in for the app, so editing, the trash and
- * the history all work and nothing is saved. The header slots (`headerAside`, `renderActions`) are empty: the app
- * fills them with the language switcher and the export module. The page follows the real clock, so "today" is
- * marked only when the stand is opened during the fixture's week.
+ * the history all work and nothing is saved. The app's bar, with the sections, Expand and Full screen, is above it
+ * in the app and not part of the page. The page follows the real clock, so "today" is marked only when the stand is
+ * opened during the fixture's week.
  */
 export const Week: Story = {}
 
-export const Month: Story = { args: { search: { week: ymd(fixtureWeek), view: 'month' } } }
+export const Month: Story = { args: { url: urlAt({ week: ymd(fixtureWeek), view: 'month' }) } }
 
-export const List: Story = { args: { search: { week: ymd(fixtureWeek), view: 'list' } } }
+export const List: Story = { args: { url: urlAt({ week: ymd(fixtureWeek), view: 'list' }) } }
 
-/** All 24 hours with the calendar expanded to the whole window: the header, the runway and the side panel are hidden. */
-export const FullDayExpanded: Story = { args: { search: { week: ymd(fixtureWeek), fullDay: true, expanded: true } } }
+/** The year view runs twelve months from the month on screen, so the plan ahead is on its first screen. */
+export const Year: Story = {
+  args: { url: urlAt({ week: ymd(fixtureWeek), view: 'year' }) },
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+    const controls = row(canvasElement, 'controls')
+    if (!calendar || !controls) throw new Error('no calendar or toolbar')
+    const [first] = await within(calendar).findAllByRole('heading', { level: 3 })
+    await expect(first).toHaveTextContent(fmtMonth(startOfMonth(fixtureWeek + 3 * DAY)))
+    await expect(within(controls).getByRole('heading', { level: 2 })).toHaveTextContent(/2026.+2027/)
+  },
+}
 
-/** `canEdit: false`, as on a host that cannot write the plan file: nothing on the page changes the plan. */
+/**
+ * All 24 hours with the calendar expanded to the whole window: the header and the runway are hidden, and the side
+ * panels until they are turned on.
+ */
+export const FullDayExpanded: Story = {
+  args: { url: urlAt({ week: ymd(fixtureWeek), fullDay: true, expanded: true }) },
+}
+
+const DESKTOP = { viewport: { value: 'desktop', isRotated: false } }
+const PHONE = { viewport: { value: 'mobile2', isRotated: false } }
+const region = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-region="${name}"]`)
+
+/** From `lg` the page is the window: the calendar and the side column end at its bottom and scroll inside. */
+export const ShellFitsTheWindow: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+    const insights = canvasElement.querySelector<HTMLElement>('[data-panel="insights"]')
+    await waitFor(() => expect(insights?.getBoundingClientRect().height).toBeGreaterThanOrEqual(200))
+    await expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight)
+    await expect(calendar?.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    await expect(insights?.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    // The bottoms line up: one row, not two boxes measured apart.
+    await expect(
+      Math.abs((calendar?.getBoundingClientRect().bottom ?? 0) - (insights?.getBoundingClientRect().bottom ?? 0)),
+    ).toBeLessThanOrEqual(1)
+  },
+}
+
+/** A window too short for the shell scrolls as a page; the calendar is never crushed. */
+export const ShellGivesWayOnAShortWindow: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const body = region(canvasElement, 'body')
+    await expect(body && getComputedStyle(body).minHeight).toBe('360px')
+    const notices = region(canvasElement, 'notices')
+    await expect(notices && getComputedStyle(notices).overflowY).toBe('auto')
+    await expect(notices && getComputedStyle(notices).maxHeight).toBe('30%')
+  },
+}
+
+/** On a phone the page is what scrolls: no view is cut to a window. */
+export const PhoneKeepsThePageScroll: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight))
+    const body = region(canvasElement, 'body')
+    await expect(body && getComputedStyle(body).minHeight).toBe('0px')
+  },
+}
+
+/** Where storage throws, as in some private windows, the runway is the line and the page still renders. */
+export const RunwayWithoutStorage: Story = {
+  beforeEach: () => {
+    const denied = spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError')
+    })
+    // The press below still writes the choice: left behind, it would open the runway in the stories after this one.
+    return () => {
+      denied.mockRestore()
+      localStorage.removeItem(RUNWAY_KEY)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const more = await within(canvasElement).findByRole('button', { name: m.runway_expand() })
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(more)
+    await expect(await within(canvasElement).findByRole('button', { name: m.runway_collapse() })).toBeVisible()
+  },
+}
+
+const storePanels = (value: string | null) => () => {
+  if (value === null) localStorage.removeItem(WIDE_PANELS_KEY)
+  else localStorage.setItem(WIDE_PANELS_KEY, value)
+  return () => localStorage.removeItem(WIDE_PANELS_KEY)
+}
+const panel = (root: HTMLElement, name: string) => root.querySelector(`[data-panel="${name}"]`)
+
+/**
+ * The expanded calendar opens without its side panels; the side-panel menu brings back Next and Insights one by
+ * one, and the choice is remembered. Collapsing shows both again, whatever is remembered for the wide layout.
+ */
+export const WideSidePanels: Story = {
+  beforeEach: storePanels(null),
+  args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(panel(canvasElement, 'next')).toBeNull()
+    await expect(panel(canvasElement, 'insights')).toBeNull()
+    await userEvent.click(page.getByRole('button', { name: m.side_panels() }))
+    const insights = await page.findByRole('menuitemcheckbox', { name: m.panel_insights() })
+    await expect(insights).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(insights)
+    await expect(insights).toHaveAttribute('aria-checked', 'true')
+    await waitFor(() => expect(panel(canvasElement, 'insights')).not.toBeNull())
+    await expect(panel(canvasElement, 'next')).toBeNull()
+    await expect(localStorage.getItem(WIDE_PANELS_KEY)).toBe('["insights"]')
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(page.getByRole('button', { name: m.collapse() }))
+    await waitFor(() => expect(panel(canvasElement, 'next')).not.toBeNull())
+    await expect(panel(canvasElement, 'insights')).not.toBeNull()
+  },
+}
+
+const insightsHeight = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-panel="insights"]')?.getBoundingClientRect().height ?? 0
+
+/**
+ * With the whole day on, the calendar already reaches the bottom of the window, so the page keeps its height when
+ * Next goes; Insights still takes the room Next leaves.
+ */
+export const WideInsightsTakesNextsRoom: Story = {
+  globals: DESKTOP,
+  beforeEach: storePanels('["next","insights"]'),
+  args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true, fullDay: true }) },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await waitFor(() => expect(panel(canvasElement, 'next')).not.toBeNull())
+    await waitFor(() => expect(insightsHeight(canvasElement)).toBeGreaterThan(0))
+    const before = insightsHeight(canvasElement)
+    await userEvent.click(page.getByRole('button', { name: m.side_panels() }))
+    await userEvent.click(await page.findByRole('menuitemcheckbox', { name: m.panel_next() }))
+    await waitFor(() => expect(panel(canvasElement, 'next')).toBeNull())
+    await waitFor(() => expect(insightsHeight(canvasElement)).toBeGreaterThan(before))
+  },
+}
+
+/** The side column is 280px, 340px from 1500px, and two panels side by side from 1800px. */
+export const SideColumnGrowsWithTheWindow: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const next = canvasElement.querySelector<HTMLElement>('[data-panel="next"]')
+    const insights = canvasElement.querySelector<HTMLElement>('[data-panel="insights"]')
+    await waitFor(() => expect(insights?.getBoundingClientRect().height).toBeGreaterThan(0))
+    const width = window.innerWidth
+    // Half of 680px less the 16px between the two panels.
+    const column = width >= 1800 ? 332 : width >= 1500 ? 340 : 280
+    await expect(Math.round(insights?.getBoundingClientRect().width ?? 0)).toBe(column)
+    const sideBySide = next?.getBoundingClientRect().top === insights?.getBoundingClientRect().top
+    await expect(sideBySide).toBe(width >= 1800)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+  },
+}
+
+/** Wide, both panels: the toolbar is the first row of the same shell. */
+export const WideShellFitsTheWindow: Story = {
+  ...ShellFitsTheWindow,
+  beforeEach: storePanels('["next","insights"]'),
+  args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
+}
+
+/** A panel turned on in an earlier visit is there when the expanded calendar opens again. */
+export const WideSidePanelsRemembered: Story = {
+  beforeEach: storePanels('["next"]'),
+  args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(panel(canvasElement, 'next')).not.toBeNull())
+    await expect(panel(canvasElement, 'insights')).toBeNull()
+  },
+}
+
+/** A reader, not the owner, as on a host that cannot write the plan file: nothing on the page changes the plan. */
 export const ReadOnly: Story = {
   args: {
-    state: {
-      plan: fixturePlan,
-      canEdit: false,
-      edited: [],
-      trash: emptyTrash(),
-      history: historyView(emptyHistory()),
+    plan: {
+      view: viewOf('reader', []),
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
     },
   },
 }
@@ -131,16 +345,16 @@ const withScreen =
   }
 
 /**
- * Full screen hides the browser's bars and lays the calendar across all of it, as Expand does; leaving it brings the
- * header back.
+ * Full screen hides the browser's bars and lays the calendar across all of it, as Expand does, with Exit full screen
+ * in the toolbar; leaving it brings the plan's name and the deadline back.
  */
 export const FullScreen: Story = {
   beforeEach: withScreen(),
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    const enter = await page.findByRole('button', { name: m.fullscreen() })
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await userEvent.click(enter)
+    await expect(await page.findByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
+    await userEvent.keyboard('{Shift>}F{/Shift}')
     await expect(screen?.calls.requests).toBe(1)
     await waitFor(() => expect(page.queryByRole('heading', { level: 1 })).toBeNull())
     await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
@@ -156,19 +370,697 @@ export const FullScreen: Story = {
 export const FullScreenByKeys: Story = {
   beforeEach: withScreen(),
   play: async ({ args, canvasElement }) => {
-    await within(canvasElement).findByRole('button', { name: m.fullscreen() })
+    await within(canvasElement).findByRole('button', { name: m.more_actions() })
     await userEvent.keyboard('{Shift>}F{/Shift}')
     await expect(screen?.calls.requests).toBe(1)
-    await expect(args.onSearchChange).not.toHaveBeenCalledWith(expect.objectContaining({ fullDay: true }))
+    await expect(args.url.onSearchChange).not.toHaveBeenCalledWith(expect.objectContaining({ fullDay: true }))
   },
 }
 
 /** Where the browser cannot fill the screen (an iPhone, a frame without leave) there is no full-screen switch. */
 export const NoFullScreenWhereTheBrowserCannot: Story = {
+  args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
   beforeEach: withScreen({ enabled: false }),
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    await expect(await page.findByRole('button', { name: m.expand() })).toBeVisible()
+    await expect(await page.findByRole('button', { name: m.collapse() })).toBeVisible()
     await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
+  },
+}
+
+/**
+ * The page has no header of its own: the app's bar holds the sections, Expand and Full screen. The plan's name,
+ * which a click renames, and its size open the page, above the deadline and the calendar.
+ */
+export const PlanNameOpensThePage: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const name = await page.findByRole('heading', { level: 1 })
+    await expect(name).toHaveTextContent(fixturePlan.meta.title)
+    await expect(page.queryByRole('banner')).toBeNull()
+    await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
+    const views = page.getAllByRole('group', { name: m.view() })[0]
+    await expect(name.getBoundingClientRect().bottom).toBeLessThan(views?.getBoundingClientRect().top ?? 0)
+  },
+}
+
+const forgetIconsOnly = () => {
+  clearIconsOnly()
+  return clearIconsOnly
+}
+
+/**
+ * `Icons only` leaves the toolbar's buttons with their icons: each keeps its name for a screen reader and in its
+ * tooltip. The app's bar has the switch on every page; the `⋮` menu has it too, for the expanded calendar.
+ */
+export const IconsOnly: Story = {
+  beforeEach: forgetIconsOnly,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await userEvent.click(await page.findByRole('button', { name: m.more_actions() }))
+    const toggle = await page.findByRole('menuitemcheckbox', { name: m.icons_only() })
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    const event = page.getByRole('button', { name: m.event() })
+    await expect(within(event).getByText(m.event()).getBoundingClientRect().width).toBeLessThanOrEqual(1)
+  },
+}
+
+/** The plan file is opened from the `⋮` menu: the page's top is left to the plan itself. */
+export const PlanFileFromTheMenu: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(page.queryByRole('button', { name: m.open_plan_file() })).toBeNull()
+    await userEvent.click(await page.findByRole('button', { name: m.more_actions() }))
+    await userEvent.click(await page.findByRole('menuitem', { name: m.open_plan_file() }))
+    const reader = await within(document.body).findByRole('dialog')
+    await waitFor(() => expect(within(reader).getByRole('heading', { name: fixturePlan.meta.title })).toBeVisible())
+  },
+}
+
+const signedOut: CalendarSyncStatus = {
+  provider: 'google',
+  writable: true,
+  configured: true,
+  connectedAt: Date.UTC(2026, 10, 1),
+  calendars: 2,
+  events: 40,
+  inbox: [],
+  lastRound: Date.UTC(2026, 10, 20),
+  takenAt: null,
+  error: 'reconnect',
+}
+const signedOutSource: CalendarSyncSource = {
+  status: signedOut,
+  connectUrl: '/api/google/connect',
+  callbackPath: '/api/google/callback',
+  saveClient: fn(async () => {}),
+  sync: fn(async () => signedOut),
+  accept: fn(async () => signedOut),
+  reject: fn(async () => signedOut),
+  disconnect: fn(async () => {}),
+}
+
+/**
+ * The integrations are in the `⋮` menu. When one of them waits for the person, here a calendar app that has to be
+ * signed in to again, a dot on `⋮` says so before the menu is opened.
+ */
+export const IntegrationWaitsOnTheMenu: Story = {
+  args: { abilities: { sync: [signedOutSource] } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(page.queryByRole('button', { name: m.integrations() })).toBeNull()
+    const more = await page.findByRole('button', { name: m.more_actions() })
+    await expect(more.querySelector('[data-dot]')).toBeVisible()
+    await userEvent.click(more)
+    const item = await page.findByRole('menuitem', { name: m.integrations_title() })
+    await waitFor(() => expect(item).toBeVisible())
+  },
+}
+
+const unlogged = fixturePlan.events.filter(doneWithoutTime).toSorted((a, b) => a.start.localeCompare(b.start))
+
+/**
+ * Done sessions without a time: a bar counts them and opens the list to fill them in. `fill` in the URL opens the
+ * same list, as the dashboard's link does. A time saved takes its session off the count.
+ */
+export const FillTimes: Story = {
+  args: { url: urlAt({ week: ymd(fixtureWeek), fill: true }) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const [first] = unlogged
+    const title = await body.findByText(m.log_fill_title({ count: unlogged.length }))
+    const dialog = title.closest('dialog')
+    if (!first || !dialog) throw new Error('No list of done sessions without a time')
+    const [row] = within(dialog).getAllByRole('listitem')
+    if (!row) throw new Error('The list has no rows')
+    await waitFor(() => expect(row).toBeVisible())
+    await userEvent.click(within(row).getByRole('button', { name: m.spent_as_planned() }))
+    await userEvent.click(within(dialog).getByRole('button', { name: m.save() }))
+    await expect(args.plan.change).toHaveBeenCalledWith({
+      type: 'events.done',
+      uids: [first.uid],
+      done: true,
+      actual: { [first.uid]: (parseLocal(first.end) - parseLocal(first.start)) / 60_000 },
+    })
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith({ fill: undefined })
+    // Alone it is a bar of its own, among others a part of the line they fold into.
+    await waitFor(() =>
+      expect(region(canvasElement, 'notices')).toHaveTextContent(m.unlogged_bar({ count: unlogged.length - 1 })),
+    )
+  },
+}
+
+const doneThisWeek = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set()).find(
+  (o) => isSession(o) && o.done,
+)
+
+/**
+ * A done session made longer in the grid, here with Alt+Shift+↓: the page asks whether that is the time it took or a
+ * new plan, and the time it took is the default.
+ */
+export const ResizeDoneAsks: Story = {
+  play: async ({ args, canvasElement }) => {
+    if (!doneThisWeek) throw new Error('No done session in the week')
+    const block = canvasElement.querySelector<HTMLElement>(
+      `[data-slot="${CSS.escape(`${doneThisWeek.title}@${doneThisWeek.s}`)}"]`,
+    )
+    if (!block) throw new Error('The done session is not in the grid')
+    block.focus()
+    await userEvent.keyboard('{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}')
+    await expect(args.plan.change).not.toHaveBeenCalled()
+    const longer = (doneThisWeek.e - doneThisWeek.s) / 60_000 + 30
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await body.findByRole('button', { name: m.resize_done_time({ time: fmtDuration(longer * 60_000) }) }),
+    )
+    await expect(args.plan.change).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: doneThisWeek.uid,
+      patch: { actual: longer },
+    })
+  },
+}
+
+const MINUTE = 60_000
+/** Tuesday's session of the fixture week, stopped after 40 minutes with its goal not met and nothing booked */
+const STOPPED = 'certs-013@learning-curve'
+const stoppedPlan: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === STOPPED ? { ...e, actual: 40, unfinished: true } : e)),
+}
+const stoppedHost = (change: (change: PlanChange) => Promise<void>) => ({
+  view: { ...viewOf('owner', fixtureEdited), plan: stoppedPlan },
+  change,
+  changeAll: fn(async () => {}),
+  travel: fn(async () => {}),
+  trimHistory: fn(async () => {}),
+})
+const stoppedRoot = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
+const unfinishedRow = async (canvas: HTMLElement) => within(canvas).findByRole('region', { name: m.unfinished_row() })
+
+/** A chip of the unfinished row opens its sitting, and the grid goes to the week it is in. */
+export const UnfinishedOpensItsSitting: Story = {
+  args: { plan: stoppedHost(fn(async () => {})), url: urlAt({ week: ymd(fixtureWeek - 7 * DAY) }) },
+  play: async ({ args, canvasElement }) => {
+    const row = await unfinishedRow(canvasElement)
+    const chip = row.querySelector<HTMLElement>('[data-tip]')
+    if (!chip) throw new Error('The row has no chip')
+    await userEvent.click(chip)
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith({
+      week: ymd(fixtureWeek),
+      day: undefined,
+      event: STOPPED,
+    })
+  },
+}
+
+/** With Next on screen the unfinished sessions are inside it, not a row above the calendar. */
+export const UnfinishedInsideNext: Story = {
+  globals: DESKTOP,
+  args: { plan: stoppedHost(fn(async () => {})) },
+  play: async ({ canvasElement }) => {
+    const list = await unfinishedRow(canvasElement)
+    await expect(canvasElement.querySelector('[data-panel="next"]')?.contains(list)).toBe(true)
+    await expect(region(canvasElement, 'notices')?.contains(list)).toBe(false)
+    await expect(within(list).queryByText(m.unfinished_row_hint())).toBeNull()
+    const item = within(list).getAllByRole('listitem').at(0)
+    await expect(item?.getBoundingClientRect().width).toBeGreaterThan(200)
+  },
+}
+
+/** Wide with Next switched off: the row above the calendar is the only place left for them. */
+export const UnfinishedRowWhenNextIsHidden: Story = {
+  globals: DESKTOP,
+  beforeEach: storePanels('["insights"]'),
+  args: { plan: stoppedHost(fn(async () => {})), url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
+  play: async ({ canvasElement }) => {
+    const list = await unfinishedRow(canvasElement)
+    await expect(region(canvasElement, 'notices')?.contains(list)).toBe(true)
+    await expect(within(list).getByText(m.unfinished_row_hint())).toBeVisible()
+  },
+}
+
+// Ten sessions today by the real clock, the page's own, four of them started and not finished.
+const todayYmd = ymd(startOfDay(nowMinsk()))
+const tenToday = fixturePlan.events.filter((e) => e.calendar === 'certs' && isSession(e) && !e.done).slice(0, 10)
+const longDayPlan: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => {
+    const i = tenToday.findIndex((it) => it.uid === e.uid)
+    if (i === -1) return e
+    const hour = String(8 + i).padStart(2, '0')
+    const moved = { ...e, start: `${todayYmd}T${hour}:00`, end: `${todayYmd}T${hour}:50` }
+    return i < 4 ? { ...moved, done: true, actual: 20, unfinished: true } : moved
+  }),
+}
+
+/** A long day: Next stops at half the column and scrolls, Insights keeps its room. */
+export const LongDayLeavesRoomForInsights: Story = {
+  globals: DESKTOP,
+  args: {
+    plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: longDayPlan } },
+    url: urlAt({}),
+  },
+  play: async ({ canvasElement }) => {
+    const next = canvasElement.querySelector<HTMLElement>('[data-panel="next"]')
+    const insights = canvasElement.querySelector<HTMLElement>('[data-panel="insights"]')
+    const body = region(canvasElement, 'body')
+    await waitFor(() => expect(next?.scrollHeight).toBeGreaterThan(next?.clientHeight ?? 0))
+    await expect(within(await unfinishedRow(canvasElement)).getAllByRole('listitem')).toHaveLength(4)
+    await expect(next?.getBoundingClientRect().height).toBeLessThanOrEqual(
+      (body?.getBoundingClientRect().height ?? 0) / 2 + 1,
+    )
+    await expect(insights?.getBoundingClientRect().height).toBeGreaterThanOrEqual(200)
+  },
+}
+
+/**
+ * Continue now adds a sitting from now, linked to the session, and opens it on the focus page once the plan holds it:
+ * its uid is the store's.
+ */
+export const UnfinishedContinueNow: Story = {
+  args: { plan: stoppedHost(fn(async () => {})), abilities: { focus: fn() } },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    await expect(args.plan.change).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
+    )
+    await waitFor(() => expect(args.abilities?.focus).toHaveBeenCalledOnce())
+    await expect(args.abilities?.focus).not.toHaveBeenCalledWith(STOPPED, true)
+    await expect(args.abilities?.focus).toHaveBeenCalledWith(expect.any(String), true)
+  },
+}
+
+/**
+ * A change that was not stored is said above everything else that waits for an answer: the notices scroll past a
+ * third of the page, and what failed must not be under that fold.
+ */
+export const AFailedSaveIsSaidFirst: Story = {
+  globals: DESKTOP,
+  args: {
+    plan: stoppedHost(
+      fn(async () => {
+        throw new Error('No connection')
+      }),
+    ),
+    abilities: { focus: fn() },
+  },
+  play: async ({ canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    const notices = region(canvasElement, 'notices')
+    const failed = await within(canvasElement).findByRole('alert')
+    await expect(notices?.childElementCount).toBeGreaterThan(1)
+    await expect(notices?.firstElementChild).toBe(failed)
+  },
+}
+
+/** The first session of the fixture, on a Monday before the stand's clock */
+const EARLY = 'certs-001@learning-curve'
+const MISSED = 'sitting-missed@learning-curve'
+const early = itemAt(fixturePlan.events.filter((e) => e.uid === EARLY))
+/** That session stopped after 25 minutes, its rest booked the next evening and missed */
+const missedPlan: Plan = {
+  ...fixturePlan,
+  events: [
+    ...fixturePlan.events.map((e) => (e.uid === EARLY ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+    { ...early, uid: MISSED, start: '2026-11-24T18:00', end: '2026-11-24T18:35', done: false, from: EARLY },
+  ],
+}
+
+const missedMoved = fn(async (_change: PlanChange) => {})
+
+/**
+ * With a sitting booked and missed, Continue now moves that sitting to now, keeping its length, and opens it on the
+ * focus page asking it to start the stopwatch there.
+ */
+export const UnfinishedContinueNowMovesBooked: Story = {
+  args: {
+    plan: { ...stoppedHost(missedMoved), view: { ...viewOf('owner', fixtureEdited), plan: missedPlan } },
+    abilities: { focus: fn() },
+  },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    await waitFor(() => expect(args.abilities?.focus).toHaveBeenCalledWith(MISSED, true))
+    const change = missedMoved.mock.lastCall?.[0]
+    if (change?.type !== 'event.patch' || !change.patch) throw new Error('The booked sitting was not moved')
+    await expect(change.uid).toBe(MISSED)
+    const { start, end } = change.patch
+    if (!start || !end) throw new Error('The move has no slot')
+    await expect(parseLocal(start)).toBeGreaterThan(parseLocal('2026-11-24T18:35'))
+    await expect(parseLocal(end) - parseLocal(start)).toBeLessThanOrEqual(35 * MINUTE)
+  },
+}
+
+/**
+ * Goal met closes the session as it is: the mark comes off its last sitting worked, and the row goes. A host without
+ * a focus page has no Continue now.
+ */
+export const UnfinishedGoalMet: Story = {
+  args: { plan: stoppedHost(fn(async () => {})) },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await expect(row.queryByRole('button', { name: m.sitting_continue_now() })).toBeNull()
+    await userEvent.click(row.getByRole('button', { name: m.sitting_goal_met() }))
+    await expect(args.plan.change).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: STOPPED,
+      patch: { unfinished: false },
+    })
+    await waitFor(() => expect(within(canvasElement).queryByRole('region', { name: m.unfinished_row() })).toBeNull())
+  },
+}
+
+/** The dialog open on the page, once it shows a sitting that is the second of its session */
+async function secondSittingDialog(): Promise<HTMLElement> {
+  const dialog = await within(document.body).findByRole('dialog')
+  await within(dialog).findByText(m.sitting_part({ index: 2, count: 2 }))
+  return dialog
+}
+
+/**
+ * Book the rest on a chip adds a sitting and opens its dialog once the plan holds it, so its slot can be changed:
+ * the grid goes to the week it is in.
+ */
+export const UnfinishedBookOpensTheSitting: Story = {
+  args: { plan: stoppedHost(fn(async () => {})) },
+  play: async ({ args, canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_book_rest() }))
+    await expect(args.plan.change).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
+    )
+    const dialog = await secondSittingDialog()
+    await expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent(stoppedRoot.title)
+  },
+}
+
+/** Book the rest in the dialog of the session goes on to the dialog of the sitting it adds. */
+export const DialogBookOpensTheSitting: Story = {
+  args: { plan: stoppedHost(fn(async () => {})), url: urlAt({ week: ymd(fixtureWeek), event: STOPPED }) },
+  play: async ({ args }) => {
+    const first = await within(document.body).findByRole('dialog')
+    await userEvent.click(await within(first).findByRole('button', { name: m.sitting_book_rest() }))
+    await expect(args.plan.change).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'session.continue', uid: STOPPED }),
+    )
+    const dialog = await secondSittingDialog()
+    await expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent(stoppedRoot.title)
+  },
+}
+
+/** Six study sessions of another course, logged at twice their plan, in a calendar hidden from the list */
+const hiddenPace = new Set(
+  fixturePlan.events
+    .filter((e) => e.calendar === 'hfllm' && e.kind === 'study')
+    .slice(0, 6)
+    .map((e) => e.uid),
+)
+const pacedPlan: Plan = {
+  ...stoppedPlan,
+  calendars: stoppedPlan.calendars.map((c) => (c.id === 'hfllm' ? { ...c, hidden: true } : c)),
+  events: stoppedPlan.events.map((e) =>
+    hiddenPace.has(e.uid) ? { ...e, done: true, actual: 2 * ((parseLocal(e.end) - parseLocal(e.start)) / MINUTE) } : e,
+  ),
+}
+const pacedBooked = fn(async (_change: PlanChange) => {})
+
+/**
+ * The rest is sized by the pace of the whole plan, as the dialog and Focus size it: a calendar hidden from the list
+ * still has logged sessions to count. Its sessions of the same kind took twice their plan, so the 40 minutes done of
+ * a 60-minute session leave 80.
+ */
+export const UnfinishedRestPacedOnTheWholePlan: Story = {
+  args: { plan: { ...stoppedHost(pacedBooked), view: { ...viewOf('owner', fixtureEdited), plan: pacedPlan } } },
+  play: async ({ canvasElement }) => {
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_book_rest() }))
+    await waitFor(() => expect(pacedBooked).toHaveBeenCalledOnce())
+    const [change] = pacedBooked.mock.calls[0] ?? []
+    if (change?.type !== 'session.continue') throw new Error('The rest was not booked')
+    await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(80)
+  },
+}
+
+const pacedDropped = fn(async (_change: PlanChange) => {})
+
+/** The rest a chip carries to the grid is sized the same way. */
+export const UnfinishedDropPacedOnTheWholePlan: Story = {
+  args: { plan: { ...stoppedHost(pacedDropped), view: { ...viewOf('owner', fixtureEdited), plan: pacedPlan } } },
+  play: async ({ canvasElement }) => {
+    const row = await unfinishedRow(canvasElement)
+    const chip = row.querySelector<HTMLElement>('[draggable="true"]')
+    const column = canvasElement.querySelector<HTMLElement>(`[data-day="${ymd(fixtureWeek + 2 * DAY)}"]`)
+    if (!chip || !column) throw new Error('No chip to carry or no Wednesday to drop it on')
+    const clientY = column.getBoundingClientRect().y + 120
+    await fireEvent.dragStart(chip, { dataTransfer: new DataTransfer() })
+    await fireEvent.dragOver(column, { clientY, dataTransfer: new DataTransfer() })
+    await fireEvent.drop(column, { clientY, dataTransfer: new DataTransfer() })
+    const [change] = pacedDropped.mock.calls[0] ?? []
+    if (change?.type !== 'session.continue') throw new Error('The drop did not book the rest')
+    await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(80)
+  },
+}
+
+const restDropped = fn(async (_change: PlanChange) => {})
+
+/** A chip with nothing booked dragged onto the grid books the rest where it is let go, as long as the rest. */
+export const UnfinishedDroppedOnTheGrid: Story = {
+  args: { plan: stoppedHost(restDropped) },
+  play: async ({ canvasElement }) => {
+    const row = await unfinishedRow(canvasElement)
+    const chip = row.querySelector<HTMLElement>('[draggable="true"]')
+    const wednesday = ymd(fixtureWeek + 2 * DAY)
+    const column = canvasElement.querySelector<HTMLElement>(`[data-day="${wednesday}"]`)
+    if (!chip || !column) throw new Error('No chip to carry or no Wednesday to drop it on')
+    const clientY = column.getBoundingClientRect().y + 120
+    await fireEvent.dragStart(chip, { dataTransfer: new DataTransfer() })
+    await fireEvent.dragOver(column, { clientY, dataTransfer: new DataTransfer() })
+    await fireEvent.drop(column, { clientY, dataTransfer: new DataTransfer() })
+    await expect(restDropped).toHaveBeenCalledOnce()
+    const [change] = restDropped.mock.calls[0] ?? []
+    if (change?.type !== 'session.continue') throw new Error('The drop did not book the rest')
+    const group = groupOf(stoppedPlan, STOPPED)
+    const root = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
+    const rest = group && restMinutes(group, referenceClass(stoppedPlan, root)?.typical.ratio ?? 1)
+    await expect(change.uid).toBe(STOPPED)
+    await expect(change.start.slice(0, 10)).toBe(wednesday)
+    await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(rest)
+  },
+}
+
+/**
+ * After a change the bar that offers to take it back floats for a moment; the toolbar's Undo names the same change
+ * in its hint, so nothing is lost when the bar has gone.
+ */
+export const UndoNamesTheChange: Story = {
+  globals: DESKTOP,
+  args: { plan: stoppedHost(fn(async () => {})), abilities: { focus: fn() } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const undo = canvas.getByRole('group', { name: m.history() })
+    await expect(within(undo).getByRole('button', { name: m.undo() })).toHaveAttribute('data-tip', m.undo())
+    const row = within(await unfinishedRow(canvasElement))
+    await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
+    const bar = await waitFor(() => {
+      const found = canvas.getAllByRole('status').find((el) => getComputedStyle(el).position === 'fixed')
+      if (!found) throw new Error('no undo bar')
+      return found
+    })
+    const label = bar.firstElementChild?.textContent ?? ''
+    await expect(label).not.toBe('')
+    await expect(within(undo).getByRole('button', { name: m.undo() })).toHaveAttribute(
+      'data-tip',
+      m.undo_named({ change: label }),
+    )
+  },
+}
+
+const top = (el: HTMLElement) => el.getBoundingClientRect().top
+const row = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-row="${name}"]`)
+
+/**
+ * Everything that drives the calendar is one bar that touches it: the view, the period, the zoom, and the work week
+ * and the whole day in its display menu. The calendars are one line above it, and what waits for an answer is above
+ * them both. The week's bar keeps to one line, so the calendar starts where it does in every other view.
+ */
+export const OneBarOnTheGrid: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const controls = row(canvasElement, 'controls')
+    const filters = row(canvasElement, 'filters')
+    const notices = region(canvasElement, 'notices')
+    const body = region(canvasElement, 'body')
+    if (!controls || !filters || !notices || !body) throw new Error('a part of the page is missing')
+    const bar = within(controls)
+    await expect(bar.getByRole('button', { name: m.view_week() })).toHaveAttribute('aria-pressed', 'true')
+    await expect(bar.getByRole('button', { name: m.zoom_in() })).toBeVisible()
+    await expect(bar.getByRole('button', { name: m.go_today() })).toBeVisible()
+    await expect(controls.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await userEvent.click(bar.getByRole('button', { name: m.calendar_display() }))
+    const menu = within(await bar.findByRole('menu', { name: m.calendar_display() }))
+    await waitFor(() => expect(menu.getByRole('menuitemcheckbox', { name: new RegExp(m.work_week()) })).toBeVisible())
+    await expect(menu.getByRole('menuitemcheckbox', { name: new RegExp(m.full_day()) })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect(top(notices)).toBeLessThanOrEqual(top(filters))
+    await expect(top(filters)).toBeLessThan(top(controls))
+    await expect(top(body) - controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(16)
+    // One line of calendars, however many there are: it scrolls sideways instead of pushing the calendar down.
+    await expect(filters.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await expect(within(filters).getByRole('button', { name: 'Gemini Certs' })).toBeVisible()
+  },
+}
+
+/** Several things waiting for an answer take one line until it is opened; one alone is shown as it is. */
+export const NoticesFoldIntoOneLine: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const fold = await within(notices).findByRole('button', { expanded: false })
+    await expect(fold).toHaveTextContent(m.unlogged_bar({ count: unlogged.length }))
+    await expect(within(notices).queryByRole('button', { name: m.unlogged_fill() })).toBeNull()
+    await expect(notices.getBoundingClientRect().height).toBeLessThanOrEqual(56)
+    await userEvent.click(fold)
+    await expect(fold).toHaveAttribute('aria-expanded', 'true')
+    await expect(within(notices).getByRole('button', { name: m.unlogged_fill() })).toBeVisible()
+  },
+}
+
+/** A step in time says which way it goes, so the host can slide the calendar that way. */
+export const PeriodChangeNamesItsDirection: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: m.next_period() }))
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(
+      { week: ymd(fixtureWeek + 7 * DAY), day: undefined },
+      { slide: 'forward', axis: 'x' },
+    )
+    await userEvent.click(canvas.getByRole('button', { name: m.previous_period() }))
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(
+      { week: ymd(fixtureWeek), day: undefined },
+      { slide: 'back', axis: 'x' },
+    )
+  },
+}
+
+/** The month's weeks are stacked, so its step slides up and down. */
+export const MonthStepSlidesVertically: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(fixtureWeek), view: 'month' }) },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: m.next_period() }))
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(expect.anything(), { slide: 'forward', axis: 'y' })
+  },
+}
+
+const stoppedStart = parseLocal(itemAt(fixturePlan.events.filter((e) => e.uid === STOPPED)).start)
+
+/** An event sent from its card to a day that is not on screen takes the calendar there; the card stays open. */
+export const CardMoveTakesTheWeekAlong: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(mondayOf(stoppedStart)), event: STOPPED }) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const target = mondayOf(stoppedStart) + 9 * DAY
+    await fireEvent.change(await body.findByLabelText(m.field_date()), { target: { value: ymd(target) } })
+    await userEvent.click(body.getByRole('button', { name: m.move_to() }))
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith(
+      { week: ymd(mondayOf(target)), day: undefined },
+      { slide: 'forward', axis: 'x' },
+    )
+    await expect(body.getByRole('dialog')).toBeVisible()
+  },
+}
+
+/** A move inside the week on screen leaves the calendar where it is. */
+export const CardMoveInsideTheWeekStays: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(mondayOf(stoppedStart)), event: STOPPED }) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const other = startOfDay(stoppedStart) === mondayOf(stoppedStart) ? stoppedStart + DAY : stoppedStart - DAY
+    await fireEvent.change(await body.findByLabelText(m.field_date()), { target: { value: ymd(other) } })
+    await userEvent.click(body.getByRole('button', { name: m.move_to() }))
+    await expect(args.url.onSearchChange).not.toHaveBeenCalledWith(expect.anything(), expect.anything())
+  },
+}
+
+const awayPlan: Plan = {
+  ...fixturePlan,
+  events: [
+    ...fixturePlan.events,
+    {
+      uid: 'away@learning-curve',
+      calendar: itemAt(fixturePlan.calendars).id,
+      title: 'Отпуск',
+      start: '2026-11-26T00:00',
+      end: '2026-12-03T00:00',
+      description: '',
+      kind: 'personal',
+      availability: 'busy',
+      allDay: true,
+    },
+  ],
+}
+
+/** Days away that began last week are still on this week's days, and on a single day of them. */
+export const AnEventFromLastWeekIsStillShown: Story = {
+  args: {
+    plan: {
+      view: { ...viewOf('owner', fixtureEdited), plan: awayPlan },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const days = () =>
+      [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column])')]
+        .filter((cell) => cell.textContent.includes('Отпуск'))
+        .map((cell) => cell.dataset.day)
+    await waitFor(() => expect(days()).toEqual(['2026-11-30', '2026-12-01', '2026-12-02']))
+  },
+}
+
+const yesterday = ymd(nowMinsk() - DAY)
+
+/**
+ * The day after a sick leave ended, the page asks whether it goes on: one press adds today to the same entry and
+ * slides today's sessions past it, as one change.
+ */
+export const AsksAboutASickLeaveThatEnded: Story = {
+  args: {
+    plan: {
+      view: {
+        ...viewOf('owner', []),
+        plan: {
+          ...fixturePlan,
+          meta: { ...fixturePlan.meta, days: [{ id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' }] },
+        },
+      },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement)
+    // Beside other things that wait for an answer the question is folded into their one line.
+    const fold = page.queryByRole('button', { expanded: false, name: new RegExp(m.sick_bar({ name: 'Flu' })) })
+    if (fold) await userEvent.click(fold)
+    await userEvent.click(await page.findByRole('button', { name: m.sick_bar_still() }))
+    await expect(args.plan.changeAll).toHaveBeenCalledWith([
+      {
+        type: 'day.save',
+        entry: { id: 'day-flu', kind: 'sick', from: yesterday, to: ymd(nowMinsk()), name: 'Flu' },
+        slide: true,
+      },
+    ])
   },
 }

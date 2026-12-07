@@ -13,6 +13,8 @@ export interface NudgeOptions {
   /** Bounds of the offset, in days */
   min: number
   max: number
+  /** The offsets allowed, when they are more than a range: it then stands in for `min` and `max` on a drag */
+  clamp?: ((offset: number) => number) | undefined
   onCommit: (offset: number) => void
 }
 
@@ -49,13 +51,13 @@ function forget(p: Press | null) {
  * A thing on the timeline moved by days: dragged with a mouse or, after a long press, a finger, or stepped by keys
  * as a slider. The offset is only shown until it is committed, on drop or with Enter; Escape puts it back.
  */
-export function useNudge({ days, step, min, max, onCommit }: NudgeOptions) {
+export function useNudge({ days, step, min, max, clamp: within, onCommit }: NudgeOptions) {
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
   const press = useRef<Press | null>(null)
   const dropped = useRef(false)
 
-  const clamp = (n: number) => Math.max(min, Math.min(max, n))
+  const clamp = (n: number) => (within ? within(n) : Math.max(min, Math.min(max, n)))
   const offsetAt = (p: Press, clientX: number) => clamp(Math.round(((clientX - p.x) * p.perPixel) / step) * step)
   const own = (e: PointerEvent<HTMLElement>) => {
     const p = press.current

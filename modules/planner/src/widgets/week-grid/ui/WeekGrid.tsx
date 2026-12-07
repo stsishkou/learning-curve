@@ -1,11 +1,17 @@
-import { dowShort, fmtDay, fmtDuration, fmtHours, fmtShift } from '@lc/i18n/format'
+import { dowShort, fmtDay, fmtDirection, fmtDuration, fmtHours, fmtRatio, fmtShift, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   countsToBudget,
   DAY,
+  doneWithoutTime,
   durationHours,
+  groupBar,
+  groupKey,
+  entriesOn,
   hm,
   HOUR,
+  isCheckpoint,
+  isSession,
   layoutLanes,
   parseLocal,
   type BusyBlock,
@@ -13,23 +19,41 @@ import {
   type Plan,
   type PlanEvent,
   realLength,
+  splitCounter,
   startOfDay,
   toLocalString,
   ymd,
 } from '@lc/plan-domain'
-import { calendarColor, GraduationCap, Repeat, Timer } from '@lc/ui'
+import { Coffee, calendarColor, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/ui'
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type DragEvent,
+  type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
+  type RefObject,
 } from 'react'
 
-import { eventKey, useFillHeight, useJustDone } from '../../../shared/lib'
+import {
+  eventKey,
+  chainsOf,
+  type Chain,
+  linkedGroups,
+  listen,
+  useEdgeTurn,
+  useFillHeight,
+  useJustDone,
+  type Heard,
+} from '../../../shared/lib'
+import { DayMarks, DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
+import { fillHours } from '../model/fill'
+import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
+import { SittingThread } from './SittingThread'
 
 interface Props {
   plan: Plan
@@ -41,6 +65,8 @@ interface Props {
   hourHeight?: number
   /** All 24 hours in a scrolling grid; otherwise only the hours around the week's events */
   fullDay?: boolean
+  /** Draw the thread of a chain for a selected, focused or pointed-at event; on unless it is false */
+  threads?: boolean | undefined
   /** The occurrences of that week, with the hidden calendars already left out */
   items: Occurrence[]
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
@@ -58,6 +84,13 @@ interface Props {
   onCreate?: ((start: string, end?: string) => void) | undefined
   /** An event that is not stored yet, drawn dashed in its slot while its form is open */
   draft?: DraftSlot | null
+  /**
+   * A change that is shown before it is stored: `plan` and `items` already hold it, and this names, by uid, where
+   * each session it moves was, wall-clock ms. The old slot is drawn as a dashed outline and the session is ringed
+   */
+  proposed?: ReadonlyMap<string, { s: number; e: number }> | undefined
+  /** Present where days can be set apart: called with the day whose header asked, `YYYY-MM-DD` */
+  onDayOff?: ((day: string) => void) | undefined
   /** A second clock in the hour column: `label` names it, `shift` is what it is ahead of the plan's clock, in ms */
   secondZone?: { label: string; shift: number } | null
   /**
@@ -71,6 +104,11 @@ interface Props {
   carried?: PlanEvent | null | undefined
   /** Called with the start (wall-clock ms) of the slot `carried` was dropped on; its length stays */
   onDropIn?: ((start: number) => void) | undefined
+  /**
+   * Present when a dragged event may leave the days on screen: called with a day of the period to show, the next
+   * or the previous one while the event is held at an edge, and the one the drag began in when it is given up.
+   */
+  onTurn?: ((day: number) => void) | undefined
 }
 
 export interface DraftSlot {
@@ -83,13 +121,13 @@ export interface DraftSlot {
 }
 
 const DEFAULT_HOUR_HEIGHT = 56
+/** Where `PlannerPage` gives the calendar card the height the window has left */
+const LAID_TO_WINDOW = '(min-width: 1024px)'
 /** Narrowest a day column gets before the grid scrolls sideways, in px */
 const MIN_COLUMN = 101
 const GUTTER = 52
 /** With a second clock next to the plan's own */
 const GUTTER_TWO_ZONES = 108
-/** The `lg` breakpoint: from here the page puts the side panel next to the grid. */
-const TWO_COLUMNS = 961
 const SNAP = HOUR / 2
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
@@ -103,7 +141,7 @@ const HEAD = 'border-b border-line text-muted'
 const PINNED = 'sticky left-0 z-4 bg-surface'
 const DAY_OFF = 'bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--line-soft)_6px_8px)]'
 const EVENT =
-  'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-l-4 border-cal px-[7px] py-[5px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
+  'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-l-4 border-cal px-[7px] py-[5px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
 const WEEKEND = 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]'
 const isWeekend = (d: number) => new Date(d).getUTCDay() % 6 === 0
 const EVENT_BUSY =
@@ -114,7 +152,7 @@ const EVENT_FREE =
 const EVENT_DONE =
   'border-[color-mix(in_srgb,var(--c)_45%,var(--surface))] bg-[color-mix(in_srgb,var(--c)_6%,var(--surface))] text-muted hover:bg-[color-mix(in_srgb,var(--c)_14%,var(--surface))]'
 const BUSY_FILL = 'bg-[repeating-linear-gradient(135deg,var(--line)_0_2px,var(--surface-2)_2px_7px)]'
-const EVENT_LAB = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
+const EVENT_CHECKPOINT = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
 // What a session finished early left of its slot, and what it ran over: the slot itself stays the plan.
 const SLOT_LEFT =
   'pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)]'
@@ -122,15 +160,21 @@ const OVERRUN =
   'pointer-events-none absolute z-1 rounded-b-lg border-x-2 border-b-2 border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))] bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_14%,transparent)_0_4px,transparent_4px_8px)]'
 // A long press picks an event up: it must not select text or open the system menu instead.
 const TOUCH_QUIET = 'select-none [-webkit-touch-callout:none]'
+// While the thread of a session spread over sittings is drawn: its other sittings and every other event.
+const SISTER = 'ring-2 ring-(--c)'
+/** How long the pointer rests on a card before its thread is drawn, ms */
+const POINT_AFTER = 120
+const FADED = 'opacity-35'
+// The parts of an event that spans days: flat where it is cut at midnight, and lit together under the pointer.
+const CUT_BELOW = 'rounded-b-none'
+const CUT_ABOVE = 'rounded-t-none'
+const PAIRED = 'z-2 shadow-[0_6px_16px_rgb(10_16_30/0.18)] ring-1 ring-(--c)'
 
 /** A length as hours and minutes, `1:30`: short enough for the narrowest event. */
 const clock = (ms: number) => {
   const minutes = Math.round(ms / (HOUR / 60))
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 }
-
-const shortTitle = (o: Occurrence) =>
-  o.kind === 'study' || o.kind === 'lab' || o.kind === 'review' ? o.title.replace(/^[^—]+— /, '') : o.title
 
 /** `day` moves an all-day event between columns */
 type Mode = 'move' | 'resize' | 'resize-start' | 'day'
@@ -140,6 +184,8 @@ interface Press {
   mode: Mode
   /** The day column it was pressed in */
   column: Element
+  /** The day of that column: an event that spans days is picked up by any of them */
+  grabDay: number
   x: number
   y: number
   /** Where the pointer is now */
@@ -154,10 +200,18 @@ interface Press {
   /** false while a finger waits out the long press */
   armed: boolean
   timer?: number
+  /** The window hears the pointer: the event's own button is gone once the period turns under it */
+  wide: boolean
+  /** The period was turned under this drag */
+  turned: boolean
 }
 
 interface Drag {
   key: string
+  /** The event itself: after a turn it is not among the events of the days on screen */
+  o: Occurrence
+  /** Its own day is not on screen, so it is drawn on the day it is held over */
+  away: boolean
   /** new wall-clock ms while the pointer is down */
   s: number
   e: number
@@ -183,6 +237,9 @@ interface Reach {
   bottom: number
 }
 
+/** How far towards an edge of the days, in px, an event is pulled before resting inside the edge turns the period */
+const TURN_PULL = 24
+const TURN_ZONE = 32
 const keyOf = eventKey
 const NO_BUSY: BusyBlock[] = []
 const busyLabel = (b: BusyBlock) => b.title || m.busy_block()
@@ -190,6 +247,7 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const snap = (ms: number) => Math.round(ms / SNAP) * SNAP
 /** Which way the pointer has gone since it went down: a hand that shakes on the way does not turn it round. */
 const wayOf = (from: number, to: number) => Math.sign(to - from)
+const spansDays = (s: number, e: number) => startOfDay(e - 1) > startOfDay(s)
 
 /**
  * Day columns with the events of a week, a work week or one day. With `onMove`, `onRemove` and `onCreate` it is an editor: drag an
@@ -197,12 +255,42 @@ const wayOf = (from: number, to: number) => Math.sign(to - from)
  * keyboard. On a touch screen a long press picks an event up. Held at the top or the bottom of the visible hours, a
  * dragged event first scrolls the hidden ones in and then makes the day longer.
  */
+/**
+ * The px the hours have between the rows above them and the bottom of the card, where the page is laid out to the
+ * window's height. Undefined where the page scrolls instead: there the grid is as tall as its hours.
+ */
+function useHoursRoom(
+  box: RefObject<HTMLElement | null>,
+  scroller: RefObject<HTMLElement | null>,
+  hours: RefObject<HTMLElement | null>,
+): number | undefined {
+  const [room, setRoom] = useState<number>()
+  useLayoutEffect(() => {
+    const measure = () => {
+      const [outer, inner, first] = [box.current, scroller.current, hours.current]
+      if (!outer || !inner || !first) return
+      const head = first.getBoundingClientRect().top - inner.getBoundingClientRect().top + inner.scrollTop
+      const bar = inner.offsetHeight - inner.clientHeight
+      // Rounded down: a part of a px over the card would bring a scroll bar.
+      const free = Math.floor(outer.getBoundingClientRect().height - head - bar)
+      setRoom(window.matchMedia(LAID_TO_WINDOW).matches && free > 0 ? free : undefined)
+    }
+    measure()
+    // The rows above the hours grow with an all-day event: the grid inside the scroller changes height with them.
+    const observer = new ResizeObserver(measure)
+    for (const node of [box.current, scroller.current?.firstElementChild]) if (node) observer.observe(node)
+    return () => observer.disconnect()
+  }, [box, scroller, hours])
+  return room
+}
+
 export function WeekGrid({
   plan,
   weekStart,
   dayCount = 7,
-  hourHeight = DEFAULT_HOUR_HEIGHT,
+  hourHeight: scale = DEFAULT_HOUR_HEIGHT,
   fullDay = false,
+  threads = true,
   items,
   now,
   onSelect,
@@ -210,11 +298,14 @@ export function WeekGrid({
   onRemove,
   onCreate,
   draft = null,
+  proposed,
+  onDayOff,
   secondZone = null,
   busy = NO_BUSY,
   selectedKey = null,
   carried = null,
   onDropIn,
+  onTurn,
 }: Props) {
   const justDone = useJustDone(items)
   const timed = items.filter((o) => !o.allDay)
@@ -232,15 +323,19 @@ export function WeekGrid({
   let minH = 8
   let maxH = 15
   for (const o of timed) {
-    minH = Math.min(minH, new Date(o.s).getUTCHours())
-    maxH = Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
+    // An event that crosses midnight runs to the end of one day and from the top of the next.
+    const overnight = spansDays(o.s, o.e)
+    minH = overnight ? 0 : Math.min(minH, new Date(o.s).getUTCHours())
+    maxH = overnight ? 24 : Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
   }
   const firstBusyHour = minH
+  const [drag, setDrag] = useState<Drag | null>(null)
   // The hours grow to hold the event being created or dropped in, so its block is never cut off by the last row.
-  for (const slot of [draft, dropping]) {
-    if (slot && slot.e > slot.s && slot.s >= weekStart && slot.s < weekStart + dayCount * DAY) {
-      minH = Math.min(minH, new Date(slot.s).getUTCHours())
-      maxH = Math.max(maxH, Math.ceil((slot.e - startOfDay(slot.e)) / HOUR) || 24)
+  for (const slot of [draft, dropping, drag?.away && !drag.o.allDay ? drag : null]) {
+    if (slot && slot.e > slot.s && slot.e > weekStart && slot.s < weekStart + dayCount * DAY) {
+      const overnight = spansDays(slot.s, slot.e)
+      minH = overnight ? 0 : Math.min(minH, new Date(slot.s).getUTCHours())
+      maxH = overnight ? 24 : Math.max(maxH, Math.ceil((slot.e - startOfDay(slot.e)) / HOUR) || 24)
     }
   }
   const view = `${weekStart}/${dayCount}`
@@ -252,6 +347,14 @@ export function WeekGrid({
     minH = 0
     maxH = 24
   }
+  const frame = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const hoursTop = useRef<HTMLDivElement>(null)
+  const room = useHoursRoom(frame, scroller, hoursTop)
+  const filled = fillHours({ minH, maxH, hourHeight: scale }, room)
+  const { hourHeight } = filled
+  minH = filled.minH
+  maxH = filled.maxH
   const height = (maxH - minH) * hourHeight
   const hours = Array.from({ length: maxH - minH - 1 }, (_, i) => minH + 1 + i)
   const gutter = secondZone ? GUTTER_TWO_ZONES : GUTTER
@@ -260,12 +363,38 @@ export function WeekGrid({
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color ?? '#888'
   const studyHours = (day: number) =>
     timed.reduce((sum, o) => (startOfDay(o.s) === day && countsToBudget(o) ? sum + durationHours(o) : sum), 0)
+  const { dayLimit } = plan.meta
+  // Past the day limit the plan sets: the count turns into a warning, with a sign as well as a color.
+  const long = (day: number) => dayLimit !== undefined && studyHours(day) > dayLimit
+  const dayOverLimit = dayLimit === undefined ? '' : m.day_over_limit({ limit: fmtHours(dayLimit) })
+
+  const groups = useMemo(() => linkedGroups(plan), [plan])
+  const chains = useMemo(() => (threads ? chainsOf(plan) : new Map<string, Chain>()), [plan, threads])
+  const [pointed, setPointed] = useState<string | null>(null)
+  // A pointer that only crosses a card on its way must not fade the week and light it again.
+  const pointing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const point = (key: string | null) => {
+    clearTimeout(pointing.current)
+    if (key === null) setPointed(null)
+    else pointing.current = setTimeout(() => setPointed(key), POINT_AFTER)
+  }
+  useEffect(() => () => clearTimeout(pointing.current), [])
+  const [focused, setFocused] = useState<string | null>(null)
+  // A key whose card is gone, such as one hovered in the week just left, gives way to the next.
+  const threadAt = [pointed, focused, selectedKey].flatMap((k) => items.filter((o) => keyOf(o) === k)).at(0)
+  // A session of one sitting that is no part of a topic has nothing to join: the week is not faded for it.
+  const thread = threadAt ? chains.get(threadAt.uid) : undefined
+  const threadState = (o: Occurrence): 'sister' | 'faded' | undefined => {
+    if (!thread || !threadAt) return undefined
+    if (thread.events.some((e) => e.uid === o.uid)) return keyOf(o) === keyOf(threadAt) ? undefined : 'sister'
+    // Around a topic the rest of its course keeps its strength: the thread shows where in the course the topic is.
+    return thread.kind === 'topic' && o.calendar === thread.calendar ? undefined : 'faded'
+  }
 
   // On a narrow screen only some days fit: start at today when it is in this week.
-  const scroller = useRef<HTMLDivElement>(null)
-  // Next to the side panel the grid ends at the bottom of the screen and scrolls inside itself; the full day
-  // does so at any width, it is too tall for a page.
-  const maxHeight = useFillHeight(scroller, true, { minWidth: fullDay ? 0 : TWO_COLUMNS })
+  // Next to the side panel the grid is as tall as its card and scrolls inside itself. On one column the page
+  // scrolls, and only the full day is cut to the screen: it is too tall for a page.
+  const maxHeight = useFillHeight(scroller, fullDay, { maxWidth: 960 })
   useEffect(() => {
     const column = today === null ? null : scroller.current?.querySelector<HTMLElement>(`[data-day="${ymd(today)}"]`)
     if (column && scroller.current) scroller.current.scrollLeft = column.offsetLeft - gutter
@@ -273,13 +402,26 @@ export function WeekGrid({
   // The full day opens at the first hour that has something, not at midnight.
   // Only on opening the full day, another week or another time scale: an edit that changes the first hour must
   // not move the view.
+  const turning = useRef(false)
   const openAt = useRef(firstBusyHour)
   useEffect(() => {
     openAt.current = firstBusyHour
   }, [firstBusyHour])
+  // The hours around the events open at the hour before now when today is shown: what is next is on screen
+  // without scrolling. Where the grid does not scroll inside itself this moves nothing.
+  const todayShown = today !== null && today >= weekStart && today < weekStart + dayCount * DAY
+  const openAtNow = useRef(0)
   useEffect(() => {
-    if (fullDay && scroller.current) scroller.current.scrollTop = openAt.current * hourHeight
-  }, [fullDay, weekStart, hourHeight])
+    openAtNow.current = now === null ? 0 : Math.max(minH, new Date(now).getUTCHours() - 1) - minH
+  })
+  useEffect(() => {
+    // A period turned under a drag keeps its scroll: the event stays under the pointer at the time it has.
+    if (!scroller.current || turning.current) return
+    if (fullDay) scroller.current.scrollTop = openAt.current * hourHeight
+    else if (todayShown) scroller.current.scrollTop = openAtNow.current * hourHeight
+    // The scroller outlives the week: without this another week would open at the hour this one was left at.
+    else scroller.current.scrollTop = 0
+  }, [fullDay, weekStart, hourHeight, todayShown])
 
   // What a drag reads between renders: it is placed again on every frame, while the hours scroll or grow under it.
   const geometry = useRef({ minH, maxH, hourHeight, weekStart, dayCount })
@@ -299,7 +441,13 @@ export function WeekGrid({
     },
   })
 
-  const [drag, setDrag] = useState<Drag | null>(null)
+  const columnsNow = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-column]') ?? [])]
+  /** The day column at `x`, px from the left of the window: the first or the last one for a pointer beyond them */
+  const columnAt = (x: number) => {
+    const all = columnsNow()
+    return all.find((c) => x < c.getBoundingClientRect().right) ?? all.at(-1)
+  }
+  const turn = useEdgeTurn()
   // A stretch being drawn on an empty part of a day: `anchor` is where the pointer went down.
   const [drawn, setDrawn] = useState<{ anchor: number; s: number; e: number } | null>(null)
   const drawing = useRef<Drawing | null>(null)
@@ -407,18 +555,20 @@ export function WeekGrid({
 
   function pointerDown(e: PointerEvent<HTMLElement>, o: Occurrence, wanted: Mode) {
     if (!onMove || e.button !== 0) return
-    const column = e.currentTarget.closest('[data-day]')
-    if (!column) return
+    const column = e.currentTarget.closest<HTMLElement>('[data-day]')
+    const pressedOn = column?.dataset.day
+    if (!column || !pressedOn) return
     e.stopPropagation()
     const touch = e.pointerType === 'touch'
     // The edges are too thin for a finger: there it always moves, and the length is changed in the event card.
     const mode = touch && wanted !== 'day' ? 'move' : wanted
-    const begin = () => setDrag({ key: keyOf(o), s: o.s, e: o.e, shiftX: 0 })
+    const begin = () => setDrag({ key: keyOf(o), o, away: false, s: o.s, e: o.e, shiftX: 0 })
     const card = (e.currentTarget.closest('button') ?? e.currentTarget).getBoundingClientRect()
     const next: Press = {
       o,
       mode,
       column,
+      grabDay: parseLocal(`${pressedOn}T00:00`),
       x: e.clientX,
       y: e.clientY,
       at: { x: e.clientX, y: e.clientY },
@@ -428,10 +578,13 @@ export function WeekGrid({
       columnWidth: column.getBoundingClientRect().width,
       moved: false,
       armed: !touch,
+      wide: !touch,
+      turned: false,
     }
     press.current = next
     if (!touch) {
       e.currentTarget.setPointerCapture(e.pointerId)
+      hear(true)
       begin()
       return
     }
@@ -452,22 +605,43 @@ export function WeekGrid({
     const day = startOfDay(o.s)
     const first = day + firstHour * HOUR
     const last = day + lastHour * HOUR
+    // The column it was pressed in goes with its period. The event stays under the pointer in the next one, whose
+    // hours and scroll are its own: any column of the days on screen has the same hours.
+    if (!p.column.isConnected) {
+      const column = columnAt(p.at.x)
+      if (!column) return
+      p.column = column
+      edge.start({ column, place: placeDrag, pull: pullOfDrag })
+    }
     const shift = snap(timeAt(p.column, p.at.y) - p.t0)
     let { s, e } = o
     let shiftX = 0
-    if (mode === 'resize') e = clamp(o.e + shift, o.s + SNAP, last)
-    else if (mode === 'resize-start') s = clamp(o.s + shift, first, o.e - SNAP)
+    let away = false
+    // An edge stays in the hours of its own day: the end of an event that spans days is pulled in its last one.
+    const lastDay = startOfDay(o.e - 1)
+    if (mode === 'resize') e = clamp(o.e + shift, Math.max(o.s, lastDay) + SNAP, lastDay + lastHour * HOUR)
+    else if (mode === 'resize-start') s = clamp(o.s + shift, first, Math.min(o.e, day + DAY) - SNAP)
     else {
-      const dayIndex = (day - firstDay) / DAY
-      const dayShift = clamp(Math.round((p.at.x - p.x) / p.columnWidth), -dayIndex, columns - 1 - dayIndex)
+      // The day is the column under the pointer, whatever days are on screen by now. Held by a later day's part,
+      // the event starts as many days before that column.
+      const over = columnAt(p.at.x)
+      const under = over?.dataset.day ? parseLocal(`${over.dataset.day}T00:00`) : p.grabDay
+      const target = under - (p.grabDay - day)
       const length = o.e - o.s
-      const start = mode === 'day' ? o.s : clamp(o.s + shift, first, last - length)
-      s = start + dayShift * DAY
-      e = start + length + dayShift * DAY
-      shiftX = dayShift * p.columnWidth
+      // An event inside one day stays inside the hours drawn, and passes midnight where they reach it; one that
+      // crosses midnight already lands where it is dropped.
+      const earliest = firstHour === 0 ? day - length + SNAP : first
+      const latest = lastHour === 24 ? day + DAY - SNAP : last - length
+      const start = mode === 'day' ? o.s : spansDays(o.s, o.e) ? o.s + shift : clamp(o.s + shift, earliest, latest)
+      s = target + (start - day)
+      e = s + length
+      away = day < firstDay || day >= firstDay + columns * DAY
+      shiftX = ((target - day) / DAY) * p.columnWidth
     }
     setDrag((prev) =>
-      prev?.s === s && prev.e === e && prev.shiftX === shiftX ? prev : { key: keyOf(o), s, e, shiftX },
+      prev?.s === s && prev.e === e && prev.shiftX === shiftX && prev.away === away
+        ? prev
+        : { key: keyOf(o), o, away, s, e, shiftX },
     )
   }
 
@@ -481,7 +655,7 @@ export function WeekGrid({
     return { edge: way < 0 ? p.at.y - p.above : p.at.y + p.below, way }
   }
 
-  function pointerMove(e: PointerEvent<HTMLElement>) {
+  function pointerMove(e: { clientX: number; clientY: number }) {
     const p = press.current
     if (!p) return
     const dx = e.clientX - p.x
@@ -496,26 +670,83 @@ export function WeekGrid({
       p.moved = true
       edge.start({ column: p.column, place: placeDrag, pull: pullOfDrag })
     }
+    // Only a mouse or a pen turns the period: a finger's drag ends when the card it holds leaves the page.
+    if (onTurn && p.wide && p.mode === 'move') {
+      const all = columnsNow()
+      const box = scroller.current?.getBoundingClientRect()
+      const from = all.at(0)?.getBoundingClientRect().left
+      const to = all.at(-1)?.getBoundingClientRect().right
+      if (box && from !== undefined && to !== undefined) {
+        // An event of the first or the last day is inside the zone as it is picked up: only a pull towards the
+        // edge, or a pointer past it, counts as held there.
+        const left = Math.max(from, box.left) - (dx <= -TURN_PULL ? 0 : TURN_ZONE)
+        const right = Math.min(to, box.right) + (dx >= TURN_PULL ? 0 : TURN_ZONE)
+        turn.track(e.clientX, left, right, (direction) => {
+          p.turned = true
+          turning.current = true
+          const { weekStart: firstDay, dayCount: columns, minH: top, maxH: bottom } = geometry.current
+          const next = firstDay + direction * (columns === 1 ? 1 : 7) * DAY
+          // The next period is drawn with these hours too, so the same height is the same time where it can be.
+          setReach({ view: `${next}/${columns}`, top, bottom })
+          onTurn(next)
+        })
+      }
+    }
     placeDrag()
   }
 
   function release() {
     window.clearTimeout(press.current?.timer)
     press.current = null
+    turning.current = false
     edge.stop()
+    turn.stop()
+    hear(false)
     setDrag(null)
   }
 
-  function pointerUp(o: Occurrence) {
+  function pointerUp() {
     const p = press.current
     const dropped = drag
     release()
     if (!p?.moved || !dropped) return
+    const { o } = p
     suppressClick.current = true
     // Cleared on a timer too, in case the browser sends no click after this drag.
     window.setTimeout(() => (suppressClick.current = false), 50)
     if (dropped.s !== o.s || dropped.e !== o.e) onMove?.(o, { s: dropped.s, e: dropped.e })
   }
+
+  /** Escape gives the drag up: the event stays where it was, and so does the period it was picked up in. */
+  function giveUp() {
+    const p = press.current
+    if (!p) return
+    release()
+    // The button may still get the click of this press.
+    suppressClick.current = p.moved
+    window.setTimeout(() => (suppressClick.current = false), 50)
+    if (p.turned) onTurn?.(startOfDay(p.o.s))
+  }
+
+  // The window's listeners are the same functions from press to drop, and call what the last render made.
+  const live = useRef({ pointerMove, pointerUp, release, giveUp, placeDrag })
+  useLayoutEffect(() => {
+    live.current = { pointerMove, pointerUp, release, giveUp, placeDrag }
+  })
+  // Other days are under the pointer once the period has turned: the event goes to the one it is held over now.
+  useEffect(() => {
+    live.current.placeDrag()
+  }, [weekStart, dayCount])
+  const [heard] = useState<Heard>(() => ({
+    move: (e) => live.current.pointerMove(e),
+    up: () => live.current.pointerUp(),
+    cancel: () => live.current.release(),
+    key: (e) => {
+      if (e.key === 'Escape') live.current.giveUp()
+    },
+  }))
+  const hear = (on: boolean) => listen(heard, on)
+  useEffect(() => () => listen(heard, false), [heard])
 
   /** Alt + arrows move the focused event, with Shift they change its length, Delete removes it. */
   function keyDown(e: KeyboardEvent<HTMLElement>, o: Occurrence) {
@@ -539,35 +770,62 @@ export function WeekGrid({
     }
     e.preventDefault()
     e.stopPropagation()
-    const sameDay = o.allDay || startOfDay(end - 1) === startOfDay(s)
-    if ((s === o.s && end === o.e) || end - s < SNAP || !sameDay) return
+    if ((s === o.s && end === o.e) || end - s < SNAP) return
     refocus.current = { key: `${o.uid}-${s}`, slot: `${o.title}@${s}`, until: Date.now() + REFOCUS_FOR }
     onMove(o, { s, e: end })
   }
+
+  // An event that spans days, or whose own day is off screen, is drawn from the drag in every day it covers: its
+  // parts stay where they were, unseen, so the pointer keeps the one it holds.
+  const lifted =
+    drag &&
+    !drag.o.allDay &&
+    (drag.away ||
+      ((spansDays(drag.o.s, drag.o.e) || spansDays(drag.s, drag.e)) && (drag.s !== drag.o.s || drag.e !== drag.o.e)))
+      ? drag
+      : null
 
   const handlers = (o: Occurrence, mode: Mode) => ({
     'data-key': keyOf(o),
     'data-slot': `${o.title}@${o.s}`,
     onPointerDown: (ev: PointerEvent<HTMLElement>) => pointerDown(ev, o, mode),
-    onPointerMove: pointerMove,
-    onPointerUp: () => pointerUp(o),
-    onPointerCancel: release,
+    // A mouse is heard by the window from the press on; these are for a finger.
+    onPointerMove: (ev: PointerEvent<HTMLElement>) => {
+      if (!press.current?.wide) pointerMove(ev)
+    },
+    onPointerUp: () => {
+      if (!press.current?.wide) pointerUp()
+    },
+    onPointerCancel: () => {
+      if (!press.current?.wide) release()
+    },
     onKeyDown: (ev: KeyboardEvent<HTMLElement>) => keyDown(ev, o),
     onClick: () => {
       if (suppressClick.current) suppressClick.current = false
       else onSelect(o)
     },
+    // Only a plan with a chain has a thread to draw: others are not drawn again on a hover.
+    ...((chains.size > 0 || (!o.allDay && spansDays(o.s, o.e))) && {
+      'data-thread': threadState(o),
+      onPointerEnter: () => point(keyOf(o)),
+      onPointerLeave: () => point(null),
+      // A click focuses the card too, and a closing dialog gives the focus back to it: only keyboard focus counts.
+      onFocus: (ev: FocusEvent<HTMLElement>) => {
+        if (ev.currentTarget.matches(':focus-visible')) setFocused(keyOf(o))
+      },
+      onBlur: () => setFocused(null),
+    }),
   })
 
   return (
-    <div className="relative">
+    <div ref={frame} className="relative lg:h-full">
       <div
         ref={scroller}
-        className={`snap-x overflow-auto rounded-2xl ${fullDay ? 'max-h-[70dvh]' : ''}`}
+        className={`snap-x overflow-auto rounded-2xl lg:max-h-full ${fullDay ? 'max-lg:max-h-[70dvh]' : ''}`}
         style={{ maxHeight, scrollPaddingLeft: gutter }}
       >
         <div
-          className="grid"
+          className="relative grid"
           style={{
             gridTemplateColumns: `${gutter}px repeat(${dayCount}, minmax(0, 1fr))`,
             // A single day always fits; more of them scroll sideways on a narrow screen.
@@ -582,7 +840,7 @@ export function WeekGrid({
               <>
                 {/* Two clocks, each over its own column of hours: the other zone with how far it is from the
                     plan, then the plan's own. */}
-                <span className="w-[42px] text-right" title={secondZone.label}>
+                <span className="w-[42px] text-right" data-tip={secondZone.label}>
                   <span className="block truncate">{secondZone.label}</span>
                   <span className="block tabular-nums">{fmtShift(secondZone.shift) || '='}</span>
                 </span>
@@ -598,17 +856,17 @@ export function WeekGrid({
             return (
               <div
                 key={d}
-                className={`${HEAD} sticky top-0 z-5 snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? DAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
+                className={`${HEAD} group/day sticky top-0 z-5 snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? DAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
               >
                 <span className="flex items-center justify-between gap-1">
                   {dowShort(d)}
                   {studyHours(d) > 0 && (
                     <small
-                      className="flex items-center gap-1 rounded-full bg-surface-2 px-1.5 py-px text-[11px] font-medium whitespace-nowrap tabular-nums"
-                      title={m.study_that_day()}
+                      className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap tabular-nums ${long(d) ? 'bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] text-today-ink' : 'bg-surface-2'}`}
+                      data-tip={long(d) ? dayOverLimit : m.study_that_day()}
                     >
-                      <GraduationCap size={11} aria-hidden />
-                      <span className="sr-only">{m.study_that_day()}: </span>
+                      {long(d) ? <TriangleAlert size={11} aria-hidden /> : <GraduationCap size={11} aria-hidden />}
+                      <span className="sr-only">{long(d) ? dayOverLimit : m.study_that_day()}: </span>
                       {fmtHours(studyHours(d))}
                     </small>
                   )}
@@ -618,7 +876,19 @@ export function WeekGrid({
                 >
                   {new Date(d).getUTCDate()}
                 </b>
-                {off && <small className="mt-0.5 block text-[11px] text-today-ink">{m.day_off()}</small>}
+                <DayMarks plan={plan} day={ymd(d)} onOpen={onDayOff} className="mt-0.5" />
+                {onDayOff && entriesOn(plan, ymd(d)).length === 0 && (
+                  <button
+                    type="button"
+                    data-day-off-add
+                    className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:grid"
+                    aria-label={m.days_off_mark_day({ day: fmtDay(d) })}
+                    data-tip={m.days_off_new()}
+                    onClick={() => onDayOff(ymd(d))}
+                  >
+                    <Coffee size={13} aria-hidden />
+                  </button>
+                )}
               </div>
             )
           })}
@@ -639,22 +909,22 @@ export function WeekGrid({
                         key={`${b.s}-${b.title}`}
                         data-busy
                         className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-[12px] text-muted`}
-                        title={m.busy_from_calendar({ title: busyLabel(b), time: m.all_day() })}
+                        data-tip={m.busy_from_calendar({ title: busyLabel(b), time: m.all_day() })}
                       >
                         <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
                       </span>
                     ))}
                   {allDay
-                    .filter((o) => o.s === d)
+                    .filter((o) => o.s <= d && d < o.e)
                     .map((o) => {
                       const dragged = drag?.key === keyOf(o) ? drag : null
                       return (
                         <button
                           key={o.uid}
                           type="button"
-                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : ''}`}
+                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''}`}
                           style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
-                          title={`${fmtDay(o.s)}: ${o.title}`}
+                          data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
                           {...handlers(o, 'day')}
                         >
                           {o.title}
@@ -666,7 +936,11 @@ export function WeekGrid({
             </>
           )}
 
-          <div className={`${PINNED} relative rounded-bl-2xl border-r border-line-soft`} style={{ height }}>
+          <div
+            ref={hoursTop}
+            className={`${PINNED} relative rounded-bl-2xl border-r border-line-soft`}
+            style={{ height }}
+          >
             {hours.map((h) => (
               <span
                 key={h}
@@ -691,7 +965,9 @@ export function WeekGrid({
               <div
                 key={d}
                 data-day={ymd(d)}
-                className={`relative border-r border-line-soft select-none last:border-r-0 ${isWeekend(d) ? WEEKEND : ''}`}
+                data-column
+                // Clipped at the last hour: the dot of the present moment, minutes before it, would add a scroll.
+                className={`relative overflow-y-clip border-r border-line-soft select-none last:border-r-0 ${isWeekend(d) ? WEEKEND : ''}`}
                 style={{ height }}
                 onPointerDown={(e) => drawStart(e, d)}
                 onPointerMove={drawMove}
@@ -733,10 +1009,12 @@ export function WeekGrid({
                     const lower = ((Math.min(b.e, d + maxH * HOUR) - d) / HOUR - minH) * hourHeight
                     const label = m.busy_from_calendar({ title: busyLabel(b), time: `${hm(b.s)}–${hm(b.e)}` })
                     return (
-                      <div key={`${b.s}-${b.e}-${b.title}`} data-busy title={label}>
+                      <div key={`${b.s}-${b.e}-${b.title}`} data-busy>
+                        {/* The tooltip sits on the block itself: the wrapper has no size of its own to place it by. */}
                         <div
                           className={`${BUSY_FILL} absolute inset-x-0.5 overflow-hidden rounded-md px-1.5 py-0.5 text-[11px]/[1.3] text-muted`}
                           style={{ top: upper + 1, height: Math.max(8, lower - upper - 2) }}
+                          data-tip={label}
                         >
                           <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
                         </div>
@@ -748,57 +1026,143 @@ export function WeekGrid({
                       </div>
                     )
                   })}
+                {timed
+                  .filter((o) => startOfDay(o.s) < d && o.e > d)
+                  .map((o) => {
+                    const state = threadState(o)
+                    const goesOn = o.e > d + DAY
+                    return (
+                      // The rest of an event that began on an earlier day: it carries the whole event, as its first
+                      // part does.
+                      <button
+                        key={`rest-${keyOf(o)}`}
+                        type="button"
+                        data-continued
+                        className={`${EVENT} ${TOUCH_QUIET} ${CUT_ABOVE} ${goesOn ? CUT_BELOW : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : pointed === keyOf(o) ? PAIRED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
+                        style={{
+                          ...calendarColor(colorOf(o.calendar)),
+                          top: -minH * hourHeight,
+                          height: Math.max(22, ((Math.min(o.e, d + DAY) - d) / HOUR) * hourHeight - (goesOn ? 0 : 2)),
+                          left: 4,
+                          width: 'calc(100% - 8px)',
+                        }}
+                        {...handlers(o, 'move')}
+                      >
+                        <b
+                          className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                        >
+                          {o.done && (
+                            <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} className="mr-1 inline-block" />
+                          )}
+                          {o.title}
+                        </b>
+                        <small className="text-muted tabular-nums">
+                          {hm(o.s)}–{hm(o.e)}
+                        </small>
+                        {o.rrule && <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />}
+                        {onMove && !goesOn && (
+                          <span
+                            aria-hidden
+                            className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+                            onPointerDown={(ev) => pointerDown(ev, o, 'resize')}
+                          />
+                        )}
+                      </button>
+                    )
+                  })}
                 {dayItems.map((o) => {
-                  const dragged = drag?.key === keyOf(o) ? drag : null
+                  const dragged = drag?.key === keyOf(o) && !lifted ? drag : null
                   const s = dragged?.s ?? o.s
                   const e = dragged?.e ?? o.e
                   const { lane, lanes: count } = lanes.get(o) ?? { lane: 0, lanes: 1 }
                   const real = dragged ? null : realLength(o)
+                  const group = groups.get(groupKey(o))
+                  const state = threadState(o)
+                  // Parts of one topic differ only in their counter: it is kept whole, and the topic is what gets cut.
+                  const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
                   const left = `calc(${(lane / count) * 100}% + 4px)`
                   const width = `calc(${100 / count}% - 8px)`
                   const slotEnd = ((e - d) / HOUR - minH) * hourHeight
+                  const goesOn = spansDays(s, e)
                   return [
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${o.done ? EVENT_DONE : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${o.kind === 'lab' && !o.done ? EVENT_LAB : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
-                        height: Math.max(22, ((e - s) / HOUR) * hourHeight - 3),
+                        height: Math.max(
+                          22,
+                          ((Math.min(e, startOfDay(s) + DAY) - s) / HOUR) * hourHeight - (goesOn ? 1 : 3),
+                        ),
                         left,
                         width,
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
                       }}
+                      {...(proposed?.has(o.uid) ? { 'data-proposed': true } : {})}
                       {...handlers(o, 'move')}
                     >
                       {real !== null && real < e - s && (
                         <span aria-hidden className={SLOT_LEFT} style={{ height: `${(1 - real / (e - s)) * 100}%` }} />
                       )}
+                      {group && (
+                        <span className="absolute inset-x-0 top-0">
+                          <SittingBar bar={groupBar(group)} current={o.uid} size="strip" label={sittingLabel(group)} />
+                        </span>
+                      )}
                       {justDone.has(keyOf(o)) && (
                         <span aria-hidden className="lc-done-glow pointer-events-none absolute inset-0 bg-done/35" />
                       )}
-                      <b className={`relative block font-semibold ${o.done ? 'line-through decoration-done' : ''}`}>
+                      {group && (
+                        <span className="relative float-right ml-1 text-[11px] whitespace-nowrap">
+                          <PartMark
+                            index={group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1}
+                            count={group.sittings.length}
+                            fit
+                          />
+                        </span>
+                      )}
+                      {counter && (
+                        <span
+                          aria-hidden
+                          data-part
+                          className="relative float-right ml-1 text-[11px]/[1.5] font-medium whitespace-nowrap text-muted tabular-nums"
+                        >
+                          {counter.slice(1, -1)}
+                        </span>
+                      )}
+                      <b
+                        className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                      >
                         {o.done && (
-                          <span
-                            className={`mr-1 inline-block text-done-ink no-underline ${justDone.has(keyOf(o)) ? 'lc-done-pop' : ''}`}
-                          >
-                            ✓
-                          </span>
+                          <DoneMark
+                            unlogged={doneWithoutTime(o)}
+                            skipped={o.skipped}
+                            fresh={justDone.has(keyOf(o))}
+                            className="mr-1 inline-block"
+                          />
                         )}
-                        {shortTitle(o)}
+                        {topic}
+                        {counter && <span className="sr-only"> {counter}</span>}
                       </b>
                       <small className="relative text-muted tabular-nums">
                         {hm(s)}–{hm(e)}
                         {real !== null && real !== e - s && (
                           <span className="ml-1 inline-flex items-center gap-0.5">
                             <Timer aria-hidden size={10} />
-                            <span aria-hidden>{clock(real)}</span>
-                            <span className="sr-only">{m.grid_took({ time: fmtDuration(real) })}</span>
+                            <span aria-hidden>
+                              {clock(real)} {fmtDirection(real / (e - s))}
+                            </span>
+                            <span className="sr-only">
+                              {m.grid_took({ time: fmtDuration(real) })} · {fmtRatio(real / (e - s))}
+                            </span>
                           </span>
                         )}
                       </small>
-                      {o.rrule && <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />}
+                      {o.rrule && !group && (
+                        <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />
+                      )}
                       {now !== null && !dragged && o.s <= now && now < o.e && (
                         <i
                           aria-hidden
@@ -813,11 +1177,13 @@ export function WeekGrid({
                             className="absolute inset-x-0 top-0 h-1.5 cursor-ns-resize"
                             onPointerDown={(ev) => pointerDown(ev, o, 'resize-start')}
                           />
-                          <span
-                            aria-hidden
-                            className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
-                            onPointerDown={(ev) => pointerDown(ev, o, 'resize')}
-                          />
+                          {!goesOn && (
+                            <span
+                              aria-hidden
+                              className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+                              onPointerDown={(ev) => pointerDown(ev, o, 'resize')}
+                            />
+                          )}
                         </>
                       )}
                     </button>,
@@ -825,7 +1191,7 @@ export function WeekGrid({
                       <div
                         key={`${keyOf(o)}-over`}
                         aria-hidden
-                        className={OVERRUN}
+                        className={`${OVERRUN} ${state === 'faded' ? FADED : ''}`}
                         style={{
                           ...calendarColor(colorOf(o.calendar)),
                           top: slotEnd - 2,
@@ -837,6 +1203,48 @@ export function WeekGrid({
                     ),
                   ]
                 })}
+                {[...(proposed ?? [])].flatMap(([uid, was]) => {
+                  const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
+                  if (!event) return []
+                  return (
+                    <div
+                      key={`was-${uid}`}
+                      data-ghost
+                      className="pointer-events-none absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted"
+                      style={{
+                        ...calendarColor(colorOf(event.calendar)),
+                        top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
+                        height: Math.max(22, ((Math.min(was.e, d + DAY) - was.s) / HOUR) * hourHeight - 3),
+                      }}
+                    >
+                      <span className="block truncate">{event.title}</span>
+                      <span className="block truncate tabular-nums">
+                        {m.proposal_ghost({
+                          to: `${fmtShort(parseLocal(event.start))} ${hm(parseLocal(event.start))}`,
+                        })}
+                      </span>
+                    </div>
+                  )
+                })}
+                {lifted && lifted.s < d + DAY && lifted.e > d && (
+                  <div
+                    data-carried
+                    className={`${EVENT} ${EVENT_BUSY} ${lifted.s < d ? CUT_ABOVE : ''} ${lifted.e > d + DAY ? CUT_BELOW : ''} pointer-events-none inset-x-1 z-3 opacity-85 ring-2 ring-focus`}
+                    style={{
+                      ...calendarColor(colorOf(lifted.o.calendar)),
+                      top: ((Math.max(lifted.s, d) - d) / HOUR - minH) * hourHeight + 1,
+                      height: Math.max(
+                        22,
+                        ((Math.min(lifted.e, d + DAY) - Math.max(lifted.s, d)) / HOUR) * hourHeight - 3,
+                      ),
+                    }}
+                  >
+                    <b className="block truncate font-semibold">{lifted.o.title}</b>
+                    <small className="tabular-nums">
+                      {hm(lifted.s)}–{hm(lifted.e)}
+                    </small>
+                  </div>
+                )}
                 {[drawn && { ...drawn, title: '', calendar: '' }, dropping, draft]
                   .flatMap((slot) => (slot !== null && slot.e > slot.s && startOfDay(slot.s) === d ? [slot] : []))
                   .slice(0, 1)
@@ -865,8 +1273,33 @@ export function WeekGrid({
               </div>
             )
           })}
+          {thread && (
+            <SittingThread
+              key={thread.key}
+              scroller={scroller}
+              header={header}
+              points={threadPoints(thread.events, { from: weekStart, to: weekStart + dayCount * DAY })}
+              color={colorOf(thread.calendar)}
+              gutter={gutter}
+              solid={thread.kind === 'topic'}
+              around={thread}
+            />
+          )}
         </div>
       </div>
+      {turn.waiting !== 0 && (
+        <>
+          <div
+            aria-hidden
+            data-turn={turn.waiting < 0 ? 'back' : 'forward'}
+            className={`pointer-events-none absolute inset-y-0 z-7 w-8 bg-focus motion-safe:animate-[lc-turn_500ms_linear_both] motion-reduce:opacity-40 ${turn.waiting < 0 ? 'rounded-l-2xl' : 'right-0 rounded-r-2xl'}`}
+            style={turn.waiting < 0 ? { left: gutter } : undefined}
+          />
+          <span role="status" className="sr-only">
+            {turn.waiting < 0 ? m.turn_soon_back() : m.turn_soon_forward()}
+          </span>
+        </>
+      )}
       {/* Over the grid, not under it: the grid already ends where the window does. */}
       {!items.length && (
         <div className="pointer-events-none absolute inset-x-4 top-24 mx-auto w-fit max-w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-center text-[13.5px] text-muted shadow-card">

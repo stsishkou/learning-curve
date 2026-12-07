@@ -1,0 +1,176 @@
+import { describe, expect, test } from 'vitest'
+
+import { MIN_LOGGED } from '../core/accuracy'
+import { DAY, HOUR, parseLocal, toLocalString } from '../core/dates'
+import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
+import { isSession } from '../core/progress'
+import type { Plan, PlanEvent } from '../core/types'
+import { fixtureBase, itemAt } from '../fixtures'
+import { finishRange, paceForecast } from './forecast'
+
+const base = fixtureBase
+const before = parseLocal('2026-11-22T00:00')
+const studyOf = (calendar: string) =>
+  base.events.filter((e) => e.calendar === calendar && isSession(e) && e.kind === 'study')
+const certs = studyOf('certs')
+const minutesOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / 60_000
+
+/** These sessions done, each logged at its planned length times the ratio paired with it. */
+const took = (sessions: PlanEvent[], ratios: number[]) =>
+  sessions.map((e, i): [string, EventPatch] => [
+    e.uid,
+    { done: true, actual: Math.round(minutesOf(e) * (ratios[i % ratios.length] ?? 1)) },
+  ])
+
+const planOf = (...patches: [string, EventPatch][][]): Plan =>
+  applyEdits(base, { ...emptyEdits(), events: Object.fromEntries(patches.flat()) }).plan
+
+const at = (ratio: number, plan = planOf(took(certs.slice(0, MIN_LOGGED), [ratio]))) =>
+  paceForecast(plan, before, 'certs')
+
+describe('paceForecast', () => {
+  test('sessions that run a little long end the course on its planned day', () => {
+    const forecast = at(1.05)
+    expect(forecast.needed).toBeGreaterThan(forecast.remaining)
+    expect(forecast.finish).toBe(forecast.planned)
+  })
+
+  test('work the days cannot hold moves the finish, and more of it moves it further', () => {
+    const [double, triple] = [at(2), at(3)]
+    expect(double.finish).toBeGreaterThan(double.planned ?? Infinity)
+    expect(triple.finish).toBeGreaterThan(double.finish ?? Infinity)
+  })
+
+  test('a course that ends earlier is forecast earlier: what is over goes to the next days with room', () => {
+    // The last week of the course is brought a week forward, onto days that hold sessions already.
+    const sessions = base.events.filter((e) => e.calendar === 'certs' && isSession(e))
+    const end = Math.max(...sessions.map((e) => parseLocal(e.start)))
+    const lastWeek = sessions.filter((e) => parseLocal(e.start) >= end - 6 * DAY)
+    const sooner = lastWeek.map((e): [string, EventPatch] => [
+      e.uid,
+      { start: toLocalString(parseLocal(e.start) - 7 * DAY), end: toLocalString(parseLocal(e.end) - 7 * DAY) },
+    ])
+    const moved = at(1.05, planOf(took(certs.slice(0, MIN_LOGGED), [1.05]), sooner))
+    expect(moved.planned).toBeLessThan(at(1.05).planned ?? 0)
+    expect(moved.finish).toBeLessThan(at(1.05).finish ?? 0)
+  })
+
+  test('a day off takes none of the work that is over', () => {
+    const plain = at(2)
+    const day = toLocalString(plain.finish ?? 0).slice(0, 10)
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const off = { ...plan, meta: { ...plan.meta, holidays: [...plan.meta.holidays, day] } }
+    expect(paceForecast(off, before, 'certs').finish).toBeGreaterThan(plain.finish ?? Infinity)
+  })
+})
+
+describe('finishRange', () => {
+  test(`says nothing while fewer than ${MIN_LOGGED} sessions are logged in all`, () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED - 1), [2]))
+    expect(finishRange(plan, before, { calendar: 'certs' })).toBeNull()
+    expect(finishRange(plan, before)).toBeNull()
+  })
+
+  test('without spread in its own logged times, both ends are the day the pace forecast gives', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]), took(studyOf('hfllm').slice(0, MIN_LOGGED), [1]))
+    const range = finishRange(plan, before, { calendar: 'certs' })
+    const day = paceForecast(plan, before, 'certs').finish
+    expect(range).toEqual({ likely: day, late: day, scope: 'course' })
+  })
+
+  test('a spread puts nine in ten of the futures later than half of them', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [1, 3]))
+    const range = finishRange(plan, before, { calendar: 'certs' })
+    expect(range?.late).toBeGreaterThan(range?.likely ?? Infinity)
+  })
+
+  test('a long session weighs as much in the draw as the hours it covers, so the middle stays with the pace', () => {
+    const [long, ...short] = certs.slice(0, MIN_LOGGED)
+    const longer: [string, EventPatch][] = long
+      ? [[long.uid, { end: toLocalString(parseLocal(long.start) + 5 * HOUR), done: true, actual: 5 * 60 * 3 }]]
+      : []
+    const plan = planOf(longer, took(short, [1]))
+    const likely = finishRange(plan, before, { calendar: 'certs' })?.likely ?? 0
+    expect(Math.abs(likely - (paceForecast(plan, before, 'certs').finish ?? 0))).toBeLessThanOrEqual(7 * DAY)
+  })
+
+  test('the fewer the logged sessions, the less sure the range: it carries the doubt about their typical ratio', () => {
+    // The calendar is the same: certs has none logged and draws from 24 done hfllm sessions, of which 6 or all are logged.
+    const done = studyOf('hfllm').slice(0, 4 * MIN_LOGGED)
+    const width = (count: number) => {
+      const unlogged = done.slice(count).map((e): [string, EventPatch] => [e.uid, { done: true }])
+      const plan = planOf(took(done.slice(0, count), [1, 3]), unlogged)
+      const range = finishRange(plan, before, { calendar: 'certs' })
+      return (range?.late ?? 0) - (range?.likely ?? 0)
+    }
+    expect(width(MIN_LOGGED)).toBeGreaterThan(1.25 * width(4 * MIN_LOGGED))
+  })
+
+  test('the same seed gives the same range', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [1, 1.5, 3]))
+    expect(finishRange(plan, before, { seed: 7 })).toEqual(finishRange(plan, before, { seed: 7 }))
+  })
+
+  test('a course with too few logged sessions of its own draws from those of every course', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const range = finishRange(plan, before, { calendar: 'hfllm' })
+    expect(range?.scope).toBe('all')
+    // At the plan's pace, which the course still has, it would end on its last planned day.
+    expect(range?.likely).toBeGreaterThan(paceForecast(plan, before, 'hfllm').finish ?? Infinity)
+    expect(finishRange(plan, before)?.scope).toBe('all')
+  })
+
+  test('a paced session already holds its pace: only the spread around it is drawn', () => {
+    const paced = certs.slice(MIN_LOGGED).map((e): [string, EventPatch] => [e.uid, { paced: true }])
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]), paced)
+    const day = paceForecast(plan, before, 'certs').finish
+    expect(finishRange(plan, before, { calendar: 'certs' })).toMatchObject({ likely: day, late: day })
+  })
+
+  test('logged times older than about six months drop out', () => {
+    const later = parseLocal('2027-07-01T00:00')
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [3]), took(studyOf('pypy').slice(-MIN_LOGGED), [1]))
+    const range = finishRange(plan, later, { calendar: 'certs' })
+    expect(range?.scope).toBe('all')
+    expect(range?.late).toBe(range?.likely)
+  })
+})
+
+/** A sitting added to continue `session`, `minutes` long from `start` */
+const sitting = (session: PlanEvent, uid: string, start: string, minutes: number, fields: Partial<PlanEvent>) => ({
+  ...session,
+  uid,
+  start,
+  end: toLocalString(parseLocal(start) + minutes * 60_000),
+  from: session.uid,
+  ...fields,
+})
+
+test('a finished group of three sittings counts as one logged session, an open one as none', () => {
+  const root = itemAt(certs)
+  const open = itemAt(certs, 1)
+  const others = certs.slice(2, 1 + MIN_LOGGED)
+  // 50 + 40 + 30 minutes on a 60-minute plan: ×2 as a whole, ×0.83, ×1.33 and ×2 sitting by sitting.
+  const plan = applyEdits(base, {
+    ...emptyEdits(),
+    events: {
+      ...Object.fromEntries(took(others, [2])),
+      [root.uid]: { done: true, actual: 50, unfinished: true },
+      [open.uid]: { done: true, actual: 25, unfinished: true },
+    },
+    added: [
+      sitting(root, 'sitting-2@learning-curve', '2026-11-24T18:00', 30, { done: true, actual: 40, unfinished: true }),
+      sitting(root, 'sitting-3@learning-curve', '2026-11-25T18:00', 15, { done: true, actual: 30 }),
+      sitting(open, 'sitting-4@learning-curve', '2026-11-26T18:00', 30, { done: true, actual: 20, unfinished: true }),
+    ],
+  }).plan
+  const forecast = paceForecast(plan, before, 'certs')
+  expect(forecast.logged).toBe(MIN_LOGGED)
+  expect(forecast.pace).toBeCloseTo(2)
+  // Every draw is the ×2 of a whole session: no sitting's own ratio spreads the range.
+  expect(finishRange(plan, before, { calendar: 'certs' })).toEqual({
+    likely: forecast.finish,
+    late: forecast.finish,
+    scope: 'course',
+  })
+})

@@ -1,9 +1,25 @@
-import { DAY, isSession, mondayOf, occurrences, parseLocal, ymd, type Plan } from '@lc/plan-domain'
+import { m } from '@lc/i18n/messages'
+import {
+  DAY,
+  groupOf,
+  isSession,
+  mondayOf,
+  occurrences,
+  parseLocal,
+  startOfDay,
+  toLocalString,
+  ymd,
+  type EventKind,
+  type Occurrence,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { sittingLabel } from '../../../shared/ui'
 import { WeekGrid } from './WeekGrid'
 
 const week = (monday: number) => occurrences(fixturePlan, monday, monday + 7 * DAY, new Set())
@@ -33,6 +49,92 @@ export const Default: Story = {}
 
 /** All 24 hours in a box that scrolls, opened at the first event. */
 export const FullDay: Story = { args: { fullDay: true } }
+
+const weekItems = week(fixtureWeek)
+const firstOf = (kind: string) => weekItems.find((o) => o.kind === kind && !o.done)
+const [quizAt, examAt] = weekItems.filter((o) => o.kind === 'study' && !o.done)
+const retyped = (o: Occurrence, kind: EventKind): Occurrence => ({ ...o, kind })
+const asTests = weekItems.map((o) => (o === quizAt ? retyped(o, 'quiz') : o === examAt ? retyped(o, 'exam') : o))
+
+/** A quiz and an exam wear the ring of a lab. */
+export const CheckpointsAreRinged: Story = {
+  args: { items: asTests },
+  play: async ({ canvasElement }) => {
+    const lab = firstOf('lab')
+    if (!lab || !quizAt || !examAt) throw new Error('the week has no lab or no two open sessions')
+    const cards = [lab, quizAt, examAt].map((o) => cardOf(canvasElement, `${o.uid}-${o.s}`))
+    // The ring is drawn in each course's colour, so it is the inset shadow that is compared, not the colour.
+    const rings = cards.map((card) => (card ? getComputedStyle(card).boxShadow.endsWith('inset') : false))
+    await expect(rings).toEqual([true, true, true])
+  },
+}
+
+const HOUR_MS = 3_600_000
+const HOUR_PX = 56
+const firstHour = Math.min(8, ...week(fixtureWeek).map((o) => new Date(o.s).getUTCHours()))
+const scrollerOf = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>('div')].find((el) => getComputedStyle(el).overflowY === 'auto')
+/** A card shorter than its hours, as next to the side panel: the grid scrolls inside it. */
+const inShortCard: Story['decorators'] = [
+  (Story) => (
+    <div style={{ height: 200 }}>
+      <Story />
+    </div>
+  ),
+]
+
+/** A week that holds today opens with the hour before now at the top, so what is next is on screen. */
+export const OpensAtNow: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  decorators: inShortCard,
+  args: { now: fixtureWeek + 2 * DAY + 11.5 * HOUR_MS },
+  play: async ({ canvasElement }) => {
+    const scroller = scrollerOf(canvasElement)
+    await waitFor(() => expect(scroller?.scrollTop).toBeGreaterThan(0))
+    // 10:00 is the top hour: the hour before now.
+    await expect(scroller?.scrollTop).toBe((10 - firstHour) * HOUR_PX)
+  },
+}
+
+/** Another week has no now to open at: it starts at its first hour. */
+export const AnotherWeekOpensAtItsFirstHour: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  decorators: inShortCard,
+  args: { now: fixtureWeek + 16 * DAY + 11.5 * HOUR_MS },
+  play: async ({ canvasElement }) => {
+    const scroller = scrollerOf(canvasElement)
+    await expect(scroller?.scrollHeight).toBeGreaterThan(scroller?.clientHeight ?? 0)
+    await expect(scroller?.scrollTop).toBe(0)
+  },
+}
+
+/** Stands in for the page's week buttons: the same grid is shown the next week. */
+function WeekAfter(props: ComponentProps<typeof WeekGrid>) {
+  const [weekStart, setWeekStart] = useState(props.weekStart)
+  return (
+    <>
+      <button type="button" data-next aria-label={m.next_period()} onClick={() => setWeekStart(weekStart + 7 * DAY)} />
+      <div style={{ height: 200 }}>
+        <WeekGrid {...props} weekStart={weekStart} items={week(weekStart)} />
+      </div>
+    </>
+  )
+}
+
+/** Going from the week with now to the next one starts that week at its first hour, not at this week's hour. */
+export const NextWeekStartsAtItsFirstHour: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { now: fixtureWeek + 2 * DAY + 11.5 * HOUR_MS },
+  render: (args) => <WeekAfter {...args} />,
+  play: async ({ canvasElement }) => {
+    const scroller = scrollerOf(canvasElement)
+    await waitFor(() => expect(scroller?.scrollTop).toBeGreaterThan(0))
+    const next = canvasElement.querySelector<HTMLElement>('[data-next]')
+    if (!next) throw new Error('No button to the next week')
+    await userEvent.click(next)
+    await waitFor(() => expect(scrollerOf(canvasElement)?.scrollTop).toBe(0))
+  },
+}
 
 /** A busier week in January with sessions of three courses. */
 export const ThreeCourses: Story = {
@@ -219,5 +321,818 @@ export const PastTheHours: Story = {
       true,
     )
     await expect(firstLabel() < before).toBe(true)
+  },
+}
+
+const MINUTE = 60_000
+const ROOT = 'certs-011@learning-curve'
+const SECOND = 'sitting-2@learning-curve'
+const THIRD = 'sitting-3@learning-curve'
+/** An ordinary session of the fixture week, Monday 13:00 */
+const ORDINARY = 'certs-012@learning-curve'
+
+/**
+ * The fixture plan where the session `root` stopped unfinished after 25 minutes, went on for 20 more in a second
+ * sitting and has a third of 15 minutes booked: "45 of 60 min".
+ */
+function sittingsOf(root: string, second: string, third: string): Plan {
+  const first = itemAt(fixturePlan.events.filter((e) => e.uid === root))
+  const sitting = (uid: string, start: string, minutes: number, fields: Partial<PlanEvent>): PlanEvent => ({
+    ...first,
+    uid,
+    start,
+    end: toLocalString(parseLocal(start) + minutes * MINUTE),
+    from: root,
+    done: false,
+    ...fields,
+  })
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === root ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+      sitting(SECOND, second, 30, { done: true, actual: 20 }),
+      sitting(THIRD, third, 15, {}),
+    ],
+  }
+}
+const keyAt = (plan: Plan, uid: string) => {
+  const event = itemAt(plan.events.filter((e) => e.uid === uid))
+  return `${uid}-${parseLocal(event.start)}`
+}
+const cardOf = (canvas: HTMLElement, key: string) => canvas.querySelector<HTMLElement>(`[data-key="${key}"]`)
+/** "Part 2 of 3" with any numbers */
+const partText = () => new RegExp(m.sitting_part({ index: 0, count: 0 }).replaceAll('0', String.raw`\d+`))
+
+/** Monday's session, a second sitting on Tuesday evening, a third booked on Thursday. */
+const linked = sittingsOf(ROOT, '2026-12-01T18:00', '2026-12-03T16:00')
+const linkedGroup = groupOf(linked, SECOND)
+const cardsOf = (canvas: HTMLElement, plan: Plan, uids: string[]) => uids.map((uid) => cardOf(canvas, keyAt(plan, uid)))
+
+/**
+ * The sittings of one session carry a strip across the top, the bar of the whole session with their own stretch
+ * strongest, and say which part they are where a repeat shows its icon. An ordinary session looks as it always did.
+ */
+export const SittingsLinked: Story = {
+  args: { plan: linked, items: occurrences(linked, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
+  play: async ({ canvasElement }) => {
+    await expect(linkedGroup).not.toBeNull()
+    if (!linkedGroup) return
+    const cards = cardsOf(canvasElement, linked, [ROOT, SECOND, THIRD])
+    const strips = cards.map((card) => card?.querySelector('[role="img"]')?.getAttribute('aria-label'))
+    await expect(strips).toEqual([1, 2, 3].map(() => sittingLabel(linkedGroup)))
+    const parts = cards.map((card) => card?.textContent.match(partText())?.[0])
+    await expect(parts).toEqual([1, 2, 3].map((index) => m.sitting_part({ index, count: 3 })))
+    const ordinary = cardOf(canvasElement, keyAt(linked, ORDINARY))
+    await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
+    await expect(ordinary?.textContent).not.toMatch(partText())
+  },
+}
+
+/**
+ * A selected sitting draws the thread of its session: its other sittings outlined and numbered in order, a dashed
+ * line through them in the calendar's colour, and every other event faded.
+ */
+export const SittingsThread: Story = {
+  args: { ...SittingsLinked.args, selectedKey: keyAt(linked, SECOND) },
+  play: async ({ canvasElement }) => {
+    const sisters = cardsOf(canvasElement, linked, [ROOT, THIRD]).map((card) => card?.dataset.thread)
+    await expect(sisters).toEqual(['sister', 'sister'])
+    await expect(cardOf(canvasElement, keyAt(linked, SECOND))).not.toHaveAttribute('data-thread')
+    const ordinary = cardOf(canvasElement, keyAt(linked, ORDINARY))
+    await expect(ordinary).toHaveAttribute('data-thread', 'faded')
+    await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
+    // The thread reads where the cards are once the grid is laid out, a frame after it is mounted.
+    await waitFor(() =>
+      expect([...canvasElement.querySelectorAll('[data-sitting-thread] text')].map((t) => t.textContent)).toEqual([
+        '1',
+        '2',
+        '3',
+      ]),
+    )
+  },
+}
+
+/** The session began on the Friday before: Monday's sitting is its second, and the edge says one more is earlier. */
+const acrossWeeks = sittingsOf('certs-010@learning-curve', '2026-11-30T18:00', '2026-12-03T16:00')
+
+/**
+ * Hovering a sitting draws the thread, and a sitting outside the shown days is a marker at the edge of the grid.
+ * Focus from the keyboard draws it the same way.
+ */
+export const SittingsAcrossWeeks: Story = {
+  args: { plan: acrossWeeks, items: occurrences(acrossWeeks, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const third = cardOf(canvasElement, keyAt(acrossWeeks, THIRD))
+    await expect(third).not.toBeNull()
+    if (!third) return
+    const earlier = m.sitting_earlier({ count: 1 })
+    await expect(canvas.queryByText(earlier)).toBeNull()
+    await userEvent.hover(third)
+    await expect(await canvas.findByText(earlier)).toBeInTheDocument()
+    await expect(canvas.queryByText(m.sitting_later({ count: 1 }))).toBeNull()
+    const markers = [...canvasElement.querySelectorAll('[data-sitting-thread] text')].map((t) => t.textContent)
+    await expect(markers).toEqual(['2', '3'])
+    await userEvent.unhover(third)
+    await waitFor(() => expect(canvas.queryByText(earlier)).toBeNull())
+    third.focus()
+    await expect(await canvas.findByText(earlier)).toBeInTheDocument()
+  },
+}
+
+/**
+ * A sitting clicked with the mouse gets the focus back when its dialog is closed with the mouse, and keeps it after
+ * the pointer leaves: that focus does not hold the thread, only focus from the keyboard does.
+ */
+export const SittingClicked: Story = {
+  args: { ...SittingsAcrossWeeks.args },
+  play: async ({ canvasElement }) => {
+    const third = cardOf(canvasElement, keyAt(acrossWeeks, THIRD))
+    await expect(third).not.toBeNull()
+    if (!third) return
+    const thread = () => canvasElement.querySelector('[data-sitting-thread]')
+    await userEvent.click(third)
+    await waitFor(() => expect(thread()).not.toBeNull())
+    // The dialog takes the focus, then gives it back as a browser does after a mouse click: not focus-visible. A
+    // simulated click cannot say so, the browser takes its events for script.
+    third.blur()
+    third.focus({ focusVisible: false })
+    await expect(third).toHaveFocus()
+    await userEvent.unhover(third)
+    await waitFor(() => expect(thread()).toBeNull())
+  },
+}
+
+/** Monday's session, a second sitting beside Tuesday's 12:00 session and a short third on Thursday */
+const crowded = sittingsOf(ROOT, '2026-12-01T12:15', '2026-12-03T16:00')
+/** The words of a card's part mark */
+function partWords(card: HTMLElement | null): HTMLElement {
+  if (!card) throw new Error('No card')
+  return within(card).getByText(partText())
+}
+/** How far below the top of its card the first line of a card's title starts, px */
+function titleDrop(card: HTMLElement | null): number {
+  const title = card?.querySelector('b')
+  if (!card || !title) throw new Error('No card or no title')
+  const range = document.createRange()
+  range.selectNodeContents(title)
+  const [line] = range.getClientRects()
+  if (!line) throw new Error('The title has no line')
+  return line.top - card.getBoundingClientRect().top
+}
+
+/**
+ * Columns of 130 px, the width of a week beside the side panel, and two sittings in a lane of half of one: the part
+ * mark is the link icon alone, its words left to a screen reader, so the title keeps the first line.
+ */
+export const SittingsInNarrowCards: Story = {
+  args: { plan: crowded, items: occurrences(crowded, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 52 + 7 * 130 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const cards = cardsOf(canvasElement, crowded, [ROOT, SECOND, THIRD])
+    const all = [true, true, true]
+    await expect(cards.map((card) => card?.querySelector('svg') !== null)).toEqual(all)
+    await expect(cards.map((card) => partWords(card).getBoundingClientRect().width <= 1)).toEqual(all)
+    await expect(cards.map((card) => titleDrop(card) < 10)).toEqual(all)
+  },
+}
+
+/** Where a card has the room, the part mark says which part it is. */
+export const SittingsInWideCards: Story = {
+  args: {
+    plan: crowded,
+    weekStart: fixtureWeek + DAY,
+    dayCount: 1,
+    items: occurrences(crowded, fixtureWeek + DAY, fixtureWeek + 2 * DAY, new Set()),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 640 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const words = partWords(cardOf(canvasElement, keyAt(crowded, SECOND)))
+    await expect(words.getBoundingClientRect().width).toBeGreaterThan(40)
+    await expect(words).toHaveTextContent(m.sitting_part({ index: 2, count: 3 }))
+  },
+}
+
+/** Monday's session stopped unfinished, nothing booked: a session of one sitting */
+const lone: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, actual: 25, unfinished: true } : e)),
+}
+
+/**
+ * A session of one sitting, selected, keeps its strip and its mark, and draws no thread: there is no other sitting to
+ * join it to, so the rest of the week is not faded for it.
+ */
+export const LoneSittingSelected: Story = {
+  args: {
+    plan: lone,
+    items: occurrences(lone, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    selectedKey: keyAt(lone, ROOT),
+  },
+  play: async ({ canvasElement }) => {
+    const card = cardOf(canvasElement, keyAt(lone, ROOT))
+    await expect(card?.querySelector('[role="img"]')).not.toBeNull()
+    await expect(card?.textContent).toMatch(partText())
+    await expect(canvasElement.querySelector('[data-thread]')).toBeNull()
+    await expect(canvasElement.querySelector('[data-sitting-thread]')).toBeNull()
+  },
+}
+
+/** The three parts of one topic in the fixture week: Tuesday 13:00, then Thursday 12:00 and 13:00 */
+const TOPIC = ['certs-014@learning-curve', 'certs-016@learning-curve', 'certs-017@learning-curve']
+/** The course's session before the topic, the lab between its parts and the lab after it */
+const TOPIC_BEFORE = 'certs-013@learning-curve'
+const TOPIC_BETWEEN = 'certs-015@learning-curve'
+const TOPIC_AFTER = 'certs-018@learning-curve'
+/** Saturday's buffer, of another calendar */
+const ELSEWHERE = 'journey-002@learning-curve'
+const threadOf = (canvas: HTMLElement) => canvas.querySelector('[data-sitting-thread]')
+
+/**
+ * The parts of one topic differ only in their counter, so a card keeps it whole at any width and cuts the topic: at
+ * 130 px a column, the mark of each part is inside its card. A session that is the whole of its topic has none.
+ */
+export const APartKeepsItsMark: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 52 + 7 * 130 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const cards = cardsOf(canvasElement, fixturePlan, TOPIC)
+    const marks = cards.map((card) => card?.querySelector<HTMLElement>('[data-part]') ?? null)
+    await expect(marks.map((mark) => mark?.textContent)).toEqual(['1/3', '2/3', '3/3'])
+    const inside = marks.map((mark, i) => {
+      const card = cards[i]?.getBoundingClientRect()
+      const box = mark?.getBoundingClientRect()
+      return (
+        card !== undefined && box !== undefined && box.width > 0 && box.right <= card.right && box.left >= card.left
+      )
+    })
+    await expect(inside).toEqual([true, true, true])
+    // A screen reader still hears the title as it is written.
+    await expect(cards.map((card) => card?.querySelector('b')?.textContent.endsWith('/3)'))).toEqual([true, true, true])
+    await expect(cardOf(canvasElement, keyAt(fixturePlan, ROOT))?.querySelector('[data-part]')).toBeNull()
+  },
+}
+
+/**
+ * A selected part draws the thread of its topic: the other parts ringed and numbered in order on a whole line, a
+ * hairline to the course's session before the topic and after it, the rest of the course at full strength and every
+ * other calendar faded.
+ */
+export const TopicThread: Story = {
+  args: { selectedKey: keyAt(fixturePlan, itemAt(TOPIC.slice(1))) },
+  play: async ({ canvasElement }) => {
+    const states = (uids: string[]) => cardsOf(canvasElement, fixturePlan, uids).map((card) => card?.dataset.thread)
+    await expect(states(TOPIC)).toEqual(['sister', undefined, 'sister'])
+    await expect(states([TOPIC_BEFORE, TOPIC_BETWEEN, TOPIC_AFTER])).toEqual([undefined, undefined, undefined])
+    await expect(states([ELSEWHERE])).toEqual(['faded'])
+    await waitFor(() =>
+      expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+        '1',
+        '2',
+        '3',
+      ]),
+    )
+    await waitFor(() => expect(threadOf(canvasElement)?.querySelectorAll('[data-thread-lead]')).toHaveLength(2))
+    const links = [...(threadOf(canvasElement)?.querySelectorAll('[data-thread-link]') ?? [])]
+    await expect(links).toHaveLength(2)
+    await expect(links.map((link) => link.hasAttribute('stroke-dasharray'))).toEqual([false, false])
+    // The first part is left by its right edge for Thursday; the second and third are stacked, joined down the edge.
+    const first = cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))?.getBoundingClientRect()
+    const exit = threadOf(canvasElement)?.querySelector('[data-thread-exit]')?.getBoundingClientRect()
+    await expect(threadOf(canvasElement)?.querySelectorAll('[data-thread-exit]')).toHaveLength(1)
+    await expect(Math.abs((exit?.left ?? 0) + (exit?.width ?? 0) / 2 - (first?.right ?? -99))).toBeLessThan(1.5)
+  },
+}
+
+/** With the threads switched off in the display menu, a selected part draws none and fades nothing. */
+export const ThreadsSwitchedOff: Story = {
+  args: { ...TopicThread.args, threads: false },
+  play: async ({ canvasElement }) => {
+    await expect(cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))).not.toBeNull()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(threadOf(canvasElement)).toBeNull()
+    await expect(canvasElement.querySelector('[data-thread]')).toBeNull()
+    await expect(cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))?.querySelector('[data-part]')).not.toBeNull()
+  },
+}
+
+/** A pointer that only crosses a card draws nothing; one that rests on it draws the thread. */
+export const AThreadWaitsForARestingPointer: Story = {
+  play: async ({ canvasElement }) => {
+    const card = cardOf(canvasElement, keyAt(fixturePlan, itemAt(TOPIC)))
+    await expect(card).not.toBeNull()
+    if (!card) return
+    await userEvent.hover(card)
+    await userEvent.unhover(card)
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await expect(threadOf(canvasElement)).toBeNull()
+    await userEvent.hover(card)
+    await waitFor(() => expect(threadOf(canvasElement)).not.toBeNull())
+  },
+}
+
+const turned = fn<(day: number) => void>()
+const movedAway = fn<NonNullable<ComponentProps<typeof WeekGrid>['onMove']>>()
+
+/** Stands in for the page: the grid shows the period it asks for. */
+function Turning(props: ComponentProps<typeof WeekGrid>) {
+  const [weekStart, setWeekStart] = useState(props.weekStart)
+  return (
+    <WeekGrid
+      {...props}
+      weekStart={weekStart}
+      items={week(weekStart)}
+      onTurn={(day) => {
+        turned(day)
+        setWeekStart(mondayOf(day))
+      }}
+    />
+  )
+}
+
+const MOUSE = { pointerId: 1, pointerType: 'mouse', button: 0 }
+const timedCard = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-column] button[data-key]')
+const lastColumn = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[data-column]')].at(-1)
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * An event held at the right edge of the days turns the week, and the drop lands in the week that came: one move,
+ * on the day under the pointer, with the event's own length.
+ */
+export const DragHeldAtTheEdgeTurns: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    movedAway.mockClear()
+    const card = timedCard(canvasElement)
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    await expect(card && edge).toBeTruthy()
+    if (!card || !edge) return
+    const { x, y } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
+    // Only swung past the edge so far: nothing turns at once.
+    await pause(150)
+    await expect(turned).not.toHaveBeenCalled()
+    await waitFor(() => expect(canvasElement.querySelector('[data-turn="forward"]')).not.toBeNull())
+    await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await expect(turned).toHaveBeenCalledWith(fixtureWeek + 7 * DAY)
+    // The event is not among the next week's: it is drawn from the drag, on the day it is held over.
+    await waitFor(() => expect(canvasElement.querySelector('[data-carried]')).not.toBeNull())
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
+    await fireEvent.pointerUp(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
+    await expect(movedAway).toHaveBeenCalledOnce()
+    const [occurrence, slot] = movedAway.mock.calls[0] ?? []
+    await expect(slot && startOfDay(slot.s)).toBe(fixtureWeek + 13 * DAY)
+    await expect(slot && occurrence && slot.e - slot.s).toBe(occurrence && occurrence.e - occurrence.s)
+    await expect(slot && occurrence && (slot.s - occurrence.s) % DAY).toBe(0)
+    await expect(canvasElement.querySelector('[data-turn]')).toBeNull()
+  },
+}
+
+/**
+ * In the week that came the event still follows the pointer: moved up or down there it changes its time, and stays
+ * under the hand.
+ */
+export const ATurnedDragFollowsThePointer: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    movedAway.mockClear()
+    const card = timedCard(canvasElement)
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    if (!card || !edge) throw new Error('no card to drag')
+    const { x, y, height } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
+    await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await waitFor(() => expect(canvasElement.querySelector('[data-carried]')).not.toBeNull())
+    const down = y + 10 + height
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: down })
+    await waitFor(() => {
+      const held = canvasElement.querySelector('[data-carried]')?.getBoundingClientRect()
+      if (!held) throw new Error('the event is not drawn')
+      return expect(held.top <= down && down <= held.bottom).toBe(true)
+    })
+    await fireEvent.pointerUp(window, { ...MOUSE, clientX: edge.right - 60, clientY: down })
+    const [occurrence, slot] = movedAway.mock.calls[0] ?? []
+    await expect(slot && occurrence && (slot.s - occurrence.s) % DAY).toBe(occurrence && occurrence.e - occurrence.s)
+  },
+}
+
+/** Escape gives the drag up: nothing moves, and the week it was picked up in is shown again. */
+export const EscapeReturnsToTheStart: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    movedAway.mockClear()
+    const card = timedCard(canvasElement)
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    if (!card || !edge) throw new Error('no card to drag')
+    const { x, y } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
+    await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    await expect(mondayOf(turned.mock.calls.at(-1)?.[0] ?? 0)).toBe(fixtureWeek)
+    await fireEvent.pointerUp(window, MOUSE)
+    await expect(movedAway).not.toHaveBeenCalled()
+  },
+}
+
+/** Changing an event's length never turns the week, however long its edge is held at the side. */
+export const ResizeNeverTurns: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    const handle = canvasElement.querySelector<HTMLElement>(
+      '[data-column] button[data-key] > span.bottom-0.cursor-ns-resize',
+    )
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    if (!handle || !edge) throw new Error('no edge to drag')
+    const { x, y } = handle.getBoundingClientRect()
+    await fireEvent.pointerDown(handle, { ...MOUSE, clientX: x + 5, clientY: y + 1 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 30 })
+    await pause(700)
+    await expect(turned).not.toHaveBeenCalled()
+    await fireEvent.pointerUp(window, MOUSE)
+  },
+}
+
+/**
+ * An event of the first or the last day is next to the edge as it is picked up: moved up and down there, it changes
+ * its time and the week stays.
+ */
+export const DragAlongTheEdgeDoesNotTurn: Story = {
+  args: { onMove: movedAway },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    const columns = [...canvasElement.querySelectorAll<HTMLElement>('[data-column]')]
+    const first = columns.at(0)?.querySelector<HTMLElement>('button[data-key]')
+    const last = columns.at(-1)?.querySelector<HTMLElement>('button[data-key]')
+    const card = last ?? first
+    if (!card) throw new Error('no event on the first or the last day')
+    const box = card.getBoundingClientRect()
+    const x = last ? box.right - 8 : box.left + 8
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x, clientY: box.y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x, clientY: box.y + 30 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x, clientY: box.y + 60 })
+    await pause(700)
+    await expect(turned).not.toHaveBeenCalled()
+    await expect(canvasElement.querySelector('[data-turn]')).toBeNull()
+    await fireEvent.pointerUp(window, MOUSE)
+  },
+}
+
+const extra = (fields: Partial<PlanEvent>): PlanEvent => ({
+  uid: 'extra@learning-curve',
+  calendar: itemAt(fixturePlan.calendars).id,
+  title: 'Поездка',
+  start: '2026-12-01T00:00',
+  end: '2026-12-04T00:00',
+  description: '',
+  kind: 'personal',
+  availability: 'busy',
+  ...fields,
+})
+const weekWith = (event: PlanEvent) =>
+  occurrences({ ...fixturePlan, events: [...fixturePlan.events, event] }, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
+const daysWith = (canvasElement: HTMLElement, selector: string, title: string) =>
+  [...canvasElement.querySelectorAll<HTMLElement>(selector)]
+    .filter((cell) => cell.textContent.includes(title))
+    .map((cell) => cell.dataset.day)
+
+/** An all-day event of three days is shown on each of them. */
+export const AMultiDayEventFillsItsDays: Story = {
+  args: { items: weekWith(extra({ allDay: true })) },
+  play: async ({ canvasElement }) => {
+    await expect(daysWith(canvasElement, '[data-day]:not([data-column])', 'Поездка')).toEqual([
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+    ])
+  },
+}
+
+/** An event that crosses midnight is drawn on both days: to the end of the first, and from the top of the second. */
+export const AnOvernightEventShowsOnBothDays: Story = {
+  args: {
+    items: weekWith(extra({ title: 'Ночной деплой', start: '2026-12-01T22:00', end: '2026-12-02T01:00' })),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expect(daysWith(canvasElement, '[data-column]', 'Ночной деплой')).toEqual(['2026-12-01', '2026-12-02'])
+    const rest = canvasElement.querySelector<HTMLElement>('[data-continued]')
+    const column = rest?.closest<HTMLElement>('[data-column]')
+    if (!rest || !column) throw new Error('the second day has no part of the event')
+    // A card sits a few pixels inside its slot.
+    await expect(rest.getBoundingClientRect().top - column.getBoundingClientRect().top).toBeLessThan(8)
+    const first = [...canvasElement.querySelectorAll<HTMLElement>('[data-day="2026-12-01"][data-column] button')].find(
+      (button) => button.textContent.includes('Ночной деплой'),
+    )
+    const firstColumn = first?.closest<HTMLElement>('[data-column]')
+    if (!first || !firstColumn) throw new Error('the first day has no part of the event')
+    // A card rises a few pixels into place: the part may not run on into the hours of the next day.
+    await expect(first.getBoundingClientRect().bottom).toBeLessThan(firstColumn.getBoundingClientRect().bottom + 8)
+    await userEvent.click(rest)
+    await expect(args.onSelect).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }))
+  },
+}
+
+const columnOf = (root: HTMLElement, day: string) => {
+  const column = root.querySelector<HTMLElement>(`[data-day="${day}"][data-column]`)
+  if (!column) throw new Error(`no column for ${day}`)
+  return column
+}
+const cardIn = (cell: HTMLElement | null, title: string) => {
+  const card = [...(cell?.querySelectorAll<HTMLElement>('button') ?? [])].find((button) =>
+    button.textContent.includes(title),
+  )
+  if (!card) throw new Error(`no card of ${title}`)
+  return card
+}
+/** Picks `card` up 10 px under its top and carries it to the same height in the column of `day`. */
+const carry = async (root: HTMLElement, card: HTMLElement, day: string, check?: () => Promise<void>) => {
+  const { x, y } = card.getBoundingClientRect()
+  const to = columnOf(root, day).getBoundingClientRect()
+  const over = { ...MOUSE, clientX: to.x + to.width / 2, clientY: y + 10 }
+  await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+  await fireEvent.pointerMove(window, over)
+  await check?.()
+  await fireEvent.pointerUp(window, over)
+}
+const movedTo = async (onMove: unknown, start: string, end: string) => {
+  await expect(onMove).toHaveBeenCalledOnce()
+  await expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }), {
+    s: parseLocal(start),
+    e: parseLocal(end),
+  })
+}
+const overnight = extra({ title: 'Ночной деплой', start: '2026-12-01T22:00', end: '2026-12-02T01:00' })
+
+/** A multi-day event goes by any of its chips: pulled two days on by the second one, it starts two days later. */
+export const ALaterDayChipCarriesTheWholeEvent: Story = {
+  args: { items: weekWith(extra({ allDay: true })) },
+  play: async ({ args, canvasElement }) => {
+    const chip = cardIn(canvasElement.querySelector('[data-day="2026-12-02"]:not([data-column])'), 'Поездка')
+    await carry(canvasElement, chip, '2026-12-04')
+    await movedTo(args.onMove, '2026-12-03T00:00', '2026-12-06T00:00')
+  },
+}
+
+/**
+ * An event that crosses midnight is carried whole by its first part: it keeps its hours and its length, and while
+ * it is held it is drawn on both days it would cover.
+ */
+export const AnOvernightEventMovesByItsFirstPart: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    await carry(
+      canvasElement,
+      cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой'),
+      '2026-12-03',
+      async () => {
+        const held = [...canvasElement.querySelectorAll<HTMLElement>('[data-carried]')]
+        await expect(held.map((part) => part.closest<HTMLElement>('[data-column]')?.dataset.day)).toEqual([
+          '2026-12-03',
+          '2026-12-04',
+        ])
+        await expect(held.map((part) => part.textContent.includes('22:00–01:00'))).toEqual([true, true])
+      },
+    )
+    await movedTo(args.onMove, '2026-12-03T22:00', '2026-12-04T01:00')
+  },
+}
+
+/** Held by the part after midnight, it lands with that part under the pointer: the event starts the day before. */
+export const AnOvernightEventMovesByItsSecondPart: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    const rest = canvasElement.querySelector<HTMLElement>('[data-continued]')
+    if (!rest) throw new Error('the second day has no part of the event')
+    await carry(canvasElement, rest, '2026-12-05')
+    await movedTo(args.onMove, '2026-12-04T22:00', '2026-12-05T01:00')
+    // The click that ends the drag does not open the event.
+    await expect(args.onSelect).not.toHaveBeenCalled()
+  },
+}
+
+/** Alt + an arrow moves it from either part, over midnight as well. */
+export const AnOvernightEventMovesWithTheKeyboard: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    const rest = canvasElement.querySelector<HTMLElement>('[data-continued]')
+    if (!rest) throw new Error('the second day has no part of the event')
+    rest.focus()
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await movedTo(args.onMove, '2026-12-01T22:30', '2026-12-02T01:30')
+  },
+}
+
+const lateHour = extra({ title: 'Ночная сессия', start: '2026-12-01T23:00', end: '2026-12-02T00:00' })
+
+/** An hour that ends at midnight, dragged half an hour later, runs to 00:30: a drag carries an event over midnight. */
+export const AnEventIsDraggedOverMidnight: Story = {
+  args: { items: weekWith(lateHour) },
+  play: async ({ args, canvasElement }) => {
+    const card = cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночная сессия')
+    const { x, y, height } = card.getBoundingClientRect()
+    const below = { ...MOUSE, clientX: x + 10, clientY: y + 10 + height / 2 }
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 10, clientY: y + 20 })
+    await fireEvent.pointerMove(window, below)
+    await fireEvent.pointerUp(window, below)
+    await movedTo(args.onMove, '2026-12-01T23:30', '2026-12-02T00:30')
+  },
+}
+
+/** Alt + ↓ takes it half an hour on as well, over midnight. */
+export const AnEventIsMovedOverMidnightWithTheKeyboard: Story = {
+  args: { items: weekWith(lateHour) },
+  play: async ({ args, canvasElement }) => {
+    cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночная сессия').focus()
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await movedTo(args.onMove, '2026-12-01T23:30', '2026-12-02T00:30')
+  },
+}
+
+/** The grid with the card of a clicked event counted as open. */
+function Opening(args: ComponentProps<typeof WeekGrid>) {
+  const [opened, setOpened] = useState<string | null>(null)
+  return (
+    <WeekGrid
+      {...args}
+      selectedKey={opened}
+      onSelect={(event) => setOpened(`${event.uid}-${parseLocal(event.start)}`)}
+    />
+  )
+}
+/** Which ends of a card are rounded */
+const corners = (card: HTMLElement) => {
+  const { borderTopLeftRadius: top, borderBottomLeftRadius: bottom } = getComputedStyle(card)
+  return { top: top !== '0px', bottom: bottom !== '0px' }
+}
+
+/**
+ * The two parts read as one event: flat where midnight cuts it, rounded where it really starts and ends, lit
+ * together under the pointer and ringed together while its card is open.
+ */
+export const AnOvernightEventReadsAsOne: Story = {
+  args: { items: weekWith(overnight), selectedKey: null },
+  render: (args) => <Opening {...args} />,
+  play: async ({ canvasElement }) => {
+    const first = cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой')
+    const rest = cardIn(columnOf(canvasElement, '2026-12-02'), 'Ночной деплой')
+    await expect(corners(first)).toEqual({ top: true, bottom: false })
+    await expect(corners(rest)).toEqual({ top: false, bottom: true })
+    // Nothing between the first part and midnight.
+    const column = columnOf(canvasElement, '2026-12-01').getBoundingClientRect()
+    await waitFor(() => expect(column.bottom - first.getBoundingClientRect().bottom).toBeLessThan(2))
+    await userEvent.hover(first)
+    await waitFor(() => expect(getComputedStyle(rest).boxShadow).not.toBe('none'))
+    await userEvent.click(rest)
+    await waitFor(() => expect(first.className).toContain('ring-focus'))
+    await expect(rest.className).toContain('ring-focus')
+  },
+}
+
+/** Pulls the edge of `card` at `side` by `hours`, down when positive. */
+const pullEdge = async (card: HTMLElement, side: 'top' | 'bottom', hours: number) => {
+  const handle = card.querySelector<HTMLElement>(`span.${side}-0.cursor-ns-resize`)
+  const column = card.closest<HTMLElement>('[data-column]')
+  if (!handle || !column) throw new Error(`no ${side} edge to pull`)
+  const { x, y } = handle.getBoundingClientRect()
+  // An event that crosses midnight opens all 24 hours.
+  const hour = column.getBoundingClientRect().height / 24
+  const to = { ...MOUSE, clientX: x + 10, clientY: y + 2 + hours * hour }
+  await fireEvent.pointerDown(handle, { ...MOUSE, clientX: x + 10, clientY: y + 2 })
+  await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 10, clientY: y + 2 + Math.sign(hours) * 8 })
+  await fireEvent.pointerMove(window, to)
+  await fireEvent.pointerUp(window, to)
+}
+
+/**
+ * Each part has the edge the event really has: the first one its start, the last one its end. An edge is pulled
+ * inside its own day, and the other end stays where it was.
+ */
+export const AnOvernightEventIsResizedByItsOwnEdges: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    const first = cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой')
+    const rest = cardIn(columnOf(canvasElement, '2026-12-02'), 'Ночной деплой')
+    await expect(first.querySelector('span.bottom-0.cursor-ns-resize')).toBeNull()
+    await expect(rest.querySelector('span.top-0.cursor-ns-resize')).toBeNull()
+    await pullEdge(rest, 'bottom', 1)
+    await movedTo(args.onMove, '2026-12-01T22:00', '2026-12-02T02:00')
+  },
+}
+
+/** The start is pulled by the top of the first part. */
+export const AnOvernightEventStartsEarlierByItsFirstPart: Story = {
+  args: { items: weekWith(overnight) },
+  play: async ({ args, canvasElement }) => {
+    await pullEdge(cardIn(columnOf(canvasElement, '2026-12-01'), 'Ночной деплой'), 'top', -2)
+    await movedTo(args.onMove, '2026-12-01T20:00', '2026-12-02T01:00')
+  },
+}
+
+const HOUR_LATER = 3_600_000
+const proposedOpen = itemAt(week(fixtureWeek).filter((o) => isSession(o) && !o.done && !o.allDay))
+const afterProposal: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.uid === proposedOpen.uid
+      ? {
+          ...e,
+          start: toLocalString(parseLocal(e.start) + 2 * HOUR_LATER),
+          end: toLocalString(parseLocal(e.end) + 2 * HOUR_LATER),
+        }
+      : e,
+  ),
+}
+
+/**
+ * A change shown before it is stored: the session stands ringed where it would go, and a dashed outline at its old
+ * slot says where it went.
+ */
+export const AProposalShowsWhereASessionWas: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    proposed: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]),
+  },
+  play: async ({ canvasElement }) => {
+    const ghost = canvasElement.querySelector<HTMLElement>('[data-ghost]')
+    const block = canvasElement.querySelector<HTMLElement>('[data-proposed]')
+    await expect(ghost).not.toBeNull()
+    await expect(block).not.toBeNull()
+    if (!ghost || !block) return
+    await expect(ghost).toHaveTextContent(proposedOpen.title)
+    // Two hours further down, whatever height the grid gives an hour.
+    const down = block.getBoundingClientRect().top - ghost.getBoundingClientRect().top
+    await expect(down).toBeGreaterThan(90)
+    await expect(down).toBeLessThan(140)
+    await expect(canvasElement.querySelectorAll('[data-ghost]')).toHaveLength(1)
+  },
+}
+
+const markedDay = ymd(fixtureWeek + DAY)
+const pausedDay = ymd(fixtureWeek + 2 * DAY)
+const withDays: Plan = {
+  ...fixturePlan,
+  meta: {
+    ...fixturePlan.meta,
+    holidays: [...fixturePlan.meta.holidays, markedDay],
+    days: [
+      { id: 'd1', kind: 'vacation', from: markedDay, name: 'Trip' },
+      { id: 'd2', kind: 'off', from: pausedDay, calendars: ['certs'] },
+      { id: 'd3', kind: 'note', from: pausedDay, name: 'Payday' },
+    ],
+  },
+}
+const dayOff = fn<(day: string) => void>()
+
+/**
+ * A day set apart says what for in its header: a day off for every course is hatched and named, one course's pause
+ * names the course, a label only names the day. The mark opens the days at that day, and a free day offers to set
+ * it apart.
+ */
+export const DaysSetApartAreNamed: Story = {
+  args: { plan: withDays, onDayOff: dayOff },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('Trip')).toBeVisible()
+    await expect(canvas.getByText('Payday')).toBeVisible()
+    const marks = [...canvasElement.querySelectorAll('[data-day-mark]')].map((mark) => mark.textContent)
+    // The pause carries the course it holds for after its kind.
+    await expect(marks.some((text) => text.includes(' · '))).toBe(true)
+    await userEvent.click(canvas.getByText('Trip'))
+    await expect(dayOff).toHaveBeenCalledWith(markedDay)
+    await expect(canvasElement.querySelectorAll('[data-day-off-add]').length).toBeGreaterThan(0)
   },
 }

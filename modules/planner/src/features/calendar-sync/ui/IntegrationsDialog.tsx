@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import type { CalendarProvider } from '@lc/plan-domain'
-import { CalendarDays, CalendarSync, ChevronRight, Download, FOOT, META, Modal, TITLE, Button } from '@lc/ui'
+import { CalendarDays, CalendarSync, ChevronRight, Download, Modal, Button } from '@lc/ui'
 import type { ReactNode } from 'react'
 
 import { appTitle } from '../../../shared/lib'
@@ -85,9 +85,14 @@ const ICON = { size: 17, 'aria-hidden': true } as const
  */
 export function IntegrationsDialog({ open, apps, working, busy, onExport, onApp, onReview, onBusy, onClose }: Props) {
   return (
-    <Modal open={open} onClose={onClose}>
-      <h2 className={TITLE}>{m.integrations_title()}</h2>
-      <p className={META}>{m.integrations_hint()}</p>
+    <Modal
+      open={open}
+      title={m.integrations_title()}
+      closeLabel={m.close()}
+      meta={m.integrations_hint()}
+      footer={<Button onClick={onClose}>{m.close()}</Button>}
+      onClose={onClose}
+    >
       {apps.length > 0 && (
         <>
           <h3 className={HEADING}>{m.integrations_sync()}</h3>
@@ -129,9 +134,6 @@ export function IntegrationsDialog({ open, apps, working, busy, onExport, onApp,
           </ul>
         </>
       )}
-      <div className={FOOT}>
-        <Button onClick={onClose}>{m.close()}</Button>
-      </div>
     </Modal>
   )
 }

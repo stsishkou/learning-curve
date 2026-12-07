@@ -1,0 +1,402 @@
+[
+  {
+    "name": "start from nothing",
+    "state": {
+      "revision": 0,
+      "watch": null,
+      "rhythm": {
+        "mode": "session",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": null
+    },
+    "command": {
+      "revision": 0,
+      "at": 1796204400000,
+      "type": "start",
+      "uid": "certs-015@learning-curve"
+    },
+    "at": 1796204400000,
+    "after": {
+      "revision": 1,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "banked": 0,
+        "startedAt": 1796204400000,
+        "began": 1796204400000
+      },
+      "rhythm": {
+        "mode": "session",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": null
+    }
+  },
+  {
+    "name": "pause banks the run",
+    "state": {
+      "revision": 3,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": 1796203800000,
+        "banked": 120000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    },
+    "command": {
+      "revision": 3,
+      "at": 1796204400000,
+      "type": "pause"
+    },
+    "at": 1796204400000,
+    "after": {
+      "revision": 4,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": null,
+        "banked": 720000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    }
+  },
+  {
+    "name": "start of the timed session resumes it",
+    "state": {
+      "revision": 4,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": null,
+        "banked": 720000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    },
+    "command": {
+      "revision": 4,
+      "at": 1796204700000,
+      "type": "start",
+      "uid": "certs-015@learning-curve"
+    },
+    "at": 1796204700000,
+    "after": {
+      "revision": 5,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "banked": 720000,
+        "startedAt": 1796204700000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    }
+  },
+  {
+    "name": "start of another session drops the time",
+    "state": {
+      "revision": 3,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": 1796203800000,
+        "banked": 120000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    },
+    "command": {
+      "revision": 3,
+      "at": 1796204400000,
+      "type": "start",
+      "uid": "certs-016@learning-curve"
+    },
+    "at": 1796204400000,
+    "after": {
+      "revision": 4,
+      "watch": {
+        "uid": "certs-016@learning-curve",
+        "banked": 0,
+        "startedAt": 1796204400000,
+        "began": 1796204400000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    }
+  },
+  {
+    "name": "pause when nothing runs moves only the revision",
+    "state": {
+      "revision": 0,
+      "watch": null,
+      "rhythm": {
+        "mode": "session",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": null
+    },
+    "command": {
+      "revision": 0,
+      "at": 1796204400000,
+      "type": "pause"
+    },
+    "at": 1796204400000,
+    "after": {
+      "revision": 1,
+      "watch": null,
+      "rhythm": {
+        "mode": "session",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": null
+    }
+  },
+  {
+    "name": "reset clears the stopwatch and the sitting",
+    "state": {
+      "revision": 3,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": 1796203800000,
+        "banked": 120000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    },
+    "command": {
+      "revision": 3,
+      "at": 1796204400000,
+      "type": "reset"
+    },
+    "at": 1796204400000,
+    "after": {
+      "revision": 4,
+      "watch": null,
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": null
+    }
+  },
+  {
+    "name": "break pauses and sets the rest",
+    "state": {
+      "revision": 3,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": 1796203800000,
+        "banked": 120000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    },
+    "command": {
+      "revision": 3,
+      "at": 1796204400000,
+      "type": "break"
+    },
+    "at": 1796204400000,
+    "after": {
+      "revision": 4,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": null,
+        "banked": 720000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 720000,
+        "restUntil": 1796204700000,
+        "rest": 300000
+      }
+    }
+  },
+  {
+    "name": "start ends a break",
+    "state": {
+      "revision": 3,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": null,
+        "banked": 1500000,
+        "began": 1796202600000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 1500000,
+        "restUntil": 1796204580000,
+        "rest": 300000
+      }
+    },
+    "command": {
+      "revision": 3,
+      "at": 1796204460000,
+      "type": "start",
+      "uid": "certs-015@learning-curve"
+    },
+    "at": 1796204460000,
+    "after": {
+      "revision": 4,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "banked": 1500000,
+        "startedAt": 1796204460000,
+        "began": 1796202600000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 1500000,
+        "restUntil": null,
+        "rest": 300000
+      }
+    }
+  },
+  {
+    "name": "skip turns the glass",
+    "state": {
+      "revision": 3,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": 1796203800000,
+        "banked": 120000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 240000,
+        "restUntil": null,
+        "rest": 0
+      }
+    },
+    "command": {
+      "revision": 3,
+      "at": 1796204400000,
+      "type": "skip"
+    },
+    "at": 1796204400000,
+    "after": {
+      "revision": 4,
+      "watch": {
+        "uid": "certs-015@learning-curve",
+        "startedAt": 1796203800000,
+        "banked": 120000,
+        "began": 1796203200000
+      },
+      "rhythm": {
+        "mode": "short",
+        "work": 30,
+        "rest": 5
+      },
+      "sitting": {
+        "uid": "certs-015@learning-curve",
+        "from": 720000,
+        "restUntil": null,
+        "rest": 0
+      }
+    }
+  }
+]

@@ -1,6 +1,8 @@
-import { fmtHours } from '@lc/i18n/format'
+import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { HistoryStep } from '@lc/plan-domain'
+import { hm, parseLocal, type HistoryStep } from '@lc/plan-domain'
+
+import { dayKindName, studyTimeText } from '../../../shared/ui'
 
 const sign = (n: number) => (n < 0 ? '−' : '+')
 
@@ -24,14 +26,36 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return m.calendar_cleared({ name: subject })
     case 'calendar.save':
       return change.id ? m.history_calendar_changed({ name: subject }) : m.history_added({ name: subject })
+    case 'calendars.order':
+      return m.history_calendars_ordered()
+    case 'calendar.hide':
+      return change.hidden ? m.history_calendar_hidden({ name: subject }) : m.history_calendar_shown({ name: subject })
+    case 'calendar.labels':
+      return m.history_labels_set({ name: subject })
+    case 'calendar.finish':
+      return change.day === null ? m.history_finish_cleared({ name: subject }) : m.history_finish_set({ name: subject })
+    case 'label.rename':
+      return change.to === null
+        ? m.history_label_removed({ name: change.from })
+        : m.history_label_renamed({ from: change.from, to: change.to })
+    case 'label.hide':
+      return change.hidden
+        ? m.history_label_hidden({ name: change.label })
+        : m.history_label_shown({ name: change.label })
     case 'trash.restore':
       return m.history_restored()
     case 'trash.empty':
-      return m.history_trash_emptied()
+      return change.events || change.calendars
+        ? m.history_trash_deleted({ count: (change.events?.length ?? 0) + (change.calendars?.length ?? 0) })
+        : m.history_trash_emptied()
     case 'events.shift':
       return m.history_shifted({ amount: shiftAmount(change.days, change.hours), name: subject || m.shift_all() })
+    case 'events.slide':
+      return m.history_slid({ name: subject || m.shift_all() })
     case 'event.detach':
       return m.history_moved({ name: subject })
+    case 'event.following':
+      return change.patch ? m.history_following({ name: subject }) : m.history_following_stopped({ name: subject })
     case 'event.split':
       return m.history_split({ name: subject, count: change.parts.length })
     case 'events.move':
@@ -43,10 +67,45 @@ export function describeStep({ change, subject }: HistoryStep): string {
         return change.done ? m.history_done({ name: subject }) : m.history_not_done({ name: subject })
       }
       return m.history_done_many({ count: change.uids.length })
+    case 'session.finish':
+      return m.history_done({ name: subject })
+    case 'session.pull':
+      return m.history_pulled({ name: subject })
+    case 'session.continue': {
+      const start = parseLocal(change.start)
+      return m.history_continued({
+        name: subject,
+        time: `${fmtShort(start)} ${hm(start)}–${hm(parseLocal(change.end))}`,
+      })
+    }
     case 'plan.rename':
       return m.history_renamed({ name: subject })
+    case 'plan.budget':
+      return m.history_budget({ hours: fmtHours(change.hours) })
+    case 'plan.dayLimit':
+      return change.hours === null ? m.history_day_limit_off() : m.history_day_limit({ hours: fmtHours(change.hours) })
+    case 'plan.studyTime':
+      return change.windows === null
+        ? m.history_study_time_off()
+        : m.history_study_time({ text: studyTimeText(change.windows) })
+    case 'day.save': {
+      const { from, to = from, name, kind } = change.entry
+      const days =
+        from === to
+          ? fmtShort(parseLocal(`${from}T00:00`))
+          : `${fmtShort(parseLocal(`${from}T00:00`))} – ${fmtShort(parseLocal(`${to}T00:00`))}`
+      return change.slide
+        ? m.history_day_saved_slid({ name: name ?? dayKindName(kind), days })
+        : m.history_day_saved({ name: name ?? dayKindName(kind), days })
+    }
+    case 'day.remove':
+      return m.history_day_removed({ name: subject })
+    case 'plan.countdown':
+      return subject ? m.history_countdown({ name: subject }) : m.history_countdown_nearest()
     case 'reviews.plan':
       return m.history_reviews({ name: subject })
+    case 'week.review':
+      return m.history_week_reviewed({ week: fmtShort(parseLocal(`${change.week}T00:00`)) })
     case 'course.add':
       return m.history_course({ name: subject, count: change.sessions.length })
     case 'events.add':
@@ -56,9 +115,11 @@ export function describeStep({ change, subject }: HistoryStep): string {
   }
   const { patch } = change
   if (!patch) return m.history_reset({ name: subject })
+  if (patch.skipped) return m.history_session_skipped({ name: subject })
   if (patch.done !== undefined) {
     return patch.done ? m.history_done({ name: subject }) : m.history_not_done({ name: subject })
   }
+  if (patch.unfinished) return m.history_unfinished({ name: subject })
   if (patch.actual !== undefined) return m.history_spent({ name: subject })
   if (patch.skip) return m.history_skipped({ name: subject })
   const onlyTime = Object.keys(patch).every((key) => key === 'start' || key === 'end' || key === 'rrule')

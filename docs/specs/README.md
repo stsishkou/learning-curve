@@ -1,0 +1,23 @@
+# Rule specs
+
+What must hold, as short rules. Each rule has a stable ID, a status (`holds`, `planned` or `question`) and a pin to
+the test that fails when the rule breaks. A narrative doc, a README or a skill cites a rule by its ID instead of
+restating it, so a rule is changed in one place.
+
+How to write, change and review them: the `rule-specs` skill, `.claude/skills/rule-specs/SKILL.md`. Check them with
+`node .claude/skills/rule-specs/scripts/check-specs.mjs`.
+
+| Spec | Prefix | Covers |
+|---|---|---|
+| [rebalance.md](rebalance.md) | RB | Re-balancing one calendar: the request, the rhythm, the order of aims, the time of day, the stored change, the options and the service |
+| [rebalance-room.md](rebalance-room.md) | RB | The study time and the room a re-balance places into: study windows, past midnight too, the study day of a session, free slots, the day limit and the budget |
+| [schedule.md](schedule.md) | SC | How late a course or the plan is: the three gaps in days, the target, the planned finish and the pace |
+| [desktop-app.md](desktop-app.md) | MAC | The Mac menu-bar app over the shared stopwatch: the contract, the presses, the connection, the lists and the timer |
+| [desktop-app-mark.md](desktop-app-mark.md) | MAC | The Mac app's reminder mark: what is due, the press, how loud it is and where it sits |
+| [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |
+
+Specs not written yet, in the order the work is likely to need them:
+
+- the shared stopwatch's own rules, now in the tests of `packages/plan-domain/src/focus/`;
+- placement beyond re-balance: the free slot, New course, catch-up and slide;
+- time off.

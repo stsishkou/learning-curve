@@ -9,21 +9,29 @@ import {
   CalendarClock,
   CalendarSync,
   Clock,
+  FileText,
   Globe,
+  GraduationCap,
   History,
   Keyboard,
   Maximize,
   Maximize2,
   Printer,
   MoveHorizontal,
+  PanelRight,
   Redo2,
   Search,
+  Settings,
   Trash2,
+  Type,
   Undo2,
+  Coffee,
+  Link2,
 } from '@lc/ui'
 
 import type { PlannerAction } from './planner-actions'
 import type { PlannerViewState } from './use-planner-view'
+import type { WidePanel, WidePanels } from './use-wide-panels'
 
 export type DialogName =
   | 'calendars'
@@ -36,9 +44,14 @@ export type DialogName =
   | 'zone'
   | 'busy'
   | 'integrations'
+  | 'planFile'
   | 'sync'
   | 'syncReview'
   | 'export'
+  | 'countdown'
+  | 'settings'
+  | 'daysOff'
+  | 'course'
 
 interface Context {
   nav: PlannerViewState
@@ -49,14 +62,21 @@ interface Context {
   history: { cursor: number; total: number; canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void }
   /** Name of the second time zone of the hour column, when one is chosen */
   secondZone?: string | undefined
-  /** The calendar integrations: `waiting` edits made in calendar apps wait for the person */
-  integrations: { waiting: number }
-  /** Present where the browser can show notifications */
-  reminders?: { on: boolean; toggle: () => void } | undefined
+  /**
+   * The calendar integrations: `waiting` edits made in calendar apps wait for the person; `attention` when those or
+   * a problem only the person can fix do
+   */
+  integrations: { waiting: number; attention: boolean }
+  /** Present where the browser can show notifications: `lead` is how many minutes before a start they come */
+  reminders?: { on: boolean; lead: number; toggle: () => void } | undefined
   /** Present where the browser can fill the whole screen */
   fullscreen?: { on: boolean; toggle: () => void } | undefined
+  /** Present in the wide layout: which side panels are shown next to the calendar */
+  panels?: { shown: WidePanels; toggle: (panel: WidePanel) => void } | undefined
   /** The help marks next to the main features */
   help: { on: boolean; toggle: () => void }
+  /** Buttons with an icon show only the icon */
+  iconsOnly: { on: boolean; toggle: () => void }
   trashCount: number
   overdueCount: number
   open: (dialog: DialogName) => void
@@ -116,6 +136,14 @@ export function buildActions(ctx: Context): PlannerAction[] {
       run: () => ctx.open('trash'),
     },
     {
+      id: 'days-off',
+      group: plan,
+      label: m.days_off(),
+      icon: <Coffee {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('daysOff'),
+    },
+    {
       id: 'catch-up',
       group: plan,
       label: m.catchup(),
@@ -140,6 +168,14 @@ export function buildActions(ctx: Context): PlannerAction[] {
       icon: <Calendar {...ICON} />,
       menu: 'always',
       run: () => ctx.open('calendars'),
+    },
+    {
+      id: 'new-course',
+      group: plan,
+      label: m.new_course(),
+      icon: <GraduationCap {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('course'),
     },
   ]
 
@@ -195,6 +231,17 @@ export function buildActions(ctx: Context): PlannerAction[] {
       run: nav.toggleHideDone,
     },
     {
+      id: 'threads',
+      group: view,
+      label: m.show_threads_hint(),
+      menuLabel: m.show_threads(),
+      keys: 'K',
+      icon: <Link2 {...ICON} />,
+      checked: nav.threads,
+      menu: timeGrid || nav.view === 'month' ? 'narrow' : undefined,
+      run: nav.toggleThreads,
+    },
+    {
       id: 'print',
       group: view,
       label: m.print_view_hint(),
@@ -231,6 +278,30 @@ export function buildActions(ctx: Context): PlannerAction[] {
           },
         ]
       : []),
+    ...(ctx.panels
+      ? [
+          {
+            id: 'panel-next',
+            group: view,
+            label: ctx.panels.shown.next ? m.panel_next_hide() : m.panel_next_show(),
+            menuLabel: m.panel_next(),
+            icon: <PanelRight {...ICON} />,
+            checked: ctx.panels.shown.next,
+            menu: 'narrow' as const,
+            run: () => ctx.panels?.toggle('next'),
+          },
+          {
+            id: 'panel-insights',
+            group: view,
+            label: ctx.panels.shown.insights ? m.panel_insights_hide() : m.panel_insights_show(),
+            menuLabel: m.panel_insights(),
+            icon: <PanelRight {...ICON} />,
+            checked: ctx.panels.shown.insights,
+            menu: 'narrow' as const,
+            run: () => ctx.panels?.toggle('insights'),
+          },
+        ]
+      : []),
     {
       id: 'second-zone',
       group: view,
@@ -241,11 +312,23 @@ export function buildActions(ctx: Context): PlannerAction[] {
       run: () => ctx.open('zone'),
     },
     {
+      id: 'plan-file',
+      group: plan,
+      label: m.open_plan_file(),
+      icon: <FileText {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('planFile'),
+    },
+    {
       id: 'integrations',
       group: plan,
       label: m.integrations_title(),
       icon: <CalendarSync {...ICON} />,
-      badge: ctx.integrations.waiting ? String(ctx.integrations.waiting) : undefined,
+      badge: ctx.integrations.waiting ? (
+        String(ctx.integrations.waiting)
+      ) : ctx.integrations.attention ? (
+        <span aria-hidden className="inline-block size-2 rounded-full bg-today" />
+      ) : undefined,
       menu: 'always',
       run: () => ctx.open('integrations'),
     },
@@ -254,7 +337,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
           {
             id: 'reminders',
             group: plan,
-            label: m.reminders(),
+            label: m.reminders({ count: ctx.reminders.lead }),
             menuLabel: m.reminders_short(),
             icon: <Bell {...ICON} />,
             checked: ctx.reminders.on,
@@ -273,6 +356,23 @@ export function buildActions(ctx: Context): PlannerAction[] {
       checked: ctx.help.on,
       menu: 'always',
       run: ctx.help.toggle,
+    },
+    {
+      id: 'icons-only',
+      group: plan,
+      label: m.icons_only(),
+      icon: <Type {...ICON} />,
+      checked: ctx.iconsOnly.on,
+      menu: 'always',
+      run: ctx.iconsOnly.toggle,
+    },
+    {
+      id: 'settings',
+      group: plan,
+      label: m.settings(),
+      icon: <Settings {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('settings'),
     },
     {
       id: 'shortcuts',

@@ -1,0 +1,13 @@
+import { m } from '@lc/i18n/messages'
+import type { DayKind } from '@lc/plan-domain'
+
+const NAMES: Record<DayKind, () => string> = {
+  holiday: m.day_kind_holiday,
+  off: m.day_kind_off,
+  sick: m.day_kind_sick,
+  vacation: m.day_kind_vacation,
+  note: m.day_kind_note,
+}
+
+/** What a kind of day set apart is called. */
+export const dayKindName = (kind: DayKind): string => NAMES[kind]()

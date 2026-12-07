@@ -1,0 +1,1201 @@
+import { titleInside } from './course-title'
+import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
+import { DAY_KINDS, dayEntries, parseDayDraft, type DayDraft, type DayEntry } from './days'
+import {
+  BUDGET_RANGE,
+  DAY_LIMIT_RANGE,
+  HEX_COLOR,
+  LOCAL_TIME,
+  ORIGIN_FIELDS,
+  STOPWATCH_FIELDS,
+  TITLE_MAX,
+  applyEdits,
+  calendarDay,
+  forgetFinish,
+  forgetTime,
+  halfHours,
+  isRecord,
+  mondayDay,
+  NOTE_MAX,
+  parsePatch,
+  patchProblem,
+  without,
+  withoutRecord,
+  type EventPatch,
+  type PlanEdits,
+} from './edits'
+import { weekReview } from './goals'
+import { isSessionKind, type SessionKind } from './kinds'
+import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
+import { isDone, isSession } from './progress'
+import {
+  PLAIN_WEEKLY_RULE,
+  endedBefore,
+  followingOf,
+  repeatEnd,
+  repeatsBefore,
+  repeatsOn,
+  weekdaysOf,
+} from './recurrence'
+import { REMINDER_MAX, isReminder, type Reminder } from './reminder'
+import { groupKey } from './sitting-state'
+import { slideMoves } from './slide'
+import { parseStudyTime } from './study-window'
+import { deleteFromTrash, purgeTrash } from './trash'
+import type { Plan, PlanEvent, SessionMove, StudyWindow, WeekNote } from './types'
+
+/** What a new event needs; the uid is assigned when the change is applied. */
+export interface NewEvent {
+  calendar: string
+  title: string
+  start: string
+  end: string
+  description: string
+  /** `free` events do not count toward the weekly budget */
+  availability: 'busy' | 'free'
+  /**
+   * `lab` for a hands-on session that cannot be paused, `quiz` and `exam` for the other checkpoints of a course; a
+   * session is `study` when this is left out. `milestone` is the calendar's deadline: all day and free, with `start`
+   * and `end` both at 00:00 of its day
+   */
+  kind?: SessionKind | 'milestone'
+  /**
+   * Makes the event repeat every week on the named days, e.g. `FREQ=WEEKLY;BYDAY=TU,TH`, through a last day when
+   * the rule ends with one (`;UNTIL=20261210T205959Z`). `start` is the first repeat and must fall on one of those
+   * days. A repeat is a habit, never a course session: it cannot be marked done
+   */
+  rrule?: string
+  /**
+   * An event without hours: `start` is 00:00 of its first day and `end` 00:00 of the day after its last. Busy, it
+   * keeps study off those days and leaves the weekly budget as it is
+   */
+  allDay?: boolean | undefined
+  /** The event's own reminder: minutes before its start, or `off`. Left out, it takes the person's usual lead */
+  reminder?: Reminder | undefined
+}
+
+/** A session of a course that is being added: its calendar is the course itself. */
+export type NewSession = Omit<NewEvent, 'calendar'>
+
+/** One change a person makes to the plan in the viewer. The same value is applied in the browser and stored by the server. */
+/** What one repeat may have of its own once it leaves its series */
+export const REPEAT_FIELDS = ['title', 'description', 'calendar'] as const
+export type RepeatFields = Partial<Pick<PlanEvent, (typeof REPEAT_FIELDS)[number]>>
+
+/** What a series may change from one repeat on */
+export const FOLLOWING_FIELDS = ['title', 'description', 'calendar', 'start', 'end', 'rrule'] as const
+export type FollowingPatch = Partial<Pick<PlanEvent, (typeof FOLLOWING_FIELDS)[number]>>
+
+/** `patch` when it names nothing but `fields`, else null. */
+function only<K extends keyof EventPatch>(patch: EventPatch | null, fields: readonly K[]): Pick<EventPatch, K> | null {
+  if (!patch) return null
+  const allowed: readonly string[] = fields
+  return Object.keys(patch).every((key) => allowed.includes(key)) ? patch : null
+}
+
+export type PlanChange =
+  /** `null` drops the manual changes of a generated event */
+  | { type: 'event.patch'; uid: string; patch: EventPatch | null }
+  | { type: 'event.add'; event: NewEvent }
+  /** Moves the event to the trash */
+  | { type: 'event.remove'; uid: string }
+  /**
+   * Moves one repeat of a series and leaves the others where they are: the repeat on `day` (`YYYY-MM-DD`) is
+   * skipped and an event of its own takes its place at `start`–`end`, with the `fields` that differ for it. The new
+   * event remembers its series and its day there
+   */
+  | { type: 'event.detach'; uid: string; day: string; start: string; end: string; fields?: RepeatFields | undefined }
+  /**
+   * Changes a series from its repeat on `day` (`YYYY-MM-DD`) on: the series ends the day before, and a new series
+   * starts on `day` with the `patch` applied, whose `start` and `end` are its first repeat. `patch: null` stops the
+   * series there, and takes along the repeats moved alone from that day on. On the first repeat it is the whole
+   * series that changes or goes
+   */
+  | { type: 'event.following'; uid: string; day: string; patch: FollowingPatch | null }
+  /**
+   * Splits a session into parts that add up to its length: the first part keeps the event and its uid, the others
+   * are new events with the same title and notes
+   */
+  | { type: 'event.split'; uid: string; parts: Slot[] }
+  /**
+   * Without an id a new calendar is created. `short` is the course's name in exported titles: left out it stays
+   * as it was, and an empty one clears it. A session of the calendar whose title opens with that name and a
+   * dash loses them: the calendar says the course.
+   */
+  | { type: 'calendar.save'; id?: string | undefined; name: string; color: string; short?: string | undefined }
+  /** Moves the calendar and its events to the trash */
+  | { type: 'calendar.remove'; id: string }
+  /** Moves every event of the calendar to the trash and keeps the calendar */
+  | { type: 'calendar.clear'; id: string }
+  /** Lists the calendars in this order; the ones not named follow in their own order */
+  | { type: 'calendars.order'; ids: string[] }
+  /** Hides the calendar and its events from every view, or shows them again; they stay planned */
+  | { type: 'calendar.hide'; id: string; hidden: boolean }
+  /** Gives the calendar these labels, all of them: an empty list takes every label off */
+  | { type: 'calendar.labels'; id: string; labels: string[] }
+  /**
+   * Gives the calendar its planned finish, the `day` (`YYYY-MM-DD`) its course is meant to be done by; null clears it.
+   * It is not a deadline: no rule checks it and no session move changes it
+   */
+  | { type: 'calendar.finish'; id: string; day: string | null }
+  /** Renames a label on every calendar that carries it; `to: null` takes it off all of them */
+  | { type: 'label.rename'; from: string; to: string | null }
+  /** Hides every calendar that carries the label, or shows them all again, as one step */
+  | { type: 'label.hide'; label: string; hidden: boolean }
+  /** Keeps the review of the week starting on Monday `week`: the note, with the week's numbers as they are now */
+  | { type: 'week.review'; week: string; note: string }
+  /** Brings back the listed events and calendars, or the whole trash when neither is given */
+  | { type: 'trash.restore'; events?: string[] | undefined; calendars?: string[] | undefined }
+  /**
+   * Removes the listed events and calendars from the trash for good (a calendar with the events that would come back
+   * with it), or the whole trash when neither is given
+   */
+  | { type: 'trash.empty'; events?: string[] | undefined; calendars?: string[] | undefined }
+  /**
+   * Moves every session that is not done and starts on `from` (`YYYY-MM-DD`) or later by days, hours or both, in the
+   * `calendars` named or in all of them: the way to catch up after time off, or to study later in the day. With
+   * `deadlines`, the deadlines of those calendars move by the same days, whatever their date
+   */
+  | {
+      type: 'events.shift'
+      /** Ids, each once; absent for every calendar */
+      calendars?: string[] | undefined
+      from: string
+      days?: number | undefined
+      hours?: number | undefined
+      deadlines?: true | undefined
+    }
+  /** Puts several sessions into new slots as one step: a catch-up scenario, or the re-balance of `calendar` */
+  | {
+      type: 'events.move'
+      moves: SessionMove[]
+      paced?: boolean | undefined
+      reason?: 'rebalance' | undefined
+      calendar?: string | undefined
+    }
+  /** Marks several sessions done or not done as one step; `actual` logs the minutes some of them took, by uid */
+  | { type: 'events.done'; uids: string[]; done: boolean; actual?: Record<string, number> | undefined }
+  /**
+   * Finishes a session timed by the Focus page's stopwatch: done, with the minutes worked, the moment the stopwatch
+   * first started (Minsk wall-clock) and the minutes it stood paused. Only the app sends it, never an update
+   */
+  | { type: 'session.finish'; uid: string; actual: number; began: string; paused: number }
+  /**
+   * Takes an open session of a later day to work on now: it moves to `start`–`end` and keeps the day it left, and
+   * `moves` slide the sessions after it in its course into the slots that frees. Only the app sends it, never an update
+   */
+  | { type: 'session.pull'; uid: string; start: string; end: string; moves: SessionMove[] }
+  /** Adds another sitting of the session `uid` belongs to, linked to it, and marks its latest done sitting unfinished */
+  | { type: 'session.continue'; uid: string; start: string; end: string }
+  /** Gives the plan another name: the heading of the viewer and the names of the files it downloads */
+  | { type: 'plan.rename'; title: string }
+  /** Names the calendar whose deadline the countdown follows; null: the nearest deadline, whichever calendar's it is */
+  | { type: 'plan.countdown'; calendar: string | null }
+  /** Hours of study a week may hold */
+  | { type: 'plan.budget'; hours: number }
+  /** The most hours of study in one day; null: no limit */
+  | { type: 'plan.dayLimit'; hours: number | null }
+  /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
+  | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
+  /**
+   * Moves the open sessions past the days without study: in each calendar with a session on such a day on or after
+   * `from`, that session and the later ones refill the days the course studies on, in order
+   */
+  | { type: 'events.slide'; from: string; calendars?: string[] | undefined }
+  /**
+   * Sets days apart from study, or changes the entry with that `id`. It moves no session unless `slide` is set: then
+   * the open sessions on those days go past them in the same step, as `events.slide` from the entry's first day would
+   * move them, and finding none to move is not a failure
+   */
+  | { type: 'day.save'; entry: DayDraft; slide?: true | undefined }
+  /** Takes the entry away, one of the plan's own content too */
+  | { type: 'day.remove'; id: string }
+  /** Adds the review sessions of one finished module, as one step */
+  | { type: 'reviews.plan'; reviews: NewEvent[] }
+  /** Adds a course as one step: a new calendar with that name and color, and its sessions in it */
+  | {
+      type: 'course.add'
+      name: string
+      color: string
+      sessions: NewSession[]
+      labels?: string[] | undefined
+      /** The course's name in exported titles; the calendar's name when left out */
+      short?: string | undefined
+      /** The planned finish, `YYYY-MM-DD`; the session day of its last session when left out */
+      finish?: string | undefined
+    }
+  /** Adds several events to calendars that exist, as one step */
+  | { type: 'events.add'; events: NewEvent[] }
+
+/** A stretch of time as wall-clock strings; it may run past midnight. */
+export interface Slot {
+  start: string
+  end: string
+}
+
+/** At most this many parts come out of one session. */
+export const SPLIT_PARTS_MAX = 8
+
+/** A change that cannot be applied; `message` is safe to show. */
+export class PlanChangeError extends Error {}
+
+const PATCH_PROBLEMS = {
+  order: 'The event must end after it starts',
+  kind: 'Only a session (study, lab, quiz or exam) changes its kind',
+} as const
+
+const fail = (message: string): never => {
+  throw new PlanChangeError(message)
+}
+
+function parseNewSession(raw: unknown): NewSession {
+  const patch = parsePatch(isRecord(raw) ? { ...raw, rrule: undefined, calendar: undefined, kind: undefined } : raw)
+  if (!isRecord(raw) || !patch?.title || !patch.start || !patch.end) {
+    return fail('A new event needs a title, a start and an end, with times like 2026-11-23T12:00')
+  }
+  const event: NewSession = {
+    title: patch.title,
+    start: patch.start,
+    end: patch.end,
+    description: patch.description ?? '',
+    availability: raw.availability === 'free' ? 'free' : 'busy',
+  }
+  if (isSessionKind(raw.kind) && raw.kind !== 'study') event.kind = raw.kind
+  if (raw.kind === 'milestone') {
+    if (patch.start !== patch.end || !patch.start.endsWith('T00:00')) {
+      return fail(`"${patch.title}": a milestone starts and ends at 00:00 of its day`)
+    }
+    if (raw.rrule !== undefined) return fail(`"${patch.title}": a milestone never repeats`)
+    return { ...event, kind: 'milestone', availability: 'free' }
+  }
+  if (raw.rrule !== undefined) {
+    const { rrule } = raw
+    if (typeof rrule !== 'string' || !PLAIN_WEEKLY_RULE.test(rrule)) {
+      return fail(`"${patch.title}": rrule must look like FREQ=WEEKLY;BYDAY=TU,TH`)
+    }
+    if (!weekdaysOf(rrule).includes(weekday(parseLocal(patch.start)))) {
+      return fail(`"${patch.title}": the first repeat must start on one of the days of its rrule`)
+    }
+    if (repeatEnd(rrule) <= parseLocal(patch.start)) {
+      return fail(`"${patch.title}": the repeat ends before its first repeat`)
+    }
+    event.rrule = rrule
+  }
+  if (raw.allDay !== undefined && typeof raw.allDay !== 'boolean') {
+    return fail(`"${patch.title}": allDay is true or false`)
+  }
+  if (raw.allDay === true) {
+    if (!patch.start.endsWith('T00:00') || !patch.end.endsWith('T00:00') || patch.end <= patch.start) {
+      return fail(
+        `"${patch.title}": an all-day event starts at 00:00 of its first day and ends at 00:00 after its last`,
+      )
+    }
+    event.allDay = true
+  }
+  if (raw.reminder !== undefined) {
+    if (!isReminder(raw.reminder)) {
+      return fail(`"${patch.title}": reminder is minutes before the start, up to ${REMINDER_MAX}, or "off"`)
+    }
+    event.reminder = raw.reminder
+  }
+  return event
+}
+
+function parseNewEvent(raw: unknown): NewEvent {
+  const session = parseNewSession(raw)
+  const calendar = isRecord(raw) && typeof raw.calendar === 'string' ? raw.calendar.trim() : ''
+  return calendar ? { calendar, ...session } : fail(`"${session.title}": a new event needs a calendar`)
+}
+
+/** At most this many events come in one change: more is a mistake, not a plan. */
+const MANY_MAX = 400
+
+function parseMany<T>(value: unknown, name: string, parse: (raw: unknown) => T): T[] {
+  if (!Array.isArray(value) || !value.length) return fail(`${name} must list the events to add`)
+  if (value.length > MANY_MAX) return fail(`${name} lists more than ${MANY_MAX} events`)
+  return value.map(parse)
+}
+
+/** Reads a change from untrusted input. Throws `PlanChangeError` when it is malformed. */
+export function parseChange(input: unknown): PlanChange {
+  if (!isRecord(input) || typeof input.type !== 'string') return fail('A change needs a type')
+  const text = (key: string): string => {
+    const value = input[key]
+    return typeof value === 'string' && value.trim() ? value.trim() : fail(`${key} is required`)
+  }
+  const idList = (key: string): string[] | undefined => {
+    const value = input[key]
+    if (value === undefined) return undefined
+    return Array.isArray(value) && value.every((id) => typeof id === 'string')
+      ? value
+      : fail(`${key} must be a list of ids`)
+  }
+  switch (input.type) {
+    case 'event.patch': {
+      if (input.patch === null) return { type: 'event.patch', uid: text('uid'), patch: null }
+      const raw = input.patch
+      if (isRecord(raw) && STOPWATCH_FIELDS.some((key) => raw[key] !== undefined)) {
+        return fail(`${STOPWATCH_FIELDS.join(', ')} are written by the stopwatch of the Focus page, never sent`)
+      }
+      if (isRecord(raw) && ORIGIN_FIELDS.some((key) => raw[key] !== undefined)) {
+        return fail(`${ORIGIN_FIELDS.join(' and ')} are kept by the app, never sent`)
+      }
+      const patch = parsePatch(raw)
+      return patch
+        ? { type: 'event.patch', uid: text('uid'), patch }
+        : fail('patch has a field of the wrong type or format')
+    }
+    case 'event.add':
+      return { type: 'event.add', event: parseNewEvent(input.event) }
+    case 'reviews.plan':
+      return { type: 'reviews.plan', reviews: parseMany(input.reviews, 'reviews', parseNewEvent) }
+    case 'events.add':
+      return { type: 'events.add', events: parseMany(input.events, 'events', parseNewEvent) }
+    case 'course.add': {
+      const color = text('color')
+      if (!HEX_COLOR.test(color)) return fail('color must look like #1a2b3c')
+      const labels = labelList(input.labels)
+      const finish = input.finish === undefined ? undefined : calendarDay(input.finish)
+      if (finish === null) return fail('finish must be a day like 2026-11-23, or left out')
+      return {
+        type: 'course.add',
+        name: text('name'),
+        color,
+        sessions: parseMany(input.sessions, 'sessions', parseNewSession),
+        ...(labels.length ? { labels } : {}),
+        ...(typeof input.short === 'string' && input.short.trim() ? { short: input.short.trim() } : {}),
+        ...(finish ? { finish } : {}),
+      }
+    }
+    case 'event.remove':
+      return { type: 'event.remove', uid: text('uid') }
+    case 'plan.rename':
+      return { type: 'plan.rename', title: text('title').slice(0, TITLE_MAX) }
+    case 'plan.countdown':
+      return { type: 'plan.countdown', calendar: input.calendar === null ? null : text('calendar') }
+    case 'plan.budget': {
+      const hours = halfHours(input.hours, BUDGET_RANGE)
+      if (hours === null) return fail(`hours must be ${BUDGET_RANGE.min} to ${BUDGET_RANGE.max}`)
+      return { type: 'plan.budget', hours }
+    }
+    case 'plan.dayLimit': {
+      if (input.hours === null) return { type: 'plan.dayLimit', hours: null }
+      const hours = halfHours(input.hours, DAY_LIMIT_RANGE)
+      if (hours === null) return fail(`hours must be ${DAY_LIMIT_RANGE.min} to ${DAY_LIMIT_RANGE.max}, or null`)
+      return { type: 'plan.dayLimit', hours }
+    }
+    case 'plan.studyTime': {
+      if (input.windows === null) return { type: 'plan.studyTime', windows: null }
+      const windows = parseStudyTime(input.windows)
+      if (!windows) {
+        return fail('windows must have hours like 19:00 to 22:30, with a gap between two of one weekday, or be null')
+      }
+      return { type: 'plan.studyTime', windows }
+    }
+    case 'events.slide': {
+      const from = text('from')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return fail('from must look like 2026-11-23')
+      const { calendars } = input
+      if (calendars === undefined) return { type: 'events.slide', from }
+      const valid =
+        Array.isArray(calendars) &&
+        calendars.length > 0 &&
+        calendars.every((id): id is string => typeof id === 'string' && id !== '')
+      return valid
+        ? { type: 'events.slide', from, calendars: [...new Set(calendars)] }
+        : fail('calendars must be a list of calendar ids; leave it out for all')
+    }
+    case 'day.save': {
+      const entry = parseDayDraft(input.entry)
+      if (!entry) {
+        return fail(`entry needs a kind (${DAY_KINDS.join(', ')}) and a day like 2026-12-24, with "to" on or after it`)
+      }
+      const id = isRecord(input.entry) && typeof input.entry.id === 'string' ? input.entry.id : ''
+      if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
+      return { type: 'day.save', entry: id ? { ...entry, id } : entry, ...(input.slide ? { slide: true } : {}) }
+    }
+    case 'day.remove':
+      return { type: 'day.remove', id: text('id') }
+    case 'calendar.save': {
+      const color = text('color')
+      if (!HEX_COLOR.test(color)) return fail('color must look like #1a2b3c')
+      const id = typeof input.id === 'string' && input.id ? input.id : undefined
+      const short = typeof input.short === 'string' ? { short: input.short.trim() } : {}
+      return { type: 'calendar.save', id, name: text('name'), color, ...short }
+    }
+    case 'event.detach': {
+      const [day, start, end] = [text('day'), text('start'), text('end')]
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail('day must look like 2026-11-23')
+      if (!LOCAL_TIME.test(start) || !LOCAL_TIME.test(end)) return fail('Times must look like 2026-11-23T12:00')
+      if (input.fields === undefined) return { type: 'event.detach', uid: text('uid'), day, start, end }
+      const fields = only(parsePatch(input.fields), REPEAT_FIELDS)
+      return fields
+        ? { type: 'event.detach', uid: text('uid'), day, start, end, fields }
+        : fail(`fields may carry ${REPEAT_FIELDS.join(', ')}`)
+    }
+    case 'event.following': {
+      const day = text('day')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail('day must look like 2026-11-23')
+      if (input.patch === null) return { type: 'event.following', uid: text('uid'), day, patch: null }
+      const patch = only(parsePatch(input.patch), FOLLOWING_FIELDS)
+      return patch
+        ? { type: 'event.following', uid: text('uid'), day, patch }
+        : fail(`patch may carry ${FOLLOWING_FIELDS.join(', ')}`)
+    }
+    case 'event.split': {
+      const { parts } = input
+      if (!Array.isArray(parts) || parts.length < 2 || parts.length > SPLIT_PARTS_MAX) {
+        return fail(`parts must list 2 to ${SPLIT_PARTS_MAX} slots`)
+      }
+      return {
+        type: 'event.split',
+        uid: text('uid'),
+        parts: parts.map((part: unknown): Slot => {
+          const start = isRecord(part) ? part.start : undefined
+          const end = isRecord(part) ? part.end : undefined
+          return typeof start === 'string' && typeof end === 'string' && LOCAL_TIME.test(start) && LOCAL_TIME.test(end)
+            ? { start, end }
+            : fail('A part needs a start and an end like 2026-11-23T12:00')
+        }),
+      }
+    }
+    case 'calendar.remove':
+      return { type: 'calendar.remove', id: text('id') }
+    case 'calendar.clear':
+      return { type: 'calendar.clear', id: text('id') }
+    case 'calendars.order': {
+      const { ids } = input
+      if (
+        !Array.isArray(ids) ||
+        !ids.length ||
+        !ids.every((id): id is string => typeof id === 'string' && id !== '') ||
+        new Set(ids).size !== ids.length
+      ) {
+        return fail('ids must list calendar ids, each once')
+      }
+      return { type: 'calendars.order', ids }
+    }
+    case 'calendar.hide':
+      return typeof input.hidden === 'boolean'
+        ? { type: 'calendar.hide', id: text('id'), hidden: input.hidden }
+        : fail('hidden must be true or false')
+    case 'calendar.labels':
+      return Array.isArray(input.labels)
+        ? { type: 'calendar.labels', id: text('id'), labels: labelList(input.labels) }
+        : fail('labels must list texts; an empty list takes every label off')
+    case 'calendar.finish': {
+      const id = text('id')
+      if (input.day === null) return { type: 'calendar.finish', id, day: null }
+      const day = calendarDay(input.day)
+      return day ? { type: 'calendar.finish', id, day } : fail('day must be a day like 2026-11-23, or null to clear it')
+    }
+    case 'label.rename': {
+      const from = cleanLabel(text('from'))
+      if (input.to === null) return { type: 'label.rename', from, to: null }
+      const to = cleanLabel(text('to'))
+      return to ? { type: 'label.rename', from, to } : fail('to must name the label')
+    }
+    case 'label.hide':
+      return typeof input.hidden === 'boolean'
+        ? { type: 'label.hide', label: cleanLabel(text('label')), hidden: input.hidden }
+        : fail('hidden must be true or false')
+    case 'week.review': {
+      const week = mondayDay(input.week)
+      if (!week) return fail('week must be a Monday, YYYY-MM-DD')
+      return { type: 'week.review', week, note: typeof input.note === 'string' ? input.note : '' }
+    }
+    case 'trash.restore':
+      return { type: 'trash.restore', events: idList('events'), calendars: idList('calendars') }
+    case 'trash.empty':
+      return { type: 'trash.empty', events: idList('events'), calendars: idList('calendars') }
+    case 'events.shift': {
+      const amount = (key: 'days' | 'hours', valid: (n: number) => boolean, message: string): number | undefined => {
+        const value = input[key]
+        if (value === undefined || value === 0) return undefined
+        return typeof value === 'number' && valid(value) ? value : fail(message)
+      }
+      const days = amount('days', (n) => Number.isInteger(n) && Math.abs(n) <= 366, 'days must be a whole number')
+      const hours = amount(
+        'hours',
+        (n) => Number.isInteger(n * 2) && Math.abs(n) <= 23.5,
+        'hours must be whole or half, less than a day',
+      )
+      if (days === undefined && hours === undefined) return fail('Give days or hours to shift by, not zero')
+      const from = text('from')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return fail('from must look like 2026-11-23')
+      // A change stored before a shift could take several calendars names its one `calendar`.
+      const { calendars = typeof input.calendar === 'string' && input.calendar ? [input.calendar] : undefined } = input
+      const valid =
+        calendars === undefined ||
+        (Array.isArray(calendars) &&
+          calendars.length > 0 &&
+          calendars.every((id): id is string => typeof id === 'string' && id !== '') &&
+          new Set(calendars).size === calendars.length)
+      if (!valid) return fail('calendars must be a list of calendar ids, each once; leave it out for all')
+      const { deadlines = false } = input
+      if (typeof deadlines !== 'boolean') return fail('deadlines must be true or left out')
+      if (deadlines && days === undefined) return fail('deadlines needs days')
+      return {
+        type: 'events.shift',
+        calendars,
+        from,
+        days,
+        hours,
+        ...(deadlines ? { deadlines: true } : {}),
+      }
+    }
+    case 'events.move': {
+      const { moves, reason, calendar } = input
+      if (!Array.isArray(moves) || !moves.length) return fail('moves must be a list of sessions and their slots')
+      if (reason !== undefined && reason !== 'rebalance') return fail('reason can only be "rebalance"')
+      return {
+        type: 'events.move',
+        moves: moves.map((move: unknown) => {
+          if (!isRecord(move) || typeof move.uid !== 'string') return fail('A move needs a uid')
+          const { uid, start, end } = move
+          if (
+            typeof start !== 'string' ||
+            typeof end !== 'string' ||
+            !LOCAL_TIME.test(start) ||
+            !LOCAL_TIME.test(end)
+          ) {
+            return fail('Times must look like 2026-11-23T12:00')
+          }
+          return { uid, start, end }
+        }),
+        paced: input.paced === true ? true : undefined,
+        reason: reason === 'rebalance' ? 'rebalance' : undefined,
+        calendar: typeof calendar === 'string' && calendar ? calendar : undefined,
+      }
+    }
+    case 'events.done': {
+      const { uids, done } = input
+      if (!Array.isArray(uids) || !uids.every((uid) => typeof uid === 'string') || typeof done !== 'boolean') {
+        return fail('uids must be a list of ids and done a boolean')
+      }
+      if (input.actual === undefined) return { type: 'events.done', uids, done }
+      const times = input.actual
+      if (!done || !isRecord(times) || Array.isArray(times)) {
+        return fail('actual gives minutes by uid, only for sessions marked done')
+      }
+      const actual: Record<string, number> = {}
+      for (const [uid, minutes] of Object.entries(times)) {
+        const logged = parsePatch({ actual: minutes })?.actual
+        if (!uids.includes(uid) || logged === undefined) {
+          return fail(`actual of "${uid}" must be 5 to 1440 whole minutes, for a session in uids`)
+        }
+        actual[uid] = logged
+      }
+      return { type: 'events.done', uids, done, actual }
+    }
+    case 'session.finish': {
+      const { actual, began, paused } =
+        parsePatch({ actual: input.actual, began: input.began, paused: input.paused }) ?? {}
+      if (actual === undefined || began === undefined || paused === undefined) {
+        return fail('session.finish needs actual (5 to 1440 minutes), began like 2026-11-23T12:00 and paused minutes')
+      }
+      return { type: 'session.finish', uid: text('uid'), actual, began, paused }
+    }
+    case 'session.continue': {
+      const [start, end] = [text('start'), text('end')]
+      if (!LOCAL_TIME.test(start) || !LOCAL_TIME.test(end)) return fail('Times must look like 2026-11-23T12:00')
+      return { type: 'session.continue', uid: text('uid'), start, end }
+    }
+    case 'session.pull': {
+      const slot = (value: unknown): SessionMove => {
+        if (!isRecord(value) || typeof value.uid !== 'string' || !value.uid) return fail('A move needs a uid')
+        const { uid, start, end } = value
+        if (typeof start !== 'string' || typeof end !== 'string' || !LOCAL_TIME.test(start) || !LOCAL_TIME.test(end)) {
+          return fail('Times must look like 2026-11-23T12:00')
+        }
+        return { uid, start, end }
+      }
+      const { moves = [] } = input
+      if (!Array.isArray(moves)) return fail('moves must be a list of sessions and their slots')
+      const { uid, start, end } = slot(input)
+      return { type: 'session.pull', uid, start, end, moves: moves.map(slot) }
+    }
+    default:
+      return fail(`Unknown change "${input.type}"`)
+  }
+}
+
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+
+/**
+ * The edits after one change. `base` is the plan without any edits: the generated schedule, or an opened file.
+ * Throws `PlanChangeError` when the change does not fit the plan.
+ */
+export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, now = Date.now()): PlanEdits {
+  const next: PlanEdits = {
+    version: 1,
+    events: { ...edits.events },
+    calendars: { ...edits.calendars },
+    added: [...edits.added],
+    removed: { events: { ...edits.removed.events }, calendars: { ...edits.removed.calendars } },
+    ...(edits.title ? { title: edits.title } : {}),
+    ...(edits.countdown ? { countdown: edits.countdown } : {}),
+    ...(edits.order ? { order: [...edits.order] } : {}),
+    ...(edits.hidden ? { hidden: [...edits.hidden] } : {}),
+    ...(edits.labels ? { labels: { ...edits.labels } } : {}),
+    ...(edits.finishes ? { finishes: { ...edits.finishes } } : {}),
+    ...(edits.weekNotes ? { weekNotes: [...edits.weekNotes] } : {}),
+    ...(edits.budget ? { budget: edits.budget } : {}),
+    ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
+    ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
+    ...(edits.days ? { days: { ...edits.days } } : {}),
+  }
+  const { removed } = next
+  const removedAt = new Date(now).toISOString()
+  const calendarExists = (id: string) =>
+    !(id in removed.calendars) && (id in next.calendars || base.calendars.some((c) => c.id === id))
+  /** One more event created in the viewer */
+  const add = (
+    event: NewEvent,
+    // Days without hours are time away from study, busy or not: never a session of a course.
+    kind: PlanEvent['kind'] = event.kind ?? (event.availability === 'free' || event.allDay ? 'personal' : 'study'),
+  ) => {
+    if (!calendarExists(event.calendar)) fail(`Unknown calendar "${event.calendar}"`)
+    if (!LOCAL_TIME.test(event.start) || !LOCAL_TIME.test(event.end)) fail('Times must look like 2026-11-23T12:00')
+    const { allDay, reminder, ...fields } = event
+    const created: PlanEvent = {
+      ...fields,
+      ...(reminder === undefined ? {} : { reminder }),
+      uid: `${newId('custom')}@learning-curve`,
+      kind,
+      ...(kind === 'milestone' || allDay ? { allDay: true } : {}),
+    }
+    if (patchProblem(created, {})) fail('The event must end after it starts')
+    next.added.push(created)
+  }
+  const hide = (ids: string[], hidden: boolean) => {
+    const others = (next.hidden ?? []).filter((other) => !ids.includes(other))
+    if (hidden && !applyEdits(base, next).plan.calendars.some((c) => !ids.includes(c.id) && !c.hidden)) {
+      fail('The last calendar shown cannot be hidden')
+    }
+    const all = hidden ? [...others, ...ids] : others
+    if (all.length) next.hidden = all
+    else delete next.hidden
+  }
+  const setLabels = (id: string, labels: string[]) => {
+    const rest = without(next.labels ?? {}, id)
+    const all = labels.length ? { ...rest, [id]: labels } : rest
+    if (Object.keys(all).length) next.labels = all
+    else delete next.labels
+  }
+  const setFinish = (id: string, day: string | null) => {
+    const rest = without(next.finishes ?? {}, id)
+    const all = day ? { ...rest, [id]: day } : rest
+    if (Object.keys(all).length) next.finishes = all
+    else delete next.finishes
+  }
+
+  switch (change.type) {
+    case 'event.patch': {
+      const { uid, patch } = change
+      if (patch?.calendar && !calendarExists(patch.calendar)) fail(`Unknown calendar "${patch.calendar}"`)
+      const current = next.added.find((e) => e.uid === uid)
+      if (current) {
+        if (!patch) return next
+        if (patch.kind !== undefined && !isSessionKind(current.kind)) fail(PATCH_PROBLEMS.kind)
+        const { rrule, skip, reminder, ...fields } = patch
+        // Only an event that repeats can change its days or skip one.
+        const repeat = current.rrule ? { ...(rrule ? { rrule } : {}), ...(skip ? { skip } : {}) } : {}
+        const kept = fields.actual === undefined ? current : withoutRecord(current)
+        const merged: PlanEvent = { ...kept, ...fields, ...repeat }
+        // The first resize keeps the length the session was planned with.
+        if (merged.estimate === undefined && length(merged) !== length(current)) {
+          merged.estimate = length(current) / MINUTE
+        }
+        if (reminder === 'usual') delete merged.reminder
+        else if (reminder !== undefined) merged.reminder = reminder
+        if (!merged.skip?.length) delete merged.skip
+        if (!merged.done) {
+          delete merged.done
+          forgetFinish(merged)
+        }
+        if (!merged.unfinished) delete merged.unfinished
+        if (merged.skipped) forgetTime(merged)
+        else delete merged.skipped
+        if (patchProblem(merged, {})) fail('The event must end after it starts')
+        next.added[next.added.indexOf(current)] = merged
+        return next
+      }
+      const original = base.events.find((e) => e.uid === uid) ?? fail(`Unknown event "${uid}"`)
+      if (!patch) {
+        next.events = without(next.events, uid)
+        return next
+      }
+      const earlier = next.events[uid] ?? {}
+      const merged: EventPatch = { ...(patch.actual === undefined ? earlier : withoutRecord(earlier)), ...patch }
+      // Keep only what differs from the original event, so the edits list real changes.
+      for (const key of ['title', 'description', 'start', 'end', 'calendar', 'rrule', 'kind'] as const) {
+        // oxlint-disable-next-line typescript/no-dynamic-delete -- the key is one of the names above
+        if (merged[key] === original[key]) delete merged[key]
+      }
+      if (merged.reminder === (original.reminder ?? 'usual')) delete merged.reminder
+      if (!(merged.done ?? original.done)) forgetFinish(merged)
+      // An opened plan file carries its marks in the event itself: taking one back is a change to keep.
+      if (!merged.unfinished === !original.unfinished) delete merged.unfinished
+      if (merged.skipped) forgetTime(merged)
+      else delete merged.skipped
+      if (!merged.done === !original.done) delete merged.done
+      if (!merged.skip?.length || !original.rrule) delete merged.skip
+      if (!original.rrule) delete merged.rrule
+      const problem = patchProblem(original, merged)
+      if (problem) fail(PATCH_PROBLEMS[problem])
+      if (Object.keys(merged).length) next.events[uid] = merged
+      else next.events = without(next.events, uid)
+      break
+    }
+    case 'event.add':
+      add(change.event)
+      break
+    case 'events.add':
+      for (const event of change.events) add(event)
+      break
+    case 'course.add': {
+      const taken = applyEdits(base, next).plan.calendars.some(
+        (c) => c.name.trim().toLowerCase() === change.name.toLowerCase(),
+      )
+      if (taken) fail(`A calendar named "${change.name}" already exists: add its sessions with events.add`)
+      const id = newId('cal')
+      next.calendars[id] = { name: change.name, color: change.color, ...(change.short ? { short: change.short } : {}) }
+      if (change.labels?.length) setLabels(id, change.labels)
+      for (const session of change.sessions) add({ ...session, calendar: id })
+      const last = next.added
+        .filter((e) => e.calendar === id && isSession(e))
+        .map((e) => e.start)
+        .toSorted()
+        .at(-1)
+      const finish = change.finish ?? last?.slice(0, 10)
+      if (finish) setFinish(id, finish)
+      break
+    }
+    case 'reviews.plan':
+      for (const review of change.reviews) add(review, 'review')
+      break
+    case 'event.detach': {
+      const series = applyEdits(base, next).plan.events.find((e) => e.uid === change.uid && e.rrule)
+      if (!series) return fail(`Unknown repeating event "${change.uid}"`)
+      if (change.fields?.calendar && !calendarExists(change.fields.calendar)) {
+        fail(`Unknown calendar "${change.fields.calendar}"`)
+      }
+      const { rrule: _rule, skip = [], done: _done, ...copy } = series
+      const single: PlanEvent = {
+        ...copy,
+        ...change.fields,
+        uid: `${newId('custom')}@learning-curve`,
+        start: change.start,
+        end: change.end,
+        series: series.uid,
+        seriesDay: change.day,
+      }
+      if (patchProblem(single, {})) fail('The event must end after it starts')
+      const skipped = applyChange(
+        base,
+        next,
+        { type: 'event.patch', uid: series.uid, patch: { skip: [...new Set([...skip, change.day])] } },
+        now,
+      )
+      skipped.added.push(single)
+      return skipped
+    }
+    case 'event.split': {
+      const event =
+        applyEdits(base, next).plan.events.find((e) => e.uid === change.uid) ?? fail(`Unknown event "${change.uid}"`)
+      const problem = splitProblem(event)
+      if (problem) fail(problem)
+      if (change.parts.some((part) => length(part) <= 0)) fail('Each part must end after it starts')
+      const total = change.parts.reduce((sum, part) => sum + length(part), 0)
+      if (total !== length(event)) fail(`The parts must add up to the length of the session, ${length(event) / HOUR} h`)
+      const [first, ...rest] = change.parts
+      if (!first) return fail('A split needs its parts')
+      // The first part keeps the whole first length; the others name the session they came from, so they pool.
+      const { uid: _uid, estimate: _estimate, ...copy } = event
+      const split = applyChange(base, next, { type: 'event.patch', uid: event.uid, patch: { ...first } }, now)
+      for (const part of rest) {
+        split.added.push({ ...copy, ...part, from: event.from ?? event.uid, uid: `${newId('custom')}@learning-curve` })
+      }
+      return split
+    }
+    case 'event.following': {
+      const { uid, day, patch } = change
+      const shown = applyEdits(base, next).plan.events
+      const series = shown.find((e) => e.uid === uid && e.rrule)
+      if (!series?.rrule) return fail(`Unknown repeating event "${uid}"`)
+      if (!repeatsOn(series, day)) fail(`"${series.title}" has no repeat on ${day}`)
+      if (repeatsBefore(series, day) === 0) {
+        return applyChange(base, next, patch ? { type: 'event.patch', uid, patch } : { type: 'event.remove', uid }, now)
+      }
+      const head = {
+        rrule: endedBefore(series.rrule, day),
+        skip: series.skip?.filter((skipped) => skipped < day) ?? [],
+      }
+      const ended = applyChange(base, next, { type: 'event.patch', uid, patch: head }, now)
+      if (!patch) {
+        for (const moved of shown) {
+          if (moved.series === uid && (moved.seriesDay ?? '') >= day) ended.removed.events[moved.uid] = removedAt
+        }
+        return ended
+      }
+      if (patch.calendar && !calendarExists(patch.calendar)) fail(`Unknown calendar "${patch.calendar}"`)
+      const { done: _done, ...rest } = followingOf(series, day)
+      const tail: PlanEvent = { ...rest, ...patch, uid: `${newId('custom')}@learning-curve` }
+      if (patchProblem(tail, {})) fail('The event must end after it starts')
+      if (!weekdaysOf(tail.rrule ?? '').includes(weekday(parseLocal(tail.start)))) {
+        fail(`"${tail.title}": the first repeat must start on one of the days of its rrule`)
+      }
+      if (repeatEnd(tail.rrule ?? '') <= parseLocal(tail.start)) {
+        fail(`"${tail.title}": the repeat ends before its first repeat`)
+      }
+      ended.added.push(tail)
+      return ended
+    }
+    case 'event.remove': {
+      const { uid } = change
+      if (!next.added.some((e) => e.uid === uid) && !base.events.some((e) => e.uid === uid)) {
+        fail(`Unknown event "${uid}"`)
+      }
+      removed.events[uid] = removedAt
+      // The repeats moved alone are still repeats of the series: they go with it, and come back with it.
+      for (const moved of applyEdits(base, next).plan.events) {
+        if (moved.series === uid) removed.events[moved.uid] = removedAt
+      }
+      break
+    }
+    case 'calendar.save': {
+      const id = change.id ?? newId('cal')
+      if (change.id && !calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
+      const before = applyEdits(base, next).plan
+      const short = change.short ?? before.calendars.find((c) => c.id === id)?.short
+      const saved = { name: change.name, color: change.color, ...(short ? { short } : {}) }
+      next.calendars[id] = saved
+      // The calendar says the course from here on: its sessions stop opening with it.
+      for (const event of before.events) {
+        if (event.calendar !== id) continue
+        const title = titleInside(event, saved)
+        if (title === event.title) continue
+        const own = next.added.find((e) => e.uid === event.uid)
+        if (own) next.added[next.added.indexOf(own)] = { ...own, title }
+        else next.events[event.uid] = { ...next.events[event.uid], title }
+      }
+      break
+    }
+    case 'calendar.remove': {
+      const { id } = change
+      if (!calendarExists(id)) fail(`Unknown calendar "${id}"`)
+      if (applyEdits(base, next).plan.calendars.length < 2) fail('The last calendar cannot be removed')
+      removed.calendars[id] = removedAt
+      break
+    }
+    case 'calendar.clear': {
+      const { id } = change
+      if (!calendarExists(id)) fail(`Unknown calendar "${id}"`)
+      for (const event of applyEdits(base, next).plan.events) {
+        if (event.calendar === id) removed.events[event.uid] = removedAt
+      }
+      break
+    }
+    case 'calendars.order': {
+      const unknown = change.ids.find((id) => !calendarExists(id))
+      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      next.order = change.ids
+      const listed = (sofar: PlanEdits) =>
+        applyEdits(base, sofar)
+          .plan.calendars.map((c) => c.id)
+          .join()
+      // The order the calendars come in by themselves is no edit at all.
+      const { order: _order, ...natural } = next
+      if (listed(next) === listed(natural)) delete next.order
+      break
+    }
+    case 'calendar.hide':
+      if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
+      hide([change.id], change.hidden)
+      break
+    case 'calendar.labels':
+      if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
+      setLabels(change.id, change.labels)
+      break
+    case 'calendar.finish':
+      if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
+      setFinish(change.id, change.day)
+      break
+    case 'label.rename': {
+      const { from, to } = change
+      const carriers = Object.entries(next.labels ?? {}).filter(([, list]) => list.some((own) => sameLabel(own, from)))
+      if (!carriers.length) fail(`Unknown label "${from}"`)
+      for (const [id, list] of carriers) {
+        setLabels(
+          id,
+          to === null
+            ? list.filter((own) => !sameLabel(own, from))
+            : labelList(list.map((own) => (sameLabel(own, from) ? to : own))),
+        )
+      }
+      break
+    }
+    case 'label.hide': {
+      const ids = applyEdits(base, next)
+        .plan.calendars.filter((c) => hasLabel(c, change.label))
+        .map((c) => c.id)
+      if (!ids.length) fail(`Unknown label "${change.label}"`)
+      hide(ids, change.hidden)
+      break
+    }
+    case 'week.review': {
+      const monday = parseLocal(`${change.week}T00:00`)
+      const review = weekReview(applyEdits(base, next).plan, monday, toMinsk(now))
+      const note: WeekNote = {
+        week: change.week,
+        note: change.note.trim().slice(0, NOTE_MAX),
+        planned: review.planned,
+        done: review.done,
+        spent: review.spent,
+        missed: review.missed,
+        skipped: review.skipped,
+        goals: review.goals.length,
+        goalsMet: review.goals.filter((goal) => goal.done === goal.sessions).length,
+      }
+      next.weekNotes = [...(next.weekNotes ?? []).filter((other) => other.week !== change.week), note].toSorted(
+        (a, b) => a.week.localeCompare(b.week),
+      )
+      break
+    }
+    case 'trash.restore': {
+      const everything = !change.events && !change.calendars
+      // A `null` mark is past restoring: the trash no longer lists it.
+      for (const uid of everything ? Object.keys(removed.events) : (change.events ?? [])) {
+        if (removed.events[uid]) removed.events = without(removed.events, uid)
+      }
+      for (const id of everything ? Object.keys(removed.calendars) : (change.calendars ?? [])) {
+        if (removed.calendars[id]) removed.calendars = without(removed.calendars, id)
+      }
+      break
+    }
+    case 'trash.empty':
+      return change.events || change.calendars ? deleteFromTrash(base, next, change) : purgeTrash(base, next, Infinity)
+    case 'plan.rename':
+      // The generated name again is no edit at all.
+      if (change.title === base.meta.title) delete next.title
+      else next.title = change.title
+      break
+    case 'plan.countdown':
+      if (change.calendar === null) delete next.countdown
+      else if (calendarExists(change.calendar)) next.countdown = change.calendar
+      else fail(`Unknown calendar "${change.calendar}"`)
+      break
+    case 'plan.budget':
+      // The generated budget again is no edit at all.
+      if (change.hours === base.meta.weeklyBudgetHours) delete next.budget
+      else next.budget = change.hours
+      break
+    case 'plan.dayLimit':
+      if (change.hours === null) delete next.dayLimit
+      else next.dayLimit = change.hours
+      break
+    case 'plan.studyTime':
+      if (change.windows === null) delete next.studyTime
+      else next.studyTime = change.windows
+      break
+    case 'events.slide': {
+      const unknown = change.calendars?.find((id) => !calendarExists(id))
+      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      const moves = slideMoves(applyEdits(base, next).plan, change)
+      if (!moves.length) fail('No session is on a day without study')
+      return moves.reduce(
+        (sofar, { uid, start, end }) =>
+          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        next,
+      )
+    }
+    case 'day.save': {
+      const { id = newId('day'), ...entry } = change.entry
+      const unknown = entry.calendars?.find((calendar) => !calendarExists(calendar))
+      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      next.days = { ...next.days, [id]: { id, ...entry } }
+      if (!change.slide) break
+      const { from, calendars } = entry
+      return slideMoves(applyEdits(base, next).plan, { from, calendars }).reduce(
+        (sofar, { uid, start, end }) =>
+          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        next,
+      )
+    }
+    case 'day.remove': {
+      const own = dayEntries(base).some((entry) => entry.id === change.id)
+      if (!own && !next.days?.[change.id]) fail(`Unknown day "${change.id}"`)
+      const rest = without(next.days ?? {}, change.id)
+      const days: Record<string, DayEntry | null> = own ? { ...rest, [change.id]: null } : rest
+      if (Object.keys(days).length) next.days = days
+      else delete next.days
+      break
+    }
+    case 'events.shift': {
+      const unknown = change.calendars?.find((id) => !calendarExists(id))
+      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      const moved = shiftTargets(applyEdits(base, next).plan, change)
+      if (!moved.length) fail('No sessions to move')
+      const days = change.days ?? 0
+      const by = days * DAY + (change.hours ?? 0) * HOUR
+      // Every session is checked before any moves, so a refused shift changes nothing.
+      const patches = moved.map((event) => {
+        const start = parseLocal(event.start) + by
+        const end = parseLocal(event.end) + by
+        const day = startOfDay(parseLocal(event.start)) + days * DAY
+        if (change.hours && (startOfDay(start) !== day || end > day + DAY)) {
+          fail(`"${event.title}" would cross midnight`)
+        }
+        return { uid: event.uid, patch: { start: toLocalString(start), end: toLocalString(end) } }
+      })
+      if (change.deadlines) {
+        for (const event of applyEdits(base, next).plan.events) {
+          if (event.kind !== 'milestone' || (change.calendars && !change.calendars.includes(event.calendar))) continue
+          const midnight = toLocalString(parseLocal(event.start) + days * DAY)
+          patches.push({ uid: event.uid, patch: { start: midnight, end: midnight } })
+        }
+      }
+      return patches.reduce(
+        (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
+        next,
+      )
+    }
+    case 'events.move':
+      if (change.calendar && !calendarExists(change.calendar)) fail(`Unknown calendar "${change.calendar}"`)
+      return change.moves.reduce(
+        (sofar, { uid, start, end }) =>
+          applyChange(
+            base,
+            sofar,
+            { type: 'event.patch', uid, patch: change.paced ? { start, end, paced: true } : { start, end } },
+            now,
+          ),
+        next,
+      )
+    case 'events.done': {
+      const known = new Set(applyEdits(base, next).plan.events.map((e) => e.uid))
+      return change.uids
+        .filter((uid) => known.has(uid))
+        .reduce((sofar, uid) => {
+          const actual = change.done ? change.actual?.[uid] : undefined
+          const patch: EventPatch = actual === undefined ? { done: change.done } : { done: true, actual }
+          return applyChange(base, sofar, { type: 'event.patch', uid, patch }, now)
+        }, next)
+    }
+    case 'session.finish': {
+      const { uid, actual, began, paused } = change
+      const patch: EventPatch = { done: true, actual, measured: true, began, ...(paused ? { paused } : {}) }
+      return applyChange(base, next, { type: 'event.patch', uid, patch }, now)
+    }
+    case 'session.pull': {
+      const event =
+        applyEdits(base, next).plan.events.find((e) => e.uid === change.uid) ?? fail(`Unknown event "${change.uid}"`)
+      if (!isSession(event) || event.done) fail('Only a session that is not done is taken ahead')
+      if (change.start.slice(0, 10) >= event.start.slice(0, 10)) fail('A session is taken ahead to an earlier day')
+      // Taken ahead twice, it still left the day it was first planned on.
+      const pulled = event.pulled ?? event.start.slice(0, 10)
+      const patches: { uid: string; patch: EventPatch }[] = [
+        { uid: change.uid, patch: { start: change.start, end: change.end, pulled } },
+        ...change.moves.map(({ uid, start, end }) => ({ uid, patch: { start, end } })),
+      ]
+      return patches.reduce(
+        (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
+        next,
+      )
+    }
+    case 'session.continue': {
+      const { events } = applyEdits(base, next).plan
+      const event = events.find((e) => e.uid === change.uid) ?? fail(`Unknown event "${change.uid}"`)
+      const problem = continueProblem(event)
+      if (problem) fail(problem)
+      const start = parseLocal(change.start)
+      if (parseLocal(change.end) <= start) fail('A sitting must end after it starts')
+      if (parseLocal(change.end) > startOfDay(start) + DAY) {
+        fail('A sitting ends by midnight: book the rest on another day')
+      }
+      const key = groupKey(event)
+      const { calendar, title, description, availability, kind, reminder } = events.find((e) => e.uid === key) ?? event
+      // A skipped sitting cannot carry the mark: the goal was missed in the last one worked.
+      const worked = events
+        .filter((e) => isSession(e) && groupKey(e) === key && isDone(e))
+        .toSorted((a, b) => a.start.localeCompare(b.start))
+        .at(-1)
+      const marked =
+        worked && !worked.unfinished
+          ? applyChange(base, next, { type: 'event.patch', uid: worked.uid, patch: { unfinished: true } }, now)
+          : next
+      marked.added.push({
+        uid: `${newId('custom')}@learning-curve`,
+        calendar,
+        title,
+        description,
+        availability,
+        kind,
+        ...(reminder === undefined ? {} : { reminder }),
+        start: change.start,
+        end: change.end,
+        from: key,
+      })
+      return marked
+    }
+  }
+  return next
+}
+
+const MINUTE = HOUR / 60
+const length = (slot: Slot) => parseLocal(slot.end) - parseLocal(slot.start)
+
+/** Why an event cannot be split, in words a model can act on; null when it can. */
+export function splitProblem(event: PlanEvent): string | null {
+  if (event.rrule) return 'A repeating event cannot be split: move one repeat with event.detach'
+  if (event.allDay) return 'An all-day event cannot be split'
+  if (event.kind === 'lab') return 'A lab is one block that cannot be paused: it cannot be split'
+  if (event.done) return 'A finished session cannot be split'
+  return null
+}
+
+/** Why another sitting of an event cannot be booked, in words a model can act on; null when it can. */
+export function continueProblem(event: PlanEvent): string | null {
+  if (event.rrule) return 'A repeating event is a habit, not a session: it cannot be continued'
+  if (event.allDay) return 'An all-day event is not a session: it cannot be continued'
+  if (!isSession(event)) return 'Free time and personal events are not sessions: only a session can be continued'
+  return null
+}
+
+/**
+ * The session in two halves on the half hour, the second right after the first, ready to be dragged elsewhere.
+ * null when it cannot be split or is shorter than an hour.
+ */
+export function splitInHalves(event: PlanEvent): Extract<PlanChange, { type: 'event.split' }> | null {
+  if (splitProblem(event) || length(event) < HOUR) return null
+  const half = HOUR / 2
+  const middle = toLocalString(parseLocal(event.start) + Math.round(length(event) / 2 / half) * half)
+  return {
+    type: 'event.split',
+    uid: event.uid,
+    parts: [
+      { start: event.start, end: middle },
+      { start: middle, end: event.end },
+    ],
+  }
+}
+
+/** The sessions an `events.shift` change would move, in `plan` as it is shown. */
+export const shiftTargets = (
+  plan: Plan,
+  change: { calendars?: readonly string[] | undefined; from: string },
+): PlanEvent[] =>
+  plan.events.filter(
+    (e) =>
+      isSession(e) &&
+      !e.done &&
+      e.start.slice(0, 10) >= change.from &&
+      (!change.calendars || change.calendars.includes(e.calendar)),
+  )
+
+/** Uids that differ from `base` after `edits`: patched or created. */
+export const editedUids = (edits: PlanEdits): string[] => [
+  ...Object.keys(edits.events),
+  ...edits.added.map((e) => e.uid),
+]

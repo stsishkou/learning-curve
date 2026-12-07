@@ -1,15 +1,28 @@
-import { DAY, mondayOf, occurrences, startOfMonth } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { m } from '@lc/i18n/messages'
+import {
+  DAY,
+  mondayOf,
+  occurrences,
+  parseLocal,
+  startOfDay,
+  startOfMonth,
+  toLocalString,
+  ymd,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
+import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { useState, type ComponentProps } from 'react'
+import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
 
 import { MonthGrid } from './MonthGrid'
 
-function month(offset: number) {
+function month(offset: number, plan: Plan = fixturePlan) {
   const monthStart = startOfMonth(fixtureNow, offset)
   const gridStart = mondayOf(monthStart)
   const weeks = Math.ceil((startOfMonth(monthStart, 1) - gridStart) / (7 * DAY))
-  const items = occurrences(fixturePlan, gridStart, gridStart + weeks * 7 * DAY, new Set())
+  const items = occurrences(plan, gridStart, gridStart + weeks * 7 * DAY, new Set())
   return { monthStart, gridStart, weeks, items }
 }
 
@@ -29,3 +42,335 @@ export const NextMonth: Story = { args: month(1) }
 
 /** Without `onMove` the events cannot be dragged to another day. */
 export const ReadOnly: StoryObj<typeof MonthGrid> = { args: { onMove: undefined } }
+
+const MINUTE = 60_000
+const ROOT = 'certs-011@learning-curve'
+const SECOND = 'sitting-2@learning-curve'
+/** An ordinary session of the fixture week */
+const ORDINARY = 'certs-012@learning-curve'
+
+/** The fixture plan where the session ROOT stopped unfinished and went on in a second sitting the next day. */
+const linked: Plan = (() => {
+  const first = itemAt(fixturePlan.events.filter((e) => e.uid === ROOT))
+  const start = toLocalString(parseLocal(first.start) + DAY)
+  const second: PlanEvent = {
+    ...first,
+    uid: SECOND,
+    start,
+    end: toLocalString(parseLocal(start) + 30 * MINUTE),
+    from: ROOT,
+    done: false,
+  }
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+      second,
+    ],
+  }
+})()
+/** "Part 2 of 2" with any numbers */
+const partText = () => new RegExp(m.sitting_part({ index: 0, count: 0 }).replaceAll('0', String.raw`\d+`))
+
+const chipOf = (canvas: HTMLElement, uid: string) =>
+  [...canvas.querySelectorAll<HTMLElement>('[data-key]')].find((c) => c.dataset.key?.startsWith(`${uid}-`))
+
+/** The chips of a session's sittings carry the link icon, named for a screen reader; an ordinary session's chip has none. */
+export const SittingsLinked: Story = {
+  args: { plan: linked, ...month(0, linked) },
+  play: async ({ canvasElement }) => {
+    const labels = [ROOT, SECOND].map((uid) =>
+      chipOf(canvasElement, uid)?.querySelector('[role="img"]')?.getAttribute('aria-label'),
+    )
+    await expect(labels).toEqual([1, 2].map((index) => m.sitting_part({ index, count: 2 })))
+    const ordinary = chipOf(canvasElement, ORDINARY)
+    await expect(ordinary).toBeDefined()
+    await expect(ordinary?.querySelector('[role="img"]')).toBeNull()
+    await expect(ordinary?.textContent).not.toMatch(partText())
+  },
+}
+
+const threadOf = (canvas: HTMLElement) => canvas.querySelector('[data-month-thread]')
+
+/** Hovering a sitting rings its other sittings, fades the rest and joins them with a numbered thread. */
+export const SittingsHovered: Story = {
+  args: { plan: linked, ...month(0, linked) },
+  play: async ({ canvasElement }) => {
+    const root = chipOf(canvasElement, ROOT)
+    await expect(root).toBeDefined()
+    if (!root) return
+    await userEvent.hover(root)
+    await waitFor(() => expect(chipOf(canvasElement, SECOND)?.dataset.thread).toBe('sister'))
+    await expect(chipOf(canvasElement, ORDINARY)?.dataset.thread).toBe('faded')
+    await expect(root.dataset.thread).toBeUndefined()
+    await expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+      '1',
+      '2',
+    ])
+    await userEvent.unhover(root)
+    await waitFor(() => expect(threadOf(canvasElement)).toBeNull())
+    await expect(chipOf(canvasElement, ORDINARY)?.dataset.thread).toBeUndefined()
+  },
+}
+
+/** Keyboard focus on a sitting draws its thread as a hover does. */
+export const SittingFocused: Story = {
+  args: { plan: linked, ...month(0, linked) },
+  play: async ({ canvasElement }) => {
+    chipOf(canvasElement, SECOND)?.focus({ focusVisible: true })
+    await waitFor(() => expect(threadOf(canvasElement)).not.toBeNull())
+    await expect(chipOf(canvasElement, ROOT)?.dataset.thread).toBe('sister')
+  },
+}
+
+/** The three parts of one topic in the fixture month, the lab between them and Saturday's buffer of another calendar */
+const TOPIC = ['certs-014@learning-curve', 'certs-016@learning-curve', 'certs-017@learning-curve']
+const TOPIC_BETWEEN = 'certs-015@learning-curve'
+const ELSEWHERE = 'journey-002@learning-curve'
+
+/** A chip cuts the topic and keeps the counter that tells its parts apart. */
+export const APartKeepsItsMark: Story = {
+  play: async ({ canvasElement }) => {
+    const marks = TOPIC.map((uid) => chipOf(canvasElement, uid)?.querySelector<HTMLElement>('[data-part]'))
+    await expect(marks.map((mark) => mark?.textContent)).toEqual(['1/3', '2/3', '3/3'])
+    await expect(marks.map((mark) => (mark?.getBoundingClientRect().width ?? 0) > 0)).toEqual([true, true, true])
+    await expect(chipOf(canvasElement, ROOT)?.querySelector('[data-part]')).toBeNull()
+  },
+}
+
+/**
+ * Hovering a part of a topic rings its other parts and joins them with a whole numbered line; the rest of the course
+ * keeps its strength and other calendars fade.
+ */
+export const TopicHovered: Story = {
+  play: async ({ canvasElement }) => {
+    const [first, second, third] = TOPIC.map((uid) => chipOf(canvasElement, uid))
+    await expect(second).toBeDefined()
+    if (!second) return
+    await userEvent.hover(second)
+    await waitFor(() => expect([first, third].map((chip) => chip?.dataset.thread)).toEqual(['sister', 'sister']))
+    await expect(chipOf(canvasElement, TOPIC_BETWEEN)?.dataset.thread).toBeUndefined()
+    await expect(chipOf(canvasElement, ELSEWHERE)?.dataset.thread).toBe('faded')
+    await expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+    ])
+    await expect(threadOf(canvasElement)?.querySelector('[data-thread-link]')).not.toHaveAttribute('stroke-dasharray')
+  },
+}
+
+/** With the threads switched off, hovering a part draws none. */
+export const ThreadsSwitchedOff: Story = {
+  args: { threads: false },
+  play: async ({ canvasElement }) => {
+    const chip = chipOf(canvasElement, itemAt(TOPIC))
+    await expect(chip).toBeDefined()
+    if (!chip) return
+    await userEvent.hover(chip)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(threadOf(canvasElement)).toBeNull()
+    await expect(canvasElement.querySelector('[data-thread]')).toBeNull()
+  },
+}
+
+/** A session marked unfinished that has not gone on yet has nothing to join: the month stays as it is. */
+export const LoneSittingHovered: Story = {
+  args: (() => {
+    const lone: Plan = {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => (e.uid === ROOT ? { ...e, done: true, actual: 25, unfinished: true } : e)),
+    }
+    return { plan: lone, ...month(0, lone) }
+  })(),
+  play: async ({ canvasElement }) => {
+    const root = chipOf(canvasElement, ROOT)
+    await expect(root).toBeDefined()
+    if (!root) return
+    await userEvent.hover(root)
+    await expect(threadOf(canvasElement)).toBeNull()
+    await expect(chipOf(canvasElement, ORDINARY)?.dataset.thread).toBeUndefined()
+  },
+}
+
+const dropped = fn()
+
+/** While an event is dragged, the day under the pointer shows it rising in; the drop moves it there. */
+export const DragPreviewsTheDay: Story = {
+  args: { onMove: dropped },
+  play: async ({ canvasElement }) => {
+    dropped.mockClear()
+    const chip = chipOf(canvasElement, ORDINARY)
+    const from = chip?.closest<HTMLElement>('[data-month-day]')
+    await expect(chip && from).toBeTruthy()
+    if (!chip || !from) return
+    const target = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')].find(
+      (cell) => Number(cell.dataset.monthDay) === Number(from.dataset.monthDay) + 2 * DAY,
+    )
+    await expect(target).toBeDefined()
+    if (!target) return
+    const start = chip.getBoundingClientRect()
+    const end = target.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await fireEvent.pointerMove(chip, { ...pointer, clientX: end.x + end.width / 2, clientY: end.bottom - 6 })
+    const preview = await waitFor(() => {
+      const found = target.querySelector<HTMLElement>('[data-preview]')
+      if (!found) throw new Error('no preview in the target day')
+      return found
+    })
+    await expect(preview.getAnimations().length).toBeGreaterThan(0)
+    await fireEvent.pointerUp(chip, { ...pointer, clientX: end.x + end.width / 2, clientY: end.bottom - 6 })
+    await expect(dropped).toHaveBeenCalledOnce()
+    await expect(target.querySelector('[data-preview]')).toBeNull()
+  },
+}
+
+/** A dragged chip travels with the pointer, held where it was grabbed, until it is dropped. */
+export const DragCarriesTheChip: Story = {
+  args: { onMove: fn() },
+  play: async ({ canvasElement }) => {
+    const chip = chipOf(canvasElement, ORDINARY)
+    await expect(chip).toBeTruthy()
+    if (!chip) return
+    const start = chip.getBoundingClientRect()
+    const grab = { x: 10, y: 5 }
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    // The pointer goes there, and the carried chip's top left corner, rounded to whole px, is expected that far off it.
+    const moveTo = async (dx: number, dy: number) => {
+      const at = { x: start.x + grab.x + dx, y: start.y + grab.y + dy }
+      await fireEvent.pointerMove(chip, { ...pointer, clientX: at.x, clientY: at.y })
+      const carried = await waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>('[data-carried]')
+        if (!found) throw new Error('no chip under the pointer')
+        return found
+      })
+      const box = carried.getBoundingClientRect()
+      await expect([box.x, box.y, box.width].map(Math.round)).toEqual(
+        [at.x - grab.x, at.y - grab.y, start.width].map(Math.round),
+      )
+      return carried
+    }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + grab.x, clientY: start.y + grab.y })
+    await expect(canvasElement.querySelector('[data-carried]')).toBeNull()
+    await moveTo(140, 60)
+    const carried = await moveTo(260, 170)
+    await expect(carried.textContent).toBe(chip.textContent)
+    await fireEvent.pointerUp(chip, { ...pointer, clientX: start.x + 270, clientY: start.y + 175 })
+    await expect(canvasElement.querySelector('[data-carried]')).toBeNull()
+  },
+}
+
+const monthTurned = fn<(day: number) => void>()
+const droppedAway = fn<NonNullable<ComponentProps<typeof MonthGrid>['onMove']>>()
+
+/** Stands in for the page: the grid shows the month it asks for. */
+function TurningMonth(props: ComponentProps<typeof MonthGrid>) {
+  const [monthStart, setMonthStart] = useState(props.monthStart)
+  const gridStart = mondayOf(monthStart)
+  const weeks = Math.ceil((startOfMonth(monthStart, 1) - gridStart) / (7 * DAY))
+  return (
+    <MonthGrid
+      {...props}
+      monthStart={monthStart}
+      gridStart={gridStart}
+      weeks={weeks}
+      items={occurrences(fixturePlan, gridStart, gridStart + weeks * 7 * DAY, new Set())}
+      onTurn={(day) => {
+        monthTurned(day)
+        setMonthStart(startOfMonth(day))
+      }}
+    />
+  )
+}
+
+/**
+ * A chip held at the bottom of the weeks turns the month, and the drop lands on the day under the pointer in the
+ * month that came, at the event's own time.
+ */
+export const ChipHeldAtTheBottomTurns: Story = {
+  args: { onMove: droppedAway },
+  render: (args) => <TurningMonth {...args} />,
+  play: async ({ args, canvasElement }) => {
+    monthTurned.mockClear()
+    droppedAway.mockClear()
+    const chip = chipOf(canvasElement, ORDINARY)
+    const cells = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')]
+    const bottom = cells.at(-1)?.getBoundingClientRect().bottom
+    if (!chip || bottom === undefined) throw new Error('no chip to drag')
+    const start = chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 12, clientY: start.y + 40 })
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 12, clientY: bottom - 6 })
+    await waitFor(() => expect(canvasElement.querySelector('[data-turn="forward"]')).not.toBeNull())
+    await expect(monthTurned).not.toHaveBeenCalled()
+    await waitFor(() => expect(monthTurned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await expect(startOfMonth(monthTurned.mock.calls[0]?.[0] ?? 0)).toBe(startOfMonth(args.monthStart, 1))
+    // Away from the edge, over a day of the month that came.
+    const target = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(
+        `[data-month-day="${startOfMonth(args.monthStart, 1) + 9 * DAY}"]`,
+      )
+      if (!found) throw new Error('the next month is not drawn')
+      return found
+    })
+    const at = target.getBoundingClientRect()
+    await fireEvent.pointerMove(window, { ...pointer, clientX: at.x + 20, clientY: at.y + 20 })
+    await fireEvent.pointerUp(window, { ...pointer, clientX: at.x + 20, clientY: at.y + 20 })
+    await expect(droppedAway).toHaveBeenCalledOnce()
+    const [occurrence, slot] = droppedAway.mock.calls[0] ?? []
+    await expect(slot && startOfDay(slot.s)).toBe(startOfMonth(args.monthStart, 1) + 9 * DAY)
+    await expect(slot && occurrence && (slot.s - occurrence.s) % DAY).toBe(0)
+    await expect(canvasElement.querySelector('[data-turn]')).toBeNull()
+  },
+}
+
+/** Let go right after the month has turned, without another move: the day under the pointer is in the month shown. */
+export const DropRightAfterATurn: Story = {
+  args: { onMove: droppedAway },
+  render: (args) => <TurningMonth {...args} />,
+  play: async ({ args, canvasElement }) => {
+    monthTurned.mockClear()
+    droppedAway.mockClear()
+    const chip = chipOf(canvasElement, ORDINARY)
+    const bottom = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')].at(-1)?.getBoundingClientRect()
+    if (!chip || !bottom) throw new Error('no chip to drag')
+    const start = chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    const held = { ...pointer, clientX: start.x + 12, clientY: bottom.bottom - 40 }
+    await fireEvent.pointerDown(chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 12, clientY: start.y + 40 })
+    await fireEvent.pointerMove(window, { ...held, clientY: bottom.bottom - 6 })
+    await waitFor(() => expect(monthTurned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    const next = startOfMonth(args.monthStart, 1)
+    await waitFor(() => expect(canvasElement.querySelector(`[data-month-day="${next + 9 * DAY}"]`)).not.toBeNull())
+    await fireEvent.pointerUp(window, { ...held, clientY: bottom.bottom - 6 })
+    await expect(droppedAway).toHaveBeenCalledOnce()
+    const [, slot] = droppedAway.mock.calls[0] ?? []
+    await expect(slot && slot.s >= mondayOf(next)).toBe(true)
+  },
+}
+
+const trip: PlanEvent = {
+  uid: 'trip@learning-curve',
+  calendar: itemAt(fixturePlan.calendars).id,
+  title: 'Поездка',
+  start: '2026-12-01T00:00',
+  end: '2026-12-04T00:00',
+  description: '',
+  kind: 'personal',
+  availability: 'busy',
+  allDay: true,
+}
+
+/** An all-day event of three days has its chip on each of them. */
+export const AMultiDayEventFillsItsDays: Story = {
+  args: month(0, { ...fixturePlan, events: [...fixturePlan.events, trip] }),
+  play: async ({ canvasElement }) => {
+    const days = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day]')]
+      .filter((cell) => cell.textContent.includes('Поездка'))
+      .map((cell) => ymd(Number(cell.dataset.monthDay)))
+    await expect(days).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
+  },
+}

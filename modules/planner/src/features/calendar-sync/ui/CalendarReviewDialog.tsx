@@ -1,6 +1,7 @@
 import { m } from '@lc/i18n/messages'
-import { previewUpdate, type Plan, type PlanChange } from '@lc/plan-domain'
-import { Button, calendarColor, Dot, FOOT, META, Modal, TITLE } from '@lc/ui'
+import type { Plan, PlanChange } from '@lc/plan-domain'
+import { previewUpdate } from '@lc/plan-domain/protocol'
+import { Button, calendarColor, Dot, Modal } from '@lc/ui'
 import { useMemo } from 'react'
 
 import { appName } from '../../../shared/lib'
@@ -35,9 +36,27 @@ export function CalendarReviewDialog({ open, plan, items, working, error, onAcce
   const fitting = rows.filter((row) => !row.problem).map((row) => row.item.id)
 
   return (
-    <Modal open={open} onClose={onClose} size="wide">
-      <h2 className={TITLE}>{m.sync_review_title()}</h2>
-      <p className={META}>{m.sync_review_hint()}</p>
+    <Modal
+      open={open}
+      size="wide"
+      title={m.sync_review_title()}
+      closeLabel={m.close()}
+      meta={m.sync_review_hint()}
+      footer={
+        <>
+          <Button className="mr-auto" onClick={onClose}>
+            {m.close()}
+          </Button>
+          <Button disabled={working || !items.length} onClick={() => onKeep(items.map((item) => item.id))}>
+            {m.sync_keep_all()}
+          </Button>
+          <Button disabled={working || !fitting.length} onClick={() => onAccept(fitting)}>
+            {m.sync_accept_all()}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+    >
       <ul className="mt-4 grid grid-cols-1 gap-2">
         {rows.map(({ item, event, detail, problem }) => (
           <li
@@ -76,17 +95,6 @@ export function CalendarReviewDialog({ open, plan, items, working, error, onAcce
           {m.sync_failed({ reason: error })}
         </p>
       )}
-      <div className={FOOT}>
-        <Button className="mr-auto" onClick={onClose}>
-          {m.close()}
-        </Button>
-        <Button disabled={working || !items.length} onClick={() => onKeep(items.map((item) => item.id))}>
-          {m.sync_keep_all()}
-        </Button>
-        <Button disabled={working || !fitting.length} onClick={() => onAccept(fitting)}>
-          {m.sync_accept_all()}
-        </Button>
-      </div>
     </Modal>
   )
 }

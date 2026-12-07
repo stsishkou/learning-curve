@@ -1,0 +1,46 @@
+# Repeats
+
+Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+
+- `packages/plan-domain/src/core/recurrence.ts` and `packages/plan-domain/src/core/occurrence-changes.ts`;
+- `modules/planner/src/features/edit-event/model/scoped-save.ts`;
+- `docs/superpowers/specs/2026-11-29-time-off-design.md`, stage C.
+
+## Intent
+
+- **28 Nov:**
+  - "Extend with ability to set up recurrent event (from to when) ask each time with all options list and explanation of affected result".
+  - "mounthly, weekly from–to is enough for repeats". This is a ruling: no daily or yearly repeats are needed yet.
+- **1 Dec:** "Research recurrent events (repeat events), it might be improved to follow great google/outlook approaches".
+
+## Now
+
+- **The rule:** weekly on chosen days, every N weeks, ending on a day, after N times, or never. The dialog describes the rule in words.
+- **Which repeats a change is for.** Dragging, saving or deleting a repeat asks: this one, this one and the following, or all. A new rule is offered only for the following ones or all.
+  - Skipping one repeat is Delete → "This one".
+- **A moved repeat stays tied to its series.** Its dialog names the series and the day it came from, and it goes to the trash with the series.
+- **An all-day repeat writes its skipped days and its last day as dates** (360e6dc).
+
+## Rules that hold
+
+- **The scope prompt stays open after a drag** (2d6b4cc).
+
+## Open
+
+From the 489f4c9b report, most valuable first:
+
+1. **Monthly repeats.** This is the one the owner asked for. Size M.
+2. **No way to turn a single event into a repeat, or back.** Size S.
+3. **A drag with "this and the following" to an earlier day in the same week can double up** with a repeat the old series still has that week. This is a bug. Size S.
+4. **No "put back into the series" for a moved repeat.** Size S.
+5. **Export and sync send a moved repeat as a separate event plus a skipped day,** instead of an override of that one repeat (a `RECURRENCE-ID`). See [Sync and export](sync-export.md).
+6. **The guide in `apps/docs` does not describe repeats.**
+
+## Trajectory
+
+- **Next:** monthly repeats, then turning an event into a repeat and back.
+- **Then:** repeating days off, when the list of days (time-off stage A) exists.
+
+## Lessons
+
+None yet.

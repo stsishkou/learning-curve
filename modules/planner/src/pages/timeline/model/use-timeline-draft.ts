@@ -1,18 +1,9 @@
-import { m } from '@lc/i18n/messages'
-import { previewUpdate, rebalanceChange, type Plan, type PlanChange, type UpdatePreview } from '@lc/plan-domain'
+import type { Plan, PlanChange } from '@lc/plan-domain'
+import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { deadlineChange, finishByRequest, type Rebalance } from '../../../features/reschedule'
-
-/** What the draft does to one course. A move and a finish-by day exclude each other: they are Reschedule's two modes. */
-export interface CourseEdit {
-  /** Days the open sessions from today on move by; whole weeks */
-  move?: number | undefined
-  /** The day the course is re-balanced to finish by, `YYYY-MM-DD` */
-  finishBy?: string | undefined
-  /** The course's new deadline, `YYYY-MM-DD` */
-  deadline?: string | undefined
-}
+import type { Rebalance } from '../../../features/reschedule'
+import { courseChanges, mergeEdit, type CourseEdit } from './course-steps'
 
 type Courses = [calendar: string, edit: CourseEdit][]
 
@@ -32,45 +23,7 @@ interface Options {
   rebalance?: Rebalance | undefined
 }
 
-/** A patch over an edit: a key present in it replaces the old value, `undefined` clears it. */
-function merge(old: CourseEdit = {}, patch: CourseEdit): CourseEdit | null {
-  let move = 'move' in patch ? patch.move : old.move
-  let finishBy = 'finishBy' in patch ? patch.finishBy : old.finishBy
-  const deadline = 'deadline' in patch ? patch.deadline : old.deadline
-  if ('move' in patch && move) finishBy = undefined
-  if ('finishBy' in patch && finishBy) move = undefined
-  const next: CourseEdit = {
-    ...(move ? { move } : {}),
-    ...(finishBy ? { finishBy } : {}),
-    ...(deadline ? { deadline } : {}),
-  }
-  return Object.keys(next).length ? next : null
-}
-
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
-
-/** The changes of one course, worked out on the plan the courses before it leave. */
-async function changesOf(
-  plan: Plan,
-  calendar: string,
-  edit: CourseEdit,
-  today: string,
-  rebalance: Rebalance | undefined,
-): Promise<PlanChange[]> {
-  const own: PlanChange[] = []
-  const step = edit.deadline ? deadlineChange(plan, calendar, edit.deadline) : null
-  if (step) own.push(step)
-  if (edit.move) own.push({ type: 'events.shift', calendar, from: today, days: edit.move })
-  else if (edit.finishBy && rebalance) {
-    const base = own.length ? previewUpdate(plan, own).after : plan
-    const result = await rebalance(base, finishByRequest(base, { calendar, from: today, finishBy: edit.finishBy }))
-    const { unplaced } = result.report
-    if (unplaced > 0) throw new Error(m.reschedule_unplaced({ count: unplaced }))
-    const moves = rebalanceChange(result, calendar)
-    if (moves) own.push(moves)
-  }
-  return own
-}
 
 /**
  * The timeline's draft: what the person asked of each course, in the order the courses were first touched, worked
@@ -92,7 +45,7 @@ export function useTimelineDraft({ plan, today, rebalance }: Options) {
       for (const [calendar, edit] of courses) {
         try {
           // oxlint-disable-next-line no-await-in-loop -- each course is worked out on the plan the ones before it leave
-          const own = await changesOf(current, calendar, edit, day, rebalance)
+          const own = await courseChanges(current, calendar, edit, day, rebalance)
           changes.push(...own)
           if (own.length) current = previewUpdate(current, own).after
         } catch (err) {
@@ -120,7 +73,7 @@ export function useTimelineDraft({ plan, today, rebalance }: Options) {
     set: (calendar: string, patch: CourseEdit | null) =>
       setCourses((prev) => {
         const at = prev.findIndex(([id]) => id === calendar)
-        const next = patch === null ? null : merge(prev[at]?.[1], patch)
+        const next = patch === null ? null : mergeEdit(prev[at]?.[1], patch)
         if (at < 0) return next ? [...prev, [calendar, next]] : prev
         return next ? prev.map((entry, i) => (i === at ? [calendar, next] : entry)) : prev.filter((_, i) => i !== at)
       }),

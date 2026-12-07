@@ -1,18 +1,9 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import {
-  calendarLanes,
-  compareLanes,
-  DAY,
-  isSession,
-  lanesRange,
-  movedSessions,
-  parseLocal,
-  previewUpdate,
-  type Plan,
-  type PlanChange,
-} from '@lc/plan-domain'
+import { addDays, DAY, isSession, parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { calendarLanes, compareLanes, lanesRange, movedSessions, weekLoads } from '@lc/plan-domain/insights'
+import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -171,7 +162,7 @@ export const Zoomed: Story = {
   },
 }
 
-const moveCerts: PlanChange[] = [{ type: 'events.shift', calendar: 'certs', from: '2026-12-02', days: 14 }]
+const moveCerts: PlanChange[] = [{ type: 'events.shift', calendars: ['certs'], from: '2026-12-02', days: 14 }]
 
 /** A course the draft moves: its old bar stays under the new one, moved sessions are marked, the shift is named. */
 export const ChangedLane: Story = {
@@ -209,7 +200,7 @@ async function pressAndMove(lane: HTMLElement, weeks: number) {
 
 /**
  * While a course is dragged it fades where it is, and the tip names the shift, the sessions it takes along, the new
- * dates and that it would end after its deadline.
+ * dates and the day its deadline goes to with it.
  */
 export const MoveTipSaysTheResult: Story = {
   args: { edit: editing() },
@@ -220,11 +211,61 @@ export const MoveTipSaysTheResult: Story = {
     const tip = region.getByText(m.timeline_shift_weeks({ weeks: '+1' }), { exact: false })
     await expect(tip).toBeVisible()
     await expect(tip).toHaveTextContent(m.timeline_sessions({ count: 26 }))
-    await expect(tip).toHaveTextContent(m.timeline_late({ days: 1 }))
+    await expect(tip).toHaveTextContent(m.deadline_on({ date: fmtShort(parseLocal('2027-01-06T00:00')) }))
+    await expect(tip).not.toHaveTextContent(m.timeline_late({ days: 1 }))
     const course = lane.parentElement?.querySelector('[data-course]')
     await expect(course && getComputedStyle(course).opacity).toBe('0.4')
     await fireEvent.keyDown(lane, { key: 'Escape' })
     await fireEvent.pointerUp(lane, end)
+  },
+}
+
+/** A deadline the draft keeps where it is does not go with the drag: the tip says the course would end after it. */
+export const MoveTipWithADeadlineThatStays: Story = {
+  args: { edit: editing(), fixedDeadlines: new Set(['certs']) },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const lane = region.getByRole('button', { name: CERTS })
+    const end = await pressAndMove(lane, 1.2)
+    const tip = region.getByText(m.timeline_shift_weeks({ weeks: '+1' }), { exact: false })
+    await expect(tip).toHaveTextContent(m.timeline_late({ days: 1 }))
+    await fireEvent.keyDown(lane, { key: 'Escape' })
+    await fireEvent.pointerUp(lane, end)
+  },
+}
+
+const resumed: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.calendar === 'certs' && isSession(e) && !e.done
+      ? { ...e, start: toLocalString(parseLocal(e.start) + 28 * DAY), end: toLocalString(parseLocal(e.end) + 28 * DAY) }
+      : e,
+  ),
+}
+
+/** A course that goes on weeks after its last done session is two bars with its pause between them. */
+export const PausedCourse: Story = {
+  args: { ...chartOf(resumed), edit: editing() },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const track = region.getByRole('button', { name: CERTS }).parentElement
+    await expect(track?.querySelectorAll('[data-bar]').length).toBe(2)
+    await expect(canvasElement.querySelectorAll('[data-pause]').length).toBe(1)
+    const legend = within(region.getByRole('list', { name: m.timeline_legend() }))
+    await expect(legend.getByText(m.timeline_legend_pause())).toBeVisible()
+  },
+}
+
+const BEHIND = fixtureNow + 22 * DAY
+
+/** A course whose sessions were missed moves forward far enough to have them all ahead, however short the drag. */
+export const CourseBehind: Story = {
+  args: { ...chartOf(fixturePlan, BEHIND), edit: editing() },
+  play: async ({ args, canvasElement }) => {
+    const lane = within(chart(canvasElement)).getByRole('button', { name: CERTS })
+    const end = await pressAndMove(lane, 1.2)
+    await fireEvent.pointerUp(lane, end)
+    await waitFor(() => expect(args.edit?.onMove).toHaveBeenCalledWith('certs', 28))
   },
 }
 
@@ -242,6 +283,29 @@ export const FinishTipCountsSessions: Story = {
   },
 }
 
+/** The LLM course meant to be done a week before its last sessions: a planned finish, not a deadline. */
+const plannedFinish: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) => (c.id === 'hfllm' ? { ...c, finish: '2027-02-15' } : c)),
+}
+
+/**
+ * A course without a deadline counts its days to its planned finish: the lane marks that day and says how late the
+ * plan ends after it, with the target named.
+ */
+export const PlannedFinish: Story = {
+  args: chartOf(plannedFinish),
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const date = fmtDay(parseLocal('2027-02-15T00:00'))
+    await expect(region.getByRole('img', { name: m.planned_finish_on({ date }) })).toBeInTheDocument()
+    // The last sessions are on 22 February, a week after the planned finish.
+    const late = region.getByText(m.timeline_late({ days: 7 }))
+    await expect(late).toBeVisible()
+    await expect(late).toHaveAttribute('data-tip', m.target_planned({ date: fmtShort(parseLocal('2027-02-15T00:00')) }))
+  },
+}
+
 /** While the deadline is moved, the tip says how many days the course would have to spare. */
 export const DeadlineTipSaysSpare: Story = {
   args: { edit: editing() },
@@ -251,6 +315,30 @@ export const DeadlineTipSaysSpare: Story = {
     deadline.focus()
     await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
     await expect(region.getByText(m.timeline_spare({ days: 9 }), { exact: false })).toBeVisible()
+  },
+}
+
+/** Zoomed in, the names stay over the days however far they are scrolled, and the days pass under them, deadline too. */
+export const NamesStayOverTheDays: Story = {
+  args: { edit: editing() },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const box = scroller(canvasElement)
+    await userEvent.click(region.getByRole('button', { name: m.timeline_zoom_week() }))
+    const name = region.getByText('Gemini Certs')
+    const deadline = region.getByRole('slider', { name: m.timeline_deadline({ name: 'Gemini Certs' }) })
+    const axis = canvasElement.querySelector('[data-axis]')
+    if (!axis) throw new Error('no axis')
+    box.scrollLeft = box.scrollWidth
+    const view = box.getBoundingClientRect()
+    await expect(name.getBoundingClientRect().left).toBeGreaterThanOrEqual(view.left)
+    box.scrollLeft = 0
+    const names = axis.getBoundingClientRect().left - view.left
+    const mark = deadline.getBoundingClientRect()
+    box.scrollLeft = mark.left + mark.width / 2 - view.left - names / 2
+    const under = deadline.getBoundingClientRect()
+    const hit = document.elementFromPoint(under.left + under.width / 2, under.top + under.height / 2)
+    await expect(hit && deadline.contains(hit)).toBe(false)
   },
 }
 
@@ -558,5 +646,151 @@ export const WithTools: Story = {
   args: { tools: <button type="button">Host tool</button> },
   play: async ({ canvasElement }) => {
     await expect(within(chart(canvasElement)).getByRole('button', { name: 'Host tool' })).toBeVisible()
+  },
+}
+
+const llm = fixturePlan.events
+  .filter((e) => e.calendar === 'hfllm' && isSession(e) && !e.done)
+  .map((e) => e.start.slice(0, 10))
+  .toSorted()
+const llmResume = itemAt(llm, 0)
+const llmLast = itemAt(llm, llm.length - 1)
+const startOf = (canvasElement: HTMLElement) =>
+  within(chart(canvasElement)).queryByRole('slider', { name: m.timeline_start({ name: 'Hugging Face: LLM Course' }) })
+
+/**
+ * The start of a course is a slider like its end: the keys move it by days, the tip says the finish stays where it
+ * is, and Enter asks for the course to start on that day.
+ */
+export const StartByKeys: Story = {
+  args: { edit: { ...editing(), onStart: fn() } },
+  play: async ({ args, canvasElement }) => {
+    const start = startOf(canvasElement)
+    await expect(start).toHaveAccessibleDescription(m.timeline_keys())
+    start?.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+    await expect(start).toHaveAttribute('aria-valuetext', fmtDay(parseLocal(addDays(llmResume, 3))))
+    const tip = within(chart(canvasElement)).getByText(
+      m.timeline_finish_stays({ day: fmtShort(parseLocal(llmLast)) }),
+      { exact: false },
+    )
+    await expect(tip).toHaveTextContent(m.timeline_start_day({ day: fmtShort(parseLocal(addDays(llmResume, 3))) }))
+    await userEvent.keyboard('{Enter}')
+    await expect(args.edit?.onStart).toHaveBeenCalledWith('hfllm', addDays(llmResume, 3))
+  },
+}
+
+/** A host that cannot re-balance offers no start to drag: a start that keeps the finish needs the sessions laid out again. */
+export const NoStartHandleWithoutIt: Story = {
+  args: { edit: editing() },
+  play: async ({ canvasElement }) => {
+    await expect(within(chart(canvasElement)).getByRole('button', { name: LLM })).toBeVisible()
+    await expect(startOf(canvasElement)).toBeNull()
+  },
+}
+
+const weekLater: PlanChange[] = [{ type: 'events.shift', calendars: ['certs'], from: '2026-11-30', days: 7 }]
+const drafted = previewUpdate(fixturePlan, weekLater, fixtureNow).after
+const loads = weekLoads(fixturePlan, drafted)
+const heaviest = loads.toSorted((a, b) => b.hours - a.hours).at(0)
+const tightBudget = (heaviest?.hours ?? 1) - 1
+
+/**
+ * Under the axis every week has its study hours against the budget: a week over it stands out, and one the draft
+ * changes keeps a tick where it stood and says what it had.
+ */
+export const WeeklyLoad: Story = {
+  args: { ...chartOf(fixturePlan, fixtureNow, weekLater), load: { weeks: loads, budget: tightBudget } },
+  play: async ({ canvasElement }) => {
+    const row = within(chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
+    const week = (day: string) => row.querySelector<HTMLElement>(`[data-week="${day}"]`)
+    await expect(week(heaviest?.week ?? '')).toHaveAttribute('data-over')
+    const calm = loads.find((w) => w.hours > 0 && w.hours <= tightBudget && week(w.week))
+    await expect(week(calm?.week ?? '')).not.toHaveAttribute('data-over')
+    const changed = loads.find((w) => w.was !== null && week(w.week))
+    const cell = week(changed?.week ?? '')
+    await expect(cell?.querySelector('[data-was]')).not.toBeNull()
+    await expect(cell?.getAttribute('aria-label')).toContain(
+      m.timeline_load_was({ hours: fmtHours(changed?.was ?? 0) }),
+    )
+    const same = loads.find((w) => w.was === null && week(w.week))
+    await expect(week(same?.week ?? '')?.querySelector('[data-was]')).toBeNull()
+    // Every cell keeps inside the track, the week an edge of the drawn days cuts included.
+    const track = row.getBoundingClientRect()
+    for (const el of row.querySelectorAll<HTMLElement>('[data-week]')) {
+      const box = el.getBoundingClientRect()
+      // oxlint-disable-next-line no-await-in-loop -- one assertion per week
+      await expect(box.left >= track.left - 1 && box.right <= track.right + 1).toBe(true)
+    }
+    const legend = within(within(chart(canvasElement)).getByRole('list', { name: m.timeline_legend() }))
+    await expect(legend.getByText(m.timeline_legend_over())).toBeVisible()
+  },
+}
+
+/** A host that hands no load gets the lanes as before, without the row. */
+export const NoLoadWithoutIt: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(within(chart(canvasElement)).queryByRole('group', { name: m.timeline_load() })).toBeNull()
+  },
+}
+
+/** Zoomed to weeks a cell has room for its number; on the whole plan a narrow one has only its bar. */
+export const LoadNumbersWhereTheyFit: Story = {
+  args: {
+    ...chartOf(fixturePlan),
+    load: { weeks: weekLoads(fixturePlan), budget: fixturePlan.meta.weeklyBudgetHours },
+  },
+  decorators: [(Story) => <div className="w-[320px]">{Story()}</div>],
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const row = region.getByRole('group', { name: m.timeline_load() })
+    await waitFor(() => expect(row.querySelectorAll('[data-week]').length).toBeGreaterThan(0))
+    await expect(row.querySelectorAll('[data-hours]').length).toBe(0)
+    await userEvent.click(region.getByRole('button', { name: m.timeline_zoom_week() }))
+    await waitFor(() => expect(row.querySelectorAll('[data-hours]').length).toBeGreaterThan(0))
+  },
+}
+
+const halfBudget = (heaviest?.hours ?? 2) / 2
+
+/**
+ * A week far over the budget is cut at the top of the row: it is marked as cut and keeps its number on the whole
+ * plan too, where the other weeks have none, and the tick of what it had stays inside the bars.
+ */
+export const HeavyWeekIsCut: Story = {
+  args: { ...chartOf(fixturePlan, fixtureNow, weekLater), load: { weeks: loads, budget: halfBudget } },
+  decorators: [(Story) => <div className="w-[640px]">{Story()}</div>],
+  play: async ({ canvasElement }) => {
+    const row = within(chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
+    const cell = row.querySelector<HTMLElement>(`[data-week="${heaviest?.week ?? ''}"]`)
+    await waitFor(() => expect(cell?.querySelector('[data-hours]')).not.toBeNull())
+    await expect(cell).toHaveAttribute('data-cut')
+    const calm = loads.find((w) => w.hours > 0 && w.hours <= halfBudget)
+    const calmCell = row.querySelector<HTMLElement>(`[data-week="${calm?.week ?? ''}"]`)
+    await expect(calmCell).not.toBeNull()
+    await expect(calmCell).not.toHaveAttribute('data-cut')
+    await expect(calmCell?.querySelector('[data-hours]')).toBeNull()
+    const budgetLine = row.querySelector('[data-budget]')?.parentElement?.getBoundingClientRect()
+    for (const tick of row.querySelectorAll<HTMLElement>('[data-was]')) {
+      // oxlint-disable-next-line no-await-in-loop -- one assertion per tick
+      await expect(tick.getBoundingClientRect().top).toBeGreaterThanOrEqual((budgetLine?.top ?? 0) - 0.5)
+    }
+  },
+}
+
+/** The load row is grabbed and dragged to scroll the days, as the axis above it is. */
+export const DragTheLoadToPan: Story = {
+  args: { load: { weeks: weekLoads(fixturePlan), budget: fixturePlan.meta.weeklyBudgetHours } },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const box = scroller(canvasElement)
+    await userEvent.click(region.getByRole('button', { name: m.timeline_zoom_month() }))
+    box.scrollLeft = 300
+    const row = region.getByRole('group', { name: m.timeline_load() })
+    const at = { pointerId: 1, pointerType: 'mouse', button: 0, isPrimary: true, clientX: 700, clientY: 10 }
+    await fireEvent.pointerDown(row, at)
+    await fireEvent.pointerMove(box, { ...at, clientX: 600 })
+    await fireEvent.pointerUp(box, { ...at, clientX: 600 })
+    await expect(box.scrollLeft).toBe(400)
   },
 }

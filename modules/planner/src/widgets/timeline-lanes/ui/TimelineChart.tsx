@@ -1,16 +1,20 @@
 import { m } from '@lc/i18n/messages'
-import { DAY, type CalendarLane, type LaneChange } from '@lc/plan-domain'
+import { DAY, groupByLabel, ymd } from '@lc/plan-domain'
+import type { CalendarLane, LaneChange, WeekLoad } from '@lc/plan-domain/insights'
 import { Button, Segmented } from '@lc/ui'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { scaleOf, ticksOf } from '../lib/scale'
 import { daysInView, wheelSideways } from '../lib/scroll'
 import type { LaneEditing } from '../model/editing'
+import { useByLabel } from '../model/use-by-label'
 import { usePan } from '../model/use-pan'
 import { PX_PER_DAY, useZoom, type TimelineZoom } from '../model/use-zoom'
+import { LaneGroupHeader } from './LaneGroupHeader'
 import { LaneRow } from './LaneRow'
 import { TimelineAxis } from './TimelineAxis'
 import { TimelineLegend } from './TimelineLegend'
+import { TimelineLoad } from './TimelineLoad'
 
 declare module 'react' {
   interface CSSProperties {
@@ -34,10 +38,16 @@ interface Props {
   working?: ReadonlySet<string> | undefined
   /** Without it the lanes only show */
   edit?: LaneEditing | undefined
+  /** Courses whose deadline the draft keeps or sets: a drag of the course does not take it along */
+  fixedDeadlines?: ReadonlySet<string> | undefined
+  /** The study hours of every week and the weekly budget: a row under the axis. Without it there is no such row */
+  load?: { weeks: WeekLoad[]; budget: number } | undefined
   /** Pixels the chart fills: its lanes then scroll up and down inside it. Without it the chart is as tall as its lanes */
   height?: number | undefined
   /** Controls the host owns, at the end of the chart's own bar */
   tools?: ReactNode
+  /** A line under the legend, e.g. what a press on a lane does */
+  note?: string | undefined
 }
 
 const NO_CHANGES: ReadonlyMap<string, LaneChange> = new Map()
@@ -61,12 +71,18 @@ export function TimelineChart({
   selected = null,
   working = NONE,
   edit,
+  fixedDeadlines = NONE,
+  load,
   height,
   tools,
+  note,
 }: Props) {
   const id = useId()
   const [zoom, setZoom] = useZoom()
   const [showBefore, setShowBefore] = useState(true)
+  const [byLabel, setByLabel] = useByLabel()
+  const groups = useMemo(() => groupByLabel(lanes, (lane) => lane.calendar), [lanes])
+  const labelled = groups.some((group) => group.label !== null)
   const scroller = useRef<HTMLDivElement>(null)
   const axis = useRef<HTMLDivElement>(null)
   const [trackWidth, setTrackWidth] = useState(0)
@@ -157,6 +173,17 @@ export function TimelineChart({
           </Button>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
+          {labelled && (
+            <label className="flex cursor-pointer items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--focus)]"
+                checked={byLabel}
+                onChange={(e) => setByLabel(e.target.checked)}
+              />
+              {m.timeline_group_labels()}
+            </label>
+          )}
           {changes.size > 0 && (
             <label className="flex cursor-pointer items-center gap-2 font-medium">
               <input
@@ -179,36 +206,49 @@ export function TimelineChart({
         aria-label={m.timeline_days()}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroller has to take focus to be scrolled
         tabIndex={0}
-        className={`overflow-x-auto overscroll-x-contain border-t ${height === undefined ? '' : 'min-h-0 flex-1'} border-line-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${zoom === 'fit' ? '' : '[&_[data-axis]]:cursor-grab [&_[data-track]]:cursor-grab'} ${pan.panning ? 'select-none [&_*]:cursor-grabbing!' : ''}`}
+        className={`overflow-x-auto overscroll-x-contain border-t ${height === undefined ? '' : 'min-h-0 flex-1'} border-line-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${zoom === 'fit' ? '' : '[&_[data-axis]]:cursor-grab [&_[data-load]]:cursor-grab [&_[data-track]]:cursor-grab'} ${pan.panning ? 'select-none [&_*]:cursor-grabbing!' : ''}`}
         onPointerDown={pan.onPointerDown}
       >
+        {/* As wide as the days, not the view: the names only stay over the days while they are inside this box. */}
         <div
-          className="grid grid-cols-[var(--names)_var(--track)] [--names:136px] md:[--names:240px]"
+          className="grid w-max min-w-full grid-cols-[var(--names)_var(--track)] [--names:136px] md:[--names:240px]"
           style={{ '--track': track }}
         >
           {/* Over the names and the days alike while the lanes scroll under them. */}
           <div className="sticky top-0 left-0 z-30 border-b border-line bg-surface" />
           <TimelineAxis ref={axis} scale={scale} ticks={ticks} now={now} pxPerDay={pxPerDay} />
-          {lanes.map((lane) => (
-            <LaneRow
-              key={lane.calendar.id}
-              lane={lane}
-              change={changes.get(lane.calendar.id)}
-              showBefore={showBefore}
-              moved={moved}
-              scale={scale}
-              ticks={ticks}
-              weekLines={pxPerDay * 7 >= WEEK_LINE_PX}
-              now={now}
-              selected={selected === lane.calendar.id}
-              working={working.has(lane.calendar.id)}
-              edit={edit}
-              keysHint={`${id}-keys`}
-            />
+          {load && <TimelineLoad scale={scale} weeks={load.weeks} budget={load.budget} pxPerDay={pxPerDay} />}
+          {(byLabel && labelled ? groups : [{ label: null, items: lanes }]).map((group) => (
+            <Fragment key={group.label ?? ''}>
+              {byLabel && labelled && <LaneGroupHeader group={group} today={now === null ? '' : ymd(now)} />}
+              {group.items.map((lane) => (
+                <LaneRow
+                  key={lane.calendar.id}
+                  lane={lane}
+                  change={changes.get(lane.calendar.id)}
+                  showBefore={showBefore}
+                  moved={moved}
+                  scale={scale}
+                  ticks={ticks}
+                  weekLines={pxPerDay * 7 >= WEEK_LINE_PX}
+                  now={now}
+                  selected={selected === lane.calendar.id}
+                  working={working.has(lane.calendar.id)}
+                  edit={edit}
+                  fixedDeadline={fixedDeadlines.has(lane.calendar.id)}
+                  keysHint={`${id}-keys`}
+                />
+              ))}
+            </Fragment>
           ))}
         </div>
       </div>
-      <TimelineLegend changed={changes.size > 0} />
+      <TimelineLegend
+        changed={changes.size > 0}
+        paused={lanes.some((lane) => lane.pause !== null)}
+        load={load !== undefined}
+      />
+      {note !== undefined && <p className="px-3.5 pb-3 text-[13px] text-muted md:px-5">{note}</p>}
       <p id={`${id}-keys`} hidden>
         {m.timeline_keys()}
       </p>

@@ -13,13 +13,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as FocusRouteImport } from './routes/focus'
 import { Route as TimelineRouteImport } from './routes/timeline'
+import { Route as ApiFocusRouteImport } from './routes/api/focus'
 import { Route as ApiIcsZipRouteImport } from './routes/api/ics-zip'
 import { Route as ApiPlanRouteImport } from './routes/api/plan'
+import { Route as ApiPlanAccuracyRouteImport } from './routes/api/plan-accuracy'
 import { Route as ApiPlanGuideRouteImport } from './routes/api/plan-guide'
 import { Route as ApiPlanSchemaRouteImport } from './routes/api/plan-schema'
 import { Route as ApiPlanUpdateRouteImport } from './routes/api/plan-update'
 import { Route as ApiProviderCallbackRouteImport } from './routes/api/$provider.callback'
 import { Route as ApiProviderConnectRouteImport } from './routes/api/$provider.connect'
+import { Route as ApiFocusEventsRouteImport } from './routes/api/focus_.events'
 import { Route as ApiIcsCalendarIdRouteImport } from './routes/api/ics.$calendarId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,6 +45,11 @@ const TimelineRoute = TimelineRouteImport.update({
   path: '/timeline',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFocusRoute = ApiFocusRouteImport.update({
+  id: '/api/focus',
+  path: '/api/focus',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiIcsZipRoute = ApiIcsZipRouteImport.update({
   id: '/api/ics-zip',
   path: '/api/ics-zip',
@@ -50,6 +58,11 @@ const ApiIcsZipRoute = ApiIcsZipRouteImport.update({
 const ApiPlanRoute = ApiPlanRouteImport.update({
   id: '/api/plan',
   path: '/api/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanAccuracyRoute = ApiPlanAccuracyRouteImport.update({
+  id: '/api/plan-accuracy',
+  path: '/api/plan-accuracy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPlanGuideRoute = ApiPlanGuideRouteImport.update({
@@ -77,6 +90,11 @@ const ApiProviderConnectRoute = ApiProviderConnectRouteImport.update({
   path: '/api/$provider/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFocusEventsRoute = ApiFocusEventsRouteImport.update({
+  id: '/api/focus_/events',
+  path: '/api/focus/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiIcsCalendarIdRoute = ApiIcsCalendarIdRouteImport.update({
   id: '/api/ics/$calendarId',
   path: '/api/ics/$calendarId',
@@ -88,13 +106,16 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
   '/timeline': typeof TimelineRoute
+  '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/plan': typeof ApiPlanRoute
+  '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
   '/api/$provider/connect': typeof ApiProviderConnectRoute
+  '/api/focus/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
 }
 export interface FileRoutesByTo {
@@ -102,13 +123,16 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
   '/timeline': typeof TimelineRoute
+  '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/plan': typeof ApiPlanRoute
+  '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
   '/api/$provider/connect': typeof ApiProviderConnectRoute
+  '/api/focus/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
 }
 export interface FileRoutesById {
@@ -117,13 +141,16 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
   '/timeline': typeof TimelineRoute
+  '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/plan': typeof ApiPlanRoute
+  '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
   '/api/$provider/connect': typeof ApiProviderConnectRoute
+  '/api/focus_/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
 }
 export interface FileRouteTypes {
@@ -133,13 +160,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/focus'
     | '/timeline'
+    | '/api/focus'
     | '/api/ics-zip'
     | '/api/plan'
+    | '/api/plan-accuracy'
     | '/api/plan-guide'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
     | '/api/$provider/connect'
+    | '/api/focus/events'
     | '/api/ics/$calendarId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -147,13 +177,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/focus'
     | '/timeline'
+    | '/api/focus'
     | '/api/ics-zip'
     | '/api/plan'
+    | '/api/plan-accuracy'
     | '/api/plan-guide'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
     | '/api/$provider/connect'
+    | '/api/focus/events'
     | '/api/ics/$calendarId'
   id:
     | '__root__'
@@ -161,13 +194,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/focus'
     | '/timeline'
+    | '/api/focus'
     | '/api/ics-zip'
     | '/api/plan'
+    | '/api/plan-accuracy'
     | '/api/plan-guide'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
     | '/api/$provider/connect'
+    | '/api/focus_/events'
     | '/api/ics/$calendarId'
   fileRoutesById: FileRoutesById
 }
@@ -176,13 +212,16 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   FocusRoute: typeof FocusRoute
   TimelineRoute: typeof TimelineRoute
+  ApiFocusRoute: typeof ApiFocusRoute
   ApiIcsZipRoute: typeof ApiIcsZipRoute
   ApiPlanRoute: typeof ApiPlanRoute
+  ApiPlanAccuracyRoute: typeof ApiPlanAccuracyRoute
   ApiPlanGuideRoute: typeof ApiPlanGuideRoute
   ApiPlanSchemaRoute: typeof ApiPlanSchemaRoute
   ApiPlanUpdateRoute: typeof ApiPlanUpdateRoute
   ApiProviderCallbackRoute: typeof ApiProviderCallbackRoute
   ApiProviderConnectRoute: typeof ApiProviderConnectRoute
+  ApiFocusEventsRoute: typeof ApiFocusEventsRoute
   ApiIcsCalendarIdRoute: typeof ApiIcsCalendarIdRoute
 }
 
@@ -216,6 +255,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimelineRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/focus': {
+      id: '/api/focus'
+      path: '/api/focus'
+      fullPath: '/api/focus'
+      preLoaderRoute: typeof ApiFocusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ics-zip': {
       id: '/api/ics-zip'
       path: '/api/ics-zip'
@@ -228,6 +274,13 @@ declare module '@tanstack/react-router' {
       path: '/api/plan'
       fullPath: '/api/plan'
       preLoaderRoute: typeof ApiPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-accuracy': {
+      id: '/api/plan-accuracy'
+      path: '/api/plan-accuracy'
+      fullPath: '/api/plan-accuracy'
+      preLoaderRoute: typeof ApiPlanAccuracyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/plan-guide': {
@@ -265,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProviderConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/focus_/events': {
+      id: '/api/focus_/events'
+      path: '/api/focus/events'
+      fullPath: '/api/focus/events'
+      preLoaderRoute: typeof ApiFocusEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ics/$calendarId': {
       id: '/api/ics/$calendarId'
       path: '/api/ics/$calendarId'
@@ -280,13 +340,16 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   FocusRoute: FocusRoute,
   TimelineRoute: TimelineRoute,
+  ApiFocusRoute: ApiFocusRoute,
   ApiIcsZipRoute: ApiIcsZipRoute,
   ApiPlanRoute: ApiPlanRoute,
+  ApiPlanAccuracyRoute: ApiPlanAccuracyRoute,
   ApiPlanGuideRoute: ApiPlanGuideRoute,
   ApiPlanSchemaRoute: ApiPlanSchemaRoute,
   ApiPlanUpdateRoute: ApiPlanUpdateRoute,
   ApiProviderCallbackRoute: ApiProviderCallbackRoute,
   ApiProviderConnectRoute: ApiProviderConnectRoute,
+  ApiFocusEventsRoute: ApiFocusEventsRoute,
   ApiIcsCalendarIdRoute: ApiIcsCalendarIdRoute,
 }
 export const routeTree = rootRouteImport
