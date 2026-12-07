@@ -115,7 +115,8 @@ export const CloseButtonClosesOnce: Story = {
   play: async ({ args }) => {
     const dlg = dialogOf()
     await userEvent.click(within(dlg).getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(dlg).not.toHaveAttribute('open'))
+    // The `close` event comes a task after the dialog shuts, later still on a busy machine.
+    await waitFor(() => expect(args.onClose).toHaveBeenCalled())
     // A second call would come from the `close` event or later: waiting for the first one alone would miss it.
     await pause(50)
     await expect(args.onClose).toHaveBeenCalledTimes(1)
