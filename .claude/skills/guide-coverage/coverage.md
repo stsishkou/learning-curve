@@ -36,5 +36,6 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | Container and environment | Docker | `apps/web/Dockerfile`, `compose.yaml`, `Caddyfile`, `planner.env.example`, `scripts/docker-smoke.sh` | none yet | none yet |
 | Shared stopwatch | TypeScript, SSE | `packages/plan-domain/src/focus`, `packages/plan-service/src/services/focus.ts`, `apps/web/src/routes/api/focus.ts`, `apps/web/src/routes/api/focus_.events.ts`, `modules/planner/src/pages/focus` | `planner-grows` | none yet |
 | Mac app | Swift, SwiftUI | `apps/apple` | none yet | none yet |
+| Desktop window | Rust, Tauri | `apps/desktop` | none yet | none yet |
 | Database store | none yet | none yet | none yet | none yet |
 | API in Python | Python, FastAPI | none yet | none yet | none yet |

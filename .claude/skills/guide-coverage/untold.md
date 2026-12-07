@@ -45,6 +45,8 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A window over the planner** (area: Desktop window)
+  Source: `docs/superpowers/specs/2026-12-07-desktop-app-design.md`, `docs/specs/planner-window.md`; commits `ac7564a`, `fa903c6`, `f01b32a`, `eb43bc4`, `26bd009`. A Tauri shell with the server's address built in, its own page while the server does not answer, a link scheme that carries no address, and the menu-bar app choosing the window or the browser. Belongs after chapter 30, `mac-app`. Visual: a topology of one server and three clients with the two link schemes; the stories of `Desktop window/Own page`.
 - **A thread through a topic, and a forecast that keeps a small overrun on its day** (area: Planner)
   Source: `docs/reschedule-research.md`; commits `054c4f4`, `ad9538c`, `f17e1fc`. The chapter on the pace forecast still describes the overflow going to the weekly budget.
 - **Time off** (area: Planner)

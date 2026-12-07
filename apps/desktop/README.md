@@ -4,6 +4,27 @@ A Tauri app that shows the planner in its own window. It holds no server, no cop
 window loads the planner from an address that is fixed when the app is built. Its rules are
 `docs/specs/planner-window.md`.
 
+```
+src-tauri/
+  build.rs            checks the address and fixes it into the binary
+  src/address.rs      which address a build may carry
+  src/link.rs         the link scheme: what a link asks for, and the planner's page for it
+  src/outside.rs      which pages leave the window for the browser
+  src/lib.rs          the app: one window, one instance, links, hide on close, reload, downloads
+  tauri.conf.json     the bundle, the scheme; no capability, so the planner's page has no native command
+ui/                   the window's own page while the planner does not answer: plain HTML, tested with node --test
+```
+
+How it fits with the web app and the menu-bar app: `docs/architecture.md`, "Clients of one server".
+
+## Rules that shape the code
+
+- WIN-address. The address is read once, in `build.rs`. Nothing at run time can change it: not a setting, not a link.
+- WIN-link. `link.rs` reads only `event` from a link. Do not add a parameter that names a place to go.
+- WIN-no-native. No capability and no `invoke_handler`. A feature that seems to need one belongs in the server.
+- WIN-unreachable, WIN-kept-target. Every way to the planner goes through `ui/index.html?to=…`, which waits for the
+  server; `lib.rs` never navigates the window to the server directly.
+
 ## Build and run
 
 Needs Rust (`rustup`, stable) and Xcode's command-line tools. Start the planner first (`pnpm run dev`).
@@ -13,7 +34,8 @@ pnpm exec nx run @lc/desktop:test    # the crate's tests
 pnpm exec nx run @lc/desktop:dev     # the window, over http://localhost:3000
 ```
 
-These targets are not part of `pnpm run build`, `pnpm run test` or CI.
+These targets are not part of `pnpm run build`, `pnpm run test` or CI. The page in `ui/` is shown in the component
+stand under "Desktop window" (`docs/component-stand.md`).
 
 ## The app in /Applications
 
@@ -34,3 +56,8 @@ macOS delivers a `learningcurve-planner://` link, and the menu-bar app's "is it 
 - **Downloads** go to `~/Downloads` (WIN-download). macOS asks once for access to that folder.
 - **The Reload item is in English**, as is the rest of Tauri's default menu.
 - **Colours of the window's own page** follow the system's light or dark setting, not the planner's theme switch.
+
+## Not here yet
+
+Signing in to a deployed planner (designed with the deployment); Windows and Linux bundles; code signing and
+notarization; a translated menu.
