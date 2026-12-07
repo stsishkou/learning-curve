@@ -42,6 +42,10 @@ follows them as the snapshot gives them.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FocusLinkTests.swift` "func aLinkStartsAnOpenSessionWhenNothingRuns"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FocusLinkTests.swift` "func aLinkDoesNotTakeTheStopwatchFromARunningSession"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FocusLinkTests.swift` "func aLinkResumesItsPausedSession"
+- **MAC-open-planner** (planned) While the desktop app is running, opening the planner or a session from the app
+  shows it there, and otherwise in the browser. The app never starts the desktop app.
+  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 5
+  Why: links follow where the owner already works. The desktop app's side is WIN-link in `planner-window.md`.
 - **MAC-bearer** (holds) A request carries a bearer header only when the Keychain holds a device token.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FocusClientTests.swift` "func bearerOnlyWithAToken"
 

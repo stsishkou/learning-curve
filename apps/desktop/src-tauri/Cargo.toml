@@ -1,0 +1,20 @@
+[package]
+name = "lc-desktop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "lc_desktop"
+
+[features]
+# A build for this machine: the address defaults to the local planner and may be plain http.
+local = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+url = "2"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+url = "2"

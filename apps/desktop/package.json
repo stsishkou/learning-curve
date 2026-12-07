@@ -1,0 +1,19 @@
+{
+  "name": "@lc/desktop",
+  "private": true,
+  "description": "The planner's desktop window: a Tauri shell over the server's address, with no server and no plan rule inside",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev --features local",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml --features local"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "scope:desktop"
+    ]
+  }
+}
