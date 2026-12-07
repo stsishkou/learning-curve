@@ -330,7 +330,7 @@ export const CHAPTERS = [
     title: 'Re-balancing with an integer program',
     commits: ['bdd8d04', '8e70267', '2610a28', '7173882', '2a170c2', 'd9eac79', 'd5a6fc2', 'a9b9fb0'],
     features: ['plan-domain', 'plan-data', 'planner/features/reschedule'],
-    stories: ['planner-features-rescheduledialog--rebalance-by-pace', 'planner-features-rescheduledialog--shortfall'],
+    stories: ['planner-features-rescheduledialog--rebalance-by-rhythm', 'planner-features-rescheduledialog--shortfall'],
     minutes: 40,
   },
   {
