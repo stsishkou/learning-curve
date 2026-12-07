@@ -20,6 +20,37 @@ pnpm run dev                     # leave it running; open http://localhost:3000
 
 Plain `pnpm install` is for changing a dependency: it rewrites `pnpm-lock.yaml`, and the change is committed with it.
 
+## Local development, step by step
+
+One loop for every change. Steps 1 and 2 are once per machine; the rest repeat.
+
+| # | Step | Command | What to know |
+|---|---|---|---|
+| 1 | Tools | `npm install --global pnpm@12` | Node 26 or later. Rust, Xcode and Docker only for the desktop window, the menu-bar app and the container |
+| 2 | Install | `pnpm install --frozen-lockfile` | also installs the commit hook and compiles the translations |
+| 3 | Start the planner | `pnpm run dev` | http://localhost:3000; leave it running. It hot-reloads every module and package |
+| 4 | Start what the change touches | see the table below | each in its own terminal |
+| 5 | Change the code | | where a file goes: [docs/architecture.md](docs/architecture.md). After changing the courses or the schedule rules: `pnpm run plan` |
+| 6 | Check | `pnpm run fmt && pnpm run check` | formatting, types, lint, layers, translations |
+| 7 | Test | `pnpm run test`, and `pnpm run stand:test` after a UI change | which test covers what: [Testing](#testing) |
+| 8 | Commit | `git commit` | [Conventional Commits](https://www.conventionalcommits.org) (`feat: …`, `fix: …`); a hook refuses anything else |
+| 9 | Push | `git push` | work lands on `develop`, `main` moves by release. GitHub then runs the checks: [What CI runs](#what-ci-runs) |
+
+Step 4, by what you are working on:
+
+| Working on | Start | Opens at |
+|---|---|---|
+| A page of the planner | nothing more | http://localhost:3000 |
+| One component on its own | `pnpm run stand` | http://localhost:6006 |
+| The guide | `pnpm run docs` | http://localhost:3100 |
+| The desktop window | `pnpm exec nx run @lc/desktop:dev` | its own window, over port 3000 |
+| The menu-bar app | `pnpm exec nx run @lc/apple:xcode-build`, then open the built app | the menu bar |
+
+The dev server works on your real plan in `packages/plan-data/data`. To try something without touching it:
+`cp -R packages/plan-data/data /tmp/plan-copy && PLAN_DATA_DIR=/tmp/plan-copy pnpm run dev`.
+
+Setup of each app, and what it needs installed: [Scenarios on this machine](#scenarios-on-this-machine).
+
 ## Environments
 
 The planner runs in four ways. Each row is a separate environment, with its own way to start and its own settings.
@@ -36,10 +67,10 @@ The first three all listen on port 3000, so stop one before starting another. To
 expect port 3000.
 
 - **Start**: [Scenarios on this machine](#scenarios-on-this-machine).
-- **Develop**: [Develop and test](#develop-and-test) and [Scripts](#scripts).
+- **Develop**: [Local development, step by step](#local-development-step-by-step) and [Scripts](#scripts).
+- **Test**: [Testing](#testing).
 - **Debug**: [Debugging](#debugging).
-- **Deploy**: [Scenarios with a deployed planner](#scenarios-with-a-deployed-planner) and
-  [docs/deployment.md](docs/deployment.md).
+- **Deploy**: [Deployment](#deployment) and [docs/deployment.md](docs/deployment.md).
 - **Every setting**: [Settings that connect them](#settings-that-connect-them).
 
 Re-balancing a calendar solves an integer program on the server with [HiGHS](https://highs.dev). It comes
@@ -149,7 +180,8 @@ image: [docs/deployment.md](docs/deployment.md).
 
 ### Scenarios with a deployed planner
 
-Not in use yet: today everything runs locally. `<address>` is the planner's public `https` address.
+Not in use yet: today everything runs locally. `<address>` is the planner's public `https` address. The whole path,
+stage by stage: [Deployment](#deployment).
 
 1. **Deploy the planner**: one container, one volume, HTTPS. Steps: [docs/deployment.md](docs/deployment.md).
 2. **Browser**: open `<address>`.
@@ -244,19 +276,59 @@ a Husky `commit-msg` hook checks them with commitlint.
 
 ### Testing
 
-| What changed | Where its test goes | Run |
-|---|---|---|
-| A rule in `plan-domain` | a `*.test.ts` beside the file, with the fixtures of `@lc/plan-domain/fixtures` | `pnpm run test` |
-| A use case in `plan-service` | beside the service, over `createMemoryPorts()` from `@lc/plan-service/testing` | `pnpm run test` |
-| An adapter in `plan-data` | the port's contract suite (`describePlanRepository`, `describeSyncStateStore`, …) plus its own cases; Google and Outlook against their fakes | `pnpm run test` |
-| A component, widget or page | a story in the module; the stand turns every story into a test | `pnpm run stand:test` |
-| The guide or its remote | the chapter's citations, and the remote in the test host | `pnpm --filter @lc/docs test`, `pnpm run docs:test` |
-| The Docker image, `compose.yaml` or the `Caddyfile` | a check in `scripts/docker-smoke.sh` | `pnpm run docker:smoke` (`--proxy` for the proxy) |
+No test needs the dev server, and none touches your plan or a real Google or Outlook account.
 
-Before a commit, run `pnpm run check` and `pnpm run test`; format with `pnpm run fmt`. After changing the courses or
-the schedule rules: `pnpm run plan && pnpm run check && pnpm run test && pnpm run build`. CI
-(`.github/workflows/ci.yml`) runs the format check, `pnpm run affected` and the stand's tests on pull requests and on
-pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
+| Kind | What it proves | Command | Takes | In CI |
+|---|---|---|---|---|
+| Static checks | layers, types, lint, translations, formatting | `pnpm run check` | seconds | yes |
+| Unit tests | the plan's rules, the use cases, the adapters (calendar sync against a fake Google and a fake Outlook), the modules' logic, the MCP server, the guide's citations | `pnpm run test` | about 15 s | **no**, except the guide's |
+| Story tests | every story of every component renders, its interactions pass and axe finds no accessibility violation, in the light and the dark theme | `pnpm run stand:test` | about 1 min | yes |
+| Guide tests | the built guide loads inside a host page; every story a chapter cites exists | `pnpm run docs:test` | about 1 min | yes |
+| Image test | the Docker image starts, seeds, writes and sits behind the proxy | `pnpm run docker:smoke` | about 1 min, after the first build | no |
+| Desktop window | its Rust rules and its own page | `pnpm exec nx run @lc/desktop:test` | | no |
+| Menu-bar app | its Swift package | `pnpm exec nx run @lc/apple:swift-test` | | no |
+
+Story and guide tests drive a headless Chromium. Install it once:
+`pnpm --filter @lc/stand exec playwright install chromium` and
+`pnpm --filter @lc/docs-harness exec playwright install chromium`.
+
+**What to run**
+
+| When | Run |
+|---|---|
+| Before every commit | `pnpm run fmt && pnpm run check && pnpm run test` |
+| After a change to anything on screen | also `pnpm run stand:test` |
+| After a change to the courses or the schedule rules | `pnpm run plan && pnpm run check && pnpm run test && pnpm run build` |
+| After a change to the guide, or to a story a chapter cites | `pnpm run docs:test` |
+| After a change to the `Dockerfile`, `compose.yaml` or the `Caddyfile` | `pnpm run docker:smoke --proxy` |
+| After a change to `apps/desktop` or `apps/apple` | that app's test above, then its build |
+
+**Where a new test goes**
+
+| What changed | Where its test goes |
+|---|---|
+| A rule in `plan-domain` | a `*.test.ts` beside the file, with the fixtures of `@lc/plan-domain/fixtures` |
+| A use case in `plan-service` | beside the service, over `createMemoryPorts()` from `@lc/plan-service/testing` |
+| An adapter in `plan-data` | the port's contract suite (`describePlanRepository`, `describeSyncStateStore`, …) plus its own cases; Google and Outlook against their fakes |
+| A component, widget or page | a story in the module; the stand turns every story into a test |
+| The guide or its remote | the chapter's citations (`pnpm --filter @lc/docs test`), and the remote in the test host |
+| The Docker image, `compose.yaml` or the `Caddyfile` | a check in `scripts/docker-smoke.sh` |
+
+#### What CI runs
+
+Two workflows run on every pull request and on every push to `main` and `develop`.
+
+| Workflow | Steps | Fails when |
+|---|---|---|
+| CI (`.github/workflows/ci.yml`) | the format check; `pnpm run affected` (types, lint, layers, translations and build of the projects changed since the last green run); `pnpm run stand:test` | code is unformatted, does not compile or lint, or a story test fails |
+| Docs (`.github/workflows/docs.yml`) | the guide's citations; the guide's build; the stand's build and the stories the chapters cite; the guide in its test host; from `main`, publishing to GitHub Pages | a chapter cites a commit, a file or a story that is gone, or the guide does not load |
+
+CI does not run `pnpm run test`, the image test, or the desktop and menu-bar apps' tests: run those here before a push.
+
+**A story test that fails only sometimes.** Run its file alone: `pnpm --filter @lc/stand exec vitest run tooltip`
+(add `VITE_STAND_THEME=dark` before it for the dark theme). If it passes alone, it is waiting too briefly for
+something the full run makes slow: wait for the thing itself with `waitFor`, not for a fixed pause, and hover with
+`hoverForTip` from `@lc/ui/testing` when the story expects a tooltip.
 
 ### Debugging
 
@@ -287,6 +359,27 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
 - [docs/component-stand.md](docs/component-stand.md): the stand and how to add a story.
 - [docs/rebalancing.md](docs/rebalancing.md): how a calendar is re-balanced.
 - [CLAUDE.md](CLAUDE.md): the project's rules in short, for coding agents and people alike.
+
+## Deployment
+
+Not deployed yet: today everything runs on this machine. The path has six stages, and each is checked before the
+next. Commands, hosts and troubleshooting are in [docs/deployment.md](docs/deployment.md); the section of each stage
+is named in the last column.
+
+| # | Stage | Command | Done when | In the doc |
+|---|---|---|---|---|
+| 1 | Run the build here | `pnpm run build && pnpm start` | the planner works on port 3000 without the dev server | |
+| 2 | Run the container here | `docker compose up -d --build`, then `docker compose --profile seed run --rm seed` once | `docker compose ps` says `healthy` and an edit survives a restart | 1 |
+| 3 | Test the image | `pnpm run docker:smoke --proxy` | every check passes | 2 |
+| 4 | Decide who may reach it | a password in front (`PROXY_USER`, `PROXY_PASSWORD_HASH`), an access gateway, or `PLAN_READONLY=1` | one of the three is chosen: the planner has no sign-in of its own | 3 |
+| 5 | Put it on a server | clone, fill `planner.env`, `docker compose up -d --build`, copy the plan in and seed, `docker compose --profile proxy up -d` | `https://<your-domain>` asks for the password and shows your plan | 4, or 5 for a hosted service |
+| 6 | Move the calendars and the clients | register the `https` callbacks and connect Google and Outlook in the deployed planner, disconnect them here; then the steps of [Scenarios with a deployed planner](#scenarios-with-a-deployed-planner) | an edit on the server reaches the calendar once, not twice | 3 |
+
+What a server must give the planner: one container, one volume at `/data`, one instance (no replicas), HTTPS in
+front. Afterwards: updating, backing up and restoring the volume are in section 6 of the doc.
+
+Not built yet: a sign-in of the planner's own, signing in from the desktop window or the menu-bar app, and the MCP
+server reaching a deployed planner (it edits the local files).
 
 ## What the viewer does
 
