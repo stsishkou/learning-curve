@@ -15,7 +15,6 @@ struct SessionRow: View {
     /// A session of a later day, offered to work on now: its start asks the planner to move it to today
     var take = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.openURL) private var openURL
     @State private var hovered = false
 
     private var watch: FocusWatch? { model.focus.snapshot?.state.watch }
@@ -112,7 +111,7 @@ struct SessionRow: View {
     }
 
     private func open() {
-        openURL(model.settings.planner(event: session.uid))
+        PlannerOpener.open(event: session.uid, settings: model.settings)
     }
 
     /// What became of the row, or that its hours are now, in a word

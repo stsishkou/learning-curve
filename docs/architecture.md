@@ -12,7 +12,7 @@ layer allows.
 
 | Layer | Tag | May import | Never | Projects |
 |---|---|---|---|---|
-| app | `type:app` | every layer below | another app | `web`, `mcp`, `docs`, `docs-harness`, `stand` |
+| app | `type:app` | every layer below | another app | `web`, `mcp`, `docs`, `docs-harness`, `stand`, `desktop` |
 | module | `type:module` | domain, contract, shared | another module, service, infra, content, `node:*`, server functions | `planner`, `dashboard`, `calendar-export` |
 | infra | `type:infra` | service, domain, content, contract | React, a module | `plan-data` |
 | service | `type:service` | domain | React, `node:*`, infra, content | `plan-service` |
@@ -68,6 +68,8 @@ apps/
   docs/                the guide: a static site and the Module Federation remote `lc_docs`
   docs-harness/        a minimal host that proves the docs remote end to end (Playwright)
   stand/               the component stand: Storybook with every UI component, widget and feature
+  desktop/             the planner's desktop window: a Tauri shell (Rust) over the server's address. No workspace import
+  apple/               the Mac menu-bar app over the stopwatch protocol (Swift). Not a pnpm project
 modules/               microfrontends, composed at build time
   planner/             the planner page, the timeline and focus pages
   calendar-export/     the export dialog (.ics, zip, combined calendar)
@@ -128,6 +130,32 @@ calendar apps), and `./local`, which wires all of them into one `PlanPorts` for 
 
 The owner's courses (`content.ts`) and the schedule generator (`schedule.ts`: `DEFAULT_CONFIG`, `buildPlan`). It is data: only
 `plan-data/fs` and `pnpm run plan` read it, so editing a course touches no module.
+
+## Clients of one server
+
+The planner's server (`apps/web`) is the one place where the plan and the stopwatch live. Everything a person opens is a
+client of it, and a client holds no planning rule:
+
+| Client | Where | Owns | Never holds | Reached by |
+|---|---|---|---|---|
+| The web app | `apps/web` in a browser | the planner's whole UI | — | the server's address |
+| The desktop window | `apps/desktop` (Tauri, Rust) | a window, the address built into it, links in and out | a server, a copy of the plan, a UI of the planner | `learningcurve-planner://open[?event=<uid>]` |
+| The menu-bar app | `apps/apple` (Swift) | the stopwatch's screens and reminders; where "open the planner" goes | a stopwatch of its own, a plan rule | `learningcurve://focus[?session=<uid>]` |
+| A watch app (planned) | a second target over `FocusKit` | the stopwatch on the wrist | the same | not decided |
+
+- **The desktop window is the web app, not a second UI.** It loads the planner from the server, so a feature built for
+  the browser is in the window on its next reload, and nothing in `apps/web` or `modules/*` knows the window exists.
+  Its address is fixed when it is built (WIN-address): the local planner for a local build, a deployed one otherwise.
+- **One client opens another through a link, never through shared code.** The Rust crate, the Swift package and the
+  TypeScript workspace share only the two link formats, each written in its spec (`docs/specs/planner-window.md`,
+  `docs/specs/desktop-app.md`). A link names what to show, never a server: WIN-link.
+- **The menu-bar app chooses where the planner opens** (MAC-open-planner): in the desktop window while that app runs, in
+  the browser otherwise. The places are one type, `PlannerPlace`, and one opener, `PlannerOpener`, so another place is
+  one more case.
+- **Adding a client:** its own directory under `apps/`, its own rule spec with its own prefix in `docs/specs/`, a link
+  scheme written in that spec if anything must open it, a row in this table, a row in the guide's coverage map, and no
+  rule of the plan. If it needs something the server does not offer, the server grows a route over a use case; the
+  client does not grow a rule.
 
 ## Ports and adapters
 

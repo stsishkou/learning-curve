@@ -5,7 +5,6 @@ struct TimerMenu: View {
     var scene: TimerScene
     let model: AppModel
     var hide: @MainActor () -> Void
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ForEach(scene.actions) { action in
@@ -14,7 +13,7 @@ struct TimerMenu: View {
         }
         Divider()
         Button("Hide the timer", systemImage: "xmark", action: hide)
-        Button("Open the planner", systemImage: "arrow.up.forward") { openURL(model.settings.base) }
+        Button("Open the planner", systemImage: "arrow.up.forward") { PlannerOpener.open(settings: model.settings) }
         Button("Settings…", systemImage: "gearshape", action: SettingsOpener.open)
     }
 }

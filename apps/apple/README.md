@@ -47,6 +47,13 @@ runs on Linux.
 - Every string a person reads is in `Mac/Localizable.xcstrings` in ru, en and es; the key is the English text.
 - No third-party packages. One type per file.
 
+## Where the planner opens
+
+Every "open the planner" and "open in the planner" goes through `Mac/Planner/PlannerOpener.swift` (MAC-open-planner):
+while the desktop window (`apps/desktop`) is running the planner opens there, through its link
+`learningcurve-planner://open[?event=<uid>]`; otherwise it opens in the browser at the server's address. The app
+never starts the desktop window. Which URL that is, `FocusKit/Client/PlannerURL.swift` decides, with tests.
+
 ## Today and Plan
 
 The menu has two views. **Plan** is the list: today as the plan holds it, the open sessions and the days ahead.

@@ -12,6 +12,8 @@
     "**/routeTree.gen.ts",
     "**/messages/",
     "**/*.xcassets/",
+    "**/src-tauri/target/",
+    "**/src-tauri/gen/",
     "pnpm-lock.yaml",
     "*.md",
     ".idea/",

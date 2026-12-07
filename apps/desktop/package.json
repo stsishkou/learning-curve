@@ -1,0 +1,23 @@
+{
+  "name": "@lc/desktop",
+  "private": true,
+  "description": "The planner's desktop window: a Tauri shell over the server's address, with no server and no plan rule inside",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev --features local",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml --features local && node --test ui/",
+    "lint": "oxlint -c ../../.oxlintrc.json ui/page.js",
+    "app-local": "tauri build --debug --features local",
+    "install-local": "pnpm run app-local && rm -rf '/Applications/Learning Curve Planner.app' && ditto 'src-tauri/target/debug/bundle/macos/Learning Curve Planner.app' '/Applications/Learning Curve Planner.app'",
+    "app": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "type:app",
+      "scope:desktop"
+    ]
+  }
+}

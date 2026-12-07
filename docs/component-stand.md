@@ -86,6 +86,8 @@ apps/stand/
 packages/ui/src/*.stories.tsx                       stories live next to their components
 modules/*/src/**/ui/*.stories.tsx
 packages/plan-domain/src/fixtures/index.ts              the plan every story uses
+apps/stand/src/desktop/*.stories.tsx                    the desktop window's own page, framed
+apps/desktop/ui/                                        that page: plain HTML, served by the stand as static files
 ```
 
 - **Theme switch.** The toolbar rewrites `<meta name="color-scheme">` in the preview, the same mechanism as
@@ -94,6 +96,12 @@ packages/plan-domain/src/fixtures/index.ts              the plan every story use
   rendered again. The app takes the locale from the URL instead.
 - **Framed stories.** A dialog story on a docs page runs in its own frame, which the toolbar does not reach.
   The page passes its theme and language down with `postMessage` (`apps/stand/src/globals.ts`).
+- **The desktop window's page.** The page the desktop app shows while the planner does not answer
+  (`apps/desktop/ui`, WIN-unreachable) is plain HTML with no React and no kit, because it has to work before any
+  server does. The stand does not import it: `staticDirs` serves the folder at `desktop-window/` and the stories
+  under "Desktop window" frame it with `?state=` and `?lang=`, which only the stand uses. So one app never imports
+  another, and the page is reviewed in the same place as every other piece of UI. Its colours follow the system's
+  light or dark setting, not the stand's toolbar.
 - **Data.** `@lc/plan-domain/fixtures` builds the real schedule in memory with `buildPlan()` and fixes "now"
   at 2026-12-02 12:40. Stories never read `packages/plan-data`, so editing the plan in the app does not
   change them.
