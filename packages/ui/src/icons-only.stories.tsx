@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Button } from './button'
 import { Plus } from './icons'
 import { IconsToggle } from './icons-only'
-import { clearIconsOnly } from './testing'
+import { clearIconsOnly, hoverForTip } from './testing'
 
 const meta = {
   title: 'UI kit/IconsOnly',
@@ -44,8 +44,8 @@ export const Default: Story = {
     await expect(wordOf(event).getBoundingClientRect().width).toBeLessThanOrEqual(1)
     await expect(canvas.getByRole('button', { name: 'Event' })).toBeVisible()
     await expect(canvas.getByText('Today').getBoundingClientRect().width).toBeGreaterThan(10)
-    await userEvent.hover(event)
-    await waitFor(() => expect(tip()).toHaveTextContent('Event'))
+    await hoverForTip(event)
+    await expect(tip()).toHaveTextContent('Event')
     await expect(tip()).toHaveTextContent('A new event at the next free hour')
     await userEvent.click(toggle)
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -94,8 +94,8 @@ export const AtTheEndOfAScrollingRow: Story = {
 /** With the words shown, a button's tooltip says only what it does: its name is already there to read. */
 export const WordsShown: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.hover(within(canvasElement).getByRole('button', { name: 'Event' }))
-    await waitFor(() => expect(tip()).toHaveTextContent('A new event at the next free hour'))
+    await hoverForTip(within(canvasElement).getByRole('button', { name: 'Event' }))
+    await expect(tip()).toHaveTextContent('A new event at the next free hour')
     await expect(tip()?.textContent.startsWith('Event')).toBe(false)
   },
 }
