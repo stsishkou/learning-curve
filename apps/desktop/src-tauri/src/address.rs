@@ -57,12 +57,18 @@ mod tests {
 
     #[test]
     fn a_trailing_slash_is_trimmed() {
-        assert_eq!(checked(Some("https://plan.example.com/"), false).unwrap(), "https://plan.example.com");
+        assert_eq!(
+            checked(Some("https://plan.example.com/"), false).unwrap(),
+            "https://plan.example.com"
+        );
     }
 
     #[test]
     fn a_port_is_kept() {
-        assert_eq!(checked(Some("https://plan.example.com:8443"), false).unwrap(), "https://plan.example.com:8443");
+        assert_eq!(
+            checked(Some("https://plan.example.com:8443"), false).unwrap(),
+            "https://plan.example.com:8443"
+        );
     }
 
     #[test]

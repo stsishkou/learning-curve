@@ -41,18 +41,28 @@ menu-bar app opens the planner is MAC-open-planner in `desktop-app.md`.
 
 ## Links
 
-- **WIN-link** (planned) The link `learningcurve-planner://open` shows the window on the planner, and with
+- **WIN-link** (holds) The link `learningcurve-planner://open` shows the window on the planner, and with
   `?event=<uid>` on that session; nothing else in a link is read.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 3
-- **WIN-outside** (planned) A link to another site opens in the default browser, never in the window.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 3
+  Pin: `apps/desktop/src-tauri/src/link.rs` "fn an_event_is_read"
+  Pin: `apps/desktop/src-tauri/src/link.rs` "fn nothing_else_in_a_link_is_read"
+  Pin: `apps/desktop/src-tauri/src/link.rs` "fn other_links_are_not_ours"
+  Pin: `apps/desktop/src-tauri/src/link.rs` "fn an_empty_or_huge_event_opens_the_planner"
+  Why: a link that could name an address would let any web page point the window at another site.
+- **WIN-outside** (holds) A link to another site opens in the default browser, never in the window.
+  Pin: `apps/desktop/src-tauri/src/outside.rs` "fn another_port_scheme_or_host_goes_out"
+  Pin: `apps/desktop/src-tauri/src/outside.rs` "fn the_planner_and_the_apps_own_page_stay"
 
 ## The app
 
-- **WIN-one** (planned) A second start or a link brings the running app forward instead of starting another.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 3
-- **WIN-close** (planned) Closing the window hides it and the app keeps running until it is quit; the Dock icon or a
+- **WIN-one** (holds) A second start or a link brings the running app forward instead of starting another, and a
+  second start leaves the window on the page it shows.
+  Pin: `apps/desktop/src-tauri/src/lib.rs` "tauri_plugin_single_instance::init(|app, _, _| show(app, None))"
+- **WIN-close** (holds) Closing the window hides it and the app keeps running until it is quit; the Dock icon or a
   link shows the window again.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 3
-- **WIN-no-native** (planned) The planner's page is given no native command.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 3
+  Pin: `apps/desktop/src-tauri/src/lib.rs` "api.prevent_close();"
+  Pin: `apps/desktop/src-tauri/src/lib.rs` "if let RunEvent::Reopen { .. } = event {"
+- **WIN-no-native** (holds) The planner's page is given no native command.
+  Pin: `apps/desktop/src-tauri/src/lib.rs` "fn the_planners_page_is_granted_nothing"
+- **WIN-reload** (holds) Reload (⌘R) opens the page the window shows through the window's own page, so a reload while
+  the server does not answer lands on WIN-unreachable and returns to that page.
+  Pin: `apps/desktop/src-tauri/src/lib.rs` "fn reload(app: &AppHandle)"
