@@ -130,6 +130,26 @@ Signing in to a deployed planner from the desktop window or the menu-bar app is 
 | `LC_DESKTOP_URL` | desktop window, at build time | the planner's address; must be `https` |
 | **Server address** | menu-bar app, Settings → General | the planner's address (default `http://localhost:3000`) |
 
+### Clean up
+
+Do only the rows you need. None of them touches the plan in `packages/plan-data/data`, except the one marked.
+
+| To remove | Run |
+|---|---|
+| A running dev server, guide or stand | `Ctrl+C` in its terminal |
+| The desktop app | quit it (⌘Q), then `rm -rf "/Applications/Learning Curve Planner.app"` |
+| The desktop app's window state and web data | `rm -rf ~/Library/{"Application Support",WebKit,Caches}/com.learningcurve.planner` |
+| The menu-bar app | quit it from its menu; it was never installed, it runs from `apps/apple/DerivedData` |
+| The menu-bar app's settings | `defaults delete com.learningcurve.mac` |
+| The planner's container, keeping its data | `docker compose down` |
+| The container **and its data** (the volume's copy of the plan) | `docker compose down -v` |
+| Build output | `rm -rf apps/web/.output apps/*/dist apps/desktop/src-tauri/target apps/apple/DerivedData` |
+| Nx's cache | `pnpm exec nx reset` |
+| Installed packages | `rm -rf node_modules apps/*/node_modules modules/*/node_modules packages/*/node_modules` |
+| Rust, if it was installed only for the desktop app | `rustup self uninstall` |
+
+After removing build output, the desktop and menu-bar apps need their build command again before they open.
+
 ## Scripts
 
 Run from the repository root; Nx runs the task in every project that has it and caches the result.
