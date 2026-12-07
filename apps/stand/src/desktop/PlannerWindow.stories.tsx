@@ -15,7 +15,10 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const page = (name: string, query: string, heading: string): Story => ({
-  render: () => <iframe title={name} src={`${PAGE}?${query}`} className="block h-[420px] w-full border-0" />,
+  render: () => (
+    // oxlint-disable-next-line react/iframe-missing-sandbox -- the stand's own static page: the test reads its heading, so it keeps its scripts and its origin
+    <iframe title={name} src={`${PAGE}?${query}`} className="block h-[420px] w-full border-0" />
+  ),
   play: async ({ canvasElement }) => {
     await waitFor(async () => {
       const shown = canvasElement.querySelector('iframe')?.contentDocument?.getElementById('title')?.textContent
