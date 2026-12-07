@@ -2,9 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Learning Curve</title>
+    <link rel="stylesheet" href="page.css" />
   </head>
   <body>
-    Learning Curve
+    <main>
+      <h1 id="title" aria-live="polite"></h1>
+      <p id="detail"></p>
+      <button id="retry" type="button" hidden></button>
+    </main>
+    <script type="module">
+      import { run } from './page.js'
+
+      run(document, window)
+    </script>
   </body>
 </html>

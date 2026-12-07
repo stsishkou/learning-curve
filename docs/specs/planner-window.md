@@ -27,15 +27,17 @@ menu-bar app opens the planner is MAC-open-planner in `desktop-app.md`.
 
 ## The window's own page
 
-- **WIN-unreachable** (planned) While the server does not answer, the window shows the address it tried and a retry
+- **WIN-unreachable** (holds) While the server does not answer, the window shows the address it tried and a retry
   button, and tries again by itself every five seconds.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 2
-- **WIN-kept-target** (planned) When the server answers again, the window opens what was asked for before it stopped
+  Pin: `apps/desktop/ui/page.test.js` "a server that is down shows its address and is tried again"
+  Pin: `apps/desktop/ui/page.test.js` "the button tries at once, and not twice while one try is out"
+- **WIN-kept-target** (holds) When the server answers again, the window opens what was asked for before it stopped
   answering.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 2
-- **WIN-languages** (planned) The window's own page is in Russian, English or Spanish by the system language, and in
+  Pin: `apps/desktop/ui/page.test.js` "the linked session survives the wait"
+- **WIN-languages** (holds) The window's own page is in Russian, English or Spanish by the system language, and in
   English otherwise.
-  Open: `docs/superpowers/plans/2026-12-07-desktop-app.md`, Task 2
+  Pin: `apps/desktop/ui/page.test.js` "language follows the system and falls back to English"
+  Pin: `apps/desktop/ui/page.test.js` "every language has every text"
 
 ## Links
 

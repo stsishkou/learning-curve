@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tauri dev --features local",
-    "test": "cargo test --manifest-path src-tauri/Cargo.toml --features local"
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml --features local && node --test ui/",
+    "lint": "oxlint -c ../../.oxlintrc.json ui/page.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "catalog:"
