@@ -130,9 +130,4 @@ final class AppSettings {
     var reminderRules: ReminderRules? {
         mark ? ReminderRules(usualLead: markSessions ? Double(markLead) : nil, blocks: markBlocks) : nil
     }
-
-    /// The planner with the dialog of the event `uid` open
-    func planner(event uid: String) -> URL {
-        base.appending(queryItems: [URLQueryItem(name: "event", value: uid)])
-    }
 }

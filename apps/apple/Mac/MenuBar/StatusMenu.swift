@@ -33,7 +33,7 @@ enum StatusMenu {
         menu.addItem(floating)
         menu.addItem(
             ActionMenuItem(String(localized: "Open the planner"), symbol: "arrow.up.forward") {
-                NSWorkspace.shared.open(model.settings.base)
+                PlannerOpener.open(settings: model.settings)
             }
         )
         menu.addItem(.separator())
