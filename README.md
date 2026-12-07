@@ -6,6 +6,9 @@ Personal study plan as code: a schedule database (`packages/plan-data/data/plan.
 The repository is an [Nx](https://nx.dev) + pnpm workspace: a thin app in `apps/web`, feature modules in
 `modules/`, shared packages in `packages/`. See [docs/architecture.md](docs/architecture.md).
 
+Besides the web app there are a desktop window, a Mac menu-bar app, an MCP server for assistants, a guide and a
+component stand: [The apps and how they connect](#the-apps-and-how-they-connect).
+
 ## Quick start
 
 ```bash
@@ -23,6 +26,90 @@ loads it. The production build copies the package beside the server
 `pnpm run dev` updates live: a change in any module or package hot-reloads in the browser, and editing
 `packages/i18n/messages/*.json` recompiles the translations without a restart. Events edited in the viewer are
 written to `packages/plan-data/data/edits.json` at once.
+
+## The apps and how they connect
+
+One server holds the plan and the stopwatch: the planner (`apps/web`). Everything else is a client of it, a tool beside
+it, or documentation. No client holds a rule of the plan. The reasoning is in
+[docs/architecture.md](docs/architecture.md), "Clients of one server".
+
+| App | What it is | Start it | Where |
+|---|---|---|---|
+| The planner (`apps/web`) | the web app and its server: pages, `/api/*`, the plan's files, the stopwatch | `pnpm run dev` | http://localhost:3000 |
+| The desktop window (`apps/desktop`) | the planner in a window of its own (Tauri). It loads the planner from the server; no server or data inside | `pnpm exec nx run @lc/desktop:install-local`, then open **Learning Curve Planner** | `/Applications` |
+| The menu-bar app (`apps/apple`) | the stopwatch in the Mac menu bar, a floating timer, reminders (Swift) | `pnpm exec nx run @lc/apple:xcode-build`, then open `apps/apple/DerivedData/Build/Products/Debug/LearningCurve.app` | the menu bar |
+| The MCP server (`apps/mcp`) | the plan's tools for an assistant | started by the assistant through `.mcp.json` (`pnpm run mcp`) | stdio |
+| The guide (`apps/docs`) | how the app was built, chapter by chapter; also a remote the planner can show | `pnpm run docs` | http://localhost:3100 |
+| The guide's test host (`apps/docs-harness`) | a minimal page that proves the guide's remote loads | `pnpm --filter @lc/docs-harness dev` | http://localhost:4320 |
+| The component stand (`apps/stand`) | every UI component on its own (Storybook) | `pnpm run stand` | http://localhost:6006 |
+
+Each app starts on its own; no command starts them all. Each has a `README.md` with its details.
+
+### Who talks to whom
+
+```
+                         ┌──────────────────────────── the planner's server (apps/web) ───────────────────────────┐
+  browser ───── http ───▶│  pages · /api/plan* · /api/focus (+ /events, a live stream)                            │
+  desktop window ─ http ▶│                                                                                        │
+  menu-bar app ── http ─▶│  /api/focus only                                                                       │
+                         └───────────────┬────────────────────────────────────────────────────────────────────────┘
+                                         │ reads and writes
+                                         ▼
+                              packages/plan-data/data  ◀── reads and writes ── MCP server (apps/mcp) ◀─ stdio ─ assistant
+
+  menu-bar app ── learningcurve-planner://open?event=<uid> ──▶ desktop window      (only while it is running)
+  menu-bar app ── http://<server>/?event=<uid> ───────────────▶ browser            (otherwise)
+  a shortcut or a script ── learningcurve://focus?session=<uid> ─▶ menu-bar app  (its one way in)
+  planner page ── loads the guide's remote (DOCS_REMOTE_URL) ─▶ the guide
+  component stand ── frames apps/desktop/ui, shows the modules' and the kit's stories; talks to no server
+```
+
+- **The browser and the desktop window show the same planner.** The window is not a second UI: a change to the web app
+  is in the window on its next reload (⌘R), and both see the same plan and the same stopwatch.
+- **The stopwatch is one, on the server.** The Focus page, the desktop window and the menu-bar app all read
+  `GET /api/focus`, press through `POST /api/focus` and listen on `GET /api/focus/events`, so a press in one shows in
+  the others.
+- **"Open the planner" in the menu-bar app** goes to the desktop window while that app is running, and to the browser
+  otherwise. It never starts the desktop window.
+- **The MCP server does not go through the planner's server.** It reads and writes the same files directly, so the
+  planner shows an assistant's change on its next load.
+
+### On this machine (development)
+
+1. `pnpm run dev`: the planner at http://localhost:3000. This is the only thing that must run; the rest is optional.
+2. The menu-bar app talks to `http://localhost:3000` until its Settings name another address.
+3. The desktop window built with `install-local` has `http://localhost:3000` built in. While the planner is not
+   running it shows "can't reach the planner" and tries again by itself.
+4. The planner and the MCP server share `packages/plan-data/data`. `PLAN_DATA_DIR` points either at another directory,
+   and `PLAN_READONLY=1` switches writing off.
+5. The planner's docs button loads the guide's remote from http://localhost:4310 (`DOCS_REMOTE_URL` sets another
+   address), so it works only while the guide's preview runs: `pnpm run docs:build`, then
+   `pnpm --filter @lc/docs preview`.
+
+After changing the desktop window or the menu-bar app, rebuild and reopen it: neither hot-reloads. A
+`learningcurve-planner://` link reaches only the desktop bundle in `/Applications`, not `@lc/desktop:dev`.
+
+Other ways to run the planner locally: its production build (`pnpm run build`, then `pnpm start`, port 3000), and in
+Docker (`docker compose up -d --build`, then once `docker compose --profile seed run --rm seed`). The container keeps
+its own data on a volume, apart from `packages/plan-data/data`.
+
+### Deployed (production)
+
+Today only the local setup is in use. This is how the same pieces connect once the planner is deployed:
+
+| Piece | Where it runs | How it finds the planner |
+|---|---|---|
+| The planner | one container with its data on one volume, behind HTTPS: [docs/deployment.md](docs/deployment.md) | it is the server |
+| The browser | anywhere | the planner's public address |
+| The desktop window | on a Mac, built for that address: `LC_DESKTOP_URL=https://… pnpm exec nx run @lc/desktop:app` | the address is fixed when it is built; the build refuses anything that is not `https` |
+| The menu-bar app | on a Mac | the address typed in its Settings |
+| The guide and the component stand | GitHub Pages, static, on every push to `main` (`.github/workflows/docs.yml`) | they do not talk to the planner; the planner's docs button points at the guide through `DOCS_REMOTE_URL` |
+| The MCP server | on the machine of the assistant that starts it | it does not: it edits the local data, not a deployed planner's |
+
+- Set the desktop window and the menu-bar app to the **same** address, or they show different plans. Install one
+  desktop bundle at a time: the local and the production one share a bundle id.
+- Signing in to a deployed planner from the desktop window and the menu-bar app is not built yet.
+- A deployed planner is one instance: its files and the calendar-sync lock assume a single server.
 
 ## Scripts
 
@@ -58,24 +145,8 @@ a Husky `commit-msg` hook checks them with commitlint.
 
 ### Running the apps
 
-Each app starts on its own; there is no command that starts them all. Day to day, `pnpm run dev` is enough.
-
-| App | Command | Address |
-|---|---|---|
-| The planner (`apps/web`) | `pnpm run dev` | http://localhost:3000 |
-| The planner, production build | `pnpm run build`, then `pnpm start` | http://localhost:3000 |
-| The planner in Docker | `docker compose up -d --build`, then once `docker compose --profile seed run --rm seed`: see [docs/deployment.md](docs/deployment.md), which also covers servers and hosted services | http://localhost:3000 |
-| The guide (`apps/docs`) | `pnpm run docs` | http://localhost:3100 |
-| The guide inside the planner | `pnpm run docs:build`, then `pnpm --filter @lc/docs preview` | http://localhost:4310 |
-| The guide's test host (`apps/docs-harness`) | `pnpm --filter @lc/docs-harness dev` | http://localhost:4320 |
-| The component stand (`apps/stand`) | `pnpm run stand` | http://localhost:6006 |
-| The MCP server (`apps/mcp`) | `pnpm run mcp`, usually started by the assistant through `.mcp.json` | stdio |
-| The Mac app (`apps/apple`) | `pnpm exec nx run @lc/apple:xcode-build`, then open `apps/apple/DerivedData/Build/Products/Debug/LearningCurve.app`: see [apps/apple/README.md](apps/apple/README.md) | the menu bar |
-
-In development the planner's docs button loads the guide's remote from port 4310 (`DOCS_REMOTE_URL` sets another
-address), so it works only while the guide's preview runs. The planner and the MCP server read and write the same
-files in `packages/plan-data/data`; `PLAN_DATA_DIR` points either at another directory and `PLAN_READONLY=1` switches
-writing off.
+Which apps exist, how to start each and how they talk to each other, on this machine and deployed:
+[The apps and how they connect](#the-apps-and-how-they-connect).
 
 ### Testing
 
@@ -466,6 +537,7 @@ apps/docs/                   the guide: a static site and the docs remote
 apps/docs-harness/           a minimal host that tests the docs remote
 apps/stand/                  the component stand (Storybook)
 apps/apple/                  the Mac menu-bar app that shows the shared stopwatch (Swift; built with Xcode, not pnpm)
+apps/desktop/                the planner's desktop window (Tauri, Rust): a window over the server's address
 modules/planner/             planner, timeline and focus pages, Feature-Sliced layers inside
 modules/calendar-export/     export dialog
 modules/dashboard/           progress page
