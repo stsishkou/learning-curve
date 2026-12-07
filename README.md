@@ -14,9 +14,11 @@ Requires Node 26 or later and pnpm 12. Node 26 ships without corepack, so instal
 `npm install --global pnpm@12`. Docker, Rust and Xcode are needed only by the scenarios that name them.
 
 ```bash
-pnpm install
-pnpm run dev          # leave it running; open http://localhost:3000
+pnpm install --frozen-lockfile   # exactly what pnpm-lock.yaml names; fails if package.json and the lockfile disagree
+pnpm run dev                     # leave it running; open http://localhost:3000
 ```
+
+Plain `pnpm install` is for changing a dependency: it rewrites `pnpm-lock.yaml`, and the change is committed with it.
 
 ## Environments
 
@@ -72,7 +74,7 @@ stands beside it. Why: [docs/architecture.md](docs/architecture.md), "Clients of
 **Use the planner in a browser**
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run dev            # leave it running; open http://localhost:3000
 ```
 
@@ -81,13 +83,21 @@ its place on the same port.
 
 **Use the planner as a desktop app**
 
+Once on a machine, Rust and Xcode's command-line tools; `pnpm install` brings neither:
+
+```bash
+xcode-select --install
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh     # Rust stable, from https://rustup.rs
+. "$HOME/.cargo/env"                                               # or open a new terminal: puts cargo on the PATH
+```
+
 ```bash
 pnpm exec nx run @lc/desktop:install-local     # once, and again after changing apps/desktop
 open "/Applications/Learning Curve Planner.app"
 ```
 
-Needs Rust (stable, installed with [rustup](https://rustup.rs)) and Xcode's command-line tools
-(`xcode-select --install`). The window shows "Can't reach the planner" until `pnpm run dev` is up, then loads by
+`cargo: command not found` from any `@lc/desktop` target means Rust is missing or this terminal was opened before it
+was installed. The window shows "Can't reach the planner" until `pnpm run dev` is up, then loads by
 itself. More: [apps/desktop/README.md](apps/desktop/README.md).
 
 **Use the menu-bar timer**
