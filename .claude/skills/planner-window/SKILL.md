@@ -61,7 +61,7 @@ Do the ones the change can have touched, and say in the report which were done.
 ## Traps
 
 - **A name in the link.** Never add a link parameter that names an address, a path or a page. `event` is the only
-  one, and `link.rs` has a test that fails when another is read.
+  one, and `link.rs` has a test that fails when `to` or `address` is read.
 - **A second address.** The address comes from `build.rs` alone. A setting, an environment variable read at run time or
   an address passed from the menu-bar app all reopen the question the design closed.
 - **Navigating straight to the server.** Go through `ui/index.html?to=…` (`open` in `lib.rs`), or a dead server shows a

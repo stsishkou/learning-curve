@@ -3,6 +3,7 @@ pub mod link;
 pub mod outside;
 
 use link::Link;
+use outside::Route;
 use tauri::menu::{Menu, MenuItemBuilder, MenuItemKind, SubmenuBuilder};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
@@ -17,14 +18,9 @@ pub fn built_in() -> &'static str {
     env!("LC_DESKTOP_ADDRESS")
 }
 
-/// Where the webview serves the app's own files: it differs by platform, and `navigate` needs it whole.
+/// A page of the app's own, as an address `navigate` can take.
 fn own_page(page: &str) -> Option<Url> {
-    let base = if cfg!(any(windows, target_os = "android")) {
-        "http://tauri.localhost/"
-    } else {
-        "tauri://localhost/"
-    };
-    Url::parse(base).ok()?.join(page).ok()
+    Url::parse(outside::OWN_BASE).ok()?.join(page).ok()
 }
 
 /// Every way to the planner goes through the app's own page, which waits for the server to answer.
@@ -54,10 +50,12 @@ fn reload(app: &AppHandle) {
     let Ok(current) = window.url() else {
         return;
     };
-    if matches!(current.scheme(), "http" | "https") && !outside::is_outside(current.as_str(), built_in()) {
+    if outside::is_planner(current.as_str(), built_in()) {
         open(&window, current.as_str());
-    } else {
+    } else if current.as_str().starts_with(outside::OWN_BASE) {
         let _ = window.navigate(current);
+    } else {
+        open(&window, &link::planner_url(built_in(), &Link::Planner));
     }
 }
 
@@ -90,20 +88,23 @@ fn window(app: &AppHandle, first: &Link) -> tauri::Result<()> {
         .inner_size(1280.0, 860.0)
         // Shown once the kept size and place are back, so it does not jump.
         .visible(false)
-        .on_navigation(move |url| {
-            let outside = outside::is_outside(url.as_str(), built_in());
-            if outside {
+        .on_navigation(move |url| match outside::route(url.as_str(), built_in()) {
+            Route::Stay => true,
+            Route::Browser => {
                 send_out(&on_navigation, url);
+                false
             }
-            !outside
+            Route::Drop => false,
         })
         // Without a handler the webview drops every download; with one it saves to Downloads under a free name.
         .on_download(|_, _| true)
         .on_new_window(move |url, _| {
-            if outside::is_outside(url.as_str(), built_in()) {
+            if outside::is_planner(url.as_str(), built_in()) {
+                if let Some(window) = on_new_window.get_webview_window(WINDOW) {
+                    let _ = window.navigate(url);
+                }
+            } else if outside::route(url.as_str(), built_in()) == Route::Browser {
                 send_out(&on_new_window, &url);
-            } else if let Some(window) = on_new_window.get_webview_window(WINDOW) {
-                let _ = window.navigate(url);
             }
             NewWindowResponse::Deny
         })
@@ -167,5 +168,7 @@ mod tests {
         let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(config["app"]["security"]["capabilities"], serde_json::json!([]));
         assert!(!include_str!("lib.rs").contains(concat!(".invoke_", "handler(")));
+        // An empty list in the config means "every file in capabilities/", so the folder must not exist either.
+        assert!(!std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/capabilities")).exists());
     }
 }

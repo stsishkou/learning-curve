@@ -51,6 +51,14 @@ menu-bar app opens the planner is MAC-open-planner in `desktop-app.md`.
 - **WIN-outside** (holds) A link to another site opens in the default browser, never in the window.
   Pin: `apps/desktop/src-tauri/src/outside.rs` "fn another_port_scheme_or_host_goes_out"
   Pin: `apps/desktop/src-tauri/src/outside.rs` "fn the_planner_and_the_apps_own_page_stay"
+  Pin: `apps/desktop/src-tauri/src/outside.rs` "fn a_name_that_looks_like_the_apps_own_page_is_another_site"
+- **WIN-safe-out** (holds) Only an `http`, `https` or `mailto` link reaches the default browser; a link to a file, an
+  app or any other scheme does nothing.
+  Pin: `apps/desktop/src-tauri/src/outside.rs` "fn only_web_and_mail_links_reach_the_browser"
+  Why: the system opens a file or a custom scheme without asking, which is more than the page could do in a browser tab.
+- **WIN-new-window** (holds) A page that asks for a new window gets none: the planner's own page opens in the window,
+  another site in the default browser.
+  Pin: `apps/desktop/src-tauri/src/outside.rs` "fn a_new_window_stays_only_for_the_planner"
 
 ## The app
 
@@ -63,10 +71,11 @@ menu-bar app opens the planner is MAC-open-planner in `desktop-app.md`.
   Pin: `apps/desktop/src-tauri/src/lib.rs` "if let RunEvent::Reopen { .. } = event {"
 - **WIN-no-native** (holds) The planner's page is given no native command.
   Pin: `apps/desktop/src-tauri/src/lib.rs` "fn the_planners_page_is_granted_nothing"
+  Why: an empty capability list in the config means every file in `src-tauri/capabilities/`, so that folder must not exist.
 - **WIN-reload** (holds) Reload (⌘R) opens the page the window shows through the window's own page, so a reload while
   the server does not answer lands on WIN-unreachable and returns to that page.
   Pin: `apps/desktop/src-tauri/src/lib.rs` "fn reload(app: &AppHandle)"
-- **WIN-download** (holds) A file the planner offers to save is saved to the Downloads folder under a name no file
+- **WIN-download** (planned) A file the planner offers to save is saved to the Downloads folder under a name no file
   there has.
-  Pin: `apps/desktop/src-tauri/src/lib.rs` ".on_download(|_, _| true)"
+  Open: built (`.on_download` in `lib.rs`) and seen to start a save; a file landing in Downloads has not been seen yet
   Why: the webview drops every download unless the app handles them, and nothing says so.

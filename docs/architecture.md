@@ -150,7 +150,8 @@ client of it, and a client holds no planning rule:
   TypeScript workspace share only the two link formats, each written in its spec (`docs/specs/planner-window.md`,
   `docs/specs/desktop-app.md`). A link names what to show, never a server: WIN-link.
 - **The menu-bar app chooses where the planner opens** (MAC-open-planner): in the desktop window while that app runs, in
-  the browser otherwise. The choice is one type, `PlannerPlace`, so another place is one more case.
+  the browser otherwise. The places are one type, `PlannerPlace`, and one opener, `PlannerOpener`, so another place is
+  one more case.
 - **Adding a client:** its own directory under `apps/`, its own rule spec with its own prefix in `docs/specs/`, a link
   scheme written in that spec if anything must open it, a row in this table, a row in the guide's coverage map, and no
   rule of the plan. If it needs something the server does not offer, the server grows a route over a use case; the

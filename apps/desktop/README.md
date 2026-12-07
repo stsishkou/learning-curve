@@ -21,7 +21,10 @@ How it fits with the web app and the menu-bar app: `docs/architecture.md`, "Clie
 
 - WIN-address. The address is read once, in `build.rs`. Nothing at run time can change it: not a setting, not a link.
 - WIN-link. `link.rs` reads only `event` from a link. Do not add a parameter that names a place to go.
-- WIN-no-native. No capability and no `invoke_handler`. A feature that seems to need one belongs in the server.
+- WIN-no-native. No capability and no `invoke_handler`. `capabilities: []` in the config is not a lock: it means
+  "every file in `src-tauri/capabilities/`", and `tauri add <plugin>` writes one. A test fails when that folder
+  exists. A feature that seems to need a command belongs in the server.
+- WIN-outside, WIN-safe-out. `outside.rs` decides for every page: stay, browser or nothing. `lib.rs` only obeys it.
 - WIN-unreachable, WIN-kept-target. Every way to the planner goes through `ui/index.html?to=…`, which waits for the
   server; `lib.rs` never navigates the window to the server directly.
 
@@ -30,7 +33,7 @@ How it fits with the web app and the menu-bar app: `docs/architecture.md`, "Clie
 Needs Rust (`rustup`, stable) and Xcode's command-line tools. Start the planner first (`pnpm run dev`).
 
 ```sh
-pnpm exec nx run @lc/desktop:test    # the crate's tests
+pnpm exec nx run @lc/desktop:test    # the crate's tests and the page's
 pnpm exec nx run @lc/desktop:dev     # the window, over http://localhost:3000
 ```
 
@@ -53,7 +56,8 @@ macOS delivers a `learningcurve-planner://` link, and the menu-bar app's "is it 
 - **Calendar sign-in happens in the browser.** Google refuses to sign in inside an embedded web view, and the sign-in
   page is another site, so WIN-outside sends it to the default browser. The server keeps the sign-in's state and the
   tokens, so it completes there; reload the window (⌘R) to see the connected calendar.
-- **Downloads** go to `~/Downloads` (WIN-download). macOS asks once for access to that folder.
+- **Downloads** go to `~/Downloads` (WIN-download). macOS asks once for access to that folder. A failed save says
+  nothing; a file landing there has not been seen yet.
 - **The Reload item is in English**, as is the rest of Tauri's default menu.
 - **Colours of the window's own page** follow the system's light or dark setting, not the planner's theme switch.
 
