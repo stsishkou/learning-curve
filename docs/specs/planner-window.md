@@ -66,3 +66,7 @@ menu-bar app opens the planner is MAC-open-planner in `desktop-app.md`.
 - **WIN-reload** (holds) Reload (⌘R) opens the page the window shows through the window's own page, so a reload while
   the server does not answer lands on WIN-unreachable and returns to that page.
   Pin: `apps/desktop/src-tauri/src/lib.rs` "fn reload(app: &AppHandle)"
+- **WIN-download** (holds) A file the planner offers to save is saved to the Downloads folder under a name no file
+  there has.
+  Pin: `apps/desktop/src-tauri/src/lib.rs` ".on_download(|_, _| true)"
+  Why: the webview drops every download unless the app handles them, and nothing says so.

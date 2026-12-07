@@ -97,6 +97,8 @@ fn window(app: &AppHandle, first: &Link) -> tauri::Result<()> {
             }
             !outside
         })
+        // Without a handler the webview drops every download; with one it saves to Downloads under a free name.
+        .on_download(|_, _| true)
         .on_new_window(move |url, _| {
             if outside::is_outside(url.as_str(), built_in()) {
                 send_out(&on_new_window, &url);
