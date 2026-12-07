@@ -66,6 +66,10 @@ Do the ones the change can have touched, and say in the report which were done.
   an address passed from the menu-bar app all reopen the question the design closed.
 - **Navigating straight to the server.** Go through `ui/index.html?to=…` (`open` in `lib.rs`), or a dead server shows a
   blank webview instead of WIN-unreachable.
+- **A blank window in `dev`.** The window's own page loads from `outside::OWN_BASE` (`tauri://localhost/`) in every
+  build, so `dev` runs `tauri dev --no-dev-server`. Without the flag the CLI, finding no `devUrl`, serves `ui/` from
+  `http://127.0.0.1:1430` and starts the window there; `outside::route` calls that address another site, refuses it
+  and the window stays white with no error. A `devUrl` in `tauri.conf.json` breaks it the same way.
 - **Testing a link against `dev`.** macOS delivers the scheme to the bundle in `/Applications`; an old bundle there
   answers instead of your build. Reinstall first.
 - **A target named `build`.** Root `pnpm run build` runs every project's `build`; the bundles are `app` and `app-local`
