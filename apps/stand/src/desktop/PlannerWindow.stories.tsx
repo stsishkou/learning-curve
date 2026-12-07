@@ -20,10 +20,14 @@ const page = (name: string, query: string, heading: string): Story => ({
     <iframe title={name} src={`${PAGE}?${query}`} className="block h-[420px] w-full border-0" />
   ),
   play: async ({ canvasElement }) => {
-    await waitFor(async () => {
-      const shown = canvasElement.querySelector('iframe')?.contentDocument?.getElementById('title')?.textContent
-      await expect(shown).toBe(heading)
-    })
+    await waitFor(
+      async () => {
+        const shown = canvasElement.querySelector('iframe')?.contentDocument?.getElementById('title')?.textContent
+        await expect(shown).toBe(heading)
+      },
+      // The frame fetches a page and its script: with every story running at once that takes more than the default second.
+      { timeout: 5000 },
+    )
   },
 })
 
