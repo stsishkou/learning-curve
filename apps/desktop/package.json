@@ -4,7 +4,7 @@
   "description": "The planner's desktop window: a Tauri shell over the server's address, with no server and no plan rule inside",
   "type": "module",
   "scripts": {
-    "dev": "tauri dev --features local",
+    "dev": "tauri dev --no-dev-server --features local",
     "test": "cargo test --manifest-path src-tauri/Cargo.toml --features local && node --test ui/",
     "lint": "oxlint -c ../../.oxlintrc.json ui/page.js",
     "app-local": "tauri build --debug --features local",
