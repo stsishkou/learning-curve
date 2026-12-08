@@ -23,7 +23,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |
 | Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app | to now | n/a | **no** | **no** | takes the next one |
-| Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | n/a, stays in the day | **no** | **no** | **no**: moves any event with a reminder |
+| Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 
 Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
@@ -31,7 +31,7 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 ## Rules that hold
 
 - **Re-balance is the reference.** When placers disagree about a rule, re-balance's room is the intended rule.
-- **Put off and Shift later** keep MAC-mark-move, MAC-mark-shift, MAC-mark-shift-chain, MAC-mark-shift-who, MAC-mark-shift-whole and MAC-mark-shift-step in `docs/specs/desktop-app-mark.md`.
+- **Put off and Shift later** keep MAC-mark-put-off, MAC-mark-shift, MAC-mark-shift-chain, MAC-mark-shift-who, MAC-mark-past-midnight and MAC-mark-shift-step in `docs/specs/desktop-app-mark.md`.
 
 ## Open
 
@@ -42,6 +42,7 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 5. **Take ahead leaves a gap where the session was.** Ask the owner whether to offer a re-balance of the rest of that course. Size S.
 6. **An event that must not move.** Shift later pushes every event with a reminder. A `fixed` flag on the event would survive the calendar sync, as `kind` and `reminder` do; reading `availability` needs no new field but says a different thing. `mayBePushed` in `postpone.ts` is the one place to change. Owner, 8 Dec. Size S.
 7. **Shift later only in the Mac app.** The browser's reminders and the planner's window have no button for it; the rule is on the server. Size S.
+8. **A refused press is silent on the Mac.** The server's reason shows only under Settings → Connection, "Last problem"; the owner took a refused shift for a broken button (8 Dec). The card could say why. Size S.
 
 ## Trajectory
 
@@ -53,3 +54,4 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 
 - **Fixing a rule in one placer leaves the others behind.** The study windows reached free slot only because it was named in the same task (61e2632). When you change a room rule, go down this table.
 - **One `plans.apply` is one step per change, not per call.** A placer that moves several events needs one change that holds them all (`events.move`) to be one undo; a list of `event.patch` is as many steps. For a repeat, a move in `events.move` carries its `day` (8 Dec, Shift later).
+- **A placer's refusal must not contradict the owner's room rules.** Put off refused any move past midnight, copied from the first Later, though the owner ruled on 3 Dec that a session may run past it; the owner met it at 22:30 the day it shipped (8 Dec). Before writing a refusal into a placer, check it against [time-and-room](../../concepts/time-and-room.md).

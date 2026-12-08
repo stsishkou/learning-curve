@@ -65,10 +65,10 @@ interface Opened {
 
 const NOT_OPEN: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is no longer open' }
 const BEING_TIMED: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is on the stopwatch' }
-const NO_ROOM: PlanFailure = {
+const NOT_MOVABLE: PlanFailure = {
   kind: 'invalid',
   index: 0,
-  message: 'That cannot be put off: it has no reminder, or something would run past midnight',
+  message: 'That cannot be put off: it has no hours, or its reminder is off',
 }
 
 export function createFocusService(ports: PlanPorts, plans: PlanService): FocusService {
@@ -150,7 +150,7 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
           push: command.push === true,
           timed: state.watch?.uid ?? null,
         })
-        if (!steps) return fail(NO_ROOM)
+        if (!steps) return fail(NOT_MOVABLE)
         const moved = await plans.apply(actor, steps)
         if (!moved.ok) return moved
       }

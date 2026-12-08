@@ -66,11 +66,13 @@ test('it keeps its length and the plan takes the change', () => {
   expect(moved).toMatchObject({ start: '2026-12-02T14:20', end: '2026-12-02T15:20' })
 })
 
-test('what is not an open session, or would run past midnight, is not moved', () => {
+test('what is unknown or finished is not moved', () => {
   expect(steps('none', '2026-12-02T13:55', 10)).toBeNull()
   expect(steps('done', '2026-12-02T15:55', 10)).toBeNull()
-  // An hour from 23:25 ends tomorrow.
-  expect(steps('late', '2026-12-02T23:10', 15)).toBeNull()
+})
+
+test('an event put off may run past midnight', () => {
+  expect(slot('late', '2026-12-02T23:10', 15)).toEqual({ start: '2026-12-02T23:25', end: '2026-12-03T00:25' })
 })
 
 const one = event('one', '2026-12-02T13:00', '2026-12-02T14:00')
@@ -152,10 +154,38 @@ test('a repeat is moved for that day only', () => {
   expect(postponeSteps(dayOf(daily), 'two', parseLocal('2026-12-02T13:50'), 10)).toEqual([detach])
 })
 
-test('a chain that would run past midnight moves nothing', () => {
-  const evening = event('evening', '2026-12-02T21:30', '2026-12-02T22:30')
-  const night = event('night', '2026-12-02T22:30', '2026-12-02T23:55')
-  expect(moves(dayOf(evening, night), 'evening', '2026-12-02T21:00', 10)).toBeNull()
+test('a shift late in the evening pushes the last session past midnight', () => {
+  const evening = event('evening', '2026-12-02T22:00', '2026-12-02T23:00')
+  const night = event('night', '2026-12-02T23:00', '2026-12-03T00:00')
+  expect(moves(dayOf(evening, night), 'evening', '2026-12-02T22:28', 10)).toEqual(
+    together(moveTo('evening', '22:40', '23:40'), {
+      uid: 'night',
+      start: '2026-12-02T23:40',
+      end: '2026-12-03T00:40',
+    }),
+  )
+})
+
+test('the plan takes a shift that runs past midnight', () => {
+  const evening = event('evening', '2026-12-02T22:00', '2026-12-02T23:00')
+  const night = event('night', '2026-12-02T23:00', '2026-12-03T00:00')
+  const source = dayOf(evening, night)
+  const [change] = moves(source, 'evening', '2026-12-02T22:28', 10) ?? []
+  if (!change) throw new Error('no change')
+  const after = applyEdits(source, applyChange(source, emptyEdits(), change, 0)).plan.events
+  expect(after.find((e) => e.uid === 'night')).toMatchObject({ start: '2026-12-02T23:40', end: '2026-12-03T00:40' })
+})
+
+test('a shift past midnight goes on pushing the events after it', () => {
+  const night = event('night', '2026-12-02T23:00', '2026-12-03T00:00')
+  const early = event('early', '2026-12-03T00:00', '2026-12-03T00:30')
+  const morning = event('morning', '2026-12-03T09:00', '2026-12-03T10:00')
+  expect(moves(dayOf(night, early, morning), 'night', '2026-12-02T22:50', 10)).toEqual(
+    together(
+      { uid: 'night', start: '2026-12-02T23:10', end: '2026-12-03T00:10' },
+      { uid: 'early', start: '2026-12-03T00:10', end: '2026-12-03T00:40' },
+    ),
+  )
 })
 
 test('without push only the event itself moves, whatever its kind', () => {

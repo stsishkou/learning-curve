@@ -69,16 +69,16 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func anEventsMarkHidesOnAPress"
   Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` "snoozed[reminder.id] = .infinity"
   Why: such an event has nothing to start, and a mark no click answers would stay until the event ends.
-- **MAC-mark-move** (holds) The card of an event's reminder has a Later button, unless Settings switch it off. It asks
+- **MAC-mark-put-off** (holds) The card of an event's reminder has a Later button, unless Settings switch it off. It asks
   the server to put the event off by the minutes set there (5, 10, 15 or 30; 10 as the app comes). The server counts
   them from the press, or from the event's start when that is still ahead, takes the nearest five minutes that is
-  later than both and keeps the event's length; a repeat moves for that day only. It refuses a move past midnight, a
-  session on the stopwatch, a finished session and an event with its reminder off. A block's reminder and a reader
+  later than both and keeps the event's length; a repeat moves for that day only. It refuses a session on the stopwatch,
+  a finished session and an event with its reminder off. A block's reminder and a reader
   have no Later.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func laterPutsOffASessionAndNothingElse"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session that is late is put off from the press, to the nearest five minutes"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session still ahead is put off from its own start"
-  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "what is not an open session, or would run past midnight, is not moved"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "what is unknown or finished is not moved"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "without push only the event itself moves, whatever its kind"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event with its reminder off is not put off"
   Pin: `packages/plan-service/src/services/focus.test.ts` "a session on the stopwatch, or one that is not open, is not put off"
@@ -103,9 +103,14 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event without a reminder, a finished session and the one on the stopwatch are not pushed"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event on a hidden calendar is not pushed"
   Why: the owner, 2026-12-08: an event that must not move is a later feature; until then the reminder decides.
-- **MAC-mark-shift-whole** (holds) When the event put off or any event it pushes would end after midnight, nothing
-  moves and the press is refused.
-  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a chain that would run past midnight moves nothing"
+- **MAC-mark-past-midnight** (holds) An event put off may end after midnight, and a shift goes on pushing the events
+  after midnight as before it.
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event put off may run past midnight"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a shift late in the evening pushes the last session past midnight"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a shift past midnight goes on pushing the events after it"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "the plan takes a shift that runs past midnight"
+  Why: the owner, 2026-12-03: a session from 23:00 to 01:00 "should not be an error"; 2026-12-08, of a refused shift
+  at 22:30: "Review function taking into account that midnight is near!"
 - **MAC-mark-shift-step** (holds) A shift is one step of history, whatever it moves. A repeat in it leaves its series
   for that day.
   Pin: `packages/plan-domain/src/core/changes.test.ts` "events.move takes one day of a repeat out of its series, in the same step"
