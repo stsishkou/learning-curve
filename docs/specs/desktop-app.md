@@ -26,7 +26,7 @@ follows them as the snapshot gives them.
 
 - **MAC-no-plan-rules** (holds) The app decides nothing about the plan. What is listed, which session is timed and
   what Finish logs all come from the snapshot. The app computes only three things itself: the elapsed time, the
-  start and pause presses, and which reminder is due (MAC-mark-session, MAC-mark-block). The shared transitions hold
+  start and pause presses, and which reminder is due (MAC-mark-event, MAC-mark-block). The shared transitions hold
   the first two to the server's rules.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ElapsedTests.swift` "func replaysStartAndPauseTransitions"
 - **MAC-shared-fixtures** (holds) The protocol's fixtures are the files in `packages/plan-domain/src/focus/fixtures/`.

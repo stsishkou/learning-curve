@@ -65,8 +65,10 @@ about the plan. The hints read the snapshot's `progress`; a planner older than t
 
 ## The reminder mark
 
-While a session is about to start, or a block is ending, a small breathing mark sits at a random place of the desktop
-and grows louder as the time runs out; the pointer opens its card and a click does what it reminds of. Its rules are
+While an event with a reminder is about to start, or a block is ending, a small breathing mark sits at a random place
+of the desktop and grows louder as the time runs out; the pointer opens its card and a click does what it reminds of.
+The card can put the event off (Later), or put it off and push what it would then lie over (Shift later); the server
+works out both. Its rules are
 `docs/specs/desktop-app-mark.md`. It lives in two clear windows (`Mac/ReminderMark/MarkPanelController.swift`): a small
 one that lets every click through until the pointer is on the mark, and one over the whole screen, shown only while a
 hop draws its path. The blur under the mark is the system's (`BackdropBlur.swift`), cut to the look's shape; its

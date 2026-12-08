@@ -1,7 +1,7 @@
 # Desktop app rules: the reminder mark
 
-Reviewed: 2026-12-06 at 5da557a. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
-`docs/superpowers/specs/2026-12-06-reminder-mark-design.md`.
+Reviewed: 2026-12-08 at 8d541f3. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+`docs/superpowers/specs/2026-12-06-reminder-mark-design.md` and `docs/superpowers/specs/2026-12-08-shift-later-design.md`.
 
 These rules cover the reminder mark of the Mac app in `apps/apple`: what it reminds of, how loud it is, where it sits
 and what a press on it does. The rest of the app is in `desktop-app.md`, whose terms these rules share.
@@ -9,25 +9,30 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 ## Terms
 
 - **mark**: the small breathing point the app keeps on the desktop while a reminder is due.
-- **reminder**: one thing the mark may remind of: the start of a session, or the end of a block.
-- **zero**: the moment a reminder counts to: the session's start, or the block's end.
+- **event**: anything with hours on today's page of the plan: an open session, or what is no session, such as a
+  personal event.
+- **reminder**: one thing the mark may remind of: the start of an event, or the end of a block.
+- **zero**: the moment a reminder counts to: the event's start, or the block's end.
 - **lead**: how long before its zero a reminder becomes due.
-- **usual lead**: the lead Settings keeps for a session with no reminder of its own.
+- **usual lead**: the lead Settings keeps for an event with no reminder of its own.
 - **card**: what opens from the mark under the pointer, with the time to zero and the reason.
 - **hop**: the mark's move to another place of the screen.
 
 ## What is due
 
-- **MAC-mark-session** (holds) An open session of today is due from its lead before its start until its end.
+- **MAC-mark-event** (holds) An event of today is due from its lead before its start until its end, whether it is a
+  session or not.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionIsDueFromItsLeadUntilItsEnd"
-- **MAC-mark-own-lead** (holds) A session's own reminder is its lead; without one it takes the usual lead. A lead of
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func anOpenSessionOrAnEventOffTheStopwatchReminds"
+  Why: the owner, 2026-12-08: "all events that has a reminder should have such feature".
+- **MAC-mark-own-lead** (holds) An event's own reminder is its lead; without one it takes the usual lead. A lead of
   nothing is due at the start.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionsOwnReminderBeatsTheUsualLead"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aLeadOfNothingIsDueAtTheStart"
-- **MAC-mark-never** (holds) A session is never due when its reminder is off, when it has no hours, when it is on the
-  stopwatch, when it is not open, or when its start cannot be read.
+- **MAC-mark-never** (holds) An event is never due when its reminder is off, when it has no hours, when it is on the
+  stopwatch, when it is a finished or skipped session, or when its start cannot be read.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSessionWithItsReminderOffOrWithoutHoursNeverReminds"
-  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func onlyAnOpenSessionOffTheStopwatchReminds"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func anOpenSessionOrAnEventOffTheStopwatchReminds"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aStartThatCannotBeReadGivesNothing"
 - **MAC-mark-block** (holds) A running work block of a rhythm, and a break, are due from a fifth of their length before
   their end, at most 5 minutes, and stay due past it.
@@ -40,14 +45,15 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 - **MAC-mark-one** (holds) There is one mark. Of the reminders due and not snoozed it shows a block before any
   session, and otherwise the one with the least time to its zero.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aBlockThatIsDueComesBeforeAnySession"
-  Why: a click on a late session's mark starts it, which would take the stopwatch from the session being timed.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func theMarkShowsTheOneWithTheLeastTimeLeftAndSkipsASnoozedOne"
+  Why: a click on a late session's mark starts it, which would take the stopwatch from the session being timed.
 
 ## The press
 
 - **MAC-mark-click** (holds) A click on the mark or on its card starts the session, takes the break, or goes back to
   work, and the card shows which as a sign where its dot is. For a reader it sends nothing, and the card keeps the
   dot. The card has no button for it.
+  Yields to: MAC-mark-put-away
   Why: the owner, 2026-12-07: a Start button "is redundant, because it starts by default".
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aClickDoesWhatTheReminderIsFor"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aReaderSendsNothing"
@@ -58,17 +64,51 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func theMarkShowsTheOneWithTheLeastTimeLeftAndSkipsASnoozedOne"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func aSnoozeIsDroppedWithItsReminder"
   Why: the owner, 2026-12-06: a mark that can be swatted away falls back into the blind spot.
-- **MAC-mark-later** (holds) The card of a session's reminder has a Later button, unless Settings switch it off. It
-  asks the server to put the session off by the minutes set there (5, 10, 15 or 30; 10 as the app comes). The server
-  counts them from the press, or from the session's start when that is still ahead, takes the nearest five minutes
-  that is later than both, keeps the session's length, and refuses a move past midnight, a session on the stopwatch
-  and one that is not open. A block's reminder and a reader have no Later.
+- **MAC-mark-put-away** (holds) A click on the mark or the card of an event that is no session sends nothing and
+  puts that mark away until its reminder is over.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func anEventsMarkHidesOnAPress"
+  Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` "snoozed[reminder.id] = .infinity"
+  Why: such an event has nothing to start, and a mark no click answers would stay until the event ends.
+- **MAC-mark-move** (holds) The card of an event's reminder has a Later button, unless Settings switch it off. It asks
+  the server to put the event off by the minutes set there (5, 10, 15 or 30; 10 as the app comes). The server counts
+  them from the press, or from the event's start when that is still ahead, takes the nearest five minutes that is
+  later than both and keeps the event's length; a repeat moves for that day only. It refuses a move past midnight, a
+  session on the stopwatch, a finished session and an event with its reminder off. A block's reminder and a reader
+  have no Later.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func laterPutsOffASessionAndNothingElse"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session that is late is put off from the press, to the nearest five minutes"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session still ahead is put off from its own start"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "what is not an open session, or would run past midnight, is not moved"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "without push only the event itself moves, whatever its kind"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event with its reminder off is not put off"
   Pin: `packages/plan-service/src/services/focus.test.ts` "a session on the stopwatch, or one that is not open, is not put off"
+  Pin: `packages/plan-service/src/services/focus.test.ts` "an event that is no session is put off too"
   Why: the owner, 2026-12-07: Later is expected to move the event itself, not only to hide its mark.
+- **MAC-mark-shift** (holds) Beside Later the card has a Shift later button, unless Settings switch it or Later off.
+  It asks for the same move with `push`, and the server then also moves what MAC-mark-shift-chain names.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func shiftLaterAsksForThePush"
+  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "shift: state.movable && settings.markShift ? shift : nil"
+  Why: the owner, 2026-12-08: a shift moves "appropriatelly all events in a row to avoid overflow".
+- **MAC-mark-shift-chain** (holds) With `push`, an event of that day that a moved event now lies over, and did not lie
+  over before the press, starts where that event ends and keeps its length; it is then a moved event itself. An event
+  that starts exactly where a moved one ends stays, and so does one a moved event already lay over.
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a shift pushes what the move would overlap and leaves the rest"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a pushed event pushes the next, and a gap ends the chain"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "two events that start together are both pushed and stay side by side"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event that starts where the moved one now ends stays"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "what lay over the event before the press stays"
+- **MAC-mark-shift-who** (holds) A shift pushes only an event with hours whose reminder is not off, on a calendar that
+  is not hidden. It never pushes a finished or skipped session or the session on the stopwatch.
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event without a reminder, a finished session and the one on the stopwatch are not pushed"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event on a hidden calendar is not pushed"
+  Why: the owner, 2026-12-08: an event that must not move is a later feature; until then the reminder decides.
+- **MAC-mark-shift-whole** (holds) When the event put off or any event it pushes would end after midnight, nothing
+  moves and the press is refused.
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a chain that would run past midnight moves nothing"
+- **MAC-mark-shift-step** (holds) The events of a shift that are no repeat move as one step of history. A repeat in it
+  leaves its series for that day, as a step of its own.
+  Pin: `packages/plan-service/src/services/focus.test.ts` "a shift moves the session and the event after it, and one undo puts both back"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a repeat is moved for that day only"
 - **MAC-mark-through** (holds) A click anywhere but on the mark or its card goes to what lies under it.
   Pin: `apps/apple/Mac/ReminderMark/MarkPanel.swift` "Until the pointer is on the mark, every click belongs to what lies under the window."
 

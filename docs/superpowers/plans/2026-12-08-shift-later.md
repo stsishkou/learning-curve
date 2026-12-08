@@ -211,9 +211,9 @@ for (const next of candidates) {
   `.claude/skills/planner-scheduling/features/placement/README.md`, the guide or
   `.claude/skills/guide-coverage/untold.md` as the `guide-coverage` skill says
 
-- [ ] **Step 1:** Open the `rule-specs` and `guide-coverage` skills and follow them. In the spec: change
-  MAC-mark-later to any event with a reminder and repoint its pins; add MAC-mark-shift (the seven rules of the
-  design, pinned to Task 1's and Task 2's tests) and MAC-mark-any-event (the mark shows for any timed event with a
+- [ ] **Step 1:** Open the `rule-specs` and `guide-coverage` skills and follow them. In the spec: replace the
+  Later rule with one for any event with a reminder and repoint its pins; add MAC-mark-shift (the seven rules of the
+  design, pinned to Task 1's and Task 2's tests) and MAC-mark-event (the mark shows for any timed event with a
   reminder; a click on one that is no session hides it), each with the owner's words of 2026-12-08 as its Why.
 - [ ] **Step 2:** In the placers leaf add the row for Shift later (reads none of the room rules, moves by overlap
   alone), the owner's intent with its date, and under Open: "an event that must not move (`fixed`), owner
