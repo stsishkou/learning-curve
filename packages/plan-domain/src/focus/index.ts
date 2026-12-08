@@ -13,7 +13,7 @@ export {
   type Sitting,
 } from './blocks'
 export { finishRecord, loggedMinutes, longRun, type FinishRecord, type LongRun } from './finish'
-export { POSTPONE_MINUTES, postponeStep } from './postpone'
+export { POSTPONE_MINUTES, mayBePushed, postponeSteps, type PostponeOptions } from './postpone'
 export { pullStep } from './pull'
 export { focusQueue, sessionToTime, type FocusChoice, type FocusQueue } from './queue'
 export { finishStep, reduceFocus, type FinishAs, type FinishStep, type FocusCommand } from './commands'

@@ -285,6 +285,7 @@ describe('a command', () => {
       { type: 'postpone', uid: 'a', minutes: 7, revision: 1, at: 5 },
       /minutes/,
     ],
+    ['a push that is not true', { type: 'postpone', uid: 'a', minutes: 10, push: false, revision: 1, at: 5 }, /push/],
     ['a pull that is not true', { type: 'start', uid: 'a', pull: false, revision: 1, at: 5 }, /pull/],
     ['recalled minutes under 5', { type: 'finish', as: { recalled: 4 }, revision: 1, at: 5 }, /recalled/],
     ['recalled minutes over a day', { type: 'finish', as: { recalled: 1441 }, revision: 1, at: 5 }, /recalled/],

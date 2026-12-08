@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { applyChange, applyEdits, emptyEdits, parseLocal, type Plan, type PlanEvent } from '../core'
-import { postponeStep } from './postpone'
+import { postponeSteps } from './postpone'
 
 const event = (uid: string, start: string, end: string, more: Partial<PlanEvent> = {}): PlanEvent => ({
   uid,
@@ -34,7 +34,11 @@ const plan: Plan = {
   ],
 }
 
-const slot = (uid: string, now: string, minutes: number) => postponeStep(plan, uid, parseLocal(now), minutes)?.patch
+const steps = (uid: string, now: string, minutes: number) => postponeSteps(plan, uid, parseLocal(now), minutes)
+const slot = (uid: string, now: string, minutes: number) => {
+  const first = postponeSteps(plan, uid, parseLocal(now), minutes)?.at(0)
+  return first?.type === 'event.patch' ? first.patch : undefined
+}
 
 test('a session that is late is put off from the press, to the nearest five minutes', () => {
   expect(slot('a', '2026-12-02T14:03', 10)).toEqual({ start: '2026-12-02T14:15', end: '2026-12-02T15:15' })
@@ -56,15 +60,109 @@ test('it never starts at a moment that has passed', () => {
 })
 
 test('it keeps its length and the plan takes the change', () => {
-  const change = postponeStep(plan, 'a', parseLocal('2026-12-02T14:03'), 15)
+  const change = postponeSteps(plan, 'a', parseLocal('2026-12-02T14:03'), 15)?.at(0)
   if (!change) throw new Error('no change')
   const moved = applyEdits(plan, applyChange(plan, emptyEdits(), change, 0)).plan.events.find((e) => e.uid === 'a')
   expect(moved).toMatchObject({ start: '2026-12-02T14:20', end: '2026-12-02T15:20' })
 })
 
 test('what is not an open session, or would run past midnight, is not moved', () => {
-  expect(slot('none', '2026-12-02T13:55', 10)).toBeUndefined()
-  expect(slot('done', '2026-12-02T15:55', 10)).toBeUndefined()
+  expect(steps('none', '2026-12-02T13:55', 10)).toBeNull()
+  expect(steps('done', '2026-12-02T15:55', 10)).toBeNull()
   // An hour from 23:25 ends tomorrow.
-  expect(slot('late', '2026-12-02T23:10', 15)).toBeUndefined()
+  expect(steps('late', '2026-12-02T23:10', 15)).toBeNull()
+})
+
+const one = event('one', '2026-12-02T13:00', '2026-12-02T14:00')
+const two = event('two', '2026-12-02T14:00', '2026-12-02T15:00', { kind: 'personal' })
+const three = event('three', '2026-12-02T18:00', '2026-12-02T19:00')
+const dayOf = (...events: PlanEvent[]): Plan => ({ ...plan, events })
+const moves = (source: Plan, uid: string, now: string, minutes: number, timed: string | null = null) =>
+  postponeSteps(source, uid, parseLocal(now), minutes, { push: true, timed })
+const moveTo = (uid: string, start: string, end: string) => ({
+  uid,
+  start: `2026-12-02T${start}`,
+  end: `2026-12-02T${end}`,
+})
+const patch = (uid: string, start: string, end: string) => {
+  const { start: s, end: e } = moveTo(uid, start, end)
+  return { type: 'event.patch', uid, patch: { start: s, end: e } }
+}
+/** Several events moved are one change, so one step of history */
+const together = (...slots: ReturnType<typeof moveTo>[]) => [{ type: 'events.move', moves: slots }]
+const BEFORE = '2026-12-02T12:50'
+
+test('a shift pushes what the move would overlap and leaves the rest', () => {
+  expect(moves(dayOf(one, two, three), 'one', BEFORE, 10)).toEqual(
+    together(moveTo('one', '13:10', '14:10'), moveTo('two', '14:10', '15:10')),
+  )
+})
+
+test('two events that start together are both pushed and stay side by side', () => {
+  const twin = event('twin', '2026-12-02T14:00', '2026-12-02T14:30')
+  expect(moves(dayOf(one, two, twin, three), 'one', BEFORE, 10)).toEqual(
+    together(moveTo('one', '13:10', '14:10'), moveTo('twin', '14:10', '14:40'), moveTo('two', '14:10', '15:10')),
+  )
+})
+
+test('a pushed event pushes the next, and a gap ends the chain', () => {
+  const next = event('next', '2026-12-02T15:05', '2026-12-02T16:00')
+  expect(moves(dayOf(one, two, next, three), 'one', BEFORE, 10)).toEqual(
+    together(moveTo('one', '13:10', '14:10'), moveTo('two', '14:10', '15:10'), moveTo('next', '15:10', '16:05')),
+  )
+})
+
+test('an event that starts where the moved one now ends stays', () => {
+  const touching = event('touching', '2026-12-02T14:10', '2026-12-02T15:00')
+  expect(moves(dayOf(one, touching), 'one', BEFORE, 10)).toEqual([patch('one', '13:10', '14:10')])
+})
+
+test('what lay over the event before the press stays', () => {
+  const over = event('over', '2026-12-02T13:30', '2026-12-02T14:30')
+  expect(moves(dayOf(one, over), 'one', BEFORE, 10)).toEqual([patch('one', '13:10', '14:10')])
+})
+
+test('an event without a reminder, a finished session and the one on the stopwatch are not pushed', () => {
+  const only = [patch('one', '13:10', '14:10')]
+  expect(moves(dayOf(one, { ...two, reminder: 'off' }), 'one', BEFORE, 10)).toEqual(only)
+  expect(moves(dayOf(one, { ...two, kind: 'study', done: true }), 'one', BEFORE, 10)).toEqual(only)
+  expect(moves(dayOf(one, two), 'one', BEFORE, 10, 'two')).toEqual(only)
+  const wholeDay = event('whole', '2026-12-02', '2026-12-02', { allDay: true })
+  expect(moves(dayOf(one, wholeDay), 'one', BEFORE, 10)).toEqual(only)
+})
+
+test('an event on a hidden calendar is not pushed', () => {
+  const hidden: Plan = { ...dayOf(one, { ...two, calendar: 'other' }) }
+  hidden.calendars = [...plan.calendars, { id: 'other', name: 'Other', color: '#445566', isNew: false, hidden: true }]
+  expect(moves(hidden, 'one', BEFORE, 10)).toEqual([patch('one', '13:10', '14:10')])
+})
+
+test('a repeat is moved for that day only', () => {
+  const daily = { ...two, start: '2026-12-01T14:00', end: '2026-12-01T15:00', rrule: 'FREQ=WEEKLY;BYDAY=TU,WE' }
+  const detach = {
+    type: 'event.detach',
+    uid: 'two',
+    day: '2026-12-02',
+    start: '2026-12-02T14:10',
+    end: '2026-12-02T15:10',
+  }
+  expect(moves(dayOf(one, daily), 'one', BEFORE, 10)).toEqual([patch('one', '13:10', '14:10'), detach])
+  expect(postponeSteps(dayOf(daily), 'two', parseLocal('2026-12-02T13:50'), 10)).toEqual([detach])
+})
+
+test('a chain that would run past midnight moves nothing', () => {
+  const evening = event('evening', '2026-12-02T21:30', '2026-12-02T22:30')
+  const night = event('night', '2026-12-02T22:30', '2026-12-02T23:55')
+  expect(moves(dayOf(evening, night), 'evening', '2026-12-02T21:00', 10)).toBeNull()
+})
+
+test('without push only the event itself moves, whatever its kind', () => {
+  expect(postponeSteps(dayOf(one, two, three), 'one', parseLocal(BEFORE), 10)).toEqual([patch('one', '13:10', '14:10')])
+  expect(postponeSteps(dayOf(one, two, three), 'two', parseLocal('2026-12-02T13:50'), 10)).toEqual([
+    patch('two', '14:10', '15:10'),
+  ])
+})
+
+test('an event with its reminder off is not put off', () => {
+  expect(postponeSteps(dayOf({ ...two, reminder: 'off' }), 'two', parseLocal(BEFORE), 10)).toBeNull()
 })

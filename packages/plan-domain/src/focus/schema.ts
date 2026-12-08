@@ -165,10 +165,11 @@ export const FOCUS_COMMAND_SCHEMA = {
     command('reset'),
     command('break'),
     command('skip'),
-    command('postpone', { uid: { type: 'string', minLength: 1 }, minutes: { enum: [...POSTPONE_MINUTES] } }, [
-      'uid',
-      'minutes',
-    ]),
+    command(
+      'postpone',
+      { uid: { type: 'string', minLength: 1 }, minutes: { enum: [...POSTPONE_MINUTES] }, push: { const: true } },
+      ['uid', 'minutes'],
+    ),
     command('finish', {
       as: {
         anyOf: [

@@ -21,8 +21,11 @@ export type FocusCommand = { revision: number; at: number } &
     | { type: 'rhythm'; rhythm: FocusRhythm }
     | { type: 'break' }
     | { type: 'skip' }
-    /** Puts the open session `uid` off by about `minutes` in the plan; the stopwatch itself stays as it is */
-    | { type: 'postpone'; uid: string; minutes: number }
+    /**
+     * Puts the event `uid` off by about `minutes` in the plan, and with `push` each event that would then lie under
+     * it; the stopwatch itself stays as it is
+     */
+    | { type: 'postpone'; uid: string; minutes: number; push?: true }
   )
 
 /** A new work block from the stopwatch's time at `at` */

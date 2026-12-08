@@ -66,12 +66,13 @@ export function parseFocusCommand(input: unknown): FocusCommand {
     case 'skip':
       return { ...head, type }
     case 'postpone': {
-      const { uid, minutes } = input
-      if (typeof uid !== 'string' || uid === '') throw new Error('uid must name a session')
+      const { uid, minutes, push } = input
+      if (typeof uid !== 'string' || uid === '') throw new Error('uid must name an event')
       if (typeof minutes !== 'number' || !POSTPONE_MINUTES.some((allowed) => allowed === minutes)) {
         throw new Error(`minutes must be one of ${POSTPONE_MINUTES.join(', ')}`)
       }
-      return { ...head, type, uid, minutes }
+      if (push !== undefined && push !== true) throw new Error('push must be true or left out')
+      return push ? { ...head, type, uid, minutes, push } : { ...head, type, uid, minutes }
     }
     case 'finish': {
       const as = finishAs(input['as'])
