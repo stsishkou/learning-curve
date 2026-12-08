@@ -278,6 +278,7 @@ test('a shift moves the session and the event after it, and one undo puts both b
   if (!after) throw new Error('no event after the session')
 
   value(await send({ type: 'postpone', uid: session.uid, minutes: 10, push: true }))
+  expect(value(await services.plans.view(LOCAL_ACTOR)).history.steps).toHaveLength(steps + 1)
   const shifted = value(await services.plans.read(LOCAL_ACTOR))
   const from = Math.max(parseLocal(session.start), toMinsk(NOW))
   const moved = shifted.events.find((e) => e.uid === session.uid)

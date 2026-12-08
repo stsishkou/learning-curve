@@ -89,7 +89,7 @@ const patch = (uid: string, start: string, end: string) => {
   return { type: 'event.patch', uid, patch: { start: s, end: e } }
 }
 /** Several events moved are one change, so one step of history */
-const together = (...slots: ReturnType<typeof moveTo>[]) => [{ type: 'events.move', moves: slots }]
+const together = (...slots: (ReturnType<typeof moveTo> & { day?: string })[]) => [{ type: 'events.move', moves: slots }]
 const BEFORE = '2026-12-02T12:50'
 
 test('a shift pushes what the move would overlap and leaves the rest', () => {
@@ -146,7 +146,9 @@ test('a repeat is moved for that day only', () => {
     start: '2026-12-02T14:10',
     end: '2026-12-02T15:10',
   }
-  expect(moves(dayOf(one, daily), 'one', BEFORE, 10)).toEqual([patch('one', '13:10', '14:10'), detach])
+  expect(moves(dayOf(one, daily), 'one', BEFORE, 10)).toEqual(
+    together(moveTo('one', '13:10', '14:10'), { ...moveTo('two', '14:10', '15:10'), day: '2026-12-02' }),
+  )
   expect(postponeSteps(dayOf(daily), 'two', parseLocal('2026-12-02T13:50'), 10)).toEqual([detach])
 })
 
@@ -165,4 +167,9 @@ test('without push only the event itself moves, whatever its kind', () => {
 
 test('an event with its reminder off is not put off', () => {
   expect(postponeSteps(dayOf({ ...two, reminder: 'off' }), 'two', parseLocal(BEFORE), 10)).toBeNull()
+})
+
+test('a shift pressed late does not push an event the move never reaches', () => {
+  const standup = event('standup', '2026-12-02T14:00', '2026-12-02T14:15')
+  expect(moves(dayOf(one, standup), 'one', '2026-12-02T13:50', 30)).toEqual([patch('one', '14:20', '15:20')])
 })

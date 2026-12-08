@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-08 at 8d541f3. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-08 at 117ec80. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are eight. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -41,8 +41,7 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 4. **Shift ignores blocked days and study windows.** Moving by calendar time is the point of a shift. Its preview could still name each session that lands on a blocked day or outside the windows, and offer to re-balance them. Size S.
 5. **Take ahead leaves a gap where the session was.** Ask the owner whether to offer a re-balance of the rest of that course. Size S.
 6. **An event that must not move.** Shift later pushes every event with a reminder. A `fixed` flag on the event would survive the calendar sync, as `kind` and `reminder` do; reading `availability` needs no new field but says a different thing. `mayBePushed` in `postpone.ts` is the one place to change. Owner, 8 Dec. Size S.
-7. **A shift with a repeat in it is more than one undo.** `events.move` cannot detach a repeat, so each pushed repeat is its own step (MAC-mark-shift-step). Size S.
-8. **Shift later only in the Mac app.** The browser's reminders and the planner's window have no button for it; the rule is on the server. Size S.
+7. **Shift later only in the Mac app.** The browser's reminders and the planner's window have no button for it; the rule is on the server. Size S.
 
 ## Trajectory
 
@@ -53,4 +52,4 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 ## Lessons
 
 - **Fixing a rule in one placer leaves the others behind.** The study windows reached free slot only because it was named in the same task (61e2632). When you change a room rule, go down this table.
-- **One `plans.apply` is one step per change, not per call.** A placer that moves several events needs one change that holds them all (`events.move`) to be one undo; a list of `event.patch` is as many steps (8 Dec, Shift later).
+- **One `plans.apply` is one step per change, not per call.** A placer that moves several events needs one change that holds them all (`events.move`) to be one undo; a list of `event.patch` is as many steps. For a repeat, a move in `events.move` carries its `day` (8 Dec, Shift later).

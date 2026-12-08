@@ -36,31 +36,29 @@ interface Move {
   start: number
 }
 
-/**
- * The moves as changes. Every event that is no repeat goes into one change, so the shift is one step of history; a
- * repeat leaves its series for the day, which is a change, and a step, of its own.
- */
-function changesOf(moves: readonly Move[]): PlanChange[] {
-  const slot = ({ event, start }: Move) => ({
-    start: toLocalString(start),
-    end: toLocalString(start + event.e - event.s),
-  })
-  const plain = moves.filter((m) => !m.event.rrule).map((m) => ({ uid: m.event.uid, ...slot(m) }))
-  const [first, ...rest] = plain
-  const together: PlanChange[] = !first
-    ? []
-    : rest.length === 0
-      ? [{ type: 'event.patch', uid: first.uid, patch: { start: first.start, end: first.end } }]
-      : [{ type: 'events.move', moves: plain }]
-  const detached = moves
-    .filter((m) => m.event.rrule)
-    .map((m): PlanChange => ({
-      type: 'event.detach',
-      uid: m.event.uid,
-      day: toLocalString(m.event.s).slice(0, 10),
-      ...slot(m),
-    }))
-  return [...together, ...detached]
+const slotOf = ({ event, start }: Move) => ({
+  start: toLocalString(start),
+  end: toLocalString(start + event.e - event.s),
+})
+
+/** The moves as one change, so a shift is one step of history; a repeat leaves its series for the day. */
+function changeOf(moves: readonly Move[]): PlanChange | null {
+  const [first, ...rest] = moves
+  if (!first) return null
+  const dayOf = (move: Move) => toLocalString(move.event.s).slice(0, 10)
+  if (rest.length > 0) {
+    return {
+      type: 'events.move',
+      moves: moves.map((m) => ({
+        uid: m.event.uid,
+        ...slotOf(m),
+        ...(m.event.rrule ? { day: dayOf(m) } : {}),
+      })),
+    }
+  }
+  return first.event.rrule
+    ? { type: 'event.detach', uid: first.event.uid, day: dayOf(first), ...slotOf(first) }
+    : { type: 'event.patch', uid: first.event.uid, patch: slotOf(first) }
 }
 
 /**
@@ -89,7 +87,7 @@ export function postponeSteps(
   const day = startOfDay(from)
   const near = Math.round((from + minutes * 60_000) / STEP) * STEP
   const start = near > from ? near : near + STEP
-  const moved = [{ was: pressed.e, now: start + pressed.e - pressed.s }]
+  const moved = [{ was: pressed.e, start, now: start + pressed.e - pressed.s }]
   const moves: Move[] = [{ event: pressed, start }]
   if (push) {
     const after = occurrences(plan, day, day + DAY, hidden)
@@ -97,12 +95,13 @@ export function postponeSteps(
       .toSorted((a, b) => a.s - b.s || a.uid.localeCompare(b.uid))
     for (const next of after) {
       // What already lay over a moved event is left as it was: a shift never untangles the day.
-      const pushers = moved.filter((m) => next.s >= m.was && next.s < m.now)
+      const pushers = moved.filter((m) => next.s >= m.was && next.s < m.now && next.e > m.start)
       if (pushers.length === 0) continue
       const pushed = Math.max(...pushers.map((m) => m.now))
-      moved.push({ was: next.e, now: pushed + next.e - next.s })
+      moved.push({ was: next.e, start: pushed, now: pushed + next.e - next.s })
       moves.push({ event: next, start: pushed })
     }
   }
-  return moved.some((m) => startOfDay(m.now) !== day) ? null : changesOf(moves)
+  const change = changeOf(moves)
+  return !change || moved.some((m) => startOfDay(m.now) !== day) ? null : [change]
 }

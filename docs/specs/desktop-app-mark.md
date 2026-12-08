@@ -1,6 +1,6 @@
 # Desktop app rules: the reminder mark
 
-Reviewed: 2026-12-08 at 8d541f3. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+Reviewed: 2026-12-08 at 117ec80. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-06-reminder-mark-design.md` and `docs/superpowers/specs/2026-12-08-shift-later-design.md`.
 
 These rules cover the reminder mark of the Mac app in `apps/apple`: what it reminds of, how loud it is, where it sits
@@ -97,6 +97,7 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "two events that start together are both pushed and stay side by side"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event that starts where the moved one now ends stays"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "what lay over the event before the press stays"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a shift pressed late does not push an event the move never reaches"
 - **MAC-mark-shift-who** (holds) A shift pushes only an event with hours whose reminder is not off, on a calendar that
   is not hidden. It never pushes a finished or skipped session or the session on the stopwatch.
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "an event without a reminder, a finished session and the one on the stopwatch are not pushed"
@@ -105,8 +106,9 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 - **MAC-mark-shift-whole** (holds) When the event put off or any event it pushes would end after midnight, nothing
   moves and the press is refused.
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a chain that would run past midnight moves nothing"
-- **MAC-mark-shift-step** (holds) The events of a shift that are no repeat move as one step of history. A repeat in it
-  leaves its series for that day, as a step of its own.
+- **MAC-mark-shift-step** (holds) A shift is one step of history, whatever it moves. A repeat in it leaves its series
+  for that day.
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "events.move takes one day of a repeat out of its series, in the same step"
   Pin: `packages/plan-service/src/services/focus.test.ts` "a shift moves the session and the event after it, and one undo puts both back"
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a repeat is moved for that day only"
 - **MAC-mark-through** (holds) A click anywhere but on the mark or its card goes to what lies under it.
