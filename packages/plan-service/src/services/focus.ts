@@ -3,7 +3,7 @@ import {
   EMPTY_FOCUS,
   finishStep,
   focusSnapshot,
-  postponeStep,
+  postponeSteps,
   pullStep,
   reduceFocus,
   type FocusCommand,
@@ -68,7 +68,7 @@ const BEING_TIMED: PlanFailure = { kind: 'invalid', index: 0, message: 'That ses
 const NO_ROOM: PlanFailure = {
   kind: 'invalid',
   index: 0,
-  message: 'That session cannot be put off without running past midnight',
+  message: 'That cannot be put off: it has no reminder, or something would run past midnight',
 }
 
 export function createFocusService(ports: PlanPorts, plans: PlanService): FocusService {
@@ -144,11 +144,14 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
         if (moved && !moved.ok) return moved
       }
       if (command.type === 'postpone') {
-        if (!isOpen(command.uid)) return fail(NOT_OPEN)
+        if (!plan.events.some((e) => e.uid === command.uid && !e.done)) return fail(NOT_OPEN)
         if (state.watch?.uid === command.uid) return fail(BEING_TIMED)
-        const step = postponeStep(plan, command.uid, toMinsk(at), command.minutes)
-        if (!step) return fail(NO_ROOM)
-        const moved = await plans.apply(actor, [step])
+        const steps = postponeSteps(plan, command.uid, toMinsk(at), command.minutes, {
+          push: command.push === true,
+          timed: state.watch?.uid ?? null,
+        })
+        if (!steps) return fail(NO_ROOM)
+        const moved = await plans.apply(actor, steps)
         if (!moved.ok) return moved
       }
       if (command.type !== 'finish') {

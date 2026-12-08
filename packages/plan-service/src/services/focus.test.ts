@@ -1,4 +1,4 @@
-import { isSession, parseLocal, parseUserId, toMinsk, type PlanEvent } from '@lc/plan-domain'
+import { isSession, parseLocal, parseUserId, toLocalString, toMinsk, type PlanEvent } from '@lc/plan-domain'
 import { itemAt } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusCommand, type FocusSnapshot } from '@lc/plan-domain/focus'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -253,6 +253,70 @@ test('a session put off moves in the plan and the stopwatch stays as it was', as
   const from = Math.max(parseLocal(session.start), toMinsk(NOW))
   expect(parseLocal(moved?.start ?? '') - from).toBe(10 * MINUTE)
   expect(parseLocal(moved?.end ?? '') - parseLocal(moved?.start ?? '')).toBe(60 * MINUTE)
+})
+
+test('a shift moves the session and the event after it, and one undo puts both back', async () => {
+  const { services, send, ports } = setup()
+  const session = await hourLong(ports)
+  const added = value(
+    await services.plans.apply(LOCAL_ACTOR, [
+      {
+        type: 'event.add',
+        event: {
+          calendar: session.calendar,
+          title: 'Right after',
+          start: session.end,
+          end: toLocalString(parseLocal(session.end) + 30 * MINUTE),
+          description: '',
+          availability: 'busy',
+        },
+      },
+    ]),
+  )
+  const steps = added.history.steps.length
+  const after = added.plan.events.find((e) => e.title === 'Right after')
+  if (!after) throw new Error('no event after the session')
+
+  value(await send({ type: 'postpone', uid: session.uid, minutes: 10, push: true }))
+  const shifted = value(await services.plans.read(LOCAL_ACTOR))
+  const from = Math.max(parseLocal(session.start), toMinsk(NOW))
+  const moved = shifted.events.find((e) => e.uid === session.uid)
+  expect(parseLocal(moved?.start ?? '') - from).toBe(10 * MINUTE)
+  expect(shifted.events.find((e) => e.uid === after.uid)).toMatchObject({
+    start: moved?.end,
+    end: toLocalString(parseLocal(moved?.end ?? '') + 30 * MINUTE),
+  })
+
+  const undone = value(await services.plans.travel(LOCAL_ACTOR, steps))
+  expect(undone.plan.events.find((e) => e.uid === session.uid)).toMatchObject({ start: session.start })
+  expect(undone.plan.events.find((e) => e.uid === after.uid)).toMatchObject({ start: session.end })
+})
+
+test('an event that is no session is put off too', async () => {
+  const { services, send, ports } = setup()
+  const { calendar } = await hourLong(ports)
+  const start = toLocalString(toMinsk(NOW) + 60 * MINUTE)
+  const plan = value(
+    await services.plans.apply(LOCAL_ACTOR, [
+      {
+        type: 'event.add',
+        event: {
+          calendar,
+          title: 'Dentist',
+          start,
+          end: toLocalString(toMinsk(NOW) + 120 * MINUTE),
+          description: '',
+          availability: 'free',
+        },
+      },
+    ]),
+  )
+  const dentist = plan.plan.events.find((e) => e.title === 'Dentist')
+  if (!dentist) throw new Error('no dentist')
+  expect(isSession(dentist)).toBe(false)
+  value(await send({ type: 'postpone', uid: dentist.uid, minutes: 10 }))
+  const moved = value(await services.plans.read(LOCAL_ACTOR)).events.find((e) => e.uid === dentist.uid)
+  expect(parseLocal(moved?.start ?? '') - parseLocal(start)).toBe(10 * MINUTE)
 })
 
 test('a session on the stopwatch, or one that is not open, is not put off', async () => {
