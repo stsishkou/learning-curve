@@ -165,7 +165,10 @@ export type PlanChange =
       hours?: number | undefined
       deadlines?: true | undefined
     }
-  /** Puts several sessions into new slots as one step: a catch-up scenario, or the re-balance of `calendar` */
+  /**
+   * Puts several sessions into new slots as one step: a catch-up scenario, or the re-balance of `calendar`. A move
+   * with a `day` takes that one occurrence of a repeat out of its series
+   */
   | {
       type: 'events.move'
       moves: SessionMove[]
@@ -552,7 +555,7 @@ export function parseChange(input: unknown): PlanChange {
         type: 'events.move',
         moves: moves.map((move: unknown) => {
           if (!isRecord(move) || typeof move.uid !== 'string') return fail('A move needs a uid')
-          const { uid, start, end } = move
+          const { uid, start, end, day } = move
           if (
             typeof start !== 'string' ||
             typeof end !== 'string' ||
@@ -561,7 +564,11 @@ export function parseChange(input: unknown): PlanChange {
           ) {
             return fail('Times must look like 2026-11-23T12:00')
           }
-          return { uid, start, end }
+          if (day === undefined) return { uid, start, end }
+          if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+            return fail('day must look like 2026-11-23')
+          }
+          return { uid, start, end, day }
         }),
         paced: input.paced === true ? true : undefined,
         reason: reason === 'rebalance' ? 'rebalance' : undefined,
@@ -1064,11 +1071,13 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     case 'events.move':
       if (change.calendar && !calendarExists(change.calendar)) fail(`Unknown calendar "${change.calendar}"`)
       return change.moves.reduce(
-        (sofar, { uid, start, end }) =>
+        (sofar, { uid, start, end, day }) =>
           applyChange(
             base,
             sofar,
-            { type: 'event.patch', uid, patch: change.paced ? { start, end, paced: true } : { start, end } },
+            day === undefined
+              ? { type: 'event.patch', uid, patch: change.paced ? { start, end, paced: true } : { start, end } }
+              : { type: 'event.detach', uid, day, start, end },
             now,
           ),
         next,

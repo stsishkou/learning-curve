@@ -204,4 +204,6 @@ export interface SessionMove {
   uid: string
   start: string
   end: string
+  /** For a repeat: the day of the one occurrence that moves, which leaves its series; `YYYY-MM-DD` */
+  day?: string
 }

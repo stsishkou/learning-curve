@@ -591,7 +591,7 @@ const CHANGES: Schema[] = [
   ),
   change(
     'events.move',
-    'Puts several sessions into new slots as one step: the way to rearrange a week or to catch up.',
+    'Puts several sessions into new slots as one step: the way to rearrange a week or to catch up. A move with a `day` moves that one occurrence of a repeating event and leaves the series.',
     {
       moves: {
         type: 'array',
@@ -600,7 +600,7 @@ const CHANGES: Schema[] = [
           type: 'object',
           required: ['uid', 'start', 'end'],
           additionalProperties: false,
-          properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME },
+          properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME, day: DAY },
         },
       },
       reason: {

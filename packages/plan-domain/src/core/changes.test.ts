@@ -1407,6 +1407,24 @@ describe('several sessions', () => {
     expect(history.steps[0]?.subject).toBe(base.calendars.find((c) => c.id === 'certs')?.name)
   })
 
+  test('events.move takes one day of a repeat out of its series, in the same step', () => {
+    const detach = EXAMPLES['event.detach']
+    const move = { uid: detach.uid, day: detach.day, start: detach.start, end: detach.end }
+    const change = parseChange({ type: 'events.move', moves: [...EXAMPLES['events.move'].moves, move] })
+    expect(change.type === 'events.move' ? change.moves : []).toContainEqual(move)
+    const edits = apply([change])
+    const plan = planOf(edits)
+    expect(plan.events.find((e) => e.series === detach.uid)).toMatchObject({
+      seriesDay: detach.day,
+      start: detach.start,
+      end: detach.end,
+    })
+    expect(find(plan, detach.uid)?.skip).toContain(detach.day)
+    expect(find(plan, SESSION)).toMatchObject({ start: '2026-11-23T19:00' })
+    expect(recordChange(emptyHistory(), base, change, edits).steps).toHaveLength(1)
+    expect(() => parseChange({ type: 'events.move', moves: [{ ...move, day: 'Tuesday' }] })).toThrow(/day/)
+  })
+
   test('events.move refuses an unknown reason', () => {
     expect(() => parseChange({ ...EXAMPLES['events.move'], reason: 'tidy' })).toThrow(/reason/)
   })
