@@ -64,7 +64,7 @@ import Testing
         #expect(due([off, day], in: snapshot, at: 5).isEmpty)
     }
 
-    @Test func onlyAnOpenSessionOffTheStopwatchReminds() throws {
+    @Test func anOpenSessionOrAnEventOffTheStopwatchReminds() throws {
         var snapshot: FocusSnapshot = try Fixtures.decode("snapshot-running")
         snapshot.block = nil
         let timed = session(try #require(snapshot.state.watch?.uid), after: 5, in: snapshot)
@@ -72,7 +72,10 @@ import Testing
         let skipped = session("skipped", after: 5, in: snapshot, state: .skipped)
         let gym = session("gym", after: 5, in: snapshot, state: .event)
         let open = session("open", after: 5, in: snapshot)
-        #expect(due([timed, done, skipped, gym, open], in: snapshot).map(\.id) == ["session:open:\(open.start)"])
+        #expect(
+            due([timed, done, skipped, gym, open], in: snapshot).map(\.id)
+                == ["session:gym:\(gym.start)", "session:open:\(open.start)"]
+        )
     }
 
     @Test func aLeadOfNothingIsDueAtTheStart() throws {
@@ -175,19 +178,50 @@ import Testing
         #expect(reminder(.rest).press(in: running) == .start(uid: uid))
     }
 
+    @Test func anEventsMarkHidesOnAPress() throws {
+        let running: FocusSnapshot = try Fixtures.decode("snapshot-running")
+        let gym = session("gym", after: 5, in: running, state: .event)
+        let next = session("next", after: 5, in: running)
+        let reminder = { (reason: ReminderReason) in Reminder(reason: reason, id: "x", left: 0, lead: 0) }
+        #expect(reminder(.session(gym)).press(in: running) == nil)
+        #expect(reminder(.session(gym)).hidesOnPress)
+        #expect(!reminder(.session(next)).hidesOnPress)
+        #expect(!reminder(.work).hidesOnPress)
+        #expect(!reminder(.rest).hidesOnPress)
+    }
+
     @Test func laterPutsOffASessionAndNothingElse() throws {
         let running: FocusSnapshot = try Fixtures.decode("snapshot-running")
         let uid = try #require(running.state.watch?.uid)
         let next = session("next", after: 5, in: running)
         let timed = session(uid, after: 5, in: running)
         let reminder = { (reason: ReminderReason) in Reminder(reason: reason, id: "x", left: 0, lead: 0) }
-        #expect(reminder(.session(next)).later(in: running, minutes: 10) == .postpone(uid: "next", minutes: 10))
+        #expect(
+            reminder(.session(next)).later(in: running, minutes: 10) == .postpone(uid: "next", minutes: 10, push: false)
+        )
+        let gym = session("gym", after: 5, in: running, state: .event)
+        #expect(
+            reminder(.session(gym)).later(in: running, minutes: 10) == .postpone(uid: "gym", minutes: 10, push: false)
+        )
         #expect(reminder(.session(next)).later(in: running, minutes: 0) == nil)
         #expect(reminder(.session(timed)).later(in: running, minutes: 10) == nil)
         #expect(reminder(.work).later(in: running, minutes: 10) == nil)
         #expect(reminder(.rest).later(in: running, minutes: 10) == nil)
         let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
         #expect(reminder(.session(next)).later(in: reader, minutes: 10) == nil)
+    }
+
+    @Test func shiftLaterAsksForThePush() throws {
+        let running: FocusSnapshot = try Fixtures.decode("snapshot-running")
+        let next = session("next", after: 5, in: running)
+        let reminder = { (reason: ReminderReason) in Reminder(reason: reason, id: "x", left: 0, lead: 0) }
+        #expect(
+            reminder(.session(next)).later(in: running, minutes: 10, push: true)
+                == .postpone(uid: "next", minutes: 10, push: true)
+        )
+        #expect(reminder(.work).later(in: running, minutes: 10, push: true) == nil)
+        let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
+        #expect(reminder(.session(next)).later(in: reader, minutes: 10, push: true) == nil)
     }
 
     @Test func aReaderSendsNothing() throws {

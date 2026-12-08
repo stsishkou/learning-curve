@@ -57,9 +57,10 @@ import Testing
     @Test func commandsRoundTrip() throws {
         let originals = try Fixtures.objects("commands")
         let commands: [FocusCommand] = try Fixtures.decode("commands")
-        #expect(originals.count == 12)
+        #expect(originals.count == 13)
         #expect(commands[1].press == .take(uid: "certs-015@learning-curve"))
-        #expect(commands.contains { $0.press == .postpone(uid: "certs-015@learning-curve", minutes: 10) })
+        #expect(commands.contains { $0.press == .postpone(uid: "certs-015@learning-curve", minutes: 10, push: false) })
+        #expect(commands.contains { $0.press == .postpone(uid: "certs-015@learning-curve", minutes: 10, push: true) })
         #expect(commands.count == originals.count)
         for (command, original) in zip(commands, originals) {
             let written = try JSONSerialization.jsonObject(with: JSONEncoder().encode(command))

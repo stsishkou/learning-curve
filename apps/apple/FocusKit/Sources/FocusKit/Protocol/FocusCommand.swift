@@ -12,7 +12,7 @@ public struct FocusCommand: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, revision, at, uid, watch, rhythm, pull, minutes
+        case type, revision, at, uid, watch, rhythm, pull, minutes, push
         case finishAs = "as"
     }
 
@@ -34,7 +34,9 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         case "skip": press = .skip
         case "postpone":
             press = .postpone(
-                uid: try container.decode(String.self, forKey: .uid), minutes: try container.decode(Int.self, forKey: .minutes)
+                uid: try container.decode(String.self, forKey: .uid),
+                minutes: try container.decode(Int.self, forKey: .minutes),
+                push: try container.decodeIfPresent(Bool.self, forKey: .push) == true
             )
         default:
             throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: type)
@@ -66,10 +68,11 @@ public struct FocusCommand: Codable, Equatable, Sendable {
             try container.encode(rhythm, forKey: .rhythm)
         case .takeBreak: try container.encode("break", forKey: .type)
         case .skip: try container.encode("skip", forKey: .type)
-        case .postpone(let uid, let minutes):
+        case .postpone(let uid, let minutes, let push):
             try container.encode("postpone", forKey: .type)
             try container.encode(uid, forKey: .uid)
             try container.encode(minutes, forKey: .minutes)
+            if push { try container.encode(true, forKey: .push) }
         }
     }
 }

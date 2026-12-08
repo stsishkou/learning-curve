@@ -34,7 +34,9 @@ public enum ReminderBoard {
     private static func start(
         of session: FocusSession, snapshot: FocusSnapshot, serverNow: Double, usual: Double
     ) -> Reminder? {
-        guard session.state == .open, !session.allDay, snapshot.state.watch?.uid != session.uid else { return nil }
+        guard session.state == .open || session.state == .event, !session.allDay,
+            snapshot.state.watch?.uid != session.uid
+        else { return nil }
         let minutes: Double
         switch session.reminder {
         case .off: return nil

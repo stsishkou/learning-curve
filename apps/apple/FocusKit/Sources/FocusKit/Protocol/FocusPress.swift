@@ -10,8 +10,9 @@ public enum FocusPress: Equatable, Sendable {
     case rhythm(FocusRhythm)
     case takeBreak
     case skip
-    /// Put a session off by about so many minutes: the planner picks the moment and moves it in the plan
-    case postpone(uid: String, minutes: Int)
+    /// Put an event off by about so many minutes: the planner picks the moment and moves it in the plan. With
+    /// `push` it also moves each event that would then lie under a moved one
+    case postpone(uid: String, minutes: Int, push: Bool)
 
     /// The command's `type` in the protocol, with `+pull` for a start that takes a session ahead
     public var word: String {
