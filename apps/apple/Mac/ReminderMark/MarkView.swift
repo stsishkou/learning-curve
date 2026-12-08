@@ -18,7 +18,8 @@ struct MarkView: View {
 
     /// The window never changes its size: the mark swells and the card opens inside it. The room left over is
     /// clear, and the window lets every click through while the pointer is off the mark.
-    static let canvas = CGSize(width: 800, height: 320)
+    /// Wide enough for the card pushed all the way in from a screen's edge: its half, and the most it shifts.
+    static let canvas = CGSize(width: 2 * (MarkCard.width - MarkPlace.margin + 8), height: 320)
 
     var body: some View {
         ZStack {
