@@ -17,8 +17,10 @@ struct MarkCard: View {
     var later: (() -> Void)?
     /// Minutes the session is put off by
     var move = 0
+    /// Puts the event off and moves what it would then lie over; nil when Settings switch it off
+    var shift: (() -> Void)?
 
-    static let width = 450.0
+    static let width = 620.0
     static let height = 56.0
     private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
@@ -65,7 +67,11 @@ struct MarkCard: View {
                 }
                 if let later {
                     chip("Later", symbol: "arrow.clockwise", action: later)
-                        .help(Text("Move the session about \(move) min later"))
+                        .help(Text("Move it about \(move) min later"))
+                }
+                if let shift {
+                    chip("Shift later", symbol: "arrow.right.to.line", action: shift)
+                        .help(Text("Move it about \(move) min later, and what follows out of its way"))
                 }
             }
         }

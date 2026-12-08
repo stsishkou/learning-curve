@@ -10,6 +10,7 @@ struct MarkView: View {
     var pressed: () -> Void = {}
     var snoozed: () -> Void = {}
     var later: () -> Void = {}
+    var shift: () -> Void = {}
     /// A look other than the chosen one, for a picture of it
     var wearing: MarkLook?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,7 +37,8 @@ struct MarkView: View {
                             chosen: settings.tint.color
                         ),
                         pressed: pressed, startable: state.startable, snoozed: settings.markSnooze > 0 ? snoozed : nil, snooze: settings.markSnooze,
-                        later: state.movable ? later : nil, move: settings.markLater
+                        later: state.movable ? later : nil, move: settings.markLater,
+                        shift: state.movable && settings.markShift ? shift : nil
                     )
                     .offset(x: state.cardShift)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))

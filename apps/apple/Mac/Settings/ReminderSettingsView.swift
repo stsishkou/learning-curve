@@ -65,7 +65,7 @@ struct ReminderSettingsView: View {
                         }
                     } label: {
                         Text("A bit later")
-                        Text("A button on the card that hides the mark for this long. The session stays where it is in the plan.")
+                        Text("A button on the card that hides the mark for this long. The event stays where it is in the plan.")
                     }
                     Picker(selection: $settings.markLater) {
                         Text("Off").tag(0)
@@ -74,8 +74,13 @@ struct ReminderSettingsView: View {
                         }
                     } label: {
                         Text("Later")
-                        Text("A button on a session's card that moves the session itself about this much later in the plan, to the nearest five minutes.")
+                        Text("A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes.")
                     }
+                    Toggle(isOn: $settings.markShift) {
+                        Text("Shift later")
+                        Text("A second button that also moves the events the move would overlap, each to the end of the one before it.")
+                    }
+                    .disabled(settings.markLater == 0)
                 }
             }
         }

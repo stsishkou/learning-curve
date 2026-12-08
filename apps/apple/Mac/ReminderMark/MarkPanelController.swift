@@ -127,7 +127,8 @@ final class MarkPanelController {
             settings: model.settings, state: state,
             pressed: { [weak self] in self?.pressed() },
             snoozed: { [weak self] in self?.snooze() },
-            later: { [weak self] in self?.later() }
+            later: { [weak self] in self?.later() },
+            shift: { [weak self] in self?.later(push: true) }
         )
         screens = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -222,15 +223,21 @@ final class MarkPanelController {
     }
 
     private func act() {
-        guard let reminder = state.reminder, let snapshot = model.focus.snapshot,
-            let press = reminder.press(in: snapshot)
-        else { return }
+        guard let reminder = state.reminder else { return }
+        if reminder.hidesOnPress {
+            // Never to wake: the board drops the entry when the event's reminder is over.
+            snoozed[reminder.id] = .infinity
+            press = nil
+            update()
+            return
+        }
+        guard let snapshot = model.focus.snapshot, let press = reminder.press(in: snapshot) else { return }
         model.press(press)
     }
 
-    private func later() {
+    private func later(push: Bool = false) {
         guard let reminder = state.reminder, let snapshot = model.focus.snapshot,
-            let press = reminder.later(in: snapshot, minutes: model.settings.markLater)
+            let press = reminder.later(in: snapshot, minutes: model.settings.markLater, push: push)
         else { return }
         self.press = nil
         model.press(press)

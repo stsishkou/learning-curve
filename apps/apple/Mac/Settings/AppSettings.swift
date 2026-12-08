@@ -51,6 +51,8 @@ final class AppSettings {
     static let fidgetPaces = [15, 30, 60, 120, 300]
     /// Minutes Later puts a session off by in the plan; 0 for no such button
     var markLater: Int { didSet { store.set(markLater, forKey: Key.markLater) } }
+    /// The card also has Shift later, which moves what the event would then lie over
+    var markShift: Bool { didSet { store.set(markShift, forKey: Key.markShift) } }
     static let laters = [5, 10, 15, 30]
     var markSnooze: Int { didSet { store.set(markSnooze, forKey: Key.markSnooze) } }
     static let snoozes = [5, 10, 15]
@@ -81,6 +83,7 @@ final class AppSettings {
         static let markFidget = "markFidget"
         static let markSnooze = "markSnooze"
         static let markLater = "markLater"
+        static let markShift = "markShift"
         static let markFidgetEvery = "markFidgetEvery"
         static let markWander = "markWander"
     }
@@ -91,6 +94,7 @@ final class AppSettings {
             Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7,
             Key.showsTime: true, Key.hotKey: true, Key.mark: true, Key.markSessions: true, Key.markBlocks: true,
             Key.markLead: 10, Key.markMovable: true, Key.markFidget: true, Key.markWander: true, Key.markLater: 10,
+            Key.markShift: true,
         ])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
@@ -120,6 +124,7 @@ final class AppSettings {
         markFidgetEvery = Self.fidgetPaces.contains(every) ? every : 0
         let later = store.integer(forKey: Key.markLater)
         markLater = Self.laters.contains(later) ? later : 0
+        markShift = store.bool(forKey: Key.markShift)
         markSnooze = Self.snoozes.contains(store.integer(forKey: Key.markSnooze)) ? store.integer(forKey: Key.markSnooze) : 0
     }
 

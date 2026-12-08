@@ -354,46 +354,68 @@
         }
       }
     },
-    "A button on a session's card that moves the session itself about this much later in the plan, to the nearest five minutes.": {
+    "A button on the card that hides the mark for this long. The event stays where it is in the plan.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Кнопка на карточке сессии, которая переносит саму сессию в плане примерно на столько позже, до ближайших пяти минут."
+            "value": "Кнопка на карточке, которая прячет метку на это время. Событие остаётся в плане на своём месте."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A button on a session's card that moves the session itself about this much later in the plan, to the nearest five minutes."
+            "value": "A button on the card that hides the mark for this long. The event stays where it is in the plan."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un botón en la tarjeta de una sesión que mueve la propia sesión en el plan más o menos este tiempo, al múltiplo de cinco minutos más cercano."
+            "value": "Un botón en la tarjeta que oculta la marca durante este tiempo. El evento no se mueve en el plan."
           }
         }
       }
     },
-    "A button on the card that hides the mark for this long. The session stays where it is in the plan.": {
+    "A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Кнопка на карточке, которая прячет метку на это время. Сессия остаётся в плане на своём месте."
+            "value": "Кнопка на карточке, которая переносит само событие в плане примерно на столько позже, до ближайших пяти минут."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A button on the card that hides the mark for this long. The session stays where it is in the plan."
+            "value": "A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un botón en la tarjeta que oculta la marca durante este tiempo. La sesión no se mueve en el plan."
+            "value": "Un botón en la tarjeta que mueve el propio evento en el plan más o menos este tiempo, al múltiplo de cinco minutos más cercano."
+          }
+        }
+      }
+    },
+    "A second button that also moves the events the move would overlap, each to the end of the one before it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вторая кнопка, которая сдвигает и события, на которые наложится перенос: каждое к концу предыдущего."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second button that also moves the events the move would overlap, each to the end of the one before it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un segundo botón que también mueve los eventos sobre los que caería el cambio, cada uno al final del anterior."
           }
         }
       }
@@ -2312,24 +2334,46 @@
         }
       }
     },
-    "Move the session about %lld min later": {
+    "Move it about %lld min later": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перенести сессию примерно на %lld мин позже"
+            "value": "Перенести примерно на %lld мин позже"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move the session about %lld min later"
+            "value": "Move it about %lld min later"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mover la sesión unos %lld min más tarde"
+            "value": "Mover unos %lld min más tarde"
+          }
+        }
+      }
+    },
+    "Move it about %lld min later, and what follows out of its way": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести примерно на %lld мин позже и сдвинуть то, что идёт следом"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move it about %lld min later, and what follows out of its way"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover unos %lld min más tarde y desplazar lo que viene después"
           }
         }
       }
@@ -3342,6 +3386,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes…"
+          }
+        }
+      }
+    },
+    "Shift later": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть позже"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar"
           }
         }
       }
