@@ -1,6 +1,6 @@
 # Event selection rules
 
-Reviewed: 2026-12-09 at 6cbb88d. Prefix: SEL. Why and how: `docs/multi-select-research.md` and the design
+Reviewed: 2026-12-09 at 220bfb7. Prefix: SEL. Why and how: `docs/multi-select-research.md` and the design
 `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/calendar-views.md`.
 
