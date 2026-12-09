@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { DAY, occurrences, type GroupShift, type Occurrence, type Plan } from '@lc/plan-domain'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { eventKey } from '../../../shared/lib/event-key'
 import { addAll, follow, resolve, toggle, turnKept, type EventPick } from './selection'
@@ -45,7 +45,8 @@ export function useEventSelection({ plan, hidden, kept, period }: Args): EventSe
   // The same object while there is nothing to clear, so a clear of nothing renders nothing.
   const clear = useCallback(() => setState(EMPTY), [])
 
-  useEffect(() => {
+  // Before paint: the bar of a selection the turn ends must not show for a frame.
+  useLayoutEffect(() => {
     if (lastPeriod.current === period) return
     lastPeriod.current = period
     if (!turnKept(keptAt.current, Date.now())) clear()

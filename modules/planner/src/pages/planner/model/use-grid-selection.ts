@@ -39,7 +39,8 @@ export function useGridSelection({ plan, hidden, kept, nav, canEdit, change }: A
     plan,
     hidden,
     kept,
-    period: `${nav.view}/${nav.view === 'month' ? nav.monthStart : nav.grid.start}`,
+    // The days of the grid count: work week on or off would keep weekend members picked, out of sight, still moving.
+    period: nav.view === 'month' ? `month/${nav.monthStart}` : `${nav.view}/${nav.grid.start}/${nav.grid.days}`,
   })
   const { clear, moved, keepTurn } = selection
   const members = on ? selection.members : NO_MEMBERS

@@ -53,6 +53,9 @@ checkboxes. Touch has no way to pick yet.
   Pin: `modules/planner/src/pages/planner/model/selection.test.ts` "keepTurn lapses after a second"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PlusSevenFollowsTheGroup"
   Why: a selection kept out of sight looks stuck (Thunderbird bug 1737569).
+- **SEL-work-week-clears** (holds) Turning work week on or off clears the selection.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const WorkWeekClears"
+  Why: a weekend member kept out of sight would still move with the group (final review, 9 Dec).
 - **SEL-follows-group** (holds) After a group move the selection holds the same events in their new slots; a member whose event is gone or was moved by another change drops out.
   Pin: `modules/planner/src/pages/planner/model/selection.test.ts` "follow gives the new keys"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const BarMovesTheGroupADay"

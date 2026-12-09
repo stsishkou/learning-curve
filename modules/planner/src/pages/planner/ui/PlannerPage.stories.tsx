@@ -1322,6 +1322,22 @@ export const TurningByHandClears: Story = {
   },
 }
 
+const saturday = itemAt(fixtureDays.filter((o) => !o.allDay && startOfDay(o.s) === fixtureWeek + 5 * DAY))
+
+/** Work week on, by its key, ends the selection: a member on the weekend would be out of sight and still move. */
+export const WorkWeekClears: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    await pickAll(canvasElement, [saturday, itemAt(pair)])
+    await waitFor(() => expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 })))
+    await userEvent.keyboard('5')
+    await waitFor(() =>
+      expect(canvasElement.querySelector(`[data-column][data-day="${ymd(fixtureWeek + 5 * DAY)}"]`)).toBeNull(),
+    )
+    await expect(selectionBar(canvasElement)).toBeNull()
+  },
+}
+
 /** Undo puts the group back where it was and ends the selection. */
 export const UndoClearsTheSelection: Story = {
   globals: DESKTOP,
