@@ -272,9 +272,11 @@ ${code(habit)}
 - The only form is \`FREQ=WEEKLY;BYDAY=\` and two-letter days (\`MO TU WE TH FR SA SU\`). Every second week is
   \`FREQ=WEEKLY;INTERVAL=2;BYDAY=SA\`: the weeks are counted from the week of \`start\`. A repeat that ends adds
   either \`;UNTIL=20270301T205959Z\` (the last day, then \`T205959Z\`) or \`;COUNT=6\` (the number of repeats).
-- Days without study (a trip, a day off, sick leave) are not an event: use \`day.save\`, which keeps them beside the
-  calendars. An event with \`"allDay": true\` is for something that happens on those days and should show in a
-  calendar; busy, it keeps sessions off them too.
+- Days without study (a trip, a day off, sick leave) are not a new event: use \`day.save\`. Each entry for every
+  calendar shows in \`get_plan\` as an all-day event of \`personal\` with \`"away"\` set to its kind and the uid
+  \`away-<id>@learning-curve\`: change it by its \`id\` with \`day.save\` or \`day.remove\`, or with \`event.patch\`
+  (title, start, end) and \`event.remove\` on that uid. An event with \`"allDay": true\` is for something that
+  happens on those days and should show in a calendar; busy, it keeps sessions off them too.
 - \`start\` and \`end\` are the first repeat; it must fall on one of the named days.
 - Use \`"availability": "free"\` when it should not block study time; leave it out when it does.
 - **A course session is never a repeat.** A repeat cannot be marked done and does not count toward progress.

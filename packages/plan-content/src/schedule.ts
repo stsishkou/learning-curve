@@ -1,4 +1,13 @@
-import { addDays, parseLocal, weekday, type Plan, type PlanEvent, type QueueItem } from '@lc/plan-domain'
+import {
+  addDays,
+  contentDayId,
+  parseLocal,
+  weekday,
+  type DayEntry,
+  type Plan,
+  type PlanEvent,
+  type QueueItem,
+} from '@lc/plan-domain'
 
 import { CALENDARS, CERT1, CERT2, HFAGENTS, HFLLM, PRACTICALPY } from './content'
 
@@ -7,6 +16,8 @@ export interface ScheduleConfig {
   weeklyBudgetHours: number
   /** Days with no study sessions */
   holidays: string[]
+  /** What each of those days is, by day: the plan shows them by name */
+  holidayNames?: Record<string, string>
   /** Certificates: weekdays 12:00–14:00 inside this range */
   certStart: string
   certEnd: string
@@ -23,6 +34,12 @@ export const DEFAULT_CONFIG: ScheduleConfig = {
   timezone: 'Europe/Minsk',
   weeklyBudgetHours: 12,
   holidays: ['2026-12-25', '2026-12-31', '2027-01-01', '2027-01-07'],
+  holidayNames: {
+    '2026-12-25': 'Рождество (католическое)',
+    '2026-12-31': 'Канун Нового года',
+    '2027-01-01': 'Новый год',
+    '2027-01-07': 'Рождество (православное)',
+  },
   certStart: '2026-11-23',
   certEnd: '2026-12-30',
   certDeadline: '2026-12-30',
@@ -151,6 +168,10 @@ export function buildPlan(
       generated,
       weeklyBudgetHours: config.weeklyBudgetHours,
       holidays: config.holidays,
+      days: config.holidays.map((day): DayEntry => {
+        const name = config.holidayNames?.[day]
+        return { id: contentDayId(day), kind: 'holiday', from: day, ...(name ? { name } : {}) }
+      }),
       planEnd: lastDay,
     },
     calendars: CALENDARS,

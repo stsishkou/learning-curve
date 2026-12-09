@@ -207,18 +207,15 @@ test('the date of the plan moves only with its content', async () => {
   const fresh = { ...fixtureBase, meta: { ...fixtureBase.meta, generated: '2026-11-27' } }
   const ports = createMemoryPorts({ base: fresh })
   const stored = await storedPlan(ports)
+  const written = applyEdits(fixtureBase, emptyEdits()).plan
   // Written on an earlier day, from a schedule that gives the same events today.
-  await ports.plans.save(
-    DEFAULT_PLAN,
-    { edits: emptyEdits(), history: emptyHistory(), plan: fixtureBase },
-    stored.revision,
-  )
+  await ports.plans.save(DEFAULT_PLAN, { edits: emptyEdits(), history: emptyHistory(), plan: written }, stored.revision)
   const { plans } = createPlanServices(ports)
 
   const rebuilt = value(await plans.rebuild(LOCAL_ACTOR))
   expect(rebuilt.view.plan.meta.generated).toBe('2026-11-22')
   const kept = await storedPlan(ports)
-  expect(kept.plan).toEqual(fixtureBase)
+  expect(kept.plan).toEqual(written)
 
   const renamed = value(await plans.apply(LOCAL_ACTOR, [rename('New')]))
   expect(renamed.plan.meta.generated).toBe('2026-11-27')
@@ -230,7 +227,7 @@ test('feed revisions move when an event changes', async () => {
   const { plans } = createPlanServices(ports)
 
   const first = value(await plans.feed(LOCAL_ACTOR))
-  expect(first.plan.events).toHaveLength(fixtureBase.events.length)
+  expect(first.plan.events).toHaveLength(applyEdits(fixtureBase, emptyEdits()).plan.events.length)
   expect(first.revisions[FIRST]).toMatchObject({ seq: 0, modified: NOW })
   expect(await ports.syncState.feedRevisions(DEFAULT_PLAN)).toEqual(first.revisions)
 

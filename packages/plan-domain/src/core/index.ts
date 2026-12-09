@@ -167,7 +167,8 @@ export {
   allDaySpan,
   daysOf,
 } from './occurrences'
-export { awayDays, type AwayDay, type AwayKind } from './away'
+export { awayDays, awayElsewhere, type AwayDay, type AwayKind } from './away'
+export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
 export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
@@ -177,6 +178,7 @@ export {
   DAY_NAME_MAX,
   blocksStudy,
   DAY_REPEAT_WEEKS_MAX,
+  contentDayId,
   coversDay,
   dayEntries,
   endedSickLeave,

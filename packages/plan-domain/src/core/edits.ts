@@ -1,3 +1,4 @@
+import { entryEvent } from './away-events'
 import { parseLocal, weekday, ymd } from './dates'
 import { dayEntries, daysOffForAll, mergeDays, parseDayEntry, type DayEntry } from './days'
 import { isKindChoice, isSessionKind, isSystemCalendar, PERSONAL_CALENDAR, takesKind } from './kinds'
@@ -436,12 +437,12 @@ export function patchProblem(event: PlanEvent, patch: EventPatch): 'order' | 'ki
   return null
 }
 
-/** The plan with every edit applied. Patches for unknown uids are returned in `orphans` and left out. */
 /** «Личное» as a plan without it gets it: every plan has the calendar of time away. */
 export const SYSTEM_CALENDAR: PlanCalendar = { id: PERSONAL_CALENDAR, name: 'Личное', color: '#C2456E', isNew: true }
 
 const SYSTEM_MARK: Pick<PlanCalendar, 'system'> = { system: true }
 
+/** The plan with every edit applied. Patches for unknown uids are returned in `orphans` and left out. */
 export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans: string[] } {
   const known = new Set(plan.events.map((e) => e.uid))
   const orphans = Object.keys(edits.events).filter((uid) => !known.has(uid))
@@ -475,33 +476,40 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
   const calendarIds = new Set(calendars.map((c) => c.id))
   const gone = edits.removed
 
+  // The events of the days set apart are drawn from the entries each time, never kept: a plan that has them already
+  // gets them again as its entries now are.
+  const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
+  const awayEvents = (days ?? dayEntries(plan)).filter((entry) => !entry.calendars).map(entryEvent)
   const events = [
-    ...plan.events.map((event) => {
-      const patch = edits.events[event.uid]
-      if (!patch || patchProblem(event, patch)) return event
-      const { reminder, ...fields } = patch
-      const next = { ...event, ...fields }
-      if (reminder === 'usual') delete next.reminder
-      else if (reminder !== undefined) next.reminder = reminder
-      delete next.from
-      delete next.series
-      delete next.seriesDay
-      // A generated session's first length is the one it is generated with.
-      const planned = lengthOf(event)
-      if (lengthOf(next) === planned) delete next.estimate
-      else next.estimate = planned
-      if (!next.done) {
-        delete next.done
-        forgetFinish(next)
-      }
-      if (!next.unfinished) delete next.unfinished
-      if (!next.skipped) delete next.skipped
-      if (!next.skip?.length) delete next.skip
-      return calendarIds.has(next.calendar) ? next : { ...next, calendar: event.calendar }
-    }),
+    ...plan.events
+      .filter((event) => event.away === undefined)
+      .map((event) => {
+        const patch = edits.events[event.uid]
+        if (!patch || patchProblem(event, patch)) return event
+        const { reminder, ...fields } = patch
+        const next = { ...event, ...fields }
+        if (reminder === 'usual') delete next.reminder
+        else if (reminder !== undefined) next.reminder = reminder
+        delete next.from
+        delete next.series
+        delete next.seriesDay
+        // A generated session's first length is the one it is generated with.
+        const planned = lengthOf(event)
+        if (lengthOf(next) === planned) delete next.estimate
+        else next.estimate = planned
+        if (!next.done) {
+          delete next.done
+          forgetFinish(next)
+        }
+        if (!next.unfinished) delete next.unfinished
+        if (!next.skipped) delete next.skipped
+        if (!next.skip?.length) delete next.skip
+        return calendarIds.has(next.calendar) ? next : { ...next, calendar: event.calendar }
+      }),
     ...edits.added.filter((event) => calendarIds.has(event.calendar) && !known.has(event.uid)),
   ]
     .filter((event) => !(event.uid in gone.events) && !goneCalendars.has(event.calendar))
+    .concat(awayEvents)
     .toSorted((a, b) => a.start.localeCompare(b.start) || a.calendar.localeCompare(b.calendar))
 
   // An event moved or added past the generated end must still be inside the range the list view shows.
@@ -511,7 +519,6 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     plan.meta.planEnd,
   )
   const shown = calendars.filter((c) => !goneCalendars.has(c.id))
-  const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
   const meta = {
     ...plan.meta,
     ...(days ? { days, holidays: daysOffForAll(days) } : {}),

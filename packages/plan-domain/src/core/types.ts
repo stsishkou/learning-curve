@@ -1,4 +1,4 @@
-import type { DayEntry } from './days'
+import type { DayEntry, DayKind } from './days'
 
 /** One target calendar in Google Calendar / Outlook. Events are imported into the calendar with the same name. */
 export interface PlanCalendar {
@@ -85,6 +85,12 @@ export interface PlanEvent {
    * for every event
    */
   reminder?: number | 'off'
+  /**
+   * The kind of the day set apart this event shows: an entry for every calendar is drawn as an all-day event of
+   * «Личное» with the uid `away-<id>@learning-curve`. Change it with `day.save` and `day.remove`; a patch or a removal
+   * of the event changes the entry
+   */
+  away?: DayKind
 }
 
 /** One stretch of a weekday kept for study; a weekday may keep several, with a gap between each two */

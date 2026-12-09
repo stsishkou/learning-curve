@@ -24,9 +24,10 @@ const NO_CALENDARS: ReadonlySet<string> = new Set()
 
 /**
  * An all-day event that is time away: one of «Личное», or a busy one of any calendar, which blocks its days. A free
- * all-day event of a course, as a deadline, is not.
+ * all-day event of a course, as a deadline, is not, and one drawn from an entry is counted with its entry.
  */
-const isAwayEvent = (e: PlanEvent) => e.allDay === true && (isSystemCalendar(e.calendar) || e.availability === 'busy')
+const isAwayEvent = (e: PlanEvent) =>
+  e.allDay === true && e.away === undefined && (isSystemCalendar(e.calendar) || e.availability === 'busy')
 
 /**
  * The days away from `from` to `to` (`YYYY-MM-DD`, both included), whatever calendars are shown: the days set apart
@@ -64,4 +65,20 @@ export function awayDays(plan: Plan, from: string, to: string): Map<string, Away
     byDay.set(item.day, [...(byDay.get(item.day) ?? []), item])
   }
   return byDay
+}
+
+/**
+ * Time away kept in a course's calendar: its busy all-day events and its personal events, the ones that do not repeat.
+ * Each is offered a move to «Личное», where nothing is study and nothing is lost with a course; none is moved unasked.
+ */
+export function awayElsewhere(plan: Plan): PlanEvent[] {
+  return plan.events
+    .filter(
+      (e) =>
+        !isSystemCalendar(e.calendar) &&
+        !e.rrule &&
+        e.kind !== 'milestone' &&
+        (e.kind === 'personal' || (e.allDay === true && e.availability === 'busy')),
+    )
+    .toSorted((a, b) => a.start.localeCompare(b.start))
 }

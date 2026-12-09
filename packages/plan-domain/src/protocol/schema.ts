@@ -3,6 +3,7 @@
 // and how to fill it. `parseUpdate` is the code that enforces them; change both together.
 
 import { SPLIT_PARTS_MAX } from '../core/changes'
+import { DAY_KINDS } from '../core/days'
 import { LABEL_MAX, LABELS_MAX } from '../core/labels'
 
 type Schema = Record<string, unknown>
@@ -199,6 +200,12 @@ const EVENT: Schema = {
     seriesDay: {
       ...DAY,
       description: 'The day that repeat was on in its series. Kept by the app: read it, never send it.',
+    },
+    away: {
+      type: 'string',
+      enum: [...DAY_KINDS],
+      description:
+        'On an all-day event of «Личное» (uid `away-<id>@learning-curve`): the kind of the day set apart it shows, from `meta.days`. Change it with `day.save` or `day.remove` by the entry `id`; `event.patch` (title, start, end) and `event.remove` on it change the entry too. Kept by the app: read it, never send it.',
     },
     pulled: {
       ...DAY,

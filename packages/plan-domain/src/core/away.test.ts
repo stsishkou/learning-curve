@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { fixtureBase } from '../fixtures'
-import { awayDays } from './away'
+import { awayDays, awayElsewhere } from './away'
 import type { DayEntry } from './days'
 import { PERSONAL_CALENDAR } from './kinds'
 import type { Plan, PlanEvent } from './types'
@@ -119,5 +119,35 @@ describe('awayDays: the days away of a plan, whatever is shown', () => {
   test('timed busy time is not a day away', () => {
     const plan = planWith([], [event({ uid: 't', allDay: false, start: '2026-12-19T09:00', end: '2026-12-19T18:00' })])
     expect(awayDays(plan, '2026-12-19', '2026-12-19').size).toBe(0)
+  })
+})
+
+describe('awayElsewhere: time away kept in another calendar, offered a move to «Личное»', () => {
+  test('a busy all-day event or a personal event of a course is offered; a repeat, a deadline and «Личное» are not', () => {
+    const plan = planWith(
+      [],
+      [
+        event({ uid: 'trip', calendar: 'certs', kind: 'study', start: '2026-12-19T00:00', end: '2026-12-20T00:00' }),
+        event({ uid: 'doc', calendar: 'journey', allDay: false, start: '2026-12-18T09:00', end: '2026-12-18T10:00' }),
+        event({
+          uid: 'weekly',
+          calendar: 'journey',
+          allDay: false,
+          start: '2026-12-18T19:00',
+          end: '2026-12-18T20:00',
+          rrule: 'FREQ=WEEKLY;BYDAY=FR',
+        }),
+        event({
+          uid: 'due',
+          calendar: 'certs',
+          kind: 'milestone',
+          availability: 'free',
+          start: '2026-12-30T00:00',
+          end: '2026-12-30T00:00',
+        }),
+        event({ uid: 'home', start: '2026-12-21T00:00', end: '2026-12-22T00:00' }),
+      ],
+    )
+    expect(awayElsewhere(plan).map((e) => e.uid)).toEqual(['doc', 'trip'])
   })
 })

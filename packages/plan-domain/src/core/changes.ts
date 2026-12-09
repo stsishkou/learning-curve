@@ -1,6 +1,7 @@
+import { awayUid, entryOfUid, patchedEntry } from './away-events'
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
-import { DAY_KINDS, dayEntries, parseDayDraft, type DayDraft, type DayEntry } from './days'
+import { DAY_KINDS, dayEntries, mergeDays, parseDayDraft, type DayDraft, type DayEntry } from './days'
 import {
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
@@ -701,6 +702,22 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     const all = day ? { ...rest, [id]: day } : rest
     if (Object.keys(all).length) next.finishes = all
     else delete next.finishes
+  }
+
+  // The event of a day set apart is drawn from its entry: changing or removing the event changes the entry.
+  const entryId = 'uid' in change ? entryOfUid(change.uid) : null
+  if (entryId !== null) {
+    const entry =
+      mergeDays(dayEntries(base), next.days ?? {}).find((e) => e.id === entryId && !e.calendars) ??
+      fail(`Unknown event "${awayUid(entryId)}"`)
+    if (change.type === 'event.remove') return applyChange(base, next, { type: 'day.remove', id: entryId }, now)
+    if (change.type !== 'event.patch') {
+      return fail(`"${awayUid(entryId)}" is a day set apart: change it with day.save or day.remove`)
+    }
+    if (!change.patch) return next
+    const saved = patchedEntry(entry, change.patch)
+    if (typeof saved === 'string') return fail(saved)
+    return applyChange(base, next, { type: 'day.save', entry: saved }, now)
   }
 
   switch (change.type) {
