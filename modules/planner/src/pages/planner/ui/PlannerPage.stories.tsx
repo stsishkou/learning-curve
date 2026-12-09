@@ -966,6 +966,28 @@ export const TitleJumpsToADate: Story = {
   },
 }
 
+/**
+ * A new event switched to All day is drawn in the all-day row, and its dialog follows it there instead of going back
+ * to the middle of the window.
+ */
+export const AllDayDraftKeepsItsDialogBeside: Story = {
+  globals: DESKTOP,
+  play: async () => {
+    await userEvent.keyboard('n')
+    const dlg = await within(document.body).findByRole('dialog')
+    await waitFor(() => expect(document.querySelector('[data-draft]')).not.toBeNull())
+    await userEvent.click(within(dlg).getByRole('switch', { name: m.field_all_day() }))
+    await waitFor(() => expect(document.querySelector('[data-draft]')?.closest('[data-column]')).toBeNull())
+    const draft = document.querySelector('[data-draft]')
+    await expect(draft).toHaveTextContent(m.new_event())
+    // Beside its element the dialog is placed by hand; in the middle of the window its margin centers it.
+    await waitFor(() => expect(dlg.style.margin).toBe('0px'))
+    const box = dlg.getBoundingClientRect()
+    const chip = draft?.getBoundingClientRect()
+    await expect(box.left >= (chip?.right ?? 0) || box.right <= (chip?.left ?? 0)).toBe(true)
+  },
+}
+
 /** The month's weeks are stacked, so its step slides up and down. */
 export const MonthStepSlidesVertically: Story = {
   globals: DESKTOP,

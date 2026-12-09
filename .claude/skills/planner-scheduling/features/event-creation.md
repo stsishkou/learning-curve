@@ -1,6 +1,6 @@
 # Creating events and courses
 
-Reviewed: 2026-12-06 at 35d75ec. Source of truth:
+Reviewed: 2026-12-09 at 4c1e38c. Source of truth:
 
 - `modules/planner/src/features/edit-event/` and `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.tsx`;
 - `packages/plan-domain/src/core/quick-event.ts` and `packages/plan-domain/src/core/course-plan.ts`;
@@ -25,7 +25,8 @@ Reviewed: 2026-12-06 at 35d75ec. Source of truth:
   - all day, several days or overnight;
   - a repeat;
   - "Count as busy time";
-  - a session's kind.
+  - a session's kind, or "Busy, not study" for time away with hours (9 Dec, `isStudy`; see [Time off](time-off.md)).
+  Its date and time fields are the kit's, on React Aria (9 Dec): typed part by part, with a calendar and a list of times.
   With All day on, Vacation, Day off and Sick leave close the form and open Days off as that kind on the chosen days (`onTimeOff`), so time away from study is in one list; Busy still names an event.
   An end time before the start moves the end date to the next day and says so with the length; a new start keeps the length (`moveFrom` and `moveTo` in `EventForm.tsx`). Move to and the time arrows step over midnight too.
 - **An event's own reminder** (6 Dec): the form of a timed event has a Reminder field: as usual, none, at the start, or 5 min to a day before. It is `PlanEvent.reminder` (minutes or `off`; absent takes the usual lead), set by `event.add` and `event.patch` (`"usual"` gives it up) and in the update protocol. `reminderLead` in `core/reminder.ts` is the one reader: the browser notifications (`useReminders`) and the `.ics` alarm, which goes out for an event with its own reminder whatever the export's tick says. On a repeat it holds for the whole series and is stored without the this-or-all question. Settings switches the notifications on and sets the usual lead; both stay per browser.

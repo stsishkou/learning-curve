@@ -38,17 +38,16 @@ export function useEventDraft({ plan, hidden, now, first, days, canEdit }: Conte
   const drafted = draft ? (shown ?? draft) : null
   return {
     draft,
-    /** The draft as the grid draws it */
-    // A day without hours has no block in the hours of the grid.
-    slot:
-      drafted && !drafted.allDay
-        ? {
-            s: parseLocal(drafted.start),
-            e: parseLocal(drafted.end),
-            title: drafted.title,
-            calendar: drafted.calendar,
-          }
-        : null,
+    /** The draft as the grid draws it: in the hours, or in the all-day row for days without hours */
+    slot: drafted
+      ? {
+          s: parseLocal(drafted.start),
+          e: parseLocal(drafted.end),
+          title: drafted.title,
+          calendar: drafted.calendar,
+          ...(drafted.allDay ? { allDay: true } : {}),
+        }
+      : null,
     begin,
     show: setShown,
     clear: () => {

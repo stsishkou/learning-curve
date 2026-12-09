@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-07 at ac1f3b2. Source of truth:
+Reviewed: 2026-12-09 at 4c1e38c. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md` and `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`.
@@ -25,6 +25,7 @@ Reviewed: 2026-12-07 at ac1f3b2. Source of truth:
   - "calendar controls in expanded/collapsed view are splitted by very many other controls".
   - "24h mode enable full height of calendar, but currently on wide screen height without such option looks empty and weird".
 - **7 Dec:** "Moving event from week to week is broken, looks like event forget the cursor position and fly away from viewscreen in some cases". So after a turn the event follows the pointer; it is never pinned to a time.
+- **9 Dec:** "When selecting All day in a new event setting, popup are jumping on the screen area, expected?" An all-day draft was drawn nowhere, so the dialog lost its element and went to the middle of the window. Of four ways offered, the owner chose "Follow the draft": the draft is drawn in the all-day row and the dialog moves beside it there.
 
 - **3 Dec:** "event that exist across the current and next day … are not draggable anymore, interaction is stop with it". The ruling: such an event is dragged like any other, from either day (it replaces the 1 Dec fix that sent it to its card).
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an event of one day is dragged or moved with the keys over midnight like any other move, and then ends the next day.
@@ -57,7 +58,8 @@ What these mean for every build:
   - each event of a thread entered at a numbered circle on its left edge and left by a dot on its right or bottom edge, a curve from one's exit to the next one's entry (`shared/ui/ThreadMarks.tsx`), so no title of the chain is crossed;
   - the threads switched off and on by "Connect the parts" in the Calendar display menu of the day, week and month, key K (`threads=false` in the URL);
   - a part's counter ("2/3") kept whole at the card's corner while the topic is cut;
-  - an event that spans days drawn as one part per day, moved by any part and resized by its real start and end.
+  - an event that spans days drawn as one part per day, moved by any part and resized by its real start and end;
+  - a new event drawn dashed while its form is open: in its hours, or with All day on, once on each of its days in the all-day row, which appears for it (9 Dec). The dialog stays beside it (`[data-draft]`; stories `DraftingAllDay`, `AllDayDraftKeepsItsDialogBeside`).
 - **Month grid:**
   - a dragged chip that follows the pointer, and a moved event animated to its new day;
   - a chain joined on hover, as in the week, and the part's counter kept whole on the chip;
@@ -82,10 +84,7 @@ What these mean for every build:
 
 ## Open
 
-1. **A time field** (time-off design, stage G).
-   - It replaces the browser's time inputs in the event form: `21` reads as 21:00 and `930` as 9:30.
-   - Its list steps by 15 minutes, and the end's list shows each choice's duration.
-   - Source: 28 Nov, "Time selectors are weird". Size M.
+1. **The rest of the time field** (time-off design, stage G). Since 9 Dec every date and time field is the kit's, on React Aria: typed part by part, with a list by 15 minutes on a 24-hour clock (`docs/date-time-picker-research.md` §7). Left: the end's list does not show each choice's duration, and whether `930` types 9:30 is unchecked. Source: 28 Nov, "Time selectors are weird". Size S.
 2. **A menu on day headers** in the week and month: "Day off…", "Sick…", "Label…" (time-off design, stage H). Size S once stage A exists.
 3. **Clickable labels on the runway** (9fd01147: offered, not yet answered).
    - Let the covering layers pass clicks through.
@@ -96,11 +95,12 @@ What these mean for every build:
 4. **The timeline drops re-balance's reasons** (489f4c9b). Size S.
 5. **A 7-day carousel,** a window slid by controls (28 Nov). Turning at the edge covers the drag case. Ask the owner whether a free slider is still wanted.
 6. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
-7. **The thread stops at the grids.** Topics are a domain group (`topicGroups`), the part mark is never cut and the thread joins a topic in the week and the month (T1–T3, 6 Dec). Left: the thread in a re-balance preview (T4); the list row and the event card do not say "part 2 of 3" of a topic; the month draws no hairline to the course's neighbours and its hover has no rest delay. Source: 6 Dec, `docs/reschedule-research.md` §5. Size S each.
+7. **The month draws no draft.** A new event's dialog stays in the middle of the window there, while the week draws the draft and the dialog sits beside it. Source: 9 Dec. Size S.
+8. **The thread stops at the grids.** Topics are a domain group (`topicGroups`), the part mark is never cut and the thread joins a topic in the week and the month (T1–T3, 6 Dec). Left: the thread in a re-balance preview (T4); the list row and the event card do not say "part 2 of 3" of a topic; the month draws no hairline to the course's neighbours and its hover has no rest delay. Source: 6 Dec, `docs/reschedule-research.md` §5. Size S each.
 
 ## Trajectory
 
-- **Next:** the time field, then the day-header menu wired to time off.
+- **Next:** the day-header menu wired to time off.
 - **Then:** show a re-balance's moves as ghosts on the grid before Apply, which the owner asked for on 23 Nov ("how it looks like, and how it will be"). `docs/rebalance-preview-research.md` (V1–V7) is the place to start.
 
 ## Lessons

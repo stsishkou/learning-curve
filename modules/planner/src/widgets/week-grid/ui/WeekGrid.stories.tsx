@@ -161,6 +161,23 @@ export const Drafting: Story = {
   },
 }
 
+/** A new event of whole days is drawn in the all-day row, once on each of its days, and never in the hours. */
+export const DraftingAllDay: Story = {
+  args: {
+    draft: { s: fixtureWeek + 2 * DAY, e: fixtureWeek + 5 * DAY, title: 'Поездка', calendar: 'personal', allDay: true },
+  },
+  play: async ({ canvasElement }) => {
+    const drawn = [...canvasElement.querySelectorAll('[data-draft]')]
+    await expect(drawn.map((chip) => chip.closest('[data-day]')?.getAttribute('data-day'))).toEqual(
+      [2, 3, 4].map((n) => ymd(fixtureWeek + n * DAY)),
+    )
+    for (const chip of drawn) {
+      await expect(chip).toHaveTextContent('Поездка')
+      await expect(chip.closest('[data-column]')).toBeNull()
+    }
+  },
+}
+
 /** The event whose dialog is open carries a ring, so it can be found next to the docked dialog. */
 export const SelectedEvent: Story = {
   args: {

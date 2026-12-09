@@ -118,6 +118,8 @@ export interface DraftSlot {
   title: string
   /** id of the calendar it takes its color from */
   calendar: string
+  /** Days without hours, drawn in the all-day row from the day of `s` to the day before `e` */
+  allDay?: boolean | undefined
 }
 
 const DEFAULT_HOUR_HEIGHT = 56
@@ -331,7 +333,9 @@ export function WeekGrid({
   const firstBusyHour = minH
   const [drag, setDrag] = useState<Drag | null>(null)
   // The hours grow to hold the event being created or dropped in, so its block is never cut off by the last row.
-  for (const slot of [draft, dropping, drag?.away && !drag.o.allDay ? drag : null]) {
+  const timedDraft = draft?.allDay ? null : draft
+  const allDayDraft = draft?.allDay && draft.s < weekStart + dayCount * DAY && draft.e > weekStart ? draft : null
+  for (const slot of [timedDraft, dropping, drag?.away && !drag.o.allDay ? drag : null]) {
     if (slot && slot.e > slot.s && slot.e > weekStart && slot.s < weekStart + dayCount * DAY) {
       const overnight = spansDays(slot.s, slot.e)
       minH = overnight ? 0 : Math.min(minH, new Date(slot.s).getUTCHours())
@@ -893,7 +897,9 @@ export function WeekGrid({
             )
           })}
 
-          {(allDay.length > 0 || busyDays.some((b) => b.s < weekStart + dayCount * DAY && b.e > weekStart)) && (
+          {(allDay.length > 0 ||
+            allDayDraft ||
+            busyDays.some((b) => b.s < weekStart + dayCount * DAY && b.e > weekStart)) && (
             <>
               <div className={`${HEAD} ${PINNED} px-2 py-1.5 text-[11px]`}>{m.all_day()}</div>
               {days.map((d) => (
@@ -931,6 +937,14 @@ export function WeekGrid({
                         </button>
                       )
                     })}
+                  {allDayDraft && allDayDraft.s <= d && d < allDayDraft.e && (
+                    <span
+                      data-draft
+                      className="truncate rounded-md border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_16%,transparent)] px-1.5 py-px text-[12px] font-semibold"
+                    >
+                      {allDayDraft.title || m.new_event()}
+                    </span>
+                  )}
                 </div>
               ))}
             </>
@@ -1245,7 +1259,7 @@ export function WeekGrid({
                     </small>
                   </div>
                 )}
-                {[drawn && { ...drawn, title: '', calendar: '' }, dropping, draft]
+                {[drawn && { ...drawn, title: '', calendar: '' }, dropping, timedDraft]
                   .flatMap((slot) => (slot !== null && slot.e > slot.s && startOfDay(slot.s) === d ? [slot] : []))
                   .slice(0, 1)
                   .map((slot) => (
