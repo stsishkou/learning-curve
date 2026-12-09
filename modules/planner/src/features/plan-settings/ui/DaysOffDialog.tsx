@@ -39,6 +39,8 @@ interface Props {
    * calendar to re-balance from it
    */
   onRebalance?: ((from: string, calendar: string) => void) | undefined
+  /** Present where the plan can be changed: opens the import of whole days from a calendar file */
+  onImport?: (() => void) | undefined
   /** The day the form opens with, `YYYY-MM-DD`; today without it */
   day?: string | undefined
   /** What the form opens as when it was asked for a kind of time away: the kind and the last day of a range */
@@ -121,7 +123,7 @@ function Entry({
   )
 }
 
-function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }: Props) {
+function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport, onClose }: Props) {
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
@@ -243,9 +245,16 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
       closeLabel={m.close()}
       meta={m.days_off_hint()}
       footer={
-        <Button type="button" onClick={onClose}>
-          {m.close()}
-        </Button>
+        <>
+          {onImport && (
+            <Button type="button" onClick={onImport}>
+              {m.away_import()}
+            </Button>
+          )}
+          <Button type="button" onClick={onClose}>
+            {m.close()}
+          </Button>
+        </>
       }
       onClose={onClose}
     >

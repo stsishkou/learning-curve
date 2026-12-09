@@ -4,16 +4,19 @@ import {
   DAY,
   HOUR,
   addDays,
+  awayOffers,
   deadlineOf,
   doneWithoutTime,
   hiddenCalendarIds,
   isSession,
+  keptAway,
   mondayOf,
   moveOccurrence,
   moveRepeats,
   nextFreeSlot,
   nowMinsk,
   occurrences,
+  offerChange,
   parseLocal,
   planLabels,
   planStart,
@@ -25,6 +28,7 @@ import {
   toLocalString,
   ymd,
   zoneShift,
+  type BusyBlock,
   type CalendarProvider,
   type HistoryStep,
   type Occurrence,
@@ -64,7 +68,7 @@ import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from 
 import { CalendarsDialog, NewCourseDialog } from '../../../features/manage-calendars'
 import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/open-plan-file'
 import { ReviewBar, useDismissedReviews } from '../../../features/plan-reviews'
-import { CountdownDialog, DaysOffDialog, SettingsDialog } from '../../../features/plan-settings'
+import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
@@ -250,6 +254,16 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // What the calendar shows: a week, or the weeks of the month grid.
   const shownFrom = view === 'month' ? nav.monthGridStart : weekStart
   const taken = useBusy(busy, shownFrom, shownFrom + (view === 'month' ? nav.monthWeeks : 1) * 7 * DAY)
+  // A whole busy day of a connected calendar is drawn until it is kept as time away; then «Личное» shows it.
+  const busyShown = useMemo(
+    () => taken.blocks.filter((b) => !b.allDay || !keptAway(wholePlan, b)),
+    [taken.blocks, wholePlan],
+  )
+  const keepAway = (block: BusyBlock) => {
+    const [offer] = awayOffers(wholePlan, [block])
+    if (offer) void session.changeAll([offerChange(offer)])
+  }
+  const [importingAway, setImportingAway] = useState(false)
   // A calendar that is connected but cannot be changed here has nothing to open.
   const busyAction = busy && (busy.save || busy.host) ? { host: busy.host } : undefined
 
@@ -842,7 +856,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               proposed={proposed}
               onDayOff={canEdit ? openDaysOff : undefined}
               secondZone={secondZone}
-              busy={taken.blocks}
+              busy={busyShown}
+              onKeepAway={canEdit ? keepAway : undefined}
               selectedKey={selectedKey}
               carried={carried}
               onDropIn={canEdit ? dropCarried : undefined}
@@ -1041,10 +1056,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               }
             : undefined
         }
+        onImport={
+          canEdit
+            ? () => {
+                dialogs.hide('daysOff')
+                setImportingAway(true)
+              }
+            : undefined
+        }
         onClose={() => {
           dialogs.hide('daysOff')
           setDaysOffStart(null)
         }}
+      />
+      <ImportAwayDialog
+        plan={wholePlan}
+        open={importingAway}
+        onApply={canEdit ? session.changeAll : undefined}
+        onClose={() => setImportingAway(false)}
       />
       <RescheduleDialog
         plan={wholePlan}

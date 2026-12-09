@@ -111,3 +111,15 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 - **TA-export-readback** (holds) Switches read back as they were written are no edit; one changed in the app is proposed
   as the item's own.
   Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "switches read back as written propose nothing; one changed in the app proposes it"
+
+## In from calendar apps
+
+- **TA-import-busy** (holds) A whole busy day of a connected calendar is drawn, never stored, until the person keeps it;
+  "Keep as time away" adds it to «Личное» as a busy whole day, and a kept day is no longer drawn from the feed.
+  Pin: `packages/plan-domain/src/core/away-import.test.ts` "keeping one adds a busy whole day to «Личное», after which it is no longer offered"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "AWholeBusyDayIsKeptAsTimeAway"
+  Why: the owner, 9 Dec (research §7): connected busy time drawn in the layer, never stored, with "Keep as time away".
+- **TA-import-file** (holds) The whole days of a calendar file are offered with the kind its `X-LC-AWAY` or category
+  names, else a day off, and the switches it carries; nothing is stored until the person picks the rows.
+  Pin: `packages/plan-domain/src/core/away-import.test.ts` "kind from the planner’s own property, else its category, else a day off; folded lines unfolded; timed left out"
+  Pin: `modules/planner/src/features/plan-settings/ui/ImportAwayDialog.stories.tsx` "PicksKindsAndSwitchesBeforeStoring"

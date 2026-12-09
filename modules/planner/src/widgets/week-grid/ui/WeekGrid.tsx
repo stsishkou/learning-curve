@@ -108,6 +108,8 @@ interface Props {
    * hours of the grid do not grow to hold it: it matters where the plan is.
    */
   busy?: BusyBlock[]
+  /** Present where the plan can be changed: keeps a whole busy day of a connected calendar as time away */
+  onKeepAway?: ((block: BusyBlock) => void) | undefined
   /** `eventKey` of the occurrence whose dialog is open: it gets a ring */
   selectedKey?: string | null | undefined
   /** An event being dragged in from outside the grid, such as a missed session: a slot under the pointer shows where it lands */
@@ -313,6 +315,7 @@ export function WeekGrid({
   onDayOff,
   secondZone = null,
   busy = NO_BUSY,
+  onKeepAway,
   selectedKey = null,
   carried = null,
   onDropIn,
@@ -923,16 +926,30 @@ export function WeekGrid({
                 >
                   {busyDays
                     .filter((b) => b.s <= d && d < b.e)
-                    .map((b) => (
-                      <span
-                        key={`${b.s}-${b.title}`}
-                        data-busy
-                        className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-[12px] text-muted`}
-                        data-tip={m.busy_from_calendar({ title: busyLabel(b), time: m.all_day() })}
-                      >
-                        <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
-                      </span>
-                    ))}
+                    .map((b) =>
+                      onKeepAway ? (
+                        <button
+                          key={`${b.s}-${b.title}`}
+                          type="button"
+                          data-busy
+                          className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-left text-[12px] text-muted hover:text-ink`}
+                          data-tip={m.away_keep_tip({ title: busyLabel(b) })}
+                          aria-label={m.away_keep({ title: busyLabel(b) })}
+                          onClick={() => onKeepAway(b)}
+                        >
+                          <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
+                        </button>
+                      ) : (
+                        <span
+                          key={`${b.s}-${b.title}`}
+                          data-busy
+                          className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-[12px] text-muted`}
+                          data-tip={m.busy_from_calendar({ title: busyLabel(b), time: m.all_day() })}
+                        >
+                          <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
+                        </span>
+                      ),
+                    )}
                   {allDay
                     .filter((o) => o.s <= d && d < o.e)
                     .map((o) => {

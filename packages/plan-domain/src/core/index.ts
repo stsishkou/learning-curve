@@ -167,6 +167,7 @@ export {
   allDaySpan,
   daysOf,
 } from './occurrences'
+export { awayOffers, keptAway, offerChange, parseAwayIcs, type AwayOffer } from './away-import'
 export {
   AWAY_CATEGORIES,
   awayDays,

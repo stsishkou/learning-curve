@@ -220,6 +220,18 @@ export const OwnCalendar: Story = {
   },
 }
 
+/** Where the plan can be changed, a whole busy day of the person's calendar is a button that keeps it as time away. */
+export const AWholeBusyDayIsKeptAsTimeAway: Story = {
+  args: {
+    busy: [{ title: 'Day off', s: fixtureWeek + 3 * DAY, e: fixtureWeek + 4 * DAY, allDay: true }],
+    onKeepAway: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: m.away_keep({ title: 'Day off' }) }))
+    await expect(args.onKeepAway).toHaveBeenCalledWith(expect.objectContaining({ title: 'Day off', allDay: true }))
+  },
+}
+
 /** Minutes logged for two finished sessions of the fixture week: one ended early, one ran over. */
 const LOGGED: Record<string, number> = { 'certs-011@learning-curve': 40, 'certs-014@learning-curve': 90 }
 const loggedPlan: Plan = {
