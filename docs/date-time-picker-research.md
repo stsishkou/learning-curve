@@ -184,6 +184,27 @@ Rejected, and what each would cost:
 | shadcn/ui | Not a library: its calendar is react-day-picker or React Aria, and its time field is the native input |
 | HeroUI v3 | It is React Aria with a second theme. Style React Aria in our own kit instead |
 
+## 6. Spike, 9 December
+
+Branch `spike/react-aria` (`5b67092`, never to merge) built a date field, a time field with our own list at 15
+minutes, and a range field in `@lc/ui` (`date-time.prototype.tsx`), with stories that pass in Chromium and in
+Playwright's WebKit 27.2.
+
+- **Language and format hold.** ru, en and es with Monday first and 24 hours, from the language tag alone (`ru`
+  works, no `ru-RU` needed). Strings go in and come out. `en` gives `12/9/2026`, as the app's own `en` dates do. In the
+  same story the native fields show `12/15/2026` and `08:45 PM` in every language: they follow the machine.
+- **A popover inside a modal `<dialog>` needs the kit's `Modal` to change.** A popover outside the dialog is inert
+  under `showModal()`. One portalled into the dialog was clipped, because the dialog itself scrolls. With the scroll
+  moved to the dialog's body it is drawn whole and on top in both engines. Two `Modal` stories that scroll the dialog
+  then fail and would scroll the body instead. React Aria's popover has no top-layer option.
+- **No step in `TimeField`** (as found above): the list is a `ListBox` of ours. React Aria writes its own
+  `max-height` on the popover, so the list holds the height.
+- **`DatePicker` takes no `createCalendar`,** so every calendar system of `@internationalized/date` stays in.
+- **Cost.** The three fields alone, React and the icons outside: 115 kB gzip, 98 kB with
+  `@react-aria/optimize-locales-plugin` kept to `ru-RU`, `en-US`, `es-ES`. Most of it is React Aria's shared core
+  (interactions, focus, overlays, selection, collections), paid once. Today's client JS is 538 kB gzip in all, so the
+  set adds about 18%. The runner-up's calendar is 19.8 kB (section 3).
+
 ## Open questions
 
 1. **Check by hand in the installed bundle** (`pnpm exec nx run @lc/desktop:install-local`, with `pnpm run dev`),
@@ -195,8 +216,9 @@ Rejected, and what each would cost:
    - Does the time field show 24 h or AM/PM? Does ↑ move it by 1 minute or by 15?
    - Does adding `CFBundleLocalizations` (ru, en, es) to the bundle change the calendar's language? This only matters
      if the native inputs stay.
-2. **Spike** the React Aria set in `@lc/ui`: the real bundle cost in `pnpm run build`, and the calendar in the kit's
-   `Popover` against React Aria's own popover inside `Modal`.
+2. **After the spike (section 6), the owner's call:** React Aria at about 98 kB gzip with the `Modal` change, or the
+   runner-up at about 20 kB with the native fields' system format. Loading the fields' chunk only when a dialog
+   opens would take React Aria off the first load.
 3. Should the stand's browser tests add Playwright's WebKit? It shares WebCore with Safari, though not the shell, and
    would have shown the missing icons and time picker.
 4. Revisit native inputs on a coarse pointer once the phone reaches the server (section 4).
