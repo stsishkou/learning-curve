@@ -186,6 +186,27 @@ follows them as the snapshot gives them.
 - **MAC-still** (holds) In still mode, a face changes only on whole minutes.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FaceMathTests.swift` "func stillShowsWholeMinutes"
 
+## Session notes
+
+- **MAC-note-server-appends** (holds) The app never writes a note. It sends one line with its section, and the server
+  places it: under its heading, with the time on a Done line, a link with its title. The notes protocol's fixtures are
+  the files in `packages/plan-domain/src/notes/fixtures/`.
+  Pin: `apps/apple/FocusKit/Sources/FocusKit/Notes/NoteAppend.swift` "The app never edits a note"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NotesClientTests.swift` "func aLineIsPostedFlatWithoutTheFieldsItLacks"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NotesClientTests.swift` "func theSharedFixturesDecode"
+- **MAC-note-panel** (holds) ⌃⌥N, or Add to the note in a row's menu, opens a small panel in front of every app for
+  one line of the note of the session timed or due now, or of the row's. It shows the note as its Markdown text,
+  and the person picks the section. Paste link
+  takes the web address on the clipboard as a Resources line, and nothing else that is there. Esc closes the panel.
+  Pin: `apps/apple/Mac/Notes/NotePanelController.swift` "A small panel in front of every app for one line of a session's note"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NotesClientTests.swift` "func onlyAWebAddressIsALink"
+- **MAC-note-hot-key** (holds) ⌃⌥N is off until the person turns it on in Settings. Like ⌃⌥P, it needs no permission
+  to watch the keyboard.
+  Pin: `apps/apple/Mac/Settings/AppSettings.swift` "⌃⌥N opens a line for the session's note from any app; off until the person turns it on"
+- **MAC-note-intents** (holds) Shortcuts offers Add to the session's note and Add a link to the session's note. Each
+  adds to the session timed or due now. A link comes from the clipboard when none is given.
+  Pin: `apps/apple/Mac/Notes/AddLinkToSessionNote.swift` "guard let url = link ?? copied else { throw NoteIntentError.noLink }"
+
 ## Open
 
 - **MAC-row-time** (question) The small time in a session's row shows the time spent, whatever the time-shown setting.
