@@ -86,3 +86,29 @@ The owner, 9 Dec:
 
 The look of the tint and the lock, the names of the fields, and how each grid reads the days away, within the design
 system and the rules above.
+
+## Calls made while building, for the owner to review
+
+Built 2026-12-09 on `feat/time-away-calendar`, merged in `2821ab7`. Each call, with its cost if wrong:
+
+1. Sync pushes «Личное»'s time away to the connected Google or Outlook calendar, and the sync hash changed, so the
+   next sync writes every time-away event once more. Unwanted events there, one burst of writes.
+2. Categories go out in Russian («Праздник», «Выходной», «Отпуск», «Больничный», «Занято»). New category names in
+   the owner's calendar apps.
+3. An item that allows study goes out as `free`; other calendars then show the person free that day.
+4. Defaults by kind: a busy whole day keeps study off but is not a day off; a label is neither. A switch set on an
+   item stores both values and never falls back to a later default.
+5. The per-kind defaults change only in Settings (`plan.away` is not in the update protocol), while
+   `calendar.pause` is, so a chat can pause or resume a course.
+6. The names of the content's four holidays were chosen by me, 31 December («Канун Нового года») among them.
+7. The Busy preset puts the event in «Личное»; only days that block study are tinted; overlap warnings ignore days
+   set apart.
+8. Description and reminder patches on time-away events are ignored without a message.
+9. Import skips repeats and timed events; a file event with no kind becomes a day off; a kept connected-calendar day
+   is matched by title and first day; "Keep" on the move bar is remembered per browser.
+10. A repeating day entry goes out as `FREQ=WEEKLY;INTERVAL=n;BYDAY=…;UNTIL=…`; the Outlook property GUID is mine
+    and must not change once used; stale Google private properties are never removed.
+11. The Focus snapshot carries seven days away; the Mac shows today's only.
+12. Old entries for some calendars become those courses' pauses; old labels or study-allowed entries for some
+    calendars only drop out of view. «Личное» cannot be paused.
+13. "Pause course" sits under the course name; at desktop width its Cancel wraps under the date fields.

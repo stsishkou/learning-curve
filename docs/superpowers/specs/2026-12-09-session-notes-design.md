@@ -167,3 +167,27 @@ Mac, the interchange format).
 - How the Focus page and the card share the notes components (a `features/session-notes` slice is the expected home).
 - Debounce and size details, the slug rules, and the look of the panel and the dialog, within the app's design system.
 - Which owner questions to raise at the end: every call made here that the owner did not state is one.
+
+## Calls made while building, for the owner to review
+
+Built 2026-12-09 on `feat/session-notes`, merged in `055162f`. Each call, with its cost if wrong:
+
+1. Only the plan's owner reads notes; a read-only host reads but cannot write. A shared viewer sees none.
+2. Saving a blank note deletes it, and a note has no history of its own (NOTE-history). An overwrite or an
+   accidental clear cannot be taken back.
+3. Import replaces a note's whole text, no merge (NOTE-import-merge). Lines added since the export are lost.
+4. A conflict offers "Keep mine" or "Take that one", never a merged text.
+5. Autosave after an 800 ms pause, on blur and on close.
+6. The editor's section buttons insert a heading and an empty item, which is saved.
+7. Headings are fixed per language (ru, en, es) and matched in any of them; other names make duplicates.
+8. "Connected" is the same calendar and the same module title, reviews included; two modules of one name merge.
+9. After Finish, Focus asks for Key notes when only reviews follow in the module, else for Next.
+10. The event's description is rendered as Markdown too; HTML in a note shows as text; links that are not web
+    addresses lose their address.
+11. Export file names keep Cyrillic letters; notes of removed sessions go to `_removed/`; import takes at most
+    2000 files of 128 KiB.
+12. The Mac adds lines only (the server places them); links come from the clipboard, not the browser; ⌃⌥N is off
+    until switched on in Settings.
+13. `get_notes` only reads: an agent cannot write a note.
+14. The notes protocol has no JSON Schema; shared fixtures keep TypeScript and Swift in step.
+15. The notes UI is a widget, not a feature, because Steiger caps features at 20.
