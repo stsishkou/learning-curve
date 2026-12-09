@@ -812,9 +812,10 @@ describe('calendar order and visibility', () => {
     expect(apply([{ type: 'calendar.hide', id: 'journey', hidden: false }], hidden).hidden).toBeUndefined()
   })
 
-  test('the last calendar shown cannot be hidden', () => {
-    const all = natural.map((id): PlanChange => ({ type: 'calendar.hide', id, hidden: true }))
-    expect(() => apply(all)).toThrow(/last calendar/)
+  test('every course calendar may be hidden, and «Личное» stays shown', () => {
+    const courses = natural.filter((id) => id !== 'personal')
+    const all = courses.map((id): PlanChange => ({ type: 'calendar.hide', id, hidden: true }))
+    expect(shownPlan(planOf(apply(all))).calendars.map((c) => c.id)).toEqual(['personal'])
   })
 
   test('the order and the hidden calendars survive a trip through the edits file', () => {
@@ -893,9 +894,10 @@ describe('labels', () => {
     expect(() => apply([{ type: 'label.hide', label: 'Nope', hidden: true }], tagged)).toThrow('Unknown label "Nope"')
   })
 
-  test('label.hide keeps one calendar shown', () => {
+  test('label.hide keeps «Личное» shown', () => {
     const all = ids(base).map((id) => tag(id, ['Everything']))
-    expect(() => apply([...all, { type: 'label.hide', label: 'Everything', hidden: true }])).toThrow(/last calendar/)
+    const hidden = apply([...all, { type: 'label.hide', label: 'Everything', hidden: true }])
+    expect(shownPlan(planOf(hidden)).calendars.map((c) => c.id)).toEqual(['personal'])
   })
 
   test('groupByLabel puts an item under each label of its calendar, then the ones without', () => {

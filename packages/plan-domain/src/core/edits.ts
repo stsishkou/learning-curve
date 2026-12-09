@@ -1,6 +1,6 @@
 import { parseLocal, weekday, ymd } from './dates'
 import { dayEntries, daysOffForAll, mergeDays, parseDayEntry, type DayEntry } from './days'
-import { isKindChoice, isSessionKind, takesKind } from './kinds'
+import { isKindChoice, isSessionKind, isSystemCalendar, PERSONAL_CALENDAR, takesKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
@@ -437,16 +437,25 @@ export function patchProblem(event: PlanEvent, patch: EventPatch): 'order' | 'ki
 }
 
 /** The plan with every edit applied. Patches for unknown uids are returned in `orphans` and left out. */
+/** «Личное» as a plan without it gets it: every plan has the calendar of time away. */
+export const SYSTEM_CALENDAR: PlanCalendar = { id: PERSONAL_CALENDAR, name: 'Личное', color: '#C2456E', isNew: true }
+
+const SYSTEM_MARK: Pick<PlanCalendar, 'system'> = { system: true }
+
 export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans: string[] } {
   const known = new Set(plan.events.map((e) => e.uid))
   const orphans = Object.keys(edits.events).filter((uid) => !known.has(uid))
 
-  const generatedIds = new Set(plan.calendars.map((c) => c.id))
+  const own = plan.calendars.some((c) => isSystemCalendar(c.id)) || PERSONAL_CALENDAR in edits.calendars
+  const generated = own ? plan.calendars : [...plan.calendars, SYSTEM_CALENDAR]
+  const generatedIds = new Set(generated.map((c) => c.id))
   const rank = new Map((edits.order ?? []).map((id, at) => [id, at]))
   const rankOf = (c: PlanCalendar) => rank.get(c.id) ?? rank.size
-  const hidden = new Set(edits.hidden)
+  // An edit made before «Личное» was the system calendar may hide or remove it: it is shown and kept all the same.
+  const hidden = new Set(edits.hidden?.filter((id) => !isSystemCalendar(id)))
+  const goneCalendars = new Set(Object.keys(edits.removed.calendars).filter((id) => !isSystemCalendar(id)))
   const calendars: PlanCalendar[] = [
-    ...plan.calendars.map((c) => ({ ...c, ...edits.calendars[c.id] })),
+    ...generated.map((c) => ({ ...c, ...edits.calendars[c.id] })),
     ...Object.entries(edits.calendars)
       .filter(([id]) => !generatedIds.has(id))
       .map(([id, patch]) => ({ id, ...patch, isNew: true, custom: true })),
@@ -460,6 +469,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
         ...(labels?.length ? { labels } : {}),
         ...(finish ? { finish } : {}),
         ...(hidden.has(c.id) ? { hidden: true } : {}),
+        ...(isSystemCalendar(c.id) ? SYSTEM_MARK : {}),
       }
     })
   const calendarIds = new Set(calendars.map((c) => c.id))
@@ -491,7 +501,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     }),
     ...edits.added.filter((event) => calendarIds.has(event.calendar) && !known.has(event.uid)),
   ]
-    .filter((event) => !(event.uid in gone.events) && !(event.calendar in gone.calendars))
+    .filter((event) => !(event.uid in gone.events) && !goneCalendars.has(event.calendar))
     .toSorted((a, b) => a.start.localeCompare(b.start) || a.calendar.localeCompare(b.calendar))
 
   // An event moved or added past the generated end must still be inside the range the list view shows.
@@ -500,7 +510,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     (max, e) => (touched.has(e.uid) && !e.rrule && e.start.slice(0, 10) > max ? e.start.slice(0, 10) : max),
     plan.meta.planEnd,
   )
-  const shown = calendars.filter((c) => !(c.id in gone.calendars))
+  const shown = calendars.filter((c) => !goneCalendars.has(c.id))
   const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
   const meta = {
     ...plan.meta,

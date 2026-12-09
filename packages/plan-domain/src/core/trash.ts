@@ -1,5 +1,6 @@
 import { DAY } from './dates'
 import { applyEdits, without, type PlanEdits } from './edits'
+import { isSystemCalendar } from './kinds'
 import type { Plan, PlanCalendar, PlanEvent } from './types'
 
 /** How long a removed event or calendar can still be restored. */
@@ -36,14 +37,15 @@ export function trashOf(base: Plan, edits: PlanEdits, now = Date.now()): PlanTra
   return {
     calendars: full.calendars.flatMap((calendar) => {
       const at = calendars[calendar.id]
-      if (!open(at)) return []
+      // «Личное» removed before it was the system calendar is not in the trash: it was never taken away.
+      if (!open(at) || isSystemCalendar(calendar.id)) return []
       const count = full.events.filter((e) => e.calendar === calendar.id && !(e.uid in events)).length
       return [{ calendar, events: count, daysLeft: daysLeft(at, now) }]
     }),
     events: full.events.flatMap((event) => {
       const at = events[event.uid]
       // An event of a removed calendar comes back with the calendar, not on its own.
-      if (!open(at) || event.calendar in calendars) return []
+      if (!open(at) || (event.calendar in calendars && !isSystemCalendar(event.calendar))) return []
       return [{ event, daysLeft: daysLeft(at, now) }]
     }),
   }

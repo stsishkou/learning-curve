@@ -335,6 +335,11 @@ export const PLAN_SCHEMA: Schema = {
               'true when the person hid it from every view; it is still planned and counts toward the budget.',
           },
           custom: { type: 'boolean', description: 'true for a calendar added after the schedule was generated.' },
+          system: {
+            type: 'boolean',
+            description:
+              'true for «Личное» (id "personal"), the calendar of time away every plan has: it cannot be removed or hidden, and nothing in it is study.',
+          },
         },
       },
     },

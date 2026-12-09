@@ -25,7 +25,7 @@ import {
   type PlanEdits,
 } from './edits'
 import { weekReview } from './goals'
-import { isKindChoice, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
+import { isKindChoice, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
 import {
@@ -242,6 +242,9 @@ export const SPLIT_PARTS_MAX = 8
 
 /** A change that cannot be applied; `message` is safe to show. */
 export class PlanChangeError extends Error {}
+
+const SYSTEM_STAYS =
+  '«Личное» (personal) is the calendar of time away: it cannot be removed or hidden. It may be renamed, recoloured or emptied'
 
 const PATCH_PROBLEMS = {
   order: 'The event must end after it starts',
@@ -656,7 +659,8 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
   const { removed } = next
   const removedAt = new Date(now).toISOString()
   const calendarExists = (id: string) =>
-    !(id in removed.calendars) && (id in next.calendars || base.calendars.some((c) => c.id === id))
+    isSystemCalendar(id) ||
+    (!(id in removed.calendars) && (id in next.calendars || base.calendars.some((c) => c.id === id)))
   /** One more event created in the viewer */
   const add = (
     event: NewEvent,
@@ -896,6 +900,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     case 'calendar.remove': {
       const { id } = change
       if (!calendarExists(id)) fail(`Unknown calendar "${id}"`)
+      if (isSystemCalendar(id)) fail(SYSTEM_STAYS)
       if (applyEdits(base, next).plan.calendars.length < 2) fail('The last calendar cannot be removed')
       removed.calendars[id] = removedAt
       break
@@ -923,6 +928,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     }
     case 'calendar.hide':
       if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
+      if (isSystemCalendar(change.id) && change.hidden) fail(SYSTEM_STAYS)
       hide([change.id], change.hidden)
       break
     case 'calendar.labels':
@@ -952,7 +958,11 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         .plan.calendars.filter((c) => hasLabel(c, change.label))
         .map((c) => c.id)
       if (!ids.length) fail(`Unknown label "${change.label}"`)
-      hide(ids, change.hidden)
+      // «Личное» carries the label, and is shown all the same.
+      hide(
+        ids.filter((id) => !isSystemCalendar(id)),
+        change.hidden,
+      )
       break
     }
     case 'week.review': {

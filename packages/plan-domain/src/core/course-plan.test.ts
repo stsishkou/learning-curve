@@ -219,5 +219,6 @@ test('the change adds the course with no rule broken', () => {
   const preview = previewUpdate(plan, [planCourse(plan, input({ deadline: '2026-12-20' }), NOW).change], NOW)
   expect(preview.problem).toBeNull()
   expect(preview.warnings).toEqual([])
-  expect(preview.calendars.map((c) => c.name)).toEqual(['Agents Course'])
+  // Every plan has «Личное», the calendar of time away.
+  expect(preview.calendars.map((c) => c.name)).toEqual(['Личное', 'Agents Course'])
 })

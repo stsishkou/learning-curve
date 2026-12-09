@@ -131,7 +131,9 @@ Now it is ${ymd(now)} (${WEEKDAYS[new Date(now).getUTCDay()]}) in the plan's tim
 
 - \`meta\`: the name of the plan, its time zone, the weekly study budget (\`weeklyBudgetHours\`: ${meta.weeklyBudgetHours} h), days
   without study (\`holidays\`) and the last day (\`planEnd\`).
-- \`calendars\`: one per course, plus personal ones. An event names its calendar by \`id\`.
+- \`calendars\`: one per course, plus \`personal\` («Личное», \`system: true\`), the calendar of time away that
+  every plan has. It cannot be removed or hidden (\`calendar.remove\` and \`calendar.hide\` on it fail); it may be
+  renamed, recoloured or emptied. An event names its calendar by \`id\`.
 - \`events\`: every event, sorted by start. Each has a \`uid\`: that is how you point at it.
 
 Every time is a wall-clock string in ${meta.timezone}, written \`YYYY-MM-DDTHH:MM\`, with no seconds, no \`Z\` and no
