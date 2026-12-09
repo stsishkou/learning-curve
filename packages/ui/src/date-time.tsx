@@ -1,6 +1,6 @@
-import { parseDate, parseTime } from '@internationalized/date'
+import { parseDate, parseTime, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
 import {
   Button,
@@ -22,13 +22,20 @@ import {
   TimeField as AriaTimeField,
 } from 'react-aria-components'
 
-// The box looks like the kit's INPUT; its parts are typed one by one, and a button at its end opens a picker.
+// The box looks like the kit's INPUT, or a smaller one; its parts are typed one by one, and a button at its end opens
+// a picker.
 const BOX =
-  'flex w-full min-w-0 items-center gap-1 rounded-lg border border-line bg-surface-2 py-[5px] pr-1 pl-2.5 text-[15px] text-ink focus-within:outline-2 focus-within:outline-focus data-[invalid]:border-today data-[disabled]:opacity-60'
+  'flex min-w-0 items-center gap-1 rounded-lg border border-line text-ink focus-within:outline-2 focus-within:outline-focus data-[invalid]:border-today data-[disabled]:opacity-60'
+const SIZE = {
+  normal: 'bg-surface-2 py-[5px] pr-1 pl-2.5 text-[15px]',
+  compact: 'h-8 bg-surface pr-0.5 pl-2 text-[13px]',
+}
 const SEGMENT =
   'rounded px-0.5 tabular-nums outline-none data-[placeholder]:text-muted data-[focused]:bg-ink data-[focused]:text-surface data-[type=literal]:px-0'
 const OPEN =
-  'ml-auto grid size-7 flex-none place-items-center rounded-md text-muted hover:bg-surface hover:text-ink data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[disabled]:pointer-events-none'
+  'ml-auto grid flex-none place-items-center rounded-md text-muted hover:text-ink data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[disabled]:pointer-events-none'
+// The button's hover takes the colour its box does not have.
+const OPEN_SIZE = { normal: 'size-7 hover:bg-surface', compact: 'size-6 hover:bg-surface-2' }
 const STEP =
   'grid size-7 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[disabled]:opacity-40'
 const PANEL =
@@ -60,6 +67,8 @@ interface FieldProps {
   className?: string | undefined
   /** Added to the box, such as a taller one for a finger */
   boxClassName?: string | undefined
+  /** A smaller box for a row of small controls */
+  compact?: boolean | undefined
 }
 
 export interface DateFieldProps extends FieldProps {
@@ -100,6 +109,19 @@ function Layer({ field, children }: { field: RefObject<HTMLElement | null>; chil
   )
 }
 
+/**
+ * Enter in a typed part saves the form, as it does in an input: the parts are not inputs, so the browser would not.
+ * It is caught on the way down, since React Aria stops a part's keys from bubbling. A key pressed in a picker reaches
+ * here too, through React's tree, and is left alone.
+ */
+function submitOnEnter(e: KeyboardEvent<HTMLDivElement>) {
+  if (e.key !== 'Enter' || !(e.target instanceof Element) || e.target.getAttribute('role') !== 'spinbutton') return
+  const form = e.target.closest('form')
+  if (!form) return
+  e.preventDefault()
+  form.requestSubmit()
+}
+
 const names = (props: FieldProps) => ({
   ...(props['aria-label'] === undefined ? {} : { 'aria-label': props['aria-label'] }),
   ...(props['aria-labelledby'] === undefined ? {} : { 'aria-labelledby': props['aria-labelledby'] }),
@@ -112,13 +134,14 @@ const names = (props: FieldProps) => ({
  */
 export function DateField(props: DateFieldProps) {
   const { locale, label, value, onChange, min, max, required, disabled, className, boxClassName } = props
+  const size = props.compact ? 'compact' : 'normal'
   const field = useRef<HTMLDivElement>(null)
   const minValue = min ? dateOf(min) : null
   const maxValue = max ? dateOf(max) : null
   return (
     <I18nProvider locale={locale}>
       <Layer field={field}>
-        <div ref={field} className={className} data-value={value}>
+        <div ref={field} className={className} data-value={value} onKeyDownCapture={submitOnEnter}>
           <DatePicker
             {...names(props)}
             className="contents"
@@ -131,11 +154,11 @@ export function DateField(props: DateFieldProps) {
             {...(maxValue ? { maxValue } : {})}
           >
             {label === undefined ? null : <Label>{label}</Label>}
-            <Group className={`${BOX} ${boxClassName ?? ''}`}>
+            <Group className={`${BOX} ${SIZE[size]} ${boxClassName ?? ''}`}>
               <DateInput className="flex min-w-0">
                 {(segment) => <DateSegment segment={segment} className={SEGMENT} />}
               </DateInput>
-              <Button aria-label={props.names.open} className={OPEN}>
+              <Button aria-label={props.names.open} className={`${OPEN} ${OPEN_SIZE[size]}`}>
                 <CalendarDays size={16} aria-hidden="true" />
               </Button>
             </Group>
@@ -151,9 +174,20 @@ export function DateField(props: DateFieldProps) {
   )
 }
 
-function Month({ names: words }: { names: DateNames }) {
+interface MonthProps {
+  names: DateNames
+  /** A month on its own holds its day; inside a `DatePicker` the picker does */
+  value?: CalendarDate | null
+  onChange?: (value: CalendarDate) => void
+}
+
+function Month({ names: words, value, onChange }: MonthProps) {
   return (
-    <Calendar firstDayOfWeek="mon">
+    <Calendar
+      firstDayOfWeek="mon"
+      {...(value === undefined ? {} : { value })}
+      {...(onChange === undefined ? {} : { onChange })}
+    >
       <header className="mb-2 flex items-center gap-1">
         <Button slot="previous" aria-label={words.previous} className={STEP}>
           <ChevronLeft size={16} aria-hidden="true" />
@@ -181,6 +215,7 @@ function Month({ names: words }: { names: DateNames }) {
  */
 export function TimeField(props: TimeFieldProps) {
   const { locale, label, value, onChange, step = 15, required, disabled, className, boxClassName, open } = props
+  const size = props.compact ? 'compact' : 'normal'
   const field = useRef<HTMLDivElement>(null)
   const [shown, setShown] = useState(false)
   const times = Array.from({ length: Math.ceil(1440 / step) }, (_, i) => hhmm(i * step))
@@ -188,7 +223,7 @@ export function TimeField(props: TimeFieldProps) {
   return (
     <I18nProvider locale={locale}>
       <Layer field={field}>
-        <div ref={field} className={className} data-value={value}>
+        <div ref={field} className={className} data-value={value} onKeyDownCapture={submitOnEnter}>
           <AriaTimeField
             {...names(props)}
             className="contents"
@@ -200,12 +235,12 @@ export function TimeField(props: TimeFieldProps) {
             isDisabled={disabled === true}
           >
             {label === undefined ? null : <Label>{label}</Label>}
-            <div className={`${BOX} ${boxClassName ?? ''}`} data-disabled={disabled ? '' : undefined}>
+            <div className={`${BOX} ${SIZE[size]} ${boxClassName ?? ''}`} data-disabled={disabled ? '' : undefined}>
               <DateInput className="flex min-w-0">
                 {(segment) => <DateSegment segment={segment} className={SEGMENT} />}
               </DateInput>
               <DialogTrigger isOpen={shown} onOpenChange={setShown}>
-                <Button aria-label={open} className={OPEN} isDisabled={disabled === true}>
+                <Button aria-label={open} className={`${OPEN} ${OPEN_SIZE[size]}`} isDisabled={disabled === true}>
                   <Clock size={16} aria-hidden="true" />
                 </Button>
                 <Popover placement="bottom end" className={`${PANEL} w-28 p-1`}>
@@ -237,6 +272,62 @@ export function TimeField(props: TimeFieldProps) {
             </div>
           </AriaTimeField>
         </div>
+      </Layer>
+    </I18nProvider>
+  )
+}
+
+export interface MonthPickerProps {
+  /** The page's language, such as `ru` */
+  locale: string
+  /** The day the month opens on and shows as chosen, `YYYY-MM-DD` */
+  value: string
+  /** Called with the day picked, `YYYY-MM-DD`; the month then closes */
+  onChange: (value: string) => void
+  names: DateNames
+  /** The name of the month that opens */
+  label: string
+  /** The page's tooltip on the button (`data-tip`) */
+  tip?: string | undefined
+  className?: string | undefined
+  /** What the button shows, such as the title of the period on screen */
+  children: ReactNode
+}
+
+/** A button that opens a month to pick a day from: a page's title that jumps to a date. */
+export function MonthPicker({
+  locale,
+  value,
+  onChange,
+  names: words,
+  label,
+  tip,
+  className,
+  children,
+}: MonthPickerProps) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  return (
+    <I18nProvider locale={locale}>
+      <Layer field={trigger}>
+        <DialogTrigger>
+          <Button ref={trigger} className={className ?? ''} {...(tip === undefined ? {} : { 'data-tip': tip })}>
+            {children}
+          </Button>
+          <Popover placement="bottom" className={PANEL}>
+            <Dialog aria-label={label} className="outline-none">
+              {({ close }) => (
+                <Month
+                  names={words}
+                  value={dateOf(value)}
+                  onChange={(day) => {
+                    onChange(day.toString())
+                    close()
+                  }}
+                />
+              )}
+            </Dialog>
+          </Popover>
+        </DialogTrigger>
       </Layer>
     </I18nProvider>
   )

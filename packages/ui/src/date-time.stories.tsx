@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import { DateField, TimeField } from './date-time'
+import { DateField, MonthPicker, TimeField } from './date-time'
 import { FIELD } from './field'
 import { Modal } from './modal'
 import { dateTimeField, typeDateTime } from './testing'
@@ -89,7 +89,7 @@ export const TypedAndPicked: Story = {
     const date = dateTimeField(canvasElement, 'Date ru')
     await typeDateTime(date, '2027-01-04')
     await typeDateTime(dateTimeField(canvasElement, 'Time ru'), '07:05')
-    await expect(page.getByTestId('state-ru')).toHaveTextContent('2027-01-04 07:05')
+    await waitFor(() => expect(page.getByTestId('state-ru')).toHaveTextContent('2027-01-04 07:05'))
     await userEvent.click(within(date).getByRole('button'))
     const grid = await within(document.body).findByRole('grid')
     await expect(within(document.body).getByRole('heading', { level: 2 })).toHaveTextContent(/^январь 2027/)
@@ -111,6 +111,7 @@ export const TimeList: Story = {
     await userEvent.click(within(document.body).getByRole('option', { name: '20:45' }))
     await waitFor(() => expect(page.getByTestId('state-ru')).toHaveTextContent('20:45'))
     await typeDateTime(time, '20:50')
+    await waitFor(() => expect(time).toHaveAttribute('data-value', '20:50'))
     await userEvent.click(within(time).getByRole('button', { name: WORDS.ru.time }))
     await expect(await within(document.body).findByRole('option', { name: '20:50' })).toHaveAttribute(
       'aria-selected',
@@ -153,5 +154,69 @@ export const InsideTheModal: Story = {
     const option = await body.findByRole('option', { name: '19:30' })
     const at = option.getBoundingClientRect()
     await expect(option.contains(document.elementFromPoint(at.left + 4, at.top + at.height / 2))).toBe(true)
+  },
+}
+
+function Jump() {
+  const [day, setDay] = useState('2026-12-09')
+  return (
+    <div className="grid justify-items-start gap-2">
+      <MonthPicker
+        locale="ru"
+        value={day}
+        onChange={setDay}
+        names={WORDS.ru}
+        label="Перейти к дате"
+        tip="Перейти к дате"
+        className="rounded-lg px-2 py-1.5 font-semibold hover:bg-surface-2"
+      >
+        Декабрь 2026
+      </MonthPicker>
+      <output data-testid="day">{day}</output>
+    </div>
+  )
+}
+
+/** A title that jumps to a date: the month opens on the day shown, and closes once a day is picked. */
+export const JumpToADate: Story = {
+  render: () => <Jump />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const title = page.getByRole('button', { name: 'Декабрь 2026' })
+    await expect(title).toHaveAttribute('data-tip', 'Перейти к дате')
+    await userEvent.click(title)
+    const month = await within(document.body).findByRole('dialog', { name: 'Перейти к дате' })
+    await userEvent.click(within(month).getByRole('button', { name: WORDS.ru.next }))
+    await userEvent.click(within(within(month).getByRole('grid')).getByText('11'))
+    await waitFor(() => expect(within(document.body).queryByRole('dialog')).toBeNull())
+    await expect(page.getByTestId('day')).toHaveTextContent('2027-01-11')
+  },
+}
+
+const saved = fn<(day: string) => void>()
+
+function InAForm({ onSave }: { onSave: (day: string) => void }) {
+  const [day, setDay] = useState('2026-12-09')
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSave(day)
+      }}
+    >
+      <DateField className={FIELD} label="Day" locale="ru" value={day} onChange={setDay} names={WORDS.ru} />
+    </form>
+  )
+}
+
+/** Enter in a typed part saves the form, as it does in an input. */
+export const EnterSubmitsTheForm: Story = {
+  render: () => <InAForm onSave={saved} />,
+  play: async ({ canvasElement }) => {
+    saved.mockClear()
+    const day = dateTimeField(canvasElement, 'Day')
+    await typeDateTime(day, '2026-12-24')
+    await userEvent.keyboard('{Enter}')
+    await expect(saved).toHaveBeenCalledWith('2026-12-24')
   },
 }

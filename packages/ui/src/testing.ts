@@ -72,19 +72,31 @@ export function modalScroller(dialog: Element): HTMLElement {
 }
 
 /**
- * The kit `DateField` or `TimeField` named `name` inside `root`: the element that holds its value in `data-value`. The
- * name is matched at its start, since a field's parts are named by its label and their own.
+ * The kit `DateField` or `TimeField` named `name` inside `root`, or null: the element that holds its value in
+ * `data-value`. The name is matched at its start, since a field's parts are named by its label and their own.
  */
+export function queryDateTimeField(root: HTMLElement, name: string): HTMLElement | null {
+  const [group] = within(root).queryAllByRole('group', { name: (text) => text.startsWith(name) })
+  return group?.closest<HTMLElement>('[data-value]') ?? null
+}
+
+/** The kit `DateField` or `TimeField` named `name` inside `root`; its value is in `data-value`. */
 export function dateTimeField(root: HTMLElement, name: string): HTMLElement {
-  const [group] = within(root).getAllByRole('group', { name: (text) => text.startsWith(name) })
-  const field = group?.closest<HTMLElement>('[data-value]')
+  const field = queryDateTimeField(root, name)
   if (!field) throw new Error(`no date or time field named ${name}`)
   return field
 }
 
+/** `dateTimeField`, once the field has appeared. */
+export function findDateTimeField(root: HTMLElement, name: string): Promise<HTMLElement> {
+  return waitFor(() => dateTimeField(root, name))
+}
+
 /**
- * Types `value` into a kit `DateField` (`YYYY-MM-DD`) or `TimeField` (`HH:MM`) the way a person does: each part
- * clicked, then its digits, whatever order the language puts the parts in.
+ * Types `value` into a kit `DateField` (`YYYY-MM-DD`) or `TimeField` (`HH:MM`) the way a person does: each part that
+ * changes clicked, then its digits, whatever order the language puts the parts in. A part already right is left, as a
+ * person leaves it, so the page sees fewer values on the way. The page may keep another value than the one typed, so
+ * this does not wait for it.
  */
 export async function typeDateTime(field: HTMLElement, value: string): Promise<void> {
   const parts = value.includes(':')
@@ -93,10 +105,8 @@ export async function typeDateTime(field: HTMLElement, value: string): Promise<v
   for (const [type, digits] of Object.entries(parts)) {
     const part = field.querySelector<HTMLElement>(`[role="spinbutton"][data-type="${type}"]`)
     if (!part) throw new Error(`the field has no ${type}`)
+    if (part.getAttribute('aria-valuenow') === String(Number(digits))) continue
     await userEvent.click(part)
     await userEvent.keyboard(digits)
   }
-  await waitFor(() =>
-    field.dataset.value === value ? Promise.resolve() : Promise.reject(new Error(`still ${field.dataset.value}`)),
-  )
 }
