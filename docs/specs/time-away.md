@@ -38,3 +38,21 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 - **TA-new-event-course** (holds) A new event drawn on the grid goes to the first course calendar shown, not to the
   system calendar; the Busy preset of a whole day moves it to the system calendar.
   Pin: `modules/planner/src/pages/planner/model/use-event-draft.ts` "!hidden.has(c.id) && !c.system"
+
+## The layer
+
+- **TA-layer-days** (holds) The days away are the days set apart for every calendar, the all-day events of «Личное», and
+  the busy all-day events of any calendar, each time a repeat comes; a free all-day event of «Личное» is a label, and a
+  pause of one course or timed busy time is not a day away.
+  Pin: `packages/plan-domain/src/core/away.test.ts` "an entry over three days is away on each of them, by its name"
+  Pin: `packages/plan-domain/src/core/away.test.ts` "a pause of one course is the course’s, not time away"
+  Pin: `packages/plan-domain/src/core/away.test.ts` "a busy all-day event that repeats is away each time, a skipped day not"
+  Pin: `packages/plan-domain/src/core/away.test.ts` "timed busy time is not a day away"
+- **TA-layer-every-view** (holds) A day away that keeps study off is tinted in «Личное»'s colour in the week, the month,
+  the year, the plan map and the timeline, whatever calendars are shown.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/year-grid/ui/YearGrid.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/plan-map/ui/PlanMap.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/timeline-lanes/ui/TimelineChart.stories.tsx` "DaysAwayCrossEveryLane"
+  Why: the owner, 9 Dec: "days off drawn as an always-visible layer (colored a little…)".

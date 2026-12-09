@@ -16,6 +16,8 @@ import {
 } from '@lc/plan-domain'
 import { useEffect, useMemo, useRef } from 'react'
 
+import { awayStyle, useAwayDays } from '../../../shared/ui'
+
 interface Props {
   plan: Plan
   /** Ids of the calendars filtered out */
@@ -71,6 +73,7 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
     })
   }, [plan, hidden])
   const peak = Math.max(budget, ...weeks.map((w) => w.hours))
+  const away = useAwayDays(plan, ymd(weeks[0]?.monday ?? 0), ymd((weeks.at(-1)?.monday ?? 0) + 6 * DAY))
   const strip = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const box = strip.current
@@ -84,6 +87,7 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
       <div
         ref={strip}
         className="relative flex [scrollbar-width:thin] gap-[3px] overflow-x-auto pb-1"
+        style={awayStyle(plan)}
         role="group"
         aria-label={m.plan_map()}
       >
@@ -114,9 +118,14 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
                   <i
                     // oxlint-disable-next-line react/no-array-index-key -- seven fixed weekdays
                     key={d}
-                    className={`relative block aspect-square w-full rounded-[3px] ${cell.color ? '' : 'bg-line-soft'} ${
-                      day === today ? 'outline-2 outline-offset-1 outline-today' : ''
-                    } ${plan.meta.holidays.includes(ymd(day)) && !cell.color ? 'opacity-40' : ''}`}
+                    data-away={away.blocks(ymd(day)) ? '' : undefined}
+                    className={`relative block aspect-square w-full rounded-[3px] ${
+                      cell.color
+                        ? ''
+                        : away.blocks(ymd(day))
+                          ? 'bg-[color-mix(in_srgb,var(--away)_40%,var(--line-soft))]'
+                          : 'bg-line-soft'
+                    } ${day === today ? 'outline-2 outline-offset-1 outline-today' : ''}`}
                     style={
                       cell.color
                         ? { background: cell.color, opacity: cell.done ? 0.35 : Math.min(1, 0.45 + cell.hours * 0.2) }

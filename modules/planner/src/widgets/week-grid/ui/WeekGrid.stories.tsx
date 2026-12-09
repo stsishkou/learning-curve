@@ -1153,3 +1153,39 @@ export const DaysSetApartAreNamed: Story = {
     await expect(canvasElement.querySelectorAll('[data-day-off-add]').length).toBeGreaterThan(0)
   },
 }
+
+const awayDay = ymd(fixtureWeek + 3 * DAY)
+const busyDay = ymd(fixtureWeek + 4 * DAY)
+const withAway: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, days: [{ id: 'away', kind: 'sick', from: awayDay }] },
+  events: [
+    ...fixturePlan.events,
+    {
+      uid: 'dacha@story',
+      calendar: 'personal',
+      title: 'Дача',
+      start: `${busyDay}T00:00`,
+      end: `${ymd(fixtureWeek + 5 * DAY)}T00:00`,
+      description: '',
+      kind: 'personal',
+      availability: 'busy',
+      allDay: true,
+    },
+  ],
+}
+
+/**
+ * Time away is a layer: a sick day and a busy day of «Личное» are tinted in its colour, header and column, even with
+ * every calendar filtered out of the week.
+ */
+export const DaysAwayAreTintedWhateverIsShown: Story = {
+  args: { plan: withAway, items: [] },
+  play: async ({ canvasElement }) => {
+    const tinted = [...canvasElement.querySelectorAll<HTMLElement>('[data-column][data-away]')].map(
+      (c) => c.dataset.day,
+    )
+    await expect(tinted).toEqual([awayDay, busyDay])
+    await expect(canvasElement.querySelectorAll('[data-away]:not([data-column])')).toHaveLength(2)
+  },
+}

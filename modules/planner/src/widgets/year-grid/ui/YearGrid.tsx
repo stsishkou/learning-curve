@@ -12,6 +12,8 @@ import {
   type Plan,
 } from '@lc/plan-domain'
 
+import { AWAY_TINT, awayName, awayStyle, useAwayDays } from '../../../shared/ui'
+
 interface Props {
   plan: Plan
   /** The first day of the first of the twelve months shown, wall-clock ms */
@@ -52,9 +54,10 @@ export function YearGrid({ plan, from, items, now, onPickDay, onPickMonth }: Pro
   const today = now === null ? null : startOfDay(now)
   const months = Array.from({ length: 12 }, (_, i) => startOfMonth(from, i))
   const weekdays = Array.from({ length: 7 }, (_, i) => mondayOf(from) + i * DAY)
+  const away = useAwayDays(plan, ymd(from), ymd(startOfMonth(from, 12) - DAY))
 
   return (
-    <div className="overflow-y-auto rounded-2xl p-4 lg:max-h-full">
+    <div className="overflow-y-auto rounded-2xl p-4 lg:max-h-full" style={awayStyle(plan)}>
       <div className="sm:grid-cols-2 grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-3 xl:grid-cols-4">
         {months.map((month) => {
           const first = mondayOf(month)
@@ -81,15 +84,21 @@ export function YearGrid({ plan, from, items, now, onPickDay, onPickMonth }: Pro
                   // A day of the neighbouring month keeps its cell empty, so the weeks stay aligned.
                   if (startOfMonth(d) !== month) return <span key={d} />
                   const studied = hours.get(d) ?? 0
-                  const off = plan.meta.holidays.includes(ymd(d))
+                  const off = away.blocks(ymd(d))
+                  const names = away.days.get(ymd(d))?.map(awayName)
+                  const tip = [
+                    studied ? `${fmtDay(d)}: ${fmtHours(studied)}` : fmtDay(d),
+                    ...(names ? [names.join(', ')] : []),
+                  ].join(' · ')
                   return (
                     <button
                       key={d}
                       type="button"
                       data-day={ymd(d)}
-                      className={`relative grid h-7 place-items-center rounded-md hover:ring-2 hover:ring-line ${shadeOf(studied)} ${d === today ? 'font-bold text-today-ink ring-2 ring-today' : off ? 'text-muted' : ''}`}
-                      aria-label={studied ? `${fmtDay(d)}: ${fmtHours(studied)}` : fmtDay(d)}
-                      data-tip={studied ? `${fmtDay(d)}: ${fmtHours(studied)}` : fmtDay(d)}
+                      data-away={off ? '' : undefined}
+                      className={`relative grid h-7 place-items-center rounded-md hover:ring-2 hover:ring-line ${shadeOf(studied)} ${off ? AWAY_TINT : ''} ${d === today ? 'font-bold text-today-ink ring-2 ring-today' : off ? 'text-muted' : ''}`}
+                      aria-label={tip}
+                      data-tip={tip}
                       onClick={() => onPickDay(d)}
                     >
                       {new Date(d).getUTCDate()}

@@ -4,6 +4,7 @@ import type { CalendarLane, LaneChange, WeekLoad } from '@lc/plan-domain/insight
 import { Button, Segmented } from '@lc/ui'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import type { AwayRun } from '../../../shared/ui'
 import { scaleOf, ticksOf } from '../lib/scale'
 import { daysInView, wheelSideways } from '../lib/scroll'
 import type { LaneEditing } from '../model/editing'
@@ -48,10 +49,13 @@ interface Props {
   tools?: ReactNode
   /** A line under the legend, e.g. what a press on a lane does */
   note?: string | undefined
+  /** The days away that keep study off, drawn as a band across every lane in the colour of «Личное» */
+  away?: { runs: readonly AwayRun[]; color: string | undefined } | undefined
 }
 
 const NO_CHANGES: ReadonlyMap<string, LaneChange> = new Map()
 const NONE: ReadonlySet<string> = new Set()
+const NO_RUNS: readonly AwayRun[] = []
 // Monday lines need this much room a week, or they turn into a grey wash.
 const WEEK_LINE_PX = 24
 // Today lands this far from the names after a jump to it, so the days just before it show too.
@@ -76,6 +80,7 @@ export function TimelineChart({
   height,
   tools,
   note,
+  away,
 }: Props) {
   const id = useId()
   const [zoom, setZoom] = useZoom()
@@ -163,7 +168,7 @@ export function TimelineChart({
     <section
       aria-label={m.timeline()}
       className={`isolate min-w-0 rounded-2xl border border-line bg-surface print:hidden ${height === undefined ? '' : 'flex flex-col'}`}
-      style={height === undefined ? undefined : { height }}
+      style={{ height, '--away': away?.color }}
     >
       <div className="flex flex-wrap items-center gap-2 px-3.5 pt-3 pb-2.5 text-[13px] md:px-5">
         <Segmented label={m.timeline_zoom()} value={zoom} options={zooms} onChange={chooseZoom} />
@@ -237,6 +242,7 @@ export function TimelineChart({
                   edit={edit}
                   fixedDeadline={fixedDeadlines.has(lane.calendar.id)}
                   keysHint={`${id}-keys`}
+                  away={away?.runs ?? NO_RUNS}
                 />
               ))}
             </Fragment>
@@ -247,6 +253,7 @@ export function TimelineChart({
         changed={changes.size > 0}
         paused={lanes.some((lane) => lane.pause !== null)}
         load={load !== undefined}
+        away={(away?.runs.length ?? 0) > 0}
       />
       {note !== undefined && <p className="px-3.5 pb-3 text-[13px] text-muted md:px-5">{note}</p>}
       <p id={`${id}-keys`} hidden>

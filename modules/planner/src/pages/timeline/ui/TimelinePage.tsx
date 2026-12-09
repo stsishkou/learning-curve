@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { hiddenCalendarIds, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
+import { awayDays, DAY, hiddenCalendarIds, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
 import {
   calendarLanes,
   clampLaneMove,
@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
-import { ScreenButtons } from '../../../shared/ui'
+import { awayColor, awayRuns, ScreenButtons } from '../../../shared/ui'
 import { TimelineChart, type LaneEditing } from '../../../widgets/timeline-lanes'
 import { deadlineEdit, fixedDeadlines, type CourseEdit } from '../model/course-steps'
 import { useTimelineDraft } from '../model/use-timeline-draft'
@@ -78,6 +78,13 @@ export function TimelinePage(props: Props) {
   const moved = useMemo(() => (preview ? movedSessions(preview.diff) : NONE), [preview])
   const changes = useMemo(() => compareLanes(before, after, moved), [before, after, moved])
   const range = useMemo(() => lanesRange([...before, ...after], now), [before, after, now])
+  const away = useMemo(
+    () =>
+      range
+        ? { runs: awayRuns(awayDays(plan, ymd(range.start), ymd(range.end - DAY))), color: awayColor(plan) }
+        : undefined,
+    [plan, range],
+  )
   const load = useMemo(
     () => ({
       weeks: weekLoads(plan, preview?.after ?? null),
@@ -238,6 +245,7 @@ export function TimelinePage(props: Props) {
               edit={edit}
               fixedDeadlines={fixed}
               load={load}
+              away={away}
             />
           </div>
           {lane && (

@@ -1,5 +1,6 @@
+export { AWAY_OFF, AWAY_TINT, awayColor, awayRuns, awayStyle, useAwayDays, type AwayRun } from './away-layer'
 export { DateField, MonthPicker, TimeField } from './DateTimeFields'
-export { dayKindName } from './day-kind'
+export { awayName, dayKindName } from './day-kind'
 export { DayMarks } from './DayMarks'
 export { DoneMark } from './DoneMark'
 export { PlanDiffList, changeText, slotText } from './PlanDiffList'

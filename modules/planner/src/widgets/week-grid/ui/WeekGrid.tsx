@@ -49,7 +49,17 @@ import {
   useJustDone,
   type Heard,
 } from '../../../shared/lib'
-import { DayMarks, DoneMark, PartMark, SittingBar, sittingLabel } from '../../../shared/ui'
+import {
+  AWAY_OFF,
+  AWAY_TINT,
+  awayStyle,
+  DayMarks,
+  DoneMark,
+  PartMark,
+  SittingBar,
+  sittingLabel,
+  useAwayDays,
+} from '../../../shared/ui'
 import { fillHours } from '../model/fill'
 import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
@@ -141,7 +151,6 @@ const REFOCUS_FOR = 3000
 const HEAD = 'border-b border-line text-muted'
 // The hour column stays in place while the days scroll sideways on a narrow screen.
 const PINNED = 'sticky left-0 z-4 bg-surface'
-const DAY_OFF = 'bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--line-soft)_6px_8px)]'
 const EVENT =
   'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-l-4 border-cal px-[7px] py-[5px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
 const WEEKEND = 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]'
@@ -363,6 +372,7 @@ export function WeekGrid({
   const hours = Array.from({ length: maxH - minH - 1 }, (_, i) => minH + 1 + i)
   const gutter = secondZone ? GUTTER_TWO_ZONES : GUTTER
   const days = Array.from({ length: dayCount }, (_, i) => weekStart + i * DAY)
+  const awayDays = useAwayDays(plan, ymd(weekStart), ymd(weekStart + (dayCount - 1) * DAY))
   const today = now === null ? null : startOfDay(now)
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color ?? '#888'
   const studyHours = (day: number) =>
@@ -831,6 +841,7 @@ export function WeekGrid({
         <div
           className="relative grid"
           style={{
+            ...awayStyle(plan),
             gridTemplateColumns: `${gutter}px repeat(${dayCount}, minmax(0, 1fr))`,
             // A single day always fits; more of them scroll sideways on a narrow screen.
             minWidth: dayCount > 1 ? gutter + dayCount * MIN_COLUMN : undefined,
@@ -856,11 +867,12 @@ export function WeekGrid({
             )}
           </div>
           {days.map((d) => {
-            const off = plan.meta.holidays.includes(ymd(d))
+            const off = awayDays.blocks(ymd(d))
             return (
               <div
                 key={d}
-                className={`${HEAD} group/day sticky top-0 z-5 snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? DAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
+                data-away={off ? '' : undefined}
+                className={`${HEAD} group/day sticky top-0 z-5 snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? AWAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
               >
                 <span className="flex items-center justify-between gap-1">
                   {dowShort(d)}
@@ -980,8 +992,9 @@ export function WeekGrid({
                 key={d}
                 data-day={ymd(d)}
                 data-column
+                data-away={awayDays.blocks(ymd(d)) ? '' : undefined}
                 // Clipped at the last hour: the dot of the present moment, minutes before it, would add a scroll.
-                className={`relative overflow-y-clip border-r border-line-soft select-none last:border-r-0 ${isWeekend(d) ? WEEKEND : ''}`}
+                className={`relative overflow-y-clip border-r border-line-soft select-none last:border-r-0 ${isWeekend(d) ? WEEKEND : ''} ${awayDays.blocks(ymd(d)) ? AWAY_TINT : ''}`}
                 style={{ height }}
                 onPointerDown={(e) => drawStart(e, d)}
                 onPointerMove={drawMove}

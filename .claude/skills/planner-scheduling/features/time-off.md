@@ -48,6 +48,7 @@ Reviewed: 2026-12-09 at 7f3368b. Source of truth:
   - `event.add` and `event.patch` take `kind: 'personal'`, with the schema and the guide in step. A one-off block with hours may switch between a session kind and `personal` (`takesKind`).
   - Measured on the owner's plan: nothing changes. They have no busy repeat in a course's calendar, and no timed busy event in «Личное».
 - **«Личное» is the system calendar** (9 Dec, stage 2; rules in `docs/specs/time-away.md`, from TA-system-every-plan). Every plan has it: `applyEdits` marks it `system: true` and adds it when a plan lacks it. `calendar.remove` and `calendar.hide` on it fail, `label.hide` skips it, the browser's filter never switches it off, and an old edit that hid or removed it is ignored, so the owner's hidden «Личное» and the gym in it show again. It may be renamed and recoloured. The Calendars dialog lists it first with a lock in place of hide, remove and the move handle. A new event drawn on the grid still goes to the first course shown; the Busy preset of a whole day moves it to «Личное».
+- **Time away is a layer** (9 Dec, stage 3): every view tints a day away in «Личное»'s colour, whatever is shown. See [Calendar views](calendar-views.md).
 
 ## Rules that hold
 

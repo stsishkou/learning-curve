@@ -50,3 +50,22 @@ export const OverTheNewYear: Story = {
 
 /** The twelve months after, where three courses overlap in the winter. */
 export const Later: Story = { args: { from: startOfMonth(from, 12), items: items(startOfMonth(from, 12)) } }
+
+/** Time away is a layer: a vacation is tinted in «Личное»'s colour and named in each day's tip. */
+export const DaysAwayAreTintedWhateverIsShown: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        days: [{ id: 'trip', kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Горы' }],
+      },
+    },
+    items: [],
+  },
+  play: async ({ canvasElement }) => {
+    const tinted = [...canvasElement.querySelectorAll<HTMLElement>('[data-away]')].map((day) => day.dataset.day)
+    await expect(tinted).toEqual(['2026-12-14', '2026-12-15', '2026-12-16'])
+    await expect(canvasElement.querySelector('[data-day="2026-12-15"]')?.getAttribute('data-tip')).toContain('Горы')
+  },
+}
