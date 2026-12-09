@@ -13,7 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@codemirror/commands": "catalog:",
     "@codemirror/lang-json": "catalog:",
+    "@codemirror/lang-markdown": "catalog:",
     "@codemirror/language": "catalog:",
     "@codemirror/search": "catalog:",
     "@codemirror/state": "catalog:",
@@ -21,12 +23,18 @@
     "@lc/i18n": "workspace:*",
     "@lc/plan-domain": "workspace:*",
     "@lc/ui": "workspace:*",
-    "@lezer/highlight": "catalog:"
+    "@lezer/highlight": "catalog:",
+    "jszip": "catalog:",
+    "react-markdown": "catalog:",
+    "remark-breaks": "catalog:",
+    "remark-gfm": "catalog:"
   },
   "devDependencies": {
     "@storybook/react-vite": "catalog:",
     "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "storybook": "catalog:",
     "vitest": "catalog:"
   },

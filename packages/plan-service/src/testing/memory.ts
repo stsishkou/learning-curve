@@ -13,6 +13,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
+import type { SessionNote } from '@lc/plan-domain/notes'
 import type { Solve } from '@lc/plan-domain/rebalance'
 import { parseCalendarSync, type CalendarSync } from '@lc/plan-domain/sync'
 
@@ -99,6 +100,12 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
   const syncTails = new Map<PlanId, Promise<void>>()
   const addresses = new Map<UserId, string>()
   const focuses = new Map<UserId, FocusState>()
+  const notes = new Map<UserId, Map<string, SessionNote>>()
+  const notesOf = (who: UserId) => {
+    const mine = notes.get(who) ?? new Map<string, SessionNote>()
+    notes.set(who, mine)
+    return mine
+  }
   const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
   const fixed = options.busyFeed?.fixed ?? false
@@ -173,6 +180,21 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
       write: (who, next, expected) => {
         if ((focuses.get(who) ?? EMPTY_FOCUS).revision !== expected) return Promise.resolve(fail('conflict'))
         focuses.set(who, structuredClone(next))
+        return Promise.resolve(ok(undefined))
+      },
+    },
+    notes: {
+      read: (who) => Promise.resolve(structuredClone([...(notes.get(who)?.values() ?? [])])),
+      write: (who, note, expected) => {
+        const mine = notesOf(who)
+        if ((mine.get(note.key)?.revision ?? 0) !== expected) return Promise.resolve(fail('conflict'))
+        mine.set(note.key, structuredClone(note))
+        return Promise.resolve(ok(undefined))
+      },
+      remove: (who, key, expected) => {
+        const mine = notesOf(who)
+        if ((mine.get(key)?.revision ?? 0) !== expected) return Promise.resolve(fail('conflict'))
+        mine.delete(key)
         return Promise.resolve(ok(undefined))
       },
     },

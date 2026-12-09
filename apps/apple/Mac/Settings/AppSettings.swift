@@ -29,6 +29,8 @@ final class AppSettings {
     static let reaches = [0, 3, 7, 14]
     /// ⌃⌥P starts and pauses from any app
     var hotKey: Bool { didSet { store.set(hotKey, forKey: Key.hotKey) } }
+    /// ⌃⌥N opens a line for the session's note from any app; off until the person turns it on
+    var noteHotKey: Bool { didSet { store.set(noteHotKey, forKey: Key.noteHotKey) } }
     /// The menu-bar item shows the time beside the face
     var showsTime: Bool { didSet { store.set(showsTime, forKey: Key.showsTime) } }
     /// The reminder mark is shown on the desktop
@@ -71,6 +73,7 @@ final class AppSettings {
         static let ahead = "ahead"
         static let showsTime = "showsTime"
         static let hotKey = "hotKey"
+        static let noteHotKey = "noteHotKey"
         static let mode = "mode"
         static let rested = "rested"
         static let mark = "mark"
@@ -108,6 +111,7 @@ final class AppSettings {
         ahead = Self.reaches.contains(store.integer(forKey: Key.ahead)) ? store.integer(forKey: Key.ahead) : 7
         showsTime = store.bool(forKey: Key.showsTime)
         hotKey = store.bool(forKey: Key.hotKey)
+        noteHotKey = store.bool(forKey: Key.noteHotKey)
         mode = store.string(forKey: Key.mode).flatMap(MenuMode.init(rawValue:)) ?? .today
         rested = store.string(forKey: Key.rested) ?? ""
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day

@@ -36,6 +36,7 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | Container and environment | Docker | `apps/web/Dockerfile`, `compose.yaml`, `Caddyfile`, `planner.env.example`, `scripts/docker-smoke.sh` | none yet | none yet |
 | Shared stopwatch | TypeScript, SSE | `packages/plan-domain/src/focus`, `packages/plan-service/src/services/focus.ts`, `apps/web/src/routes/api/focus.ts`, `apps/web/src/routes/api/focus_.events.ts`, `modules/planner/src/pages/focus` | `planner-grows` | none yet |
 | Mac app | Swift, SwiftUI | `apps/apple` | none yet | none yet |
+| Session notes | TypeScript, Markdown, Swift | `packages/plan-domain/src/notes`, `packages/plan-service/src/ports/notes.ts`, `packages/plan-service/src/services/notes.ts`, `packages/plan-data/src/fs/notes.ts`, `apps/web/src/routes/api/notes.ts`, `apps/web/src/routes/api/notes_.session.ts`, `apps/web/src/routes/api/notes_.append.ts`, `apps/web/src/routes/api/notes-export.ts`, `apps/web/src/routes/api/notes-import.ts`, `modules/planner/src/widgets/session-notes`, `apps/apple/FocusKit/Sources/FocusKit/Notes`, `apps/apple/Mac/Notes` | none yet | none yet |
 | Desktop window | Rust, Tauri | `apps/desktop` | none yet | none yet |
 | Database store | none yet | none yet | none yet | none yet |
 | API in Python | Python, FastAPI | none yet | none yet | none yet |

@@ -56,6 +56,21 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_notes',
+    title: "Read the person's session notes",
+    description:
+      "The person's notes on their study sessions: Markdown, one note per session (every sitting of a split session shares its first sitting's note, under `key`), with the sections Done, Key notes, Questions, Next and Resources as `##` headings. Each comes with its session's title, calendar and start; a note whose session was removed has them null. With `uid`, only the note of that session's group, or null. Notes are kept apart from the plan: an update never changes them. Read them to recall what was done or where to start, or to prepare a review of a module.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        uid: { type: 'string', description: 'Only the note of the session with this `uid` (any of its sittings).' },
+        calendar: { type: 'string', description: 'Only the notes of the sessions of the calendar with this `id`.' },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'preview_update',
     title: 'Check an update without storing it',
     description:

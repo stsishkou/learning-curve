@@ -1,0 +1,226 @@
+import { isSession, type Plan, type UserId } from '@lc/plan-domain'
+import {
+  appendTo,
+  importRows,
+  NOTE_MAX_LENGTH,
+  noteFiles,
+  noteKeyOf,
+  noteLine,
+  notesByKey,
+  parseNoteFile,
+  sessionOfKey,
+  type ImportRow,
+  type IncomingFile,
+  type NoteFile,
+  type NoteLocale,
+  type NoteSection,
+  type SessionNote,
+  type SessionNoteView,
+} from '@lc/plan-domain/notes'
+
+import type { Actor } from '../actor'
+import type { PlanFailure } from '../failure'
+import type { PlanPorts } from '../ports'
+import { fail, ok, type Result } from '../result'
+import { placeOf } from './place'
+import type { PlanService } from './plans'
+
+/** Every note of the plan's owner, and whether the caller may change them. */
+export interface NotesView {
+  readonly notes: readonly SessionNote[]
+  readonly canWrite: boolean
+}
+
+/** How a line is added: a title for a link, and the language of a heading the note does not have yet. */
+export interface AppendOptions {
+  readonly title?: string | undefined
+  readonly locale?: NoteLocale | undefined
+}
+
+/**
+ * The plan owner's notes on their sessions, kept apart from the plan. Only the owner reads them, and only where the
+ * plan can be written may they change them: anyone else reads none and gets `forbidden` for a write. A write names
+ * the revision it read and answers `conflict` when the note moved since.
+ */
+export interface NotesService {
+  readonly list: (actor: Actor) => Promise<Result<NotesView, PlanFailure>>
+  /** One note by its key; null when none is stored */
+  readonly get: (actor: Actor, key: string) => Promise<Result<SessionNote | null, PlanFailure>>
+  /** The note of the session `uid` belongs to; `not-found` when `uid` is no session */
+  readonly session: (actor: Actor, uid: string) => Promise<Result<SessionNoteView, PlanFailure>>
+  /**
+   * Stores `markdown` as the note `key` over `revision` (0 for a new one) and answers it; blank text takes the note
+   * away and answers null. `invalid` for a key that is no session's and no stored note's, or a text too long.
+   */
+  readonly save: (
+    actor: Actor,
+    key: string,
+    markdown: string,
+    revision: number,
+  ) => Promise<Result<SessionNote | null, PlanFailure>>
+  /**
+   * Adds one line to `section` of the note of the session `uid` belongs to, read as it is stored now: for Done the
+   * time leads it, and an address for Resources becomes a link. Answers the note.
+   */
+  readonly append: (
+    actor: Actor,
+    uid: string,
+    section: NoteSection,
+    text: string,
+    options?: AppendOptions,
+  ) => Promise<Result<SessionNote, PlanFailure>>
+  /** Every note as a Markdown file with front matter */
+  readonly exportFiles: (actor: Actor) => Promise<Result<NoteFile[], PlanFailure>>
+  /** What importing `files` would do, changing nothing */
+  readonly previewImport: (actor: Actor, files: readonly IncomingFile[]) => Promise<Result<ImportRow[], PlanFailure>>
+  /** Stores the body of each file that is new or changed as its note, and answers what it did */
+  readonly applyImport: (actor: Actor, files: readonly IncomingFile[]) => Promise<Result<ImportRow[], PlanFailure>>
+}
+
+interface Opened {
+  readonly plan: Plan
+  /** Whose notes these are; null for a caller who may not read them */
+  readonly owner: UserId | null
+  readonly canWrite: boolean
+}
+
+const invalid = (message: string): PlanFailure => ({ kind: 'invalid', index: 0, message })
+const TOO_LONG = invalid(`A note holds at most ${NOTE_MAX_LENGTH} characters`)
+const NO_SESSION: PlanFailure = { kind: 'not-found' }
+
+const isSessionKey = (plan: Plan, key: string) => plan.events.some((e) => isSession(e) && noteKeyOf(e) === key)
+
+export function createNotesService(ports: PlanPorts, plans: PlanService): NotesService {
+  async function open(actor: Actor): Promise<Result<Opened, PlanFailure>> {
+    const place = await placeOf(ports, actor)
+    if (!place.ok) return place
+    const read = await plans.read(actor)
+    if (!read.ok) return read
+    const { owner, access } = place.value
+    const own = actor.kind === 'person' && actor.userId === owner
+    return ok({ plan: read.value, owner: own ? owner : null, canWrite: own && access === 'owner' })
+  }
+
+  /** The caller's notes, when they may write them. */
+  async function writable(actor: Actor): Promise<Result<Opened & { readonly owner: UserId }, PlanFailure>> {
+    const opened = await open(actor)
+    if (!opened.ok) return opened
+    const { owner } = opened.value
+    if (owner === null || !opened.value.canWrite) return fail({ kind: 'forbidden' })
+    return ok({ ...opened.value, owner })
+  }
+
+  const stamp = () => new Date(ports.clock.now()).toISOString()
+
+  /** Writes `markdown` over `current` (null for none); blank text removes it. */
+  async function put(
+    owner: UserId,
+    key: string,
+    markdown: string,
+    current: SessionNote | null,
+  ): Promise<Result<SessionNote | null, PlanFailure>> {
+    const revision = current?.revision ?? 0
+    if (!markdown.trim()) {
+      if (!current) return ok(null)
+      const removed = await ports.notes.remove(owner, key, revision)
+      return removed.ok ? ok(null) : fail({ kind: 'conflict' })
+    }
+    const now = stamp()
+    const note: SessionNote = { key, markdown, created: current?.created ?? now, updated: now, revision: revision + 1 }
+    const written = await ports.notes.write(owner, note, revision)
+    return written.ok ? ok(note) : fail({ kind: 'conflict' })
+  }
+
+  async function storedNote(owner: UserId, key: string): Promise<SessionNote | null> {
+    const notes = await ports.notes.read(owner)
+    return notes.find((n) => n.key === key) ?? null
+  }
+
+  return {
+    list: async (actor) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { owner, canWrite } = opened.value
+      return ok({ notes: owner === null ? [] : await ports.notes.read(owner), canWrite })
+    },
+
+    get: async (actor, key) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { owner } = opened.value
+      return ok(owner === null ? null : await storedNote(owner, key))
+    },
+
+    session: async (actor, uid) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      const event = plan.events.find((e) => e.uid === uid && isSession(e))
+      if (!event) return fail(NO_SESSION)
+      const key = noteKeyOf(event)
+      const title = sessionOfKey(plan, key)?.title ?? event.title
+      return ok({ key, title, note: owner === null ? null : await storedNote(owner, key) })
+    },
+
+    save: async (actor, key, markdown, revision) => {
+      const opened = await writable(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      if (markdown.length > NOTE_MAX_LENGTH) return fail(TOO_LONG)
+      const current = await storedNote(owner, key)
+      if (!current && !isSessionKey(plan, key)) return fail(invalid('No session has that note'))
+      if ((current?.revision ?? 0) !== revision) return fail({ kind: 'conflict' })
+      return put(owner, key, markdown, current)
+    },
+
+    append: async (actor, uid, section, text, options = {}) => {
+      const opened = await writable(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      const event = plan.events.find((e) => e.uid === uid && isSession(e))
+      if (!event) return fail(NO_SESSION)
+      const line = noteLine(section, text, ports.clock.now(), options.title)
+      if (!line) return fail(invalid('Write something to add'))
+      const key = noteKeyOf(event)
+      // A line is added to the note as it is stored, so a screen that read it earlier loses nothing: retried once.
+      for (let attempt = 0; ; attempt += 1) {
+        const current = await storedNote(owner, key)
+        const markdown = appendTo(current?.markdown ?? '', section, line, options.locale ?? 'ru')
+        if (markdown.length > NOTE_MAX_LENGTH) return fail(TOO_LONG)
+        const written = await put(owner, key, markdown, current)
+        if (written.ok && written.value) return ok(written.value)
+        if (attempt > 0 || written.ok) return fail({ kind: 'conflict' })
+      }
+    },
+
+    exportFiles: async (actor) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      return ok(owner === null ? [] : noteFiles(plan, await ports.notes.read(owner)))
+    },
+
+    previewImport: async (actor, files) => {
+      const opened = await writable(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      return ok(importRows(files, plan, await ports.notes.read(owner)))
+    },
+
+    applyImport: async (actor, files) => {
+      const opened = await writable(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      const rows = importRows(files, plan, await ports.notes.read(owner))
+      for (const [i, row] of rows.entries()) {
+        const file = files[i]
+        if (!file || row.key === null || (row.status !== 'new' && row.status !== 'changed')) continue
+        const body = parseNoteFile(file.text).body.slice(0, NOTE_MAX_LENGTH)
+        const stored = notesByKey(await ports.notes.read(owner)).get(row.key) ?? null
+        const written = await put(owner, row.key, body, stored)
+        if (!written.ok) return written
+      }
+      return ok(rows)
+    },
+  }
+}

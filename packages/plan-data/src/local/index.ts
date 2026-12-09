@@ -66,6 +66,7 @@ export function localPorts(options: { readonly dir: string; readonly env: Env })
     settings: fs.settings,
     focus: fs.focus,
     focusFeed: createProcessFeed(),
+    notes: fs.notes,
     busy: icalBusyReader,
     solve: solveLp,
     connectors,

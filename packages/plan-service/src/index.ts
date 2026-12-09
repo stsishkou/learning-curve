@@ -27,6 +27,7 @@ export {
   type FocusFeed,
   type FocusStore,
   type HostRules,
+  type NotesStore,
   type OAuthConfig,
   type PlanLibrary,
   type PlanPorts,
@@ -46,5 +47,6 @@ export type { CalendarSignInFailure, CalendarStatus, CalendarSyncService } from 
 export { createPlanServices, type PlanServices } from './services/create'
 export type { FocusReply, FocusService } from './services/focus'
 export type { LibraryService, PlanFileSave } from './services/library'
+export type { AppendOptions, NotesService, NotesView } from './services/notes'
 export type { PlanFeed, PlanRebuild, PlanService } from './services/plans'
 export type { RebalanceService } from './services/rebalance'

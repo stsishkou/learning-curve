@@ -77,6 +77,21 @@ strength cannot be set, so the breath shows in size, density and glow.
 A debug build poses a mark without a plan: `-markLeft 45` gives one with 45 seconds to its zero (`-markLead` sets the
 lead, `-markX` and `-markY` the place).
 
+## Session notes
+
+A session's note lives on the server, in Markdown, beside the plan. The app never writes one: it sends one line with
+its section (`POST /api/notes/append`) and the server puts it under its heading, with the time on a Done line and a
+link's title as a Markdown link. Three ways in, each for the session timed now or due now:
+
+- ⌃⌥N, off until turned on in Settings, or **Add to the note…** in a row's menu: a small panel in front of every app,
+  with the sections, one line, and **Paste link** for the address a browser's address bar copied;
+- the App Intents **Add to the session's note** and **Add a link to the session's note**, for Shortcuts, Spotlight
+  and a key of the person's own; the link comes from the clipboard when none is given.
+
+The links come from the clipboard and not from the browser itself: asking a browser for its tab needs the person to
+let the app control it, for every browser apart. `FocusKit/Notes` holds the types and `NotesClient`; the tests decode
+the TypeScript side's own fixtures in `packages/plan-domain/src/notes/fixtures/`.
+
 ## Looking at the app without a screen
 
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds

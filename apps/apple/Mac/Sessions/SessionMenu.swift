@@ -23,6 +23,7 @@ struct SessionMenu: View {
             }
             Divider()
         }
+        Button("Add to the note…", systemImage: "square.and.pencil") { model.addNote(for: session) }
         Button("Open in the planner", systemImage: "arrow.up.forward") {
             PlannerOpener.open(event: session.uid, settings: model.settings)
         }

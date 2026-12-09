@@ -152,7 +152,7 @@ Mac, the interchange format).
 ### Mac app
 
 - `FocusKit/Client` gains the notes calls and their Codable types, with tests. The rules go into
-  `docs/specs/desktop-app.md` as `MAC-note-*` rules with pins.
+  `docs/specs/desktop-app.md` as note rules with pins (`MAC-note-panel` and the rules beside it).
 - A notes panel (floating, like the timer's), the hotkey switch in Settings, a row action, and the two App Intents.
   The panel shows the note as plain Markdown text and sends only appends.
 

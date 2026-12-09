@@ -1,5 +1,6 @@
 import { nowMinsk, type Plan } from '@lc/plan-domain'
 import { accuracyReport } from '@lc/plan-domain/insights'
+import { sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
 import {
   PLAN_SCHEMA,
   UPDATE_SCHEMA,
@@ -45,6 +46,19 @@ function narrowed(plan: Plan, args: Record<string, unknown>): Plan {
   }
 }
 
+/** A note with the session it is about, as `get_notes` lists it; null fields once that session is gone */
+function noteRow(plan: Plan, note: SessionNote) {
+  const session = sessionOfKey(plan, note.key)
+  return {
+    key: note.key,
+    title: session?.title ?? null,
+    calendar: session?.calendar ?? null,
+    start: session?.start ?? null,
+    updated: note.updated,
+    markdown: note.markdown,
+  }
+}
+
 /** The value of a call on the plan; its failure is thrown, for the handler to answer as a tool error. */
 function unwrap<T>(result: Result<T, PlanFailure>): T {
   if (!result.ok) throw new Error(failureMessage(result.error))
@@ -83,6 +97,11 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json(narrowed(plan, args))
         case 'get_accuracy':
           return json(accuracyReport(plan, nowMinsk(), typeof args.calendar === 'string' ? args.calendar : undefined))
+        case 'get_notes': {
+          if (typeof args.uid === 'string') return json(unwrap(await services.notes.session(actor, args.uid)))
+          const rows = unwrap(await services.notes.list(actor)).notes.map((n) => noteRow(plan, n))
+          return json(typeof args.calendar === 'string' ? rows.filter((r) => r.calendar === args.calendar) : rows)
+        }
         case 'preview_update': {
           const update = parseUpdate(args)
           return json(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
