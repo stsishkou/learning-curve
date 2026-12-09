@@ -1,4 +1,4 @@
-import { userEvent, waitFor } from 'storybook/test'
+import { userEvent, waitFor, within } from 'storybook/test'
 
 /**
  * Stands in for the browser's full screen in stories: a story's frame may not be allowed it, and a scripted press is
@@ -62,4 +62,41 @@ export async function hoverForTip(el: Element, attempts = 5): Promise<void> {
   if (opened || attempts <= 1) return
   await userEvent.unhover(el)
   await hoverForTip(el, attempts - 1)
+}
+
+/** The part of a kit `Modal` that scrolls, title and buttons included: they stick to its top and bottom. */
+export function modalScroller(dialog: Element): HTMLElement {
+  const body = dialog.querySelector<HTMLElement>('[data-modal-scroll]')
+  if (!body) throw new Error('not a kit Modal')
+  return body
+}
+
+/**
+ * The kit `DateField` or `TimeField` named `name` inside `root`: the element that holds its value in `data-value`. The
+ * name is matched at its start, since a field's parts are named by its label and their own.
+ */
+export function dateTimeField(root: HTMLElement, name: string): HTMLElement {
+  const [group] = within(root).getAllByRole('group', { name: (text) => text.startsWith(name) })
+  const field = group?.closest<HTMLElement>('[data-value]')
+  if (!field) throw new Error(`no date or time field named ${name}`)
+  return field
+}
+
+/**
+ * Types `value` into a kit `DateField` (`YYYY-MM-DD`) or `TimeField` (`HH:MM`) the way a person does: each part
+ * clicked, then its digits, whatever order the language puts the parts in.
+ */
+export async function typeDateTime(field: HTMLElement, value: string): Promise<void> {
+  const parts = value.includes(':')
+    ? { hour: value.slice(0, 2), minute: value.slice(3, 5) }
+    : { year: value.slice(0, 4), month: value.slice(5, 7), day: value.slice(8, 10) }
+  for (const [type, digits] of Object.entries(parts)) {
+    const part = field.querySelector<HTMLElement>(`[role="spinbutton"][data-type="${type}"]`)
+    if (!part) throw new Error(`the field has no ${type}`)
+    await userEvent.click(part)
+    await userEvent.keyboard(digits)
+  }
+  await waitFor(() =>
+    field.dataset.value === value ? Promise.resolve() : Promise.reject(new Error(`still ${field.dataset.value}`)),
+  )
 }

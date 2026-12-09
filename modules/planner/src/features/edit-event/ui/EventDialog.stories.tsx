@@ -16,6 +16,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { modalScroller } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -823,8 +824,9 @@ export const ExpandedLongDescription: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
     const dlg = dialogOf(canvasElement)
-    await expect(dlg.scrollHeight).toBeGreaterThan(dlg.clientHeight)
-    dlg.scrollTop = dlg.scrollHeight
+    const scroller = modalScroller(dlg)
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    scroller.scrollTop = scroller.scrollHeight
     await waitFor(async () => {
       const frame = dlg.getBoundingClientRect()
       await expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(frame.top)
@@ -885,12 +887,12 @@ export const FocusClearsStickyRows: Story = {
     const end = body.getByRole('link', { name: 'https://example.com/near-the-end' })
 
     // Each link half under its row: the browser counts it as in view, and without padding would not scroll it.
-    dlg.scrollTop += top.getBoundingClientRect().top - (head.getBoundingClientRect().top + 8)
+    modalScroller(dlg).scrollTop += top.getBoundingClientRect().top - (head.getBoundingClientRect().top + 8)
     top.focus()
     await waitFor(() =>
       expect(top.getBoundingClientRect().top).toBeGreaterThanOrEqual(head.getBoundingClientRect().bottom - 1),
     )
-    dlg.scrollTop += end.getBoundingClientRect().bottom - (foot.getBoundingClientRect().bottom - 8)
+    modalScroller(dlg).scrollTop += end.getBoundingClientRect().bottom - (foot.getBoundingClientRect().bottom - 8)
     end.focus()
     await waitFor(() =>
       expect(end.getBoundingClientRect().bottom).toBeLessThanOrEqual(foot.getBoundingClientRect().top + 1),

@@ -1,7 +1,7 @@
 {
   "name": "@lc/ui",
   "private": true,
-  "description": "The UI kit: buttons, segmented control, modal dialog and the Tailwind theme tokens. Knows nothing about the plan",
+  "description": "The UI kit: buttons, segmented control, modal dialog, date and time fields and the Tailwind theme tokens. Knows nothing about the plan",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -13,7 +13,10 @@
     "lint": "oxlint -c ../../.oxlintrc.json"
   },
   "dependencies": {
-    "lucide-react": "catalog:"
+    "@internationalized/date": "catalog:",
+    "lucide-react": "catalog:",
+    "react-aria": "catalog:",
+    "react-aria-components": "catalog:"
   },
   "devDependencies": {
     "@storybook/react-vite": "catalog:",

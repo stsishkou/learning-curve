@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { Button } from './button'
 import { Modal } from './modal'
+import { modalScroller } from './testing'
 
 const meta = {
   title: 'UI kit/Modal',
@@ -92,8 +93,9 @@ export const FrameStaysInView: Story = {
   args: { ...long },
   play: async () => {
     const dlg = dialogOf()
-    dlg.scrollTop = (dlg.scrollHeight - dlg.clientHeight) / 2
-    await waitFor(() => expect(dlg.scrollTop).toBeGreaterThan(0))
+    const body = modalScroller(dlg)
+    body.scrollTop = (body.scrollHeight - body.clientHeight) / 2
+    await waitFor(() => expect(body.scrollTop).toBeGreaterThan(0))
     const box = dlg.getBoundingClientRect()
     const heading = within(dlg).getByRole('heading', { name: 'Settings' }).getBoundingClientRect()
     const done = within(dlg).getByRole('button', { name: 'Done' }).getBoundingClientRect()
@@ -167,8 +169,9 @@ export const HeadContentStaysUnderTitle: Story = {
   args: { ...long, head: <p>Under the title</p> },
   play: async () => {
     const dlg = dialogOf()
-    dlg.scrollTop = (dlg.scrollHeight - dlg.clientHeight) / 2
-    await waitFor(() => expect(dlg.scrollTop).toBeGreaterThan(0))
+    const body = modalScroller(dlg)
+    body.scrollTop = (body.scrollHeight - body.clientHeight) / 2
+    await waitFor(() => expect(body.scrollTop).toBeGreaterThan(0))
     const under = within(dlg).getByText('Under the title').getBoundingClientRect()
     const first = dlg.querySelector('[data-row="0"]')?.getBoundingClientRect()
     // The first row has scrolled out above the dialog while the text stays under the title.

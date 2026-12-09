@@ -2,6 +2,7 @@ import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import type { HistoryView } from '@lc/plan-domain'
 import { fixtureNow } from '@lc/plan-domain/fixtures'
+import { modalScroller } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -160,10 +161,11 @@ export const LongHistoryKeepsItsButtons: Story = {
     // The head has a close button too; this is the one in the button row.
     const close = body.getAllByRole('button', { name: m.close() }).at(-1)
     if (!close) throw new Error('no Close button')
-    await expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight)
+    const scroller = modalScroller(dialog)
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
     const box = dialog.getBoundingClientRect()
     await expect(close.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom)
-    dialog.scrollTop = dialog.scrollHeight / 2
+    scroller.scrollTop = scroller.scrollHeight / 2
     await waitFor(() => expect(close.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom))
   },
 }
@@ -176,7 +178,8 @@ export const LongHistoryKeepsItsTitle: Story = {
     const dialog = await body.findByRole('dialog')
     const title = body.getByRole('heading', { name: m.history() })
     const clear = body.getByRole('button', { name: m.history_trim() })
-    dialog.scrollTop = dialog.scrollHeight / 2
+    const scroller = modalScroller(dialog)
+    scroller.scrollTop = scroller.scrollHeight / 2
     const box = dialog.getBoundingClientRect()
     await waitFor(() => expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top))
     await expect(clear.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top)

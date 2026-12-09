@@ -84,15 +84,17 @@ function placeBeside(dlg: HTMLDialogElement, target: Element | null) {
 }
 
 /**
- * Pads the dialog's scrolling by the rows that stick to its top and bottom (the head and the footer), as the theme pads the
- * page by its sticky bars: a control reached with Tab is scrolled clear of them. Without it, a control half under a
- * row counts as in view and stays there.
+ * Pads the dialog body's scrolling by the rows that stick to its top and bottom (the head and the footer), as the theme
+ * pads the page by its sticky bars: a control reached with Tab is scrolled clear of them. Without it, a control half
+ * under a row counts as in view and stays there.
  */
 function padStickyRows(dlg: HTMLDialogElement) {
+  const body = dlg.querySelector<HTMLElement>('[data-modal-scroll]')
   const head = dlg.querySelector<HTMLElement>('[data-modal-head]')
   const foot = dlg.querySelector<HTMLElement>('[data-modal-foot]')
-  dlg.style.scrollPaddingTop = `${head?.offsetHeight ?? 0}px`
-  dlg.style.scrollPaddingBottom = `${foot?.offsetHeight ?? 0}px`
+  if (!body) return
+  body.style.scrollPaddingTop = `${head?.offsetHeight ?? 0}px`
+  body.style.scrollPaddingBottom = `${foot?.offsetHeight ?? 0}px`
 }
 
 const SIZE = {
@@ -197,11 +199,15 @@ export function Modal({
       {...{ closedby: 'any' }}
       aria-labelledby={titleId}
       // m-auto / mx-auto: Tailwind's reset zeroes the margin that centers a modal dialog
-      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} max-h-[calc(100dvh-32px)] overflow-y-auto rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
+      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} overflow-visible rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
       onClose={onClose}
       onClick={backdropClick}
     >
-      <div className={`px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}>
+      {/* The body scrolls, not the dialog: a calendar or a list opened from a field inside is drawn whole. */}
+      <div
+        data-modal-scroll
+        className={`max-h-[calc(100dvh-34px)] overflow-y-auto rounded-[inherit] px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}
+      >
         <div data-modal-head className={HEAD}>
           <div className="flex items-start gap-2 max-md:flex-wrap">
             <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
