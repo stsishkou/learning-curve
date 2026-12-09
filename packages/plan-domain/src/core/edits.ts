@@ -1,6 +1,14 @@
 import { entryEvent } from './away-events'
 import { parseLocal, weekday, ymd } from './dates'
-import { dayEntries, daysOffForAll, mergeDays, parseDayEntry, type DayEntry } from './days'
+import {
+  type AwayDefaults,
+  dayEntries,
+  type DayEntry,
+  daysOffForAll,
+  mergeDays,
+  parseAwayDefaults,
+  parseDayEntry,
+} from './days'
 import { isKindChoice, isSessionKind, isSystemCalendar, PERSONAL_CALENDAR, takesKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
@@ -33,6 +41,8 @@ export type EventPatch = Partial<
     | 'rrule'
     | 'skip'
     | 'kind'
+    | 'dayOff'
+    | 'study'
   >
 > & {
   /** The event's own reminder; `usual` takes it back to the lead kept for every event */
@@ -110,6 +120,8 @@ export interface PlanEdits {
   studyTime?: StudyWindow[]
   /** The days set apart in the viewer, by entry id; `null` takes away one the plan's own content has */
   days?: Record<string, DayEntry | null>
+  /** The switches of each kind of time away, as changed in Settings */
+  away?: AwayDefaults
 }
 
 export const emptyEdits = (): PlanEdits => ({
@@ -176,6 +188,12 @@ export function parsePatch(value: unknown): EventPatch | null {
   if (value.paced !== undefined) {
     if (value.paced !== true) return null
     patch.paced = true
+  }
+  for (const key of ['dayOff', 'study'] as const) {
+    const field = value[key]
+    if (field === undefined) continue
+    if (typeof field !== 'boolean') return null
+    patch[key] = field
   }
   if (value.kind !== undefined) {
     if (!isKindChoice(value.kind)) return null
@@ -297,6 +315,8 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.paced) event.paced = true
   if (patch.reminder !== undefined && patch.reminder !== 'usual') event.reminder = patch.reminder
   if (value.allDay === true) event.allDay = true
+  if (patch.dayOff !== undefined) event.dayOff = patch.dayOff
+  if (patch.study !== undefined) event.study = patch.study
   if (patch.rrule) event.rrule = patch.rrule
   if (patch.rrule && patch.skip?.length) event.skip = patch.skip
   return patchProblem(event, {}) ? null : event
@@ -344,6 +364,8 @@ export function parseEdits(value: unknown): PlanEdits {
   if (dayLimit !== null) edits.dayLimit = dayLimit
   const studyTime = parseStudyTime(value.studyTime)
   if (studyTime) edits.studyTime = studyTime
+  const away = parseAwayDefaults(value.away)
+  if (away) edits.away = away
   if (isRecord(value.days)) {
     const days = Object.entries(value.days).flatMap(([id, raw]): [string, DayEntry | null][] => {
       if (raw === null) return [[id, null]]
@@ -479,7 +501,9 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
   // The events of the days set apart are drawn from the entries each time, never kept: a plan that has them already
   // gets them again as its entries now are.
   const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
-  const awayEvents = (days ?? dayEntries(plan)).filter((entry) => !entry.calendars).map(entryEvent)
+  const away = edits.away ? { ...plan.meta.away, ...edits.away } : plan.meta.away
+  const entries = days ?? dayEntries(plan)
+  const awayEvents = entries.filter((entry) => !entry.calendars).map((entry) => entryEvent(entry, away))
   const events = [
     ...plan.events
       .filter((event) => event.away === undefined)
@@ -521,7 +545,9 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
   const shown = calendars.filter((c) => !goneCalendars.has(c.id))
   const meta = {
     ...plan.meta,
-    ...(days ? { days, holidays: daysOffForAll(days) } : {}),
+    ...(days ? { days } : {}),
+    ...(days || edits.away ? { holidays: daysOffForAll(entries, away) } : {}),
+    ...(away ? { away } : {}),
     planEnd: lastDay,
     title: edits.title ?? plan.meta.title,
     weeklyBudgetHours: edits.budget ?? plan.meta.weeklyBudgetHours,

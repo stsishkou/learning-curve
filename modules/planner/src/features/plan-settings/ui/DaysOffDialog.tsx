@@ -12,6 +12,7 @@ import {
   parseLocal,
   planWithDay,
   sessionsUnder,
+  switchesOf,
   slideMoves,
   ymd,
   type DayDraft,
@@ -24,7 +25,7 @@ import { Button, FIELD, INPUT, Modal, Pencil, Trash2 } from '@lc/ui'
 import { useId, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { DateField, dayKindName } from '../../../shared/ui'
+import { AwaySwitchFields, DateField, dayKindName, ownSwitches } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -136,6 +137,7 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
   const [weeks, setWeeks] = useState(0)
   const [until, setUntil] = useState('')
   const [calendar, setCalendar] = useState(ALL)
+  const [own, setOwn] = useState<{ dayOff?: boolean; study?: boolean }>({})
   const [choice, setChoice] = useState<'slide' | 'rebalance' | 'leave'>('slide')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -148,7 +150,9 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
     ...(name.trim() ? { name: name.trim() } : {}),
     ...(calendar === ALL ? {} : { calendars: [calendar] }),
     ...(weeks ? { repeat: { weeks, until } } : {}),
+    ...own,
   }
+  const usual = switchesOf({ kind }, plan.meta.away)
   const valid = Boolean(from) && (!to || to >= from) && parseDayDraft(draft) !== null
   const under = valid ? sessionsUnder(plan, draft).length : 0
   const moves = under ? slideMoves(planWithDay(plan, draft), { from, calendars: draft.calendars }) : []
@@ -178,6 +182,10 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
     setWeeks(entry?.repeat?.weeks ?? 0)
     setUntil(entry?.repeat?.until ?? '')
     setCalendar(entry?.calendars?.[0] ?? ALL)
+    setOwn({
+      ...(entry?.dayOff === undefined ? {} : { dayOff: entry.dayOff }),
+      ...(entry?.study === undefined ? {} : { study: entry.study }),
+    })
     setError(null)
   }
 
@@ -353,6 +361,10 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
                 />
               )}
             </div>
+            <AwaySwitchFields
+              value={switchesOf({ kind, ...own }, plan.meta.away)}
+              onChange={(next) => setOwn(ownSwitches(next, usual))}
+            />
             {under > 0 && (
               <fieldset className="grid gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
                 <legend className="sr-only">{m.days_off_sessions({ count: under })}</legend>

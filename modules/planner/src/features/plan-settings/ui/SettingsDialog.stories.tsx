@@ -87,3 +87,16 @@ export const RemindersAreSwitchedOnHere: Story = {
     await expect(args.reminder?.toggle).toHaveBeenCalledTimes(1)
   },
 }
+
+/** Each kind of time away has its two switches; changing one stores that kind, and the defaults again are no edit. */
+export const TimeAwayKindsAreSwitched: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    const busy = m.day_kind_busy()
+    await userEvent.click(await body.findByRole('checkbox', { name: m.settings_away_day_off({ kind: busy }) }))
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } },
+    ])
+  },
+}

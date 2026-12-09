@@ -1,7 +1,19 @@
 import { awayUid, entryOfUid, patchedEntry } from './away-events'
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
-import { DAY_KINDS, dayEntries, mergeDays, parseDayDraft, type DayDraft, type DayEntry } from './days'
+import {
+  AWAY_DEFAULTS,
+  AWAY_KINDS,
+  type AwayKind,
+  type AwaySwitches,
+  DAY_KINDS,
+  type DayDraft,
+  dayEntries,
+  type DayEntry,
+  mergeDays,
+  parseDayDraft,
+  parseSwitches,
+} from './days'
 import {
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
@@ -202,6 +214,8 @@ export type PlanChange =
   | { type: 'plan.dayLimit'; hours: number | null }
   /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
   | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
+  /** Whether a kind of time away counts as a day off and whether study may happen there; null: the defaults */
+  | { type: 'plan.away'; kind: AwayKind; switches: AwaySwitches | null }
   /**
    * Moves the open sessions past the days without study: in each calendar with a session on such a day on or after
    * `from`, that session and the later ones refill the days the course studies on, in order
@@ -391,6 +405,12 @@ export function parseChange(input: unknown): PlanChange {
       const hours = halfHours(input.hours, DAY_LIMIT_RANGE)
       if (hours === null) return fail(`hours must be ${DAY_LIMIT_RANGE.min} to ${DAY_LIMIT_RANGE.max}, or null`)
       return { type: 'plan.dayLimit', hours }
+    }
+    case 'plan.away': {
+      const kind = AWAY_KINDS.find((k) => k === input.kind) ?? fail(`kind must be one of ${AWAY_KINDS.join(', ')}`)
+      if (input.switches === null) return { type: 'plan.away', kind, switches: null }
+      const switches = parseSwitches(input.switches) ?? fail('switches must be { dayOff, study } as booleans, or null')
+      return { type: 'plan.away', kind, switches }
     }
     case 'plan.studyTime': {
       if (input.windows === null) return { type: 'plan.studyTime', windows: null }
@@ -1037,6 +1057,16 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (change.windows === null) delete next.studyTime
       else next.studyTime = change.windows
       break
+    case 'plan.away': {
+      const { [change.kind]: _old, ...others } = next.away ?? {}
+      const usual = AWAY_DEFAULTS[change.kind]
+      const same =
+        !change.switches || (change.switches.dayOff === usual.dayOff && change.switches.study === usual.study)
+      const away = same ? others : { ...others, [change.kind]: change.switches }
+      if (Object.keys(away).length) next.away = away
+      else delete next.away
+      break
+    }
     case 'events.slide': {
       const unknown = change.calendars?.find((id) => !calendarExists(id))
       if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)

@@ -26,6 +26,18 @@ const DAY: Schema = {
   examples: ['2026-11-23'],
 }
 
+const SWITCH_DAY_OFF: Schema = {
+  type: 'boolean',
+  description:
+    'Time away only, and only when the person says so: true when its weekdays lower the weekly budget by a fifth each, false when they do not. Without it, its kind decides (`meta.away`): a holiday, a day off, sick leave and a vacation do; a label and a busy whole day do not.',
+}
+
+const SWITCH_STUDY: Schema = {
+  type: 'boolean',
+  description:
+    'Time away only, and only when the person says so: true when study may be planned on its days, false when they are kept free of it. Without it, its kind decides (`meta.away`): only a label lets study in.',
+}
+
 const DAY_ENTRY: Schema = {
   type: 'object',
   required: ['kind', 'from'],
@@ -52,6 +64,8 @@ const DAY_ENTRY: Schema = {
       description:
         'The `id` of each calendar the days hold for: that course is paused and the others go on. Leave out for all.',
     },
+    dayOff: SWITCH_DAY_OFF,
+    study: SWITCH_STUDY,
     repeat: {
       type: 'object',
       required: ['weeks', 'until'],
@@ -201,6 +215,8 @@ const EVENT: Schema = {
       ...DAY,
       description: 'The day that repeat was on in its series. Kept by the app: read it, never send it.',
     },
+    dayOff: SWITCH_DAY_OFF,
+    study: SWITCH_STUDY,
     away: {
       type: 'string',
       enum: [...DAY_KINDS],
@@ -285,6 +301,11 @@ export const PLAN_SCHEMA: Schema = {
           type: 'string',
           description:
             'The `id` of the calendar whose deadline the person counts down to. Without it, the nearest deadline. A calendar\'s deadline is its earliest event of kind "milestone".',
+        },
+        away: {
+          type: 'object',
+          description:
+            'The kinds of time away whose switches the person changed in Settings, by kind (`holiday`, `off`, `sick`, `vacation`, `note`, `busy` for a busy whole day): `{ "dayOff": boolean, "study": boolean }`. A kind not here keeps its defaults. An item may override its kind with its own `dayOff` and `study`.',
         },
         dayLimit: {
           type: 'number',
@@ -391,7 +412,7 @@ const NEW_SESSION_PROPERTIES: Schema = {
   allDay: {
     type: 'boolean',
     description:
-      'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget. With "availability": "free" it is only a marker.',
+      'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget unless its `dayOff` or its kind in `meta.away` says so. With "availability": "free" it is only a marker.',
   },
   kind: {
     enum: ['study', 'lab', 'quiz', 'exam', 'personal', 'milestone'],
@@ -525,6 +546,8 @@ const CHANGES: Schema[] = [
             description:
               'The full list of days a repeating event does not happen on. It replaces the list in the plan.',
           },
+          dayOff: SWITCH_DAY_OFF,
+          study: SWITCH_STUDY,
         },
       },
     },

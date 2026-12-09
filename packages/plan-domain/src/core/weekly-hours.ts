@@ -1,3 +1,4 @@
+import { budgetDaysOff } from './away'
 import { DAY, parseLocal, weekday, ymd } from './dates'
 import { isStudy } from './kinds'
 import { studyDayOf, windowsByDay } from './study-window'
@@ -27,7 +28,7 @@ export function weeklyHours(plan: Plan): Record<string, number> {
  * neither does a label, one course's pause or a busy all-day event.
  */
 export function weekBudget(plan: Plan, monday: number): number {
-  const off = new Set(plan.meta.holidays)
+  const off = budgetDaysOff(plan)
   const open = [0, 1, 2, 3, 4].filter((i) => !off.has(ymd(monday + i * DAY))).length
   return Math.floor(((plan.meta.weeklyBudgetHours * open) / 5) * 2) / 2
 }

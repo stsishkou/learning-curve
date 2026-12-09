@@ -275,8 +275,12 @@ ${code(habit)}
 - Days without study (a trip, a day off, sick leave) are not a new event: use \`day.save\`. Each entry for every
   calendar shows in \`get_plan\` as an all-day event of \`personal\` with \`"away"\` set to its kind and the uid
   \`away-<id>@learning-curve\`: change it by its \`id\` with \`day.save\` or \`day.remove\`, or with \`event.patch\`
-  (title, start, end) and \`event.remove\` on that uid. An event with \`"allDay": true\` is for something that
-  happens on those days and should show in a calendar; busy, it keeps sessions off them too.
+  (title, start, end, \`dayOff\`, \`study\`) and \`event.remove\` on that uid. An event with \`"allDay": true\` is for
+  something that happens on those days and should show in a calendar; busy, it keeps sessions off them too.
+- Time away has two switches, set only when the person asks: \`dayOff\` (its weekdays lower the weekly budget) and
+  \`study\` (study may be planned on its days). Its kind decides without them (\`meta.away\`): a day set apart is a day
+  off without study, a label is neither, a busy whole day keeps study off without lowering the budget. Set them on an
+  entry (\`day.save\`) or on a whole-day event of \`personal\` (\`event.patch\`).
 - \`start\` and \`end\` are the first repeat; it must fall on one of the named days.
 - Use \`"availability": "free"\` when it should not block study time; leave it out when it does.
 - **A course session is never a repeat.** A repeat cannot be marked done and does not count toward progress.

@@ -7,6 +7,7 @@ import {
   groupKey,
   groupOf,
   hm,
+  eventSwitches,
   isCustomEvent,
   isSession,
   isKindChoice,
@@ -50,7 +51,7 @@ import {
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { ratioOf, reminderText, useKept } from '../../../shared/lib'
-import { PartMark, RepeatScopeDialog, SittingBar, sittingLabel } from '../../../shared/ui'
+import { AwaySwitchFields, PartMark, RepeatScopeDialog, SittingBar, sittingLabel } from '../../../shared/ui'
 import { repeatText } from '../model/repeat-text'
 import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
 import { useEventExpanded } from '../model/use-event-expanded'
@@ -344,6 +345,7 @@ export function EventDialog({
     event && shownDay && !event.allDay && event.availability !== 'free'
       ? overlaps(`${shownDay}T${event.start.slice(11, 16)}`, `${shownDay}T${event.end.slice(11, 16)}`)
       : []
+  const switches = event ? eventSwitches(plan, event) : null
 
   const viewing = event !== null && !editing
   const formFooter = (
@@ -684,6 +686,15 @@ export function EventDialog({
           {ownOverlaps.length > 0 && (
             <div className="mt-2.5">
               <OverlapNote overlaps={ownOverlaps} />
+            </div>
+          )}
+          {canEdit && switches && (
+            <div className="mt-3">
+              <AwaySwitchFields
+                value={switches}
+                disabled={busy}
+                onChange={(patch) => void run({ type: 'event.patch', uid: event.uid, patch })}
+              />
             </div>
           )}
           {event.description && (

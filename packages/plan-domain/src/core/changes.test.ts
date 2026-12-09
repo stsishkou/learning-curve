@@ -145,6 +145,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'plan.budget': { type: 'plan.budget', hours: 10 },
   'plan.dayLimit': { type: 'plan.dayLimit', hours: 3 },
   'plan.studyTime': { type: 'plan.studyTime', windows: [{ day: 1, from: '19:00', to: '22:00' }] },
+  'plan.away': { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } },
   'reviews.plan': { type: 'reviews.plan', reviews: [session({ title: 'Review' })] },
   'course.add': { type: 'course.add', name: 'New course', color: '#0A7F5A', sessions: [courseSession] },
   'events.add': { type: 'events.add', events: [session(), session({ title: 'Extra 2' })] },

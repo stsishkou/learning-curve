@@ -1,4 +1,4 @@
-import type { DayEntry, DayKind } from './days'
+import type { AwayDefaults, DayEntry, DayKind } from './days'
 
 /** One target calendar in Google Calendar / Outlook. Events are imported into the calendar with the same name. */
 export interface PlanCalendar {
@@ -90,6 +90,10 @@ export interface PlanEvent {
    * «Личное» with the uid `away-<id>@learning-curve`. Change it with `day.save` and `day.remove`; a patch or a removal
    * of the event changes the entry
    */
+  /** Time away only: its own "counts as a day off", over its kind's */
+  dayOff?: boolean
+  /** Time away only: its own "study may happen here", over its kind's */
+  study?: boolean
   away?: DayKind
 }
 
@@ -122,6 +126,8 @@ export interface PlanMeta {
    * Without it: Monday to Friday, at the hours the sessions keep (`studyTimeOf`)
    */
   studyTime?: StudyWindow[]
+  /** The switches of each kind of time away, as changed in Settings */
+  away?: AwayDefaults
 }
 
 /** A week as the person reviewed it: their note, and the week's numbers when the review was saved. */

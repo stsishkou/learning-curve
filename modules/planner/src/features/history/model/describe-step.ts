@@ -2,7 +2,7 @@ import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, type HistoryStep } from '@lc/plan-domain'
 
-import { dayKindName, studyTimeText } from '../../../shared/ui'
+import { awayKindName, dayKindName, studyTimeText } from '../../../shared/ui'
 
 const sign = (n: number) => (n < 0 ? '−' : '+')
 
@@ -88,6 +88,10 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return change.windows === null
         ? m.history_study_time_off()
         : m.history_study_time({ text: studyTimeText(change.windows) })
+    case 'plan.away': {
+      const kind = awayKindName(change.kind)
+      return change.switches === null ? m.history_away_usual({ kind }) : m.history_away({ kind })
+    }
     case 'day.save': {
       const { from, to = from, name, kind } = change.entry
       const days =

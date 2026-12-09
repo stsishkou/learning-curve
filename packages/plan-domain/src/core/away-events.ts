@@ -1,5 +1,5 @@
 import { addDays, DAY, parseLocal, weekday, ymd } from './dates'
-import { blocksStudy, parseDayDraft, type DayEntry, type DayKind } from './days'
+import { blocksStudy, parseDayDraft, type AwayDefaults, type DayEntry, type DayKind } from './days'
 import type { EventPatch } from './edits'
 import { PERSONAL_CALENDAR } from './kinds'
 import { intervalOf, untilOf, weeklyRule } from './recurrence'
@@ -27,7 +27,7 @@ export const DAY_KIND_TITLES: Readonly<Record<DayKind, string>> = {
  * and a weekly repeat on its first weekday for one that comes back. Every reader of events sees it; the entry stays
  * the one thing stored.
  */
-export function entryEvent(entry: DayEntry): PlanEvent {
+export function entryEvent(entry: DayEntry, defaults?: AwayDefaults): PlanEvent {
   const first = parseLocal(`${entry.from}T00:00`)
   return {
     uid: awayUid(entry.id),
@@ -37,12 +37,14 @@ export function entryEvent(entry: DayEntry): PlanEvent {
     end: `${addDays(entry.to ?? entry.from, 1)}T00:00`,
     description: '',
     kind: 'personal',
-    availability: blocksStudy(entry) ? 'busy' : 'free',
+    availability: blocksStudy(entry, defaults) ? 'busy' : 'free',
     allDay: true,
     ...(entry.repeat
       ? { rrule: weeklyRule([weekday(first)], { until: entry.repeat.until, interval: entry.repeat.weeks }) }
       : {}),
     away: entry.kind,
+    ...(entry.dayOff === undefined ? {} : { dayOff: entry.dayOff }),
+    ...(entry.study === undefined ? {} : { study: entry.study }),
   }
 }
 
@@ -54,7 +56,7 @@ const PASSED: ReadonlySet<string> = new Set(['description', 'reminder'])
  * stays in «Личное» with its kind; what an entry cannot hold is an error, as a string.
  */
 export function patchedEntry(entry: DayEntry, patch: EventPatch): DayEntry | string {
-  const { title, start, end, rrule, calendar, ...rest } = patch
+  const { title, start, end, rrule, calendar, dayOff, study, ...rest } = patch
   const other = Object.keys(rest).find((key) => !PASSED.has(key))
   if (other !== undefined || (calendar !== undefined && calendar !== PERSONAL_CALENDAR)) {
     return `"${awayUid(entry.id)}" is a day set apart: it stays in «Личное» with its kind; change it with day.save`
@@ -81,6 +83,8 @@ export function patchedEntry(entry: DayEntry, patch: EventPatch): DayEntry | str
     ...(name ? { name } : {}),
     ...(entry.calendars ? { calendars: entry.calendars } : {}),
     ...(until !== undefined && weeks !== undefined ? { repeat: { weeks, until } } : {}),
+    dayOff: dayOff ?? entry.dayOff,
+    study: study ?? entry.study,
   })
   return draft ? { id: entry.id, ...draft } : `"${awayUid(entry.id)}" cannot take these days: change it with day.save`
 }

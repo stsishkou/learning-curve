@@ -221,3 +221,19 @@ export const ARepeatNeedsItsLastDay: Story = {
     await expect(args.onApply).not.toHaveBeenCalled()
   },
 }
+
+/** An entry may say otherwise than its kind: a vacation where study may happen keeps that switch as its own. */
+export const AnEntryKeepsItsOwnSwitches: Story = {
+  args: { plan: fixturePlan },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.click(await body.findByRole('radio', { name: m.day_kind_vacation() }))
+    await typeDateTime(dateTimeField(document.body, m.days_off_from()), '2026-12-14')
+    await expect(body.getByRole('checkbox', { name: m.away_day_off() })).toBeChecked()
+    await userEvent.click(body.getByRole('checkbox', { name: m.away_study() }))
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'day.save', entry: { kind: 'vacation', from: '2026-12-14', study: true } }),
+    ])
+  },
+}

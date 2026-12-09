@@ -85,5 +85,7 @@ export function slideMoves(
 export function planWithDay(plan: Plan, draft: DayDraft): Plan {
   const { id = 'draft', ...entry } = draft
   const days = mergeDays(dayEntries(plan), { [id]: { id, ...entry } })
-  return blocksStudy(entry) ? { ...plan, meta: { ...plan.meta, days, holidays: daysOffForAll(days) } } : plan
+  return blocksStudy(entry, plan.meta.away)
+    ? { ...plan, meta: { ...plan.meta, days, holidays: daysOffForAll(days, plan.meta.away) } }
+    : plan
 }

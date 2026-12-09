@@ -9,6 +9,69 @@ import type { Plan, PlanEvent } from './types'
 export const DAY_KINDS = ['holiday', 'off', 'sick', 'vacation', 'note'] as const
 export type DayKind = (typeof DAY_KINDS)[number]
 
+/** Why a day is away: the kind of a day set apart, or `busy` for a busy all-day event. */
+export type AwayKind = DayKind | 'busy'
+export const AWAY_KINDS: readonly AwayKind[] = [...DAY_KINDS, 'busy']
+
+/** What time away means to the plan; kept in the planner, never sent to a calendar app as its own field. */
+export interface AwaySwitches {
+  /** It counts as a day off: a weekday of it lowers the week's budget by a fifth */
+  dayOff: boolean
+  /** Study may happen here: the day is not kept free of sessions */
+  study: boolean
+}
+
+/** The switches of a kind as Settings changed them; a kind not here keeps `AWAY_DEFAULTS` */
+export type AwayDefaults = Partial<Record<AwayKind, AwaySwitches>>
+
+/**
+ * A day set apart is a day off without study, a label is neither, and a busy whole day keeps study off without
+ * lowering the budget: the owner's busy day at the dacha is not a holiday unless said so.
+ */
+export const AWAY_DEFAULTS: Readonly<Record<AwayKind, AwaySwitches>> = {
+  holiday: { dayOff: true, study: false },
+  off: { dayOff: true, study: false },
+  sick: { dayOff: true, study: false },
+  vacation: { dayOff: true, study: false },
+  note: { dayOff: false, study: true },
+  busy: { dayOff: false, study: false },
+}
+
+/** An item of time away with its own switches, when it has them */
+export interface AwaySwitchable {
+  kind: AwayKind
+  dayOff?: boolean | undefined
+  study?: boolean | undefined
+}
+
+/** The switches of an item: its own, else its kind's as Settings have them, else the defaults. */
+export function switchesOf(item: AwaySwitchable, defaults?: AwayDefaults): AwaySwitches {
+  const kind = defaults?.[item.kind] ?? AWAY_DEFAULTS[item.kind]
+  return { dayOff: item.dayOff ?? kind.dayOff, study: item.study ?? kind.study }
+}
+
+const isAwayKind = (value: unknown): value is AwayKind => AWAY_KINDS.some((kind) => kind === value)
+
+/** Both switches from untrusted input; null when either is missing or not a boolean. */
+export function parseSwitches(raw: unknown): AwaySwitches | null {
+  if (typeof raw !== 'object' || raw === null || !('dayOff' in raw) || !('study' in raw)) return null
+  const { dayOff, study } = raw
+  return typeof dayOff === 'boolean' && typeof study === 'boolean' ? { dayOff, study } : null
+}
+
+/** The kinds' switches from untrusted input, the ones that differ from the defaults; null when there are none. */
+export function parseAwayDefaults(raw: unknown): AwayDefaults | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const defaults: AwayDefaults = {}
+  for (const [kind, value] of Object.entries(raw)) {
+    const switches = parseSwitches(value)
+    if (!isAwayKind(kind) || !switches) continue
+    const usual = AWAY_DEFAULTS[kind]
+    if (switches.dayOff !== usual.dayOff || switches.study !== usual.study) defaults[kind] = switches
+  }
+  return Object.keys(defaults).length ? defaults : null
+}
+
 /** A day or a run of days set apart from study, kept beside the calendars and not in one of them. */
 export interface DayEntry {
   id: string
@@ -25,6 +88,10 @@ export interface DayEntry {
    * second Friday off. The days must be over before they come back
    */
   repeat?: DayRepeat
+  /** Its own "counts as a day off", over its kind's */
+  dayOff?: boolean
+  /** Its own "study may happen here", over its kind's */
+  study?: boolean
 }
 
 export interface DayRepeat {
@@ -81,6 +148,8 @@ export function parseDayDraft(raw: unknown): Omit<DayEntry, 'id'> | null {
     ...(name ? { name } : {}),
     ...(calendars.length ? { calendars } : {}),
     ...(repeat ? { repeat } : {}),
+    ...(typeof raw.dayOff === 'boolean' ? { dayOff: raw.dayOff } : {}),
+    ...(typeof raw.study === 'boolean' ? { study: raw.study } : {}),
   }
 }
 
@@ -111,8 +180,9 @@ export const lastDayOf = (entry: Pick<DayEntry, 'from' | 'to' | 'repeat'>): stri
 export const coversDay = (entry: Pick<DayEntry, 'from' | 'to' | 'repeat'>, day: string): boolean =>
   entry.repeat ? entryDays(entry).includes(day) : entry.from <= day && day <= (entry.to ?? entry.from)
 
-/** Whether the entry keeps study off its days: a label never does. */
-export const blocksStudy = (entry: Pick<DayEntry, 'kind'>) => entry.kind !== 'note'
+/** Whether the entry keeps study off its days: by its kind (a label never does) unless it or Settings say otherwise. */
+export const blocksStudy = (entry: Pick<DayEntry, 'kind' | 'study'>, defaults?: AwayDefaults) =>
+  !switchesOf(entry, defaults).study
 
 /** The id of the entry a day without study of the plan's own content stands for */
 export const contentDayId = (day: string) => `holiday-${day}`
@@ -136,24 +206,24 @@ export function mergeDays(base: readonly DayEntry[], edits: Readonly<Record<stri
 }
 
 /** The days without study in every calendar, sorted: what the entries that name no calendar cover. */
-export function daysOffForAll(entries: readonly DayEntry[]): string[] {
-  const days = entries.filter((entry) => blocksStudy(entry) && !entry.calendars).flatMap(entryDays)
+export function daysOffForAll(entries: readonly DayEntry[], defaults?: AwayDefaults): string[] {
+  const days = entries.filter((entry) => blocksStudy(entry, defaults) && !entry.calendars).flatMap(entryDays)
   return [...new Set(days)].toSorted()
 }
 
 /** The days without study for `calendar` alone: what the entries that name it cover. */
 export function daysOffFor(plan: Plan, calendar: string): string[] {
   return (plan.meta.days ?? [])
-    .filter((entry) => blocksStudy(entry) && entry.calendars?.includes(calendar))
+    .filter((entry) => blocksStudy(entry, plan.meta.away) && entry.calendars?.includes(calendar))
     .flatMap(entryDays)
 }
 
 /** The open sessions that start on a day the entry keeps study off: the ones it leaves on a day without study. */
 export function sessionsUnder(
   plan: Plan,
-  entry: Pick<DayEntry, 'kind' | 'from' | 'to' | 'calendars' | 'repeat'>,
+  entry: Pick<DayEntry, 'kind' | 'from' | 'to' | 'calendars' | 'repeat' | 'study'>,
 ): PlanEvent[] {
-  if (!blocksStudy(entry)) return []
+  if (!blocksStudy(entry, plan.meta.away)) return []
   const days = new Set(entryDays(entry))
   return plan.events.filter((e) => {
     const day = e.start.slice(0, 10)
@@ -173,7 +243,7 @@ export function entriesOn(plan: Plan, day: string): DayEntry[] {
  */
 export function endedSickLeave(plan: Plan, today: string): DayEntry | null {
   const entries = plan.meta.days ?? []
-  const covered = entries.some((entry) => blocksStudy(entry) && coversDay(entry, today))
+  const covered = entries.some((entry) => blocksStudy(entry, plan.meta.away) && coversDay(entry, today))
   if (covered) return null
   return entries.find((entry) => entry.kind === 'sick' && addDays(lastDayOf(entry), 1) === today) ?? null
 }

@@ -75,3 +75,25 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `packages/plan-domain/src/core/away.test.ts` "a busy all-day event or a personal event of a course is offered"
   Pin: `modules/planner/src/pages/planner/ui/AwayElsewhereBar.stories.tsx` "OffersAMoveToPersonal"
   Why: the owner, 9 Dec, via the research §6.1 stage 4: "never moved silently".
+
+## The switches
+
+- **TA-switch-defaults** (holds) Each kind of time away has two switches, "counts as a day off" and "study may happen
+  here": a holiday, a day off, sick leave and a vacation are a day off without study, a label is neither and lets
+  study in, and a busy whole day keeps study off without being a day off.
+  Pin: `packages/plan-domain/src/core/away.test.ts` "each kind has its defaults: a day set apart is a day off without study, a label and a busy day are neither"
+  Why: the owner, 9 Dec (research §7): two planner-only switches with per-kind defaults in Settings.
+- **TA-switch-override** (holds) Settings change a kind for every item that does not say otherwise, and an item (an
+  entry, or an event of time away) may override either switch; the kind's defaults again are no edit.
+  Pin: `packages/plan-domain/src/core/away.test.ts` "an item overrides its kind, and Settings change a kind for every item that does not"
+  Pin: `packages/plan-domain/src/core/away.test.ts` "Settings change a kind with plan.away; the defaults again are no edit"
+  Pin: `packages/plan-domain/src/core/away.test.ts` "an item keeps its own switches, set on its event: an entry through its entry, an event as a patch"
+- **TA-switch-effect** (holds) A day where study may happen is not blocked, and a weekday that counts as a day off
+  lowers the week's budget, whichever kind it is.
+  Pin: `packages/plan-domain/src/core/away.test.ts` "a day where study may happen is not blocked, a busy whole day switched to a day off is, and both say so"
+  Pin: `packages/plan-domain/src/core/weekly-hours.test.ts` "a busy whole day switched to a day off lowers the budget; a vacation where study may happen still does"
+- **TA-switch-screens** (holds) Settings list the kinds with their two switches; Days off and a day of time away in the
+  event dialog show the item's own.
+  Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "TimeAwayKindsAreSwitched"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "AnEntryKeepsItsOwnSwitches"
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "TimeAwayHasItsSwitches"

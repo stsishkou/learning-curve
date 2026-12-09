@@ -1,10 +1,15 @@
 import { m } from '@lc/i18n/messages'
 import {
+  AWAY_DEFAULTS,
+  AWAY_KINDS,
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
   defaultStudyHours,
   sameStudyTime,
   studyTimeOf,
+  switchesOf,
+  type AwayKind,
+  type AwaySwitches,
   type Plan,
   type PlanChange,
   type StudyWindow,
@@ -13,7 +18,7 @@ import { Button, FIELD, INPUT, Modal } from '@lc/ui'
 import { useId, useState, type SubmitEvent } from 'react'
 
 import { REMINDER_LEADS, useKept } from '../../../shared/lib'
-import { StudyTimeEditor, studyTimeProblem } from '../../../shared/ui'
+import { awayKindName, StudyTimeEditor, studyTimeProblem } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -48,6 +53,8 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
   // Hours the plan does not keep are a guess that moves with the sessions: they become the person's only when the
   // person says so, by the tick or by changing them.
   const [mine, setMine] = useState(kept)
+  const kindsOf = () => new Map(AWAY_KINDS.map((kind) => [kind, switchesOf({ kind }, plan.meta.away)]))
+  const [away, setAway] = useState<ReadonlyMap<AwayKind, AwaySwitches>>(kindsOf)
   const [lead, setLead] = useState(reminder?.lead ?? 0)
   const [reminding, setReminding] = useState(reminder?.on ?? false)
   const [busy, setBusy] = useState(false)
@@ -69,6 +76,14 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
     if (onApply && nextLimit !== (dayLimit ?? null)) changes.push({ type: 'plan.dayLimit', hours: nextLimit })
     if (onApply && mine && (!kept || !sameStudyTime(windows, studyTimeOf(plan)))) {
       changes.push({ type: 'plan.studyTime', windows })
+    }
+    const was = kindsOf()
+    for (const [kind, now] of away) {
+      const before = was.get(kind)
+      if (!onApply || (before?.dayOff === now.dayOff && before.study === now.study)) continue
+      const usual = AWAY_DEFAULTS[kind]
+      const same = usual.dayOff === now.dayOff && usual.study === now.study
+      changes.push({ type: 'plan.away', kind, switches: same ? null : now })
     }
     if (!onApply || !changes.length) {
       onClose()
@@ -167,6 +182,48 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
                 {!kept && <b className="font-medium text-ink">{m.settings_study_time_guess()} </b>}
                 {m.settings_study_time_hint()}
               </p>
+            </fieldset>
+            <fieldset className={FIELD} aria-describedby={`${ids}-away-hint`} data-away-kinds>
+              <legend>{m.settings_away()}</legend>
+              <table className="w-full text-[13.5px] text-ink">
+                <thead>
+                  <tr className="text-left text-[12px] text-muted">
+                    <th className="py-1 font-normal">{m.settings_away_kind()}</th>
+                    <th className="py-1 font-normal">{m.away_day_off()}</th>
+                    <th className="py-1 font-normal">{m.away_study()}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...away].map(([kind, switches]) => {
+                    const name = awayKindName(kind)
+                    const set = (next: AwaySwitches) => setAway(new Map(away).set(kind, next))
+                    return (
+                      <tr key={kind}>
+                        <th scope="row" className="py-1 text-left font-normal">
+                          {name}
+                        </th>
+                        <td className="py-1">
+                          <input
+                            type="checkbox"
+                            aria-label={m.settings_away_day_off({ kind: name })}
+                            checked={switches.dayOff}
+                            onChange={(e) => set({ ...switches, dayOff: e.target.checked })}
+                          />
+                        </td>
+                        <td className="py-1">
+                          <input
+                            type="checkbox"
+                            aria-label={m.settings_away_study({ kind: name })}
+                            checked={switches.study}
+                            onChange={(e) => set({ ...switches, study: e.target.checked })}
+                          />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              <p id={`${ids}-away-hint`}>{m.settings_away_hint()}</p>
             </fieldset>
           </>
         )}

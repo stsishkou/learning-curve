@@ -167,13 +167,15 @@ export {
   allDaySpan,
   daysOf,
 } from './occurrences'
-export { awayDays, awayElsewhere, type AwayDay, type AwayKind } from './away'
+export { awayDays, awayElsewhere, awayKindOf, budgetDaysOff, eventSwitches, type AwayDay } from './away'
 export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
 export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
 export { planWithDay, slideMoves, type SlideMove } from './slide'
 export {
+  AWAY_DEFAULTS,
+  AWAY_KINDS,
   DAY_KINDS,
   DAY_NAME_MAX,
   blocksStudy,
@@ -188,8 +190,12 @@ export {
   lastDayOf,
   parseDayDraft,
   sessionsUnder,
+  switchesOf,
+  type AwayDefaults,
+  type AwaySwitches,
   type DayDraft,
   type DayEntry,
+  type AwayKind,
   type DayKind,
   type DayRepeat,
 } from './days'

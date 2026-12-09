@@ -1,11 +1,8 @@
-import { addDays, parseLocal, ymd } from './dates'
-import { blocksStudy, dayEntries, entryDays, type DayKind } from './days'
+import { addDays, DAY, parseLocal, ymd } from './dates'
+import { dayEntries, entryDays, switchesOf, type AwayKind, type AwaySwitches } from './days'
 import { isSystemCalendar } from './kinds'
 import { daysOf, occurrences } from './occurrences'
 import type { Plan, PlanEvent } from './types'
-
-/** Why a day is away: the kind of a day set apart, or `busy` for a busy all-day event. */
-export type AwayKind = DayKind | 'busy'
 
 /** One item of time away on one day. */
 export interface AwayDay {
@@ -18,9 +15,15 @@ export interface AwayDay {
   name?: string
   /** It keeps study off the day */
   blocks: boolean
+  /** It counts as a day off */
+  dayOff: boolean
 }
 
 const NO_CALENDARS: ReadonlySet<string> = new Set()
+/** How far past the last event a repeat without an end still counts */
+const AHEAD = 366 * DAY
+
+const flags = (switches: AwaySwitches) => ({ blocks: !switches.study, dayOff: switches.dayOff })
 
 /**
  * An all-day event that is time away: one of «Личное», or a busy one of any calendar, which blocks its days. A free
@@ -28,6 +31,16 @@ const NO_CALENDARS: ReadonlySet<string> = new Set()
  */
 const isAwayEvent = (e: PlanEvent) =>
   e.allDay === true && e.away === undefined && (isSystemCalendar(e.calendar) || e.availability === 'busy')
+
+/** The kind of time away an event is: its entry's, `busy`, or `note` for a free whole day of «Личное»; null when none. */
+export const awayKindOf = (e: PlanEvent): AwayKind | null =>
+  e.away ?? (isAwayEvent(e) ? (e.availability === 'busy' ? 'busy' : 'note') : null)
+
+/** The switches of an event that is time away, over its kind's as the plan's Settings have them; null for any other. */
+export function eventSwitches(plan: Plan, e: PlanEvent): AwaySwitches | null {
+  const kind = awayKindOf(e)
+  return kind === null ? null : switchesOf({ kind, dayOff: e.dayOff, study: e.study }, plan.meta.away)
+}
 
 /**
  * The days away from `from` to `to` (`YYYY-MM-DD`, both included), whatever calendars are shown: the days set apart
@@ -45,7 +58,7 @@ export function awayDays(plan: Plan, from: string, to: string): Map<string, Away
         id: entry.id,
         kind: entry.kind,
         ...(entry.name === undefined ? {} : { name: entry.name }),
-        blocks: blocksStudy(entry),
+        ...flags(switchesOf(entry, plan.meta.away)),
       })
     }
   }
@@ -53,10 +66,11 @@ export function awayDays(plan: Plan, from: string, to: string): Map<string, Away
   if (events.length) {
     const range = { s: parseLocal(`${from}T00:00`), e: parseLocal(`${addDays(to, 1)}T00:00`) }
     for (const o of occurrences({ ...plan, events }, range.s, range.e, NO_CALENDARS)) {
-      const busy = o.availability === 'busy'
+      const kind = o.availability === 'busy' ? 'busy' : 'note'
+      const switches = flags(switchesOf({ kind, dayOff: o.dayOff, study: o.study }, plan.meta.away))
       for (const d of daysOf(o)) {
         if (d < range.s || d >= range.e) continue
-        items.push({ day: ymd(d), id: o.uid, kind: busy ? 'busy' : 'note', name: o.title, blocks: busy })
+        items.push({ day: ymd(d), id: o.uid, kind, name: o.title, ...switches })
       }
     }
   }
@@ -81,4 +95,21 @@ export function awayElsewhere(plan: Plan): PlanEvent[] {
         (e.kind === 'personal' || (e.allDay === true && e.availability === 'busy')),
     )
     .toSorted((a, b) => a.start.localeCompare(b.start))
+}
+
+/**
+ * The days that count as a day off, `YYYY-MM-DD`: of the days set apart for every calendar and the events of time
+ * away, the ones whose switch says so. What a week's budget is lowered by.
+ */
+export function budgetDaysOff(plan: Plan): ReadonlySet<string> {
+  const entries = dayEntries(plan).filter((entry) => !entry.calendars && switchesOf(entry, plan.meta.away).dayOff)
+  const days = new Set(entries.flatMap(entryDays))
+  const events = plan.events.filter((e) => e.away === undefined && eventSwitches(plan, e)?.dayOff === true)
+  if (!events.length) return days
+  const from = Math.min(...events.map((e) => parseLocal(e.start)))
+  const to = Math.max(...plan.events.map((e) => parseLocal(e.end))) + AHEAD
+  for (const o of occurrences({ ...plan, events }, from, to, NO_CALENDARS)) {
+    for (const d of daysOf(o)) days.add(ymd(d))
+  }
+  return days
 }
