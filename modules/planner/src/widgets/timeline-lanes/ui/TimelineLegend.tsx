@@ -8,10 +8,12 @@ interface Props {
   paused: boolean
   /** The weekly load is drawn */
   load: boolean
+  /** Days away are drawn across the lanes */
+  away?: boolean | undefined
 }
 
 /** What every mark on the lanes means; the pause, the load and the two marks of a change only while there is one. */
-export function TimelineLegend({ changed, paused, load }: Props) {
+export function TimelineLegend({ changed, paused, load, away = false }: Props) {
   const items: { label: string; mark: string }[] = [
     { label: m.timeline_legend_done(), mark: `${DOT} bg-muted` },
     { label: m.timeline_legend_ahead(), mark: `${DOT} bg-[color-mix(in_srgb,var(--muted)_45%,var(--surface))]` },
@@ -24,6 +26,9 @@ export function TimelineLegend({ changed, paused, load }: Props) {
     { label: m.timeline_legend_late(), mark: `${SWATCH} bg-[color-mix(in_srgb,var(--today)_40%,transparent)]` },
     ...(paused ? [{ label: m.timeline_legend_pause(), mark: 'h-0 w-4 border-t-2 border-dotted border-muted' }] : []),
     ...(load ? [{ label: m.timeline_legend_over(), mark: `${SWATCH} bg-today` }] : []),
+    ...(away
+      ? [{ label: m.timeline_away(), mark: `${SWATCH} bg-[color-mix(in_srgb,var(--away)_35%,transparent)]` }]
+      : []),
     ...(changed
       ? [
           { label: m.timeline_legend_before(), mark: 'h-0 w-4 border-t-2 border-dashed border-muted' },

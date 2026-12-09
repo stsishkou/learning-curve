@@ -1,6 +1,20 @@
+import { entryEvent } from './away-events'
 import { parseLocal, weekday, ymd } from './dates'
-import { dayEntries, daysOffForAll, mergeDays, parseDayEntry, type DayEntry } from './days'
-import { isKindChoice, isSessionKind, takesKind } from './kinds'
+import {
+  type AwayDefaults,
+  blocksStudy,
+  type CoursePause,
+  dayEntries,
+  type DayEntry,
+  daysOffForAll,
+  entryDays,
+  mergeDays,
+  parseAwayDefaults,
+  parseDayEntry,
+  parsePauses,
+  pauseRuns,
+} from './days'
+import { isKindChoice, isSessionKind, isSystemCalendar, PERSONAL_CALENDAR, takesKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
@@ -32,6 +46,8 @@ export type EventPatch = Partial<
     | 'rrule'
     | 'skip'
     | 'kind'
+    | 'dayOff'
+    | 'study'
   >
 > & {
   /** The event's own reminder; `usual` takes it back to the lead kept for every event */
@@ -109,6 +125,10 @@ export interface PlanEdits {
   studyTime?: StudyWindow[]
   /** The days set apart in the viewer, by entry id; `null` takes away one the plan's own content has */
   days?: Record<string, DayEntry | null>
+  /** The switches of each kind of time away, as changed in Settings */
+  away?: AwayDefaults
+  /** The days each course is paused, by calendar id */
+  pauses?: Record<string, CoursePause[]>
 }
 
 export const emptyEdits = (): PlanEdits => ({
@@ -175,6 +195,12 @@ export function parsePatch(value: unknown): EventPatch | null {
   if (value.paced !== undefined) {
     if (value.paced !== true) return null
     patch.paced = true
+  }
+  for (const key of ['dayOff', 'study'] as const) {
+    const field = value[key]
+    if (field === undefined) continue
+    if (typeof field !== 'boolean') return null
+    patch[key] = field
   }
   if (value.kind !== undefined) {
     if (!isKindChoice(value.kind)) return null
@@ -296,6 +322,8 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.paced) event.paced = true
   if (patch.reminder !== undefined && patch.reminder !== 'usual') event.reminder = patch.reminder
   if (value.allDay === true) event.allDay = true
+  if (patch.dayOff !== undefined) event.dayOff = patch.dayOff
+  if (patch.study !== undefined) event.study = patch.study
   if (patch.rrule) event.rrule = patch.rrule
   if (patch.rrule && patch.skip?.length) event.skip = patch.skip
   return patchProblem(event, {}) ? null : event
@@ -343,6 +371,17 @@ export function parseEdits(value: unknown): PlanEdits {
   if (dayLimit !== null) edits.dayLimit = dayLimit
   const studyTime = parseStudyTime(value.studyTime)
   if (studyTime) edits.studyTime = studyTime
+  const away = parseAwayDefaults(value.away)
+  if (away) edits.away = away
+  if (isRecord(value.pauses)) {
+    const pauses = Object.fromEntries(
+      Object.entries(value.pauses).flatMap(([id, raw]): [string, CoursePause[]][] => {
+        const list = parsePauses(raw)
+        return list ? [[id, list]] : []
+      }),
+    )
+    if (Object.keys(pauses).length) edits.pauses = pauses
+  }
   if (isRecord(value.days)) {
     const days = Object.entries(value.days).flatMap(([id, raw]): [string, DayEntry | null][] => {
       if (raw === null) return [[id, null]]
@@ -436,17 +475,36 @@ export function patchProblem(event: PlanEvent, patch: EventPatch): 'order' | 'ki
   return null
 }
 
+/** «Личное» as a plan without it gets it: every plan has the calendar of time away. */
+export const SYSTEM_CALENDAR: PlanCalendar = { id: PERSONAL_CALENDAR, name: 'Личное', color: '#C2456E', isNew: true }
+
+const SYSTEM_MARK: Pick<PlanCalendar, 'system'> = { system: true }
+
 /** The plan with every edit applied. Patches for unknown uids are returned in `orphans` and left out. */
 export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans: string[] } {
   const known = new Set(plan.events.map((e) => e.uid))
   const orphans = Object.keys(edits.events).filter((uid) => !known.has(uid))
+  const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
+  const away = edits.away ? { ...plan.meta.away, ...edits.away } : plan.meta.away
+  const entries = days ?? dayEntries(plan)
+  // An entry that names calendars is from before a course had pauses of its own: it is shown as their pauses.
+  const shared = entries.filter((entry) => !entry.calendars)
+  const pausesOf = ({ id, pauses }: PlanCalendar): CoursePause[] =>
+    pauseRuns([
+      ...(edits.pauses?.[id] ?? pauses ?? []).flatMap((pause) => entryDays(pause)),
+      ...entries.filter((entry) => entry.calendars?.includes(id) && blocksStudy(entry, away)).flatMap(entryDays),
+    ])
 
-  const generatedIds = new Set(plan.calendars.map((c) => c.id))
+  const own = plan.calendars.some((c) => isSystemCalendar(c.id)) || PERSONAL_CALENDAR in edits.calendars
+  const generated = own ? plan.calendars : [...plan.calendars, SYSTEM_CALENDAR]
+  const generatedIds = new Set(generated.map((c) => c.id))
   const rank = new Map((edits.order ?? []).map((id, at) => [id, at]))
   const rankOf = (c: PlanCalendar) => rank.get(c.id) ?? rank.size
-  const hidden = new Set(edits.hidden)
+  // An edit made before «Личное» was the system calendar may hide or remove it: it is shown and kept all the same.
+  const hidden = new Set(edits.hidden?.filter((id) => !isSystemCalendar(id)))
+  const goneCalendars = new Set(Object.keys(edits.removed.calendars).filter((id) => !isSystemCalendar(id)))
   const calendars: PlanCalendar[] = [
-    ...plan.calendars.map((c) => ({ ...c, ...edits.calendars[c.id] })),
+    ...generated.map((c) => ({ ...c, ...edits.calendars[c.id] })),
     ...Object.entries(edits.calendars)
       .filter(([id]) => !generatedIds.has(id))
       .map(([id, patch]) => ({ id, ...patch, isNew: true, custom: true })),
@@ -455,43 +513,54 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     .map((c) => {
       const labels = edits.labels?.[c.id]
       const finish = edits.finishes?.[c.id]
-      return {
+      const pauses = pausesOf(c)
+      const next: PlanCalendar = {
         ...c,
         ...(labels?.length ? { labels } : {}),
         ...(finish ? { finish } : {}),
         ...(hidden.has(c.id) ? { hidden: true } : {}),
+        ...(isSystemCalendar(c.id) ? SYSTEM_MARK : {}),
+        ...(pauses.length ? { pauses } : {}),
       }
+      if (!pauses.length) delete next.pauses
+      return next
     })
   const calendarIds = new Set(calendars.map((c) => c.id))
   const gone = edits.removed
 
+  // The events of the days set apart are drawn from the entries each time, never kept: a plan that has them already
+  // gets them again as its entries now are.
+  const awayEvents = shared.map((entry) => entryEvent(entry, away))
   const events = [
-    ...plan.events.map((event) => {
-      const patch = edits.events[event.uid]
-      if (!patch || patchProblem(event, patch)) return event
-      const { reminder, ...fields } = patch
-      const next = { ...event, ...fields }
-      if (reminder === 'usual') delete next.reminder
-      else if (reminder !== undefined) next.reminder = reminder
-      delete next.from
-      delete next.series
-      delete next.seriesDay
-      // A generated session's first length is the one it is generated with.
-      const planned = lengthOf(event)
-      if (lengthOf(next) === planned) delete next.estimate
-      else next.estimate = planned
-      if (!next.done) {
-        delete next.done
-        forgetFinish(next)
-      }
-      if (!next.unfinished) delete next.unfinished
-      if (!next.skipped) delete next.skipped
-      if (!next.skip?.length) delete next.skip
-      return calendarIds.has(next.calendar) ? next : { ...next, calendar: event.calendar }
-    }),
+    ...plan.events
+      .filter((event) => event.away === undefined)
+      .map((event) => {
+        const patch = edits.events[event.uid]
+        if (!patch || patchProblem(event, patch)) return event
+        const { reminder, ...fields } = patch
+        const next = { ...event, ...fields }
+        if (reminder === 'usual') delete next.reminder
+        else if (reminder !== undefined) next.reminder = reminder
+        delete next.from
+        delete next.series
+        delete next.seriesDay
+        // A generated session's first length is the one it is generated with.
+        const planned = lengthOf(event)
+        if (lengthOf(next) === planned) delete next.estimate
+        else next.estimate = planned
+        if (!next.done) {
+          delete next.done
+          forgetFinish(next)
+        }
+        if (!next.unfinished) delete next.unfinished
+        if (!next.skipped) delete next.skipped
+        if (!next.skip?.length) delete next.skip
+        return calendarIds.has(next.calendar) ? next : { ...next, calendar: event.calendar }
+      }),
     ...edits.added.filter((event) => calendarIds.has(event.calendar) && !known.has(event.uid)),
   ]
-    .filter((event) => !(event.uid in gone.events) && !(event.calendar in gone.calendars))
+    .filter((event) => !(event.uid in gone.events) && !goneCalendars.has(event.calendar))
+    .concat(awayEvents)
     .toSorted((a, b) => a.start.localeCompare(b.start) || a.calendar.localeCompare(b.calendar))
 
   // An event moved or added past the generated end must still be inside the range the list view shows.
@@ -500,11 +569,12 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     (max, e) => (touched.has(e.uid) && !e.rrule && e.start.slice(0, 10) > max ? e.start.slice(0, 10) : max),
     plan.meta.planEnd,
   )
-  const shown = calendars.filter((c) => !(c.id in gone.calendars))
-  const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
+  const shown = calendars.filter((c) => !goneCalendars.has(c.id))
   const meta = {
     ...plan.meta,
-    ...(days ? { days, holidays: daysOffForAll(days) } : {}),
+    ...(days || shared.length < entries.length ? { days: shared } : {}),
+    ...(days || edits.away ? { holidays: daysOffForAll(entries, away) } : {}),
+    ...(away ? { away } : {}),
     planEnd: lastDay,
     title: edits.title ?? plan.meta.title,
     weeklyBudgetHours: edits.budget ?? plan.meta.weeklyBudgetHours,

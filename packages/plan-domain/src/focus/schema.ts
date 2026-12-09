@@ -145,6 +145,20 @@ export const FOCUS_SNAPSHOT_SCHEMA = {
     },
     canCommand: { type: 'boolean' },
     progress: PROGRESS,
+    away: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['day', 'kind', 'blocks'],
+        additionalProperties: false,
+        properties: {
+          day: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          kind: { enum: ['holiday', 'off', 'sick', 'vacation', 'note', 'busy'] },
+          name: { type: 'string' },
+          blocks: { type: 'boolean' },
+        },
+      },
+    },
   },
 } as const
 

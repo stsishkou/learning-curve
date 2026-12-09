@@ -2,15 +2,17 @@
 // after a change, and what a person's edit there means for the plan. Each app's own format is in its module
 // (`google-sync.ts`, `outlook-sync.ts`). The plan stays the source of truth: an edit made in a calendar app reaches it
 // as a change, like one made in the planner, and Undo takes it back.
+import { awayMarkOf, type AwayMark } from '../core/away'
 import { parseChange, type PlanChange } from '../core/changes'
 import { titleInside, titleOutside } from '../core/course-title'
 import { parseLocal, toLocalString, ymd } from '../core/dates'
+import type { AwaySwitches } from '../core/days'
 import type { EventPatch } from '../core/edits'
 import { skipDay } from '../core/occurrence-changes'
 import { allDaySpan } from '../core/occurrences'
 import { isDone } from '../core/progress'
 import { hashText } from '../core/revisions'
-import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
+import type { Plan, PlanCalendar, PlanEvent, PlanMeta } from '../core/types'
 import { tookNote } from '../ics/ics'
 import { previewUpdate } from '../protocol/update'
 
@@ -31,10 +33,15 @@ export interface Written {
   free: boolean
   /** For a repeating event: its weekly rule and the days it skips */
   repeat?: { rule: string; skip: string[] } | undefined
+  /** For time away: its category, and the planner's switches that go only into the app's private fields */
+  away?: AwayMark | undefined
 }
 
 /** With the `plan`, a session's summary opens with its course: the other calendar does not show ours beside it. */
-export function writtenOf(event: PlanEvent, plan?: Pick<Plan, 'calendars'>): Written {
+export function writtenOf(
+  event: PlanEvent,
+  plan?: Pick<Plan, 'calendars'> & { meta?: Pick<PlanMeta, 'away'> },
+): Written {
   const done = event.done === true
   const day = event.start.slice(0, 10)
   const title = titleOutside(
@@ -50,6 +57,8 @@ export function writtenOf(event: PlanEvent, plan?: Pick<Plan, 'calendars'>): Wri
     free: done || event.availability === 'free',
   }
   if (event.rrule) written.repeat = { rule: event.rrule, skip: event.skip ?? [] }
+  const away = awayMarkOf(event, plan?.meta?.away)
+  if (away) written.away = away
   return written
 }
 
@@ -157,6 +166,8 @@ export interface RemoteEvent {
   end: string | null
   /** For one repeat of a series: the day it was on before it was changed */
   day?: string | undefined
+  /** The planner's switches of time away as the app keeps them, when it does */
+  switches?: AwaySwitches | undefined
 }
 
 /** An edit made in a calendar app, as a change to the plan. */
@@ -248,6 +259,12 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
     const from = wallStart(start)
     const to = event.allDay ? toLocalString(parseLocal(from) + parseLocal(event.end) - parseLocal(event.start)) : end
     if (from !== event.start || to !== event.end) Object.assign(patch, { start: from, end: to })
+  }
+  // Switches read back as they were written are no edit: only one changed in the app becomes the item's own.
+  const mark = awayMarkOf(event, plan.meta.away)
+  if (mark && item.switches) {
+    if (item.switches.dayOff !== mark.dayOff) patch.dayOff = item.switches.dayOff
+    if (item.switches.study !== mark.study) patch.study = item.switches.study
   }
   if (Object.keys(patch).length) changes.push({ type: 'event.patch', uid, patch })
   if (changes.length) return propose(...changes)

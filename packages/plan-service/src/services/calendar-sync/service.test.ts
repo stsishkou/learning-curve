@@ -1,5 +1,5 @@
 import { isSession, type CalendarProvider, type PlanChange, type PlanEvent } from '@lc/plan-domain'
-import { fixtureBase, itemAt } from '@lc/plan-domain/fixtures'
+import { fixtureBase, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { RemoteEvent, Written } from '@lc/plan-domain/sync'
 import { expect, test, vi } from 'vitest'
 
@@ -174,7 +174,7 @@ const retitle = (event: PlanEvent, title: string): PlanChange => ({
 test('a save is sent to every connected app; what a round takes in from an app starts no round of its own', async () => {
   const { app, plans, calendars } = connected()
   const first = value(await calendars.sync(actor, 'google'))
-  expect(first).toMatchObject({ error: null, writable: true, events: fixtureBase.events.length })
+  expect(first).toMatchObject({ error: null, writable: true, events: fixturePlan.events.length })
 
   const session = itemAt(sessions)
   app.edit(session.uid, { summary: 'Taken in' })

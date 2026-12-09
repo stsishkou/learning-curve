@@ -23,6 +23,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
   - It counts once in the pace.
   - It is drawn as one bar, with a thread between the sittings in the week and the month.
 - **Personal event** (`kind: 'personal'`). It is busy or free and is never a session of a course. An all-day event added in the form is personal.
+  - **«Личное» is the system calendar** (`system: true`, `isSystemCalendar`, 9 Dec): every plan has it; it cannot be removed or hidden, in the plan or the filter, and may be renamed and recoloured. Nothing in it is study. Rules: `docs/specs/time-away.md`, from TA-system-every-plan.
 - **All-day events over several days, and overnight events.** A busy all-day event blocks study on its days. A session may run past midnight, 23:00 to 01:00, and so may a part of a split (`event.split` refuses only a part that ends at or before its start); RB-study-day-of says which day it counts toward.
 - **Repeat.** A weekly rule, possibly every few weeks, possibly with an end. See [Repeats](../features/repeats.md).
 - **Title.** A session is named by its topic. A calendar may carry a `short` name; `titleOutside` (`packages/plan-domain/src/core/course-title.ts`) opens the title with it in the feed and in a synced calendar, and `titleInside` takes it off a title read back.

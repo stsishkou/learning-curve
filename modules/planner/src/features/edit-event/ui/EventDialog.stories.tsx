@@ -9,6 +9,7 @@ import {
   mondayOf,
   nowMinsk,
   parseLocal,
+  PERSONAL_CALENDAR,
   splitInHalves,
   toLocalString,
   type Plan,
@@ -1411,5 +1412,33 @@ export const TimeAwayGoesToDaysOff: Story = {
     await expect(args.onTimeOff).toHaveBeenCalledWith({ kind: 'vacation', from: '2026-12-04', to: '2026-12-06' })
     await expect(args.onClose).toHaveBeenCalled()
     await expect(args.onChange).not.toHaveBeenCalled()
+  },
+}
+
+const dacha: PlanEvent = {
+  uid: 'dacha@story',
+  calendar: PERSONAL_CALENDAR,
+  title: 'Дача',
+  start: '2026-12-19T00:00',
+  end: '2026-12-20T00:00',
+  description: '',
+  kind: 'personal',
+  availability: 'busy',
+  allDay: true,
+}
+
+/** A busy whole day of «Личное» shows its two switches; changing one stores it on that day at once. */
+export const TimeAwayHasItsSwitches: Story = {
+  args: { plan: { ...fixturePlan, events: [...fixturePlan.events, dacha] }, event: dacha },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const dayOff = await body.findByRole('checkbox', { name: m.away_day_off() })
+    await expect(dayOff).not.toBeChecked()
+    await userEvent.click(dayOff)
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: dacha.uid,
+      patch: { dayOff: true, study: false },
+    })
   },
 }

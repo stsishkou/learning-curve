@@ -1,12 +1,23 @@
 import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { addDays, DAY, isSession, parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
+import {
+  addDays,
+  awayDays,
+  DAY,
+  isSession,
+  parseLocal,
+  toLocalString,
+  ymd,
+  type Plan,
+  type PlanChange,
+} from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { calendarLanes, compareLanes, lanesRange, movedSessions, weekLoads } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { awayColor, awayRuns } from '../../../shared/ui'
 import { TimelineChart } from './TimelineChart'
 
 const NONE: ReadonlySet<string> = new Set()
@@ -792,5 +803,26 @@ export const DragTheLoadToPan: Story = {
     await fireEvent.pointerMove(box, { ...at, clientX: 600 })
     await fireEvent.pointerUp(box, { ...at, clientX: 600 })
     await expect(box.scrollLeft).toBe(400)
+  },
+}
+
+const away = (plan: Plan) => {
+  const { range } = chartOf(plan)
+  return { runs: awayRuns(awayDays(plan, ymd(range.start), ymd(range.end - DAY))), color: awayColor(plan) }
+}
+
+/**
+ * Time away is a layer: the plan's holidays are one band across every lane, in the colour of «Личное», and the legend
+ * says what it is.
+ */
+export const DaysAwayCrossEveryLane: Story = {
+  args: { away: away(fixturePlan) },
+  play: async ({ canvasElement }) => {
+    const region = within(chart(canvasElement))
+    const runs = away(fixturePlan).runs.length
+    await expect(runs).toBeGreaterThan(0)
+    await expect(canvasElement.querySelectorAll('[data-track] [data-away]')).toHaveLength(runs * COURSES.length)
+    const legend = within(region.getByRole('list', { name: m.timeline_legend() }))
+    await expect(legend.getByText(m.timeline_away())).toBeVisible()
   },
 }

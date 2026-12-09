@@ -126,6 +126,7 @@ export {
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
   TITLE_MAX,
+  SYSTEM_CALENDAR,
   applyEdits,
   emptyEdits,
   hiddenCalendarIds,
@@ -166,15 +167,31 @@ export {
   allDaySpan,
   daysOf,
 } from './occurrences'
+export { awayOffers, keptAway, offerChange, parseAwayIcs, type AwayOffer } from './away-import'
+export {
+  AWAY_CATEGORIES,
+  awayDays,
+  awayElsewhere,
+  awayKindOf,
+  awayMarkOf,
+  budgetDaysOff,
+  eventSwitches,
+  type AwayDay,
+  type AwayMark,
+} from './away'
+export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
 export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
 export { planWithDay, slideMoves, type SlideMove } from './slide'
 export {
+  AWAY_DEFAULTS,
+  AWAY_KINDS,
   DAY_KINDS,
   DAY_NAME_MAX,
   blocksStudy,
   DAY_REPEAT_WEEKS_MAX,
+  contentDayId,
   coversDay,
   dayEntries,
   endedSickLeave,
@@ -183,9 +200,15 @@ export {
   extendedThrough,
   lastDayOf,
   parseDayDraft,
+  pauseRuns,
   sessionsUnder,
+  switchesOf,
+  type AwayDefaults,
+  type AwaySwitches,
+  type CoursePause,
   type DayDraft,
   type DayEntry,
+  type AwayKind,
   type DayKind,
   type DayRepeat,
 } from './days'
@@ -196,6 +219,7 @@ export {
   isKindChoice,
   isSessionKind,
   isStudy,
+  isSystemCalendar,
   takesKind,
   type KindChoice,
   type SessionKind,

@@ -1,6 +1,21 @@
+import { awayUid, entryOfUid, patchedEntry } from './away-events'
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
-import { DAY_KINDS, dayEntries, parseDayDraft, type DayDraft, type DayEntry } from './days'
+import {
+  AWAY_DEFAULTS,
+  AWAY_KINDS,
+  type AwayKind,
+  type AwaySwitches,
+  type CoursePause,
+  DAY_KINDS,
+  type DayDraft,
+  dayEntries,
+  type DayEntry,
+  mergeDays,
+  parseDayDraft,
+  parsePauses,
+  parseSwitches,
+} from './days'
 import {
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
@@ -25,7 +40,7 @@ import {
   type PlanEdits,
 } from './edits'
 import { weekReview } from './goals'
-import { isKindChoice, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
+import { isKindChoice, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
 import {
@@ -139,6 +154,11 @@ export type PlanChange =
    * It is not a deadline: no rule checks it and no session move changes it
    */
   | { type: 'calendar.finish'; id: string; day: string | null }
+  /**
+   * The days the course `id` is paused, the whole list: its sessions stay off them while the others go on. `slide`
+   * also moves its open sessions on those days past them.
+   */
+  | { type: 'calendar.pause'; id: string; pauses: CoursePause[]; slide?: true }
   /** Renames a label on every calendar that carries it; `to: null` takes it off all of them */
   | { type: 'label.rename'; from: string; to: string | null }
   /** Hides every calendar that carries the label, or shows them all again, as one step */
@@ -201,6 +221,8 @@ export type PlanChange =
   | { type: 'plan.dayLimit'; hours: number | null }
   /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
   | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
+  /** Whether a kind of time away counts as a day off and whether study may happen there; null: the defaults */
+  | { type: 'plan.away'; kind: AwayKind; switches: AwaySwitches | null }
   /**
    * Moves the open sessions past the days without study: in each calendar with a session on such a day on or after
    * `from`, that session and the later ones refill the days the course studies on, in order
@@ -242,6 +264,9 @@ export const SPLIT_PARTS_MAX = 8
 
 /** A change that cannot be applied; `message` is safe to show. */
 export class PlanChangeError extends Error {}
+
+const SYSTEM_STAYS =
+  '«Личное» (personal) is the calendar of time away: it cannot be removed or hidden. It may be renamed, recoloured or emptied'
 
 const PATCH_PROBLEMS = {
   order: 'The event must end after it starts',
@@ -388,6 +413,12 @@ export function parseChange(input: unknown): PlanChange {
       if (hours === null) return fail(`hours must be ${DAY_LIMIT_RANGE.min} to ${DAY_LIMIT_RANGE.max}, or null`)
       return { type: 'plan.dayLimit', hours }
     }
+    case 'plan.away': {
+      const kind = AWAY_KINDS.find((k) => k === input.kind) ?? fail(`kind must be one of ${AWAY_KINDS.join(', ')}`)
+      if (input.switches === null) return { type: 'plan.away', kind, switches: null }
+      const switches = parseSwitches(input.switches) ?? fail('switches must be { dayOff, study } as booleans, or null')
+      return { type: 'plan.away', kind, switches }
+    }
     case 'plan.studyTime': {
       if (input.windows === null) return { type: 'plan.studyTime', windows: null }
       const windows = parseStudyTime(input.windows)
@@ -415,6 +446,7 @@ export function parseChange(input: unknown): PlanChange {
         return fail(`entry needs a kind (${DAY_KINDS.join(', ')}) and a day like 2026-12-24, with "to" on or after it`)
       }
       const id = isRecord(input.entry) && typeof input.entry.id === 'string' ? input.entry.id : ''
+      if (entry.calendars) return fail(PAUSE_NOT_DAY)
       if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
       return { type: 'day.save', entry: id ? { ...entry, id } : entry, ...(input.slide ? { slide: true } : {}) }
     }
@@ -487,6 +519,12 @@ export function parseChange(input: unknown): PlanChange {
       return Array.isArray(input.labels)
         ? { type: 'calendar.labels', id: text('id'), labels: labelList(input.labels) }
         : fail('labels must list texts; an empty list takes every label off')
+    case 'calendar.pause': {
+      const pauses = parsePauses(input.pauses)
+      if (!pauses) return fail('pauses must list the days the course is paused: each a from and a to on or after it')
+      if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
+      return { type: 'calendar.pause', id: text('id'), pauses, ...(input.slide ? { slide: true } : {}) }
+    }
     case 'calendar.finish': {
       const id = text('id')
       if (input.day === null) return { type: 'calendar.finish', id, day: null }
@@ -630,6 +668,8 @@ export function parseChange(input: unknown): PlanChange {
 
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
+const PAUSE_NOT_DAY = 'A day set apart holds for every calendar: to pause one course, use calendar.pause'
+
 /**
  * The edits after one change. `base` is the plan without any edits: the generated schedule, or an opened file.
  * Throws `PlanChangeError` when the change does not fit the plan.
@@ -652,11 +692,14 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
     ...(edits.days ? { days: { ...edits.days } } : {}),
+    ...(edits.away ? { away: { ...edits.away } } : {}),
+    ...(edits.pauses ? { pauses: { ...edits.pauses } } : {}),
   }
   const { removed } = next
   const removedAt = new Date(now).toISOString()
   const calendarExists = (id: string) =>
-    !(id in removed.calendars) && (id in next.calendars || base.calendars.some((c) => c.id === id))
+    isSystemCalendar(id) ||
+    (!(id in removed.calendars) && (id in next.calendars || base.calendars.some((c) => c.id === id)))
   /** One more event created in the viewer */
   const add = (
     event: NewEvent,
@@ -697,6 +740,22 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     const all = day ? { ...rest, [id]: day } : rest
     if (Object.keys(all).length) next.finishes = all
     else delete next.finishes
+  }
+
+  // The event of a day set apart is drawn from its entry: changing or removing the event changes the entry.
+  const entryId = 'uid' in change ? entryOfUid(change.uid) : null
+  if (entryId !== null) {
+    const entry =
+      mergeDays(dayEntries(base), next.days ?? {}).find((e) => e.id === entryId && !e.calendars) ??
+      fail(`Unknown event "${awayUid(entryId)}"`)
+    if (change.type === 'event.remove') return applyChange(base, next, { type: 'day.remove', id: entryId }, now)
+    if (change.type !== 'event.patch') {
+      return fail(`"${awayUid(entryId)}" is a day set apart: change it with day.save or day.remove`)
+    }
+    if (!change.patch) return next
+    const saved = patchedEntry(entry, change.patch)
+    if (typeof saved === 'string') return fail(saved)
+    return applyChange(base, next, { type: 'day.save', entry: saved }, now)
   }
 
   switch (change.type) {
@@ -896,6 +955,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     case 'calendar.remove': {
       const { id } = change
       if (!calendarExists(id)) fail(`Unknown calendar "${id}"`)
+      if (isSystemCalendar(id)) fail(SYSTEM_STAYS)
       if (applyEdits(base, next).plan.calendars.length < 2) fail('The last calendar cannot be removed')
       removed.calendars[id] = removedAt
       break
@@ -923,6 +983,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     }
     case 'calendar.hide':
       if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
+      if (isSystemCalendar(change.id) && change.hidden) fail(SYSTEM_STAYS)
       hide([change.id], change.hidden)
       break
     case 'calendar.labels':
@@ -933,6 +994,34 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
       setFinish(change.id, change.day)
       break
+    case 'calendar.pause': {
+      if (!calendarExists(change.id) || isSystemCalendar(change.id)) fail(`Unknown course "${change.id}"`)
+      const rest = without(next.pauses ?? {}, change.id)
+      // An empty list is kept only to end the pauses an opened plan came with.
+      const had = base.calendars.some((c) => c.id === change.id && c.pauses?.length)
+      const pauses = change.pauses.length || had ? { ...rest, [change.id]: change.pauses } : rest
+      if (Object.keys(pauses).length) next.pauses = pauses
+      else delete next.pauses
+      // An entry from before that names the course held a pause of it; the list given is now the whole of them.
+      const own = dayEntries(base)
+      for (const entry of next.days ? mergeDays(own, next.days) : own) {
+        if (!entry.calendars?.includes(change.id)) continue
+        const left = entry.calendars.filter((id) => id !== change.id)
+        const days = left.length
+          ? { ...next.days, [entry.id]: { ...entry, calendars: left } }
+          : without(next.days ?? {}, entry.id)
+        if (!left.length && own.some((first) => first.id === entry.id)) days[entry.id] = null
+        if (Object.keys(days).length) next.days = days
+        else delete next.days
+      }
+      const [first] = change.pauses
+      if (!change.slide || !first) break
+      return slideMoves(applyEdits(base, next).plan, { from: first.from, calendars: [change.id] }).reduce(
+        (sofar, { uid, start, end }) =>
+          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        next,
+      )
+    }
     case 'label.rename': {
       const { from, to } = change
       const carriers = Object.entries(next.labels ?? {}).filter(([, list]) => list.some((own) => sameLabel(own, from)))
@@ -952,7 +1041,11 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         .plan.calendars.filter((c) => hasLabel(c, change.label))
         .map((c) => c.id)
       if (!ids.length) fail(`Unknown label "${change.label}"`)
-      hide(ids, change.hidden)
+      // «Личное» carries the label, and is shown all the same.
+      hide(
+        ids.filter((id) => !isSystemCalendar(id)),
+        change.hidden,
+      )
       break
     }
     case 'week.review': {
@@ -1010,6 +1103,16 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (change.windows === null) delete next.studyTime
       else next.studyTime = change.windows
       break
+    case 'plan.away': {
+      const { [change.kind]: _old, ...others } = next.away ?? {}
+      const usual = AWAY_DEFAULTS[change.kind]
+      const same =
+        !change.switches || (change.switches.dayOff === usual.dayOff && change.switches.study === usual.study)
+      const away = same ? others : { ...others, [change.kind]: change.switches }
+      if (Object.keys(away).length) next.away = away
+      else delete next.away
+      break
+    }
     case 'events.slide': {
       const unknown = change.calendars?.find((id) => !calendarExists(id))
       if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
@@ -1023,12 +1126,10 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     }
     case 'day.save': {
       const { id = newId('day'), ...entry } = change.entry
-      const unknown = entry.calendars?.find((calendar) => !calendarExists(calendar))
-      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      if (entry.calendars) fail(PAUSE_NOT_DAY)
       next.days = { ...next.days, [id]: { id, ...entry } }
       if (!change.slide) break
-      const { from, calendars } = entry
-      return slideMoves(applyEdits(base, next).plan, { from, calendars }).reduce(
+      return slideMoves(applyEdits(base, next).plan, { from: entry.from }).reduce(
         (sofar, { uid, start, end }) =>
           applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
         next,

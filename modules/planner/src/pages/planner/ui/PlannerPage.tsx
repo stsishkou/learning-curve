@@ -4,16 +4,19 @@ import {
   DAY,
   HOUR,
   addDays,
+  awayOffers,
   deadlineOf,
   doneWithoutTime,
   hiddenCalendarIds,
   isSession,
+  keptAway,
   mondayOf,
   moveOccurrence,
   moveRepeats,
   nextFreeSlot,
   nowMinsk,
   occurrences,
+  offerChange,
   parseLocal,
   planLabels,
   planStart,
@@ -25,6 +28,7 @@ import {
   toLocalString,
   ymd,
   zoneShift,
+  type BusyBlock,
   type CalendarProvider,
   type HistoryStep,
   type Occurrence,
@@ -64,7 +68,7 @@ import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from 
 import { CalendarsDialog, NewCourseDialog } from '../../../features/manage-calendars'
 import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/open-plan-file'
 import { ReviewBar, useDismissedReviews } from '../../../features/plan-reviews'
-import { CountdownDialog, DaysOffDialog, SettingsDialog } from '../../../features/plan-settings'
+import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
@@ -84,6 +88,7 @@ import { buildActions, type DialogName } from '../model/build-actions'
 import { toCommands, toMenuItem, toMenuItems, toShortcutRows, toShortcuts } from '../model/planner-actions'
 import type { PlannerSearch } from '../model/search'
 import type { SlideHint } from '../model/slide'
+import { useAwayElsewhere } from '../model/use-away-elsewhere'
 import { useDialogFlags } from '../model/use-dialog-flags'
 import { useEventDraft } from '../model/use-event-draft'
 import { usePlanSession, type PlannerPlan } from '../model/use-plan-session'
@@ -92,6 +97,7 @@ import { useQuietChange } from '../model/use-quiet-change'
 import { useRunwayOpen } from '../model/use-runway-open'
 import { useSickLeave } from '../model/use-sick-leave'
 import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
+import { AwayElsewhereBar } from './AwayElsewhereBar'
 import { InsightTabs } from './InsightTabs'
 import { NoticeFold } from './NoticeFold'
 import { OverdueBar } from './OverdueBar'
@@ -252,6 +258,16 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // What the calendar shows: a week, or the weeks of the month grid.
   const shownFrom = view === 'month' ? nav.monthGridStart : weekStart
   const taken = useBusy(busy, shownFrom, shownFrom + (view === 'month' ? nav.monthWeeks : 1) * 7 * DAY)
+  // A whole busy day of a connected calendar is drawn until it is kept as time away; then «Личное» shows it.
+  const busyShown = useMemo(
+    () => taken.blocks.filter((b) => !b.allDay || !keptAway(wholePlan, b)),
+    [taken.blocks, wholePlan],
+  )
+  const keepAway = (block: BusyBlock) => {
+    const [offer] = awayOffers(wholePlan, [block])
+    if (offer) void session.changeAll([offerChange(offer)])
+  }
+  const [importingAway, setImportingAway] = useState(false)
   // A calendar that is connected but cannot be changed here has nothing to open.
   const busyAction = busy && (busy.save || busy.host) ? { host: busy.host } : undefined
 
@@ -522,6 +538,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     setDaysOffStart({ day })
     dialogs.show('daysOff')
   }
+  // A day set apart opens where it is changed, with its kind, its repeat and the sessions it leaves.
+  const pick = (e: PlanEvent | Occurrence) =>
+    e.away !== undefined && canEdit ? openDaysOff('s' in e ? ymd(e.s) : e.start.slice(0, 10)) : select(e)
 
   async function storeProposal() {
     if (!proposal) return
@@ -538,7 +557,26 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const sick = useSickLeave(wholePlan, today, canEdit ? session.changeAll : undefined)
   const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
 
+  const elsewhere = useAwayElsewhere(wholePlan, canEdit ? session.changeAll : undefined)
   const notices: { key: string; title: string; bar: ReactNode }[] = [
+    ...(elsewhere.events.length
+      ? [
+          {
+            key: 'away-elsewhere',
+            title: m.away_elsewhere_bar({ count: elsewhere.events.length }),
+            bar: (
+              <AwayElsewhereBar
+                events={elsewhere.events}
+                personal={wholePlan.calendars.find((c) => c.system)?.name ?? ''}
+                busy={elsewhere.busy}
+                error={elsewhere.error}
+                onMove={elsewhere.move}
+                onKeep={elsewhere.keep}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(sick.entry
       ? [
           {
@@ -823,7 +861,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               proposed={proposed}
               onDayOff={canEdit ? openDaysOff : undefined}
               secondZone={secondZone}
-              busy={taken.blocks}
+              busy={busyShown}
+              onKeepAway={canEdit ? keepAway : undefined}
               selectedKey={selectedKey}
               carried={carried}
               onDropIn={canEdit ? dropCarried : undefined}
@@ -861,7 +900,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               plan={plan}
               items={allItems}
               now={now}
-              onSelect={select}
+              onSelect={pick}
               onChanges={canEdit ? quiet.changeAll : undefined}
               onMarkDone={canEdit ? setLogDone : undefined}
             />
@@ -1036,10 +1075,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               }
             : undefined
         }
+        onImport={
+          canEdit
+            ? () => {
+                dialogs.hide('daysOff')
+                setImportingAway(true)
+              }
+            : undefined
+        }
         onClose={() => {
           dialogs.hide('daysOff')
           setDaysOffStart(null)
         }}
+      />
+      <ImportAwayDialog
+        plan={wholePlan}
+        open={importingAway}
+        onApply={canEdit ? session.changeAll : undefined}
+        onClose={() => setImportingAway(false)}
       />
       <RescheduleDialog
         plan={wholePlan}

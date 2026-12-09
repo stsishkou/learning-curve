@@ -52,11 +52,12 @@ const NO_CALENDARS: ReadonlySet<string> = new Set()
 
 /**
  * The busy events that share time with a slot (wall-clock ms), in every calendar: timed ones, and all-day ones on
- * the days they cover. `exceptUid` leaves the event itself out when the slot is its own. Free time blocks nothing.
+ * the days they cover. `exceptUid` leaves the event itself out when the slot is its own. Free time blocks nothing,
+ * and a day set apart is not an overlap: the day itself is away, which the rule of days off says.
  */
 export const overlapping = (plan: Plan, slot: { s: number; e: number }, exceptUid?: string): Occurrence[] =>
   occurrences(plan, slot.s, slot.e, NO_CALENDARS).filter(
-    (o) => o.uid !== exceptUid && o.availability !== 'free' && o.s < slot.e && slot.s < o.e,
+    (o) => o.uid !== exceptUid && o.availability !== 'free' && o.away === undefined && o.s < slot.e && slot.s < o.e,
   )
 
 export const durationHours = (o: Occurrence) => (o.e - o.s) / HOUR

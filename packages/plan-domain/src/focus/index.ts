@@ -20,4 +20,11 @@ export { finishStep, reduceFocus, type FinishAs, type FinishStep, type FocusComm
 export { EMPTY_FOCUS, elapsedAt, stoppedAt, type FocusState, type FocusWatch } from './state'
 export { parseFocusCommand, parseFocusSnapshot, parseFocusState } from './parse'
 export { FOCUS_COMMAND_SCHEMA, FOCUS_SNAPSHOT_SCHEMA } from './schema'
-export { focusSnapshot, type FocusBlock, type FocusSession, type FocusSnapshot } from './snapshot'
+export {
+  AWAY_DAYS,
+  focusSnapshot,
+  type FocusAway,
+  type FocusBlock,
+  type FocusSession,
+  type FocusSnapshot,
+} from './snapshot'

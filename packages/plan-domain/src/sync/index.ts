@@ -45,4 +45,6 @@ export {
   type GraphBody,
   type GraphEvent,
   type GraphTime,
+  AWAY_PROPERTY,
+  type GraphProperty,
 } from './outlook-sync'

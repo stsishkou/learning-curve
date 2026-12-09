@@ -344,7 +344,11 @@ export function EventForm({
                       type="button"
                       className={CHIP}
                       aria-pressed={title === label()}
-                      onClick={() => setTitle(label())}
+                      onClick={() => {
+                        setTitle(label())
+                        // Busy time is time away: it goes to «Личное» when the plan offers it.
+                        if (calendars.some((c) => c.id === PERSONAL_CALENDAR)) setCalendar(PERSONAL_CALENDAR)
+                      }}
                     >
                       {label()}
                     </button>

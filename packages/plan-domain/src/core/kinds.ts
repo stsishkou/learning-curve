@@ -26,6 +26,12 @@ export const takesKind = (event: Pick<PlanEvent, 'kind' | 'rrule' | 'allDay'>, k
 export const PERSONAL_CALENDAR = 'personal'
 
 /**
+ * The system calendar: «Личное», which every plan has. It cannot be removed or hidden, so time away is never lost
+ * with a calendar and is drawn whatever is shown; it may be renamed and recoloured.
+ */
+export const isSystemCalendar = (id: string): boolean => id === PERSONAL_CALENDAR
+
+/**
  * Study: one dated, busy block with hours that is neither a repeat nor time away. Every count of study reads this
  * one rule: the week's hours, the budget and the day limit, the Progress table, the forecast, the streak and the
  * Focus queue. Time away is an event of kind `personal`, or anything in «Личное».

@@ -8,6 +8,7 @@ import {
   startOfMonth,
   toLocalString,
   ymd,
+  type DayKind,
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
@@ -411,5 +412,29 @@ export const AMultiDayEventFillsItsDays: Story = {
       .filter((cell) => cell.textContent.includes('Поездка'))
       .map((cell) => ymd(Number(cell.dataset.monthDay)))
     await expect(days).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
+  },
+}
+
+const HOLIDAY: DayKind = 'holiday'
+const awayTrip: Plan = {
+  ...fixturePlan,
+  meta: {
+    ...fixturePlan.meta,
+    days: [
+      ...fixturePlan.meta.holidays.map((day) => ({ id: `holiday-${day}`, kind: HOLIDAY, from: day })),
+      { id: 'trip', kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Горы' },
+    ],
+  },
+}
+
+/** Time away is a layer: the days of a vacation and a holiday are tinted in «Личное»'s colour with nothing shown. */
+export const DaysAwayAreTintedWhateverIsShown: Story = {
+  args: { plan: awayTrip, ...month(0, awayTrip), items: [] },
+  play: async ({ canvasElement }) => {
+    const tinted = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day][data-away]')].map((cell) =>
+      ymd(Number(cell.dataset.monthDay)),
+    )
+    await expect(tinted).toEqual(expect.arrayContaining(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-25']))
+    await expect(tinted).not.toContain('2026-12-17')
   },
 }

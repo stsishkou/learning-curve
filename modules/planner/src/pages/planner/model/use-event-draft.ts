@@ -22,7 +22,11 @@ export function useEventDraft({ plan, hidden, now, first, days, canEdit }: Conte
     // Without a slot: the next full hour when today is on screen, otherwise noon of the first visible day.
     const onScreen = now !== null && now >= first && now < first + days * DAY
     const from = start ? parseLocal(start) : onScreen ? Math.ceil(now / HOUR) * HOUR : first + 12 * HOUR
-    const calendar = plan.calendars.find((c) => !hidden.has(c.id)) ?? plan.calendars[0]
+    // A new event goes to the first course shown: «Личное» is for time away, which the form offers by its own presets.
+    const calendar =
+      plan.calendars.find((c) => !hidden.has(c.id) && !c.system) ??
+      plan.calendars.find((c) => !hidden.has(c.id)) ??
+      plan.calendars[0]
     if (!calendar) return
     setShown(null)
     setDraft({

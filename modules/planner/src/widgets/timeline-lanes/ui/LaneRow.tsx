@@ -5,6 +5,7 @@ import { laneSpare, type CalendarLane, type LaneChange, type LaneSessionState } 
 import { calendarColor, Dot } from '@lc/ui'
 import type { CSSProperties } from 'react'
 
+import type { AwayRun } from '../../../shared/ui'
 import { clampPct, dayMs, type Scale, type Ticks } from '../lib/scale'
 import type { LaneEditing } from '../model/editing'
 import { BAND, signed, spareText, span, targetText } from './lane-parts'
@@ -33,6 +34,8 @@ interface Props {
   fixedDeadline: boolean
   /** Id of the text that tells the slider keys */
   keysHint: string
+  /** The days away that keep study off: the same band on every lane */
+  away: readonly AwayRun[]
 }
 
 const MARK: Record<LaneSessionState, string> = {
@@ -70,7 +73,8 @@ function deltaOf(change: LaneChange): { days: number; at: number } | null {
 
 /** One course on the timeline: its name and dates, and a track with its sessions, spare or late days and deadline. */
 export function LaneRow(props: Props) {
-  const { lane, change, showBefore, moved, scale, ticks, weekLines, now, selected, working, edit, keysHint } = props
+  const { lane, change, showBefore, moved, scale, ticks, weekLines, now, selected, working, edit, keysHint, away } =
+    props
   const { fixedDeadline } = props
   const { calendar } = lane
   const color = calendarColor(calendar.color)
@@ -138,6 +142,14 @@ export function LaneRow(props: Props) {
         style={color}
       >
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {away.map((run) => (
+            <i
+              key={run.from}
+              data-away
+              className="absolute inset-y-0 bg-[color-mix(in_srgb,var(--away)_14%,transparent)]"
+              style={span(scale, run.from, run.to)}
+            />
+          ))}
           {weekLines &&
             ticks.mondays.map((t) => (
               <i key={t} className="absolute inset-y-0 w-px bg-line-soft" style={{ left: `${scale.at(t)}%` }} />

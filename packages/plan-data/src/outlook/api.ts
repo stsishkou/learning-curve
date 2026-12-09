@@ -1,7 +1,7 @@
 // Node-only: the few Microsoft Graph calls the Outlook sync makes, over `fetch`.
 import { randomUUID } from 'node:crypto'
 
-import type { GraphBody, GraphEvent } from '@lc/plan-domain/sync'
+import { AWAY_PROPERTY, type GraphBody, type GraphEvent } from '@lc/plan-domain/sync'
 
 const API = 'https://graph.microsoft.com/v1.0'
 const TIMEOUT = 20_000
@@ -128,7 +128,12 @@ export class OutlookCalendarApi {
 
   /** The single events and the series of a calendar, without their repeats. */
   listEvents(calendar: string): Promise<GraphEvent[] | 'missing'> {
-    return this.list(`/me/calendars/${encodeURIComponent(calendar)}/events`, { $select: FIELDS, $top: String(PAGE) })
+    return this.list(`/me/calendars/${encodeURIComponent(calendar)}/events`, {
+      $select: FIELDS,
+      $top: String(PAGE),
+      // The switches of time away come back only when asked for by the property's id.
+      $expand: `singleValueExtendedProperties($filter=id eq '${AWAY_PROPERTY}')`,
+    })
   }
 
   /** Everything a calendar shows from `start` to `end` (UTC instants), each repeat of a series on its own. */

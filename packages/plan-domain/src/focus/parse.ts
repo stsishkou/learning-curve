@@ -1,8 +1,8 @@
-import { isReminder, type ProgressDay, type StudyProgress } from '../core'
+import { AWAY_KINDS, isReminder, type ProgressDay, type StudyProgress } from '../core'
 import { isGlassMode, type FocusRhythm, type Sitting } from './blocks'
 import type { FinishAs, FocusCommand } from './commands'
 import { POSTPONE_MINUTES } from './postpone'
-import type { FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
+import type { FocusAway, FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
 import { EMPTY_FOCUS, type FocusState, type FocusWatch } from './state'
 
 /** The least and the most minutes a session's time may take, as `loggedMinutes` keeps them */
@@ -148,6 +148,20 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 const isDay = (value: unknown): value is string | null =>
   value === null || (typeof value === 'string' && DAY.test(value))
 
+function awayOf(value: unknown): FocusAway[] | null {
+  if (!Array.isArray(value)) return null
+  const rows: FocusAway[] = []
+  for (const row of value) {
+    if (!isFields(row) || typeof row['blocks'] !== 'boolean') return null
+    const { day, name } = row
+    const kind = AWAY_KINDS.find((k) => k === row['kind'])
+    if (typeof day !== 'string' || !isDay(day) || kind === undefined) return null
+    if (name !== undefined && typeof name !== 'string') return null
+    rows.push({ day, kind, ...(typeof name === 'string' ? { name } : {}), blocks: row['blocks'] })
+  }
+  return rows
+}
+
 function progressOf(value: unknown): StudyProgress | null {
   if (!isFields(value)) return null
   const { today, week, dayLimit, pace, streak, planned, finish, days } = value
@@ -198,5 +212,18 @@ export function parseFocusSnapshot(input: unknown): FocusSnapshot {
   if (typeof canCommand !== 'boolean') throw new Error('canCommand must be true or false')
   const progress = input['progress'] === undefined ? undefined : progressOf(input['progress'])
   if (progress === null) throw new Error('progress must be the numbers of the day, the week and the last days')
-  return { state, now, queue, more, today, current, block, canCommand, ...(progress ? { progress } : {}) }
+  const away = input['away'] === undefined ? undefined : awayOf(input['away'])
+  if (away === null) throw new Error('away must be the days away, each with its day, kind and whether it blocks')
+  return {
+    state,
+    now,
+    queue,
+    more,
+    today,
+    current,
+    block,
+    canCommand,
+    ...(progress ? { progress } : {}),
+    ...(away ? { away } : {}),
+  }
 }

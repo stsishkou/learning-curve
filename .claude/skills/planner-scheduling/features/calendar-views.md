@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-09 at 8825e0a. Source of truth:
+Reviewed: 2026-12-09 at e727820. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md` and `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md`.
@@ -72,6 +72,7 @@ What these mean for every build:
   - a start and a finish set in one draft, with a review step before it is kept;
   - a weekly load row under the axis.
 - **Event dialog.** It opens beside the event and expands into a focused view (`features/edit-event/model/use-event-expanded.ts`).
+- **Time away is a layer** (9 Dec, stage 3 of `docs/time-away-calendar-research.md`). `awayDays` (`packages/plan-domain/src/core/away.ts`) lists the days away whatever calendars are shown: the days set apart for every calendar, and the all-day events of «Личное» and busy all-day events of any calendar, each time a repeat comes. A day that keeps study off is tinted a little in «Личное»'s colour (`shared/ui/away-layer.ts`): the week's header and column, the month's cell (with the hatch of a day off), the year's day with its names in the tip, the plan map's empty day, and a band across every lane of the timeline with a legend entry. TA-layer-every-view.
 
 ## Rules that hold
 

@@ -220,6 +220,18 @@ export const OwnCalendar: Story = {
   },
 }
 
+/** Where the plan can be changed, a whole busy day of the person's calendar is a button that keeps it as time away. */
+export const AWholeBusyDayIsKeptAsTimeAway: Story = {
+  args: {
+    busy: [{ title: 'Day off', s: fixtureWeek + 3 * DAY, e: fixtureWeek + 4 * DAY, allDay: true }],
+    onKeepAway: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: m.away_keep({ title: 'Day off' }) }))
+    await expect(args.onKeepAway).toHaveBeenCalledWith(expect.objectContaining({ title: 'Day off', allDay: true }))
+  },
+}
+
 /** Minutes logged for two finished sessions of the fixture week: one ended early, one ran over. */
 const LOGGED: Record<string, number> = { 'certs-011@learning-curve': 40, 'certs-014@learning-curve': 90 }
 const loggedPlan: Plan = {
@@ -1197,5 +1209,41 @@ export const DaysSetApartAreNamed: Story = {
     await userEvent.click(canvas.getByText('Trip'))
     await expect(dayOff).toHaveBeenCalledWith(markedDay)
     await expect(canvasElement.querySelectorAll('[data-day-off-add]').length).toBeGreaterThan(0)
+  },
+}
+
+const awayDay = ymd(fixtureWeek + 3 * DAY)
+const busyDay = ymd(fixtureWeek + 4 * DAY)
+const withAway: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, days: [{ id: 'away', kind: 'sick', from: awayDay }] },
+  events: [
+    ...fixturePlan.events,
+    {
+      uid: 'dacha@story',
+      calendar: 'personal',
+      title: 'Дача',
+      start: `${busyDay}T00:00`,
+      end: `${ymd(fixtureWeek + 5 * DAY)}T00:00`,
+      description: '',
+      kind: 'personal',
+      availability: 'busy',
+      allDay: true,
+    },
+  ],
+}
+
+/**
+ * Time away is a layer: a sick day and a busy day of «Личное» are tinted in its colour, header and column, even with
+ * every calendar filtered out of the week.
+ */
+export const DaysAwayAreTintedWhateverIsShown: Story = {
+  args: { plan: withAway, items: [] },
+  play: async ({ canvasElement }) => {
+    const tinted = [...canvasElement.querySelectorAll<HTMLElement>('[data-column][data-away]')].map(
+      (c) => c.dataset.day,
+    )
+    await expect(tinted).toEqual([awayDay, busyDay])
+    await expect(canvasElement.querySelectorAll('[data-away]:not([data-column])')).toHaveLength(2)
   },
 }

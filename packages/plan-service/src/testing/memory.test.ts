@@ -1,4 +1,4 @@
-import { emptyEdits, emptyHistory, parsePlanId, parseUserId } from '@lc/plan-domain'
+import { applyEdits, emptyEdits, emptyHistory, parsePlanId, parseUserId } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
 import { describe, expect, test } from 'vitest'
 
@@ -36,7 +36,8 @@ describe('createMemoryPorts', () => {
     const stored = await createMemoryPorts().plans.get(DEFAULT_PLAN)
     expect(stored?.owner).toBe(LOCAL_OWNER)
     expect(stored?.base).toEqual(fixtureBase)
-    expect(stored?.plan).toEqual(fixtureBase)
+    // The days set apart are drawn into the plan as events of «Личное».
+    expect(stored?.plan).toEqual(applyEdits(fixtureBase, emptyEdits()).plan)
     expect(stored?.edits).toEqual(emptyEdits())
     expect(stored?.history).toEqual(emptyHistory(emptyEdits()))
   })

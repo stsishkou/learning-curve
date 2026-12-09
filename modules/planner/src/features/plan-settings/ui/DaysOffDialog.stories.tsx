@@ -19,7 +19,6 @@ const withDays: Plan = {
     days: [
       { id: 'day-old', kind: 'sick', from: '2026-11-10', to: '2026-11-12' },
       { id: 'day-trip', kind: 'vacation', from: '2026-12-14', to: '2026-12-18', name: 'Trip' },
-      { id: 'day-pause', kind: 'off', from: '2026-12-21', calendars: [course.id] },
       { id: 'day-pay', kind: 'note', from: '2026-12-05', name: 'Payday' },
     ],
   },
@@ -38,14 +37,13 @@ type Story = StoryObj<typeof meta>
 
 const bodyOf = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body)
 
-/** Days ahead are listed with their kind and whom they hold for; the ones that passed are folded away. */
+/** Days ahead are listed with their kind; the ones that passed are folded away. */
 export const ListsDaysAheadAndFoldsThePast: Story = {
   play: async ({ canvasElement }) => {
     const body = bodyOf(canvasElement)
     const trip = await body.findByText('Trip')
     // The dialog fades in.
     await waitFor(() => expect(trip).toBeVisible())
-    await expect(itemAt(body.getAllByText(course.name, { selector: 'span' }))).toBeVisible()
     await expect(body.getByText(m.days_off_earlier({ count: 1 }))).toBeVisible()
   },
 }
@@ -66,8 +64,8 @@ export const ThePlansOwnHolidaysCanBeRemoved: Story = {
   },
 }
 
-/** A vacation for one course: the entry names that calendar, and the others go on. */
-export const AddsAPauseForOneCourse: Story = {
+/** A vacation holds for every calendar: there is no course to pick, a pause is the course's own (Calendars). */
+export const AVacationHoldsForEveryCalendar: Story = {
   args: { plan: fixturePlan },
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
@@ -75,12 +73,11 @@ export const AddsAPauseForOneCourse: Story = {
     await typeDateTime(dateTimeField(document.body, m.days_off_from()), '2026-12-14')
     await typeDateTime(dateTimeField(document.body, m.days_off_to()), '2026-12-16')
     await userEvent.type(body.getByLabelText(m.days_off_name()), 'Trip')
-    await userEvent.selectOptions(body.getByLabelText(m.days_off_scope()), course.id)
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(args.onApply).toHaveBeenCalledWith([
       expect.objectContaining({
         type: 'day.save',
-        entry: { kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Trip', calendars: [course.id] },
+        entry: { kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Trip' },
       }),
     ])
   },
@@ -95,7 +92,6 @@ export const SaysHowManySessionsAreOnTheDays: Story = {
     await expect(await body.findByRole('status')).toHaveTextContent(/\d/)
     await userEvent.click(body.getByRole('radio', { name: m.day_kind_note() }))
     await expect(body.queryByRole('status')).toBeNull()
-    await expect(body.queryByLabelText(m.days_off_scope())).toBeNull()
   },
 }
 
@@ -219,5 +215,21 @@ export const ARepeatNeedsItsLastDay: Story = {
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.days_off_error_repeat())
     await expect(args.onApply).not.toHaveBeenCalled()
+  },
+}
+
+/** An entry may say otherwise than its kind: a vacation where study may happen keeps that switch as its own. */
+export const AnEntryKeepsItsOwnSwitches: Story = {
+  args: { plan: fixturePlan },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.click(await body.findByRole('radio', { name: m.day_kind_vacation() }))
+    await typeDateTime(dateTimeField(document.body, m.days_off_from()), '2026-12-14')
+    await expect(body.getByRole('checkbox', { name: m.away_day_off() })).toBeChecked()
+    await userEvent.click(body.getByRole('checkbox', { name: m.away_study() }))
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'day.save', entry: { kind: 'vacation', from: '2026-12-14', study: true } }),
+    ])
   },
 }

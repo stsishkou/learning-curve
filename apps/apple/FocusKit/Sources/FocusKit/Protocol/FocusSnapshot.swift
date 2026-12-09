@@ -15,6 +15,8 @@ public struct FocusSnapshot: Codable, Equatable, Sendable {
     public var canCommand: Bool
     /// How the day and the last two weeks stand against the plan; nil from a planner older than the app
     public var progress: StudyProgress?
+    /// The days away from today through the next six, by day; empty when there are none or from an older planner
+    public var away: [AwayDay] = []
 }
 
 extension FocusSnapshot {
@@ -29,5 +31,6 @@ extension FocusSnapshot {
         block = try fields.decodeIfPresent(FocusBlock.self, forKey: .block)
         canCommand = try fields.decode(Bool.self, forKey: .canCommand)
         progress = try fields.decodeIfPresent(StudyProgress.self, forKey: .progress)
+        away = try fields.decodeIfPresent([AwayDay].self, forKey: .away) ?? []
     }
 }

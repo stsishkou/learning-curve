@@ -42,6 +42,8 @@ export function studyHoursOn(plan: Plan, day: string): number {
     .reduce((sum, o) => sum + durationHours(o), 0)
 }
 
+const anyPause = (plan: Plan) => plan.calendars.some((c) => c.pauses?.length)
+
 /**
  * The rules `diff` breaks in `after`, the plan it led to. Only what the change touched is checked; with `from`,
  * the plan it started from, that includes the open sessions left on a day the change set apart.
@@ -91,7 +93,8 @@ export function ruleWarnings(after: Plan, diff: PlanDiff, from?: Plan): RuleWarn
     if (before.done && !timeLogged) warnings.push({ rule: 'done', event, removed: false })
   }
   for (const event of diff.removed) if (event.done) warnings.push({ rule: 'done', event, removed: true })
-  if (from && from.meta.days !== after.meta.days) {
+  // Pauses are drawn afresh each time, so a plan with any is checked: the days off before are left out below.
+  if (from && (from.meta.days !== after.meta.days || anyPause(from) || anyPause(after))) {
     const wasOff = new Set(from.meta.holidays)
     const touched = new Set([...diff.added, ...diff.changed.map((c) => c.after)].map((e) => e.uid))
     for (const event of after.events) {

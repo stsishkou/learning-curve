@@ -21,7 +21,7 @@ import { calendarColor, Dot, Link2 } from '@lc/ui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 
 import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
-import { DayMarks } from '../../../shared/ui'
+import { AWAY_OFF, awayStyle, DayMarks, useAwayDays } from '../../../shared/ui'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -95,7 +95,6 @@ interface Props {
 }
 
 /** The hatch of a day without study, as the week grid draws it */
-const DAY_OFF = 'bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--line-soft)_6px_8px)]'
 
 /** A month at a glance: every day with its first events; the day number opens that week. */
 export function MonthGrid({
@@ -226,10 +225,12 @@ export function MonthGrid({
   const month = new Date(monthStart).getUTCMonth()
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color ?? '#888'
   const byDay = new Map<number, Occurrence[]>()
-  for (const o of items) {
+  // A day set apart is named in its cell and tinted by the layer, not drawn again as a chip.
+  for (const o of items.filter((item) => item.away === undefined)) {
     for (const day of daysOf(o)) byDay.set(day, [...(byDay.get(day) ?? []), o])
   }
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart + i * DAY)
+  const away = useAwayDays(plan, ymd(gridStart), ymd(gridStart + (weeks * 7 - 1) * DAY))
 
   // While a chip is dragged, the day under the pointer shows it where it would land.
   const dragged = drag?.o
@@ -263,7 +264,11 @@ export function MonthGrid({
 
   return (
     <div ref={box} className="overflow-auto rounded-2xl lg:max-h-full">
-      <div ref={grid} className="relative grid min-w-[640px] grid-cols-[repeat(7,minmax(0,1fr))]">
+      <div
+        ref={grid}
+        className="relative grid min-w-[640px] grid-cols-[repeat(7,minmax(0,1fr))]"
+        style={awayStyle(plan)}
+      >
         {days.slice(0, 7).map((d) => (
           <div key={d} className="sticky top-0 z-1 border-b border-line bg-surface px-2 py-2 text-[12.5px] text-muted">
             {dowShort(d)}
@@ -272,7 +277,7 @@ export function MonthGrid({
         {days.map((d) => {
           const list = byDay.get(d) ?? []
           const outside = new Date(d).getUTCMonth() !== month
-          const off = plan.meta.holidays.includes(ymd(d))
+          const off = away.blocks(ymd(d))
           const study = list.reduce(
             (sum, o) => (startOfDay(o.s) === d && countsToBudget(o) ? sum + durationHours(o) : sum),
             0,
@@ -282,7 +287,8 @@ export function MonthGrid({
             <div
               key={d}
               data-month-day={d}
-              className={`min-h-[104px] min-w-0 overflow-hidden border-r border-b border-line-soft p-1.5 nth-[7n]:border-r-0 ${outside ? 'bg-surface-2/60' : off ? DAY_OFF : weekend ? 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]' : ''} ${today !== null && d < today ? 'text-muted' : ''} ${drag?.target === d ? 'bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] shadow-[inset_0_0_0_2px_var(--focus)]' : ''}`}
+              data-away={off ? '' : undefined}
+              className={`min-h-[104px] min-w-0 overflow-hidden border-r border-b border-line-soft p-1.5 nth-[7n]:border-r-0 ${outside ? 'bg-surface-2/60' : off ? AWAY_OFF : weekend ? 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]' : ''} ${today !== null && d < today ? 'text-muted' : ''} ${drag?.target === d ? 'bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] shadow-[inset_0_0_0_2px_var(--focus)]' : ''}`}
             >
               <div className="mb-1 flex items-center justify-between">
                 <button

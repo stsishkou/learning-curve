@@ -1,4 +1,4 @@
-import type { DayEntry } from './days'
+import type { AwayDefaults, CoursePause, DayEntry, DayKind } from './days'
 
 /** One target calendar in Google Calendar / Outlook. Events are imported into the calendar with the same name. */
 export interface PlanCalendar {
@@ -15,6 +15,10 @@ export interface PlanCalendar {
   note?: string
   /** true for a calendar added in the viewer, not defined in the course content */
   custom?: boolean
+  /** true for «Личное», the calendar of time away every plan has: never removed or hidden (`isSystemCalendar`) */
+  system?: true
+  /** The days the course is paused, by first day: its sessions stay off them while the other courses go on */
+  pauses?: CoursePause[]
   /**
    * true when it was hidden from the list in the viewer: it and its events are out of every view, but still planned,
    * so the weekly budget, the re-balance and the feeds count them
@@ -83,6 +87,16 @@ export interface PlanEvent {
    * for every event
    */
   reminder?: number | 'off'
+  /**
+   * The kind of the day set apart this event shows: an entry for every calendar is drawn as an all-day event of
+   * «Личное» with the uid `away-<id>@learning-curve`. Change it with `day.save` and `day.remove`; a patch or a removal
+   * of the event changes the entry
+   */
+  /** Time away only: its own "counts as a day off", over its kind's */
+  dayOff?: boolean
+  /** Time away only: its own "study may happen here", over its kind's */
+  study?: boolean
+  away?: DayKind
 }
 
 /** One stretch of a weekday kept for study; a weekday may keep several, with a gap between each two */
@@ -114,6 +128,8 @@ export interface PlanMeta {
    * Without it: Monday to Friday, at the hours the sessions keep (`studyTimeOf`)
    */
   studyTime?: StudyWindow[]
+  /** The switches of each kind of time away, as changed in Settings */
+  away?: AwayDefaults
 }
 
 /** A week as the person reviewed it: their note, and the week's numbers when the review was saved. */

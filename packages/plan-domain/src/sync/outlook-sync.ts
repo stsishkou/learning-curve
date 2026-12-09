@@ -2,7 +2,9 @@
 // of a calendar says in the terms of `calendar-sync.ts`. Graph has no id the app can choose and no list of what
 // changed in a calendar other than the main one, so the app keeps the id of each event and reads its calendars whole:
 // an event that is gone was deleted, a repeat that is gone was cancelled.
+import { parseSwitchText } from '../core/away'
 import { DAY, parseLocal, startOfDay, toLocalString, toMinsk, weekday, ymd } from '../core/dates'
+import type { AwaySwitches } from '../core/days'
 import { repeatDays } from '../core/recurrence'
 import type { Plan } from '../core/types'
 import { writtenHash, writtenOf, type RemoteEvent, type SyncState, type Written } from './calendar-sync'
@@ -51,6 +53,8 @@ export interface GraphEvent {
   seriesMasterId?: string | null | undefined
   /** Where a repeat was before it was changed, in UTC */
   originalStart?: string | null | undefined
+  /** The app's own properties, when the read asked for them */
+  singleValueExtendedProperties?: GraphProperty[] | undefined
 }
 
 /** What the app writes to an Outlook event: the fields it owns. */
@@ -62,6 +66,31 @@ export interface GraphBody {
   isAllDay: boolean
   showAs: 'free' | 'busy'
   recurrence: GraphRecurrence | null
+  /** For time away only: its category, which Outlook shows by name */
+  categories?: string[]
+  /** For time away only: the planner's switches, in one property only the app reads */
+  singleValueExtendedProperties?: GraphProperty[]
+}
+
+/** A single-value extended property of an Outlook event */
+export interface GraphProperty {
+  id: string
+  value: string
+}
+
+/**
+ * The app's own property on an Outlook event: the kind of time away and its switches, as `busy;dayOff=false;study=false`.
+ * The GUID names the app's property set; it never changes, or the switches written before are lost.
+ */
+export const AWAY_PROPERTY = 'String {5b0c6f9e-4d1a-4c3e-9a57-1f2d8e6b7c40} Name lcAway'
+
+/** The switches from the app's property, as read back with an event; null when it is not there. */
+function switchesOfProperty(properties: readonly GraphProperty[] | undefined): AwaySwitches | null {
+  const value = properties?.find((p) => p.id.toLowerCase() === AWAY_PROPERTY.toLowerCase())?.value ?? ''
+  const fields = new Map(
+    value.split(';').map((part): [string, string] => [part.split('=')[0] ?? '', part.split('=')[1] ?? '']),
+  )
+  return parseSwitchText(fields.get('dayOff'), fields.get('study'))
 }
 
 const DAY_NAMES: Record<string, string> = {
@@ -119,6 +148,17 @@ export function outlookBody(written: Written, timeZone: string): GraphBody {
     isAllDay: written.allDay,
     showAs: written.free ? 'free' : 'busy',
     recurrence: written.repeat ? outlookRecurrence(written.repeat.rule, written.start.slice(0, 10)) : null,
+    ...(written.away
+      ? {
+          categories: [written.away.category],
+          singleValueExtendedProperties: [
+            {
+              id: AWAY_PROPERTY,
+              value: `${written.away.kind};dayOff=${String(written.away.dayOff)};study=${String(written.away.study)}`,
+            },
+          ],
+        }
+      : {}),
   }
 }
 
@@ -152,6 +192,7 @@ export function remoteOfOutlook(item: GraphEvent, uidOf: (id: string) => string 
     start: outlookWall(item.start, allDay),
     end: outlookWall(item.end, allDay),
     day: master && item.originalStart ? dayOf(item.originalStart) : undefined,
+    switches: switchesOfProperty(item.singleValueExtendedProperties) ?? undefined,
   }
 }
 

@@ -3,6 +3,7 @@
 // and how to fill it. `parseUpdate` is the code that enforces them; change both together.
 
 import { SPLIT_PARTS_MAX } from '../core/changes'
+import { DAY_KINDS } from '../core/days'
 import { LABEL_MAX, LABELS_MAX } from '../core/labels'
 
 type Schema = Record<string, unknown>
@@ -25,6 +26,18 @@ const DAY: Schema = {
   examples: ['2026-11-23'],
 }
 
+const SWITCH_DAY_OFF: Schema = {
+  type: 'boolean',
+  description:
+    'Time away only, and only when the person says so: true when its weekdays lower the weekly budget by a fifth each, false when they do not. Without it, its kind decides (`meta.away`): a holiday, a day off, sick leave and a vacation do; a label and a busy whole day do not.',
+}
+
+const SWITCH_STUDY: Schema = {
+  type: 'boolean',
+  description:
+    'Time away only, and only when the person says so: true when study may be planned on its days, false when they are kept free of it. Without it, its kind decides (`meta.away`): only a label lets study in.',
+}
+
 const DAY_ENTRY: Schema = {
   type: 'object',
   required: ['kind', 'from'],
@@ -43,14 +56,8 @@ const DAY_ENTRY: Schema = {
     from: { ...DAY, description: 'The first day.' },
     to: { ...DAY, description: 'The last day, inclusive, at most a year after the first. Leave out for one day.' },
     name: { type: 'string', maxLength: 80, description: 'What the person calls it, such as "Trip to Vilnius".' },
-    calendars: {
-      type: 'array',
-      minItems: 1,
-      uniqueItems: true,
-      items: { type: 'string', minLength: 1 },
-      description:
-        'The `id` of each calendar the days hold for: that course is paused and the others go on. Leave out for all.',
-    },
+    dayOff: SWITCH_DAY_OFF,
+    study: SWITCH_STUDY,
     repeat: {
       type: 'object',
       required: ['weeks', 'until'],
@@ -80,6 +87,22 @@ const LABELS: Schema = {
   description:
     'Labels of the calendar: short names that group courses, such as a provider or a program ("Google Skills for Partners", "Certification"). Reuse a label the plan already has, with the same spelling; case does not matter.',
   examples: [['Google Skills for Partners']],
+}
+
+const PAUSES: Schema = {
+  type: 'array',
+  maxItems: 100,
+  description:
+    'The days the course is paused, by first day: its sessions stay off them while the other courses go on. Time away for every calendar is a day entry instead.',
+  items: {
+    type: 'object',
+    required: ['from', 'to'],
+    additionalProperties: false,
+    properties: {
+      from: { ...DAY, description: 'The first day.' },
+      to: { ...DAY, description: 'The last day, inclusive.' },
+    },
+  },
 }
 
 const FINISH: Schema = {
@@ -200,6 +223,14 @@ const EVENT: Schema = {
       ...DAY,
       description: 'The day that repeat was on in its series. Kept by the app: read it, never send it.',
     },
+    dayOff: SWITCH_DAY_OFF,
+    study: SWITCH_STUDY,
+    away: {
+      type: 'string',
+      enum: [...DAY_KINDS],
+      description:
+        'On an all-day event of «Личное» (uid `away-<id>@learning-curve`): the kind of the day set apart it shows, from `meta.days`. Change it with `day.save` or `day.remove` by the entry `id`; `event.patch` (title, start, end) and `event.remove` on it change the entry too. Kept by the app: read it, never send it.',
+    },
     pulled: {
       ...DAY,
       description:
@@ -279,6 +310,11 @@ export const PLAN_SCHEMA: Schema = {
           description:
             'The `id` of the calendar whose deadline the person counts down to. Without it, the nearest deadline. A calendar\'s deadline is its earliest event of kind "milestone".',
         },
+        away: {
+          type: 'object',
+          description:
+            'The kinds of time away whose switches the person changed in Settings, by kind (`holiday`, `off`, `sick`, `vacation`, `note`, `busy` for a busy whole day): `{ "dayOff": boolean, "study": boolean }`. A kind not here keeps its defaults. An item may override its kind with its own `dayOff` and `study`.',
+        },
         dayLimit: {
           type: 'number',
           description:
@@ -329,12 +365,18 @@ export const PLAN_SCHEMA: Schema = {
           note: { type: 'string', description: 'What the calendar is for.' },
           labels: LABELS,
           finish: FINISH,
+          pauses: PAUSES,
           hidden: {
             type: 'boolean',
             description:
               'true when the person hid it from every view; it is still planned and counts toward the budget.',
           },
           custom: { type: 'boolean', description: 'true for a calendar added after the schedule was generated.' },
+          system: {
+            type: 'boolean',
+            description:
+              'true for «Личное» (id "personal"), the calendar of time away every plan has: it cannot be removed or hidden, and nothing in it is study.',
+          },
         },
       },
     },
@@ -379,7 +421,7 @@ const NEW_SESSION_PROPERTIES: Schema = {
   allDay: {
     type: 'boolean',
     description:
-      'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget. With "availability": "free" it is only a marker.',
+      'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget unless its `dayOff` or its kind in `meta.away` says so. With "availability": "free" it is only a marker.',
   },
   kind: {
     enum: ['study', 'lab', 'quiz', 'exam', 'personal', 'milestone'],
@@ -513,6 +555,8 @@ const CHANGES: Schema[] = [
             description:
               'The full list of days a repeating event does not happen on. It replaces the list in the plan.',
           },
+          dayOff: SWITCH_DAY_OFF,
+          study: SWITCH_STUDY,
         },
       },
     },
@@ -726,6 +770,19 @@ const CHANGES: Schema[] = [
     },
     ['id', 'day'],
   ),
+  change(
+    'calendar.pause',
+    'Sets the days a course is paused, the whole list: its sessions stay off them while the other courses go on. An empty list ends every pause. For time away from every course use "day.save".',
+    {
+      id: { type: 'string', description: 'The `id` of the course calendar.' },
+      pauses: { ...PAUSES, description: `${String(PAUSES.description)} The list replaces the one the course has.` },
+      slide: {
+        type: 'boolean',
+        description: 'true also moves the open sessions of the course on those days past them, as events.slide would.',
+      },
+    },
+    ['id', 'pauses'],
+  ),
   change('plan.rename', 'Gives the plan another name.', { title: { type: 'string', minLength: 1, maxLength: 80 } }, [
     'title',
   ]),
@@ -751,6 +808,7 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.save',
   'calendar.labels',
   'calendar.finish',
+  'calendar.pause',
   'plan.rename',
 ] as const
 

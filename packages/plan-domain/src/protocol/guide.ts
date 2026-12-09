@@ -131,7 +131,9 @@ Now it is ${ymd(now)} (${WEEKDAYS[new Date(now).getUTCDay()]}) in the plan's tim
 
 - \`meta\`: the name of the plan, its time zone, the weekly study budget (\`weeklyBudgetHours\`: ${meta.weeklyBudgetHours} h), days
   without study (\`holidays\`) and the last day (\`planEnd\`).
-- \`calendars\`: one per course, plus personal ones. An event names its calendar by \`id\`.
+- \`calendars\`: one per course, plus \`personal\` («Личное», \`system: true\`), the calendar of time away that
+  every plan has. It cannot be removed or hidden (\`calendar.remove\` and \`calendar.hide\` on it fail); it may be
+  renamed, recoloured or emptied. An event names its calendar by \`id\`.
 - \`events\`: every event, sorted by start. Each has a \`uid\`: that is how you point at it.
 
 Every time is a wall-clock string in ${meta.timezone}, written \`YYYY-MM-DDTHH:MM\`, with no seconds, no \`Z\` and no
@@ -241,12 +243,13 @@ The changes you can use:
 | \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step; a move with a \`day\` moves that one occurrence of a repeat |
 | \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all; with \`deadlines: true\` their deadlines move by the same days |
 | \`events.slide\` | Moves the open sessions past the days without study from the day \`from\` on, in the \`calendars\` named or in all: each takes the next slot its course already studies in |
-| \`day.save\` | Sets the days of \`entry\` apart (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`calendars\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
+| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
 | \`day.remove\` | Takes away the entry \`id\` |
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
+| \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
 | \`plan.rename\` | Gives the plan another \`title\` |
 
 The JSON Schema of the update describes every field; follow it when you have it.
@@ -274,9 +277,15 @@ ${code(habit)}
 - The only form is \`FREQ=WEEKLY;BYDAY=\` and two-letter days (\`MO TU WE TH FR SA SU\`). Every second week is
   \`FREQ=WEEKLY;INTERVAL=2;BYDAY=SA\`: the weeks are counted from the week of \`start\`. A repeat that ends adds
   either \`;UNTIL=20270301T205959Z\` (the last day, then \`T205959Z\`) or \`;COUNT=6\` (the number of repeats).
-- Days without study (a trip, a day off, sick leave) are not an event: use \`day.save\`, which keeps them beside the
-  calendars. An event with \`"allDay": true\` is for something that happens on those days and should show in a
-  calendar; busy, it keeps sessions off them too.
+- Days without study (a trip, a day off, sick leave) are not a new event: use \`day.save\`. Each entry for every
+  calendar shows in \`get_plan\` as an all-day event of \`personal\` with \`"away"\` set to its kind and the uid
+  \`away-<id>@learning-curve\`: change it by its \`id\` with \`day.save\` or \`day.remove\`, or with \`event.patch\`
+  (title, start, end, \`dayOff\`, \`study\`) and \`event.remove\` on that uid. An event with \`"allDay": true\` is for
+  something that happens on those days and should show in a calendar; busy, it keeps sessions off them too.
+- Time away has two switches, set only when the person asks: \`dayOff\` (its weekdays lower the weekly budget) and
+  \`study\` (study may be planned on its days). Its kind decides without them (\`meta.away\`): a day set apart is a day
+  off without study, a label is neither, a busy whole day keeps study off without lowering the budget. Set them on an
+  entry (\`day.save\`) or on a whole-day event of \`personal\` (\`event.patch\`).
 - \`start\` and \`end\` are the first repeat; it must fall on one of the named days.
 - Use \`"availability": "free"\` when it should not block study time; leave it out when it does.
 - **A course session is never a repeat.** A repeat cannot be marked done and does not count toward progress.
@@ -310,7 +319,9 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   the same.
 - **Time off** (a trip, sick leave, a day off): \`day.save\` with the days. Its preview warns of each open session
   left on them. Ask the person whether to slide those sessions past the days (\`slide: true\` in the same \`day.save\`,
-  one step to undo), to re-balance a course, or to leave them. For one course on pause, name it in \`calendars\`.
+  one step to undo), to re-balance a course, or to leave them.
+- **One course on pause** (the others go on): \`calendar.pause\` with the course's whole list of \`pauses\`, the
+  ones in \`get_plan\` kept; \`slide: true\` moves its open sessions on those days past them. It is not time away.
 - **A late start**: \`events.shift\` from the first affected day, then check that nothing landed on a holiday or a
   weekend and fix those with \`events.move\`.
 - **A whole course starts later or earlier**: \`events.shift\` of its calendar by whole weeks with
