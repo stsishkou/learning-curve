@@ -1610,6 +1610,41 @@ export const DraggingAMemberMovesTheGroup: Story = {
   },
 }
 
+/**
+ * One pick is a group of one: dragged a day, or moved with Alt + →, a repeat sends a shift for the group and never a
+ * move of its own, so nothing asks which repeats; its edge still changes that event's length alone.
+ */
+export const OnePickedRepeatMovesAsAGroup: Story = {
+  args: { ...picking, ...grouping, picked: [tuesdayGym] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    await expect(tuesdayGym.rrule).toBeTruthy()
+    const card = cardFor(canvasElement, tuesdayGym)
+    await carry(canvasElement, card, ymd(fixtureWeek + 2 * DAY))
+    await expect(grouping.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(grouping.onMoveGroup).toHaveBeenCalledWith({ days: 1, time: 0 })
+    await expect(grouping.onMove).not.toHaveBeenCalled()
+    card.focus()
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+    await expect(grouping.onMoveGroup).toHaveBeenCalledTimes(2)
+    await expect(grouping.onMove).not.toHaveBeenCalled()
+    const edge = card.querySelector<HTMLElement>('span.bottom-0.cursor-ns-resize')
+    if (!edge) throw new Error('no bottom edge')
+    const { x, y } = edge.getBoundingClientRect()
+    const to = { ...MOUSE, clientX: x + 10, clientY: y + 2 + hourPx(canvasElement) }
+    await fireEvent.pointerDown(edge, { ...MOUSE, clientX: x + 10, clientY: y + 2 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+    await fireEvent.pointerMove(window, to)
+    await fireEvent.pointerUp(window, to)
+    await expect(grouping.onMove).toHaveBeenCalledOnce()
+    await expect(grouping.onMove).toHaveBeenCalledWith(expect.objectContaining({ uid: tuesdayGym.uid }), {
+      s: tuesdayGym.s,
+      e: tuesdayGym.e + HOUR_MS,
+    })
+    await expect(grouping.onMoveGroup).toHaveBeenCalledTimes(2)
+  },
+}
+
 const lateCall = extra({
   title: 'Поздний созвон',
   start: `${ymd(fixtureWeek + DAY)}T14:00`,

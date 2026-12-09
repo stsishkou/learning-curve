@@ -127,8 +127,8 @@ interface Props {
   /** Called when empty time is clicked, or an event outside the picks is dragged: the page lets go of the picks */
   onClearPicks?: (() => void) | undefined
   /**
-   * Present where the picks move together: while more than one is picked, a drag of one of them or Alt + an arrow on
-   * it calls this with the shift for all of them, instead of `onMove`
+   * Present where the picks move together: a drag of one of them or Alt + an arrow on it calls this with the shift for
+   * all of them, one pick included, instead of `onMove`
    */
   onMoveGroup?: ((shift: GroupShift) => void) | undefined
   /** An event being dragged in from outside the grid, such as a missed session: a slot under the pointer shows where it lands */
@@ -563,7 +563,8 @@ export function WeekGrid({
   const pick = onMove ? onPick : undefined
   const picking = pick !== undefined
   const pickedKeys = useMemo(() => new Set(picked.map(keyOf)), [picked])
-  const inGroup = (o: Occurrence) => picked.length > 1 && pickedKeys.has(keyOf(o))
+  // One pick is a group of one: it moves without the question a repeat asks, and stays picked.
+  const inGroup = (o: Occurrence) => pickedKeys.has(keyOf(o))
   const spaceHeld = useRef(false)
   function dragOver(e: DragEvent<HTMLDivElement>, day: number) {
     if (!carried || !onDropIn) return

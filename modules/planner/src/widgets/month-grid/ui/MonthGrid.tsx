@@ -115,7 +115,7 @@ interface Props {
   onPick?: ((events: Occurrence[], how: 'toggle' | 'add') => void) | undefined
   /** Called when an event outside the picks is dragged: the page lets go of the picks */
   onClearPicks?: (() => void) | undefined
-  /** Present where the picks move together: a drag of one of several picks calls this with the days, instead of `onMove` */
+  /** Present where the picks move together: a drag of a pick, one pick included, calls this with the days, not `onMove` */
   onMoveGroup?: ((shift: GroupShift) => void) | undefined
 }
 
@@ -400,7 +400,7 @@ export function MonthGrid({
                           moved: false,
                           grab: { x: e.clientX - rect.left, y: e.clientY - rect.top },
                           width: rect.width,
-                          group: onMoveGroup && picked.length > 1 && isPicked ? picked : null,
+                          group: onMoveGroup && isPicked ? picked : null,
                         }
                       }}
                       onKeyDown={(e: KeyboardEvent<HTMLElement>) => {

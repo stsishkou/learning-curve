@@ -53,7 +53,7 @@ checkboxes. Touch has no way to pick yet.
   Pin: `modules/planner/src/pages/planner/model/selection.test.ts` "keepTurn lapses after a second"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PlusSevenFollowsTheGroup"
   Why: a selection kept out of sight looks stuck (Thunderbird bug 1737569).
-- **SEL-follows-move** (holds) After a group move the selection holds the same events in their new slots; a member whose event is gone or was moved by another change drops out, and so does a single pick moved alone.
+- **SEL-follows-group** (holds) After a group move the selection holds the same events in their new slots; a member whose event is gone or was moved by another change drops out.
   Pin: `modules/planner/src/pages/planner/model/selection.test.ts` "follow gives the new keys"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const BarMovesTheGroupADay"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ANonMemberDragsAlone"
@@ -67,6 +67,10 @@ checkboxes. Touch has no way to pick yet.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const DraggingAMemberMovesTheGroup"
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthDragsTheGroupByDays"
   Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "moves a timed member by the days and the time"
+- **SEL-one-is-a-group** (holds) A selection of one event is a group of one: its drag, Alt+arrows and the bar move it as a group move, so it stays picked and a repeat moves without asking which repeats; its edges and Alt+Shift+↑/↓ still change its length alone.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const OnePickedRepeatMovesAsAGroup"
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthOnePickDragsAsAGroup"
+  Why: the bar says "Drag one to move them all", for one too (final review's ruling, 9 Dec, reversing an earlier one).
 - **SEL-other-drag-alone** (holds) Dragging an event that is not a member moves it alone and clears the selection once it moves, not when it is pressed.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ANonMemberDragsAlone"
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthDragOutsideTheGroupClears"

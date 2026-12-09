@@ -567,6 +567,26 @@ export const MonthDragsTheGroupByDays: Story = {
   },
 }
 
+/** One picked chip is a group of one: dragged two days on, it sends a shift for the group and no move of its own. */
+export const MonthOnePickDragsAsAGroup: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items).slice(0, 1)} />,
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [a] = twoChips(canvasElement, args.items)
+    const start = a.chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(a.chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    const over = cellOf(canvasElement, startOfDay(a.o.s) + 2 * DAY).getBoundingClientRect()
+    const at = { ...pointer, clientX: over.x + 20, clientY: over.y + 20 }
+    await fireEvent.pointerMove(window, at)
+    await fireEvent.pointerUp(window, at)
+    await expect(picking.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(picking.onMoveGroup).toHaveBeenCalledWith({ days: 2, time: 0 })
+    await expect(args.onMove).not.toHaveBeenCalled()
+  },
+}
+
 /** A drag of a chip outside the picks lets go of them once it moves, not when it is pressed. */
 export const MonthDragOutsideTheGroupClears: Story = {
   args: { ...picking },
