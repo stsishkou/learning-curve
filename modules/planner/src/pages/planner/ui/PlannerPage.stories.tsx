@@ -1178,7 +1178,7 @@ async function barStaysInPlace(canvasElement: HTMLElement) {
 }
 
 /**
- * Events picked with Ctrl + click: no card opens, and the selection bar takes the place of the calendars line at its
+ * Events picked with Ctrl + click: no card opens, and the selection bar lies over the calendars line, which keeps its
  * height, so the calendar does not move.
  */
 export const PickingShowsTheBarInPlace: Story = {
@@ -1208,6 +1208,31 @@ export const PickingShowsTheBarInPlaceWithLabels: Story = {
     if (!filters) throw new Error('no calendars line')
     await expect(await within(filters).findByRole('group', { name: m.labels() })).toBeVisible()
     await barStaysInPlace(canvasElement)
+  },
+}
+
+/** In the expanded week the week's budget stays in sight at the end of the calendars line, beside the bar. */
+export const TheBudgetStaysBesideTheBar: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(fixtureWeek), expanded: true }) },
+  play: async ({ canvasElement }) => {
+    const filters = row(canvasElement, 'filters')
+    if (!filters) throw new Error('no calendars line')
+    const summary = await waitFor(() => {
+      const found = filters.querySelector<HTMLElement>('[data-summary]')
+      if (!found) throw new Error('no budget summary')
+      return found
+    })
+    const height = filters.getBoundingClientRect().height
+    await pickAll(canvasElement, pair)
+    const bar = await findBar(canvasElement)
+    await expect(summary).toBeVisible()
+    const box = summary.getBoundingClientRect()
+    await expect(summary.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(
+      true,
+    )
+    await expect(bar.closest('[data-row="filters"] > *')?.getBoundingClientRect().right).toBeLessThanOrEqual(box.left)
+    await expect(filters.getBoundingClientRect().height).toBe(height)
   },
 }
 

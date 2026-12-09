@@ -123,10 +123,13 @@ checkboxes. Touch has no way to pick yet.
 - **SEL-mark-distinct** (holds) A member has a selected mark unlike the focus ring and unlike the ring of an open card.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const PickedLooksUnlikeFocus"
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthPicked"
-- **SEL-bar-in-place** (holds) While there is a selection, the selection bar covers the calendars line, which keeps its height with its labels and holds its filters unseen and inert, so the grid does not move.
+- **SEL-bar-over-filters** (holds) While there is a selection, the selection bar lies over the calendar filters of the calendars line, which keeps its height with its labels and holds the filters unseen and inert, so the grid does not move.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PickingShowsTheBarInPlace"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PickingShowsTheBarInPlaceWithLabels"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SelectionBarFitsAPhone"
+- **SEL-budget-in-sight** (holds) While the selection bar shows in the expanded week, the week's budget summary stays in sight at the end of the calendars line, beside the bar and not under it.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheBudgetStaysBesideTheBar"
+  Why: the owner moves sessions to keep the 12 h week, and the summary is that feedback (final review's ruling, 9 Dec).
 - **SEL-bar-tells-how** (holds) The selection bar says how to move the group and how to clear it, and the list of keys has the rows of the selection.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ShortcutsListTheSelection"
   Pin: `modules/planner/src/pages/planner/ui/SelectionBar.stories.tsx` "export const ThreeSelected"

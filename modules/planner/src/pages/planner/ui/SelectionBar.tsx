@@ -8,7 +8,10 @@ interface Props {
   onClear: () => void
 }
 
-/** One row that never wraps and is no taller than a calendar chip: it takes the place of the calendars line. */
+/**
+ * One row that never wraps and is no taller than a calendar chip: it lies over the calendars line, which keeps its
+ * height.
+ */
 export function SelectionBar({ count, onShift, onClear }: Props) {
   return (
     <div role="group" aria-label={m.bulk_actions()} className="flex items-center gap-1.5 whitespace-nowrap">
