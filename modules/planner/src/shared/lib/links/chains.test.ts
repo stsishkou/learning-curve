@@ -29,7 +29,14 @@ const plan = (events: PlanEvent[]): Plan => ({
   events,
 })
 
-test('a part is joined to its topic, a sitting of a split session to its sittings, and a lone session to nothing', () => {
+/** Each event of the chain `uid` is in: its label, with `~` before it when the link into it is a tie of one session */
+const marked = (chains: ReturnType<typeof chainsOf>, uid: string) =>
+  chains.get(uid)?.events.map((e) => {
+    const mark = chains.get(uid)?.marks.get(e.uid)
+    return `${mark?.tied ? '~' : ''}${mark?.label ?? '?'}`
+  })
+
+test('a part is joined to its topic, a split part too, and a lone session to nothing', () => {
   const chains = chainsOf(
     plan([
       session('intro', 'Intro', '2026-12-07'),
@@ -43,6 +50,30 @@ test('a part is joined to its topic, a sitting of a split session to its sitting
   expect(chains.get('t1')).toMatchObject({ kind: 'topic', calendar: 'c' })
   expect(chains.get('t1')?.events.map((e) => e.uid)).toEqual(['t1', 't2', 't2b', 't3'])
   expect(chains.get('t1')?.before?.uid).toBe('intro')
-  expect(chains.get('t2b')).toMatchObject({ kind: 'sittings', key: 't2', before: null, after: null })
-  expect(chains.get('t2')?.events.map((e) => e.uid)).toEqual(['t2', 't2b'])
+  for (const uid of ['t2', 't2b', 't3']) expect(chains.get(uid)).toBe(chains.get('t1'))
+  expect(marked(chains, 't2b')).toEqual(['1', '2a', '~2b', '3'])
+})
+
+test('a split session in no topic keeps its own chain, numbered by sitting and tied all along', () => {
+  const chains = chainsOf(
+    plan([
+      session('s1', 'Intro', '2026-12-07'),
+      session('s2', 'Intro', '2026-12-08', { from: 's1' }),
+      session('s3', 'Intro', '2026-12-09', { from: 's1' }),
+    ]),
+  )
+  expect(chains.get('s2')).toMatchObject({ kind: 'sittings', key: 's1', before: null, after: null })
+  expect(marked(chains, 's2')).toEqual(['1', '~2', '~3'])
+})
+
+test('a sitting moved past the next part keeps its part number and is tied to no neighbour', () => {
+  const chains = chainsOf(
+    plan([
+      session('t1', 'Tools (1/3)', '2026-12-07'),
+      session('t2', 'Tools (2/3)', '2026-12-08'),
+      session('t3', 'Tools (3/3)', '2026-12-09'),
+      session('t2b', 'Tools (2/3)', '2026-12-10', { from: 't2' }),
+    ]),
+  )
+  expect(marked(chains, 't2b')).toEqual(['1', '2a', '3', '2b'])
 })

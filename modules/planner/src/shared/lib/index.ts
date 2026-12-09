@@ -1,7 +1,7 @@
 export { composing } from './composing'
 export { downloadText } from './download'
 export { eventKey } from './event-key'
-export { chainsOf, type Chain } from './links/chains'
+export { chainsOf, type Chain, type ChainMark } from './links/chains'
 export { linkedGroups } from './links/linked-groups'
 export { ratioOf } from './rest-ratio'
 export { useFillHeight } from './layout/use-fill-height'
