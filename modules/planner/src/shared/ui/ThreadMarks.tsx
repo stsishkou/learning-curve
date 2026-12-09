@@ -6,10 +6,18 @@ export interface ThreadBox {
   bottom: number
 }
 
-/** An event of the chain and its number in it */
+/** An event of the chain, the text of its circle, and whether the link into it joins two sittings of one session */
 export interface ThreadStop {
   box: ThreadBox
-  index: number
+  label: string
+  tied: boolean
+}
+
+/** A point off the chain's drawn stops, at an edge marker; `tied` as for a stop */
+interface ThreadEnd {
+  x: number
+  y: number
+  tied?: boolean | undefined
 }
 
 interface Props {
@@ -19,13 +27,11 @@ interface Props {
   radius: number
   /** How far inside its left edge an event is entered, px */
   inset: number
-  /** A whole line: the parts of a topic. Dashed without it: the sittings of one session */
-  solid?: boolean | undefined
   /** Thin links to what comes before and after the chain: each from one event to the next */
   leads?: readonly (readonly [ThreadBox, ThreadBox])[] | undefined
   /** A point the chain comes from before its first stop, and one it goes on to after its last: the edge markers */
-  from?: { x: number; y: number } | null | undefined
-  to?: { x: number; y: number } | null | undefined
+  from?: ThreadEnd | null | undefined
+  to?: ThreadEnd | null | undefined
 }
 
 const middle = (box: ThreadBox) => (box.top + box.bottom) / 2
@@ -33,6 +39,8 @@ const at = (p: { x: number; y: number }): ThreadBox => ({ left: p.x, right: p.x,
 /** The least a curve bends out of an event before it turns to the next, px */
 const BEND = 14
 const EXIT = 3
+/** Width of a label's character past the two a circle holds, px */
+const GLYPH = 5.5
 
 /** Where a link leaves `a` for `b`: its right edge when `b` is further right, its bottom edge otherwise. */
 function exitOf(a: ThreadBox, b: ThreadBox, inset: number): { x: number; y: number; side: 'right' | 'bottom' | 'in' } {
@@ -61,14 +69,18 @@ function linkPath(a: ThreadBox, b: ThreadBox, inset: number): string {
 /**
  * The marks of a chain in the calendar colour (`--c`, set by the caller): each event is entered at a numbered circle
  * on its left edge and left by a dot on its right or bottom edge, and a curve joins one event's exit to the next
- * one's entry. The sittings of a session are joined by dashed links, the parts of a topic by whole ones, with a thin
- * link to the course's session before and after it.
+ * one's entry. Two sittings of one session are joined by a dashed link, anything else by a whole one, with a thin
+ * link to the course's session before and after a topic.
  */
-export function ThreadMarks({ stops, radius, inset, solid = false, leads = [], from, to }: Props) {
-  const boxes = [...(from ? [at(from)] : []), ...stops.map((s) => s.box), ...(to ? [at(to)] : [])]
-  const links = boxes.flatMap((box, i) => {
-    const next = boxes[i + 1]
-    return next ? [{ a: box, b: next }] : []
+export function ThreadMarks({ stops, radius, inset, leads = [], from, to }: Props) {
+  const points = [
+    ...(from ? [{ box: at(from), tied: false }] : []),
+    ...stops,
+    ...(to ? [{ box: at(to), tied: to.tied ?? false }] : []),
+  ]
+  const links = points.flatMap(({ box }, i) => {
+    const next = points[i + 1]
+    return next ? [{ a: box, b: next.box, tied: next.tied }] : []
   })
   return (
     <svg className="absolute inset-0 size-full overflow-visible">
@@ -83,7 +95,7 @@ export function ThreadMarks({ stops, radius, inset, solid = false, leads = [], f
           className="stroke-(--c) opacity-70"
         />
       ))}
-      {links.map(({ a, b }) => {
+      {links.map(({ a, b, tied }) => {
         const exit = exitOf(a, b, inset)
         return (
           <g key={linkPath(a, b, inset)}>
@@ -92,7 +104,7 @@ export function ThreadMarks({ stops, radius, inset, solid = false, leads = [], f
               d={linkPath(a, b, inset)}
               fill="none"
               strokeWidth={2}
-              {...(solid ? {} : { strokeDasharray: '5 4' })}
+              {...(tied ? { strokeDasharray: '5 4' } : {})}
               strokeLinecap="round"
               className="stroke-(--c)"
             />
@@ -102,26 +114,32 @@ export function ThreadMarks({ stops, radius, inset, solid = false, leads = [], f
           </g>
         )
       })}
-      {stops.map((s) => (
-        <g key={s.index}>
-          <circle
-            cx={s.box.left + inset}
-            cy={middle(s.box)}
-            r={radius}
-            strokeWidth={2}
-            className="fill-surface stroke-(--c)"
-          />
-          <text
-            x={s.box.left + inset}
-            y={middle(s.box)}
-            textAnchor="middle"
-            dominantBaseline="central"
-            className={`fill-ink font-semibold tabular-nums ${radius < 9 ? 'text-[9px]' : 'text-[10px]'}`}
-          >
-            {s.index}
-          </text>
-        </g>
-      ))}
+      {stops.map((s) => {
+        // A circle holds two characters, `10` or `2a`; a longer label stretches it into a pill.
+        const width = 2 * radius + Math.max(0, s.label.length - 2) * GLYPH
+        return (
+          <g key={s.label}>
+            <rect
+              x={s.box.left + inset - width / 2}
+              y={middle(s.box) - radius}
+              width={width}
+              height={2 * radius}
+              rx={radius}
+              strokeWidth={2}
+              className="fill-surface stroke-(--c)"
+            />
+            <text
+              x={s.box.left + inset}
+              y={middle(s.box)}
+              textAnchor="middle"
+              dominantBaseline="central"
+              className={`fill-ink font-semibold tabular-nums ${radius < 9 ? 'text-[9px]' : 'text-[10px]'}`}
+            >
+              {s.label}
+            </text>
+          </g>
+        )
+      })}
     </svg>
   )
 }

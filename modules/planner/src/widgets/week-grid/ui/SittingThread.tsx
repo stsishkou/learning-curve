@@ -3,7 +3,7 @@ import { parseLocal, type PlanEvent } from '@lc/plan-domain'
 import { calendarColor } from '@lc/ui'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react'
 
-import { eventKey } from '../../../shared/lib'
+import { eventKey, type ChainMark } from '../../../shared/lib'
 import { ThreadMarks, type ThreadBox, type ThreadStop } from '../../../shared/ui'
 import type { ThreadPoints } from '../model/thread'
 
@@ -38,8 +38,8 @@ interface Props {
   color: string
   /** Width of the hour column, px: the left edge marker stays clear of it */
   gutter: number
-  /** The parts of a topic, joined by a whole line; the sittings of a session are joined by a dashed one */
-  solid?: boolean | undefined
+  /** The chain's label and tie of each event, by uid */
+  marks: ReadonlyMap<string, ChainMark>
   /** The course's session before the chain and after it: a hairline goes to each that is on screen */
   around?: { before: PlanEvent | null; after: PlanEvent | null } | undefined
 }
@@ -49,7 +49,7 @@ interface Props {
  * session, or the parts of a topic), a number on each, and a marker at the edge for the ones before and after them. It reads where the cards
  * are drawn, so it follows their lanes, a drag and the scroll.
  */
-export function SittingThread({ scroller, header, points, color, gutter, solid, around }: Props) {
+export function SittingThread({ scroller, header, points, color, gutter, marks, around }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [drawing, setDrawing] = useState<Drawing | null>(null)
   // Bumped when the grid scrolls or changes size: the cards are elsewhere on the screen then.
@@ -73,9 +73,10 @@ export function SittingThread({ scroller, header, points, color, gutter, solid, 
         bottom: r.bottom - origin.top,
       }
     }
-    const stops = points.inside.flatMap((sitting, i): ThreadStop[] => {
+    const stops = points.inside.flatMap((sitting): ThreadStop[] => {
       const placed = boxOf(sitting)
-      return placed ? [{ box: placed, index: points.before + i + 1 }] : []
+      const mark = marks.get(sitting.uid)
+      return placed && mark ? [{ box: placed, ...mark }] : []
     })
     const next: Drawing = {
       stops,
@@ -87,7 +88,7 @@ export function SittingThread({ scroller, header, points, color, gutter, solid, 
       right: area.scrollLeft + area.clientWidth,
     }
     setDrawing((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
-  }, [scroller, header, points, gutter, moves, around])
+  }, [scroller, header, points, gutter, moves, around, marks])
 
   useEffect(() => {
     const area = scroller.current
@@ -109,7 +110,14 @@ export function SittingThread({ scroller, header, points, color, gutter, solid, 
   // At the top corners of what is shown, not level with the sittings: there a marker could cover a sitting's number.
   const earlier =
     drawing && first && points.before > 0 ? { x: drawing.left + EDGE_IN, y: drawing.top + EDGE_DOWN } : null
-  const later = drawing && last && points.after > 0 ? { x: drawing.right - EDGE_IN, y: drawing.top + EDGE_DOWN } : null
+  const later =
+    drawing && last && points.after > 0
+      ? {
+          x: drawing.right - EDGE_IN,
+          y: drawing.top + EDGE_DOWN,
+          tied: points.next !== null && marks.get(points.next.uid)?.tied === true,
+        }
+      : null
   const leads: [ThreadBox, ThreadBox][] = [
     ...(drawing?.before && first ? [[drawing.before, first.box] satisfies [ThreadBox, ThreadBox]] : []),
     ...(drawing?.after && last ? [[last.box, drawing.after] satisfies [ThreadBox, ThreadBox]] : []),
@@ -122,15 +130,7 @@ export function SittingThread({ scroller, header, points, color, gutter, solid, 
       className="pointer-events-none absolute inset-0 z-3 motion-safe:animate-[lc-fade-in_150ms_ease-out]"
       style={calendarColor(color)}
     >
-      <ThreadMarks
-        stops={stops}
-        radius={RADIUS}
-        inset={SPOT_IN}
-        solid={solid}
-        leads={leads}
-        from={earlier}
-        to={later}
-      />
+      <ThreadMarks stops={stops} radius={RADIUS} inset={SPOT_IN} leads={leads} from={earlier} to={later} />
       {earlier && (
         <span className={EDGE} style={{ left: earlier.x, top: earlier.y }}>
           {m.sitting_earlier({ count: points.before })}

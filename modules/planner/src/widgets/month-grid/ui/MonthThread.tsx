@@ -3,10 +3,11 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { ThreadMarks, type ThreadStop } from '../../../shared/ui'
 
-/** A chip of the chain, by its `data-key`, and its number in the whole chain */
+/** A chip of the chain, by its `data-key`, with the chain's label and tie for it */
 export interface ThreadPart {
   key: string
-  index: number
+  label: string
+  tied: boolean
 }
 
 /** The chip's left padding and half its dot, px: the number sits on the dot */
@@ -20,12 +21,10 @@ interface Props {
   parts: ThreadPart[]
   /** The session's calendar colour */
   color: string
-  /** The parts of a topic, joined by a whole line; the sittings of a session are joined by a dashed one */
-  solid?: boolean | undefined
 }
 
 /** The thread of a chain over the month: each chip entered at its dot, numbered, and left by its right end. */
-export function MonthThread({ grid, parts, color, solid }: Props) {
+export function MonthThread({ grid, parts, color }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [stops, setStops] = useState<ThreadStop[]>([])
 
@@ -34,7 +33,7 @@ export function MonthThread({ grid, parts, color, solid }: Props) {
     const element = box.current
     if (!area || !element) return
     const origin = element.getBoundingClientRect()
-    const next = parts.flatMap(({ key, index }): ThreadStop[] => {
+    const next = parts.flatMap(({ key, label, tied }): ThreadStop[] => {
       const chip = area.querySelector(`[data-key="${CSS.escape(key)}"]`)
       if (!chip) return []
       const r = chip.getBoundingClientRect()
@@ -44,7 +43,7 @@ export function MonthThread({ grid, parts, color, solid }: Props) {
         top: r.top - origin.top,
         bottom: r.bottom - origin.top,
       }
-      return [{ box: placed, index }]
+      return [{ box: placed, label, tied }]
     })
     setStops((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [grid, parts])
@@ -57,7 +56,7 @@ export function MonthThread({ grid, parts, color, solid }: Props) {
       className="pointer-events-none absolute inset-0 motion-safe:animate-[lc-fade-in_150ms_ease-out]"
       style={calendarColor(color)}
     >
-      <ThreadMarks stops={stops} radius={RADIUS} inset={DOT_X} solid={solid} />
+      <ThreadMarks stops={stops} radius={RADIUS} inset={DOT_X} />
     </div>
   )
 }

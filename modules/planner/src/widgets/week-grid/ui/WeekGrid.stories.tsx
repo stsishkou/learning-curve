@@ -429,12 +429,15 @@ export const SittingsThread: Story = {
   },
 }
 
-/** The session began on the Friday before: Monday's sitting is its second, and the edge says one more is earlier. */
+/**
+ * The session began on the Friday before, and it is the second part of its topic (Friday 12:00 is the first): Monday's
+ * sitting is `2b`, and the edge says two more are earlier.
+ */
 const acrossWeeks = sittingsOf('certs-010@learning-curve', '2026-11-30T18:00', '2026-12-03T16:00')
 
 /**
- * Hovering a sitting draws the thread, and a sitting outside the shown days is a marker at the edge of the grid.
- * Focus from the keyboard draws it the same way.
+ * Hovering a sitting draws the thread, and the events outside the shown days are a marker at the edge of the grid,
+ * joined to `2b` by the dashed link of its session. Focus from the keyboard draws it the same way.
  */
 export const SittingsAcrossWeeks: Story = {
   args: { plan: acrossWeeks, items: occurrences(acrossWeeks, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
@@ -443,13 +446,15 @@ export const SittingsAcrossWeeks: Story = {
     const third = cardOf(canvasElement, keyAt(acrossWeeks, THIRD))
     await expect(third).not.toBeNull()
     if (!third) return
-    const earlier = m.sitting_earlier({ count: 1 })
+    const earlier = m.sitting_earlier({ count: 2 })
     await expect(canvas.queryByText(earlier)).toBeNull()
     await userEvent.hover(third)
     await expect(await canvas.findByText(earlier)).toBeInTheDocument()
     await expect(canvas.queryByText(m.sitting_later({ count: 1 }))).toBeNull()
     const markers = [...canvasElement.querySelectorAll('[data-sitting-thread] text')].map((t) => t.textContent)
-    await expect(markers).toEqual(['2', '3'])
+    await expect(markers).toEqual(['2b', '2c'])
+    const links = [...canvasElement.querySelectorAll('[data-sitting-thread] [data-thread-link]')]
+    await expect(links.map((link) => link.hasAttribute('stroke-dasharray'))).toEqual([true, true])
     await userEvent.unhover(third)
     await waitFor(() => expect(canvas.queryByText(earlier)).toBeNull())
     third.focus()
@@ -635,6 +640,47 @@ export const TopicThread: Story = {
     const exit = threadOf(canvasElement)?.querySelector('[data-thread-exit]')?.getBoundingClientRect()
     await expect(threadOf(canvasElement)?.querySelectorAll('[data-thread-exit]')).toHaveLength(1)
     await expect(Math.abs((exit?.left ?? 0) + (exit?.width ?? 0) / 2 - (first?.right ?? -99))).toBeLessThan(1.5)
+  },
+}
+
+/** The second half of the topic's second part, split in two on Thursday: 12:00–12:30 and 12:30–13:00 */
+const SPLIT = 'split-2b@learning-curve'
+const splitTopic: Plan = (() => {
+  const second = itemAt(fixturePlan.events.filter((e) => e.uid === itemAt(TOPIC.slice(1))))
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === second.uid ? { ...e, end: '2026-12-03T12:30' } : e)),
+      { ...second, uid: SPLIT, start: '2026-12-03T12:30', from: second.uid },
+    ],
+  }
+})()
+
+/**
+ * A part split in two stays in its topic's thread: a selected half rings the other parts and its sister half, the
+ * circles name the part (`2a`, `2b`), the halves are joined by a dashed link and the parts by the whole line.
+ */
+export const SplitPartInItsTopic: Story = {
+  args: {
+    plan: splitTopic,
+    items: occurrences(splitTopic, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    selectedKey: keyAt(splitTopic, SPLIT),
+  },
+  play: async ({ canvasElement }) => {
+    const states = (uids: string[]) => cardsOf(canvasElement, splitTopic, uids).map((card) => card?.dataset.thread)
+    await expect(states([...TOPIC, SPLIT])).toEqual(['sister', 'sister', 'sister', undefined])
+    await expect(states([TOPIC_BEFORE, TOPIC_BETWEEN, TOPIC_AFTER])).toEqual([undefined, undefined, undefined])
+    await expect(states([ELSEWHERE])).toEqual(['faded'])
+    await waitFor(() =>
+      expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+        '1',
+        '2a',
+        '2b',
+        '3',
+      ]),
+    )
+    const links = [...(threadOf(canvasElement)?.querySelectorAll('[data-thread-link]') ?? [])]
+    await expect(links.map((link) => link.hasAttribute('stroke-dasharray'))).toEqual([false, true, false])
   },
 }
 

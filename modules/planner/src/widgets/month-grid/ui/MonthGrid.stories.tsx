@@ -160,6 +160,45 @@ export const TopicHovered: Story = {
   },
 }
 
+/** The topic's second part split in two on its day: 12:00–12:30 and 12:30–13:00 */
+const SPLIT = 'split-2b@learning-curve'
+const splitTopic: Plan = (() => {
+  const second = itemAt(fixturePlan.events.filter((e) => e.uid === itemAt(TOPIC.slice(1))))
+  const half = toLocalString(parseLocal(second.start) + 30 * MINUTE)
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === second.uid ? { ...e, end: half } : e)),
+      { ...second, uid: SPLIT, start: half, from: second.uid },
+    ],
+  }
+})()
+
+/**
+ * Hovering a half of a split part draws its topic: `2a` and `2b` on a dashed link, the parts on a whole one. The third
+ * part is the fourth event of its day, behind "+N more", so it has no chip to join.
+ */
+export const SplitPartHovered: Story = {
+  args: { plan: splitTopic, ...month(0, splitTopic) },
+  play: async ({ canvasElement }) => {
+    const half = chipOf(canvasElement, SPLIT)
+    await expect(half).toBeDefined()
+    if (!half) return
+    await expect(chipOf(canvasElement, itemAt(TOPIC.slice(2)))).toBeUndefined()
+    await userEvent.hover(half)
+    await waitFor(() =>
+      expect(TOPIC.slice(0, 2).map((uid) => chipOf(canvasElement, uid)?.dataset.thread)).toEqual(['sister', 'sister']),
+    )
+    await expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+      '1',
+      '2a',
+      '2b',
+    ])
+    const links = [...(threadOf(canvasElement)?.querySelectorAll('[data-thread-link]') ?? [])]
+    await expect(links.map((link) => link.hasAttribute('stroke-dasharray'))).toEqual([false, true])
+  },
+}
+
 /** With the threads switched off, hovering a part draws none. */
 export const ThreadsSwitchedOff: Story = {
   args: { threads: false },
