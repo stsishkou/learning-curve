@@ -97,3 +97,17 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "TimeAwayKindsAreSwitched"
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "AnEntryKeepsItsOwnSwitches"
   Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "TimeAwayHasItsSwitches"
+
+## Out to calendar apps
+
+- **TA-export-category** (holds) Time away goes out to a calendar file, Google and Outlook as busy or free with its
+  kind as a category (Outlook's categories, a file's `CATEGORIES`), never as out of office; a session gets none.
+  Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "a calendar file gives it a category and the planner’s own properties; a session gets neither"
+  Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "Outlook gets a category, busy or free only, and the switches in one property of its own"
+  Why: the owner, 9 Dec (research §7): busy or free plus a category outward, never out of office.
+- **TA-export-private** (holds) The switches go out only where the app keeps them for us: `X-LC-*` properties of a
+  file, Google's private extended properties, one Outlook extended property.
+  Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "Google keeps the kind and the switches in private properties"
+- **TA-export-readback** (holds) Switches read back as they were written are no edit; one changed in the app is proposed
+  as the item's own.
+  Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "switches read back as written propose nothing; one changed in the app proposes it"

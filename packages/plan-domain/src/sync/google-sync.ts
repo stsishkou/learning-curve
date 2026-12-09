@@ -1,5 +1,6 @@
 // How the plan looks in Google Calendar: the event a plan event becomes there, and what an event read from Google
 // says in the terms of `calendar-sync.ts`.
+import { parseSwitchText } from '../core/away'
 import { toLocalString, toMinsk } from '../core/dates'
 import { wholeDayRule } from '../core/recurrence'
 import type { RemoteEvent, Written } from './calendar-sync'
@@ -82,7 +83,8 @@ export interface GoogleBody {
   end: GoogleTime
   recurrence?: string[]
   transparency: 'opaque' | 'transparent'
-  extendedProperties: { private: { lcUid: string } }
+  /** Fields only the app reads: `lcUid`, the plan's uid; for time away `lcAway`, `lcDayOff` and `lcStudy` */
+  extendedProperties: { private: Record<string, string> }
 }
 
 /**
@@ -103,6 +105,14 @@ export function googleBody(uid: string, written: Written, timeZone: string): Goo
     end: googleTime(written.end, timeZone),
     transparency: written.free ? 'transparent' : 'opaque',
     extendedProperties: { private: { lcUid: uid } },
+  }
+  if (written.away) {
+    body.extendedProperties.private = {
+      lcUid: uid,
+      lcAway: written.away.kind,
+      lcDayOff: String(written.away.dayOff),
+      lcStudy: String(written.away.study),
+    }
   }
   if (written.repeat) {
     const at = written.start.slice(11, 16).replace(':', '')
@@ -143,5 +153,8 @@ export function remoteOfGoogle(item: GoogleEvent): RemoteEvent | null {
     start: wallOf(item.start),
     end: wallOf(item.end),
     day,
+    switches:
+      parseSwitchText(item.extendedProperties?.private?.lcDayOff, item.extendedProperties?.private?.lcStudy) ??
+      undefined,
   }
 }

@@ -167,7 +167,17 @@ export {
   allDaySpan,
   daysOf,
 } from './occurrences'
-export { awayDays, awayElsewhere, awayKindOf, budgetDaysOff, eventSwitches, type AwayDay } from './away'
+export {
+  AWAY_CATEGORIES,
+  awayDays,
+  awayElsewhere,
+  awayKindOf,
+  awayMarkOf,
+  budgetDaysOff,
+  eventSwitches,
+  type AwayDay,
+  type AwayMark,
+} from './away'
 export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'

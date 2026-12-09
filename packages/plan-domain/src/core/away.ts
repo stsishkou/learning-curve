@@ -1,5 +1,6 @@
+import { DAY_KIND_TITLES } from './away-events'
 import { addDays, DAY, parseLocal, ymd } from './dates'
-import { dayEntries, entryDays, switchesOf, type AwayKind, type AwaySwitches } from './days'
+import { dayEntries, entryDays, switchesOf, type AwayDefaults, type AwayKind, type AwaySwitches } from './days'
 import { isSystemCalendar } from './kinds'
 import { daysOf, occurrences } from './occurrences'
 import type { Plan, PlanEvent } from './types'
@@ -112,4 +113,33 @@ export function budgetDaysOff(plan: Plan): ReadonlySet<string> {
     for (const d of daysOf(o)) days.add(ymd(d))
   }
   return days
+}
+
+/** The category time away goes out under in a calendar app, by kind: the one field every app shows beside busy or free */
+export const AWAY_CATEGORIES: Readonly<Record<AwayKind, string>> = { ...DAY_KIND_TITLES, busy: 'Занято' }
+
+/** What an event of time away tells a calendar app: its kind as a category, and the planner's switches, privately */
+export interface AwayMark extends AwaySwitches {
+  kind: AwayKind
+  category: string
+}
+
+/** The mark of an event that is time away, with its kind's switches as `defaults` have them; null for any other. */
+export function awayMarkOf(event: PlanEvent, defaults?: AwayDefaults): AwayMark | null {
+  const kind = awayKindOf(event)
+  if (kind === null) return null
+  return {
+    kind,
+    category: AWAY_CATEGORIES[kind],
+    ...switchesOf({ kind, dayOff: event.dayOff, study: event.study }, defaults),
+  }
+}
+
+const flag = (text: string | undefined) => (text === 'true' ? true : text === 'false' ? false : null)
+
+/** Switches written as `true`/`false` text, read back; null unless both are there. */
+export function parseSwitchText(dayOff: string | undefined, study: string | undefined): AwaySwitches | null {
+  const off = flag(dayOff)
+  const open = flag(study)
+  return off === null || open === null ? null : { dayOff: off, study: open }
 }
