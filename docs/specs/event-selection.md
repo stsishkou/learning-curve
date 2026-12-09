@@ -28,6 +28,8 @@ checkboxes. Touch has no way to pick yet.
   Pin: `modules/planner/src/widgets/week-grid/model/box.test.ts` "takes the events whose column and time the box touches"
 - **SEL-key-toggles** (holds) Shift+Enter or Shift+Space on a focused event toggles it, as a Shift-click does.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ShiftEnterPicks"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AHeldPickKeyTogglesOnce"
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthHeldPickKeyTogglesOnce"
 - **SEL-busy-not-picked** (holds) Busy blocks of connected calendars are never members.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const BusyBlocksAreNeverPicked"
 - **SEL-read-only** (holds) Nothing can be picked while the plan cannot be edited.

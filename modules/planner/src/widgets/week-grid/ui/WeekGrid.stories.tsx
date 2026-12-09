@@ -1333,6 +1333,37 @@ export const ShiftEnterPicks: Story = {
   },
 }
 
+/** Dispatches a key as the browser does, and gives the event back to tell whether its default was prevented. */
+const keyOn = (target: HTMLElement, type: 'keydown' | 'keyup', init: KeyboardEventInit) => {
+  const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init })
+  target.dispatchEvent(event)
+  return event
+}
+
+/**
+ * Held down, Shift+Enter and Shift+Space toggle once, and their repeats do not click the card. A Space let go after the
+ * focus left is not waited for: the next card's Space still clicks.
+ */
+export const AHeldPickKeyTogglesOnce: Story = {
+  args: { ...picking },
+  play: async ({ canvasElement }) => {
+    resetPicking()
+    const [card, next] = canvasElement.querySelectorAll<HTMLElement>('[data-column] button[data-key]')
+    if (!card || !next) throw new Error('fewer than two cards')
+    card.focus()
+    for (const key of ['Enter', ' ']) {
+      keyOn(card, 'keydown', { key, shiftKey: true })
+      for (const repeat of [1, 2]) {
+        const held = keyOn(card, 'keydown', { key, shiftKey: true, repeat: true })
+        await expect([repeat, held.defaultPrevented]).toEqual([repeat, true])
+      }
+    }
+    await expect(picking.onPick).toHaveBeenCalledTimes(2)
+    next.focus()
+    await expect(keyOn(next, 'keyup', { key: ' ' }).defaultPrevented).toBe(false)
+  },
+}
+
 const mondayColumn = (root: HTMLElement) => columnOf(root, ymd(fixtureWeek))
 const wednesdayColumn = (root: HTMLElement) => columnOf(root, ymd(fixtureWeek + 2 * DAY))
 /** Presses on the empty top of Monday and releases near the bottom of Wednesday. */

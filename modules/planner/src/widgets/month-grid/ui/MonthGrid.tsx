@@ -407,6 +407,8 @@ export function MonthGrid({
                         if (!pick || !e.shiftKey || e.altKey || (e.key !== 'Enter' && e.key !== ' ')) return
                         // The button would click on Enter now and on Space when it is let go.
                         e.preventDefault()
+                        // A key held down toggles once.
+                        if (e.repeat) return
                         spaceHeld.current = e.key === ' '
                         pick([o], 'toggle')
                       }}
@@ -415,6 +417,11 @@ export function MonthGrid({
                           spaceHeld.current = false
                           e.preventDefault()
                         }
+                      }}
+                      onBlur={() => {
+                        // The Space let go elsewhere never comes here: it must not swallow the next one.
+                        spaceHeld.current = false
+                        setFocused(null)
                       }}
                       onClick={(e: MouseEvent<HTMLElement>) => {
                         if (suppressClick.current) suppressClick.current = false
@@ -431,7 +438,6 @@ export function MonthGrid({
                         onFocus: (e: FocusEvent<HTMLElement>) => {
                           if (e.currentTarget.matches(':focus-visible')) setFocused(eventKey(o))
                         },
-                        onBlur: () => setFocused(null),
                       })}
                     >
                       {isPicked && <PickedMark />}

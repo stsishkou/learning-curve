@@ -500,6 +500,36 @@ export const MonthModifierClickPicks: Story = {
   },
 }
 
+/** Dispatches a key as the browser does, and gives the event back to tell whether its default was prevented. */
+const keyOn = (target: HTMLElement, type: 'keydown' | 'keyup', init: KeyboardEventInit) => {
+  const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init })
+  target.dispatchEvent(event)
+  return event
+}
+
+/**
+ * Held down, Shift+Enter and Shift+Space toggle once, and their repeats do not click the chip. A Space let go after the
+ * focus left is not waited for: the next chip's Space still clicks.
+ */
+export const MonthHeldPickKeyTogglesOnce: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [{ chip }, { chip: next }] = twoChips(canvasElement, args.items)
+    chip.focus()
+    for (const key of ['Enter', ' ']) {
+      keyOn(chip, 'keydown', { key, shiftKey: true })
+      for (const repeat of [1, 2]) {
+        const held = keyOn(chip, 'keydown', { key, shiftKey: true, repeat: true })
+        await expect([repeat, held.defaultPrevented]).toEqual([repeat, true])
+      }
+    }
+    await expect(picking.onPick).toHaveBeenCalledTimes(2)
+    next.focus()
+    await expect(keyOn(next, 'keyup', { key: ' ' }).defaultPrevented).toBe(false)
+  },
+}
+
 /** A picked chip is marked and named for a screen reader. */
 export const MonthPicked: Story = {
   args: { ...picking },

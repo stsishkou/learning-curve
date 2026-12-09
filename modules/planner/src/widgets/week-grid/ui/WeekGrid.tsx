@@ -957,6 +957,8 @@ export function WeekGrid({
     if (picking && e.shiftKey && !e.altKey && (e.key === 'Enter' || e.key === ' ')) {
       // The button would click on Enter now and on Space when it is let go.
       e.preventDefault()
+      // A key held down toggles once.
+      if (e.repeat) return
       spaceHeld.current = e.key === ' '
       pick([o], 'toggle')
       return
@@ -1039,6 +1041,11 @@ export function WeekGrid({
         ev.preventDefault()
       }
     },
+    onBlur: () => {
+      // The Space let go elsewhere never comes here: it must not swallow the next one.
+      spaceHeld.current = false
+      setFocused(null)
+    },
     onClick: (ev: MouseEvent<HTMLElement>) => {
       if (suppressClick.current) suppressClick.current = false
       else if (pick && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) pick([o], 'toggle')
@@ -1054,7 +1061,6 @@ export function WeekGrid({
       onFocus: (ev: FocusEvent<HTMLElement>) => {
         if (ev.currentTarget.matches(':focus-visible')) setFocused(keyOf(o))
       },
-      onBlur: () => setFocused(null),
     }),
   })
 
