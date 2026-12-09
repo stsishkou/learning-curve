@@ -167,6 +167,7 @@ export {
   allDaySpan,
   daysOf,
 } from './occurrences'
+export { awayDays, type AwayDay, type AwayKind } from './away'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
 export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
