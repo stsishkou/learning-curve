@@ -50,6 +50,7 @@ checkboxes. Touch has no way to pick yet.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AClickOnEmptyTimeClears"
 - **SEL-turn-clears** (holds) Turning the period by hand clears the selection; a turn made by a dragged group or the bar keeps it.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TurningByHandClears"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SwitchingViewClears"
   Pin: `modules/planner/src/pages/planner/model/selection.test.ts` "keepTurn lapses after a second"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PlusSevenFollowsTheGroup"
   Why: a selection kept out of sight looks stuck (Thunderbird bug 1737569).
@@ -62,6 +63,7 @@ checkboxes. Touch has no way to pick yet.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ANonMemberDragsAlone"
 - **SEL-travel-clears** (holds) Undo, redo, back and a jump along the history clear the selection.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const UndoClearsTheSelection"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const RedoClearsTheSelection"
   Why: a selection kept through a travel points at slots its events have left, or keeps part of the group; `(cursor, steps)` cannot tell a redo of the last step from a new change, so the page clears by an explicit call.
 
 ## Moving

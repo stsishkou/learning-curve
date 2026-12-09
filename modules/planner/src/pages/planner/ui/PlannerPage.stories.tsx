@@ -1441,6 +1441,41 @@ export const UndoClearsTheSelection: Story = {
   },
 }
 
+/** Redo brings the group to where it was moved and ends a selection made after the undo. */
+export const RedoClearsTheSelection: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() }))
+    const history = within(canvasElement).getByRole('group', { name: m.history() })
+    const undo = within(history).getByRole('button', { name: m.undo() })
+    await waitFor(() => expect(undo).toBeEnabled())
+    await userEvent.click(undo)
+    await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+    await pickAll(canvasElement, pair)
+    await findBar(canvasElement)
+    const redo = within(history).getByRole('button', { name: m.redo() })
+    await waitFor(() => expect(redo).toBeEnabled())
+    await userEvent.click(redo)
+    await expect(args.plan.travel).toHaveBeenLastCalledWith(1)
+    await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+  },
+}
+
+/** Another view ends the selection: the month shows the same events, but the picks were made in the week. */
+export const SwitchingViewClears: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await findBar(canvasElement)
+    const controls = row(canvasElement, 'controls')
+    if (!controls) throw new Error('no controls row')
+    await userEvent.click(within(controls).getByRole('button', { name: m.view_month() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-month-day]')).not.toBeNull())
+    await expect(selectionBar(canvasElement)).toBeNull()
+  },
+}
+
 /** A plain click on an event that is not picked ends the selection and opens that event's card. */
 export const APlainClickClearsAndOpens: Story = {
   globals: DESKTOP,

@@ -775,10 +775,11 @@ export const DragHeldAtTheEdgeTurns: Story = {
     await expect(turned).not.toHaveBeenCalled()
     await waitFor(() => expect(canvasElement.querySelector('[data-turn="forward"]')).not.toBeNull())
     await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    // Out of the turn zone, still over the last day: a second turn cannot come while the checks below wait.
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
     await expect(turned).toHaveBeenCalledWith(fixtureWeek + 7 * DAY)
     // The event is not among the next week's: it is drawn from the drag, on the day it is held over.
     await waitFor(() => expect(canvasElement.querySelector('[data-carried]')).not.toBeNull())
-    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
     await fireEvent.pointerUp(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
     await expect(movedAway).toHaveBeenCalledOnce()
     const [occurrence, slot] = movedAway.mock.calls[0] ?? []
@@ -1665,9 +1666,7 @@ export const TheGroupStopsAtTheLastHour: Story = {
     await expect(grouping.onMoveGroup).toHaveBeenCalledOnce()
     const [shift] = grouping.onMoveGroup.mock.calls[0] ?? []
     await expect(shift?.days).toBe(1)
-    await expect(lateCallAt.e + (shift?.time ?? Infinity)).toBeLessThanOrEqual(
-      startOfDay(lateCallAt.e) + last * HOUR_MS,
-    )
+    await expect(shift?.time).toBe(0)
   },
 }
 
@@ -1807,13 +1806,14 @@ export const AGroupHeldAtTheEdgeTurns: Story = {
     await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
     await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
     await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    // Out of the turn zone, still over the last day: a second turn cannot come while the checks below wait.
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
     await expect(turned).toHaveBeenCalledWith(fixtureWeek + 7 * DAY)
     const sunday = ymd(fixtureWeek + 13 * DAY)
     await waitFor(() =>
       expect(carriedParts(canvasElement).toSorted()).toEqual([`${sunday} 12:00–13:00`, `${sunday} 13:00–14:00`]),
     )
     await expect(canvasElement.querySelector('[data-count]')).toHaveTextContent('2')
-    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
     await fireEvent.pointerUp(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
     await expect(grouping.onMoveGroup).toHaveBeenCalledOnce()
     const [shift] = grouping.onMoveGroup.mock.calls[0] ?? []
