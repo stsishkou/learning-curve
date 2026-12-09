@@ -1,4 +1,5 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
+import optimizeLocales from '@react-aria/optimize-locales-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
@@ -19,6 +20,8 @@ const config = defineConfig({
       outputStructure: 'message-modules',
     }),
     tailwindcss(),
+    // React Aria ships its words in 34 languages; the planner speaks three.
+    optimizeLocales.vite({ locales: ['ru-RU', 'en-US', 'es-ES'] }),
     // The whole package is copied: the tracer cannot see highs.wasm behind its loader's `new URL`.
     nitro({ rollupConfig: { external: [/^@sentry\//, /^highs/] }, traceDeps: ['highs*'] }),
 

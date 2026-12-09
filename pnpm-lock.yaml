@@ -630,6 +630,9 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
     devDependencies:
+      '@react-aria/optimize-locales-plugin':
+        specifier: 2.1.1
+        version: 2.1.1
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -2266,6 +2269,9 @@ packages:
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
+
+  '@react-aria/optimize-locales-plugin@2.1.1':
+    resolution: {integrity: sha512-n0gIuzSju+u5JoJlWaChwvEdN2NDyBLZqbAIj41zSkGKGnEZ0nVA3+nrNWUyge+oz8J1fJW9d2QY+zfubGmJOg==}
 
   '@react-types/shared@3.37.1':
     resolution: {integrity: sha512-DLNmpRSXx9+D9c76yvwSiGKvQhFSpC+jKpDW1Eb6MSB9iyNKYVYMFPhjV4vRV6s84hHxjx/CMhSVeg0Z8ql7NA==}
@@ -6732,6 +6738,10 @@ snapshots:
       playwright: 1.65.1
 
   '@polka/url@1.0.0-next.29': {}
+
+  '@react-aria/optimize-locales-plugin@2.1.1':
+    dependencies:
+      unplugin: 2.3.11
 
   '@react-types/shared@3.37.1(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
