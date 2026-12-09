@@ -1150,23 +1150,75 @@ const pairMoved = (days: number): PlanChange => ({
 const liveRegion = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="status"].sr-only')
 
 /**
+ * Picks the pair, checks the bar stands in the calendars line, and lets it go with ✕: the calendar's top is the same
+ * before, during and after, whatever the line holds.
+ */
+async function barStaysInPlace(canvasElement: HTMLElement) {
+  const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+  const filters = row(canvasElement, 'filters')
+  if (!calendar || !filters) throw new Error('no calendar or calendars line')
+  await within(filters).findByRole('button', { name: 'Gemini Certs' })
+  const before = top(calendar)
+  await pickAll(canvasElement, pair)
+  const bar = await findBar(canvasElement)
+  await expect(bar).toHaveTextContent(m.list_selected({ count: 2 }))
+  await expect(within(filters).queryByRole('button', { name: 'Gemini Certs' })).toBeNull()
+  await expect(within(document.body).queryByRole('dialog')).toBeNull()
+  await expect(top(calendar)).toBe(before)
+  await userEvent.click(within(bar).getByRole('button', { name: m.bulk_clear() }))
+  await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+  await expect(within(filters).getByRole('button', { name: 'Gemini Certs' })).toBeVisible()
+  await expect(top(calendar)).toBe(before)
+}
+
+/**
  * Events picked with Ctrl + click: no card opens, and the selection bar takes the place of the calendars line at its
  * height, so the calendar does not move.
  */
 export const PickingShowsTheBarInPlace: Story = {
   globals: DESKTOP,
+  play: async ({ canvasElement }) => barStaysInPlace(canvasElement),
+}
+
+const labelledPlan: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c, i) => (i < 2 ? { ...c, labels: ['Сертификаты'] } : c)),
+}
+
+/** With labels the calendars line is taller, as its label switch is: the bar keeps that height too. */
+export const PickingShowsTheBarInPlaceWithLabels: Story = {
+  globals: DESKTOP,
+  args: {
+    plan: {
+      view: { ...viewOf('owner', fixtureEdited), plan: labelledPlan },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
+    },
+  },
   play: async ({ canvasElement }) => {
-    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
     const filters = row(canvasElement, 'filters')
-    if (!calendar || !filters) throw new Error('no calendar or calendars line')
-    await within(filters).findByRole('button', { name: 'Gemini Certs' })
-    const before = top(calendar)
+    if (!filters) throw new Error('no calendars line')
+    await expect(await within(filters).findByRole('group', { name: m.labels() })).toBeVisible()
+    await barStaysInPlace(canvasElement)
+  },
+}
+
+/** On a phone the bar keeps to one line inside the calendars line: nothing wraps or reaches past it. */
+export const SelectionBarFitsAPhone: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const filters = row(canvasElement, 'filters')
+    if (!filters) throw new Error('no calendars line')
     await pickAll(canvasElement, pair)
     const bar = await findBar(canvasElement)
-    await expect(bar).toHaveTextContent(m.list_selected({ count: 2 }))
-    await expect(within(filters).queryByRole('button', { name: 'Gemini Certs' })).toBeNull()
-    await expect(within(document.body).queryByRole('dialog')).toBeNull()
-    await expect(top(calendar)).toBe(before)
+    const line = filters.getBoundingClientRect()
+    const box = bar.getBoundingClientRect()
+    await expect(box.height).toBeLessThanOrEqual(line.height)
+    await expect(box.left).toBeGreaterThanOrEqual(line.left)
+    await expect(box.right).toBeLessThanOrEqual(line.right)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 }
 

@@ -31,5 +31,4 @@ export function SelectionBar({ count, onShift, onClear }: Props) {
   )
 }
 
-// The padding and the size of the calendar chips it stands in for: the line keeps its height, and the calendar stays.
 const BAR = 'flex flex-none items-center gap-1.5 px-2.5 py-[5px] text-[13px]'

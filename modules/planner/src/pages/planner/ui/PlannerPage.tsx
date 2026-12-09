@@ -835,32 +835,31 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }
         summary={expanded && view === 'week' && <BudgetLine plan={plan} weekItems={weekItems} week={weekStart} />}
         attention={attention}
+        selection={
+          selection.members.length > 0 ? (
+            <SelectionBar
+              count={selection.members.length}
+              onShift={(days) => selection.moveBy({ days, time: 0 })}
+              onClear={selection.clear}
+            />
+          ) : undefined
+        }
       >
-        {selection.members.length > 0 ? (
-          <SelectionBar
-            count={selection.members.length}
-            onShift={(days) => selection.moveBy({ days, time: 0 })}
-            onClear={selection.clear}
-          />
-        ) : (
-          <>
-            <LabelFilter
-              calendars={plan.calendars}
-              hidden={hidden}
-              onOnly={(ids) => solo(ids, allIds)}
-              onShowAll={showAll}
-            />
-            <Hint title={m.help_calendars_title()} text={m.help_calendars()} />
-            <CalendarFilter
-              calendars={plan.calendars}
-              hidden={hidden}
-              onToggle={toggle}
-              onSolo={only}
-              onShowAll={hidden.size ? showAll : undefined}
-              onManage={canEdit ? () => dialogs.show('calendars') : undefined}
-            />
-          </>
-        )}
+        <LabelFilter
+          calendars={plan.calendars}
+          hidden={hidden}
+          onOnly={(ids) => solo(ids, allIds)}
+          onShowAll={showAll}
+        />
+        <Hint title={m.help_calendars_title()} text={m.help_calendars()} />
+        <CalendarFilter
+          calendars={plan.calendars}
+          hidden={hidden}
+          onToggle={toggle}
+          onSolo={only}
+          onShowAll={hidden.size ? showAll : undefined}
+          onManage={canEdit ? () => dialogs.show('calendars') : undefined}
+        />
       </PlannerToolbar>
       {/* There from the start, whether or not anything is picked: a region added with its text is not always read. */}
       <p role="status" className="sr-only">
