@@ -3,10 +3,11 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, test } from 'vitest'
 
-import { toMinsk, type Plan, type PlanEvent } from '../core'
+import { toMinsk, type DayEntry, type Plan, type PlanEvent } from '../core'
 import { fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { reduceFocus } from './commands'
 import commands from './fixtures/commands.json'
+import withAway from './fixtures/snapshot-away.json'
 import idle from './fixtures/snapshot-idle.json'
 import withProgress from './fixtures/snapshot-progress.json'
 import reader from './fixtures/snapshot-reader.json'
@@ -199,6 +200,23 @@ describe('the snapshot', () => {
     expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
     expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
     expect(() => parseFocusSnapshot({ ...idle, progress: { ...progress, days: 'none' } })).toThrow(/progress/)
+  })
+
+  test('the days away from today through the next six are carried by day, fit the schema and parse to themselves', () => {
+    const trip = { id: 'trip', kind: 'vacation', from: '2026-12-02', to: '2026-12-03', name: 'Горы' } satisfies DayEntry
+    const label = { id: 'pay', kind: 'note', from: '2026-12-09' } satisfies DayEntry
+    const plan: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, days: [trip, label] } }
+    const snapshot = focusSnapshot(plan, EMPTY_FOCUS, NOW, true)
+    expect(snapshot).toEqual(withAway)
+    expect(snapshot.away).toEqual([
+      { day: '2026-12-02', kind: 'vacation', name: 'Горы', blocks: true },
+      { day: '2026-12-03', kind: 'vacation', name: 'Горы', blocks: true },
+    ])
+    expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
+    expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
+    expect(() => parseFocusSnapshot({ ...idle, away: [{ day: '2026-12-02', kind: 'gym', blocks: true }] })).toThrow(
+      /away/,
+    )
   })
 
   test('a work block says where on the stopwatch it began', () => {

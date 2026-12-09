@@ -185,6 +185,11 @@ follows them as the snapshot gives them.
   Pin: `apps/apple/FocusKit/Sources/FocusKit/Faces/FuseFace.swift` "guard left > 0 else { return blast("
 - **MAC-still** (holds) In still mode, a face changes only on whole minutes.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FaceMathTests.swift` "func stillShowsWholeMinutes"
+- **MAC-days-away** (holds) The snapshot carries the days away from today through the next six; the Today strip names
+  today's under the date, by its name or its kind, so a day set apart reads as such and not as a day missed.
+  Pin: `packages/plan-domain/src/focus/protocol.test.ts` "the days away from today through the next six are carried by day, fit the schema and parse to themselves"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ProtocolTests.swift` "AwayDay(day: "2026-12-02", kind: "vacation", name: "Горы", blocks: true)"
+  Pin: `apps/apple/Mac/Today/DayStrip.swift` "let today = away.filter { $0.day == MinskDay.of(now) }"
 
 ## Open
 

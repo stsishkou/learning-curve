@@ -32,6 +32,13 @@ import Testing
         #expect(counted.progress?.pace == 0.85)
         #expect(counted.progress?.days.count == 14)
         #expect(counted.progress?.days.last?.day == "2026-12-02")
+        #expect(counted.away.isEmpty)
+
+        let away: FocusSnapshot = try Fixtures.decode("snapshot-away")
+        #expect(away.away == [
+            AwayDay(day: "2026-12-02", kind: "vacation", name: "Горы", blocks: true),
+            AwayDay(day: "2026-12-03", kind: "vacation", name: "Горы", blocks: true),
+        ])
     }
 
     @Test func aSessionCarriesItsOwnReminder() throws {

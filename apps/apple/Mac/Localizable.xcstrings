@@ -398,6 +398,28 @@
         }
       }
     },
+    "A label of the day": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метка дня"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A label of the day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una etiqueta del día"
+          }
+        }
+      }
+    },
     "A second button that also moves the events the move would overlap, each to the end of the one before it.": {
       "localizations": {
         "ru": {
@@ -860,6 +882,28 @@
         }
       }
     },
+    "Busy all day": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занят весь день"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busy all day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocupado todo el día"
+          }
+        }
+      }
+    },
     "By calendar": {
       "localizations": {
         "ru": {
@@ -1296,6 +1340,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Día"
+          }
+        }
+      }
+    },
+    "Day off": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выходной"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día libre"
           }
         }
       }
@@ -1784,6 +1850,28 @@
         }
       }
     },
+    "Holiday": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Праздник"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festivo"
+          }
+        }
+      }
+    },
     "Hourglass": {
       "localizations": {
         "ru": {
@@ -2022,6 +2110,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tipo"
+          }
+        }
+      }
+    },
+    "Label": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta"
           }
         }
       }
@@ -2528,6 +2638,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay sesiones abiertas."
+          }
+        }
+      }
+    },
+    "No study planned today": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня учёба не планируется"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No study planned today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy no se planea estudiar"
           }
         }
       }
@@ -3540,6 +3672,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verlas en el plan"
+          }
+        }
+      }
+    },
+    "Sick leave": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больничный"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sick leave"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja por enfermedad"
           }
         }
       }
@@ -4618,6 +4772,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dos semanas"
+          }
+        }
+      }
+    },
+    "Vacation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отпуск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacaciones"
           }
         }
       }

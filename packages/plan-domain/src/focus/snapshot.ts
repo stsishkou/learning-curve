@@ -1,4 +1,5 @@
 import {
+  awayDays,
   DAY,
   hiddenCalendarIds,
   isSession,
@@ -7,6 +8,8 @@ import {
   startOfDay,
   toLocalString,
   toMinsk,
+  ymd,
+  type AwayKind,
   type Plan,
   type PlanEvent,
   type Reminder,
@@ -58,6 +61,20 @@ export interface FocusBlock {
 }
 
 /** Everything a screen needs to draw the stopwatch and the queue, so it holds no rule of its own. */
+/** A day away among the days a screen shows: today and the six after it */
+export interface FocusAway {
+  /** `YYYY-MM-DD` */
+  day: string
+  kind: AwayKind
+  /** Its own name; without one, a screen names it by its kind */
+  name?: string
+  /** It keeps study off the day */
+  blocks: boolean
+}
+
+/** How many days from today the snapshot's days away reach, today included */
+export const AWAY_DAYS = 7
+
 export interface FocusSnapshot {
   state: FocusState
   /** The server's clock when this was made: a screen measures against it, not against its own */
@@ -76,6 +93,8 @@ export interface FocusSnapshot {
   canCommand: boolean
   /** How the day and the last two weeks stand against the plan; absent from a planner older than the field */
   progress?: StudyProgress
+  /** The days away from today through the next six, by day; absent when there are none or from an older planner */
+  away?: FocusAway[]
 }
 
 const plannedMs = (event: PlanEvent) => parseLocal(event.end) - parseLocal(event.start)
@@ -133,6 +152,14 @@ export function focusSnapshot(
       })
     : null
   const own = watch && state.sitting?.uid === watch.uid ? state.sitting : null
+  const away = [...awayDays(plan, ymd(day), ymd(day + (AWAY_DAYS - 1) * DAY)).values()]
+    .flat()
+    .map(({ day: on, kind, name, blocks }): FocusAway => ({
+      day: on,
+      kind,
+      ...(name === undefined ? {} : { name }),
+      blocks,
+    }))
   return {
     state,
     now,
@@ -149,5 +176,6 @@ export function focusSnapshot(
     },
     canCommand,
     ...(progress ? { progress } : {}),
+    ...(away.length ? { away } : {}),
   }
 }
