@@ -1081,148 +1081,151 @@ export function WeekGrid({
             minWidth: dayCount > 1 ? gutter + dayCount * MIN_COLUMN : undefined,
           }}
         >
-          <div
-            ref={header}
-            className={`${HEAD} ${PINNED} top-0 z-6 flex items-end justify-end gap-2 rounded-tl-2xl pr-2 pb-2 text-[10.5px]`}
-          >
-            {secondZone && (
-              <>
-                {/* Two clocks, each over its own column of hours: the other zone with how far it is from the
+          {/* One sticky block for the day names and the all-day row: its height, whatever the row holds, is what
+              stays pinned. */}
+          <div ref={header} className="sticky top-0 z-5 col-span-full grid grid-cols-subgrid rounded-t-2xl bg-surface">
+            <div
+              className={`${HEAD} ${PINNED} flex items-end justify-end gap-2 rounded-tl-2xl pr-2 pb-2 text-[10.5px]`}
+            >
+              {secondZone && (
+                <>
+                  {/* Two clocks, each over its own column of hours: the other zone with how far it is from the
                     plan, then the plan's own. */}
-                <span className="w-[42px] text-right" data-tip={secondZone.label}>
-                  <span className="block truncate">{secondZone.label}</span>
-                  <span className="block tabular-nums">{fmtShift(secondZone.shift) || '='}</span>
-                </span>
-                <span className="w-[38px] text-right font-semibold text-ink">
-                  <span className="block truncate">{m.plan_zone()}</span>
-                  <span className="block font-normal text-muted">{m.zone_plan_short()}</span>
-                </span>
+                  <span className="w-[42px] text-right" data-tip={secondZone.label}>
+                    <span className="block truncate">{secondZone.label}</span>
+                    <span className="block tabular-nums">{fmtShift(secondZone.shift) || '='}</span>
+                  </span>
+                  <span className="w-[38px] text-right font-semibold text-ink">
+                    <span className="block truncate">{m.plan_zone()}</span>
+                    <span className="block font-normal text-muted">{m.zone_plan_short()}</span>
+                  </span>
+                </>
+              )}
+            </div>
+            {days.map((d) => {
+              const off = awayDays.blocks(ymd(d))
+              return (
+                <div
+                  key={d}
+                  data-away={off ? '' : undefined}
+                  className={`${HEAD} group/day relative snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? AWAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
+                >
+                  <span className="flex items-center justify-between gap-1">
+                    {dowShort(d)}
+                    {studyHours(d) > 0 && (
+                      <small
+                        className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap tabular-nums ${long(d) ? 'bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] text-today-ink' : 'bg-surface-2'}`}
+                        data-tip={long(d) ? dayOverLimit : m.study_that_day()}
+                      >
+                        {long(d) ? <TriangleAlert size={11} aria-hidden /> : <GraduationCap size={11} aria-hidden />}
+                        <span className="sr-only">{long(d) ? dayOverLimit : m.study_that_day()}: </span>
+                        {fmtHours(studyHours(d))}
+                      </small>
+                    )}
+                  </span>
+                  <b
+                    className={`block text-[18px]/[1.1] font-semibold tabular-nums ${d === today ? 'text-today-ink' : 'text-ink'}`}
+                  >
+                    {new Date(d).getUTCDate()}
+                  </b>
+                  <DayMarks plan={plan} day={ymd(d)} onOpen={onDayOff} className="mt-0.5" />
+                  {onDayOff && entriesOn(plan, ymd(d)).length === 0 && (
+                    <button
+                      type="button"
+                      data-day-off-add
+                      className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:grid"
+                      aria-label={m.days_off_mark_day({ day: fmtDay(d) })}
+                      data-tip={m.days_off_new()}
+                      onClick={() => onDayOff(ymd(d))}
+                    >
+                      <Coffee size={13} aria-hidden />
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+
+            {(allDay.length > 0 ||
+              allDayDraft ||
+              busyDays.some((b) => b.s < weekStart + dayCount * DAY && b.e > weekStart)) && (
+              <>
+                <div className={`${HEAD} ${PINNED} px-2 py-1.5 text-[11px]`}>{m.all_day()}</div>
+                {days.map((d) => (
+                  <div
+                    key={d}
+                    data-day={ymd(d)}
+                    className="grid min-w-0 content-start gap-1 border-b border-line-soft p-1"
+                  >
+                    {busyDays
+                      .filter((b) => b.s <= d && d < b.e)
+                      .map((b) =>
+                        onKeepAway ? (
+                          <button
+                            key={`${b.s}-${b.title}`}
+                            type="button"
+                            data-busy
+                            className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-left text-[12px] text-muted hover:text-ink`}
+                            data-tip={m.away_keep_tip({ title: busyLabel(b) })}
+                            aria-label={m.away_keep({ title: busyLabel(b) })}
+                            onClick={() => onKeepAway(b)}
+                          >
+                            <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
+                          </button>
+                        ) : (
+                          <span
+                            key={`${b.s}-${b.title}`}
+                            data-busy
+                            className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-[12px] text-muted`}
+                            data-tip={m.busy_from_calendar({ title: busyLabel(b), time: m.all_day() })}
+                          >
+                            <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
+                          </span>
+                        ),
+                      )}
+                    {allDay
+                      .filter((o) => o.s <= d && d < o.e)
+                      .map((o) => {
+                        // A group's all-day members slide by whole columns too: a chip drawn in another day could make
+                        // the row taller and move the hours under the pointer.
+                        const dragged =
+                          drag && (carrying ? carriedKeys.has(keyOf(o)) : drag.key === keyOf(o)) ? drag : null
+                        const count =
+                          carrying && dragged?.key === keyOf(o) && d === Math.max(o.s, weekStart)
+                            ? carrying.members.length
+                            : undefined
+                        return (
+                          <button
+                            key={o.uid}
+                            type="button"
+                            className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
+                            style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
+                            data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
+                            {...(carrying && dragged && { 'data-carried': '' })}
+                            {...handlers(o, 'day')}
+                          >
+                            {pickedKeys.has(keyOf(o)) && <PickedMark />}
+                            {count !== undefined && <CountBadge count={count} />}
+                            <span
+                              className={`${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${count === undefined ? '' : 'pr-5'}`}
+                            >
+                              {o.title}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    {allDayDraft && allDayDraft.s <= d && d < allDayDraft.e && (
+                      <span
+                        data-draft
+                        className="truncate rounded-md border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_16%,transparent)] px-1.5 py-px text-[12px] font-semibold"
+                      >
+                        {allDayDraft.title || m.new_event()}
+                      </span>
+                    )}
+                  </div>
+                ))}
               </>
             )}
           </div>
-          {days.map((d) => {
-            const off = awayDays.blocks(ymd(d))
-            return (
-              <div
-                key={d}
-                data-away={off ? '' : undefined}
-                className={`${HEAD} group/day sticky top-0 z-5 snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? AWAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
-              >
-                <span className="flex items-center justify-between gap-1">
-                  {dowShort(d)}
-                  {studyHours(d) > 0 && (
-                    <small
-                      className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap tabular-nums ${long(d) ? 'bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] text-today-ink' : 'bg-surface-2'}`}
-                      data-tip={long(d) ? dayOverLimit : m.study_that_day()}
-                    >
-                      {long(d) ? <TriangleAlert size={11} aria-hidden /> : <GraduationCap size={11} aria-hidden />}
-                      <span className="sr-only">{long(d) ? dayOverLimit : m.study_that_day()}: </span>
-                      {fmtHours(studyHours(d))}
-                    </small>
-                  )}
-                </span>
-                <b
-                  className={`block text-[18px]/[1.1] font-semibold tabular-nums ${d === today ? 'text-today-ink' : 'text-ink'}`}
-                >
-                  {new Date(d).getUTCDate()}
-                </b>
-                <DayMarks plan={plan} day={ymd(d)} onOpen={onDayOff} className="mt-0.5" />
-                {onDayOff && entriesOn(plan, ymd(d)).length === 0 && (
-                  <button
-                    type="button"
-                    data-day-off-add
-                    className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:grid"
-                    aria-label={m.days_off_mark_day({ day: fmtDay(d) })}
-                    data-tip={m.days_off_new()}
-                    onClick={() => onDayOff(ymd(d))}
-                  >
-                    <Coffee size={13} aria-hidden />
-                  </button>
-                )}
-              </div>
-            )
-          })}
-
-          {(allDay.length > 0 ||
-            allDayDraft ||
-            busyDays.some((b) => b.s < weekStart + dayCount * DAY && b.e > weekStart)) && (
-            <>
-              <div className={`${HEAD} ${PINNED} px-2 py-1.5 text-[11px]`}>{m.all_day()}</div>
-              {days.map((d) => (
-                <div
-                  key={d}
-                  data-day={ymd(d)}
-                  className="grid min-w-0 content-start gap-1 border-b border-line-soft p-1"
-                >
-                  {busyDays
-                    .filter((b) => b.s <= d && d < b.e)
-                    .map((b) =>
-                      onKeepAway ? (
-                        <button
-                          key={`${b.s}-${b.title}`}
-                          type="button"
-                          data-busy
-                          className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-left text-[12px] text-muted hover:text-ink`}
-                          data-tip={m.away_keep_tip({ title: busyLabel(b) })}
-                          aria-label={m.away_keep({ title: busyLabel(b) })}
-                          onClick={() => onKeepAway(b)}
-                        >
-                          <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
-                        </button>
-                      ) : (
-                        <span
-                          key={`${b.s}-${b.title}`}
-                          data-busy
-                          className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-[12px] text-muted`}
-                          data-tip={m.busy_from_calendar({ title: busyLabel(b), time: m.all_day() })}
-                        >
-                          <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
-                        </span>
-                      ),
-                    )}
-                  {allDay
-                    .filter((o) => o.s <= d && d < o.e)
-                    .map((o) => {
-                      // A group's all-day members slide by whole columns too: a chip drawn in another day could make
-                      // the row taller and move the hours under the pointer.
-                      const dragged =
-                        drag && (carrying ? carriedKeys.has(keyOf(o)) : drag.key === keyOf(o)) ? drag : null
-                      const count =
-                        carrying && dragged?.key === keyOf(o) && d === Math.max(o.s, weekStart)
-                          ? carrying.members.length
-                          : undefined
-                      return (
-                        <button
-                          key={o.uid}
-                          type="button"
-                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
-                          style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
-                          data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
-                          {...(carrying && dragged && { 'data-carried': '' })}
-                          {...handlers(o, 'day')}
-                        >
-                          {pickedKeys.has(keyOf(o)) && <PickedMark />}
-                          {count !== undefined && <CountBadge count={count} />}
-                          <span
-                            className={`${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${count === undefined ? '' : 'pr-5'}`}
-                          >
-                            {o.title}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  {allDayDraft && allDayDraft.s <= d && d < allDayDraft.e && (
-                    <span
-                      data-draft
-                      className="truncate rounded-md border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_16%,transparent)] px-1.5 py-px text-[12px] font-semibold"
-                    >
-                      {allDayDraft.title || m.new_event()}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </>
-          )}
 
           <div
             ref={hoursTop}

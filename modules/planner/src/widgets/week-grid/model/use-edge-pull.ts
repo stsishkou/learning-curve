@@ -24,7 +24,7 @@ export interface Pulling {
 
 interface Options {
   scroller: RefObject<HTMLElement | null>
-  /** The row of day names, which stays at the top of the scroller and hides the hours under it */
+  /** The day names and the all-day row, which stay at the top of the scroller and hide the hours under them */
   header: RefObject<HTMLElement | null>
   /** Adds an hour before the first one drawn (way -1) or after the last (1) */
   stretch: (way: number) => void

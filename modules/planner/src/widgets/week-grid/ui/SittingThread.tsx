@@ -31,7 +31,7 @@ const EDGE =
 interface Props {
   /** The grid's scrolling box: the sittings' cards are found in it, and the edge markers keep to what it shows */
   scroller: RefObject<HTMLElement | null>
-  /** The header of the hour column: the edge markers sit under its row, which stays at the top */
+  /** The day names and the all-day row, which stay at the top: the edge markers sit under them */
   header: RefObject<HTMLElement | null>
   points: ThreadPoints
   /** The group's calendar colour */

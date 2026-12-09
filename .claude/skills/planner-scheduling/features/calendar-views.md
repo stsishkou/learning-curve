@@ -1,9 +1,9 @@
 # Calendar views
 
-Reviewed: 2026-12-09 at 68e53bf. Source of truth:
+Reviewed: 2026-12-10 at 8a14713. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
-- **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md` and `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
+- **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
 - **Rules:** `docs/specs/event-selection.md` (SEL).
 - **Research:** `docs/multi-select-research.md`, `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
 
@@ -32,8 +32,8 @@ Reviewed: 2026-12-09 at 68e53bf. Source of truth:
 - **7 Dec:** "Moving event from week to week is broken, looks like event forget the cursor position and fly away from viewscreen in some cases". So after a turn the event follows the pointer; it is never pinned to a time.
 - **9 Dec:** "When selecting All day in a new event setting, popup are jumping on the screen area, expected?" An all-day draft was drawn nowhere, so the dialog lost its element and went to the middle of the window. Of four ways offered, the owner chose "Follow the draft": the draft is drawn in the all-day row and the dialog moves beside it there.
 - **9 Dec, on a split part:** "I have a series event1-event2-event3, when hover all 3 events highlighted and connected, if event1-event2-1part-event2-2part-event3 splitted then they are not highlighted together anymore... internal split should still be the part of external group, but connection lines could be improved". The ruling, asked the same day: "labels are good idea 2a/2b". A part split into sittings stays in its topic's thread; this replaces the 6 Dec build, where a sitting's own session was the nearer tie.
-
 - **9 Dec, on selecting events:** "add ability to multiselect events for moving for now, later I would expect to have a delete action, but not for now … learn best approaches for implement great UI/UX for multiselect and moving multiple events as currently there is a feature for moving a single event". Why: "when I have 2 events in a row (for instance), or several events with some breaks between them, I would like to shift them to the weekend, to day before, or move some events forward, but another events from another day backward. So, need to have approach to select multiple simultaniously and working with selected group by one selection/deselection". And: "Recommendations are fine, need to keep somewhere helper for clear understanding how to use".
+- **10 Dec:** "During the scroll calendar week view, the all day line hidds under scrolled out area. Looks like it should be pinned on top". So the all-day row stays under the day names while the hours scroll.
 
 What these mean for every build:
 
@@ -61,6 +61,7 @@ What these mean for every build:
   - the threads switched off and on by "Connect the parts" in the Calendar display menu of the day, week and month, key K (`threads=false` in the URL);
   - a part's counter ("2/3") kept whole at the card's corner while the topic is cut;
   - an event that spans days drawn as one part per day, moved by any part and resized by its real start and end;
+  - the day names and the all-day row pinned as one sticky block (a subgrid row across the columns) while the hours scroll under it; its height is what a drag's edge pull and the thread's edge markers treat as hidden (10 Dec, story `TheAllDayRowStaysOnTop`);
   - a new event drawn dashed while its form is open: in its hours, or with All day on, once on each of its days in the all-day row, which appears for it (9 Dec). The dialog stays beside it (`[data-draft]`; stories `DraftingAllDay`, `AllDayDraftKeepsItsDialogBeside`).
 - **Month grid:**
   - a dragged chip that follows the pointer, and a moved event animated to its new day;

@@ -920,6 +920,27 @@ export const AMultiDayEventFillsItsDays: Story = {
   },
 }
 
+/** Scrolled down the hours, the all-day row stays under the day names, as they stay at the top. */
+export const TheAllDayRowStaysOnTop: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  decorators: inShortCard,
+  args: { items: weekWith(extra({ allDay: true })), now: null },
+  play: async ({ canvasElement }) => {
+    const scroller = scrollerOf(canvasElement)
+    const chip = [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column]) button')].find((b) =>
+      b.textContent.includes('Поездка'),
+    )
+    if (!scroller || !chip) throw new Error('No scrolling grid or no all-day chip')
+    const before = chip.getBoundingClientRect().top
+    scroller.scrollTop = 3 * HOUR_PX
+    await waitFor(() => expect(scroller.scrollTop).toBe(3 * HOUR_PX))
+    const r = chip.getBoundingClientRect()
+    await expect(r.top).toBe(before)
+    // On top of the hours that went under it, not behind them.
+    await expect(chip.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).toBe(true)
+  },
+}
+
 /** An event that crosses midnight is drawn on both days: to the end of the first, and from the top of the second. */
 export const AnOvernightEventShowsOnBothDays: Story = {
   args: {
