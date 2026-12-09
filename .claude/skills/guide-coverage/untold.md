@@ -51,7 +51,7 @@ Features built after the guide's pinned commit that no chapter tells.
 - **A thread through a topic, and a forecast that keeps a small overrun on its day** (area: Planner)
   Source: `docs/reschedule-research.md`; commits `054c4f4`, `ad9538c`, `f17e1fc`. The chapter on the pace forecast still describes the overflow going to the weekly budget.
 - **Time off** (area: Planner)
-  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`. A week with days off holds less of the budget (`35d75ec`); the chapters on the budget describe one number for every week.
+  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`. A week with days off holds less of the budget (`35d75ec`); the chapters on the budget describe one number for every week. Busy time away never counts as study (`7ccda90`): one rule, `isStudy`, behind `isSession`, `weeklyHours` and `countsToBudget`, and `kind: 'personal'` in `event.add` and `event.patch`; the chapters describe `weeklyHours` and `countsToBudget` as two filters.
 - **An event's own reminder** (area: Planner)
   Source: `.claude/skills/planner-scheduling/features/event-creation.md`. A `reminder` field on an event, in `event.add`, `event.patch` and the update schema; the chapter on reminders describes one lead for every event, switched on in the ⋮ menu.
 - **A course moves whole** (area: Planner)
