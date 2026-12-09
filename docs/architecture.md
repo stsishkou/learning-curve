@@ -99,6 +99,7 @@ Its `src/` is cut into areas, each with its own `index.ts` and its own entry in 
 | `./sync` | `sync` | what is written to a calendar app, what an edit there means, each app's event format | core, protocol, ics |
 | `./rebalance` | `rebalance` | the room, the neutral `LpModel`, placement, the report | core |
 | `./focus` | `focus` | the shared stopwatch: its state and commands, the rhythm, the Focus queue, what Finish logs, the protocol a device speaks | core |
+| `./notes` | `notes` | session notes: their sections, the sessions they are connected to, the Markdown files they export and import | core |
 | `./fixtures` | `fixtures` | a frozen copy of the generated plan, for tests and stories | anything in the package |
 
 `protocol` imports `insights` because the guide reports accuracy. The fixtures are a JSON file, not the courses, so editing
