@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { fixtureBase, itemAt } from '../fixtures'
 import { applyChange, type NewEvent, type PlanChange } from './changes'
-import { DAY, HOUR, parseLocal } from './dates'
+import { DAY, HOUR, parseLocal, toLocalString } from './dates'
 import { applyEdits, emptyEdits } from './edits'
 import { moveGroup } from './occurrence-changes'
 import { occurrences } from './occurrences'
@@ -82,5 +82,29 @@ describe('moveGroup', () => {
     const events = applyEdits(fixtureBase, applyChange(fixtureBase, edits, change)).plan.events
     expect(events.find((e) => e.uid === a)).toMatchObject({ start: '2026-11-24T11:00', end: '2026-11-24T12:00' })
     expect(events.find((e) => e.uid === b)).toMatchObject({ start: '2026-11-25T15:00', end: '2026-11-25T16:30' })
+  })
+
+  test('a group with repeats lands whole when applied', () => {
+    const { edits, uids, at } = planWith([
+      {},
+      { start: '2026-11-25T10:00', end: '2026-11-25T11:00', rrule: 'FREQ=WEEKLY;BYDAY=WE' },
+    ])
+    const [plain, weekly] = uids
+    const wed = (day: string) => at(weekly ?? '').find((o) => o.s === parseLocal(`${day}T10:00`))
+    const members = [...at(plain ?? ''), wed('2026-11-25'), wed('2026-12-02')].filter((o) => o !== undefined)
+    expect(members).toHaveLength(3)
+    const change = moveGroup(members, { days: 1, time: 0 })
+    expect(change).not.toBeNull()
+    if (!change) return
+    const plan = applyEdits(fixtureBase, applyChange(fixtureBase, edits, change)).plan
+    const starts = (pick: (uid: string) => boolean) =>
+      occurrences(plan, parseLocal('2026-11-23T00:00'), parseLocal('2026-12-14T00:00'), new Set())
+        .filter((o) => pick(o.uid))
+        .map((o) => toLocalString(o.s))
+        .sort()
+    expect(starts((uid) => uid === plain)).toEqual(['2026-11-24T10:00'])
+    expect(starts((uid) => uid === weekly)).toEqual(['2026-12-09T10:00'])
+    const detached = starts((uid) => plan.events.some((e) => e.uid === uid && e.series === weekly))
+    expect(detached).toEqual(['2026-11-26T10:00', '2026-12-03T10:00'])
   })
 })
