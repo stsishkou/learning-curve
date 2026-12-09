@@ -1,9 +1,9 @@
 # Time off
 
-Reviewed: 2026-12-06 at 21be669. Source of truth:
+Reviewed: 2026-12-09 at dd6bd23. Source of truth:
 
 - `docs/superpowers/specs/2026-11-29-time-off-design.md`. Its section "Review of 1 December" says what is built; its stages are A to H.
-- The research behind it: `docs/time-off-research.md` and `docs/time-off-categories-research.md`.
+- The research behind it: `docs/time-off-research.md`, `docs/time-off-categories-research.md` and, for the system calendar of time away, `docs/time-away-calendar-research.md`.
 - The code: `packages/plan-domain/src/core/days.ts` (the entries) and `blocked-days.ts` (what they block).
 
 ## Intent
@@ -17,6 +17,8 @@ Reviewed: 2026-12-06 at 21be669. Source of truth:
 - **6 Dec:** asked what a slide past a deadline should do, the owner said "re-balance is fine": the form warns and offers "Re-balance <course> from that day…", which stores the days and opens Reschedule (`DaysOffDialog.stories.tsx`, "Offers a re-balance when the slide is late").
 - **6 Dec:** asked whether a week's budget should divide by the five weekdays (two days off leave 7 h of 12) or by the days the plan studies, with weekdays recommended, the owner said "your decisions are awesome, continue with all of that". So RB-budget divides by the weekdays. Two calls of mine ride on it: the plan's public holidays lower the budget like any other day off, and a busy all-day event does not.
 - **5 Dec:** "adding specific days, such as ill/vacation/busy days etc, should not related to the specific cource calendar … what about add some specific to calendar `rest` day (specific slot for the full day, or part of day, that could related to all calendars and to specific calendar". On 6 Dec the owner said to go on with the recommendations made for it, so these are calls, not their words: the days live in their own list beside the calendars; an entry for one calendar pauses that calendar alone; saving one asks what to do with the sessions under it, with "slide" preselected; a part of a day is drawn as shading and blocks no day.
+- **9 Dec:** "to have a specific days ONLY in somespecific calendar is a missconception, I belieave that there is should be `shadow`/`shared`/`common` (undelettable, non-hidable) calendar (for ability to add a day-offs, vacations, sicks, busy hours...) … to have ability to see busy days for all possible calendars, because it is important to not loose such kind of activity and dot not calculate them in a workload stats". This puts the 6 Dec call that an entry may pause one calendar alone back in question.
+- **9 Dec, the direction:** "real system calendar, days off drawn as an always-visible layer (colored a little, but it is possible manually or by force setting to include specific types of personal busy days in the learning schedule)"; "Better to follow some giant in the industry to be able for import/export, hence comptibility is a very important". The research (`docs/time-away-calendar-research.md` §6) answers with «Личное» as that calendar and Outlook's `showAs` as each item's availability; the owner has not yet taken it or its questions (§7).
 
 ## Now
 
@@ -35,9 +37,14 @@ Reviewed: 2026-12-06 at 21be669. Source of truth:
 ## Rules that hold
 
 - **A label never blocks a day.** A label is an entry of kind `note`, and `blocksStudy` leaves it out of `meta.holidays` (`changes.test.ts`, "a label on a day never keeps study off it").
-- **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). The Days off form asks; a busy all-day event added in the event form still only warns.
+- **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). The Days off form asks.
 
 ## Open
+
+**Found on 9 Dec** (`docs/time-away-calendar-research.md` §2, measured), ahead of the design's order because the owner named both:
+
+1. **Busy time counts as study.** A timed busy event from the form, quick add, MCP or chat is stored as `kind: 'study'` (`core/changes.ts:663`), so it counts in the week's hours, Focus, Progress, the forecast, the streak and catch-up, and makes «Личное» a course. `weeklyHours` also counts a one-off `personal` event. Stage 1 of the research's build order (one predicate for study) fixes it. Size S–M.
+2. **Busy time is lost with its calendar.** Any calendar, «Личное» included, can be hidden or removed while another remains (`core/changes.ts:680`, `895`). A hidden one's busy all-day event is not drawn and marks no header, yet still blocks; a removed one's stops blocking at once. «Личное» is hidden in the owner's live plan, so the form cannot put a new event there. Stage 2 (the system calendar) fixes it. Size S.
 
 The design's build order:
 
@@ -66,6 +73,7 @@ The design's build order:
 
 ## Trajectory
 
+- **One system calendar of time away** (9 Dec direction): the research's stages 1–9 (§6.1). Stages 1–3 serve the runner-up too, so the store (A′ or B) can be chosen at stage 4.
 - **D moves ahead of A when the owner's 24 Nov ask is the goal.** D works on the busy all-day events that exist today, and A's kinds can come after it.
 - **Public holidays from a source, ticked by the person** (research, recommendation 5). This comes after A.
 
