@@ -77,11 +77,13 @@ export {
 } from './history'
 export {
   REPEAT_SCOPES,
+  moveGroup,
   moveOccurrence,
   moveRepeats,
   removeOccurrence,
   removeRepeats,
   skipDay,
+  type GroupShift,
   type RepeatScope,
 } from './occurrence-changes'
 export { parseQuickEvent, type QuickEvent } from './quick-event'

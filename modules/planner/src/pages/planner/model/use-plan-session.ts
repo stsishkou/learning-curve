@@ -154,6 +154,11 @@ export function usePlanSession({
     plan,
     /** A file is always editable: its changes never leave the browser. */
     canEdit: file ? true : view.access === 'owner',
+    /**
+     * Whether the host holds the event `uid`. One made by a change still on its way, such as a repeat moved out of
+     * its series, is only on screen so far, under a uid the host does not know.
+     */
+    saved: (uid: string) => file !== null || view.plan.events.some((e) => e.uid === uid),
     edited,
     trash: file ? file.trash : view.trash,
     change,

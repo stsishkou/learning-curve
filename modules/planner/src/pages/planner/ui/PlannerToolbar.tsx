@@ -50,6 +50,11 @@ interface Props {
     | undefined
   /** The label and calendar filters: one line above the bar */
   children: ReactNode
+  /**
+   * Shown over the calendar filters of the line while it is given: they stay under it, unseen, so the height does not
+   * change whatever the line holds, and the summary stays in sight beside it
+   */
+  selection?: ReactNode
   /** Shown at the end of the calendars' line, on a phone too */
   summary?: ReactNode
   /**
@@ -88,6 +93,7 @@ export function PlannerToolbar({
   onNewEvent,
   history,
   children,
+  selection,
   summary,
   pinned = false,
   fullscreen,
@@ -95,16 +101,33 @@ export function PlannerToolbar({
   attention = false,
 }: Props) {
   const timeGrid = nav.view === 'week' || nav.view === 'day'
+  const selecting = selection !== undefined && selection !== null && selection !== false
   return (
     // The single column may not grow with its content: the calendar chips scroll inside their row instead.
     <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 print:hidden">
       {/* One line whatever the number of calendars: it scrolls sideways and never pushes the calendar down. */}
-      <div
-        data-row="filters"
-        className="flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin]"
-      >
-        {children}
-        {summary !== undefined && summary !== false && <div className="ml-auto flex-none pl-2">{summary}</div>}
+      <div data-row="filters" className="flex items-center">
+        <div className="relative min-w-0 flex-1">
+          <div
+            inert={selecting}
+            className={`flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin] ${selecting ? 'invisible' : ''}`}
+          >
+            {children}
+          </div>
+          {/* Over the filters, not in their place: the line keeps its height, its labels and its scrollbar, and the
+              calendar stays. The inset leaves room for the focus rings, which the sideways scroll would cut. */}
+          {selecting && (
+            <div className="absolute -inset-1 flex [scrollbar-width:none] items-center overflow-x-auto p-1">
+              {selection}
+            </div>
+          )}
+        </div>
+        {/* Beside the bar too: the week's hours are what a moved group changes. */}
+        {summary !== undefined && summary !== false && (
+          <div data-summary className="flex-none pl-2">
+            {summary}
+          </div>
+        )}
       </div>
       <div
         ref={pinned ? stickyTop : undefined}

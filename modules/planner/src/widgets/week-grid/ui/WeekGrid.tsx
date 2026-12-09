@@ -15,6 +15,7 @@ import {
   layoutLanes,
   parseLocal,
   type BusyBlock,
+  type GroupShift,
   type Occurrence,
   type Plan,
   type PlanEvent,
@@ -34,6 +35,7 @@ import {
   type DragEvent,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type RefObject,
 } from 'react'
@@ -56,11 +58,14 @@ import {
   DayMarks,
   DoneMark,
   PartMark,
+  PickedMark,
   SittingBar,
   sittingLabel,
   useAwayDays,
 } from '../../../shared/ui'
+import { boxBetween, eventsInBox, type Box } from '../model/box'
 import { fillHours } from '../model/fill'
+import { groupTime, landing, leadBeyond, SNAP } from '../model/group'
 import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
 import { SittingThread } from './SittingThread'
@@ -112,6 +117,20 @@ interface Props {
   onKeepAway?: ((block: BusyBlock) => void) | undefined
   /** `eventKey` of the occurrence whose dialog is open: it gets a ring */
   selectedKey?: string | null | undefined
+  /** The occurrences of the selection, drawn with an outline and a check: picked, not opened */
+  picked?: readonly Occurrence[] | undefined
+  /**
+   * Present, with `onMove`, where events can be picked: a click with Ctrl, Meta or Shift, Shift+Enter or Shift+Space
+   * on a card toggles it, and a box drawn with Shift over empty time adds what it touches
+   */
+  onPick?: ((events: Occurrence[], how: 'toggle' | 'add') => void) | undefined
+  /** Called when empty time is clicked, or an event outside the picks is dragged: the page lets go of the picks */
+  onClearPicks?: (() => void) | undefined
+  /**
+   * Present where the picks move together: a drag of one of them or Alt + an arrow on it calls this with the shift for
+   * all of them, one pick included, instead of `onMove`
+   */
+  onMoveGroup?: ((shift: GroupShift) => void) | undefined
   /** An event being dragged in from outside the grid, such as a missed session: a slot under the pointer shows where it lands */
   carried?: PlanEvent | null | undefined
   /** Called with the start (wall-clock ms) of the slot `carried` was dropped on; its length stays */
@@ -142,7 +161,6 @@ const MIN_COLUMN = 101
 const GUTTER = 52
 /** With a second clock next to the plan's own */
 const GUTTER_TWO_ZONES = 108
-const SNAP = HOUR / 2
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
 /** How long a finger rests on an event before it is picked up, in ms */
@@ -217,6 +235,8 @@ interface Press {
   wide: boolean
   /** The period was turned under this drag */
   turned: boolean
+  /** The picks it carries along, when it is one of them */
+  group: readonly Occurrence[] | null
 }
 
 interface Drag {
@@ -230,12 +250,18 @@ interface Drag {
   e: number
   /** horizontal shift in px, in whole day columns */
   shiftX: number
+  /** The picks it carries and how far they go, once it has moved */
+  group: { members: readonly Occurrence[]; shift: GroupShift } | null
 }
 
 /** A stretch being drawn on an empty part of a day */
 interface Drawing {
   column: Element
   day: number
+  /** pressed with Shift where events can be picked: the drag draws a box over the events, not a new event */
+  boxing: boolean
+  x: number
+  rect: Box | null
   /** where the pointer went down: px from the top of the window, and the slot it is in */
   y: number
   anchor: number
@@ -254,6 +280,63 @@ interface Reach {
 const TURN_PULL = 24
 const TURN_ZONE = 32
 const keyOf = eventKey
+const NO_PICKED: readonly Occurrence[] = []
+const PICKED = 'outline-2 outline-offset-1 outline-ink'
+
+/** The number of events a group drag carries, riding with the one held */
+function CountBadge({ count }: { count: number }) {
+  return (
+    <span
+      aria-hidden
+      data-count
+      className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px]/none font-semibold text-surface tabular-nums"
+    >
+      {count}
+    </span>
+  )
+}
+
+interface CarriedPartProps {
+  o: Occurrence
+  /** Where it lands, wall-clock ms */
+  s: number
+  e: number
+  /** The day column the part is drawn in */
+  day: number
+  minH: number
+  hourHeight: number
+  color: string
+  count?: number | undefined
+}
+
+/** The part of a held event that lands in `day`, drawn from the drag */
+function CarriedPart({ o, s, e, day, minH, hourHeight, color, count }: CarriedPartProps) {
+  return (
+    <div
+      data-carried
+      className={`${EVENT} ${EVENT_BUSY} ${s < day ? CUT_ABOVE : ''} ${e > day + DAY ? CUT_BELOW : ''} pointer-events-none inset-x-1 z-3 opacity-85 ring-2 ring-focus`}
+      style={{
+        ...calendarColor(color),
+        top: ((Math.max(s, day) - day) / HOUR - minH) * hourHeight + 1,
+        height: Math.max(22, ((Math.min(e, day + DAY) - Math.max(s, day)) / HOUR) * hourHeight - 3),
+      }}
+    >
+      {count !== undefined && <CountBadge count={count} />}
+      <b className={`block truncate font-semibold ${count === undefined ? '' : 'pr-5'}`}>{o.title}</b>
+      <small className="tabular-nums">
+        {hm(s)}–{hm(e)}
+      </small>
+    </div>
+  )
+}
+
+/** What Alt + an arrow does to a group: a day sideways, or half an hour up or down where the event has hours. */
+function nudgeOf(key: string, allDay: boolean | undefined): GroupShift | null {
+  if (key === 'ArrowLeft' || key === 'ArrowRight') return { days: key === 'ArrowLeft' ? -1 : 1, time: 0 }
+  if ((key === 'ArrowUp' || key === 'ArrowDown') && !allDay) return { days: 0, time: key === 'ArrowUp' ? -SNAP : SNAP }
+  return null
+}
+
 const NO_BUSY: BusyBlock[] = []
 const busyLabel = (b: BusyBlock) => b.title || m.busy_block()
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
@@ -317,6 +400,10 @@ export function WeekGrid({
   busy = NO_BUSY,
   onKeepAway,
   selectedKey = null,
+  picked = NO_PICKED,
+  onPick,
+  onClearPicks,
+  onMoveGroup,
   carried = null,
   onDropIn,
   onTurn,
@@ -469,6 +556,16 @@ export function WeekGrid({
   // A stretch being drawn on an empty part of a day: `anchor` is where the pointer went down.
   const [drawn, setDrawn] = useState<{ anchor: number; s: number; e: number } | null>(null)
   const drawing = useRef<Drawing | null>(null)
+  const [boxed, setBoxed] = useState<Box | null>(null)
+  // Heard while a box is drawn, before the page, whose Esc lets the picks go while the release would still add some.
+  const boxKeys = useRef<AbortController | null>(null)
+  useEffect(() => () => boxKeys.current?.abort(), [])
+  const pick = onMove ? onPick : undefined
+  const picking = pick !== undefined
+  const pickedKeys = useMemo(() => new Set(picked.map(keyOf)), [picked])
+  // One pick is a group of one: it moves without the question a repeat asks, and stays picked.
+  const inGroup = (o: Occurrence) => pickedKeys.has(keyOf(o))
+  const spaceHeld = useRef(false)
   function dragOver(e: DragEvent<HTMLDivElement>, day: number) {
     if (!carried || !onDropIn) return
     e.preventDefault()
@@ -488,17 +585,42 @@ export function WeekGrid({
 
   function drawStart(e: PointerEvent<HTMLDivElement>, day: number) {
     // A finger scrolls the grid; it adds an event with a double tap or the toolbar button.
-    if (!onCreate || e.button !== 0 || e.pointerType === 'touch') return
+    const boxing = e.shiftKey && picking
+    if ((!onCreate && !onClearPicks && !boxing) || e.button !== 0 || e.pointerType === 'touch') return
     if (e.target instanceof Element && e.target.closest('button')) return
     const column = e.currentTarget
     const anchor = day + snap(timeAt(column, e.clientY))
-    drawing.current = { column, day, y: e.clientY, anchor, at: e.clientY, moved: false }
+    drawing.current = {
+      column,
+      day,
+      y: e.clientY,
+      x: e.clientX,
+      anchor,
+      at: e.clientY,
+      moved: false,
+      boxing,
+      rect: null,
+    }
     column.setPointerCapture(e.pointerId)
+    if (!boxing) return
+    const keys = new AbortController()
+    boxKeys.current = keys
+    window.addEventListener(
+      'keydown',
+      (ev) => {
+        if (ev.key !== 'Escape') return
+        ev.preventDefault()
+        ev.stopPropagation()
+        setBoxed(null)
+        drawStop()
+      },
+      { capture: true, signal: keys.signal },
+    )
   }
 
   function placeDrawn() {
     const d = drawing.current
-    if (!d?.moved) return
+    if (!d?.moved || d.boxing || !onCreate) return
     const { minH: first, maxH: last } = geometry.current
     const at = clamp(d.day + snap(timeAt(d.column, d.at)), d.day + first * HOUR, d.day + last * HOUR)
     const s = Math.min(d.anchor, at)
@@ -508,7 +630,14 @@ export function WeekGrid({
 
   function drawMove(e: PointerEvent<HTMLDivElement>) {
     const d = drawing.current
-    if (!d || (!d.moved && Math.abs(e.clientY - d.y) < DRAG_THRESHOLD)) return
+    if (!d) return
+    if (d.boxing) {
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_THRESHOLD) return
+      d.moved = true
+      placeBox(d, e)
+      return
+    }
+    if (!d.moved && Math.abs(e.clientY - d.y) < DRAG_THRESHOLD) return
     d.at = e.clientY
     if (!d.moved) {
       d.moved = true
@@ -524,14 +653,37 @@ export function WeekGrid({
     placeDrawn()
   }
 
+  function placeBox(d: Drawing, e: PointerEvent<HTMLDivElement>) {
+    const { minH: first, maxH: last } = geometry.current
+    const over = columnAt(e.clientX)
+    const overDay = over?.dataset.day
+    if (!over || !overDay) return
+    const time = (column: Element, y: number) => clamp(timeAt(column, y), first * HOUR, last * HOUR)
+    const rect = boxBetween(
+      { day: d.day, time: time(d.column, d.y) },
+      { day: parseLocal(`${overDay}T00:00`), time: time(over, e.clientY) },
+    )
+    d.rect = rect
+    setBoxed(rect)
+  }
+
   function drawStop() {
     drawing.current = null
+    boxKeys.current?.abort()
+    boxKeys.current = null
     edge.stop()
   }
 
   function drawEnd() {
     const stretch = drawn
+    const d = drawing.current
     drawStop()
+    if (d?.boxing) {
+      setBoxed(null)
+      if (d.rect) pick?.(eventsInBox(timed, d.rect), 'add')
+      return
+    }
+    if (d && !d.moved) onClearPicks?.()
     if (!stretch) return
     const end = Math.max(stretch.e, stretch.s + 2 * SNAP)
     // After the click that ends this press: it would land outside the dialog that opens and close it at once.
@@ -573,6 +725,7 @@ export function WeekGrid({
 
   function pointerDown(e: PointerEvent<HTMLElement>, o: Occurrence, wanted: Mode) {
     if (!onMove || e.button !== 0) return
+    if (picking && (e.metaKey || e.ctrlKey || e.shiftKey)) return
     const column = e.currentTarget.closest<HTMLElement>('[data-day]')
     const pressedOn = column?.dataset.day
     if (!column || !pressedOn) return
@@ -580,7 +733,7 @@ export function WeekGrid({
     const touch = e.pointerType === 'touch'
     // The edges are too thin for a finger: there it always moves, and the length is changed in the event card.
     const mode = touch && wanted !== 'day' ? 'move' : wanted
-    const begin = () => setDrag({ key: keyOf(o), o, away: false, s: o.s, e: o.e, shiftX: 0 })
+    const begin = () => setDrag({ key: keyOf(o), o, away: false, s: o.s, e: o.e, shiftX: 0, group: null })
     const card = (e.currentTarget.closest('button') ?? e.currentTarget).getBoundingClientRect()
     const next: Press = {
       o,
@@ -598,6 +751,8 @@ export function WeekGrid({
       armed: !touch,
       wide: !touch,
       turned: false,
+      // An edge changes the length of that event alone.
+      group: onMoveGroup && (mode === 'move' || mode === 'day') && inGroup(o) ? picked : null,
     }
     press.current = next
     if (!touch) {
@@ -635,6 +790,7 @@ export function WeekGrid({
     let { s, e } = o
     let shiftX = 0
     let away = false
+    let groupShift: GroupShift | null = null
     // An edge stays in the hours of its own day: the end of an event that spans days is pulled in its last one.
     const lastDay = startOfDay(o.e - 1)
     if (mode === 'resize') e = clamp(o.e + shift, Math.max(o.s, lastDay) + SNAP, lastDay + lastHour * HOUR)
@@ -645,21 +801,36 @@ export function WeekGrid({
       const over = columnAt(p.at.x)
       const under = over?.dataset.day ? parseLocal(`${over.dataset.day}T00:00`) : p.grabDay
       const target = under - (p.grabDay - day)
-      const length = o.e - o.s
-      // An event inside one day stays inside the hours drawn, and passes midnight where they reach it; one that
-      // crosses midnight already lands where it is dropped.
-      const earliest = firstHour === 0 ? day - length + SNAP : first
-      const latest = lastHour === 24 ? day + DAY - SNAP : last - length
-      const start = mode === 'day' ? o.s : spansDays(o.s, o.e) ? o.s + shift : clamp(o.s + shift, earliest, latest)
-      s = target + (start - day)
-      e = s + length
+      if (p.group) {
+        // The group stops as a whole: the time is the tightest that holds every member, and the days are the column's.
+        const time = mode === 'day' ? 0 : groupTime(shift, p.group, { first: firstHour, last: lastHour })
+        groupShift = { days: Math.round((target - day) / DAY), time }
+        const landed = landing(o, groupShift)
+        s = landed.s
+        e = landed.e
+      } else {
+        const length = o.e - o.s
+        // An event inside one day stays inside the hours drawn, and passes midnight where they reach it; one that
+        // crosses midnight already lands where it is dropped.
+        const earliest = firstHour === 0 ? day - length + SNAP : first
+        const latest = lastHour === 24 ? day + DAY - SNAP : last - length
+        const start = mode === 'day' ? o.s : spansDays(o.s, o.e) ? o.s + shift : clamp(o.s + shift, earliest, latest)
+        s = target + (start - day)
+        e = s + length
+      }
       away = day < firstDay || day >= firstDay + columns * DAY
       shiftX = ((target - day) / DAY) * p.columnWidth
     }
+    const group = p.group && groupShift ? { members: p.group, shift: groupShift } : null
     setDrag((prev) =>
-      prev?.s === s && prev.e === e && prev.shiftX === shiftX && prev.away === away
+      prev?.s === s &&
+      prev.e === e &&
+      prev.shiftX === shiftX &&
+      prev.away === away &&
+      prev.group?.shift.days === group?.shift.days &&
+      prev.group?.shift.time === group?.shift.time
         ? prev
-        : { key: keyOf(o), o, away, s, e, shiftX },
+        : { key: keyOf(o), o, away, s, e, shiftX, group },
     )
   }
 
@@ -670,7 +841,11 @@ export function WeekGrid({
     if (!p?.moved || !way || p.mode === 'day') return null
     if ((p.mode === 'resize' && way < 0) || (p.mode === 'resize-start' && way > 0)) return null
     if (p.mode !== 'move') return { edge: p.at.y, way }
-    return { edge: way < 0 ? p.at.y - p.above : p.at.y + p.below, way }
+    if (!p.group) return { edge: way < 0 ? p.at.y - p.above : p.at.y + p.below, way }
+    // A group is led by its earliest member going up and by its latest one going down.
+    const beyond = leadBeyond({ s: Math.max(p.o.s, p.grabDay), e: Math.min(p.o.e, p.grabDay + DAY) }, p.group)
+    const px = geometry.current.hourHeight / HOUR
+    return { edge: way < 0 ? p.at.y - p.above - beyond.above * px : p.at.y + p.below + beyond.below * px, way }
   }
 
   function pointerMove(e: { clientX: number; clientY: number }) {
@@ -687,6 +862,8 @@ export function WeekGrid({
     if (!p.moved) {
       p.moved = true
       edge.start({ column: p.column, place: placeDrag, pull: pullOfDrag })
+      // Only once it moves: a press alone is a click, which the page answers.
+      if (picked.length > 0 && !pickedKeys.has(keyOf(p.o))) onClearPicks?.()
     }
     // Only a mouse or a pen turns the period: a finger's drag ends when the card it holds leaves the page.
     if (onTurn && p.wide && p.mode === 'move') {
@@ -732,7 +909,10 @@ export function WeekGrid({
     suppressClick.current = true
     // Cleared on a timer too, in case the browser sends no click after this drag.
     window.setTimeout(() => (suppressClick.current = false), 50)
-    if (dropped.s !== o.s || dropped.e !== o.e) onMove?.(o, { s: dropped.s, e: dropped.e })
+    if (dropped.group) {
+      const { shift } = dropped.group
+      if (shift.days !== 0 || shift.time !== 0) onMoveGroup?.(shift)
+    } else if (dropped.s !== o.s || dropped.e !== o.e) onMove?.(o, { s: dropped.s, e: dropped.e })
   }
 
   /** Escape gives the drag up: the event stays where it was, and so does the period it was picked up in. */
@@ -760,15 +940,40 @@ export function WeekGrid({
     up: () => live.current.pointerUp(),
     cancel: () => live.current.release(),
     key: (e) => {
-      if (e.key === 'Escape') live.current.giveUp()
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      live.current.giveUp()
     },
   }))
   const hear = (on: boolean) => listen(heard, on)
   useEffect(() => () => listen(heard, false), [heard])
 
-  /** Alt + arrows move the focused event, with Shift they change its length, Delete removes it. */
+  /**
+   * Alt + arrows move the focused event, or the picks with it when it is one of them; with Shift they change its
+   * length, Delete removes it.
+   */
   function keyDown(e: KeyboardEvent<HTMLElement>, o: Occurrence) {
     if (!onMove) return
+    if (picking && e.shiftKey && !e.altKey && (e.key === 'Enter' || e.key === ' ')) {
+      // The button would click on Enter now and on Space when it is let go.
+      e.preventDefault()
+      // A key held down toggles once.
+      if (e.repeat) return
+      spaceHeld.current = e.key === ' '
+      pick([o], 'toggle')
+      return
+    }
+    const moveGroup = inGroup(o) ? onMoveGroup : undefined
+    const nudge = moveGroup && e.altKey && !e.shiftKey ? nudgeOf(e.key, o.allDay) : null
+    if (moveGroup && nudge) {
+      e.preventDefault()
+      e.stopPropagation()
+      const { s } = landing(o, nudge)
+      refocus.current = { key: `${o.uid}-${s}`, slot: `${o.title}@${s}`, until: Date.now() + REFOCUS_FOR }
+      moveGroup(nudge)
+      return
+    }
     let { s, e: end } = o
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (!onRemove) return
@@ -793,15 +998,28 @@ export function WeekGrid({
     onMove(o, { s, e: end })
   }
 
+  const carrying = drag?.group ?? null
+  // A group is drawn where each member lands, and the members' cards stay unseen where they were.
+  const landings = carrying ? carrying.members.map((o) => ({ o, ...landing(o, carrying.shift) })) : []
+  const carriedKeys = new Set(landings.map((l) => keyOf(l.o)))
+  const countAt = carrying && drag ? { key: drag.key, day: Math.max(startOfDay(drag.s), weekStart) } : null
+  const countOf = (o: Occurrence, day: number) =>
+    carrying && countAt?.key === keyOf(o) && countAt.day === day ? carrying.members.length : undefined
   // An event that spans days, or whose own day is off screen, is drawn from the drag in every day it covers: its
   // parts stay where they were, unseen, so the pointer keeps the one it holds.
   const lifted =
     drag &&
+    !carrying &&
     !drag.o.allDay &&
     (drag.away ||
       ((spansDays(drag.o.s, drag.o.e) || spansDays(drag.s, drag.e)) && (drag.s !== drag.o.s || drag.e !== drag.o.e)))
       ? drag
       : null
+  const carriedSlots: { o: Occurrence; s: number; e: number }[] = carrying
+    ? landings.filter((l) => !l.o.allDay)
+    : lifted
+      ? [lifted]
+      : []
 
   const handlers = (o: Occurrence, mode: Mode) => ({
     'data-key': keyOf(o),
@@ -818,10 +1036,23 @@ export function WeekGrid({
       if (!press.current?.wide) release()
     },
     onKeyDown: (ev: KeyboardEvent<HTMLElement>) => keyDown(ev, o),
-    onClick: () => {
+    onKeyUp: (ev: KeyboardEvent<HTMLElement>) => {
+      if (ev.key === ' ' && spaceHeld.current) {
+        spaceHeld.current = false
+        ev.preventDefault()
+      }
+    },
+    onBlur: () => {
+      // The Space let go elsewhere never comes here: it must not swallow the next one.
+      spaceHeld.current = false
+      setFocused(null)
+    },
+    onClick: (ev: MouseEvent<HTMLElement>) => {
       if (suppressClick.current) suppressClick.current = false
+      else if (pick && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) pick([o], 'toggle')
       else onSelect(o)
     },
+    ...(pickedKeys.has(keyOf(o)) && { 'data-picked': '', 'aria-description': m.event_selected() }),
     // Only a plan with a chain has a thread to draw: others are not drawn again on a hover.
     ...((chains.size > 0 || (!o.allDay && spansDays(o.s, o.e))) && {
       'data-thread': threadState(o),
@@ -831,7 +1062,6 @@ export function WeekGrid({
       onFocus: (ev: FocusEvent<HTMLElement>) => {
         if (ev.currentTarget.matches(':focus-visible')) setFocused(keyOf(o))
       },
-      onBlur: () => setFocused(null),
     }),
   })
 
@@ -953,17 +1183,31 @@ export function WeekGrid({
                   {allDay
                     .filter((o) => o.s <= d && d < o.e)
                     .map((o) => {
-                      const dragged = drag?.key === keyOf(o) ? drag : null
+                      // A group's all-day members slide by whole columns too: a chip drawn in another day could make
+                      // the row taller and move the hours under the pointer.
+                      const dragged =
+                        drag && (carrying ? carriedKeys.has(keyOf(o)) : drag.key === keyOf(o)) ? drag : null
+                      const count =
+                        carrying && dragged?.key === keyOf(o) && d === Math.max(o.s, weekStart)
+                          ? carrying.members.length
+                          : undefined
                       return (
                         <button
                           key={o.uid}
                           type="button"
-                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''}`}
+                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
                           style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
                           data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
+                          {...(carrying && dragged && { 'data-carried': '' })}
                           {...handlers(o, 'day')}
                         >
-                          {o.title}
+                          {pickedKeys.has(keyOf(o)) && <PickedMark />}
+                          {count !== undefined && <CountBadge count={count} />}
+                          <span
+                            className={`${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${count === undefined ? '' : 'pr-5'}`}
+                          >
+                            {o.title}
+                          </span>
                         </button>
                       )
                     })}
@@ -1019,6 +1263,7 @@ export function WeekGrid({
                 onPointerUp={drawEnd}
                 onPointerCancel={() => {
                   drawStop()
+                  setBoxed(null)
                   setDrawn(null)
                 }}
                 onDragOver={(e) => dragOver(e, d)}
@@ -1083,7 +1328,7 @@ export function WeekGrid({
                         key={`rest-${keyOf(o)}`}
                         type="button"
                         data-continued
-                        className={`${EVENT} ${TOUCH_QUIET} ${CUT_ABOVE} ${goesOn ? CUT_BELOW : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : pointed === keyOf(o) ? PAIRED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
+                        className={`${EVENT} ${TOUCH_QUIET} ${CUT_ABOVE} ${goesOn ? CUT_BELOW : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : pointed === keyOf(o) ? PAIRED : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
                         style={{
                           ...calendarColor(colorOf(o.calendar)),
                           top: -minH * hourHeight,
@@ -1093,8 +1338,9 @@ export function WeekGrid({
                         }}
                         {...handlers(o, 'move')}
                       >
+                        {pickedKeys.has(keyOf(o)) && <PickedMark />}
                         <b
-                          className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                          className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
                         >
                           {o.done && (
                             <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} className="mr-1 inline-block" />
@@ -1116,7 +1362,7 @@ export function WeekGrid({
                     )
                   })}
                 {dayItems.map((o) => {
-                  const dragged = drag?.key === keyOf(o) && !lifted ? drag : null
+                  const dragged = drag?.key === keyOf(o) && !lifted && !carrying ? drag : null
                   const s = dragged?.s ?? o.s
                   const e = dragged?.e ?? o.e
                   const { lane, lanes: count } = lanes.get(o) ?? { lane: 0, lanes: 1 }
@@ -1133,7 +1379,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) ? 'invisible' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -1177,8 +1423,9 @@ export function WeekGrid({
                           {counter.slice(1, -1)}
                         </span>
                       )}
+                      {pickedKeys.has(keyOf(o)) && <PickedMark />}
                       <b
-                        className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                        className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
                       >
                         {o.done && (
                           <DoneMark
@@ -1236,7 +1483,7 @@ export function WeekGrid({
                       <div
                         key={`${keyOf(o)}-over`}
                         aria-hidden
-                        className={`${OVERRUN} ${state === 'faded' ? FADED : ''}`}
+                        className={`${OVERRUN} ${state === 'faded' ? FADED : ''} ${carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
                         style={{
                           ...calendarColor(colorOf(o.calendar)),
                           top: slotEnd - 2,
@@ -1271,25 +1518,21 @@ export function WeekGrid({
                     </div>
                   )
                 })}
-                {lifted && lifted.s < d + DAY && lifted.e > d && (
-                  <div
-                    data-carried
-                    className={`${EVENT} ${EVENT_BUSY} ${lifted.s < d ? CUT_ABOVE : ''} ${lifted.e > d + DAY ? CUT_BELOW : ''} pointer-events-none inset-x-1 z-3 opacity-85 ring-2 ring-focus`}
-                    style={{
-                      ...calendarColor(colorOf(lifted.o.calendar)),
-                      top: ((Math.max(lifted.s, d) - d) / HOUR - minH) * hourHeight + 1,
-                      height: Math.max(
-                        22,
-                        ((Math.min(lifted.e, d + DAY) - Math.max(lifted.s, d)) / HOUR) * hourHeight - 3,
-                      ),
-                    }}
-                  >
-                    <b className="block truncate font-semibold">{lifted.o.title}</b>
-                    <small className="tabular-nums">
-                      {hm(lifted.s)}–{hm(lifted.e)}
-                    </small>
-                  </div>
-                )}
+                {carriedSlots
+                  .filter((c) => c.s < d + DAY && c.e > d)
+                  .map((c) => (
+                    <CarriedPart
+                      key={`carried-${keyOf(c.o)}`}
+                      o={c.o}
+                      s={c.s}
+                      e={c.e}
+                      day={d}
+                      minH={minH}
+                      hourHeight={hourHeight}
+                      color={colorOf(c.o.calendar)}
+                      count={countOf(c.o, d)}
+                    />
+                  ))}
                 {[drawn && { ...drawn, title: '', calendar: '' }, dropping, timedDraft]
                   .flatMap((slot) => (slot !== null && slot.e > slot.s && startOfDay(slot.s) === d ? [slot] : []))
                   .slice(0, 1)
@@ -1309,6 +1552,16 @@ export function WeekGrid({
                       </small>
                     </div>
                   ))}
+                {boxed && d >= boxed.fromDay && d <= boxed.toDay && (
+                  <div
+                    data-box
+                    className="pointer-events-none absolute inset-x-0.5 z-4 border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_12%,transparent)]"
+                    style={{
+                      top: (boxed.from / HOUR - minH) * hourHeight,
+                      height: Math.max(2, ((boxed.to - boxed.from) / HOUR) * hourHeight),
+                    }}
+                  />
+                )}
                 {now !== null && startOfDay(now) === d && (now - d) / HOUR >= minH && (now - d) / HOUR <= maxH && (
                   <div
                     className="absolute inset-x-0 z-2 h-0.5 bg-today before:absolute before:-top-[3px] before:-left-1 before:size-2 before:rounded-full before:bg-today before:content-[''] after:absolute after:-top-[3px] after:-left-1 after:size-2 after:rounded-full after:bg-today after:content-[''] motion-safe:after:animate-ping motion-safe:after:[animation-iteration-count:3]"

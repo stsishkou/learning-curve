@@ -9,6 +9,8 @@ import {
   toLocalString,
   ymd,
   type DayKind,
+  type GroupShift,
+  type Occurrence,
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
@@ -17,6 +19,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
 
+import { eventKey } from '../../../shared/lib'
 import { MonthGrid } from './MonthGrid'
 
 function month(offset: number, plan: Plan = fixturePlan) {
@@ -436,5 +439,172 @@ export const DaysAwayAreTintedWhateverIsShown: Story = {
     )
     await expect(tinted).toEqual(expect.arrayContaining(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-25']))
     await expect(tinted).not.toContain('2026-12-17')
+  },
+}
+
+const picking = {
+  onPick: fn<(events: Occurrence[], how: 'toggle' | 'add') => void>(),
+  onClearPicks: fn<() => void>(),
+  onMoveGroup: fn<(shift: GroupShift) => void>(),
+}
+const resetPicking = () => {
+  picking.onPick.mockClear()
+  picking.onClearPicks.mockClear()
+  picking.onMoveGroup.mockClear()
+}
+
+/** Two one-day events on different days, the first ones of the month, with their chips. */
+function twoChips(canvas: HTMLElement, items: Occurrence[]) {
+  const [a, b] = pickFirstTwo(items)
+  const chipAt = (o: Occurrence | undefined) => o && canvas.querySelector<HTMLElement>(`[data-key="${eventKey(o)}"]`)
+  const [ca, cb] = [chipAt(a), chipAt(b)]
+  if (!a || !b || !ca || !cb) throw new Error('no two chips')
+  return [
+    { o: a, chip: ca },
+    { o: b, chip: cb },
+  ] as const
+}
+
+function pickFirstTwo(items: Occurrence[]): Occurrence[] {
+  const out: Occurrence[] = []
+  for (const o of items.toSorted((x, y) => x.s - y.s)) {
+    if (o.away !== undefined || startOfDay(o.s) !== startOfDay(o.e - 1)) continue
+    if (out.some((f) => startOfDay(f.s) === startOfDay(o.s))) continue
+    out.push(o)
+    if (out.length === 2) break
+  }
+  return out
+}
+
+const cellOf = (canvas: HTMLElement, day: number) => {
+  const cell = canvas.querySelector<HTMLElement>(`[data-month-day="${day}"]`)
+  if (!cell) throw new Error('no day cell')
+  return cell
+}
+
+/** A Ctrl, Meta or Shift click picks the event instead of opening it, and Shift+Enter does the same. */
+export const MonthModifierClickPicks: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [{ o, chip }] = twoChips(canvasElement, args.items)
+    for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey'] as const) {
+      await fireEvent.click(chip, { [modifier]: true })
+      await expect(picking.onPick).toHaveBeenLastCalledWith([o], 'toggle')
+    }
+    await fireEvent.keyDown(chip, { key: 'Enter', shiftKey: true })
+    await expect(picking.onPick).toHaveBeenCalledTimes(4)
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await fireEvent.click(chip)
+    await expect(args.onSelect).toHaveBeenCalledOnce()
+  },
+}
+
+/** Dispatches a key as the browser does, and gives the event back to tell whether its default was prevented. */
+const keyOn = (target: HTMLElement, type: 'keydown' | 'keyup', init: KeyboardEventInit) => {
+  const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init })
+  target.dispatchEvent(event)
+  return event
+}
+
+/**
+ * Held down, Shift+Enter and Shift+Space toggle once, and their repeats do not click the chip. A Space let go after the
+ * focus left is not waited for: the next chip's Space still clicks.
+ */
+export const MonthHeldPickKeyTogglesOnce: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [{ chip }, { chip: next }] = twoChips(canvasElement, args.items)
+    chip.focus()
+    for (const key of ['Enter', ' ']) {
+      keyOn(chip, 'keydown', { key, shiftKey: true })
+      for (const repeat of [1, 2]) {
+        const held = keyOn(chip, 'keydown', { key, shiftKey: true, repeat: true })
+        await expect([repeat, held.defaultPrevented]).toEqual([repeat, true])
+      }
+    }
+    await expect(picking.onPick).toHaveBeenCalledTimes(2)
+    next.focus()
+    await expect(keyOn(next, 'keyup', { key: ' ' }).defaultPrevented).toBe(false)
+  },
+}
+
+/** A picked chip is marked and named for a screen reader. */
+export const MonthPicked: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items).slice(0, 1)} />,
+  play: async ({ canvasElement }) => {
+    const marked = canvasElement.querySelectorAll<HTMLElement>('[data-picked]')
+    await expect(marked).toHaveLength(1)
+    await expect(marked[0]?.getAttribute('aria-description')).toBe(m.event_selected())
+    await expect(marked[0]?.querySelector('[data-picked-mark]')).not.toBeNull()
+  },
+}
+
+/** Dragging one of two picked chips two days on previews both there, and the drop moves the group. */
+export const MonthDragsTheGroupByDays: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items)} />,
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [a, b] = twoChips(canvasElement, args.items)
+    const start = a.chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(a.chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    const over = cellOf(canvasElement, startOfDay(a.o.s) + 2 * DAY).getBoundingClientRect()
+    const at = { ...pointer, clientX: over.x + 20, clientY: over.y + 20 }
+    await fireEvent.pointerMove(window, at)
+    await waitFor(() =>
+      expect(
+        [a.o, b.o].every((o) => cellOf(canvasElement, startOfDay(o.s) + 2 * DAY).querySelector('[data-preview]')),
+      ).toBe(true),
+    )
+    await fireEvent.pointerUp(window, at)
+    await expect(picking.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(picking.onMoveGroup).toHaveBeenCalledWith({ days: 2, time: 0 })
+    await expect(args.onMove).not.toHaveBeenCalled()
+  },
+}
+
+/** One picked chip is a group of one: dragged two days on, it sends a shift for the group and no move of its own. */
+export const MonthOnePickDragsAsAGroup: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items).slice(0, 1)} />,
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [a] = twoChips(canvasElement, args.items)
+    const start = a.chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(a.chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    const over = cellOf(canvasElement, startOfDay(a.o.s) + 2 * DAY).getBoundingClientRect()
+    const at = { ...pointer, clientX: over.x + 20, clientY: over.y + 20 }
+    await fireEvent.pointerMove(window, at)
+    await fireEvent.pointerUp(window, at)
+    await expect(picking.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(picking.onMoveGroup).toHaveBeenCalledWith({ days: 2, time: 0 })
+    await expect(args.onMove).not.toHaveBeenCalled()
+  },
+}
+
+/** A drag of a chip outside the picks lets go of them once it moves, not when it is pressed. */
+export const MonthDragOutsideTheGroupClears: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items)} />,
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [a, b] = twoChips(canvasElement, args.items)
+    const other = [...canvasElement.querySelectorAll<HTMLElement>('[data-key]')].find(
+      (chip) =>
+        chip !== a.chip && chip !== b.chip && chip.dataset.key !== eventKey(a.o) && chip.dataset.key !== eventKey(b.o),
+    )
+    if (!other) throw new Error('no other chip')
+    const start = other.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(other, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await expect(picking.onClearPicks).not.toHaveBeenCalled()
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 10, clientY: start.y + 60 })
+    await expect(picking.onClearPicks).toHaveBeenCalledOnce()
+    await fireEvent.pointerUp(window, { ...pointer, clientX: start.x + 10, clientY: start.y + 60 })
   },
 }
