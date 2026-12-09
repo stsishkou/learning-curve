@@ -68,5 +68,12 @@ Features built after the guide's pinned commit that no chapter tells.
   and the page add the same way, the fixtures both sides decode, Markdown in the card with a lazily loaded editor, and
   export to Markdown files an Obsidian vault reads. Belongs after chapter 30, `mac-app`. Visual: the stories of
   `Planner/Widgets/SessionNotes` and `Planner/Widgets/NotesDialog`; a sequence of a line from ⌃⌥N to the note.
+- **Several events picked and moved as one** (area: Planner)
+  Source: `docs/multi-select-research.md`, `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`,
+  `docs/specs/event-selection.md`; commits `81c9bb7` (one `events.move` for a group), `aaf293a`, `96a6cff`,
+  `1a887e1`, `2993ade`, `6cbb88d`. Chapter 8, `direct-manipulation`, tells one event at a time; the selection
+  adds modifier clicks and a `Shift` box that live beside drag-to-create, a group drag clamped to the drawn hours,
+  a bar that lays over the calendars line without changing its height, and an always-present live region. Visual:
+  the stories of `Planner/Page/SelectionBar` and the group stories of `Planner/Widgets/WeekGrid`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.

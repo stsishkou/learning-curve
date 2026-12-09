@@ -425,13 +425,18 @@ server reaching a deployed planner (it edits the local files).
 - **One calendar at a time**: a click on a calendar chip hides or shows it; the eye that appears on the chip
   (or a double click, or `Only …` in the command search) leaves it as the only one, and `Show all` brings the
   rest back. It works the same with the calendar expanded.
-- **Moving things**: every event can be dragged, in the week and in the month: one repeat of a repeating event moves
-  alone and the other repeats stay (the event card's buttons and its form change the whole series), an all-day
-  one moves between days. Both edges resize. Held at the top or the bottom of the hours on screen, an event (or a
+- **Moving things**: every event can be dragged, in the week and in the month: a repeat asks whether to move this
+  one, this and the following ones, or all of them, and an all-day one moves between days. Both edges resize. Held at the top or the bottom of the hours on screen, an event (or a
   new one being drawn) scrolls the hidden hours in and then makes the day an hour longer at a time, so there is no
   need to switch to `24 hours` first. On a touch screen rest a finger on the event first. With the keyboard: `Alt`
   + arrows move the focused event, `Alt Shift ↑ ↓`
   change its length, `Delete` removes it; the event card has the same steps as buttons.
+- **Several events at once**, in the week, the work week, the day and the month: `⌘`/`Ctrl` or `Shift` + click
+  picks an event or takes it out, `Shift` + drag over empty time picks every event the box touches, and
+  `Shift Enter` picks the focused one. A bar over the calendars line counts them and moves them by `−1 day`,
+  `+1 day` or `+7 days`; dragging any of them, or `Alt` + arrows on one, moves them all and keeps their gaps, as
+  one undo step. A repeat in the group moves only on that day, without asking. `Esc`, the bar's `✕`, a plain
+  click, another week or view, and undo clear the selection. The bar's `?` (in help mode) repeats all of this.
 - **Trash**: any event or calendar can be removed, and a calendar can be cleared. What is removed waits in the
   trash for 30 days and can be restored; one repeat of a series can be skipped instead of deleting the series.
 - **Progress**: mark a session done in its card. The side panel shows the session in progress or the next one
@@ -553,7 +558,7 @@ server reaching a deployed planner (it edits the local files).
   along a toolbar and when the keyboard reaches it. The choice is kept in the browser.
 - **Keyboard**: `Ctrl/⌘ K` or `/` searches events and commands (including the theme and the language), `?` lists
   the shortcuts: `D` `W` `M` `Y` `L` for the views, `5` for the work week, `+` `-` for the time scale, `E` to
-  expand and `Shift F` for full screen.
+  expand and `Shift F` for full screen, and the keys that pick and move several events.
 
 Everything changed in the viewer is stored in `packages/plan-data/data/edits.json` (event patches, calendars,
 added events, the trash) and applied on top of the generated schedule, so `pnpm run plan` never loses it.
