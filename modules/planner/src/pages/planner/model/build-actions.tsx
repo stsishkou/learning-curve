@@ -27,6 +27,7 @@ import {
   Undo2,
   Coffee,
   Link2,
+  NotebookPen,
 } from '@lc/ui'
 
 import type { PlannerAction } from './planner-actions'
@@ -52,6 +53,7 @@ export type DialogName =
   | 'settings'
   | 'daysOff'
   | 'course'
+  | 'notes'
 
 interface Context {
   nav: PlannerViewState
@@ -78,6 +80,8 @@ interface Context {
   /** Buttons with an icon show only the icon */
   iconsOnly: { on: boolean; toggle: () => void }
   trashCount: number
+  /** How many notes the person has; absent where the host keeps no notes */
+  notesCount?: number | undefined
   overdueCount: number
   open: (dialog: DialogName) => void
   newEvent: () => void
@@ -96,6 +100,20 @@ export function buildActions(ctx: Context): PlannerAction[] {
   const plan = m.palette_plan()
   const timeGrid = nav.view === 'week' || nav.view === 'day'
 
+  const notes: PlannerAction[] =
+    ctx.notesCount === undefined
+      ? []
+      : [
+          {
+            id: 'notes',
+            group: plan,
+            label: m.notes_dialog_title(),
+            icon: <NotebookPen {...ICON} />,
+            badge: ctx.notesCount || undefined,
+            menu: 'always',
+            run: () => ctx.open('notes'),
+          },
+        ]
   const editing: PlannerAction[] = [
     {
       id: 'undo',
@@ -135,6 +153,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       menu: 'always',
       run: () => ctx.open('trash'),
     },
+    ...notes,
     {
       id: 'days-off',
       group: plan,

@@ -77,7 +77,7 @@ import { BudgetLine } from '../../../widgets/budget-panel'
 import { MonthGrid } from '../../../widgets/month-grid'
 import { NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
-import { SessionNotes, useNotes, type NotesSource } from '../../../widgets/session-notes'
+import { NotesDialog, SessionNotes, useNotes, type NotesSource } from '../../../widgets/session-notes'
 import { WeekGrid } from '../../../widgets/week-grid'
 import { YearGrid } from '../../../widgets/year-grid'
 import { buildActions, type DialogName } from '../model/build-actions'
@@ -483,6 +483,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     help: { on: helpOn, toggle: toggleHelp },
     iconsOnly: { on: iconsOnly, toggle: toggleIconsOnly },
     trashCount,
+    notesCount: notes ? [...notes.byKey.values()].filter((n) => n.markdown.trim()).length : undefined,
     overdueCount: overdue.length,
     open: dialogs.show,
     newEvent: () => drafting.begin(),
@@ -1105,6 +1106,18 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           if (search.open) onSearchChange({ open: undefined })
         }}
       />
+      {notes && (
+        <NotesDialog
+          plan={wholePlan}
+          notes={notes}
+          open={dialogs.isOpen('notes')}
+          onClose={() => dialogs.hide('notes')}
+          onOpen={(uid) => {
+            const sitting = plan.events.find((e) => e.uid === uid)
+            if (sitting) selectSitting(sitting)
+          }}
+        />
+      )}
       <TrashDialog
         plan={wholePlan}
         trash={session.trash}
