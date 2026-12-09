@@ -14,10 +14,10 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [schedule.md](schedule.md) | SC | How late a course or the plan is: the three gaps in days, the target, the planned finish and the pace |
 | [desktop-app.md](desktop-app.md) | MAC | The Mac menu-bar app over the shared stopwatch: the contract, the presses, the connection, the lists and the timer |
 | [desktop-app-mark.md](desktop-app-mark.md) | MAC | The Mac app's reminder mark: what is due, the press, how loud it is and where it sits |
+| [time-away.md](time-away.md) | TA | Time away: «Личное» as the system calendar, the layer, the days set apart, the switches, export and import |
 | [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |
 
 Specs not written yet, in the order the work is likely to need them:
 
 - the shared stopwatch's own rules, now in the tests of `packages/plan-domain/src/focus/`;
-- placement beyond re-balance: the free slot, New course, catch-up and slide;
-- time off.
+- placement beyond re-balance: the free slot, New course, catch-up and slide.

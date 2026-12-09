@@ -1,6 +1,10 @@
+import { isSystemCalendar } from '@lc/plan-domain'
 import { useCallback, useEffect, useState } from 'react'
 
 const HIDDEN_KEY = 'learning-curve:hidden-calendars'
+
+/** The ids a filter may switch off: «Личное» is the layer of time away, drawn whatever is shown. */
+const switchable = (ids: Iterable<string>) => [...ids].filter((id) => !isSystemCalendar(id))
 
 /** Calendars switched off in the filter, remembered per browser. */
 export function useHiddenCalendars() {
@@ -8,12 +12,15 @@ export function useHiddenCalendars() {
   useEffect(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
-      if (Array.isArray(saved) && saved.length) setHidden(new Set(saved.filter((id) => typeof id === 'string')))
+      if (Array.isArray(saved) && saved.length) {
+        setHidden(new Set(switchable(saved.filter((id) => typeof id === 'string'))))
+      }
     } catch {
       // storage unavailable: start with everything visible
     }
   }, [])
   const toggle = useCallback((id: string) => {
+    if (isSystemCalendar(id)) return
     setHidden((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
@@ -41,14 +48,14 @@ export function useHiddenCalendars() {
    */
   const solo = useCallback((ids: readonly string[], all: readonly string[]) => {
     setHidden((prev) => {
-      const others = all.filter((other) => !ids.includes(other))
+      const others = switchable(all.filter((other) => !ids.includes(other)))
       const alreadySolo = ids.every((id) => !prev.has(id)) && others.every((other) => prev.has(other))
       return new Set(alreadySolo ? [] : others)
     })
   }, [])
   /** Leaves only `ids` visible, whatever was visible before. Not remembered either. */
   const showOnly = useCallback((ids: readonly string[], all: readonly string[]) => {
-    setHidden(new Set(all.filter((other) => !ids.includes(other))))
+    setHidden(new Set(switchable(all.filter((other) => !ids.includes(other)))))
   }, [])
   return { hidden, toggle, solo, showOnly, showAll, reset }
 }

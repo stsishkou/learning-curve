@@ -161,7 +161,7 @@ an "Import days away" dialog from Days off (file picker, list with kind and the 
 **Files:** `packages/plan-domain/src/focus/snapshot.ts` (`away: { day, name, kind }[]` for the days the snapshot
 covers), `schema.ts`, `fixtures/*.json`; `FocusKit/Sources/FocusKit/Protocol/AwayDay.swift`, `FocusSnapshot.swift`
 (optional), `Mac/Today/DayStrip.swift` and `TodayView.swift` (a day away marked and named);
-`docs/specs/desktop-app.md` rule `MAC-days-away`; `swift-test`, `xcode-build`.
+a days-away rule in `docs/specs/desktop-app.md`; `swift-test`, `xcode-build`.
 
 ## Stage 9 — Pause course
 

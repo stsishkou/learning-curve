@@ -1,6 +1,6 @@
 # Time off
 
-Reviewed: 2026-12-09 at d0f3c93. Source of truth:
+Reviewed: 2026-12-09 at 7f3368b. Source of truth:
 
 - `docs/superpowers/specs/2026-11-29-time-off-design.md`. Its section "Review of 1 December" says what is built; its stages are A to H.
 - The research behind it: `docs/time-off-research.md`, `docs/time-off-categories-research.md` and, for the system calendar of time away, `docs/time-away-calendar-research.md`.
@@ -47,6 +47,7 @@ Reviewed: 2026-12-09 at d0f3c93. Source of truth:
   - A new event in «Личное» is `personal`. In a course's calendar the event form offers the type "Busy, not study"; in «Личное» it shows no type.
   - `event.add` and `event.patch` take `kind: 'personal'`, with the schema and the guide in step. A one-off block with hours may switch between a session kind and `personal` (`takesKind`).
   - Measured on the owner's plan: nothing changes. They have no busy repeat in a course's calendar, and no timed busy event in «Личное».
+- **«Личное» is the system calendar** (9 Dec, stage 2; rules in `docs/specs/time-away.md`, from TA-system-every-plan). Every plan has it: `applyEdits` marks it `system: true` and adds it when a plan lacks it. `calendar.remove` and `calendar.hide` on it fail, `label.hide` skips it, the browser's filter never switches it off, and an old edit that hid or removed it is ignored, so the owner's hidden «Личное» and the gym in it show again. It may be renamed and recoloured. The Calendars dialog lists it first with a lock in place of hide, remove and the move handle. A new event drawn on the grid still goes to the first course shown; the Busy preset of a whole day moves it to «Личное».
 
 ## Rules that hold
 
@@ -55,10 +56,6 @@ Reviewed: 2026-12-09 at d0f3c93. Source of truth:
 - **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). The Days off form asks.
 
 ## Open
-
-**Found on 9 Dec** (`docs/time-away-calendar-research.md` §2, measured), ahead of the design's order because the owner named it:
-
-1. **Busy time is lost with its calendar.** Any calendar, «Личное» included, can be hidden or removed while another remains (`core/changes.ts:680`, `895`). A hidden one's busy all-day event is not drawn and marks no header, yet still blocks; a removed one's stops blocking at once. «Личное» is hidden in the owner's live plan, so the form cannot put a new event there. Stage 2 (the system calendar) fixes it. Size S.
 
 The design's build order:
 

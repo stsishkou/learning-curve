@@ -40,6 +40,7 @@ export {
   History,
   Keyboard,
   Link2,
+  Lock,
   Maximize,
   Maximize2,
   Minimize,

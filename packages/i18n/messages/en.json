@@ -265,6 +265,8 @@
   "calendar_hide": "Hide “{name}” and its events from every view",
   "calendar_show": "Show “{name}” and its events again",
   "calendar_hidden": "hidden",
+  "calendar_system_hint": "The calendar of time away: days off, vacation, sick leave, busy hours. It cannot be hidden or removed, and nothing in it counts as study.",
+  "calendar_system_locked": "“{name}” is always shown: it cannot be hidden or removed",
   "manage_calendars": "Calendars",
   "file_generated": "generated {date}",
   "stat_events": "Events",

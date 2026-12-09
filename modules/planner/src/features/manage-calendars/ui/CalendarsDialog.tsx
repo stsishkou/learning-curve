@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { planLabels, type Plan, type PlanCalendar, type PlanChange } from '@lc/plan-domain'
-import { Button, Eraser, Eye, EyeOff, GraduationCap, GripVertical, INPUT, Modal, Trash2 } from '@lc/ui'
+import { Button, Eraser, Eye, EyeOff, GraduationCap, GripVertical, INPUT, Lock, Modal, Trash2 } from '@lc/ui'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 
 import { freeColor } from '../model/palette'
@@ -49,7 +49,10 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
   const saying = useRef<ReturnType<typeof setTimeout>>(undefined)
   const counts = new Map<string, number>()
   for (const e of plan.events) counts.set(e.calendar, (counts.get(e.calendar) ?? 0) + 1)
-  const ids = plan.calendars.map((c) => c.id)
+  // «Личное» leads the list and stays out of the order: it is the calendar of time away, never moved, hidden or removed.
+  const system = plan.calendars.filter((c) => c.system)
+  const courses = plan.calendars.filter((c) => !c.system)
+  const ids = courses.map((c) => c.id)
   const shownCount = plan.calendars.filter((c) => !c.hidden).length
   const known = planLabels(plan).map((label) => label.name)
 
@@ -126,7 +129,25 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
       </div>
       <div className="relative mt-1.5 max-md:mt-3.5">
         <ul ref={list} className="relative grid gap-1">
-          {plan.calendars.map((c) => (
+          {system.map((c) => (
+            <li key={c.id}>
+              <CalendarRow
+                key={`${c.name}|${c.color}|${c.short ?? ''}`}
+                calendar={c}
+                events={counts.get(c.id) ?? 0}
+                locked
+                onSave={(name, color, short) => run({ type: 'calendar.save', id: c.id, name, color, short })}
+                onClear={counts.get(c.id) ? () => run({ type: 'calendar.clear', id: c.id }) : undefined}
+              />
+              <div className={`flex items-start gap-3 pt-1 pb-2 ${UNDER_NAME}`}>
+                <p className="min-w-0 flex-1 pt-1 text-[12.5px] text-muted">{m.calendar_system_hint()}</p>
+                <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
+                  {m.events_count({ count: counts.get(c.id) ?? 0 })}
+                </em>
+              </div>
+            </li>
+          ))}
+          {courses.map((c) => (
             <li
               key={c.id}
               data-id={c.id}
@@ -140,7 +161,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
                 key={`${c.name}|${c.color}|${c.short ?? ''}`}
                 calendar={c}
                 events={counts.get(c.id) ?? 0}
-                handle={plan.calendars.length > 1 ? reorder.handle(c.id) : undefined}
+                handle={courses.length > 1 ? reorder.handle(c.id) : undefined}
                 onSave={(name, color, short) => run({ type: 'calendar.save', id: c.id, name, color, short })}
                 onHide={
                   c.hidden || shownCount > 1
@@ -229,11 +250,13 @@ interface RowProps {
   onSave: (name: string, color: string, short: string) => Promise<void>
   /** Hides a shown calendar or shows a hidden one; absent for the last calendar shown */
   onHide?: (() => Promise<void>) | undefined
+  /** The system calendar: a lock in place of hide and remove */
+  locked?: boolean | undefined
   onClear?: (() => Promise<void>) | undefined
   onRemove?: (() => Promise<void>) | undefined
 }
 
-function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemove }: RowProps) {
+function CalendarRow({ calendar, events, handle, onSave, onHide, locked, onClear, onRemove }: RowProps) {
   const [name, setName] = useState(calendar.name)
   const [color, setColor] = useState(calendar.color)
   const [short, setShort] = useState(calendar.short ?? '')
@@ -302,6 +325,16 @@ function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemo
             </Button>
           ) : (
             <>
+              {locked && (
+                <span
+                  className={`${ICON_BUTTON} text-muted`}
+                  role="img"
+                  aria-label={m.calendar_system_locked({ name: calendar.name })}
+                  data-tip={m.calendar_system_locked({ name: calendar.name })}
+                >
+                  <Lock size={15} aria-hidden />
+                </span>
+              )}
               {onHide && (
                 <Button
                   className={ICON_BUTTON}

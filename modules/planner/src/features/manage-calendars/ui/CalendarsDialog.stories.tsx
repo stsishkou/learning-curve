@@ -1,7 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { CalendarsDialog } from './CalendarsDialog'
 
@@ -51,6 +51,23 @@ export const AShortNameIsSavedWithTheCalendar: Story = {
     await expect(args.onChange).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'calendar.save', id: 'hfllm', short: 'LLM' }),
     )
+  },
+}
+
+/**
+ * «Личное» is the calendar of time away: it leads the list with a lock, and offers no hide, no remove and no handle
+ * to move it. It may still be renamed and recoloured.
+ */
+export const TheSystemCalendarIsLocked: Story = {
+  play: async () => {
+    const dialog = within(document.body)
+    const lock = await dialog.findByRole('img', { name: m.calendar_system_locked({ name: 'Личное' }) })
+    await waitFor(() => expect(lock).toBeVisible())
+    await expect(dialog.queryByLabelText(m.calendar_hide({ name: 'Личное' }))).toBeNull()
+    await expect(dialog.queryByLabelText(m.delete_calendar({ name: 'Личное' }))).toBeNull()
+    await expect(dialog.queryByLabelText(m.calendar_move({ name: 'Личное' }))).toBeNull()
+    const rows = dialog.getAllByLabelText<HTMLInputElement>(m.field_calendar_name())
+    await expect(rows[0]?.value).toBe('Личное')
   },
 }
 

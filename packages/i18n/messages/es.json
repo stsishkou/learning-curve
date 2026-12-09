@@ -265,6 +265,8 @@
   "calendar_hide": "Ocultar «{name}» y sus eventos en todas las vistas",
   "calendar_show": "Volver a mostrar «{name}» y sus eventos",
   "calendar_hidden": "oculto",
+  "calendar_system_hint": "El calendario del tiempo libre de estudio: días libres, vacaciones, baja, horas ocupadas. No se puede ocultar ni eliminar, y nada en él cuenta como estudio.",
+  "calendar_system_locked": "«{name}» siempre se muestra: no se puede ocultar ni eliminar",
   "manage_calendars": "Calendarios",
   "file_generated": "generado el {date}",
   "stat_events": "Eventos",
