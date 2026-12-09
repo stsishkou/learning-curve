@@ -31,7 +31,14 @@ import { Button, FIELD, INPUT, Modal, Segmented } from '@lc/ui'
 import { useId, useMemo, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { PlanDiffList, RuleWarningList, StudyTimeEditor, studyTimeProblem, studyTimeText } from '../../../shared/ui'
+import {
+  DateField,
+  PlanDiffList,
+  RuleWarningList,
+  StudyTimeEditor,
+  studyTimeProblem,
+  studyTimeText,
+} from '../../../shared/ui'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
@@ -318,26 +325,20 @@ function RescheduleForm({
         )}
         <CalendarPicker calendars={plan.calendars} value={calendars} single={rebalancing} onChange={chooseCalendars} />
         <div className="grid items-start gap-3 md:grid-cols-2">
-          <label className={FIELD}>
-            {m.shift_from()}
-            <input className={INPUT} type="date" value={from} required onChange={(e) => setFrom(e.target.value)} />
-          </label>
+          <DateField className={FIELD} label={m.shift_from()} value={from} required onChange={setFrom} />
           {calendar && (
             <div className="grid gap-1">
-              <label className={FIELD}>
-                {m.reschedule_deadline()}
-                <input
-                  className={INPUT}
-                  type="date"
-                  value={follows && stored ? addDays(stored, days) : deadline}
-                  min={from}
-                  aria-describedby={`${ids}-deadline`}
-                  onChange={(e) => {
-                    setDeadline(e.target.value)
-                    setMoveDeadline(false)
-                  }}
-                />
-              </label>
+              <DateField
+                className={FIELD}
+                label={m.reschedule_deadline()}
+                value={follows && stored ? addDays(stored, days) : deadline}
+                min={from}
+                aria-describedby={`${ids}-deadline`}
+                onChange={(next) => {
+                  setDeadline(next)
+                  setMoveDeadline(false)
+                }}
+              />
               <p id={`${ids}-deadline`} className={HINT}>
                 {m.reschedule_deadline_hint()}
               </p>
@@ -376,17 +377,14 @@ function RescheduleForm({
                 </div>
               ) : (
                 <div className="grid gap-1">
-                  <label className={FIELD}>
-                    {m.reschedule_finish_by()}
-                    <input
-                      className={`${INPUT} w-auto justify-self-start`}
-                      type="date"
-                      value={finish}
-                      min={from}
-                      aria-describedby={`${ids}-finish`}
-                      onChange={(e) => setFinishBy(e.target.value || null)}
-                    />
-                  </label>
+                  <DateField
+                    className={`${FIELD} justify-items-start`}
+                    label={m.reschedule_finish_by()}
+                    value={finish}
+                    min={from}
+                    aria-describedby={`${ids}-finish`}
+                    onChange={(next) => setFinishBy(next || null)}
+                  />
                   <p id={`${ids}-finish`} className={HINT}>
                     {m.reschedule_finish_hint()}
                   </p>

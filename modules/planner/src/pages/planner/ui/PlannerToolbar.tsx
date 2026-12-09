@@ -22,9 +22,9 @@ import {
   type MenuItem,
   Link2,
 } from '@lc/ui'
-import { useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
-import { ScreenButtons } from '../../../shared/ui'
+import { MonthPicker, ScreenButtons } from '../../../shared/ui'
 import type { PlannerViewState } from '../model/use-planner-view'
 
 interface Props {
@@ -94,7 +94,6 @@ export function PlannerToolbar({
   panels,
   attention = false,
 }: Props) {
-  const datePicker = useRef<HTMLInputElement>(null)
   const timeGrid = nav.view === 'week' || nav.view === 'day'
   return (
     // The single column may not grow with its content: the calendar chips scroll inside their row instead.
@@ -141,24 +140,15 @@ export function PlannerToolbar({
               <ChevronLeft size={18} aria-hidden />
             </button>
             <h2 className="relative mx-0.5 flex-1 text-center md:min-w-[170px] md:flex-none">
-              <button
-                type="button"
+              <MonthPicker
                 className="w-full rounded-lg px-2 py-1.5 text-[14px]/[1.2] font-semibold whitespace-nowrap hover:bg-surface-2 md:text-[16px]/[1.2]"
-                data-tip={m.jump_to_date()}
-                onClick={() => datePicker.current?.showPicker()}
+                label={m.jump_to_date()}
+                tip={m.jump_to_date()}
+                value={ymd(nav.anchorDay)}
+                onChange={(day) => nav.goTo(parseLocal(`${day}T00:00`))}
               >
                 {nav.title}
-              </button>
-              {/* The native date picker opens from the title; the field itself stays out of sight and out of the tab order. */}
-              <input
-                ref={datePicker}
-                type="date"
-                tabIndex={-1}
-                aria-label={m.jump_to_date()}
-                className="pointer-events-none absolute bottom-0 left-1/2 size-px opacity-0"
-                value={ymd(nav.anchorDay)}
-                onChange={(e) => e.target.value && nav.goTo(parseLocal(`${e.target.value}T00:00`))}
-              />
+              </MonthPicker>
             </h2>
             <button
               type="button"

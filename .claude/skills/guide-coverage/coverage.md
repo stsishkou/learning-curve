@@ -22,7 +22,7 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | Planner | React | `modules/planner` | `edits-overlay`, `direct-manipulation`, `build-time-microfrontends`, `history`, `planner-grows`, `language-models`, `calendar-sync`, `rebalancing`, `timeline`, `polish-accessibility`, `first-screen` | stories |
 | Dashboard | React | `modules/dashboard` | `dashboard-module`, `build-time-microfrontends` | stories |
 | Calendar export | React | `modules/calendar-export` | `build-time-microfrontends`, `first-screen`, `calendar-sync` | stories |
-| UI kit | React, Tailwind | `packages/ui` | `tokens-and-themes`, `component-stand`, `polish-accessibility`, `packages` | stories |
+| UI kit | React, Tailwind, React Aria | `packages/ui` | `tokens-and-themes`, `component-stand`, `polish-accessibility`, `packages` | stories |
 | Component stand | Storybook | `apps/stand` | `component-stand` | stories |
 | Languages | Paraglide | `packages/i18n` | `three-languages`, `packages` | stories |
 | Plan rules | TypeScript | `packages/plan-domain` | `plan-as-code`, `edits-overlay`, `packages`, `history`, `rebalancing`, `language-models`, `calendar-sync` | map |

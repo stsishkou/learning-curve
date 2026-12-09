@@ -2,9 +2,9 @@ import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { addDays, DAY, parseLocal, type RuleWarning } from '@lc/plan-domain'
 import { laneSpare, stepLaneMove, type CalendarLane, type LaneChange } from '@lc/plan-domain/insights'
-import { Button, calendarColor, Dot, FIELD, INPUT, X } from '@lc/ui'
+import { Button, calendarColor, Dot, FIELD, X } from '@lc/ui'
 
-import { RuleWarningList } from '../../../shared/ui'
+import { DateField, RuleWarningList } from '../../../shared/ui'
 import { deadlineEdit, type CourseEdit } from '../model/course-steps'
 
 interface Props {
@@ -176,32 +176,26 @@ export function CoursePanel(props: Props) {
               </Button>
             </div>
             {onStartOn && bounds && resume !== null && (
-              <label className={FIELD}>
-                {m.timeline_start_on()}
-                <input
-                  type="date"
-                  className={INPUT}
-                  value={resume}
-                  min={today ?? undefined}
-                  onChange={(e) => {
-                    if (e.target.value) onStartOn(e.target.value)
-                  }}
-                />
-              </label>
+              <DateField
+                className={FIELD}
+                label={m.timeline_start_on()}
+                value={resume}
+                min={today ?? undefined}
+                onChange={(picked) => {
+                  if (picked) onStartOn(picked)
+                }}
+              />
             )}
           </div>
           {canRebalance && (
             <div className="grid gap-1.5">
-              <label className={FIELD}>
-                {m.reschedule_finish_by()}
-                <input
-                  type="date"
-                  className={INPUT}
-                  value={edit?.finishBy ?? ''}
-                  min={earliestFinish ?? undefined}
-                  onChange={(e) => onEdit({ finishBy: e.target.value || undefined })}
-                />
-              </label>
+              <DateField
+                className={FIELD}
+                label={m.reschedule_finish_by()}
+                value={edit?.finishBy ?? ''}
+                min={earliestFinish ?? undefined}
+                onChange={(picked) => onEdit({ finishBy: picked || undefined })}
+              />
               {ownDeadline && (
                 <Button onClick={() => onEdit({ finishBy: addDays(ownDeadline, -1) })}>
                   {m.timeline_finish_by_deadline()}
@@ -210,18 +204,14 @@ export function CoursePanel(props: Props) {
             </div>
           )}
           <div className="grid gap-1.5">
-            <label className={FIELD}>
-              {m.reschedule_deadline()}
-              <input
-                type="date"
-                className={INPUT}
-                value={deadline ?? ''}
-                onChange={(e) => {
-                  const picked = e.target.value
-                  onEdit(picked ? deadlineEdit(lane.deadline, edit, picked) : { deadline: undefined })
-                }}
-              />
-            </label>
+            <DateField
+              className={FIELD}
+              label={m.reschedule_deadline()}
+              value={deadline ?? ''}
+              onChange={(picked) =>
+                onEdit(picked ? deadlineEdit(lane.deadline, edit, picked) : { deadline: undefined })
+              }
+            />
             {lane.deadline !== null && move !== 0 && !edit?.finishBy && edit?.deadline === undefined && (
               <label className="flex items-center gap-2">
                 <input
@@ -239,19 +229,16 @@ export function CoursePanel(props: Props) {
               </Button>
             )}
           </div>
-          <label className={FIELD}>
-            {m.timeline_row_planned_finish()}
-            <input
-              type="date"
-              className={INPUT}
-              value={plannedFinish ?? ''}
-              onChange={(e) => {
-                const picked = e.target.value || null
-                // The day the plan already has asks nothing; an emptied field clears a stored one.
-                onEdit({ plannedFinish: picked === storedFinish ? undefined : picked })
-              }}
-            />
-          </label>
+          <DateField
+            className={FIELD}
+            label={m.timeline_row_planned_finish()}
+            value={plannedFinish ?? ''}
+            onChange={(typed) => {
+              const picked = typed || null
+              // The day the plan already has asks nothing; an emptied field clears a stored one.
+              onEdit({ plannedFinish: picked === storedFinish ? undefined : picked })
+            }}
+          />
           <div className="flex flex-wrap gap-2 *:flex-1">
             {edit && <Button onClick={() => onEdit(null)}>{m.timeline_reset_course()}</Button>}
             {onMore && <Button onClick={onMore}>{m.timeline_more()}</Button>}

@@ -9,6 +9,7 @@ import {
   type RebalanceRequest,
   type RebalanceResult,
 } from '@lc/plan-domain/rebalance'
+import { dateTimeField, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -121,10 +122,10 @@ export const MoveSeveralCalendars: Story = {
     const all = await body.findByRole('checkbox', { name: m.shift_all() })
     await expect(all).toBeChecked()
     await pick(canvasElement, 'hfllm')
-    await waitFor(() => expect(body.getByLabelText(new RegExp(`^${m.reschedule_deadline()}`))).toBeVisible())
+    await waitFor(() => expect(dateTimeField(document.body, m.reschedule_deadline())).toBeVisible())
     await pick(canvasElement, 'pypy')
     await expect(all).not.toBeChecked()
-    await expect(body.queryByLabelText(new RegExp(`^${m.reschedule_deadline()}`))).toBeNull()
+    await expect(queryDateTimeField(document.body, m.reschedule_deadline())).toBeNull()
     await expect(body.getByText(m.shift_count({ count: openIn(['hfllm', 'pypy']) }))).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalledWith([
@@ -364,12 +365,8 @@ export const FinishBy: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
     await userEvent.click(body.getByRole('button', { name: m.reschedule_finish_by() }))
-    await fireEvent.change(body.getByLabelText(new RegExp(`^${m.reschedule_deadline()}`)), {
-      target: { value: '2027-02-16' },
-    })
-    await expect(body.getByLabelText(m.reschedule_finish_by(), { selector: 'input[type="date"]' })).toHaveValue(
-      '2027-02-15',
-    )
+    await typeDateTime(dateTimeField(document.body, m.reschedule_deadline()), '2027-02-16')
+    await expect(dateTimeField(document.body, m.reschedule_finish_by())).toHaveAttribute('data-value', '2027-02-15')
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(
         fixturePlan,
@@ -436,11 +433,7 @@ export const MoveFromTheTimeline: Story = {
 }
 
 const certsMilestone = fixturePlan.events.find((e) => e.calendar === 'certs' && e.kind === 'milestone')?.uid ?? ''
-/** The date field, not the checkbox whose label starts with the same word */
-const deadlineField = (canvasElement: HTMLElement) =>
-  within(canvasElement.ownerDocument.body).getByLabelText(new RegExp(`^${m.reschedule_deadline()}`), {
-    selector: 'input[type="date"]',
-  })
+const deadlineField = () => dateTimeField(document.body, m.reschedule_deadline())
 const certsLater = { type: 'events.shift', calendars: ['certs'], from: FROM, days: 14 }
 
 /** A course with a deadline moves with it: the field shows the day it goes to and one shift stores both. */
@@ -449,7 +442,7 @@ export const MoveWithTheDeadline: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await expect(await body.findByRole('checkbox', { name: m.timeline_deadline_moves() })).toBeChecked()
-    await expect(deadlineField(canvasElement)).toHaveValue('2027-01-13')
+    await expect(deadlineField()).toHaveAttribute('data-value', '2027-01-13')
     await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalledWith([{ ...certsLater, deadlines: true }])
   },
@@ -461,7 +454,7 @@ export const MoveLeavesTheDeadline: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('checkbox', { name: m.timeline_deadline_moves() }))
-    await expect(deadlineField(canvasElement)).toHaveValue('2026-12-30')
+    await expect(deadlineField()).toHaveAttribute('data-value', '2026-12-30')
     await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalledWith([certsLater])
   },
@@ -473,9 +466,7 @@ export const TypedDeadlineWinsOverTheMove: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const box = await body.findByRole('checkbox', { name: m.timeline_deadline_moves() })
-    await fireEvent.change(deadlineField(canvasElement), {
-      target: { value: '2027-02-01' },
-    })
+    await typeDateTime(deadlineField(), '2027-02-01')
     await waitFor(() => expect(box).not.toBeChecked())
     await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalledWith([
@@ -490,9 +481,7 @@ export const DeadlineAlone: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await pick(canvasElement, 'hfllm')
-    await fireEvent.change(body.getByLabelText(new RegExp(`^${m.reschedule_deadline()}`)), {
-      target: { value: '2027-02-20' },
-    })
+    await typeDateTime(dateTimeField(document.body, m.reschedule_deadline()), '2027-02-20')
     await fireEvent.change(body.getByLabelText(m.shift_days()), { target: { value: '0' } })
     const apply = body.getByRole('button', { name: m.reschedule_apply() })
     await waitFor(() => expect(apply).toBeEnabled())

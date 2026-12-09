@@ -54,7 +54,7 @@ Every rule with the prefix RB in `docs/specs/rebalance.md` and `docs/specs/rebal
 Ranked by what the owner has asked for, then by size:
 
 1. **Several courses at once** (RB-several-calendars). Today a re-balance moves one calendar (489f4c9b), but the owner rearranges whole courses when their path changes (30 Nov). That means one program over the sessions of several calendars, with a priority or deadline for each course. It is the biggest step, and it will press on the 300-session limit and the 2 s per level. Size L.
-2. **Ask on save, then re-balance from that day** when a day off lands on sessions (RB-ask-on-day-off, time-off stage D). Size M.
+2. **Offer a re-balance from that day whenever a day off lands on sessions** (RB-ask-on-day-off, time-off stage D). Since 6 Dec the Days off form offers it only when the slide runs past a deadline (`DaysOffDialog.stories.tsx`, "Offers a re-balance when the slide is late"); the rule wants it beside Slide and Leave every time. Size S.
 3. **Spread a day's sessions over its windows, or fill one window first?** (RB-spread-windows.) Today `placeDay` fills one window first. Needs a ruling from the owner (asked 3 Dec, no answer yet). Size S.
 4. **Split a session into sittings to fit short windows,** for example a 2 h session in two 1 h lunch breaks (RB-split-sittings). Today lengths never change; sittings exist already. Needs a ruling. Size L.
 5. **Show the room.** For each week, show the hours needed against the hours available, and which rule binds. This is the transparency the owner asked for on 1 Dec. Size M.
@@ -68,6 +68,7 @@ Ranked by what the owner has asked for, then by size:
 13. **Nothing is remembered and nothing is named.** Every field is rebuilt on each open; the course's stored planned finish is not read. Keep the last choice with the course, and offer named starts (R6). Source: 6 Dec. Size S–M.
 14. **Every re-balance re-flows the whole course.** The rhythm ranks above staying put (RB-aims-rhythm), so 24 of 24 moves read "to keep the pace". A repair aim, the fewest moves, is what a self-repairing plan proposes (R5). Needs a ruling and a rule. Source: 6 Dec. Size M.
 15. **The solver does not know a topic,** so the parts of one can land weeks apart (R8, after the topic thread in [Calendar views](../calendar-views.md)). Needs a ruling. Size M.
+16. **A finish typed part by part asks the solver for each date on the way.** Since the fields are React Aria's (9 Dec), typing `12` into the month sends January first, and the timeline's Finish by asks a re-balance for it. The older answers are dropped (`TimelinePage.stories.tsx`, "Stale answer is dropped"), but each still runs the solver. Ask once the field is left or after a pause. Size S.
 
 ## Trajectory
 

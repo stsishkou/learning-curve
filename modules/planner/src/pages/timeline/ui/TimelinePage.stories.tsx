@@ -30,7 +30,7 @@ import { calendarLanes, lanesRange } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
 import { AppBar } from '@lc/ui'
-import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
+import { clearIconsOnly, dateTimeField, fakeFullscreen, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -277,9 +277,7 @@ export const PlannedFinishFromThePanel: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, LLM)
     const day = addDays(today, 120)
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_row_planned_finish()), {
-      target: { value: day },
-    })
+    await typeDateTime(dateTimeField(document.body, m.timeline_row_planned_finish()), day)
     await expect(
       await panel(canvasElement).findByText(fmtDay(parseLocal(`${day}T00:00`)), { exact: false }),
     ).toBeVisible()
@@ -349,26 +347,31 @@ export const AFailedRebalanceBlocksApply: Story = {
 
 const slow = heldSolver()
 
+/** The last call the solver got for a finish on `day`: a date typed part by part asks for the dates on the way too */
+const askedFor = (day: string) =>
+  slow.rebalance.mock.calls.findLastIndex(([, request]) => request.deadline === addDays(day, 1))
+
 /** An answer to a finish day that was changed since is dropped: the draft keeps the newer answer. */
 export const StaleAnswerIsDropped: Story = {
   args: { rebalance: slow.rebalance },
   play: async ({ args, canvasElement }) => {
     slow.reset()
     await select(canvasElement, LLM)
-    const finish = panel(canvasElement).getByLabelText(m.reschedule_finish_by())
-    await fireEvent.change(finish, { target: { value: addDays(today, 40) } })
-    await waitFor(() => expect(slow.rebalance).toHaveBeenCalledTimes(1))
-    await fireEvent.change(finish, { target: { value: addDays(today, 50) } })
-    await waitFor(() => expect(slow.rebalance).toHaveBeenCalledTimes(2))
-    const newer = resultFor('hfllm', 2)
-    slow.answer(1, newer)
-    slow.answer(0, resultFor('hfllm', 1))
+    const finish = dateTimeField(document.body, m.reschedule_finish_by())
+    const [older, newer] = [addDays(today, 40), addDays(today, 50)]
+    await typeDateTime(finish, older)
+    await waitFor(() => expect(askedFor(older)).toBeGreaterThanOrEqual(0))
+    await typeDateTime(finish, newer)
+    await waitFor(() => expect(askedFor(newer)).toBeGreaterThan(askedFor(older)))
+    const answer = resultFor('hfllm', 2)
+    slow.answer(askedFor(newer), answer)
+    slow.answer(askedFor(older), resultFor('hfllm', 1))
     await pause(50)
     const apply = await applyButton(canvasElement)
     await waitFor(() => expect(apply).toBeEnabled())
     await userEvent.click(apply)
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
-    await expect(args.onChangeAll).toHaveBeenCalledWith([rebalanceChange(newer, 'hfllm')])
+    await expect(args.onChangeAll).toHaveBeenCalledWith([rebalanceChange(answer, 'hfllm')])
   },
 }
 
@@ -380,9 +383,7 @@ export const TwoCoursesInOrder: Story = {
   play: async ({ args, canvasElement }) => {
     const deadline = addDays(deadlineOf(plan, 'certs') ?? today, 7)
     await select(canvasElement, CERTS)
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.reschedule_deadline()), {
-      target: { value: deadline },
-    })
+    await typeDateTime(dateTimeField(document.body, m.reschedule_deadline()), deadline)
     await select(canvasElement, LLM)
     await laterWeek(canvasElement)
     const moved = deadlineChange(plan, 'certs', deadline)
@@ -766,7 +767,7 @@ export const RemoveDeadline: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, CERTS)
     await userEvent.click(panel(canvasElement).getByRole('button', { name: m.timeline_remove_deadline() }))
-    await waitFor(() => expect(panel(canvasElement).getByLabelText(m.reschedule_deadline())).toHaveValue(''))
+    await waitFor(() => expect(dateTimeField(document.body, m.reschedule_deadline())).toHaveAttribute('data-value', ''))
     await applyDraft(canvasElement)
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'event.remove', uid: certsMilestone }]))
   },
@@ -776,11 +777,11 @@ export const RemoveDeadline: Story = {
 export const StartOnADay: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, LLM)
-    const field = panel(canvasElement).getByLabelText(m.timeline_start_on())
+    const field = dateTimeField(document.body, m.timeline_start_on())
     const resume = ahead('hfllm').at(0)?.start.slice(0, 10) ?? today
-    await expect(field).toHaveValue(resume)
-    await fireEvent.change(field, { target: { value: addDays(resume, 21) } })
-    await waitFor(() => expect(field).toHaveValue(addDays(resume, 21)))
+    await expect(field).toHaveAttribute('data-value', resume)
+    await typeDateTime(field, addDays(resume, 21))
+    await waitFor(() => expect(field).toHaveAttribute('data-value', addDays(resume, 21)))
     await applyDraft(canvasElement)
     await waitFor(() =>
       expect(args.onChangeAll).toHaveBeenCalledWith([
@@ -860,12 +861,8 @@ export const StartHandleKeepsTheFinish: Story = {
 export const StartAndFinishTogether: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, LLM)
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.reschedule_finish_by()), {
-      target: { value: addDays(llmLast, 7) },
-    })
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_start_on()), {
-      target: { value: addDays(llmResume, 10) },
-    })
+    await typeDateTime(dateTimeField(document.body, m.reschedule_finish_by()), addDays(llmLast, 7))
+    await typeDateTime(dateTimeField(document.body, m.timeline_start_on()), addDays(llmResume, 10))
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(
         expect.anything(),

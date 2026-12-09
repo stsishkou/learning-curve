@@ -54,6 +54,7 @@ Do the ones the change can have touched, and say in the report which were done.
 - With the dev server stopped, ⌘R shows "can't reach" with the address; when the server is back the same page returns
   by itself.
 - Export in the planner saves a file to `~/Downloads`.
+- In an event's dialog the date's calendar and the time's list open and pick, and the toolbar title opens a month.
 - With the desktop app running, the menu-bar app's "Open the planner" (status menu, timer menu, Today, the list) and a
   session's "Open in the planner" (row and menu) show the window; after ⌘Q of the desktop app they open the browser
   and do not start it.
@@ -74,6 +75,9 @@ Do the ones the change can have touched, and say in the report which were done.
   answers instead of your build. Reinstall first.
 - **A target named `build`.** Root `pnpm run build` runs every project's `build`; the bundles are `app` and `app-local`
   on purpose.
+- **A native date or time input.** WebKit in the window drew them with no calendar button and no time picker, so
+  the planner uses the kit's `DateField`, `TimeField` and `MonthPicker` (React Aria; `docs/date-time-picker-research.md`).
+  A new `type="date"` or `type="time"` brings the gap back.
 - **Screens.** A screenshot of the window is taken only after checking the window is frontmost; anything else on the
   owner's screen is not ours to capture.
 

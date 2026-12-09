@@ -13,6 +13,7 @@ import { Button, FIELD, INPUT, Modal } from '@lc/ui'
 import { useId, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
+import { DateField } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -113,15 +114,14 @@ function CountdownForm({ plan, now, open, onApply, onClose }: Props) {
         </div>
         {target ? (
           <div className={FIELD}>
-            <label htmlFor={`${ids}-day`}>{m.countdown_deadline()}</label>
+            <span id={`${ids}-day`}>{m.countdown_deadline()}</span>
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                id={`${ids}-day`}
-                className={`${INPUT} w-auto flex-1`}
-                type="date"
-                value={day}
+              <DateField
+                className="min-w-0 flex-1"
+                aria-labelledby={`${ids}-day`}
                 aria-describedby={`${ids}-day-hint`}
-                onChange={(e) => setDay(e.target.value)}
+                value={day}
+                onChange={setDay}
               />
               {day && (
                 <Button type="button" onClick={() => setDay('')}>

@@ -16,7 +16,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
-import { modalScroller } from '@lc/ui/testing'
+import { dateTimeField, findDateTimeField, modalScroller, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -932,10 +932,10 @@ const dateOf = (t: number) => toLocalString(t).slice(0, 10)
 export const MoveToADate: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const date = await body.findByLabelText(m.field_date())
+    const date = await findDateTimeField(document.body, m.field_date())
     await expect(body.queryByRole('button', { name: m.move_to() })).toBeNull()
     const start = parseLocal(upcoming.start) + LATER
-    await fireEvent.change(date, { target: { value: dateOf(start) } })
+    await typeDateTime(date, dateOf(start))
     await expect(args.onChange).not.toHaveBeenCalled()
     await userEvent.click(body.getByRole('button', { name: m.move_to() }))
     await expect(args.onChange).toHaveBeenCalledWith({
@@ -949,11 +949,10 @@ export const MoveToADate: Story = {
 
 /** Enter in the time field moves it as the button does. */
 export const MoveToATime: Story = {
-  play: async ({ args, canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body)
-    const time = await body.findByLabelText(m.field_start())
-    await fireEvent.change(time, { target: { value: '06:15' } })
-    await userEvent.type(time, '{Enter}')
+  play: async ({ args }) => {
+    const time = await findDateTimeField(document.body, m.field_start())
+    await typeDateTime(time, '06:15')
+    await userEvent.keyboard('{Enter}')
     const start = parseLocal(`${upcoming.start.slice(0, 10)}T06:15`)
     await expect(args.onChange).toHaveBeenCalledWith({
       type: 'event.patch',
@@ -970,14 +969,14 @@ export const MoveToATime: Story = {
 export const MovePastMidnightEndsTheNextDay: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const time = await body.findByLabelText(m.field_start())
-    await fireEvent.change(time, { target: { value: '23:45' } })
+    const time = await findDateTimeField(document.body, m.field_start())
+    await typeDateTime(time, '23:45')
     const start = parseLocal(`${upcoming.start.slice(0, 10)}T23:45`)
     const end = start + parseLocal(upcoming.end) - parseLocal(upcoming.start)
     const hint = m.move_ends_next_day({ time: toLocalString(end).slice(11, 16) })
     await waitFor(() => expect(body.getByText(hint)).toBeVisible())
     await expect(body.queryByRole('alert')).toBeNull()
-    await userEvent.type(time, '{Enter}')
+    await userEvent.keyboard('{Enter}')
     await expect(args.onChange).toHaveBeenCalledWith({
       type: 'event.patch',
       uid: upcoming.uid,
@@ -1021,12 +1020,12 @@ export const AllDayShowsDates: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
     const body = await newEventForm(canvasElement)
-    await expect(body.getByLabelText(m.field_start_time())).toHaveValue('15:00')
+    await expect(dateTimeField(document.body, m.field_start_time())).toHaveAttribute('data-value', '15:00')
     await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
-    await expect(body.queryByLabelText(m.field_start_time())).toBeNull()
-    await expect(body.queryByLabelText(m.field_end_time())).toBeNull()
-    await expect(body.getByLabelText(m.field_start_date())).toHaveValue('2026-12-04')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await expect(queryDateTimeField(document.body, m.field_start_time())).toBeNull()
+    await expect(queryDateTimeField(document.body, m.field_end_time())).toBeNull()
+    await expect(dateTimeField(document.body, m.field_start_date())).toHaveAttribute('data-value', '2026-12-04')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-04')
     await expect(body.getByLabelText(m.field_count_busy())).toBeChecked()
     await expect(body.queryByLabelText(m.field_kind())).toBeNull()
   },
@@ -1039,7 +1038,7 @@ export const AMultiDayEventSaves: Story = {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Поездка')
     await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-06')
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-06')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({
       title: 'Поездка',
@@ -1069,9 +1068,9 @@ export const AnOvernightEventSaves: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Ночной деплой')
-    await setField(body.getByLabelText(m.field_start_time()), '22:00')
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-05')
-    await setField(body.getByLabelText(m.field_end_time()), '01:00')
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '22:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-05')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '01:00')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({ start: '2026-12-04T22:00', end: '2026-12-05T01:00' })
   },
@@ -1083,9 +1082,9 @@ export const AnEndTimeBeforeTheStartEndsTheNextDay: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Ночная сессия')
-    await setField(body.getByLabelText(m.field_start_time()), '23:00')
-    await setField(body.getByLabelText(m.field_end_time()), '01:00')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-05')
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '23:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '01:00')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-05')
     await expect(body.getByText(m.field_ends_next_day({ length: fmtDuration(2 * HOUR) }))).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({ start: '2026-12-04T23:00', end: '2026-12-05T01:00' })
@@ -1096,11 +1095,11 @@ export const AnEndTimeBeforeTheStartEndsTheNextDay: Story = {
 export const AnEndTimeAfterTheStartIsTheSameDay: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
-    const body = await newEventForm(canvasElement)
-    await setField(body.getByLabelText(m.field_start_time()), '23:00')
-    await setField(body.getByLabelText(m.field_end_time()), '01:00')
-    await setField(body.getByLabelText(m.field_end_time()), '23:30')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await newEventForm(canvasElement)
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '23:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '01:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '23:30')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-04')
   },
 }
 
@@ -1108,10 +1107,10 @@ export const AnEndTimeAfterTheStartIsTheSameDay: Story = {
 export const TheEndTimeFollowsTheStartTime: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
-    const body = await newEventForm(canvasElement)
-    await setField(body.getByLabelText(m.field_start_time()), '23:30')
-    await expect(body.getByLabelText(m.field_end_time())).toHaveValue('00:30')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-05')
+    await newEventForm(canvasElement)
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '23:30')
+    await expect(dateTimeField(document.body, m.field_end_time())).toHaveAttribute('data-value', '00:30')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-05')
   },
 }
 
@@ -1121,8 +1120,8 @@ export const AnEndEqualToTheStartIsRefused: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Dentist')
-    await setField(body.getByLabelText(m.field_end_time()), '15:00')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '15:00')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-04')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_time_order())
     await expect(args.onChange).not.toHaveBeenCalled()
@@ -1135,7 +1134,7 @@ export const AnEndBeforeTheStartIsRefused: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Dentist')
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-03')
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-03')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_time_order())
     await expect(args.onChange).not.toHaveBeenCalled()
@@ -1146,10 +1145,10 @@ export const AnEndBeforeTheStartIsRefused: Story = {
 export const TheEndDateFollowsTheStart: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
-    const body = await newEventForm(canvasElement)
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-05')
-    await setField(body.getByLabelText(m.field_start_date()), '2026-12-07')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-08')
+    await newEventForm(canvasElement)
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-05')
+    await typeDateTime(dateTimeField(document.body, m.field_start_date()), '2026-12-07')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-08')
   },
 }
 
@@ -1167,7 +1166,7 @@ export const AWeeklyRepeatWithAnEndSaves: Story = {
     await expect(itemAt(days, 4)).toBeDisabled()
     await userEvent.click(itemAt(days, 1))
     await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
-    await setField(body.getByLabelText(m.repeat_until()), '2026-12-31')
+    await typeDateTime(dateTimeField(document.body, m.repeat_until()), '2026-12-31')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({
       start: '2026-12-04T15:00',
@@ -1212,7 +1211,7 @@ export const ARepeatMayNotEndBeforeItStarts: Story = {
     await userEvent.type(body.getByLabelText(m.field_title()), 'Бассейн')
     await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
     await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
-    await setField(body.getByLabelText(m.repeat_until()), '2026-12-01')
+    await typeDateTime(dateTimeField(document.body, m.repeat_until()), '2026-12-01')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_repeat_until())
     await expect(args.onChange).not.toHaveBeenCalled()
@@ -1265,7 +1264,7 @@ export const SavingARepeatAsksWhichOnes: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: m.edit() }))
-    await expect(body.getByLabelText(m.field_start_date())).toHaveValue('2026-12-03')
+    await expect(dateTimeField(document.body, m.field_start_date())).toHaveAttribute('data-value', '2026-12-03')
     await setField(body.getByLabelText(m.field_title()), 'Бассейн')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await userEvent.click(await body.findByRole('button', { name: new RegExp(m.repeat_scope_this()) }))
@@ -1300,7 +1299,7 @@ export const ASeriesGetsAnEnd: Story = {
     await body.findByRole('group', { name: m.repeat_days() })
     await expect(body.queryByLabelText(m.field_repeat())).toBeNull()
     await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
-    await setField(body.getByLabelText(m.repeat_until()), '2027-03-01')
+    await typeDateTime(dateTimeField(document.body, m.repeat_until()), '2027-03-01')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(patchOf(args).rrule).toBe(`${gym.rrule ?? ''};UNTIL=20270301T205959Z`)
   },
@@ -1313,7 +1312,7 @@ export const ASeriesStartedOnAnotherDayRepeatsOnIt: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: m.edit() }))
     // 2 December 2026 is a Wednesday; the fixture's series is on Tuesdays and Thursdays.
-    await setField(await body.findByLabelText(m.field_start_date()), '2026-12-02')
+    await typeDateTime(await findDateTimeField(document.body, m.field_start_date()), '2026-12-02')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(patchOf(args)).toMatchObject({
       start: `2026-12-02T${gym.start.slice(11)}`,
@@ -1342,10 +1341,10 @@ export const FormTargetsOnAPhone: Story = {
     const body = await newEventForm(canvasElement)
     await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
     const targets = [
-      body.getByLabelText(m.field_start_date()),
-      body.getByLabelText(m.field_start_time()),
-      body.getByLabelText(m.field_end_date()),
-      body.getByLabelText(m.field_end_time()),
+      dateTimeField(document.body, m.field_start_date()),
+      dateTimeField(document.body, m.field_start_time()),
+      dateTimeField(document.body, m.field_end_date()),
+      dateTimeField(document.body, m.field_end_time()),
       body.getByLabelText(m.field_repeat()),
       ...within(body.getByRole('group', { name: m.repeat_days() })).getAllByRole('button'),
     ]
@@ -1406,7 +1405,7 @@ export const TimeAwayGoesToDaysOff: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-06')
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-06')
     await expect(body.getByText(m.preset_away_hint())).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: `${m.preset_vacation()}…` }))
     await expect(args.onTimeOff).toHaveBeenCalledWith({ kind: 'vacation', from: '2026-12-04', to: '2026-12-06' })

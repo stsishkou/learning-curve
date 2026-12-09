@@ -24,6 +24,7 @@ import { FIELD, INPUT } from '@lc/ui'
 import { useEffect, useId, useState, type SubmitEvent } from 'react'
 
 import { EVENT_REMINDERS, reminderText } from '../../../shared/lib'
+import { DateField, TimeField } from '../../../shared/ui'
 import { OverlapNote, type Overlap } from './OverlapNote'
 
 export interface EventFormValues {
@@ -75,7 +76,8 @@ export interface TimeOff {
 }
 
 // A finger needs the whole row; with a pointer the fields stay as compact as the rest of the app's.
-const CONTROL = `${INPUT} max-md:min-h-11`
+const TALL = 'max-md:min-h-11'
+const CONTROL = `${INPUT} ${TALL}`
 const CHECK = 'flex items-center gap-2 text-[13.5px] max-md:min-h-11'
 const SWITCH =
   'relative h-5 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-surface before:transition-transform before:duration-150 checked:bg-ink checked:before:translate-x-4'
@@ -360,23 +362,20 @@ export function EventForm({
         <div className={FIELD}>
           <span id={`${ids}-start`}>{m.field_start()}</span>
           <div className={`grid ${dates} gap-2`}>
-            <input
-              className={CONTROL}
-              type="date"
+            <DateField
+              boxClassName={TALL}
               aria-label={m.field_start_date()}
               value={date}
               required
-              onChange={(e) => e.target.value && moveStart(e.target.value)}
+              onChange={(next) => next && moveStart(next)}
             />
             {!whole && (
-              <input
-                className={CONTROL}
-                type="time"
-                step={900}
+              <TimeField
+                boxClassName={TALL}
                 aria-label={m.field_start_time()}
                 value={from}
                 required
-                onChange={(e) => moveFrom(e.target.value)}
+                onChange={moveFrom}
               />
             )}
           </div>
@@ -384,25 +383,22 @@ export function EventForm({
         <div className={FIELD}>
           <span>{m.field_end()}</span>
           <div className={`grid ${dates} gap-2`}>
-            <input
-              className={CONTROL}
-              type="date"
+            <DateField
+              boxClassName={TALL}
               aria-label={m.field_end_date()}
               value={lastDay}
               required
               disabled={whole && repeats}
-              onChange={(e) => e.target.value && setEndDate(e.target.value)}
+              onChange={(next) => next && setEndDate(next)}
             />
             {!whole && (
-              <input
-                className={CONTROL}
-                type="time"
-                step={900}
+              <TimeField
+                boxClassName={TALL}
                 aria-label={m.field_end_time()}
                 aria-describedby={`${ids}-end-hint`}
                 value={to}
                 required
-                onChange={(e) => moveTo(e.target.value)}
+                onChange={moveTo}
               />
             )}
           </div>
@@ -461,16 +457,14 @@ export function EventForm({
                   </select>
                 </label>
                 {ends === 'until' && (
-                  <label className={FIELD}>
-                    {m.repeat_until()}
-                    <input
-                      className={CONTROL}
-                      type="date"
-                      required
-                      value={until}
-                      onChange={(e) => changeRule(() => setUntil(e.target.value))}
-                    />
-                  </label>
+                  <DateField
+                    className={FIELD}
+                    label={m.repeat_until()}
+                    boxClassName={TALL}
+                    required
+                    value={until}
+                    onChange={(next) => changeRule(() => setUntil(next))}
+                  />
                 )}
                 {ends === 'count' && (
                   <label className={FIELD}>

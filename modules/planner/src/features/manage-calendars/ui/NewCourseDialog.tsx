@@ -28,7 +28,7 @@ import { Button, FIELD, INPUT, Modal, TriangleAlert } from '@lc/ui'
 import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { RuleWarningList } from '../../../shared/ui'
+import { DateField, RuleWarningList, TimeField } from '../../../shared/ui'
 import { markLines, type MarkedLines } from '../model/mark-lines'
 import { freeColor } from '../model/palette'
 
@@ -351,43 +351,23 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
         </div>
 
         <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-4">
+          <DateField
+            className={FIELD}
+            label={m.course_first_day()}
+            required
+            min={ymd(now)}
+            value={firstDay}
+            onChange={setFirstDay}
+          />
+          <TimeField className={FIELD} label={m.course_start()} required step={30} value={start} onChange={setStart} />
           <div className={FIELD}>
-            <label htmlFor={`${ids}-first`}>{m.course_first_day()}</label>
-            <input
-              id={`${ids}-first`}
-              name="firstDay"
-              type="date"
-              className={CHECKED}
-              required
-              min={ymd(now)}
-              value={firstDay}
-              onChange={(e) => setFirstDay(e.target.value)}
-            />
-          </div>
-          <div className={FIELD}>
-            <label htmlFor={`${ids}-start`}>{m.course_start()}</label>
-            <input
-              id={`${ids}-start`}
-              name="start"
-              type="time"
-              className={CHECKED}
-              required
-              step={1800}
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
-          </div>
-          <div className={FIELD}>
-            <label htmlFor={`${ids}-deadline`}>{m.course_deadline()}</label>
-            <input
-              id={`${ids}-deadline`}
-              name="deadline"
-              type="date"
-              className={CHECKED}
+            <DateField
+              className="contents"
+              label={m.course_deadline()}
               min={firstDay}
               value={deadline}
               aria-describedby={`${ids}-deadline-hint`}
-              onChange={(e) => setDeadline(e.target.value)}
+              onChange={setDeadline}
             />
             <p id={`${ids}-deadline-hint`}>{m.course_deadline_hint()}</p>
           </div>

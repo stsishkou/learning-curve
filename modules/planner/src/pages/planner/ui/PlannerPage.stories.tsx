@@ -32,7 +32,7 @@ import {
   type PlanView,
 } from '@lc/plan-domain'
 import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
-import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
+import { clearIconsOnly, fakeFullscreen, findDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
@@ -947,6 +947,25 @@ export const PeriodChangeNamesItsDirection: Story = {
   },
 }
 
+/** The title opens a month on the week shown; a day picked in it takes the calendar to its week. */
+export const TitleJumpsToADate: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvasElement }) => {
+    const controls = row(canvasElement, 'controls')
+    if (!controls) throw new Error('no toolbar')
+    await userEvent.click(within(within(controls).getByRole('heading', { level: 2 })).getByRole('button'))
+    const month = await within(document.body).findByRole('dialog', { name: m.jump_to_date() })
+    await userEvent.click(within(month).getByRole('button', { name: m.date_next_month() }))
+    await userEvent.click(within(within(month).getByRole('grid')).getByText('11'))
+    const target = startOfMonth(startOfMonth(fixtureWeek) + 40 * DAY) + 10 * DAY
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ week: ymd(mondayOf(target)) }),
+      expect.anything(),
+    )
+    await waitFor(() => expect(within(document.body).queryByRole('dialog', { name: m.jump_to_date() })).toBeNull())
+  },
+}
+
 /** The month's weeks are stacked, so its step slides up and down. */
 export const MonthStepSlidesVertically: Story = {
   globals: DESKTOP,
@@ -966,7 +985,7 @@ export const CardMoveTakesTheWeekAlong: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const target = mondayOf(stoppedStart) + 9 * DAY
-    await fireEvent.change(await body.findByLabelText(m.field_date()), { target: { value: ymd(target) } })
+    await typeDateTime(await findDateTimeField(document.body, m.field_date()), ymd(target))
     await userEvent.click(body.getByRole('button', { name: m.move_to() }))
     await expect(args.url.onSearchChange).toHaveBeenCalledWith(
       { week: ymd(mondayOf(target)), day: undefined },
@@ -983,7 +1002,7 @@ export const CardMoveInsideTheWeekStays: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const other = startOfDay(stoppedStart) === mondayOf(stoppedStart) ? stoppedStart + DAY : stoppedStart - DAY
-    await fireEvent.change(await body.findByLabelText(m.field_date()), { target: { value: ymd(other) } })
+    await typeDateTime(await findDateTimeField(document.body, m.field_date()), ymd(other))
     await userEvent.click(body.getByRole('button', { name: m.move_to() }))
     await expect(args.url.onSearchChange).not.toHaveBeenCalledWith(expect.anything(), expect.anything())
   },

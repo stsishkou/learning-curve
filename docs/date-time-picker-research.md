@@ -214,19 +214,33 @@ Playwright's WebKit 27.2.
 **The owner's call (9 Dec):** "I would prefer to have a React Aria, because of its popularity". They made it on the
 condition that the components are easy to style with Tailwind and to extend; the spike shows both (above).
 
+## 7. Built, 9 December
+
+Every date and time field of the planner is now the kit's `DateField` or `TimeField`, and the toolbar title's "jump
+to date" is the kit's `MonthPicker`. No native date or time input is left in `modules/` or `apps/web`. The planner
+passes them its language and words through `shared/ui/DateTimeFields.tsx`.
+
+- **Enter saves the form,** as it did in an input. React Aria stops a part's keys from bubbling, so the kit catches
+  Enter on the way down and calls `requestSubmit()` (story "Enter submits the form").
+- **A date typed part by part sends the dates on the way.** Typing `12` into the month sends January first. Chrome's
+  native input did the same. On the timeline each one asks the solver for a finish, and the older answers are
+  dropped (story "Stale answer is dropped").
+- **Stories type the way a person does:** `typeDateTime` and `dateTimeField` in `@lc/ui/testing` click each part
+  that changes and type its digits, and a field's value is read from its `data-value`.
+- **Cost, measured on the web build:** client JS grew from 527 to 605 kB gzip (+78 kB, about 15%), with
+  `@react-aria/optimize-locales-plugin` keeping `ru-RU`, `en-US` and `es-ES`. The toolbar's month is on the first
+  screen, so lazy-loading the fields would save little unless the title's month loads on its first press.
+- **WebKit, run once with Playwright** over the kit's date-time and modal stories and the planner's dialogs, pages and
+  study-time editor: 250 of 251 pass. The failure is not a picker: the Repeat `<select>` is 23 px high on a phone
+  width, because WebKit ignores `min-height` on a select the system draws.
+
 ## Open questions
 
-1. **Check by hand in the installed bundle** (`pnpm exec nx run @lc/desktop:install-local`, with `pnpm run dev`),
-   side by side with Safari on the same address:
-   - In an event's dialog, does a click in the start date open the small calendar? Are its month names in English or
-     in the system language, and which day starts its week?
-   - Does the toolbar title's "jump to date" open a calendar? Does it close after a pick, after a click elsewhere, and
-     after Escape?
-   - Does the time field show 24 h or AM/PM? Does ↑ move it by 1 minute or by 15?
-   - Does adding `CFBundleLocalizations` (ru, en, es) to the bundle change the calendar's language? This only matters
-     if the native inputs stay.
-2. Should the stand's browser tests add Playwright's WebKit? It shares WebCore with Safari, though not the shell, and
-   would have shown the missing icons and time picker.
+1. **Check by hand in the installed bundle** (`pnpm exec nx run @lc/desktop:install-local`, with `pnpm run dev`):
+   in an event's dialog the calendar and the time list open and pick; the title's month opens, picks, and closes on
+   a click elsewhere and on Escape; the fields read Russian with Monday first and 24 h.
+2. **Should the stand's browser tests keep Playwright's WebKit?** One run (section 7) found the Repeat select's
+   height, which Chromium never shows. It would double the stand's test time.
 3. Revisit native inputs on a coarse pointer once the phone reaches the server (section 4).
 
 [wk-commit]: https://github.com/WebKit/WebKit/commit/89ae82dbb4ca21f0257a17b10bde854f0b703f8b

@@ -24,7 +24,7 @@ import { Button, FIELD, INPUT, Modal, Pencil, Trash2 } from '@lc/ui'
 import { useId, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { dayKindName } from '../../../shared/ui'
+import { DateField, dayKindName } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -281,27 +281,15 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
               </div>
             </fieldset>
             <div className="grid grid-cols-2 items-start gap-3">
+              <DateField className={FIELD} label={m.days_off_from()} required value={from} onChange={setFrom} />
               <div className={FIELD}>
-                <label htmlFor={`${ids}-from`}>{m.days_off_from()}</label>
-                <input
-                  id={`${ids}-from`}
-                  className={INPUT}
-                  type="date"
-                  required
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                />
-              </div>
-              <div className={FIELD}>
-                <label htmlFor={`${ids}-to`}>{m.days_off_to()}</label>
-                <input
-                  id={`${ids}-to`}
-                  className={INPUT}
-                  type="date"
+                <DateField
+                  className="contents"
+                  label={m.days_off_to()}
                   min={from}
                   value={to}
                   aria-describedby={`${ids}-to-hint`}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={setTo}
                 />
                 <p id={`${ids}-to-hint`}>{m.days_off_to_hint()}</p>
               </div>
@@ -355,18 +343,14 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onClose }
                 </select>
               </div>
               {weeks > 0 && (
-                <div className={FIELD}>
-                  <label htmlFor={`${ids}-until`}>{m.days_off_repeat_until()}</label>
-                  <input
-                    id={`${ids}-until`}
-                    className={INPUT}
-                    type="date"
-                    required
-                    min={from}
-                    value={until}
-                    onChange={(e) => setUntil(e.target.value)}
-                  />
-                </div>
+                <DateField
+                  className={FIELD}
+                  label={m.days_off_repeat_until()}
+                  required
+                  min={from}
+                  value={until}
+                  onChange={setUntil}
+                />
               )}
             </div>
             {under > 0 && (

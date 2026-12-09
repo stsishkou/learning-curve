@@ -1,8 +1,9 @@
 import { m } from '@lc/i18n/messages'
 import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { dateTimeField, findDateTimeField, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { DaysOffDialog } from './DaysOffDialog'
 
@@ -71,8 +72,8 @@ export const AddsAPauseForOneCourse: Story = {
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
     await userEvent.click(await body.findByRole('radio', { name: m.day_kind_vacation() }))
-    await fireEvent.change(body.getByLabelText(m.days_off_from()), { target: { value: '2026-12-14' } })
-    await fireEvent.change(body.getByLabelText(m.days_off_to()), { target: { value: '2026-12-16' } })
+    await typeDateTime(dateTimeField(document.body, m.days_off_from()), '2026-12-14')
+    await typeDateTime(dateTimeField(document.body, m.days_off_to()), '2026-12-16')
     await userEvent.type(body.getByLabelText(m.days_off_name()), 'Trip')
     await userEvent.selectOptions(body.getByLabelText(m.days_off_scope()), course.id)
     await userEvent.click(body.getByRole('button', { name: m.add() }))
@@ -90,7 +91,7 @@ export const SaysHowManySessionsAreOnTheDays: Story = {
   args: { plan: fixturePlan },
   play: async ({ canvasElement }) => {
     const body = bodyOf(canvasElement)
-    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: day } })
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
     await expect(await body.findByRole('status')).toHaveTextContent(/\d/)
     await userEvent.click(body.getByRole('radio', { name: m.day_kind_note() }))
     await expect(body.queryByRole('status')).toBeNull()
@@ -103,7 +104,7 @@ export const SlidesTheSessionsPastTheDay: Story = {
   args: { plan: fixturePlan },
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
-    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: day } })
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
     await expect(await body.findByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(args.onApply).toHaveBeenCalledWith([
@@ -129,7 +130,7 @@ export const OffersARebalanceWhenTheSlideIsLate: Story = {
   args: { plan: fixturePlan, onRebalance: fn() },
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
-    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: lastBefore } })
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), lastBefore)
     await waitFor(() => expect(canvasElement.ownerDocument.querySelector('[data-late]')).not.toBeNull())
     await userEvent.click(body.getByRole('radio', { name: m.days_off_rebalance({ name: course.name }) }))
     await userEvent.click(body.getByRole('button', { name: m.add() }))
@@ -143,7 +144,7 @@ export const LeavesTheSessionsWhenAsked: Story = {
   args: { plan: fixturePlan },
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
-    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: day } })
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
     await userEvent.click(await body.findByRole('radio', { name: new RegExp(m.days_off_leave()) }))
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(args.onApply).toHaveBeenCalledWith([{ type: 'day.save', entry: { kind: 'off', from: day } }])
@@ -183,10 +184,10 @@ export const OpensAsTheTimeAwayAskedFor: Story = {
   args: { day: '2026-12-14', preset: { kind: 'sick', to: '2026-12-16' } },
   play: async ({ canvasElement }) => {
     const body = bodyOf(canvasElement)
-    await waitFor(() => expect(body.getByLabelText(m.days_off_from())).toBeVisible())
+    await waitFor(() => expect(dateTimeField(document.body, m.days_off_from())).toBeVisible())
     await expect(body.getByRole('radio', { name: m.day_kind_sick() })).toBeChecked()
-    await expect(body.getByLabelText(m.days_off_from())).toHaveValue('2026-12-14')
-    await expect(body.getByLabelText(m.days_off_to())).toHaveValue('2026-12-16')
+    await expect(dateTimeField(document.body, m.days_off_from())).toHaveAttribute('data-value', '2026-12-14')
+    await expect(dateTimeField(document.body, m.days_off_to())).toHaveAttribute('data-value', '2026-12-16')
   },
 }
 
@@ -194,10 +195,10 @@ export const OpensAsTheTimeAwayAskedFor: Story = {
 export const DaysThatComeBack: Story = {
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
-    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: '2027-03-05' } })
-    await expect(body.queryByLabelText(m.days_off_repeat_until())).toBeNull()
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), '2027-03-05')
+    await expect(queryDateTimeField(document.body, m.days_off_repeat_until())).toBeNull()
     await userEvent.selectOptions(body.getByLabelText(m.days_off_repeat()), '2')
-    await fireEvent.change(body.getByLabelText(m.days_off_repeat_until()), { target: { value: '2027-04-30' } })
+    await typeDateTime(dateTimeField(document.body, m.days_off_repeat_until()), '2027-04-30')
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(args.onApply).toHaveBeenCalledWith([
       expect.objectContaining({
@@ -212,9 +213,9 @@ export const DaysThatComeBack: Story = {
 export const ARepeatNeedsItsLastDay: Story = {
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
-    await fireEvent.change(await body.findByLabelText(m.days_off_from()), { target: { value: '2027-03-05' } })
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), '2027-03-05')
     await userEvent.selectOptions(body.getByLabelText(m.days_off_repeat()), '1')
-    await fireEvent.change(body.getByLabelText(m.days_off_repeat_until()), { target: { value: '2027-03-05' } })
+    await typeDateTime(dateTimeField(document.body, m.days_off_repeat_until()), '2027-03-05')
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.days_off_error_repeat())
     await expect(args.onApply).not.toHaveBeenCalled()
