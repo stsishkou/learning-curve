@@ -4,9 +4,10 @@ Reviewed: 2026-12-06 at 5da557a. Prefix: MAC. Why and how: `apps/apple/README.md
 `docs/superpowers/specs/2026-12-01-shared-stopwatch-and-apple-apps-design.md`.
 
 These rules cover the Mac menu-bar app in `apps/apple`: its contract with the server, its presses and connection, its
-lists and its timer. The reminder mark is in `desktop-app-mark.md`. The stopwatch's own rules belong to the server. Those rules are the queue, the rhythm, what
-Finish logs and taking a session ahead. They are pinned by the tests in `packages/plan-domain/src/focus/`, and the app
-follows them as the snapshot gives them.
+lists, its timer and how it adds to a session's note. The reminder mark is in `desktop-app-mark.md`, the notes
+themselves in `session-notes.md`. The stopwatch's own rules belong to the server. Those rules are the queue, the
+rhythm, what Finish logs and taking a session ahead. They are pinned by the tests in
+`packages/plan-domain/src/focus/`, and the app follows them as the snapshot gives them.
 
 ## Terms
 
