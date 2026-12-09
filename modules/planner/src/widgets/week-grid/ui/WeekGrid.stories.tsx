@@ -10,6 +10,7 @@ import {
   toLocalString,
   ymd,
   type EventKind,
+  type GroupShift,
   type Occurrence,
   type Plan,
   type PlanEvent,
@@ -20,6 +21,7 @@ import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { sittingLabel } from '../../../shared/ui'
+import { SNAP } from '../model/group'
 import { WeekGrid } from './WeekGrid'
 
 const week = (monday: number) => occurrences(fixturePlan, monday, monday + 7 * DAY, new Set())
@@ -950,17 +952,25 @@ const cardIn = (cell: HTMLElement | null, title: string) => {
   if (!card) throw new Error(`no card of ${title}`)
   return card
 }
-/** Picks `card` up 10 px under its top and carries it to the same height in the column of `day`. */
-const carry = async (root: HTMLElement, card: HTMLElement, day: string, check?: () => Promise<void>) => {
+/** Picks `card` up 10 px under its top and carries it into the column of `day`, `dy` px lower. */
+const carryTo = async (
+  root: HTMLElement,
+  card: HTMLElement,
+  to: { day: string; dy: number },
+  check?: () => Promise<void>,
+) => {
   const { x, y } = card.getBoundingClientRect()
-  const to = columnOf(root, day).getBoundingClientRect()
-  const over = { ...MOUSE, clientX: to.x + to.width / 2, clientY: y + 10 }
+  const column = columnOf(root, to.day).getBoundingClientRect()
+  const over = { ...MOUSE, clientX: column.x + column.width / 2, clientY: y + 10 + to.dy }
   await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
   await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
   await fireEvent.pointerMove(window, over)
   await check?.()
   await fireEvent.pointerUp(window, over)
 }
+/** Picks `card` up 10 px under its top and carries it to the same height in the column of `day`. */
+const carry = (root: HTMLElement, card: HTMLElement, day: string, check?: () => Promise<void>) =>
+  carryTo(root, card, { day, dy: 0 }, check)
 const movedTo = async (onMove: unknown, start: string, end: string) => {
   await expect(onMove).toHaveBeenCalledOnce()
   await expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ uid: 'extra@learning-curve' }), {
@@ -1444,5 +1454,240 @@ export const PickedLooksUnlikeFocus: Story = {
       await expect(textLeft).toBeGreaterThanOrEqual(mark.right)
     }
     await expect(opened.querySelector('[data-picked-mark]')).toBeNull()
+  },
+}
+
+const grouping = {
+  onMove: fn<NonNullable<ComponentProps<typeof WeekGrid>['onMove']>>(),
+  onMoveGroup: fn<(shift: GroupShift) => void>(),
+}
+const resetGrouping = () => {
+  resetPicking()
+  grouping.onMove.mockClear()
+  grouping.onMoveGroup.mockClear()
+}
+/** The occurrence of `uid` on day `n` of the fixture week, Monday being 0 */
+const onDay = (uid: string, n: number, items: readonly Occurrence[] = weekItems) => {
+  const found = items.find((o) => o.uid === uid && startOfDay(o.s) === fixtureWeek + n * DAY)
+  if (!found) throw new Error(`${uid} is not on day ${n} of the week`)
+  return found
+}
+const mondayHour = onDay('certs-011@learning-curve', 0)
+const mondayNextHour = onDay('certs-012@learning-curve', 0)
+const tuesdayGym = onDay('personal-001@learning-curve', 1)
+const wednesdayLab = onDay('certs-015@learning-curve', 2)
+const thursdayHour = onDay('certs-016@learning-curve', 3)
+const cardFor = (root: HTMLElement, o: Occurrence) => {
+  const card = cardOf(root, `${o.uid}-${o.s}`)
+  if (!card) throw new Error(`no card of ${o.title}`)
+  return card
+}
+const hourLabels = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.rounded-bl-2xl > span')]
+/** Px of one hour: the labels of two hours next to each other are that far apart */
+const hourPx = (root: HTMLElement) => {
+  const [first, second] = hourLabels(root).map((label) => label.getBoundingClientRect().top)
+  if (first === undefined || second === undefined) throw new Error('fewer than two hour labels')
+  return second - first
+}
+/** The hour the last row ends at: the labels name every hour between the first and the last one drawn */
+const lastHourDrawn = (root: HTMLElement) => Number.parseInt(hourLabels(root).at(-1)?.textContent ?? '', 10) + 1
+/** The day and the times of every part drawn where a held event lands */
+const carriedParts = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>('[data-carried]')].map(
+    (part) => `${part.closest<HTMLElement>('[data-column]')?.dataset.day} ${part.querySelector('small')?.textContent}`,
+  )
+
+/**
+ * Held by one of its members, the selection moves whole: every member is drawn where it lands, the cards stay unseen
+ * where they were, a badge with the count rides with the event held, and the drop sends one shift for them all, a
+ * repeat among them as well.
+ */
+export const DraggingAMemberMovesTheGroup: Story = {
+  args: { ...picking, ...grouping, picked: [thursdayHour, tuesdayGym, mondayHour] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    const card = cardFor(canvasElement, thursdayHour)
+    const to = { day: ymd(fixtureWeek + 4 * DAY), dy: hourPx(canvasElement) }
+    await carryTo(canvasElement, card, to, async () => {
+      await waitFor(() =>
+        expect(carriedParts(canvasElement).toSorted()).toEqual([
+          `${ymd(fixtureWeek + DAY)} 13:00–14:00`,
+          `${ymd(fixtureWeek + 2 * DAY)} 09:30–11:30`,
+          `${ymd(fixtureWeek + 4 * DAY)} 13:00–14:00`,
+        ]),
+      )
+      const count = canvasElement.querySelector('[data-count]')
+      await expect(count).toHaveTextContent('3')
+      await expect(count).toHaveAttribute('aria-hidden', 'true')
+      await expect(card).not.toBeVisible()
+    })
+    await expect(grouping.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(grouping.onMoveGroup).toHaveBeenCalledWith({ days: 1, time: HOUR_MS })
+    await expect(grouping.onMove).not.toHaveBeenCalled()
+    await expect(canvasElement.querySelector('[data-carried]')).toBeNull()
+  },
+}
+
+const lateCall = extra({
+  title: 'Поздний созвон',
+  start: `${ymd(fixtureWeek + DAY)}T14:00`,
+  end: `${ymd(fixtureWeek + DAY)}T15:00`,
+})
+const withLateCall = weekWith(lateCall)
+const lateCallAt = onDay(lateCall.uid, 1, withLateCall)
+
+/** Pulled past the last hour drawn, the group waits where its latest member ends at that hour: none is left behind. */
+export const TheGroupStopsAtTheLastHour: Story = {
+  args: { ...picking, ...grouping, items: withLateCall, picked: [lateCallAt, thursdayHour] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    const last = lastHourDrawn(canvasElement)
+    await expect(lateCallAt.e).toBe(startOfDay(lateCallAt.e) + last * HOUR_MS)
+    const to = { day: ymd(fixtureWeek + 4 * DAY), dy: 2 * hourPx(canvasElement) }
+    await carryTo(canvasElement, cardFor(canvasElement, thursdayHour), to)
+    await expect(grouping.onMoveGroup).toHaveBeenCalledOnce()
+    const [shift] = grouping.onMoveGroup.mock.calls[0] ?? []
+    await expect(shift?.days).toBe(1)
+    await expect(lateCallAt.e + (shift?.time ?? Infinity)).toBeLessThanOrEqual(
+      startOfDay(lateCallAt.e) + last * HOUR_MS,
+    )
+  },
+}
+
+const dayAway = extra({
+  title: 'Дача',
+  start: `${ymd(fixtureWeek + DAY)}T00:00`,
+  end: `${ymd(fixtureWeek + 2 * DAY)}T00:00`,
+  allDay: true,
+})
+const withDayAway = weekWith(dayAway)
+const dayAwayAt = onDay(dayAway.uid, 1, withDayAway)
+
+/** An all-day member goes by the days alone; held by its chip, the group moves by whole days. */
+export const AnAllDayMemberTakesTheDaysOnly: Story = {
+  args: { ...picking, ...grouping, items: withDayAway, picked: [dayAwayAt, thursdayHour] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    const chip = cardFor(canvasElement, dayAwayAt)
+    const to = { day: ymd(fixtureWeek + 4 * DAY), dy: hourPx(canvasElement) }
+    await carryTo(canvasElement, cardFor(canvasElement, thursdayHour), to, async () => {
+      const wednesday = columnOf(canvasElement, ymd(fixtureWeek + 2 * DAY)).getBoundingClientRect()
+      await waitFor(() => {
+        const box = chip.getBoundingClientRect()
+        return expect([box.left > wednesday.left, box.right < wednesday.right]).toEqual([true, true])
+      })
+      await expect(chip).toHaveAttribute('data-carried')
+    })
+    await expect(grouping.onMoveGroup).toHaveBeenLastCalledWith({ days: 1, time: HOUR_MS })
+    await carry(canvasElement, chip, ymd(fixtureWeek + 3 * DAY), async () => {
+      await waitFor(() => expect(carriedParts(canvasElement)).toContain(`${ymd(fixtureWeek + 5 * DAY)} 12:00–13:00`))
+    })
+    await expect(grouping.onMoveGroup).toHaveBeenLastCalledWith({ days: 2, time: 0 })
+    await expect(grouping.onMove).not.toHaveBeenCalled()
+  },
+}
+
+/** An event outside the picks is dragged alone: the picks are let go once it moves, and a press alone keeps them. */
+export const ANonMemberDragsAlone: Story = {
+  args: { ...picking, ...grouping, picked: [mondayHour, thursdayHour] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    const card = cardFor(canvasElement, wednesdayLab)
+    const { x, y } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+    await fireEvent.pointerUp(window, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+    await expect(picking.onClearPicks).not.toHaveBeenCalled()
+    await carry(canvasElement, card, ymd(fixtureWeek + 3 * DAY))
+    await expect(grouping.onMove).toHaveBeenCalledOnce()
+    await expect(grouping.onMove).toHaveBeenCalledWith(expect.objectContaining({ uid: wednesdayLab.uid }), {
+      s: wednesdayLab.s + DAY,
+      e: wednesdayLab.e + DAY,
+    })
+    await expect(picking.onClearPicks).toHaveBeenCalledOnce()
+    await expect(grouping.onMoveGroup).not.toHaveBeenCalled()
+  },
+}
+
+/** Alt + arrows on a member move the group by a day or half an hour; with Shift they change that event's length alone. */
+export const AltArrowsMoveTheGroup: Story = {
+  args: { ...picking, ...grouping, picked: [mondayHour, thursdayHour] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    cardFor(canvasElement, thursdayHour).focus()
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+    await expect(grouping.onMoveGroup).toHaveBeenLastCalledWith({ days: 1, time: 0 })
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await expect(grouping.onMoveGroup).toHaveBeenLastCalledWith({ days: 0, time: SNAP })
+    await userEvent.keyboard('{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}')
+    await expect(grouping.onMoveGroup).toHaveBeenCalledTimes(2)
+    await expect(grouping.onMove).toHaveBeenCalledOnce()
+    await expect(grouping.onMove).toHaveBeenCalledWith(expect.objectContaining({ uid: thursdayHour.uid }), {
+      s: thursdayHour.s,
+      e: thursdayHour.e + SNAP,
+    })
+  },
+}
+
+/** Escape gives a group drag up: nothing moves, the picks stay, and the page never hears that key. */
+export const EscInAGroupDragKeepsThePicks: Story = {
+  args: { ...picking, ...grouping, picked: [mondayHour, thursdayHour] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    const page = fn()
+    document.addEventListener('keydown', page)
+    try {
+      const card = cardFor(canvasElement, thursdayHour)
+      const { x, y } = card.getBoundingClientRect()
+      const over = { ...MOUSE, clientX: x + 10, clientY: y + 10 + hourPx(canvasElement) }
+      await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 10, clientY: y + 10 })
+      await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 10, clientY: y + 20 })
+      await fireEvent.pointerMove(window, over)
+      await waitFor(() => expect(canvasElement.querySelectorAll('[data-carried]')).toHaveLength(2))
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      document.dispatchEvent(escape)
+      await expect(escape.defaultPrevented).toBe(true)
+      await expect(page).not.toHaveBeenCalled()
+      await fireEvent.pointerUp(window, over)
+    } finally {
+      document.removeEventListener('keydown', page)
+    }
+    await expect(canvasElement.querySelector('[data-carried]')).toBeNull()
+    await expect(grouping.onMoveGroup).not.toHaveBeenCalled()
+    await expect(grouping.onMove).not.toHaveBeenCalled()
+    await expect(picking.onClearPicks).not.toHaveBeenCalled()
+  },
+}
+
+/**
+ * A group held at the right edge of the days turns the week as one event does: its members are drawn in the week
+ * that came, and the drop sends one shift that puts the event held on the day it is held over.
+ */
+export const AGroupHeldAtTheEdgeTurns: Story = {
+  args: { ...picking, ...grouping, picked: [mondayHour, mondayNextHour] },
+  render: (args) => <Turning {...args} />,
+  play: async ({ canvasElement }) => {
+    turned.mockClear()
+    resetGrouping()
+    const card = cardFor(canvasElement, mondayHour)
+    const edge = lastColumn(canvasElement)?.getBoundingClientRect()
+    if (!edge) throw new Error('no last column')
+    const { x, y } = card.getBoundingClientRect()
+    await fireEvent.pointerDown(card, { ...MOUSE, clientX: x + 20, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: x + 40, clientY: y + 10 })
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 6, clientY: y + 10 })
+    await waitFor(() => expect(turned).toHaveBeenCalledOnce(), { timeout: 1500 })
+    await expect(turned).toHaveBeenCalledWith(fixtureWeek + 7 * DAY)
+    const sunday = ymd(fixtureWeek + 13 * DAY)
+    await waitFor(() =>
+      expect(carriedParts(canvasElement).toSorted()).toEqual([`${sunday} 12:00–13:00`, `${sunday} 13:00–14:00`]),
+    )
+    await expect(canvasElement.querySelector('[data-count]')).toHaveTextContent('2')
+    await fireEvent.pointerMove(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
+    await fireEvent.pointerUp(window, { ...MOUSE, clientX: edge.right - 60, clientY: y + 10 })
+    await expect(grouping.onMoveGroup).toHaveBeenCalledOnce()
+    const [shift] = grouping.onMoveGroup.mock.calls[0] ?? []
+    await expect(shift && startOfDay(mondayHour.s) + shift.days * DAY).toBe(fixtureWeek + 13 * DAY)
+    await expect(shift?.time).toBe(0)
+    await expect(grouping.onMove).not.toHaveBeenCalled()
   },
 }

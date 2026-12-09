@@ -143,7 +143,10 @@ export function MonthGrid({
     up: () => live.current.pointerUp(),
     cancel: () => live.current.release(),
     key: (e) => {
-      if (e.key === 'Escape') live.current.giveUp()
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      live.current.giveUp()
     },
   }))
   const hear = (on: boolean) => listen(heard, on)

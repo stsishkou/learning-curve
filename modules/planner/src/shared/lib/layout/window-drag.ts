@@ -15,11 +15,12 @@ export function listen(heard: Heard, on: boolean) {
     window.addEventListener('pointermove', heard.move)
     window.addEventListener('pointerup', heard.up)
     window.addEventListener('pointercancel', heard.cancel)
-    window.addEventListener('keydown', heard.key)
+    // Before the page's own keys: an Escape that gives a drag up must not also do what the page does with it.
+    window.addEventListener('keydown', heard.key, { capture: true })
     return
   }
   window.removeEventListener('pointermove', heard.move)
   window.removeEventListener('pointerup', heard.up)
   window.removeEventListener('pointercancel', heard.cancel)
-  window.removeEventListener('keydown', heard.key)
+  window.removeEventListener('keydown', heard.key, { capture: true })
 }
