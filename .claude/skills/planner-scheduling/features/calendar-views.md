@@ -51,14 +51,13 @@ What these mean for every build:
 ## Now
 
 - **A change shown before it is stored** (6 Dec): `WeekGrid` takes `proposed`, the old slots by uid, and draws a dashed outline there and a ring on the session (`[data-ghost]`, `[data-proposed]`). See [Re-balance](placement/rebalance.md), Now.
-
 - **Selecting events** (9 Dec): Cmd/Ctrl/Shift-click, Shift+Enter, or a Shift-drag box over empty time picks events in the week, work week, day and month; a selection bar covers the calendars line (`SelectionBar`), and a drag, Alt+arrows or the bar moves the group as one `events.move`, one undo step. The selection lives in the planner page (`pages/planner/model/use-event-selection.ts`, `use-grid-selection.ts`). Rules: `docs/specs/event-selection.md`.
 - **Week, work week and day grid** (`WeekGrid`):
   - moving, resizing and creating events by drag;
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);
   - more hours shown when the screen is tall (`model/fill.ts`);
   - a thread through a chain (`shared/lib/links/chains.ts`, `model/thread.ts`): the parts of a topic, a part split into sittings included (9 Dec), with a hairline to the course's session before and after and the rest of the course at full strength; or the sittings of a session that is no part of a topic; drawn for a selected card, keyboard focus, or a pointer resting 120 ms;
-  - each event of a thread entered at a labelled circle on its left edge and left by a dot on its right or bottom edge, a curve from one's exit to the next one's entry (`shared/ui/ThreadMarks.tsx`), so no title of the chain is crossed. The label is the event's place, `1 2 3`; in a topic, a part's sittings are `2a`, `2b` (`Chain.marks`), and a label past two characters stretches the circle into a pill. Two sittings of one session are joined by a dashed link, the rest by a whole one (stories `SplitPartInItsTopic`, `SplitPartHovered`);
+  - each event of a thread entered at a labelled circle on its left edge and left by a dot on its right or bottom edge, a curve from one's exit to the next one's entry (`shared/ui/ThreadMarks.tsx`), so no title of the chain is crossed. The label is the event's place, `1 2 3`; in a topic, a part's sittings are `2a`, `2b` (`Chain.marks`), and a label past two characters stretches the circle into a pill. Two sittings of one session are joined by a dashed link, the rest by a whole one (stories `SplitPartInItsTopic`, `SplitPartHovered`). A link between two cards stacked in one column runs down their coloured edge, so a band of the surface goes under it (`data-thread-casing`, 9 Dec);
   - the threads switched off and on by "Connect the parts" in the Calendar display menu of the day, week and month, key K (`threads=false` in the URL);
   - a part's counter ("2/3") kept whole at the card's corner while the topic is cut;
   - an event that spans days drawn as one part per day, moved by any part and resized by its real start and end;
@@ -116,6 +115,7 @@ What these mean for every build:
 
 - **Check drags in the real app.** A story alone missed the drag-end click that closed the repeat prompt (489f4c9b).
 - **In a Playwright drag of the real app, scroll the event into view and wait for the page to come alive first.** A press on an event outside the scrolled hours, or before hydration, moves nothing and looks like a broken drag (3 Dec).
+- **A line in the calendar colour vanishes on a card of the thread:** its left edge is 4 px of that colour and the thread rings it with 2 px more. Moving the stacked link into the gap left of the cards failed, the ring fills that gap; a band of the surface under the link works (9 Dec).
 - **Look at a thread in a screenshot, not only in a story's asserts:** the first one passed its stories while its line ran through the first card's title (6 Dec). The Storybook on :6006 can be stale; start one on another port.
 - **A fix that pins a dragged event to a time takes it from under the hand.** 32f2c1f froze the time after a turn to stop a jump; the next week then reset its scroll and the event sat off screen (7 Dec). Keep the grid still under the drag instead.
 - **`shared/lib` holds at most 15 modules** (steiger `shared-lib-grouping`): a new helper goes into a folder such as `links/`, not beside the others.

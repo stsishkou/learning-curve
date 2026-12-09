@@ -41,6 +41,9 @@ const BEND = 14
 const EXIT = 3
 /** Width of a label's character past the two a circle holds, px */
 const GLYPH = 5.5
+// A link between two events stacked in one column runs down their entries, on a week card's 4 px coloured edge and
+// the 2 px ring of a card in the thread, both the link's own colour: a band of the surface under it keeps it seen.
+const CASING = 6
 
 /** Where a link leaves `a` for `b`: its right edge when `b` is further right, its bottom edge otherwise. */
 function exitOf(a: ThreadBox, b: ThreadBox, inset: number): { x: number; y: number; side: 'right' | 'bottom' | 'in' } {
@@ -99,6 +102,15 @@ export function ThreadMarks({ stops, radius, inset, leads = [], from, to }: Prop
         const exit = exitOf(a, b, inset)
         return (
           <g key={linkPath(a, b, inset)}>
+            {exit.side === 'in' && (
+              <path
+                data-thread-casing
+                d={linkPath(a, b, inset)}
+                fill="none"
+                strokeWidth={CASING}
+                className="stroke-surface"
+              />
+            )}
             <path
               data-thread-link
               d={linkPath(a, b, inset)}
