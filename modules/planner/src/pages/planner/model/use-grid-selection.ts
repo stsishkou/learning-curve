@@ -13,6 +13,8 @@ interface Args {
   nav: PlannerViewState
   /** False while the plan cannot be edited or a re-balance preview is shown: nothing is picked then */
   canEdit: boolean
+  /** Whether the host holds the event `uid` yet, or it is only on screen while the change that made it is saved */
+  saved: (uid: string) => boolean
   /** Stores a change made on the calendar */
   change: (change: PlanChange) => void
 }
@@ -33,7 +35,7 @@ const NO_KEYS: ReadonlySet<string> = new Set()
  * The selection of the calendar's grids and what the page does with it: it is there only where its events can be
  * moved, Esc ends it, a move of the group is one change, and the calendar goes along with a group that leaves it.
  */
-export function useGridSelection({ plan, hidden, kept, nav, canEdit, change }: Args): GridSelection {
+export function useGridSelection({ plan, hidden, kept, nav, canEdit, saved, change }: Args): GridSelection {
   const on = canEdit && (nav.view === 'week' || nav.view === 'day' || nav.view === 'month')
   const selection = useEventSelection({
     plan,
@@ -75,6 +77,9 @@ export function useGridSelection({ plan, hidden, kept, nav, canEdit, change }: A
     announce: on ? selection.announce : '',
     on,
     moveBy: (shift) => {
+      // A repeat the last move took out of its series is saved under another uid: a move sent now would name one the
+      // host does not know, and fail. The press is let go; once the save answers, the group moves again.
+      if (members.some((o) => !saved(o.uid))) return
       const group = moveGroup(members, shift)
       if (!group) return
       change(group)

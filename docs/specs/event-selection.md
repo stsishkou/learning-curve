@@ -99,6 +99,9 @@ checkboxes. Touch has no way to pick yet.
   Pin: `packages/plan-domain/src/core/occurrence-changes.test.ts` "nothing to move is no change"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const BarMovesTheGroupADay"
   Pin: `modules/planner/src/features/history/model/describe-step.test.ts` "a group moved reads as events moved"
+- **SEL-waits-for-save** (holds) A group move is skipped while a member is only on screen, made by a change the host has not stored yet, such as a repeat the last move took out of its series; the selection stays, and a move after the save goes through.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ASecondMoveWaitsForTheSave"
+  Why: the host stores that repeat under another uid, so a move naming the one on screen fails and loses the selection.
 - **SEL-keys-move-group** (holds) Alt+←/→ on a focused member move the group a day and Alt+↑/↓ thirty minutes, with no limit beyond one event's, and Alt+↑/↓ on an all-day member does nothing; Alt+Shift+↑/↓ and Delete still act on the focused event alone.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AltArrowsMoveTheGroup"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AltUpDownOnAnAllDayMemberDoesNothing"

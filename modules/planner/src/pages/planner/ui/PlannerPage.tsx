@@ -234,7 +234,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
       : ''
   const kept = useCallback((o: Occurrence) => !(nav.hideDone && o.done), [nav.hideDone])
-  const selection = useGridSelection({ plan, hidden, kept, nav, canEdit, change: (next) => quiet.change(next) })
+  const selection = useGridSelection({
+    plan,
+    hidden,
+    kept,
+    nav,
+    canEdit,
+    saved: stored.saved,
+    change: (next) => quiet.change(next),
+  })
   // Undo, redo and every jump along the history come through here: the group goes back to where it was, and a
   // selection kept would point at slots its events have left.
   const session: PlanSession = {

@@ -31,12 +31,13 @@ import {
   type Plan,
   type PlanAccess,
   type PlanChange,
+  type PlanHistory,
   type PlanView,
 } from '@lc/plan-domain'
 import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { clearIconsOnly, fakeFullscreen, findDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useMemo, useState, type ComponentProps } from 'react'
+import { useMemo, useRef, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
@@ -54,6 +55,12 @@ function Host(props: ComponentProps<typeof PlannerPage>) {
   const base = hostPlan.view.plan
   const [search, setSearch] = useState(url.search)
   const [history, setHistory] = useState(emptyHistory)
+  // Read and written at once, as a server's store is: a change the reducer refuses is refused, and nothing is kept.
+  const held = useRef(history)
+  const keep = (next: PlanHistory) => {
+    held.current = next
+    setHistory(next)
+  }
   const edits = historyEdits(history)
   const view = useMemo<PlanView>(
     () => ({
@@ -72,19 +79,18 @@ function Host(props: ComponentProps<typeof PlannerPage>) {
         view,
         change: async (change) => {
           await hostPlan.change(change)
-          setHistory((prev) => {
-            const before = historyEdits(prev)
-            return recordChange(prev, applyEdits(base, before).plan, change, applyChange(base, before, change))
-          })
+          const prev = held.current
+          const before = historyEdits(prev)
+          keep(recordChange(prev, applyEdits(base, before).plan, change, applyChange(base, before, change)))
         },
         changeAll: hostPlan.changeAll,
         travel: async (cursor) => {
           await hostPlan.travel(cursor)
-          setHistory((prev) => travel(prev, cursor))
+          keep(travel(held.current, cursor))
         },
         trimHistory: async () => {
           await hostPlan.trimHistory()
-          setHistory(trimHistory)
+          keep(trimHistory(held.current))
         },
       }}
       url={{
@@ -1269,6 +1275,63 @@ export const AltRightThreeTimes: Story = {
     for (const o of pair) {
       await waitFor(() => expect(cardAt(canvasElement, o.uid, o.s + 3 * DAY)).toHaveAttribute('data-picked'))
     }
+  },
+}
+
+/** Tuesday's gym, a repeat */
+const gym = itemAt(fixtureDays.filter((o) => o.rrule && startOfDay(o.s) === fixtureWeek + DAY))
+/** A host that answers each change only after a while, as one far away does */
+const slowly = fn(async (_change: PlanChange) => {
+  await new Promise((resolve) => setTimeout(resolve, 700))
+})
+const undoBarSays = async (root: HTMLElement, text: string) =>
+  waitFor(() =>
+    expect(
+      within(root)
+        .getAllByRole('status')
+        .find((el) => getComputedStyle(el).position === 'fixed'),
+    ).toHaveTextContent(text),
+  )
+
+/**
+ * A repeat moved with the group is an event of its own only once the host has stored it: a second +1 day before that
+ * sends nothing, the selection stays, and a press after the save moves the group again.
+ */
+export const ASecondMoveWaitsForTheSave: Story = {
+  globals: DESKTOP,
+  args: {
+    plan: {
+      view: viewOf('owner', fixtureEdited),
+      change: slowly,
+      changeAll: fn(async () => {}),
+      travel: fn(async () => {}),
+      trimHistory: fn(async () => {}),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    slowly.mockClear()
+    const [first] = pair
+    if (!first) throw new Error('no pair')
+    await pickAll(canvasElement, [first, gym])
+    const forward = within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() })
+    await userEvent.click(forward)
+    await userEvent.click(forward)
+    await expect(slowly).toHaveBeenCalledOnce()
+    await undoBarSays(canvasElement, m.history_moved_many({ count: 2 }))
+    await expect(within(canvasElement).queryByRole('alert')).toBeNull()
+    await expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 }))
+    await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() }))
+    await expect(slowly).toHaveBeenCalledTimes(2)
+    const [second] = slowly.mock.calls[1] ?? []
+    if (second?.type !== 'events.move') throw new Error('the second press sent no group move')
+    await expect(second.moves.map((move) => move.start)).toEqual([
+      toLocalString(first.s + 2 * DAY),
+      toLocalString(gym.s + 2 * DAY),
+    ])
+    await waitFor(() => expect(cardAt(canvasElement, first.uid, first.s + 2 * DAY)).toHaveAttribute('data-picked'))
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    await expect(within(canvasElement).queryByRole('alert')).toBeNull()
+    await expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 }))
   },
 }
 
