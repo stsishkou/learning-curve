@@ -64,4 +64,12 @@ describe('selection', () => {
     expect(turnKept(0, 1000)).toBe(true)
     expect(turnKept(0, 1001)).toBe(false)
   })
+
+  it('toggle and addAll recognise a repeat that a move detached', () => {
+    const repeat = occ('r', '2026-03-04T10:00', { rrule: 'FREQ=DAILY' })
+    const picks = [pickOf(repeat)]
+    const detached = { ...repeat, uid: 'r-detached' }
+    expect(toggle(picks, detached)).toEqual([])
+    expect(addAll(picks, [detached])).toEqual(picks)
+  })
 })

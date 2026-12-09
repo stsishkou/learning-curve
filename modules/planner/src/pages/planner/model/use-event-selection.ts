@@ -2,6 +2,7 @@ import { m } from '@lc/i18n/messages'
 import { DAY, occurrences, type GroupShift, type Occurrence, type Plan } from '@lc/plan-domain'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { eventKey } from '../../../shared/lib/event-key'
 import { addAll, follow, resolve, toggle, turnKept, type EventPick } from './selection'
 
 export interface EventSelection {
@@ -62,7 +63,7 @@ export function useEventSelection({ plan, hidden, kept, period, history }: Args)
     return resolve(picks, occurrences(plan, from, to, hidden).filter(kept))
   }, [plan, hidden, kept, picks])
 
-  const keys = useMemo<ReadonlySet<string>>(() => new Set(picks.map((p) => p.key)), [picks])
+  const keys = useMemo<ReadonlySet<string>>(() => new Set(members.map(eventKey)), [members])
 
   const pick = useCallback(
     (os: Occurrence[], how: 'toggle' | 'add') => {

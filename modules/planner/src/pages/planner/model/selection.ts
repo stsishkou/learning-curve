@@ -17,19 +17,16 @@ const slotOf = (title: string, s: number) => `${title}@${s}`
 
 export const pickOf = (o: Occurrence): EventPick => ({ key: eventKey(o), slot: slotOf(o.title, o.s), s: o.s })
 
+const names = (p: EventPick, o: Occurrence) => p.key === eventKey(o) || p.slot === slotOf(o.title, o.s)
+
 export function toggle(picks: readonly EventPick[], o: Occurrence): EventPick[] {
-  const key = eventKey(o)
-  return picks.some((p) => p.key === key) ? picks.filter((p) => p.key !== key) : [...picks, pickOf(o)]
+  return picks.some((p) => names(p, o)) ? picks.filter((p) => !names(p, o)) : [...picks, pickOf(o)]
 }
 
 export function addAll(picks: readonly EventPick[], os: readonly Occurrence[]): EventPick[] {
   const out = [...picks]
-  const seen = new Set(picks.map((p) => p.key))
   for (const o of os) {
-    if (!seen.has(eventKey(o))) {
-      seen.add(eventKey(o))
-      out.push(pickOf(o))
-    }
+    if (!out.some((p) => names(p, o))) out.push(pickOf(o))
   }
   return out
 }
