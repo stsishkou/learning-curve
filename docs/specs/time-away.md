@@ -56,3 +56,22 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `modules/planner/src/widgets/plan-map/ui/PlanMap.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
   Pin: `modules/planner/src/widgets/timeline-lanes/ui/TimelineChart.stories.tsx` "DaysAwayCrossEveryLane"
   Why: the owner, 9 Dec: "days off drawn as an always-visible layer (colored a little…)".
+
+## Days set apart as events
+
+- **TA-entry-event** (holds) Each day set apart for every calendar shows as an all-day event of «Личное» with uid
+  `away-<id>@learning-curve`, its kind as `away`, its name or the kind's title, busy unless it is a label, and a weekly
+  rule when it repeats; the entry stays the one store.
+  Pin: `packages/plan-domain/src/core/away-events.test.ts` "with its name, its days and busy, marked with its kind"
+- **TA-entry-edit** (holds) A patch of that event's title, days or rule saves the entry and its removal removes the
+  entry; any other change of it is refused with a pointer to `day.save`.
+  Pin: `packages/plan-domain/src/core/away-events.test.ts` "patching its title and days saves the entry"
+  Pin: `packages/plan-domain/src/core/away-events.test.ts` "it stays in «Личное» with its kind, and cannot be split, detached or taken from its repeats"
+- **TA-entry-names** (holds) The content's holidays carry names and keep their `holiday-<day>` ids, so an edit that took
+  one back still applies.
+  Pin: `packages/plan-content/src/schedule.test.ts` "the plan’s holidays are days set apart with their names, kept by the ids edits know them by"
+- **TA-entry-elsewhere** (holds) Time away kept in a course's calendar (a busy all-day event or a personal event that
+  does not repeat) is offered a move to «Личное» and never moved unasked.
+  Pin: `packages/plan-domain/src/core/away.test.ts` "a busy all-day event or a personal event of a course is offered"
+  Pin: `modules/planner/src/pages/planner/ui/AwayElsewhereBar.stories.tsx` "OffersAMoveToPersonal"
+  Why: the owner, 9 Dec, via the research §6.1 stage 4: "never moved silently".

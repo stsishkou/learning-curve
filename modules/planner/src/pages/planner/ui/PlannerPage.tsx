@@ -83,6 +83,7 @@ import { buildActions, type DialogName } from '../model/build-actions'
 import { toCommands, toMenuItem, toMenuItems, toShortcutRows, toShortcuts } from '../model/planner-actions'
 import type { PlannerSearch } from '../model/search'
 import type { SlideHint } from '../model/slide'
+import { useAwayElsewhere } from '../model/use-away-elsewhere'
 import { useDialogFlags } from '../model/use-dialog-flags'
 import { useEventDraft } from '../model/use-event-draft'
 import { usePlanSession, type PlannerPlan } from '../model/use-plan-session'
@@ -91,6 +92,7 @@ import { useQuietChange } from '../model/use-quiet-change'
 import { useRunwayOpen } from '../model/use-runway-open'
 import { useSickLeave } from '../model/use-sick-leave'
 import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
+import { AwayElsewhereBar } from './AwayElsewhereBar'
 import { InsightTabs } from './InsightTabs'
 import { NoticeFold } from './NoticeFold'
 import { OverdueBar } from './OverdueBar'
@@ -517,6 +519,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     setDaysOffStart({ day })
     dialogs.show('daysOff')
   }
+  // A day set apart opens where it is changed, with its kind, its repeat and the sessions it leaves.
+  const pick = (e: PlanEvent | Occurrence) =>
+    e.away !== undefined && canEdit ? openDaysOff('s' in e ? ymd(e.s) : e.start.slice(0, 10)) : select(e)
 
   async function storeProposal() {
     if (!proposal) return
@@ -533,7 +538,26 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const sick = useSickLeave(wholePlan, today, canEdit ? session.changeAll : undefined)
   const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
 
+  const elsewhere = useAwayElsewhere(wholePlan, canEdit ? session.changeAll : undefined)
   const notices: { key: string; title: string; bar: ReactNode }[] = [
+    ...(elsewhere.events.length
+      ? [
+          {
+            key: 'away-elsewhere',
+            title: m.away_elsewhere_bar({ count: elsewhere.events.length }),
+            bar: (
+              <AwayElsewhereBar
+                events={elsewhere.events}
+                personal={wholePlan.calendars.find((c) => c.system)?.name ?? ''}
+                busy={elsewhere.busy}
+                error={elsewhere.error}
+                onMove={elsewhere.move}
+                onKeep={elsewhere.keep}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(sick.entry
       ? [
           {
@@ -856,7 +880,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               plan={plan}
               items={allItems}
               now={now}
-              onSelect={select}
+              onSelect={pick}
               onChanges={canEdit ? quiet.changeAll : undefined}
               onMarkDone={canEdit ? setLogDone : undefined}
             />

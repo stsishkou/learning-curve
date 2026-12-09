@@ -320,7 +320,8 @@ export function WeekGrid({
 }: Props) {
   const justDone = useJustDone(items)
   const timed = items.filter((o) => !o.allDay)
-  const allDay = items.filter((o) => o.allDay)
+  // A day set apart is named in its header and tinted by the layer, not drawn again as a chip.
+  const allDay = items.filter((o) => o.allDay && o.away === undefined)
   const busyDays = busy.filter((b) => b.allDay)
   const busyTimed = busy.filter((b) => !b.allDay)
   // Where a carried event would land: the slot under the pointer.

@@ -225,7 +225,8 @@ export function MonthGrid({
   const month = new Date(monthStart).getUTCMonth()
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color ?? '#888'
   const byDay = new Map<number, Occurrence[]>()
-  for (const o of items) {
+  // A day set apart is named in its cell and tinted by the layer, not drawn again as a chip.
+  for (const o of items.filter((item) => item.away === undefined)) {
     for (const day of daysOf(o)) byDay.set(day, [...(byDay.get(day) ?? []), o])
   }
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart + i * DAY)

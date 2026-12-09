@@ -48,7 +48,7 @@ export function YearGrid({ plan, from, items, now, onPickDay, onPickMonth }: Pro
   const marked = new Set<number>()
   for (const o of items) {
     const day = startOfDay(o.s)
-    if (o.allDay) marked.add(day)
+    if (o.allDay && o.away === undefined) marked.add(day)
     else if (countsToBudget(o)) hours.set(day, (hours.get(day) ?? 0) + durationHours(o))
   }
   const today = now === null ? null : startOfDay(now)
