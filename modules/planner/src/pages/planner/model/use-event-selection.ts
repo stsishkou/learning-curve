@@ -26,35 +26,31 @@ interface Args {
   kept: (o: Occurrence) => boolean
   /** Names the page's place in time and view: a change of it clears the selection */
   period: string
-  /** The plan's history: a new change steps `cursor` up by one with `steps === cursor`; anything else travels */
-  history: { cursor: number; steps: number }
 }
 
-export function useEventSelection({ plan, hidden, kept, period, history }: Args): EventSelection {
-  const [picks, setPicks] = useState<EventPick[]>([])
-  const [announce, setAnnounce] = useState('')
-  const keptAt = useRef<number | null>(null)
-  const last = useRef({ period, cursor: history.cursor })
+interface State {
+  picks: EventPick[]
+  /** How many events the last group move took, said until the picks change */
+  moved: number | null
+}
 
-  const clear = useCallback(() => {
-    setPicks([])
-    setAnnounce('')
-  }, [])
+const EMPTY: State = { picks: [], moved: null }
+
+export function useEventSelection({ plan, hidden, kept, period }: Args): EventSelection {
+  const [state, setState] = useState<State>(EMPTY)
+  const { picks } = state
+  const keptAt = useRef<number | null>(null)
+  const lastPeriod = useRef(period)
+
+  // The same object while there is nothing to clear, so a clear of nothing renders nothing.
+  const clear = useCallback(() => setState(EMPTY), [])
 
   useEffect(() => {
-    const before = last.current
-    last.current = { period, cursor: history.cursor }
-    if (before.period !== period) {
-      if (!turnKept(keptAt.current, Date.now())) clear()
-      keptAt.current = null
-    }
-    if (
-      before.cursor !== history.cursor &&
-      !(history.steps === history.cursor && history.cursor === before.cursor + 1)
-    ) {
-      clear()
-    }
-  }, [period, history.cursor, history.steps, clear])
+    if (lastPeriod.current === period) return
+    lastPeriod.current = period
+    if (!turnKept(keptAt.current, Date.now())) clear()
+    keptAt.current = null
+  }, [period, clear])
 
   const members = useMemo<Occurrence[]>(() => {
     if (!picks.length) return []
@@ -65,23 +61,27 @@ export function useEventSelection({ plan, hidden, kept, period, history }: Args)
 
   const keys = useMemo<ReadonlySet<string>>(() => new Set(members.map(eventKey)), [members])
 
-  const pick = useCallback(
-    (os: Occurrence[], how: 'toggle' | 'add') => {
-      const next = how === 'toggle' ? os.reduce(toggle, picks) : addAll(picks, os)
-      setPicks(next)
-      setAnnounce(next.length ? m.list_selected({ count: next.length }) : '')
-    },
-    [picks],
-  )
+  const pick = useCallback((os: Occurrence[], how: 'toggle' | 'add') => {
+    setState((prev) => ({
+      picks: how === 'toggle' ? os.reduce(toggle, prev.picks) : addAll(prev.picks, os),
+      moved: null,
+    }))
+  }, [])
 
   const moved = useCallback((from: readonly Occurrence[], shift: GroupShift) => {
-    setPicks(follow(from, shift))
-    setAnnounce(m.history_moved_many({ count: from.length }))
+    setState({ picks: follow(from, shift), moved: from.length })
   }, [])
 
   const keepTurn = useCallback(() => {
     keptAt.current = Date.now()
   }, [])
+
+  // The members, as the bar counts them: a pick that is hidden or gone is not said.
+  const announce = !members.length
+    ? ''
+    : state.moved === null
+      ? m.list_selected({ count: members.length })
+      : m.history_moved_many({ count: state.moved })
 
   return { members, keys, pick, clear, moved, keepTurn, announce }
 }

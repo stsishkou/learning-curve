@@ -23,3 +23,15 @@ test('a planned finish set and one cleared read differently, each naming the cou
     m.history_finish_cleared({ name: 'Journey' }),
   )
 })
+
+test('a group moved reads as events moved; a re-balance and a paced catch-up keep their names', () => {
+  const moves = [
+    { uid: 'a', start: '2026-12-01T12:00', end: '2026-12-01T13:00' },
+    { uid: 'b', start: '2026-12-02T12:00', end: '2026-12-02T13:00' },
+  ]
+  expect(describeStep(step({ type: 'events.move', moves }))).toBe(m.history_moved_many({ count: 2 }))
+  expect(describeStep(step({ type: 'events.move', moves, paced: true }))).toBe(m.history_replanned({ count: 2 }))
+  expect(named({ type: 'events.move', moves, reason: 'rebalance', calendar: 'journey' })).toBe(
+    m.history_rebalanced({ name: 'Journey' }),
+  )
+})

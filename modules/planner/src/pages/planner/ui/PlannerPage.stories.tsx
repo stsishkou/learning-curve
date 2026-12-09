@@ -22,10 +22,12 @@ import {
   restMinutes,
   startOfDay,
   startOfMonth,
+  toLocalString,
   trashOf,
   travel,
   trimHistory,
   ymd,
+  type Occurrence,
   type Plan,
   type PlanAccess,
   type PlanChange,
@@ -1103,5 +1105,249 @@ export const AsksAboutASickLeaveThatEnded: Story = {
         slide: true,
       },
     ])
+  },
+}
+
+const fixtureDays = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
+const sessionAt = (uid: string) => itemAt(fixtureDays.filter((o) => o.uid === uid))
+/** Monday's and Tuesday's first session, 12:00–13:00: the group the stories below pick */
+const pair = [sessionAt('certs-011@learning-curve'), sessionAt('certs-013@learning-curve')]
+/** Wednesday's lab, which is not picked */
+const other = sessionAt('certs-015@learning-curve')
+
+const cardAt = (root: HTMLElement, uid: string, s: number) =>
+  root.querySelector<HTMLElement>(`[data-key="${CSS.escape(`${uid}-${s}`)}"]`)
+const cardOf = async (root: HTMLElement, o: Occurrence) =>
+  waitFor(() => {
+    const card = cardAt(root, o.uid, o.s)
+    if (!card) throw new Error(`no card of ${o.title}`)
+    return card
+  })
+/** Picks each event as the person does: a click with Ctrl held */
+async function pickAll(root: HTMLElement, events: readonly Occurrence[]) {
+  const user = userEvent.setup()
+  await user.keyboard('{Control>}')
+  for (const o of events) await user.click(await cardOf(root, o))
+  await user.keyboard('{/Control}')
+}
+const selectionBar = (root: HTMLElement) =>
+  within(row(root, 'filters') ?? root).queryByRole('group', { name: m.bulk_actions() })
+const findBar = async (root: HTMLElement) =>
+  waitFor(() => {
+    const bar = selectionBar(root)
+    if (!bar) throw new Error('no selection bar')
+    return bar
+  })
+/** The group move of the pair by `days`, as the page sends it */
+const pairMoved = (days: number): PlanChange => ({
+  type: 'events.move',
+  moves: pair.map((o) => ({
+    uid: o.uid,
+    start: toLocalString(o.s + days * DAY),
+    end: toLocalString(o.e + days * DAY),
+  })),
+})
+const liveRegion = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="status"].sr-only')
+
+/**
+ * Events picked with Ctrl + click: no card opens, and the selection bar takes the place of the calendars line at its
+ * height, so the calendar does not move.
+ */
+export const PickingShowsTheBarInPlace: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+    const filters = row(canvasElement, 'filters')
+    if (!calendar || !filters) throw new Error('no calendar or calendars line')
+    await within(filters).findByRole('button', { name: 'Gemini Certs' })
+    const before = top(calendar)
+    await pickAll(canvasElement, pair)
+    const bar = await findBar(canvasElement)
+    await expect(bar).toHaveTextContent(m.list_selected({ count: 2 }))
+    await expect(within(filters).queryByRole('button', { name: 'Gemini Certs' })).toBeNull()
+    await expect(within(document.body).queryByRole('dialog')).toBeNull()
+    await expect(top(calendar)).toBe(before)
+  },
+}
+
+/** +1 day in the bar moves the group as one change, one step of the history, and the selection follows it. */
+export const BarMovesTheGroupADay: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() }))
+    await expect(args.plan.change).toHaveBeenCalledOnce()
+    await expect(args.plan.change).toHaveBeenCalledWith({
+      type: 'events.move',
+      moves: [
+        { uid: 'certs-011@learning-curve', start: '2026-12-01T12:00', end: '2026-12-01T13:00' },
+        { uid: 'certs-013@learning-curve', start: '2026-12-02T12:00', end: '2026-12-02T13:00' },
+      ],
+    })
+    const undoBar = await waitFor(() => {
+      const found = within(canvasElement)
+        .getAllByRole('status')
+        .find((el) => getComputedStyle(el).position === 'fixed')
+      if (!found) throw new Error('no undo bar')
+      return found
+    })
+    await expect(undoBar).toHaveTextContent(m.history_moved_many({ count: 2 }))
+    await waitFor(() => expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 })))
+    for (const o of pair)
+      await waitFor(() => expect(cardAt(canvasElement, o.uid, o.s + DAY)).toHaveAttribute('data-picked'))
+  },
+}
+
+/** Alt + → three times on a member: three changes, and the group is three days on, still picked. */
+export const AltRightThreeTimes: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    const [first, second] = pair
+    if (!first || !second) throw new Error('no pair')
+    const card = await cardOf(canvasElement, first)
+    card.focus()
+    for (const days of [1, 2, 3]) {
+      await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+      await waitFor(() => expect(document.activeElement).toBe(cardAt(canvasElement, first.uid, first.s + days * DAY)))
+    }
+    await expect(args.plan.change).toHaveBeenCalledTimes(3)
+    await expect(args.plan.change).toHaveBeenNthCalledWith(1, pairMoved(1))
+    await expect(args.plan.change).toHaveBeenNthCalledWith(3, pairMoved(3))
+    for (const o of pair) {
+      await waitFor(() => expect(cardAt(canvasElement, o.uid, o.s + 3 * DAY)).toHaveAttribute('data-picked'))
+    }
+  },
+}
+
+/** +7 days leaves no member in the week on screen: the calendar goes to the next week, and the group stays picked. */
+export const PlusSevenFollowsTheGroup: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_week_forward() }))
+    await expect(args.url.onSearchChange).toHaveBeenLastCalledWith(
+      { week: ymd(fixtureWeek + 7 * DAY), day: undefined },
+      { slide: 'forward', axis: 'x' },
+    )
+    await waitFor(() =>
+      expect(canvasElement.querySelector(`[data-column][data-day="${ymd(fixtureWeek + 7 * DAY)}"]`)).not.toBeNull(),
+    )
+    await waitFor(() => expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 })))
+  },
+}
+
+/** Esc clears the selection; with a card open, Esc closes the card only. */
+export const EscClearsTheSelection: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await findBar(canvasElement)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+    await pickAll(canvasElement, pair)
+    await findBar(canvasElement)
+    await userEvent.keyboard('n')
+    const card = await within(document.body).findByRole('dialog')
+    if (!(card instanceof HTMLDialogElement)) throw new Error('the card is not a dialog')
+    await userEvent.keyboard('{Escape}')
+    await expect(selectionBar(canvasElement)).not.toBeNull()
+    // A scripted Escape is not trusted, so the browser does not close the card for it: this is the close request Esc makes.
+    card.requestClose()
+    await waitFor(() => expect(within(document.body).queryByRole('dialog')).toBeNull())
+    await expect(selectionBar(canvasElement)).not.toBeNull()
+  },
+}
+
+/** Another week by hand ends the selection: it would be out of sight. */
+export const TurningByHandClears: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await findBar(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: m.next_period() }))
+    await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+  },
+}
+
+/** Undo puts the group back where it was and ends the selection. */
+export const UndoClearsTheSelection: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() }))
+    const history = within(canvasElement).getByRole('group', { name: m.history() })
+    const undo = within(history).getByRole('button', { name: m.undo() })
+    await waitFor(() => expect(undo).toBeEnabled())
+    await userEvent.click(undo)
+    await expect(args.plan.travel).toHaveBeenCalledWith(0)
+    await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+  },
+}
+
+/** A plain click on an event that is not picked ends the selection and opens that event's card. */
+export const APlainClickClearsAndOpens: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await findBar(canvasElement)
+    await userEvent.click(await cardOf(canvasElement, other))
+    const card = await within(document.body).findByRole('dialog')
+    await expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(other.title)
+    await expect(selectionBar(canvasElement)).toBeNull()
+  },
+}
+
+/** One live region, there from the start, says the count after a pick and how many moved after a move. */
+export const TheSelectionIsAnnounced: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const live = liveRegion(canvasElement)
+    if (!live) throw new Error('no live region')
+    await expect(live).toHaveTextContent('')
+    await pickAll(canvasElement, pair)
+    await waitFor(() => expect(live).toHaveTextContent(m.list_selected({ count: 2 })))
+    await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_back() }))
+    await waitFor(() => expect(live).toHaveTextContent(m.history_moved_many({ count: 2 })))
+    await expect(liveRegion(canvasElement)).toBe(live)
+  },
+}
+
+/** The list of keys has the selection's rows: picking, the box, Shift + Enter, moving the group and Esc. */
+export const ShortcutsListTheSelection: Story = {
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('button', { name: m.more_actions() })
+    await userEvent.keyboard('?')
+    const dialog = await within(document.body).findByRole('dialog', { name: m.shortcuts() })
+    for (const label of [
+      m.shortcut_pick(),
+      m.shortcut_pick_box(),
+      m.shortcut_pick_key(),
+      m.shortcut_move_group(),
+      m.shortcut_clear_picks(),
+    ]) {
+      await expect(within(dialog).getByText(label)).toBeInTheDocument()
+    }
+  },
+}
+
+/** A reader picks nothing: the calendars line stays. */
+export const ReadOnlyPicksNothing: Story = {
+  ...ReadOnly,
+  play: async ({ canvasElement }) => {
+    await pickAll(canvasElement, [itemAt(pair)])
+    await expect(selectionBar(canvasElement)).toBeNull()
+  },
+}
+
+/** The month picks with the same click and moves the group with the same bar. */
+export const MonthPicksAndMoves: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(fixtureWeek), view: 'month' }) },
+  play: async ({ args, canvasElement }) => {
+    await pickAll(canvasElement, pair)
+    await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() }))
+    await expect(args.plan.change).toHaveBeenCalledWith(pairMoved(1))
+    await waitFor(() => expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 })))
   },
 }

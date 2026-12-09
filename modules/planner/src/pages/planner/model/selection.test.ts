@@ -1,8 +1,8 @@
-import { HOUR, parseLocal, type Occurrence } from '@lc/plan-domain'
+import { DAY, HOUR, parseLocal, type Occurrence } from '@lc/plan-domain'
 import { describe, expect, it } from 'vitest'
 
 import { eventKey } from '../../../shared/lib/event-key'
-import { addAll, follow, pickOf, resolve, toggle, turnKept } from './selection'
+import { addAll, follow, followDay, pickOf, resolve, toggle, turnKept } from './selection'
 
 const occ = (uid: string, start: string, over: Partial<Occurrence> = {}): Occurrence => {
   const s = parseLocal(start)
@@ -71,5 +71,23 @@ describe('selection', () => {
     const detached = { ...repeat, uid: 'r-detached' }
     expect(toggle(picks, detached)).toEqual([])
     expect(addAll(picks, [detached])).toEqual(picks)
+  })
+
+  it('followDay names the earliest landing once no member is left in the days shown', () => {
+    const week = { start: parseLocal('2026-03-02T00:00'), end: parseLocal('2026-03-09T00:00') }
+    expect(followDay([a, b], { days: 1, time: 0 }, week)).toBeNull()
+    expect(followDay([a, b], { days: 5, time: 0 }, week)).toBeNull()
+    expect(followDay([a, b], { days: 7, time: HOUR }, week)).toBe(a.s + 7 * DAY + HOUR)
+    expect(followDay([a, b], { days: -1, time: 0 }, week)).toBeNull()
+    expect(followDay([a, b], { days: -2, time: 0 }, week)).toBe(a.s - 2 * DAY)
+  })
+
+  it('followDay counts a member that reaches into the days shown, and moves an all-day one by days only', () => {
+    const week = { start: parseLocal('2026-03-09T00:00'), end: parseLocal('2026-03-16T00:00') }
+    const late = occ('l', '2026-03-08T22:30')
+    const overnight = { ...late, e: late.s + 2 * HOUR }
+    expect(followDay([overnight], { days: 0, time: HOUR / 2 }, week)).toBeNull()
+    const allDay = { ...occ('d', '2026-03-07T00:00', { allDay: true }), e: parseLocal('2026-03-08T00:00') }
+    expect(followDay([allDay], { days: 1, time: 3 * HOUR }, week)).toBe(allDay.s + DAY)
   })
 })

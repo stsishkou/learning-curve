@@ -61,9 +61,10 @@ export function describeStep({ change, subject }: HistoryStep): string {
     case 'event.split':
       return m.history_split({ name: subject, count: change.parts.length })
     case 'events.move':
-      return change.reason === 'rebalance'
-        ? m.history_rebalanced({ name: subject })
-        : m.history_replanned({ count: change.moves.length })
+      if (change.reason === 'rebalance') return m.history_rebalanced({ name: subject })
+      return change.paced
+        ? m.history_replanned({ count: change.moves.length })
+        : m.history_moved_many({ count: change.moves.length })
     case 'events.done':
       if (subject && change.uids.length === 1) {
         return change.done ? m.history_done({ name: subject }) : m.history_not_done({ name: subject })

@@ -43,7 +43,7 @@ import { reviewOffers } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
 import { BusyFeedDialog, useBusy, type BusySource } from '../../../features/busy-overlay'
@@ -91,7 +91,8 @@ import type { SlideHint } from '../model/slide'
 import { useAwayElsewhere } from '../model/use-away-elsewhere'
 import { useDialogFlags } from '../model/use-dialog-flags'
 import { useEventDraft } from '../model/use-event-draft'
-import { usePlanSession, type PlannerPlan } from '../model/use-plan-session'
+import { useGridSelection } from '../model/use-grid-selection'
+import { usePlanSession, type PlannerPlan, type PlanSession } from '../model/use-plan-session'
 import { usePlannerView } from '../model/use-planner-view'
 import { useQuietChange } from '../model/use-quiet-change'
 import { useRunwayOpen } from '../model/use-runway-open'
@@ -105,6 +106,7 @@ import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
 import { ProposalBar } from './ProposalBar'
 import { RuleWarningBar } from './RuleWarningBar'
+import { SelectionBar } from './SelectionBar'
 import { SickBar } from './SickBar'
 import { UndoBar } from './UndoBar'
 
@@ -189,8 +191,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const now = useNow()
   const mod = useModKey()
   const { hidden, toggle, solo, showOnly, showAll, reset } = useHiddenCalendars()
-  const session = usePlanSession(hostPlan)
-  const { plan: wholePlan } = session
+  const stored = usePlanSession(hostPlan)
+  const { plan: wholePlan } = stored
   const notes = useNotes(notesSource)
   // A change shown on the calendar before it is stored: every view draws the plan as it would be, and nothing can be
   // edited until it is stored or dropped, so that no edit is made to sessions that are not where they look.
@@ -211,7 +213,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         : undefined,
     [proposedPlan],
   )
-  const canEdit = session.canEdit && !proposedPlan
+  const canEdit = stored.canEdit && !proposedPlan
   // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
   const plan = useMemo(() => shownPlan(proposedPlan?.after ?? wholePlan), [proposedPlan, wholePlan])
   const nav = usePlannerView(plan, search, onSearchChange)
@@ -231,6 +233,17 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     : side.next || side.insights
       ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
       : ''
+  const kept = useCallback((o: Occurrence) => !(nav.hideDone && o.done), [nav.hideDone])
+  const selection = useGridSelection({ plan, hidden, kept, nav, canEdit, change: (next) => quiet.change(next) })
+  // Undo, redo and every jump along the history come through here: the group goes back to where it was, and a
+  // selection kept would point at slots its events have left.
+  const session: PlanSession = {
+    ...stored,
+    travel: (cursor) => {
+      selection.clear()
+      return stored.travel(cursor)
+    },
+  }
   const quiet = useQuietChange(session)
   // A sign-in to a calendar app comes back to the page with its outcome: that app's dialog shows how it went.
   const dialogs = useDialogFlags<DialogName>([
@@ -304,6 +317,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const [resized, setResized] = useState<ResizedDone | null>(null)
   // A done session made longer or shorter may mean the time it took rather than a new plan: the page asks which.
   const moveInGrid = (o: Occurrence, slot: { s: number; e: number }) => {
+    if (!selection.keys.has(eventKey(o))) selection.clear()
     if (o.done && isSession(o) && slot.e - slot.s !== o.e - o.s) setResized({ event: o, slot })
     else if (o.rrule) askScope({ o, slot })
     else quiet.change(moveOccurrence(o, slot))
@@ -351,6 +365,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     setPickedDay('s' in e ? ymd(e.s) : null)
     onSearchChange({ event: e.uid })
   }
+  // A plain click on an event in a grid: that event alone is wanted now.
+  const openInGrid = (e: PlanEvent) => {
+    selection.clear()
+    select(e)
+  }
   // A sitting of the unfinished row may be in any week: the grid goes there as it opens.
   const selectSitting = (e: PlanEvent) => {
     setPickedDay(null)
@@ -360,7 +379,6 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const exportHidden = useMemo(() => new Set([...hidden, ...hiddenCalendarIds(wholePlan)]), [hidden, wholePlan])
 
   const weekItems = useMemo(() => occurrences(plan, weekStart, weekStart + 7 * DAY, hidden), [plan, weekStart, hidden])
-  const kept = (o: Occurrence) => !(nav.hideDone && o.done)
   const monthItems =
     view === 'month'
       ? occurrences(plan, nav.monthGridStart, nav.monthGridStart + nav.monthWeeks * 7 * DAY, hidden).filter(kept)
@@ -818,22 +836,36 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         summary={expanded && view === 'week' && <BudgetLine plan={plan} weekItems={weekItems} week={weekStart} />}
         attention={attention}
       >
-        <LabelFilter
-          calendars={plan.calendars}
-          hidden={hidden}
-          onOnly={(ids) => solo(ids, allIds)}
-          onShowAll={showAll}
-        />
-        <Hint title={m.help_calendars_title()} text={m.help_calendars()} />
-        <CalendarFilter
-          calendars={plan.calendars}
-          hidden={hidden}
-          onToggle={toggle}
-          onSolo={only}
-          onShowAll={hidden.size ? showAll : undefined}
-          onManage={canEdit ? () => dialogs.show('calendars') : undefined}
-        />
+        {selection.members.length > 0 ? (
+          <SelectionBar
+            count={selection.members.length}
+            onShift={(days) => selection.moveBy({ days, time: 0 })}
+            onClear={selection.clear}
+          />
+        ) : (
+          <>
+            <LabelFilter
+              calendars={plan.calendars}
+              hidden={hidden}
+              onOnly={(ids) => solo(ids, allIds)}
+              onShowAll={showAll}
+            />
+            <Hint title={m.help_calendars_title()} text={m.help_calendars()} />
+            <CalendarFilter
+              calendars={plan.calendars}
+              hidden={hidden}
+              onToggle={toggle}
+              onSolo={only}
+              onShowAll={hidden.size ? showAll : undefined}
+              onManage={canEdit ? () => dialogs.show('calendars') : undefined}
+            />
+          </>
+        )}
       </PlannerToolbar>
+      {/* There from the start, whether or not anything is picked: a region added with its text is not always read. */}
+      <p role="status" className="sr-only">
+        {selection.announce}
+      </p>
 
       <div
         data-region="body"
@@ -853,7 +885,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               threads={nav.threads}
               items={gridItems}
               now={now}
-              onSelect={select}
+              onSelect={openInGrid}
               onMove={canEdit ? moveInGrid : undefined}
               onRemove={canEdit ? removeInGrid : undefined}
               onCreate={canEdit ? drafting.begin : undefined}
@@ -864,9 +896,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               busy={busyShown}
               onKeepAway={canEdit ? keepAway : undefined}
               selectedKey={selectedKey}
+              picked={selection.members}
+              onPick={selection.on ? selection.pick : undefined}
+              onClearPicks={selection.on ? selection.clear : undefined}
+              onMoveGroup={selection.on ? selection.moveBy : undefined}
               carried={carried}
               onDropIn={canEdit ? dropCarried : undefined}
-              onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
+              onTurn={canEdit ? selection.turn : undefined}
             />
           )}
           {view === 'month' && (
@@ -878,11 +914,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               items={monthItems}
               threads={nav.threads}
               now={now}
-              onSelect={select}
+              onSelect={openInGrid}
               onPickDay={nav.showWeek}
               onMove={canEdit ? moveInGrid : undefined}
-              onTurn={canEdit ? (day) => nav.goTo(day, true) : undefined}
+              onTurn={canEdit ? selection.turn : undefined}
               onDayOff={canEdit ? openDaysOff : undefined}
+              picked={selection.members}
+              onPick={selection.on ? selection.pick : undefined}
+              onClearPicks={selection.on ? selection.clear : undefined}
+              onMoveGroup={selection.on ? selection.moveBy : undefined}
             />
           )}
           {view === 'year' && (
@@ -1297,6 +1337,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                 { keys: 'Alt ← ↑ ↓ →', label: m.shortcut_move_event() },
                 { keys: 'Alt Shift ↑ ↓', label: m.shortcut_resize_event() },
                 { keys: 'Delete', label: m.shortcut_delete_event() },
+                { keys: `${mod}/Shift ${m.gesture_click()}`, label: m.shortcut_pick() },
+                { keys: `Shift ${m.gesture_drag()}`, label: m.shortcut_pick_box() },
+                { keys: 'Shift Enter', label: m.shortcut_pick_key() },
+                { keys: 'Alt ← ↑ ↓ →', label: m.shortcut_move_group() },
+                { keys: 'Esc', label: m.shortcut_clear_picks() },
               ]
             : []),
         ]}

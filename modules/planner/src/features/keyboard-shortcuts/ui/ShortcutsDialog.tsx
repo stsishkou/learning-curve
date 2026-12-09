@@ -24,7 +24,11 @@ export function ShortcutsDialog({ open, rows, onClose }: Props) {
     >
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[14px] md:grid-cols-2">
         {rows.map((row) => (
-          <div key={row.keys} className="flex items-center justify-between gap-3 border-b border-line-soft py-1.5">
+          // Moving one event and moving the selection share their keys.
+          <div
+            key={`${row.keys} ${row.label}`}
+            className="flex items-center justify-between gap-3 border-b border-line-soft py-1.5"
+          >
             <dt>{row.label}</dt>
             <dd>
               <Kbd>{row.keys}</Kbd>
