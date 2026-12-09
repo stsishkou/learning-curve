@@ -801,7 +801,7 @@ export const ExpandedReading: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
     await expect(getComputedStyle(heading).fontSize).toBe('22px')
-    const description = dialogOf(canvasElement).querySelector('pre')
+    const description = dialogOf(canvasElement).querySelector('[data-description]')
     if (!description) throw new Error('no description')
     await expect(getComputedStyle(description).fontSize).toBe('15.5px')
     await expect(getComputedStyle(description).maxWidth).not.toBe('none')

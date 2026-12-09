@@ -256,9 +256,11 @@ export function MonthGrid({
     return thread.kind === 'topic' && o.calendar === thread.calendar ? undefined : 'faded'
   }
   const parts: ThreadPart[] = items
-    .filter((o) => placeIn(o) >= 0)
     .toSorted((a, b) => a.s - b.s)
-    .map((o) => ({ key: eventKey(o), index: placeIn(o) + 1 }))
+    .flatMap((o) => {
+      const mark = thread?.marks.get(o.uid)
+      return mark ? [{ key: eventKey(o), ...mark }] : []
+    })
 
   return (
     <div ref={box} className="overflow-auto rounded-2xl lg:max-h-full">
@@ -383,9 +385,7 @@ export function MonthGrid({
             </div>
           )
         })}
-        {thread && (
-          <MonthThread grid={grid} parts={parts} color={colorOf(thread.calendar)} solid={thread.kind === 'topic'} />
-        )}
+        {thread && <MonthThread grid={grid} parts={parts} color={colorOf(thread.calendar)} />}
         {turn.waiting !== 0 && (
           <>
             <div

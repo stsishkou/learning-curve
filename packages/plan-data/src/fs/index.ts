@@ -6,6 +6,7 @@ import type {
   CalendarSignIn,
   CalendarTokens,
   FocusStore,
+  NotesStore,
   PlanLibrary,
   PlanRepository,
   PrivateSettings,
@@ -15,6 +16,7 @@ import type {
 import { createFsCalendarAccounts, type HostClients } from './calendar-accounts'
 import { createFsFocus } from './focus'
 import { createFsLibrary } from './library'
+import { createFsNotes } from './notes'
 import { canWritePlan, createFsPlans } from './plans'
 import { createFsSettings } from './settings'
 import { createFsSyncState } from './sync-state'
@@ -47,6 +49,8 @@ export interface FsPorts {
   readonly settings: PrivateSettings
   /** Each person's stopwatch, kept in `focus.json` */
   readonly focus: FocusStore
+  /** Each person's session notes, kept in `notes.json` */
+  readonly notes: NotesStore
   /** The host's account in each calendar app, kept in `local.json` */
   readonly calendarSignIn: CalendarSignIn
   /**
@@ -70,6 +74,7 @@ export function createFsPorts(options: FsOptions): FsPorts {
     syncState: createFsSyncState(options.dir, options.calendarIds),
     settings: createFsSettings(options.dir, options.busyFeedFromHost),
     focus: createFsFocus(options.dir),
+    notes: createFsNotes(options.dir),
     calendarSignIn: accounts.signIn,
     calendarTokens: accounts.tokens,
     canWrite: () => canWritePlan(options.dir),

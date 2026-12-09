@@ -1326,7 +1326,7 @@ export function WeekGrid({
               points={threadPoints(thread.events, { from: weekStart, to: weekStart + dayCount * DAY })}
               color={colorOf(thread.calendar)}
               gutter={gutter}
-              solid={thread.kind === 'topic'}
+              marks={thread.marks}
               around={thread}
             />
           )}

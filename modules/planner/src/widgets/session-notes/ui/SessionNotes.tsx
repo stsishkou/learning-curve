@@ -1,0 +1,123 @@
+import { fmtDay } from '@lc/i18n/format'
+import { m } from '@lc/i18n/messages'
+import { parseLocal, type Plan, type PlanEvent } from '@lc/plan-domain'
+import {
+  NOTE_SECTIONS,
+  connectedKeys,
+  fromLastTime,
+  noteHeading,
+  noteKeyOf,
+  sessionOfKey,
+  type LastTime,
+} from '@lc/plan-domain/notes'
+import { Button, Pencil } from '@lc/ui'
+import { useId, useState } from 'react'
+
+import { MarkdownText } from '../../../shared/ui'
+import type { Notes } from '../model/use-notes'
+import { noteLocale } from '../model/use-notes'
+import { NoteEditor } from './NoteEditor'
+
+const dayOf = (local: string) => fmtDay(parseLocal(local))
+
+/** Where the last connected session said to start: shown where a session opens. */
+export function LastTimeNote({ last }: { last: LastTime }) {
+  return (
+    <section
+      className="grid gap-1 rounded-[10px] border border-focus/40 bg-surface-2 px-3.5 py-2.5"
+      aria-label={m.notes_from_last_time()}
+    >
+      <p className="text-[12.5px] text-muted">
+        <span className="font-semibold text-ink">{m.notes_from_last_time()}</span> ·{' '}
+        {m.notes_from_session({ title: last.title, date: dayOf(last.start) })}
+      </p>
+      <MarkdownText className="text-[14px]/[1.5]" text={last.text} />
+    </section>
+  )
+}
+
+interface Props {
+  plan: Plan
+  /** A session: other events have no notes */
+  event: PlanEvent
+  notes: Notes
+  /** The card is expanded: the editor and the rendered note side by side */
+  expanded: boolean
+}
+
+/**
+ * A session's notes in its card: what the last connected session left for this one, this session's note (rendered,
+ * with Edit), and the notes of the sessions connected to it, folded.
+ */
+export function SessionNotes({ plan, event, notes, expanded }: Props) {
+  const [editing, setEditing] = useState(false)
+  const titleId = useId()
+  const key = noteKeyOf(event)
+  const note = notes.byKey.get(key) ?? null
+  const last = fromLastTime(plan, notes.byKey, event.uid)
+  const others = connectedKeys(plan, event.uid).flatMap((k) => {
+    const written = notes.byKey.get(k)
+    const session = sessionOfKey(plan, k)
+    return written && session && written.markdown.trim() ? [{ key: k, session, note: written }] : []
+  })
+  const size = expanded ? 'text-[15px]/[1.6]' : 'text-[14px]/[1.55]'
+  return (
+    <div className="mt-3.5 grid gap-2.5">
+      {last && <LastTimeNote last={last} />}
+      <section className="grid gap-1.5" aria-labelledby={titleId}>
+        <div className="flex items-center gap-2">
+          <h3 id={titleId} className="text-[13px] font-semibold">
+            {m.notes_title()}
+          </h3>
+          {notes.canWrite && (
+            <Button
+              className="ml-auto flex items-center gap-1.5 px-2.5 py-1 text-[13px]"
+              aria-pressed={editing}
+              icon={editing ? undefined : <Pencil size={14} aria-hidden />}
+              label={editing ? m.notes_done_editing() : m.notes_edit()}
+              onClick={() => setEditing((on) => !on)}
+            />
+          )}
+        </div>
+        {editing ? (
+          <NoteEditor
+            noteKey={key}
+            note={note}
+            onSave={notes.save}
+            label={m.notes_editor_label({ title: event.title })}
+            wide={expanded}
+          />
+        ) : note?.markdown.trim() ? (
+          <div className={`rounded-[10px] bg-surface-2 px-3.5 py-3 ${size} ${expanded ? 'max-w-[75ch]' : ''}`}>
+            <MarkdownText text={note.markdown} />
+          </div>
+        ) : (
+          <p className="text-[13px] text-muted">
+            {m.notes_empty({
+              sections: NOTE_SECTIONS.map((section) => noteHeading(section, noteLocale())).join(' · '),
+            })}
+          </p>
+        )}
+      </section>
+      {others.some((o) => o.key !== key) && (
+        <details className="group rounded-[10px] border border-line px-3.5 py-2">
+          <summary className="cursor-pointer text-[13px] font-semibold">
+            {m.notes_connected({ count: others.length })}
+          </summary>
+          <ol className="mt-2 grid gap-3">
+            {others.map((o) => (
+              <li key={o.key} className="grid gap-1" aria-current={o.key === key ? 'true' : undefined}>
+                <p className="text-[12.5px] text-muted">
+                  <span className={o.key === key ? 'font-semibold text-ink' : 'text-ink'}>{o.session.title}</span> ·{' '}
+                  {dayOf(o.session.start)}
+                  {o.key === key && ` · ${m.notes_this_session()}`}
+                </p>
+                {o.key !== key && <MarkdownText className="text-[13.5px]/[1.5]" text={o.note.markdown} />}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </div>
+  )
+}

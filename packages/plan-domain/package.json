@@ -11,6 +11,7 @@
     "./sync": "./src/sync/index.ts",
     "./rebalance": "./src/rebalance/index.ts",
     "./focus": "./src/focus/index.ts",
+    "./notes": "./src/notes/index.ts",
     "./fixtures": "./src/fixtures/index.ts"
   },
   "scripts": {

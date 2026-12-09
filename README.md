@@ -718,7 +718,7 @@ The plan is described so that a model can change it without guessing. Three docu
 | `GET /api/focus` | The shared Focus stopwatch and today's queue: everything a screen draws |
 | `POST /api/focus` | One press (`start`, `pause`, `reset`, `finish`, `restore`, `rhythm`, `break`, `skip`) naming the revision it saw; 409 with the current snapshot when the stopwatch moved meanwhile |
 | `GET /api/focus/events` | Server-sent events: the snapshot again after every change of the stopwatch or the plan |
-| `pnpm run mcp` | An MCP server over stdio: tools `get_guide`, `get_plan`, `get_accuracy`, `preview_update`, `apply_update`, `rebalance_calendar`; resources `plan://guide`, `plan://plan`, `plan://schema/plan`, `plan://schema/update`; prompt `change_plan` |
+| `pnpm run mcp` | An MCP server over stdio: tools `get_guide`, `get_plan`, `get_accuracy`, `get_notes`, `preview_update`, `apply_update`, `rebalance_calendar`; resources `plan://guide`, `plan://plan`, `plan://schema/plan`, `plan://schema/update`; prompt `change_plan` |
 
 `rebalance_calendar` works out a re-balance of one calendar and changes nothing itself. It returns the moves as
 an update to pass to `preview_update` and `apply_update`, with the same report the dialog shows.

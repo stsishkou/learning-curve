@@ -81,6 +81,7 @@ import { BudgetLine } from '../../../widgets/budget-panel'
 import { MonthGrid } from '../../../widgets/month-grid'
 import { NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
+import { NotesDialog, SessionNotes, useNotes, type NotesSource } from '../../../widgets/session-notes'
 import { WeekGrid } from '../../../widgets/week-grid'
 import { YearGrid } from '../../../widgets/year-grid'
 import { buildActions, type DialogName } from '../model/build-actions'
@@ -133,6 +134,8 @@ export interface PlannerAbilities {
    * page is to start its stopwatch as it opens, as Continue now does
    */
   focus?: ((uid: string, start?: boolean) => void) | undefined
+  /** Present when the host keeps the person's notes on their sessions: the card of a session shows and edits them */
+  notes?: NotesSource | undefined
 }
 
 /** What other modules and the host put into the page: their own controls and dialogs */
@@ -181,13 +184,14 @@ function takenLabel(steps: HistoryStep[]): string {
  */
 export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPageProps) {
   const { search, onSearchChange } = url
-  const { library, busy, sync, rebalance, focus: onFocus } = abilities ?? {}
+  const { library, busy, sync, rebalance, focus: onFocus, notes: notesSource } = abilities ?? {}
   const { renderActions, renderExport, commands } = slots ?? {}
   const now = useNow()
   const mod = useModKey()
   const { hidden, toggle, solo, showOnly, showAll, reset } = useHiddenCalendars()
   const session = usePlanSession(hostPlan)
   const { plan: wholePlan } = session
+  const notes = useNotes(notesSource)
   // A change shown on the calendar before it is stored: every view draws the plan as it would be, and nothing can be
   // edited until it is stored or dropped, so that no edit is made to sessions that are not where they look.
   const [proposal, setProposal] = useState<PlanChange[] | null>(null)
@@ -495,6 +499,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     help: { on: helpOn, toggle: toggleHelp },
     iconsOnly: { on: iconsOnly, toggle: toggleIconsOnly },
     trashCount,
+    notesCount: notes ? [...notes.byKey.values()].filter((n) => n.markdown.trim()).length : undefined,
     overdueCount: overdue.length,
     open: dialogs.show,
     newEvent: () => drafting.begin(),
@@ -997,6 +1002,20 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             : undefined
         }
         onFocus={onFocus}
+        renderNotes={
+          notes && selected && isSession(selected)
+            ? (card) => (
+                <SessionNotes
+                  // Not the bare uid: the card's own parts take that key beside it.
+                  key={`notes-${selected.uid}`}
+                  plan={wholePlan}
+                  event={selected}
+                  notes={notes}
+                  expanded={card.expanded}
+                />
+              )
+            : undefined
+        }
         onBooked={unfinished.openBooked}
         onOpen={(uid) => {
           const sitting = plan.events.find((e) => e.uid === uid)
@@ -1140,6 +1159,18 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           if (search.open) onSearchChange({ open: undefined })
         }}
       />
+      {notes && (
+        <NotesDialog
+          plan={wholePlan}
+          notes={notes}
+          open={dialogs.isOpen('notes')}
+          onClose={() => dialogs.hide('notes')}
+          onOpen={(uid) => {
+            const sitting = plan.events.find((e) => e.uid === uid)
+            if (sitting) selectSitting(sitting)
+          }}
+        />
+      )}
       <TrashDialog
         plan={wholePlan}
         trash={session.trash}

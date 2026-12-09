@@ -48,10 +48,17 @@ import {
   Timer,
   Trash2,
 } from '@lc/ui'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import { ratioOf, reminderText, useKept } from '../../../shared/lib'
-import { AwaySwitchFields, PartMark, RepeatScopeDialog, SittingBar, sittingLabel } from '../../../shared/ui'
+import {
+  AwaySwitchFields,
+  MarkdownText,
+  PartMark,
+  RepeatScopeDialog,
+  SittingBar,
+  sittingLabel,
+} from '../../../shared/ui'
 import { repeatText } from '../model/repeat-text'
 import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
 import { useEventExpanded } from '../model/use-event-expanded'
@@ -62,18 +69,6 @@ import { OverlapNote, type Overlap } from './OverlapNote'
 import { SpentTime } from './SpentTime'
 
 const URL_PATTERN = /(https?:\/\/\S+)/g
-
-const linkify = (text: string) =>
-  text.split(URL_PATTERN).map((part, i) =>
-    /^https?:\/\//.test(part) ? (
-      // oxlint-disable-next-line react/no-array-index-key -- the parts of one description never reorder
-      <a key={i} className="text-focus underline" href={part} target="_blank" rel="noreferrer">
-        {part}
-      </a>
-    ) : (
-      part
-    ),
-  )
 
 const NO_BUSY: BusyBlock[] = []
 
@@ -143,6 +138,8 @@ interface Props {
   reminders?: { on: boolean; lead: number } | undefined
   /** Present where the page keeps days off: called, with the new event's form closed, to add time away there */
   onTimeOff?: ((away: TimeOff) => void) | undefined
+  /** The event's notes, drawn under its description; told whether the card is expanded */
+  renderNotes?: ((card: { expanded: boolean }) => ReactNode) | undefined
 }
 
 const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
@@ -170,6 +167,7 @@ export function EventDialog({
   onBooked,
   reminders,
   onTimeOff,
+  renderNotes,
 }: Props) {
   // A closing dialog fades out with what it showed, not with the empty form for a new event.
   const kept = useKept(
@@ -698,12 +696,14 @@ export function EventDialog({
             </div>
           )}
           {event.description && (
-            <pre
-              className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 font-sans ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'} wrap-anywhere whitespace-pre-wrap`}
+            <div
+              data-description
+              className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
             >
-              {linkify(event.description)}
-            </pre>
+              <MarkdownText text={event.description} />
+            </div>
           )}
+          {renderNotes?.({ expanded: big })}
           {canEdit && (
             <EventNudge
               event={event}

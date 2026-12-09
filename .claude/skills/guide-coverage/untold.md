@@ -31,7 +31,8 @@ then goes into its row of [coverage.md](coverage.md).
   the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`; its Later, the stopwatch's `postpone` command that
   moves a session in the plan (`382938b`); Shift later, the same press with `push`, and the mark for any event with
   a reminder (`ed7960e`, `bc076a0`, `1e3ba93`, `8d541f3`).
-  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence of launch, snapshot and event stream.
+  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence
+  of launch, snapshot and event stream.
 - **Plans in a database** (area: Database store)
   Blocked: the migration has no design and no code yet. Written in the change that lands the store.
   Visual: a topology of the ports with two stores behind them.
@@ -60,5 +61,12 @@ Features built after the guide's pinned commit that no chapter tells.
   Source: `docs/superpowers/plans/2026-11-29-trash-selection.md`.
 - **The timeline's weekly load** (area: Planner)
   Source: `docs/superpowers/plans/2026-12-01-timeline-weekly-load.md`.
+- **Notes on a session, apart from the plan** (area: Session notes)
+  Source: `docs/superpowers/specs/2026-12-09-session-notes-design.md`, `docs/specs/session-notes.md`; commits
+  `d6bc557`, `d9af564`, `dd7e5e9`, `c7fa6a5`, `255fbfe`, `a059840`, `ba710d1`. A second store beside the plan behind
+  the `NotesStore` port and its contract suite, revisions instead of history, lines the server places so the Mac app
+  and the page add the same way, the fixtures both sides decode, Markdown in the card with a lazily loaded editor, and
+  export to Markdown files an Obsidian vault reads. Belongs after chapter 30, `mac-app`. Visual: the stories of
+  `Planner/Widgets/SessionNotes` and `Planner/Widgets/NotesDialog`; a sequence of a line from ⌃⌥N to the note.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.

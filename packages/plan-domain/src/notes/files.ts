@@ -1,0 +1,172 @@
+import { courseShort, isSession, type Plan, type PlanEvent } from '../core'
+import { sessionOfKey } from './connected'
+import { noteKeyOf, notesByKey, type SessionNote } from './note'
+
+/** One Markdown file of an export: where it goes in the archive, and its text. */
+export interface NoteFile {
+  path: string
+  text: string
+}
+
+/** A file offered for import: its name and its text. */
+export interface IncomingFile {
+  name: string
+  text: string
+}
+
+/** What an import would do with one file. */
+export interface ImportRow {
+  name: string
+  /** The note it goes to; null when it names no session of the plan and no stored note */
+  key: string | null
+  title: string
+  status: 'new' | 'changed' | 'same' | 'unmatched'
+}
+
+const SLUG_MAX = 60
+
+/** A file-name part from any text: lower case, letters and digits of any script, joined by `-`. */
+export function noteSlug(text: string): string {
+  const slug = text
+    .toLocaleLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, '-')
+    .replaceAll(/^-+|-+$/g, '')
+    .slice(0, SLUG_MAX)
+    .replace(/-+$/, '')
+  return slug || 'note'
+}
+
+type Value = string | number | boolean | readonly string[]
+
+// Strings are written as JSON, which YAML reads as a double-quoted scalar; dates and times stay bare, so Obsidian
+// types them as dates.
+const BARE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?)?$/
+
+function yamlLine(key: string, value: Value): string {
+  if (typeof value === 'number' || typeof value === 'boolean') return `${key}: ${String(value)}`
+  if (typeof value === 'string') return `${key}: ${BARE.test(value) ? value : JSON.stringify(value)}`
+  return [`${key}:`, ...value.map((item) => `  - ${JSON.stringify(item)}`)].join('\n')
+}
+
+const LINK = /https?:\/\/[^\s<>()[\]"'`]+/g
+
+/** The addresses a note's text links to, each once, in the order they appear. */
+const linksOf = (markdown: string): string[] => [...new Set(markdown.match(LINK) ?? [])]
+
+const seconds = (local: string) => `${local}:00`
+
+function frontMatter(plan: Plan, note: SessionNote, sittings: readonly PlanEvent[]): [string, Value][] {
+  const [first] = sittings
+  const last = sittings.at(-1)
+  const at = (key: string, value: Value | undefined): [string, Value][] =>
+    value === undefined || (Array.isArray(value) && !value.length) ? [] : [[key, value]]
+  const ends: [string, Value][] = [...at('created', note.created), ...at('updated', note.updated)]
+  if (!first || !last) return [['uid', note.key], ...ends, ['removed', true]]
+  const calendar = plan.calendars.find((c) => c.id === first.calendar)
+  const logged = sittings.filter((e) => e.done && e.actual !== undefined)
+  const done = sittings.every((e) => e.done)
+  return [
+    ['uid', note.key],
+    ['title', first.title],
+    ...at('course', calendar?.name),
+    ['course_id', first.calendar],
+    ['kind', first.kind],
+    ['date', first.start.slice(0, 10)],
+    ['start', seconds(first.start)],
+    ['end', seconds(last.end)],
+    ['timezone', plan.meta.timezone],
+    ['done', done],
+    ...at('actual_minutes', logged.length ? logged.reduce((sum, e) => sum + (e.actual ?? 0), 0) : undefined),
+    ...at('began', first.began === undefined ? undefined : seconds(first.began)),
+    ...at('unfinished', last.unfinished ? true : undefined),
+    ...at('tags', calendar ? [courseShort(calendar), ...(calendar.labels ?? [])].map(noteSlug) : undefined),
+    ...at('links', linksOf(note.markdown)),
+    ...ends,
+  ]
+}
+
+function pathOf(plan: Plan, note: SessionNote, root: PlanEvent | null): string {
+  if (!root) return `_removed/${noteSlug(note.key)}.md`
+  const calendar = plan.calendars.find((c) => c.id === root.calendar)
+  const course = noteSlug(calendar ? courseShort(calendar) : root.calendar)
+  const when = `${root.start.slice(0, 10)}-${root.start.slice(11, 13)}${root.start.slice(14, 16)}`
+  return `${course}/${when}-${noteSlug(root.title)}.md`
+}
+
+/**
+ * Every note as a Markdown file with flat YAML front matter, the format Obsidian, Hugo, Jekyll, Bear and Apple Notes
+ * read: one folder per course, `YYYY-MM-DD-HHmm-<title>.md`, and the notes of sessions that are gone in `_removed/`.
+ * The `uid` is what an import matches on; the name is for people.
+ */
+export function noteFiles(plan: Plan, notes: readonly SessionNote[]): NoteFile[] {
+  const placed = notes.map((note) => {
+    const sittings = plan.events
+      .filter((e) => isSession(e) && noteKeyOf(e) === note.key)
+      .toSorted((a, b) => a.start.localeCompare(b.start))
+    const root = sittings.length ? sessionOfKey(plan, note.key) : null
+    return { note, sittings, path: pathOf(plan, note, root) }
+  })
+  const taken = new Set<string>()
+  return placed
+    .toSorted((a, b) => a.path.localeCompare(b.path) || a.note.key.localeCompare(b.note.key))
+    .map(({ note, sittings, path }) => {
+      let unique = path
+      for (let n = 2; taken.has(unique); n += 1) unique = path.replace(/\.md$/, `-${n}.md`)
+      taken.add(unique)
+      const head = frontMatter(plan, note, sittings).map(([key, value]) => yamlLine(key, value))
+      const body = note.markdown.replace(/\s+$/, '')
+      return { path: unique, text: ['---', ...head, '---', '', ...(body ? [body, ''] : [])].join('\n') }
+    })
+}
+
+function scalar(raw: string): string {
+  const value = raw.trim()
+  if (value.startsWith('"')) {
+    try {
+      const parsed: unknown = JSON.parse(value)
+      return typeof parsed === 'string' ? parsed : value
+    } catch {
+      return value.slice(1, -1)
+    }
+  }
+  if (value.startsWith("'") && value.endsWith("'") && value.length > 1) return value.slice(1, -1).replaceAll("''", "'")
+  return value
+}
+
+/** A note file read back: the `uid` and `title` of its front matter, null when absent, and its body. */
+export function parseNoteFile(text: string): { uid: string | null; title: string | null; body: string } {
+  const normalized = text.replace(/^﻿/, '').replaceAll(/\r\n?/g, '\n')
+  const lines = normalized.split('\n')
+  const close = lines[0] === '---' ? lines.findIndex((line, i) => i > 0 && (line === '---' || line === '...')) : -1
+  if (close < 0) return { uid: null, title: null, body: normalized }
+  const fields = new Map<string, string>()
+  for (const line of lines.slice(1, close)) {
+    const match = /^([A-Za-z_][\w-]*):[ \t]*(.*)$/.exec(line)
+    if (match?.[1] !== undefined && match[2] !== undefined) fields.set(match[1], scalar(match[2]))
+  }
+  const body = lines
+    .slice(close + 1)
+    .join('\n')
+    .replace(/^\n/, '')
+  return { uid: fields.get('uid') || null, title: fields.get('title') || null, body }
+}
+
+const sameText = (a: string, b: string) => a.replace(/\s+$/, '') === b.replace(/\s+$/, '')
+
+/**
+ * What importing `files` would do: each file goes to the note of the session its `uid` names (a sitting's uid names
+ * its session's), or to a stored note of that key; anything else matches nothing.
+ */
+export function importRows(files: readonly IncomingFile[], plan: Plan, notes: readonly SessionNote[]): ImportRow[] {
+  const stored = notesByKey(notes)
+  return files.map(({ name, text }): ImportRow => {
+    const file = parseNoteFile(text)
+    const event = file.uid === null ? undefined : plan.events.find((e) => e.uid === file.uid && isSession(e))
+    const key = event ? noteKeyOf(event) : file.uid !== null && stored.has(file.uid) ? file.uid : null
+    if (key === null) return { name, key: null, title: file.title ?? name, status: 'unmatched' }
+    const title = sessionOfKey(plan, key)?.title ?? file.title ?? name
+    const note = stored.get(key)
+    const status = !note ? 'new' : sameText(note.markdown, file.body) ? 'same' : 'changed'
+    return { name, key, title, status }
+  })
+}

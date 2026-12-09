@@ -28,6 +28,10 @@ struct GeneralSettings: View {
                     Text("Start and pause with ⌃⌥P")
                     Text("Works in any app.")
                 }
+                Toggle(isOn: $settings.noteHotKey) {
+                    Text("Add to the note with ⌃⌥N")
+                    Text("A line for the note of the session timed or due now, from any app.")
+                }
             }
             Section("Start and login") {
                 Toggle("Open at login", isOn: $atLogin)

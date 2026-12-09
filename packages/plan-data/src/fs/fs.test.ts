@@ -20,6 +20,7 @@ import { parseCalendarSync } from '@lc/plan-domain/sync'
 import { CalendarAuthError, DEFAULT_PLAN, LOCAL_OWNER } from '@lc/plan-service'
 import {
   describeFocusStore,
+  describeNotesStore,
   describePlanLibrary,
   describePlanRepository,
   describePrivateSettings,
@@ -83,6 +84,44 @@ test('another person’s focus state is kept in their own folder', async () => {
   await portsIn(dir).focus.write(someone, { ...EMPTY_FOCUS, revision: 1 }, 0)
   expect(existsSync(join(dir, 'people', 'someone', 'focus.json'))).toBe(true)
   expect(existsSync(join(dir, 'focus.json'))).toBe(false)
+})
+
+describeNotesStore('fs notes', () => Promise.resolve({ store: seededPorts().notes, owner: LOCAL_OWNER }))
+
+test.each([
+  ['an empty file', ''],
+  ['broken JSON', '{"notes": ['],
+  ['notes that cannot be read', '{"version":1,"notes":[{"key":3}]}'],
+])('notes.json holding %s reads as no notes, and the next write replaces it', async (_name, text) => {
+  const dir = seededDir()
+  writeFileSync(join(dir, 'notes.json'), text)
+  const { notes } = portsIn(dir)
+  expect(await notes.read(LOCAL_OWNER)).toEqual([])
+  const note = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+  }
+  expect(await notes.write(LOCAL_OWNER, note, 0)).toEqual({ ok: true, value: undefined })
+  expect(await portsIn(dir).notes.read(LOCAL_OWNER)).toEqual([note])
+  expect(JSON.parse(readFileSync(join(dir, 'notes.json'), 'utf8'))).toEqual({ version: 1, notes: [note] })
+})
+
+test('another person’s notes are kept in their own folder', async () => {
+  const dir = seededDir()
+  const someone = parseUserId('someone')
+  const note = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+  }
+  await portsIn(dir).notes.write(someone, note, 0)
+  expect(existsSync(join(dir, 'people', 'someone', 'notes.json'))).toBe(true)
+  expect(existsSync(join(dir, 'notes.json'))).toBe(false)
 })
 
 test('a directory with no plan.json reads as the bundled plan and cannot be written', async () => {

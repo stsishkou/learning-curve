@@ -29,6 +29,7 @@ import {
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
+import { fromLastTime } from '@lc/plan-domain/notes'
 import {
   Button,
   calendarColor,
@@ -52,6 +53,13 @@ import type { BusySource } from '../../../features/busy-overlay'
 import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
+import {
+  FinishNotePrompt,
+  LastTimeNote,
+  TimedNoteLine,
+  useNotes,
+  type NotesSource,
+} from '../../../widgets/session-notes'
 import { CountdownRing, MinuteGrid } from '../../../widgets/watch-faces'
 import type { GlassFace } from '../model/blocks'
 import { finishedIn } from '../model/finish'
@@ -94,6 +102,8 @@ interface Props {
   startNow?: boolean | undefined
   /** Called once the page has acted on `startNow`, started or not: the host drops it, so a reload does not start it */
   onStartHandled?: (() => void) | undefined
+  /** The owner's session notes: where the last part said to start, a line while timed and one after Finish */
+  notes?: NotesSource | undefined
 }
 
 const MINUTE = 60_000
@@ -206,6 +216,9 @@ export function FocusPage(props: Props) {
   // The stopwatch as Finish found it, while Undo can still give it back.
   const [undo, setUndo] = useState<{ kept: StopwatchState | null } | null>(null)
   const [note, setNote] = useState('')
+  const notes = useNotes(props.notes)
+  // The session Finish logged, while its one line is asked for.
+  const [prompt, setPrompt] = useState<string | null>(null)
   useEffect(() => {
     if (!undo) return undefined
     const timer = setTimeout(() => setUndo(null), UNDO_MS)
@@ -235,6 +248,7 @@ export function FocusPage(props: Props) {
   // The bar reaches the plan or the typical length, whichever is longer, so the tick for the typical one fits on it.
   const span = Math.max(planned, likely ?? 0)
   const linkedBar = linked && groupBar(linked)
+  const last = notes && session ? fromLastTime(plan, notes.byKey, session.uid) : null
   // The minutes of the sittings before this one come first on the bar, before the stopwatch's.
   const earlier = (linked?.doneMinutes ?? 0) * MINUTE
   const share = (ms: number) => `${(ms / (earlier + span)) * 100}%`
@@ -350,6 +364,7 @@ export function FocusPage(props: Props) {
         typical: alike && { ratio: alike.typical.ratio, count: alike.count },
         rest: null,
       })
+      setPrompt(event.uid)
       setUndo({ kept })
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
@@ -398,6 +413,7 @@ export function FocusPage(props: Props) {
       typical: alike && { ratio: alike.typical.ratio, count: alike.count },
       rest: null,
     })
+    setPrompt(event.uid)
     setUndo({ kept: cleared })
   }
 
@@ -443,6 +459,7 @@ export function FocusPage(props: Props) {
       if (kept) watch.restore(kept)
       pick(finished.uid)
       setLogged(null)
+      setPrompt(null)
       setUndo(null)
       setNote(m.focus_undone({ time: fmtDuration(loggedMinutes(kept?.banked ?? 0) * MINUTE) }))
     } catch (err) {
@@ -703,6 +720,11 @@ export function FocusPage(props: Props) {
                       </p>
                     </div>
                   )}
+                  {last && (
+                    <div className="mx-auto mt-3 max-w-[520px] text-left">
+                      <LastTimeNote last={last} />
+                    </div>
+                  )}
                 </div>
 
                 <div
@@ -876,6 +898,9 @@ export function FocusPage(props: Props) {
                     <RotateCcw size={16} aria-hidden />
                   </Button>
                 </div>
+                {notes?.canWrite && watch.timed === session.uid && (
+                  <TimedNoteLine key={session.uid} notes={notes} uid={session.uid} />
+                )}
                 {!linkOnTop && courseLink}
               </>
             ) : (
@@ -933,6 +958,15 @@ export function FocusPage(props: Props) {
                 </span>
               )}
             </p>
+            {notes?.canWrite && logged && prompt === logged.uid && (
+              <FinishNotePrompt
+                key={logged.uid}
+                notes={notes}
+                plan={plan}
+                uid={logged.uid}
+                onClose={() => setPrompt(null)}
+              />
+            )}
           </div>
         </section>
 

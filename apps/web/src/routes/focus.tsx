@@ -5,8 +5,10 @@ import { useState } from 'react'
 
 import { getBusy, getBusyFeed } from '#/server/busy'
 import { getFocus } from '#/server/focus'
+import { getNotes } from '#/server/notes'
 import { getPlanView, savePlanChange } from '#/server/plan'
 import { focusSource } from '#/shell/focus-source'
+import { notesSource } from '#/shell/notes-source'
 
 /**
  * The focus page of the planner module at `/focus`: one session and a stopwatch that logs the time it took. The
@@ -15,8 +17,8 @@ import { focusSource } from '#/shell/focus-source'
 export const Route = createFileRoute('/focus')({
   validateSearch: parseFocusSearch,
   loader: async () => {
-    const [view, feed, focus] = await Promise.all([getPlanView(), getBusyFeed(), getFocus()])
-    return { view, feed, focus }
+    const [view, feed, focus, notes] = await Promise.all([getPlanView(), getBusyFeed(), getFocus(), getNotes()])
+    return { view, feed, focus, notes }
   },
   head: () => ({ meta: [{ title: m.focus() }] }),
   component: FocusRoute,
@@ -25,7 +27,7 @@ export const Route = createFileRoute('/focus')({
 function FocusRoute() {
   const router = useRouter()
   const navigate = Route.useNavigate()
-  const { view, feed, focus } = Route.useLoaderData()
+  const { view, feed, focus, notes } = Route.useLoaderData()
   // One source for the life of the page: its stream outlives every re-read of the plan.
   const [source] = useState(() => focusSource(focus, () => void router.invalidate()))
   const { plan, access } = view
@@ -48,6 +50,7 @@ function FocusRoute() {
       onStartHandled={() =>
         void navigate({ search: (prev) => ({ ...prev, start: undefined }), replace: true, resetScroll: false })
       }
+      notes={notesSource(notes, () => router.invalidate())}
       expanded={expanded === true}
       onExpandedChange={(next) =>
         void navigate({ search: (prev) => ({ ...prev, expanded: next || undefined }), resetScroll: false })
