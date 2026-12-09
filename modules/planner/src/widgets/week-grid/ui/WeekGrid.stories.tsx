@@ -1247,3 +1247,170 @@ export const DaysAwayAreTintedWhateverIsShown: Story = {
     await expect(canvasElement.querySelectorAll('[data-away]:not([data-column])')).toHaveLength(2)
   },
 }
+
+const picking = { onPick: fn<(events: Occurrence[], how: 'toggle' | 'add') => void>(), onClearPicks: fn() }
+const occurrenceOf = (card: HTMLElement, items: readonly Occurrence[]) => {
+  const found = items.find((o) => `${o.uid}-${o.s}` === card.dataset.key)
+  if (!found) throw new Error('the card is not among the items')
+  return found
+}
+const resetPicking = () => {
+  picking.onPick.mockClear()
+  picking.onClearPicks.mockClear()
+}
+
+/** A Ctrl, Meta or Shift click picks the event instead of opening it. */
+export const ModifierClickPicks: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const card = timedCard(canvasElement)
+    if (!card) throw new Error('no card')
+    const o = occurrenceOf(card, args.items)
+    for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey'] as const) {
+      await fireEvent.click(card, { [modifier]: true })
+      await expect(picking.onPick).toHaveBeenLastCalledWith([o], 'toggle')
+    }
+    await expect(picking.onPick).toHaveBeenCalledTimes(3)
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await fireEvent.click(card)
+    await expect(args.onSelect).toHaveBeenCalledOnce()
+  },
+}
+
+/** The same click on a chip of the all-day row. */
+export const ModifierClickPicksAnAllDayChip: Story = {
+  args: {
+    ...picking,
+    items: weekWith(
+      extra({
+        title: 'Дача',
+        start: `${ymd(fixtureWeek)}T00:00`,
+        end: `${ymd(fixtureWeek + DAY)}T00:00`,
+        allDay: true,
+      }),
+    ),
+  },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const chip = [...canvasElement.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent.includes('Дача'))
+    if (!chip) throw new Error('no chip')
+    await fireEvent.click(chip, { ctrlKey: true })
+    await expect(picking.onPick).toHaveBeenCalledOnce()
+    await expect(picking.onPick.mock.calls[0]?.[1]).toBe('toggle')
+    await expect(args.onSelect).not.toHaveBeenCalled()
+  },
+}
+
+/** Shift+Enter and Shift+Space pick the focused event; the button's own click does not open it. */
+export const ShiftEnterPicks: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const card = timedCard(canvasElement)
+    if (!card) throw new Error('no card')
+    const o = occurrenceOf(card, args.items)
+    card.focus()
+    await userEvent.keyboard('{Shift>}{Enter}{/Shift}')
+    await expect(picking.onPick).toHaveBeenLastCalledWith([o], 'toggle')
+    await userEvent.keyboard('{Shift>} {/Shift}')
+    await expect(picking.onPick).toHaveBeenCalledTimes(2)
+    await expect(picking.onPick).toHaveBeenLastCalledWith([o], 'toggle')
+    await expect(args.onSelect).not.toHaveBeenCalled()
+  },
+}
+
+const mondayColumn = (root: HTMLElement) => columnOf(root, ymd(fixtureWeek))
+const wednesdayColumn = (root: HTMLElement) => columnOf(root, ymd(fixtureWeek + 2 * DAY))
+/** Presses on the empty top of Monday and releases near the bottom of Wednesday. */
+const drawBox = async (root: HTMLElement, held: { shiftKey?: boolean }, check?: () => Promise<void>) => {
+  const from = mondayColumn(root).getBoundingClientRect()
+  const to = wednesdayColumn(root).getBoundingClientRect()
+  const start = { ...MOUSE, ...held, clientX: from.x + 3, clientY: from.top + 2 }
+  const end = { ...MOUSE, ...held, clientX: to.x + to.width - 3, clientY: to.bottom - 2 }
+  await fireEvent.pointerDown(mondayColumn(root), start)
+  await fireEvent.pointerMove(mondayColumn(root), { ...start, clientY: from.top + 30 })
+  await fireEvent.pointerMove(mondayColumn(root), end)
+  await check?.()
+  await fireEvent.pointerUp(mondayColumn(root), end)
+}
+
+/** Shift and a drag over empty time draws a box and picks the events it touches, added to those picked. */
+export const ShiftDragBoxPicks: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    await drawBox(canvasElement, { shiftKey: true }, async () => {
+      await waitFor(() => expect(canvasElement.querySelector('[data-box]')).not.toBeNull())
+    })
+    const monday = fixtureWeek
+    const wednesday = fixtureWeek + 2 * DAY
+    const expected = args.items.filter((o) => !o.allDay && startOfDay(o.s) >= monday && startOfDay(o.s) <= wednesday)
+    await expect(expected.length).toBeGreaterThan(0)
+    await expect(picking.onPick).toHaveBeenCalledOnce()
+    const [picked, how] = picking.onPick.mock.calls[0] ?? []
+    await expect(how).toBe('add')
+    await expect(new Set(picked?.map((o) => o.uid))).toEqual(new Set(expected.map((o) => o.uid)))
+    await expect(args.onCreate).not.toHaveBeenCalled()
+    await waitFor(() => expect(canvasElement.querySelector('[data-box]')).toBeNull())
+  },
+}
+
+/** Without Shift the same drag still draws a new event. */
+export const APlainDragOnEmptyTimeStillCreates: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const created = args.onCreate
+    if (created && 'mockClear' in created) created.mockClear()
+    const from = mondayColumn(canvasElement).getBoundingClientRect()
+    const start = { ...MOUSE, clientX: from.x + 3, clientY: from.top + 2 }
+    await fireEvent.pointerDown(mondayColumn(canvasElement), start)
+    await fireEvent.pointerMove(mondayColumn(canvasElement), { ...start, clientY: from.top + 60 })
+    await fireEvent.pointerMove(mondayColumn(canvasElement), { ...start, clientY: from.top + 90 })
+    await fireEvent.pointerUp(mondayColumn(canvasElement), { ...start, clientY: from.top + 90 })
+    await waitFor(() => expect(args.onCreate).toHaveBeenCalled())
+    await expect(picking.onPick).not.toHaveBeenCalled()
+    await expect(canvasElement.querySelector('[data-box]')).toBeNull()
+  },
+}
+
+/** A click on empty time lets go of the picks. */
+export const AClickOnEmptyTimeClears: Story = {
+  args: { ...picking },
+  play: async ({ canvasElement }) => {
+    resetPicking()
+    const from = mondayColumn(canvasElement).getBoundingClientRect()
+    const at = { ...MOUSE, clientX: from.x + 3, clientY: from.top + 2 }
+    await fireEvent.pointerDown(mondayColumn(canvasElement), at)
+    await fireEvent.pointerUp(mondayColumn(canvasElement), at)
+    await expect(picking.onClearPicks).toHaveBeenCalledOnce()
+  },
+}
+
+/** A picked card wears an outline and a check, never the ring of the open card. */
+export const PickedLooksUnlikeFocus: Story = {
+  args: (() => {
+    const [a, b] = week(fixtureWeek).filter((o) => !o.allDay)
+    if (!a || !b) throw new Error('the week has no two events')
+    return { ...picking, picked: [a], selectedKey: `${b.uid}-${b.s}` }
+  })(),
+  play: async ({ args, canvasElement }) => {
+    const [a] = args.picked ?? []
+    const [, b] = week(fixtureWeek).filter((o) => !o.allDay)
+    if (!a || !b) throw new Error('no events')
+    const card = canvasElement.querySelector<HTMLElement>(`[data-key="${a.uid}-${a.s}"]`)
+    const opened = canvasElement.querySelector<HTMLElement>(`[data-key="${b.uid}-${b.s}"]`)
+    if (!card || !opened) throw new Error('no cards')
+    const mark = getComputedStyle(card)
+    await expect(card).toHaveAttribute('data-picked')
+    await expect(card).toHaveAttribute('aria-description', m.event_selected())
+    await expect(mark.outlineStyle).toBe('solid')
+    await expect(mark.outlineWidth).toBe('2px')
+    await expect(mark.boxShadow).not.toContain('rgb(')
+    const ring = getComputedStyle(opened)
+    await expect(ring.outlineStyle).not.toBe('solid')
+    await expect(ring.boxShadow).not.toBe('none')
+    await expect(opened).not.toHaveAttribute('data-picked')
+  },
+}
