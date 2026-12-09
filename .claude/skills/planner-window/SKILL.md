@@ -54,6 +54,9 @@ Do the ones the change can have touched, and say in the report which were done.
 - With the dev server stopped, ⌘R shows "can't reach" with the address; when the server is back the same page returns
   by itself.
 - Export in the planner saves a file to `~/Downloads`.
+- The keys and clicks the planner owns still reach the page: in the week, `⌘` + click two events and `Alt` + → moves
+  both, `Shift` + drag over empty time draws a box, and Esc clears; then undo the move. A menu item with one of
+  these as its accelerator would take it from the page.
 - In an event's dialog the date's calendar and the time's list open and pick, and the toolbar title opens a month.
 - With the desktop app running, the menu-bar app's "Open the planner" (status menu, timer menu, Today, the list) and a
   session's "Open in the planner" (row and menu) show the window; after ⌘Q of the desktop app they open the browser

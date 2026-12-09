@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-09 at 220bfb7. Source of truth:
+Reviewed: 2026-12-09 at 68e53bf. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md` and `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
@@ -103,8 +103,9 @@ What these mean for every build:
 8. **The thread stops at the grids.** Topics are a domain group (`topicGroups`), the part mark is never cut and the thread joins a topic in the week and the month (T1–T3, 6 Dec). Left: the thread in a re-balance preview (T4); the list row and the event card do not say "part 2 of 3" of a topic; the month draws no hairline to the course's neighbours and its hover has no rest delay. Source: 6 Dec, `docs/reschedule-research.md` §5. Size S each.
 9. **Select mode for touch** (approach B of the design). Nothing picks on a phone yet: a long press only drags a member. A toolbar toggle, then taps pick. Source: 9 Dec, the multi-select design. Size M.
 10. **A box in the month.** The week draws one; the month picks by click only. Source: 9 Dec. Size S.
-11. **Delete for the group.** The owner's "later", to the trash, as one change and one undo step; the selection takes it without a new model. Source: 9 Dec. Size S.
+11. **Delete for the group.** The owner's "later", to the trash, as one undo step. An update of N changes is stored as N steps, so it needs a change kind that removes many, as `events.move` moves many; and `Delete` on a member acts on that event alone today (SEL-keys-move-group), so giving the key to the group is a ruling. Approaches: `.claude/skills/calendar-interaction/approaches.md`. Source: 9 Dec. Size M.
 12. **Select all** in a period or a calendar. Source: 9 Dec research. Size S.
+13. **A failed save empties the selection.** The selection follows the members to their new places; when the save fails they go back, the places it follows are gone and the bar closes. It could fall back to the places before the move. Source: 9 Dec, a WebKit check with every write blocked. Size S.
 
 ## Trajectory
 
