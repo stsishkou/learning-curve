@@ -61,6 +61,7 @@ import {
   useAwayDays,
 } from '../../../shared/ui'
 import { fillHours } from '../model/fill'
+import { SNAP } from '../model/group'
 import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
 import { SittingThread } from './SittingThread'
@@ -142,7 +143,6 @@ const MIN_COLUMN = 101
 const GUTTER = 52
 /** With a second clock next to the plan's own */
 const GUTTER_TWO_ZONES = 108
-const SNAP = HOUR / 2
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
 /** How long a finger rests on an event before it is picked up, in ms */
