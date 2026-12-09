@@ -40,6 +40,7 @@ write and change a rule.
 | Time and room | [concepts/time-and-room.md](concepts/time-and-room.md) | any rule about when study may happen: the grid, study windows, day limit, budget, blocked days, busy time |
 | Changes and history | [concepts/changes.md](concepts/changes.md) | a new kind of edit, the update protocol, undo, what MCP and chat send |
 | Event shapes | [concepts/event-shapes.md](concepts/event-shapes.md) | sessions, sittings, checkpoints, personal, all-day and overnight events, milestones, tasks |
+| Interaction approaches | [../calendar-interaction/SKILL.md](../calendar-interaction/SKILL.md) | designing a new gesture, key or touch behaviour on a grid: what others do, what was chosen, the invariants every gesture keeps |
 | Calendar views | [features/calendar-views.md](features/calendar-views.md) | the week, month, year and timeline grids: drag, resize, create, scroll, expand |
 | Creating events and courses | [features/event-creation.md](features/event-creation.md) | the event form, quick add, New course, continuing a session |
 | Repeats | [features/repeats.md](features/repeats.md) | series rules; this, following or all; repeats in sync |
