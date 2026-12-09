@@ -25,6 +25,13 @@ describe('groupTimeRange', () => {
     expect(groupTimeRange([morning, afternoon, overnight], hours)).toEqual({ min: -HOUR, max: HOUR })
     expect(groupTimeRange([overnight], hours)).toEqual({ min: -Infinity, max: Infinity })
   })
+
+  it('always holds the place it starts from', () => {
+    const early = { s: at(MON, 6), e: at(MON, 7) }
+    const late = { s: at(MON, 19), e: at(MON, 20) }
+    expect(groupTimeRange([early, afternoon], hours)).toEqual({ min: 0, max: HOUR })
+    expect(groupTimeRange([morning, late], hours)).toEqual({ min: -HOUR, max: 0 })
+  })
 })
 
 describe('groupReach', () => {
@@ -70,9 +77,14 @@ describe('groupTime', () => {
     expect(groupTime(HOUR, [morning, allDay], hours)).toBe(HOUR)
   })
 
-  it('a member longer than the hours is held at the first hour', () => {
+  it('a member already outside the hours does not push the group', () => {
     const longer = { s: at(MON, 7), e: at(MON, 19) }
-    expect(groupTime(2 * HOUR, [longer], hours)).toBe(HOUR)
+    expect(groupTime(0, [longer], hours)).toBe(0)
+    expect(groupTime(2 * HOUR, [longer], hours)).toBe(0)
+    const nextWeek = { s: at('2026-03-09', 6), e: at('2026-03-09', 7) }
+    expect(groupTime(0, [morning, nextWeek], hours)).toBe(0)
+    expect(groupTime(-HOUR, [morning, nextWeek], hours)).toBe(0)
+    expect(groupTime(HOUR, [morning, nextWeek], hours)).toBe(HOUR)
   })
 })
 

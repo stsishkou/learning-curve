@@ -13,7 +13,11 @@ interface Member extends Span {
 
 const oneDay = (m: Span) => startOfDay(m.e - 1) <= startOfDay(m.s)
 
-/** The time shifts at which every one-day member stays where the single drag would let it be. */
+/**
+ * The time shifts at which every one-day member stays where the single drag would let it be. The range always holds
+ * 0: a member already outside the hours drawn (in another week, or in hours that shrank since) holds the group where
+ * it is, and never pushes it to another time.
+ */
 export function groupTimeRange(
   members: readonly Span[],
   hours: { first: number; last: number },
@@ -29,7 +33,7 @@ export function groupTimeRange(
     min = Math.max(min, earliest - m.s)
     max = Math.min(max, latest - m.s)
   }
-  return { min, max }
+  return { min: Math.min(min, 0), max: Math.max(max, 0) }
 }
 
 /** Time of day of the earliest-starting and the latest-ending one-day member. */
@@ -51,10 +55,7 @@ export function landing(m: Member, shift: GroupShift): Span {
   return { s: m.s + delta, e: m.e + delta }
 }
 
-/**
- * `time` held inside `groupTimeRange` of the timed members. A member longer than the hours has no room at all: as
- * one event, it is held at the first hour.
- */
+/** `time` held inside `groupTimeRange` of the timed members. */
 export function groupTime(time: number, members: readonly Member[], hours: { first: number; last: number }): number {
   const { min, max } = groupTimeRange(
     members.filter((m) => !m.allDay),

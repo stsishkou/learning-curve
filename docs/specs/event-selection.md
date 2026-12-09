@@ -70,6 +70,10 @@ checkboxes. Touch has no way to pick yet.
   Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "every member stays inside the hours"
   Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "a drawn midnight lets them pass"
   Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "a member that spans days does not limit"
+  Yields to: SEL-outside-stays
+- **SEL-outside-stays** (holds) A member already outside the hours drawn, in another week or in hours that shrank, never pushes a group drag to another time of day: dragged sideways, the group keeps its time.
+  Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "always holds the place it starts from"
+  Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "a member already outside the hours does not push the group"
 - **SEL-pull-leads** (holds) A group held at the top or the bottom of the hours scrolls and grows them as one event does, led by its earliest-starting member going up and its latest-ending member going down.
   Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "finds the leading members"
   Pin: `modules/planner/src/widgets/week-grid/model/group.test.ts` "measures the leading members from the part held"
