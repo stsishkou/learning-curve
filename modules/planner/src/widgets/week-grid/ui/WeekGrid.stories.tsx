@@ -691,8 +691,11 @@ export const SplitPartInItsTopic: Story = {
         '3',
       ]),
     )
-    const links = [...(threadOf(canvasElement)?.querySelectorAll('[data-thread-link]') ?? [])]
+    const links = [...(threadOf(canvasElement)?.querySelectorAll<SVGPathElement>('[data-thread-link]') ?? [])]
     await expect(links.map((link) => link.hasAttribute('stroke-dasharray'))).toEqual([false, true, false])
+    // 2a, 2b and 3 are back to back in one column, their links on the cards' coloured edge: a casing keeps them seen.
+    const cased = links.map((link) => link.previousElementSibling?.hasAttribute('data-thread-casing') === true)
+    await expect(cased).toEqual([false, true, true])
   },
 }
 
