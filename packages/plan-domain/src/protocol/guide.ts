@@ -141,6 +141,10 @@ The plan's texts (titles, descriptions) are in the language the plan already use
 language. A short copy of the plan may come with empty \`description\` fields: that is the copy, not the plan, so
 never "restore" or rewrite a description you were not asked to change.
 
+The person's notes on their sessions (Markdown, with the sections Done, Key notes, Questions, Next and Resources)
+are kept apart from the plan: read them with the \`get_notes\` tool or \`GET /api/notes\`. They are no part of an
+update, and an update never changes them.
+
 Calendars now:
 
 ${calendarLines(plan).join('\n')}
