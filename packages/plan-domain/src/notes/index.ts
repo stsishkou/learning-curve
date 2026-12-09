@@ -10,6 +10,16 @@ export {
 } from './files'
 export { NOTE_MAX_LENGTH, NOTES_VERSION, noteKeyOf, notesByKey, parseNotes, type SessionNote } from './note'
 export {
+  parseIncomingFiles,
+  parseNoteAppend,
+  parseNoteSave,
+  parseNotesImport,
+  parseSessionNoteView,
+  type NoteAppend,
+  type NoteSave,
+  type SessionNoteView,
+} from './protocol'
+export {
   NOTE_LOCALES,
   NOTE_SECTIONS,
   appendTo,

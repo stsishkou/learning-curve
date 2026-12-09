@@ -7,6 +7,7 @@ import type { Clock } from './clock'
 import type { FocusFeed, FocusStore } from './focus'
 import type { HostRules } from './host'
 import type { PlanLibrary } from './library'
+import type { NotesStore } from './notes'
 import type { PlanRepository } from './plans'
 import type { PrivateSettings } from './settings'
 import type { SyncStateStore } from './sync-state'
@@ -26,6 +27,7 @@ export type { Clock } from './clock'
 export type { FocusFeed, FocusStore } from './focus'
 export type { HostRules } from './host'
 export type { PlanLibrary } from './library'
+export type { NotesStore } from './notes'
 export type { PlanRepository, PlanRevision, PlanSummary, PlanWrite, StoredPlan } from './plans'
 export type { BusyFeedSetting, PrivateSettings } from './settings'
 export type { SyncStateStore } from './sync-state'
@@ -42,6 +44,8 @@ export interface PlanPorts {
   readonly settings: PrivateSettings
   readonly focus: FocusStore
   readonly focusFeed: FocusFeed
+  /** Each person's session notes, apart from the plan */
+  readonly notes: NotesStore
   readonly busy: BusyFeedReader
   /** The LP solver a re-balance runs on */
   readonly solve: Solve

@@ -7,6 +7,7 @@ import {
   createMemoryPorts,
   describeFocusFeed,
   describeFocusStore,
+  describeNotesStore,
   describePlanLibrary,
   describePlanRepository,
   describePrivateSettings,
@@ -28,6 +29,7 @@ describePrivateSettings('memory PrivateSettings', () =>
 
 describeFocusStore('memory FocusStore', () => Promise.resolve({ store: createMemoryPorts().focus, owner: LOCAL_OWNER }))
 describeFocusFeed('memory FocusFeed', () => createMemoryPorts().focusFeed)
+describeNotesStore('memory NotesStore', () => Promise.resolve({ store: createMemoryPorts().notes, owner: LOCAL_OWNER }))
 
 describe('createMemoryPorts', () => {
   test('holds the default plan of the local owner with no edits and no history', async () => {

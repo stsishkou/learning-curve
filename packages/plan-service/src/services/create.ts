@@ -3,6 +3,7 @@ import { createBusyService, type BusyService } from './busy'
 import { createCalendarSyncService, type CalendarSyncService } from './calendar-sync/service'
 import { createFocusService, type FocusService } from './focus'
 import { createLibraryService, type LibraryService } from './library'
+import { createNotesService, type NotesService } from './notes'
 import { createPlanService, type PlanService } from './plans'
 import { createRebalanceService, type RebalanceService } from './rebalance'
 
@@ -14,6 +15,7 @@ export interface PlanServices {
   readonly rebalance: RebalanceService
   readonly calendars: CalendarSyncService
   readonly focus: FocusService
+  readonly notes: NotesService
 }
 
 /** Builds the services from their ports. Called once by each composition root: the web app, the MCP server, a script. */
@@ -35,5 +37,6 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     rebalance: createRebalanceService(ports),
     calendars,
     focus: createFocusService(ports, plans),
+    notes: createNotesService(ports, plans),
   }
 }

@@ -280,6 +280,12 @@ A folder with its own public entry is the default. It becomes a package only whe
   The Mac app in `apps/apple` is such a screen, in Swift: it has a `project.json` and no `package.json`, so Nx can run
   it (`swift-test`, `xcode-build`) while pnpm and the layer check do not see it. Its `FocusKit` package decodes the
   same fixtures, so a change to the protocol goes into `plan-domain/src/focus` and `apps/apple/FocusKit` together.
+- **The person's own writing about a session** (session notes): kept apart from the plan behind the `NotesStore` port,
+  in the untracked `data/notes.json`, so a note is never a `PlanChange` and never a step of the history. The rules
+  (sections, connected sessions, the Markdown files of an export) are pure, in `plan-domain/src/notes`, with the parsers
+  and fixtures of what a client sends (`/api/notes`, `/api/notes/session`, `/api/notes/append`, `/api/notes-export`,
+  `/api/notes-import`); `NotesService` decides who reads and writes. A device adds one line with `/api/notes/append`
+  and never sends a whole note, so it needs no rule of the note's layout. Rules: `docs/specs/session-notes.md`.
 - **A shared dependency version**: the `catalog` in `pnpm-workspace.yaml`, referenced as `catalog:`.
 - **A backend** comes in as another directory under `apps/` with its own `Dockerfile`. Nx runs any project with a
   `package.json` or `project.json`, so a Python service takes part in `nx affected` like the TypeScript ones. A contract
@@ -293,6 +299,7 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/edits.json` | `plan-data/fs` | yes; the owner's manual edits |
 | `packages/plan-data/data/history.json` | `plan-data/fs` | no; undo and redo steps |
 | `packages/plan-data/data/focus.json` | `plan-data/fs`, for the web server only | no; the shared stopwatch, its rhythm and the place in it |
+| `packages/plan-data/data/notes.json` | `plan-data/fs`, for the web server only | no; the owner's session notes |
 | `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets and the busy-feed address |
