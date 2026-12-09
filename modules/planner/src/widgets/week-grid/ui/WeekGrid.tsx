@@ -276,7 +276,8 @@ function PickedMark() {
   return (
     <span
       aria-hidden
-      className="mr-1 inline-grid size-3.5 place-items-center rounded-full bg-ink align-text-bottom text-[10px]/none text-surface"
+      data-picked-mark
+      className="pointer-events-none absolute top-[3px] left-[3px] z-1 grid size-3.5 place-items-center rounded-full bg-ink text-[10px]/none text-surface"
     >
       ✓
     </span>
@@ -1049,13 +1050,13 @@ export function WeekGrid({
                         <button
                           key={o.uid}
                           type="button"
-                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''}`}
+                          className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
                           style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
                           data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
                           {...handlers(o, 'day')}
                         >
                           {pickedKeys.has(keyOf(o)) && <PickedMark />}
-                          {o.title}
+                          <span className={pickedKeys.has(keyOf(o)) ? 'pl-4' : ''}>{o.title}</span>
                         </button>
                       )
                     })}
@@ -1186,10 +1187,10 @@ export function WeekGrid({
                         }}
                         {...handlers(o, 'move')}
                       >
+                        {pickedKeys.has(keyOf(o)) && <PickedMark />}
                         <b
-                          className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                          className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
                         >
-                          {pickedKeys.has(keyOf(o)) && <PickedMark />}
                           {o.done && (
                             <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} className="mr-1 inline-block" />
                           )}
@@ -1271,10 +1272,10 @@ export function WeekGrid({
                           {counter.slice(1, -1)}
                         </span>
                       )}
+                      {pickedKeys.has(keyOf(o)) && <PickedMark />}
                       <b
-                        className={`relative block font-semibold ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+                        className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
                       >
-                        {pickedKeys.has(keyOf(o)) && <PickedMark />}
                         {o.done && (
                           <DoneMark
                             unlogged={doneWithoutTime(o)}

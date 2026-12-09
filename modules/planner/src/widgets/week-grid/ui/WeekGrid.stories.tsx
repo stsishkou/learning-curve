@@ -1388,29 +1388,61 @@ export const AClickOnEmptyTimeClears: Story = {
   },
 }
 
-/** A picked card wears an outline and a check, never the ring of the open card. */
+const pickable = (() => {
+  const [done, free, checkpoint, current, ...rest] = week(fixtureWeek).filter((o) => !o.allDay)
+  if (!done || !free || !checkpoint || !current) throw new Error('the week has fewer than four events')
+  const dressed = [
+    { ...done, done: true },
+    { ...free, availability: 'free' as const },
+    { ...checkpoint, kind: 'quiz' as const },
+    current,
+  ]
+  return { dressed, items: [...dressed, ...rest, ...week(fixtureWeek).filter((o) => o.allDay)] }
+})()
+const [pickedDone, pickedFree, pickedCheckpoint, openedOne] = pickable.dressed
+
+/** A picked card wears an outline and a check at its top-left corner, never the ring of the open card. */
 export const PickedLooksUnlikeFocus: Story = {
-  args: (() => {
-    const [a, b] = week(fixtureWeek).filter((o) => !o.allDay)
-    if (!a || !b) throw new Error('the week has no two events')
-    return { ...picking, picked: [a], selectedKey: `${b.uid}-${b.s}` }
-  })(),
+  args: {
+    ...picking,
+    threads: false,
+    items: pickable.items,
+    picked: [pickedDone, pickedFree, pickedCheckpoint].flatMap((o) => (o ? [o] : [])),
+    selectedKey: openedOne ? `${openedOne.uid}-${openedOne.s}` : null,
+  },
   play: async ({ args, canvasElement }) => {
-    const [a] = args.picked ?? []
-    const [, b] = week(fixtureWeek).filter((o) => !o.allDay)
-    if (!a || !b) throw new Error('no events')
-    const card = canvasElement.querySelector<HTMLElement>(`[data-key="${a.uid}-${a.s}"]`)
-    const opened = canvasElement.querySelector<HTMLElement>(`[data-key="${b.uid}-${b.s}"]`)
-    if (!card || !opened) throw new Error('no cards')
-    const mark = getComputedStyle(card)
-    await expect(card).toHaveAttribute('data-picked')
-    await expect(card).toHaveAttribute('aria-description', m.event_selected())
-    await expect(mark.outlineStyle).toBe('solid')
-    await expect(mark.outlineWidth).toBe('2px')
-    await expect(mark.boxShadow).not.toContain('rgb(')
+    const cards = (args.picked ?? []).map((o) => {
+      const card = canvasElement.querySelector<HTMLElement>(`[data-key="${o.uid}-${o.s}"]`)
+      if (!card) throw new Error('no card')
+      return card
+    })
+    const opened = canvasElement.querySelector<HTMLElement>(`[data-key="${openedOne?.uid}-${openedOne?.s}"]`)
+    if (!opened || cards.length !== 3) throw new Error('no cards')
     const ring = getComputedStyle(opened)
-    await expect(ring.outlineStyle).not.toBe('solid')
-    await expect(ring.boxShadow).not.toBe('none')
     await expect(opened).not.toHaveAttribute('data-picked')
+    await expect(ring.outlineStyle).toBe('none')
+    await expect(ring.boxShadow).not.toBe('none')
+    for (const card of cards) {
+      const style = getComputedStyle(card)
+      await expect(card).toHaveAttribute('data-picked')
+      await expect(card).toHaveAttribute('aria-description', m.event_selected())
+      await expect(style.outlineStyle).toBe('solid')
+      await expect(style.outlineWidth).toBe('2px')
+      await expect(style.outlineColor).toBe(getComputedStyle(cards[0] ?? card).outlineColor)
+      await expect(style.boxShadow).not.toBe(ring.boxShadow)
+      const badge = card.querySelector<HTMLElement>('[data-picked-mark]')
+      if (!badge) throw new Error('no badge')
+      const inner = card.getBoundingClientRect()
+      const mark = badge.getBoundingClientRect()
+      await expect(mark.left - inner.left).toBeGreaterThanOrEqual(0)
+      await expect(mark.left - inner.left).toBeLessThan(10)
+      await expect(mark.top - inner.top).toBeGreaterThanOrEqual(0)
+      await expect(mark.top - inner.top).toBeLessThan(10)
+      const title = card.querySelector('b')
+      if (!title) throw new Error('no title')
+      const textLeft = title.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(title).paddingLeft)
+      await expect(textLeft).toBeGreaterThanOrEqual(mark.right)
+    }
+    await expect(opened.querySelector('[data-picked-mark]')).toBeNull()
   },
 }
