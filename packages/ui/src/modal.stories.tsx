@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { Button } from './button'
@@ -88,6 +88,11 @@ function dialogOf() {
   return within(document.body).getByRole('dialog')
 }
 
+/** Once the dialog has grown in: until then its box on screen is scaled down */
+async function grownIn(dlg: HTMLElement) {
+  await Promise.all(dlg.getAnimations({ subtree: true }).map(async (animation) => animation.finished))
+}
+
 /** The title row and the button row stay in view while the body scrolls under them. */
 export const FrameStaysInView: Story = {
   args: { ...long },
@@ -101,6 +106,84 @@ export const FrameStaysInView: Story = {
     const done = within(dlg).getByRole('button', { name: 'Done' }).getBoundingClientRect()
     await expect(heading.top).toBeGreaterThanOrEqual(box.top)
     await expect(done.bottom).toBeLessThanOrEqual(box.bottom)
+  },
+}
+
+/**
+ * What scrolls under the title row and the button row is hidden by them: the rows meet the frame's edges, so no strip
+ * of scrolled content shows above the title or below the buttons, and the buttons sit on the frame's bottom.
+ */
+export const RowsCoverWhatScrollsUnder: Story = {
+  args: { ...long },
+  play: async () => {
+    const dlg = dialogOf()
+    await grownIn(dlg)
+    const body = modalScroller(dlg)
+    body.scrollTo({ top: (body.scrollHeight - body.clientHeight) / 2, behavior: 'instant' })
+    const frame = dlg.getBoundingClientRect()
+    const inner = { top: frame.top + dlg.clientTop, bottom: frame.top + dlg.clientTop + dlg.clientHeight }
+    const x = frame.left + frame.width / 2
+    await expect(document.elementFromPoint(x, inner.top + 2)?.closest('[data-modal-head]')).not.toBeNull()
+    await expect(document.elementFromPoint(x, inner.bottom - 2)?.closest('[data-modal-foot]')).not.toBeNull()
+    const foot = dlg.querySelector('[data-modal-foot]')?.getBoundingClientRect()
+    await expect(Math.abs((foot?.bottom ?? 0) - inner.bottom)).toBeLessThan(1)
+  },
+}
+
+/** A field scrolled into view stops clear of the title row: its label is not under the title. */
+export const FieldScrolledIntoViewClearsTheTitle: Story = {
+  args: {
+    ...long,
+    children: (
+      <>
+        {rows()}
+        <label className="block" data-field>
+          Name <input />
+        </label>
+        {rows()}
+      </>
+    ),
+  },
+  play: async () => {
+    const dlg = dialogOf()
+    await grownIn(dlg)
+    modalScroller(dlg).scrollTo({ top: Number.MAX_SAFE_INTEGER, behavior: 'instant' })
+    const field = dlg.querySelector<HTMLElement>('[data-field]')
+    field?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    const head = dlg.querySelector('[data-modal-head]')?.getBoundingClientRect()
+    await expect(field?.getBoundingClientRect().top ?? 0).toBeGreaterThanOrEqual(
+      head?.bottom ?? Number.POSITIVE_INFINITY,
+    )
+  },
+}
+
+function Widening() {
+  const [size, setSize] = useState<'normal' | 'wide'>('normal')
+  return (
+    <Modal
+      open
+      onClose={() => undefined}
+      title="Settings"
+      closeLabel="Close"
+      size={size}
+      footer={<Button onClick={() => setSize('wide')}>Wider</Button>}
+    >
+      {rows()}
+    </Modal>
+  )
+}
+
+/** A dialog that changes size starts again at its top: a row that sticks in one size scrolls away in the other. */
+export const SizeChangeStartsAtTheTop: Story = {
+  render: () => <Widening />,
+  play: async () => {
+    const dlg = dialogOf()
+    await grownIn(dlg)
+    const body = modalScroller(dlg)
+    body.scrollTo({ top: (body.scrollHeight - body.clientHeight) / 2, behavior: 'instant' })
+    await expect(body.scrollTop).toBeGreaterThan(0)
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Wider' }))
+    await waitFor(() => expect(body.scrollTop).toBe(0))
   },
 }
 

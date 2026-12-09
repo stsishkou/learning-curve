@@ -132,6 +132,8 @@ export function Modal({
     ? 'backdrop:bg-[rgb(10_16_30/0.12)]'
     : 'backdrop:bg-[rgb(10_16_30/0.45)] backdrop:backdrop-blur-[2px]'
   const ref = useRef<HTMLDialogElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const dlg = ref.current
     if (!dlg) return
@@ -149,7 +151,7 @@ export function Modal({
 
   // A dialog that changes size starts again at its top: a row that sticks in one size scrolls away in the other.
   useLayoutEffect(() => {
-    ref.current?.scrollTo({ top: 0 })
+    scroller.current?.scrollTo({ top: 0 })
   }, [size])
 
   const latestAnchor = useRef(anchor)
@@ -169,8 +171,8 @@ export function Modal({
     }
     const resized = new ResizeObserver(settle)
     resized.observe(dlg)
-    // The body too: a heading that wraps on a narrower window makes its row taller without resizing the dialog.
-    if (dlg.firstElementChild) resized.observe(dlg.firstElementChild)
+    // The content too: a heading that wraps on a narrower window makes its row taller without resizing the dialog.
+    if (content.current) resized.observe(content.current)
     window.addEventListener('resize', settle)
     // Capturing: the page and the panes inside it scroll under an open dialog.
     window.addEventListener('scroll', settle, true)
@@ -199,43 +201,51 @@ export function Modal({
       {...{ closedby: 'any' }}
       aria-labelledby={titleId}
       // m-auto / mx-auto: Tailwind's reset zeroes the margin that centers a modal dialog
-      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} overflow-visible rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
+      // max-h: the browser's own is shorter than the body's, and the button row would hang below the frame
+      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} max-h-[calc(100dvh-32px)] overflow-visible rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
       onClose={onClose}
       onClick={backdropClick}
     >
-      {/* The body scrolls, not the dialog: a calendar or a list opened from a field inside is drawn whole. */}
+      {/*
+        The body scrolls, not the dialog: a calendar or a list opened from a field inside is drawn whole. The padding
+        is inside the scroller, never on it: a sticky row stops at its scroller's padding, and the rows must meet the
+        frame's edges to hide what scrolls under them.
+      */}
       <div
+        ref={scroller}
         data-modal-scroll
-        className={`max-h-[calc(100dvh-34px)] overflow-y-auto rounded-[inherit] px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}
+        className={`max-h-[calc(100dvh-34px)] overflow-y-auto rounded-[inherit] ${size === 'full' ? 'h-full' : ''}`}
       >
-        <div data-modal-head className={HEAD}>
-          <div className="flex items-start gap-2 max-md:flex-wrap">
-            <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
-              {title}
-            </h2>
-            {actions === undefined ? null : <div className={ACTIONS}>{actions}</div>}
-            <button
-              type="button"
-              className={`${CLOSE} ${CLOSE_ON_LINE[titleSize ?? 'normal']} shrink-0`}
-              aria-label={closeLabel}
-              data-tip={closeLabel}
-              data-autofocus={focusClose ? '' : undefined}
-              onClick={() => ref.current?.close()}
-            >
-              <X size={18} />
-            </button>
+        <div ref={content} className={`px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}>
+          <div data-modal-head className={HEAD}>
+            <div className="flex items-start gap-2 max-md:flex-wrap">
+              <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
+                {title}
+              </h2>
+              {actions === undefined ? null : <div className={ACTIONS}>{actions}</div>}
+              <button
+                type="button"
+                className={`${CLOSE} ${CLOSE_ON_LINE[titleSize ?? 'normal']} shrink-0`}
+                aria-label={closeLabel}
+                data-tip={closeLabel}
+                data-autofocus={focusClose ? '' : undefined}
+                onClick={() => ref.current?.close()}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {meta === undefined ? null : <div className={META}>{meta}</div>}
+            {head}
           </div>
-          {meta === undefined ? null : <div className={META}>{meta}</div>}
-          {head}
-        </div>
-        <div data-modal-body className="contents">
-          {children}
-        </div>
-        {footer === undefined ? null : (
-          <div data-modal-foot className={`${FOOT} ${FOOT_PHONE}`}>
-            {footer}
+          <div data-modal-body className="contents">
+            {children}
           </div>
-        )}
+          {footer === undefined ? null : (
+            <div data-modal-foot className={`${FOOT} ${FOOT_PHONE}`}>
+              {footer}
+            </div>
+          )}
+        </div>
       </div>
     </dialog>
   )
