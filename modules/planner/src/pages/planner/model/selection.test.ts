@@ -2,7 +2,7 @@ import { HOUR, parseLocal, type Occurrence } from '@lc/plan-domain'
 import { describe, expect, it } from 'vitest'
 
 import { eventKey } from '../../../shared/lib/event-key'
-import { addAll, follow, pickOf, resolve, toggle } from './selection'
+import { addAll, follow, pickOf, resolve, toggle, turnKept } from './selection'
 
 const occ = (uid: string, start: string, over: Partial<Occurrence> = {}): Occurrence => {
   const s = parseLocal(start)
@@ -57,5 +57,11 @@ describe('selection', () => {
     expect(timed?.key).toBe(`a-${a.s + 25 * HOUR}`)
     expect(timed?.slot).toBe(`T a@${a.s + 25 * HOUR}`)
     expect(whole?.s).toBe(allDay.s + 24 * HOUR)
+  })
+
+  it('keepTurn lapses after a second', () => {
+    expect(turnKept(null, 500)).toBe(false)
+    expect(turnKept(0, 1000)).toBe(true)
+    expect(turnKept(0, 1001)).toBe(false)
   })
 })

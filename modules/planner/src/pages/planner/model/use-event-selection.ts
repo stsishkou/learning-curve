@@ -2,7 +2,7 @@ import { m } from '@lc/i18n/messages'
 import { DAY, occurrences, type GroupShift, type Occurrence, type Plan } from '@lc/plan-domain'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { addAll, follow, resolve, toggle, type EventPick } from './selection'
+import { addAll, follow, resolve, toggle, turnKept, type EventPick } from './selection'
 
 export interface EventSelection {
   /** The selected occurrences that are on the page now, in order of start */
@@ -12,7 +12,7 @@ export interface EventSelection {
   clear: () => void
   /** Tells the selection the members moved by `shift`, so it follows them to their new places */
   moved: (members: readonly Occurrence[], shift: GroupShift) => void
-  /** The next change of `period` does not clear the selection: the move itself turned the page */
+  /** A change of `period` within a second, does not clear the selection: the move itself turned the page */
   keepTurn: () => void
   /** Text for a live region */
   announce: string
@@ -32,7 +32,7 @@ interface Args {
 export function useEventSelection({ plan, hidden, kept, period, history }: Args): EventSelection {
   const [picks, setPicks] = useState<EventPick[]>([])
   const [announce, setAnnounce] = useState('')
-  const keep = useRef(false)
+  const keptAt = useRef<number | null>(null)
   const last = useRef({ period, cursor: history.cursor })
 
   const clear = useCallback(() => {
@@ -44,8 +44,8 @@ export function useEventSelection({ plan, hidden, kept, period, history }: Args)
     const before = last.current
     last.current = { period, cursor: history.cursor }
     if (before.period !== period) {
-      if (keep.current) keep.current = false
-      else clear()
+      if (!turnKept(keptAt.current, Date.now())) clear()
+      keptAt.current = null
     }
     if (
       before.cursor !== history.cursor &&
@@ -79,7 +79,7 @@ export function useEventSelection({ plan, hidden, kept, period, history }: Args)
   }, [])
 
   const keepTurn = useCallback(() => {
-    keep.current = true
+    keptAt.current = Date.now()
   }, [])
 
   return { members, keys, pick, clear, moved, keepTurn, announce }

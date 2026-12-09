@@ -52,3 +52,8 @@ export const follow = (members: readonly Occurrence[], shift: GroupShift): Event
     const s = o.s + shift.days * DAY + (o.allDay ? 0 : shift.time)
     return { key: eventKey({ uid: o.uid, s }), slot: slotOf(o.title, s), s }
   })
+
+/** How long a `keepTurn` call waits for the page to turn; a turn by hand after that clears the selection. */
+export const KEEP_TURN_MS = 1000
+
+export const turnKept = (keptAt: number | null, now: number): boolean => keptAt !== null && now - keptAt <= KEEP_TURN_MS

@@ -5,7 +5,7 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 import { SelectionBar } from './SelectionBar'
 
 const meta = {
-  title: 'Planner/Features/SelectionBar',
+  title: 'Planner/Page/SelectionBar',
   component: SelectionBar,
   args: { count: 3, onShift: fn(), onClear: fn() },
 } satisfies Meta<typeof SelectionBar>
