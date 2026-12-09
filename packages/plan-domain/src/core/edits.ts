@@ -2,12 +2,17 @@ import { entryEvent } from './away-events'
 import { parseLocal, weekday, ymd } from './dates'
 import {
   type AwayDefaults,
+  blocksStudy,
+  type CoursePause,
   dayEntries,
   type DayEntry,
   daysOffForAll,
+  entryDays,
   mergeDays,
   parseAwayDefaults,
   parseDayEntry,
+  parsePauses,
+  pauseRuns,
 } from './days'
 import { isKindChoice, isSessionKind, isSystemCalendar, PERSONAL_CALENDAR, takesKind } from './kinds'
 import { labelList } from './labels'
@@ -122,6 +127,8 @@ export interface PlanEdits {
   days?: Record<string, DayEntry | null>
   /** The switches of each kind of time away, as changed in Settings */
   away?: AwayDefaults
+  /** The days each course is paused, by calendar id */
+  pauses?: Record<string, CoursePause[]>
 }
 
 export const emptyEdits = (): PlanEdits => ({
@@ -366,6 +373,15 @@ export function parseEdits(value: unknown): PlanEdits {
   if (studyTime) edits.studyTime = studyTime
   const away = parseAwayDefaults(value.away)
   if (away) edits.away = away
+  if (isRecord(value.pauses)) {
+    const pauses = Object.fromEntries(
+      Object.entries(value.pauses).flatMap(([id, raw]): [string, CoursePause[]][] => {
+        const list = parsePauses(raw)
+        return list ? [[id, list]] : []
+      }),
+    )
+    if (Object.keys(pauses).length) edits.pauses = pauses
+  }
   if (isRecord(value.days)) {
     const days = Object.entries(value.days).flatMap(([id, raw]): [string, DayEntry | null][] => {
       if (raw === null) return [[id, null]]
@@ -468,6 +484,16 @@ const SYSTEM_MARK: Pick<PlanCalendar, 'system'> = { system: true }
 export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans: string[] } {
   const known = new Set(plan.events.map((e) => e.uid))
   const orphans = Object.keys(edits.events).filter((uid) => !known.has(uid))
+  const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
+  const away = edits.away ? { ...plan.meta.away, ...edits.away } : plan.meta.away
+  const entries = days ?? dayEntries(plan)
+  // An entry that names calendars is from before a course had pauses of its own: it is shown as their pauses.
+  const shared = entries.filter((entry) => !entry.calendars)
+  const pausesOf = ({ id, pauses }: PlanCalendar): CoursePause[] =>
+    pauseRuns([
+      ...(edits.pauses?.[id] ?? pauses ?? []).flatMap((pause) => entryDays(pause)),
+      ...entries.filter((entry) => entry.calendars?.includes(id) && blocksStudy(entry, away)).flatMap(entryDays),
+    ])
 
   const own = plan.calendars.some((c) => isSystemCalendar(c.id)) || PERSONAL_CALENDAR in edits.calendars
   const generated = own ? plan.calendars : [...plan.calendars, SYSTEM_CALENDAR]
@@ -487,23 +513,24 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     .map((c) => {
       const labels = edits.labels?.[c.id]
       const finish = edits.finishes?.[c.id]
-      return {
+      const pauses = pausesOf(c)
+      const next: PlanCalendar = {
         ...c,
         ...(labels?.length ? { labels } : {}),
         ...(finish ? { finish } : {}),
         ...(hidden.has(c.id) ? { hidden: true } : {}),
         ...(isSystemCalendar(c.id) ? SYSTEM_MARK : {}),
+        ...(pauses.length ? { pauses } : {}),
       }
+      if (!pauses.length) delete next.pauses
+      return next
     })
   const calendarIds = new Set(calendars.map((c) => c.id))
   const gone = edits.removed
 
   // The events of the days set apart are drawn from the entries each time, never kept: a plan that has them already
   // gets them again as its entries now are.
-  const days = edits.days && Object.keys(edits.days).length ? mergeDays(dayEntries(plan), edits.days) : null
-  const away = edits.away ? { ...plan.meta.away, ...edits.away } : plan.meta.away
-  const entries = days ?? dayEntries(plan)
-  const awayEvents = entries.filter((entry) => !entry.calendars).map((entry) => entryEvent(entry, away))
+  const awayEvents = shared.map((entry) => entryEvent(entry, away))
   const events = [
     ...plan.events
       .filter((event) => event.away === undefined)
@@ -545,7 +572,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
   const shown = calendars.filter((c) => !goneCalendars.has(c.id))
   const meta = {
     ...plan.meta,
-    ...(days ? { days } : {}),
+    ...(days || shared.length < entries.length ? { days: shared } : {}),
     ...(days || edits.away ? { holidays: daysOffForAll(entries, away) } : {}),
     ...(away ? { away } : {}),
     planEnd: lastDay,

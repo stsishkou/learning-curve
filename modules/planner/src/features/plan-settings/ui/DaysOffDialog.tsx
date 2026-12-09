@@ -48,7 +48,6 @@ interface Props {
   onClose: () => void
 }
 
-const ALL = ''
 const ICON = { size: 15, 'aria-hidden': true } as const
 const CHIP =
   'inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
@@ -74,18 +73,13 @@ export function DaysOffDialog({ open, ...rest }: Props) {
 
 function Entry({
   entry,
-  plan,
   onEdit,
   onRemove,
 }: {
   entry: DayEntry
-  plan: Plan
   onEdit?: (() => void) | undefined
   onRemove?: (() => void) | undefined
 }) {
-  const scope = entry.calendars
-    ? entry.calendars.map((id) => plan.calendars.find((c) => c.id === id)?.name ?? id).join(', ')
-    : m.days_off_scope_all_short()
   return (
     <li className="flex items-center gap-2 border-b border-line-soft py-1.5 last:border-b-0">
       <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums">{rangeText(entry)}</span>
@@ -93,7 +87,7 @@ function Entry({
         <span className="block truncate text-[14px] text-ink">{titleOf(entry)}</span>
         <span className="block truncate text-[12px] text-muted">
           {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
-          {blocksStudy(entry) ? scope : m.day_kind_note()}
+          {blocksStudy(entry) ? m.days_off_scope_all_short() : m.day_kind_note()}
           {entry.repeat
             ? ` · ${m.days_off_repeat_row({ every: m.days_off_repeat_every({ count: entry.repeat.weeks }), day: dayText(entry.repeat.until) })}`
             : ''}
@@ -138,7 +132,6 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
   // 0 is an entry that comes once.
   const [weeks, setWeeks] = useState(0)
   const [until, setUntil] = useState('')
-  const [calendar, setCalendar] = useState(ALL)
   const [own, setOwn] = useState<{ dayOff?: boolean; study?: boolean }>({})
   const [choice, setChoice] = useState<'slide' | 'rebalance' | 'leave'>('slide')
   const [busy, setBusy] = useState(false)
@@ -150,14 +143,13 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
     from,
     ...(to && to !== from ? { to } : {}),
     ...(name.trim() ? { name: name.trim() } : {}),
-    ...(calendar === ALL ? {} : { calendars: [calendar] }),
     ...(weeks ? { repeat: { weeks, until } } : {}),
     ...own,
   }
   const usual = switchesOf({ kind }, plan.meta.away)
   const valid = Boolean(from) && (!to || to >= from) && parseDayDraft(draft) !== null
   const under = valid ? sessionsUnder(plan, draft).length : 0
-  const moves = under ? slideMoves(planWithDay(plan, draft), { from, calendars: draft.calendars }) : []
+  const moves = under ? slideMoves(planWithDay(plan, draft), { from }) : []
   const moved = new Map(moves.map((move) => [move.uid, move.end]))
   const ends = {
     before: lastEnd(plan.events.filter((e) => moved.has(e.uid)).map((e) => e.end)),
@@ -183,7 +175,6 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
     setName(entry?.name ?? '')
     setWeeks(entry?.repeat?.weeks ?? 0)
     setUntil(entry?.repeat?.until ?? '')
-    setCalendar(entry?.calendars?.[0] ?? ALL)
     setOwn({
       ...(entry?.dayOff === undefined ? {} : { dayOff: entry.dayOff }),
       ...(entry?.study === undefined ? {} : { study: entry.study }),
@@ -227,7 +218,6 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
     <Entry
       key={entry.id}
       entry={entry}
-      plan={plan}
       onEdit={onApply ? () => load(entry) : undefined}
       onRemove={
         onApply
@@ -323,24 +313,6 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
-              {blocksStudy({ kind }) && (
-                <div className={FIELD}>
-                  <label htmlFor={`${ids}-scope`}>{m.days_off_scope()}</label>
-                  <select
-                    id={`${ids}-scope`}
-                    className={INPUT}
-                    value={calendar}
-                    onChange={(e) => setCalendar(e.target.value)}
-                  >
-                    <option value={ALL}>{m.days_off_scope_all()}</option>
-                    {plan.calendars.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
             <div className="grid grid-cols-2 items-start gap-3">
               <div className={FIELD}>

@@ -76,10 +76,11 @@ const parseShift = (by: object) => () => parseChange({ type: 'events.shift', fro
 
 const slid = base.events.find((e) => e.calendar === 'certs' && isSession(e) && !e.done && e.start >= '2026-11-24')
 if (!slid) throw new Error('The fixture plan has no open session to slide')
-/** A day off for the certs calendar on a day it has an open session */
+/** A pause of the certs calendar on a day it has an open session */
 const SLIDE_DAY: PlanChange = {
-  type: 'day.save',
-  entry: { id: 'day-slide', kind: 'off', from: slid.start.slice(0, 10), calendars: ['certs'] },
+  type: 'calendar.pause',
+  id: 'certs',
+  pauses: [{ from: slid.start.slice(0, 10), to: slid.start.slice(0, 10) }],
 }
 
 /**
@@ -118,6 +119,12 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'calendar.hide': { type: 'calendar.hide', id: 'journey', hidden: true },
   'calendar.labels': { type: 'calendar.labels', id: 'journey', labels: ['Partners', 'Certification'] },
   'calendar.finish': { type: 'calendar.finish', id: 'journey', day: '2027-03-01' },
+  'calendar.pause': {
+    type: 'calendar.pause',
+    id: 'certs',
+    pauses: [{ from: '2026-12-21', to: '2026-12-23' }],
+    slide: true,
+  },
   'label.rename': { type: 'label.rename', from: 'Partners', to: 'Google Partners' },
   'label.hide': { type: 'label.hide', label: 'Partners', hidden: true },
   'week.review': { type: 'week.review', week: '2026-11-23', note: 'Two modules done, one missed' },
@@ -157,7 +164,6 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
       from: '2026-12-14',
       to: '2026-12-16',
       name: 'Trip',
-      calendars: ['certs'],
       repeat: { weeks: 4, until: '2027-03-01' },
     },
   },
@@ -1131,6 +1137,11 @@ describe('week review', () => {
 })
 
 const off = (entry: object): PlanChange => ({ type: 'day.save', entry: { kind: 'off', from: '2026-12-14', ...entry } })
+const pauseOf = (id: string, from = '2026-12-14'): PlanChange => ({
+  type: 'calendar.pause',
+  id,
+  pauses: [{ from, to: from }],
+})
 
 describe('days set apart', () => {
   const [holiday] = base.meta.holidays
@@ -1149,17 +1160,17 @@ describe('days set apart', () => {
     expect(blockedDays(plan).has('2026-12-14')).toBe(false)
   })
 
-  test('a day off for one calendar pauses that calendar alone', () => {
-    const plan = planOf(apply([off({ calendars: ['certs'] })]))
+  test('a pause of one calendar keeps that calendar alone off the day', () => {
+    const plan = planOf(apply([pauseOf('certs')]))
     expect(plan.meta.holidays).toEqual(base.meta.holidays)
     expect(blockedDays(plan).has('2026-12-14')).toBe(false)
     expect(blockedDays(plan, 'certs').has('2026-12-14')).toBe(true)
     expect(blockedDays(plan, 'hfllm').has('2026-12-14')).toBe(false)
-    expect(() => apply([off({ calendars: ['nowhere'] })])).toThrow(/Unknown calendar/)
+    expect(() => apply([pauseOf('nowhere')])).toThrow(/Unknown course/)
   })
 
   test('a free slot for a paused course skips its day, and another course may still take it', () => {
-    const plan = planOf(apply([off({ from: '2026-12-15', calendars: ['certs'] })]))
+    const plan = planOf(apply([pauseOf('certs', '2026-12-15')]))
     const from = parseLocal('2026-12-15T00:00')
     const slot = (calendar: string) => nextFreeSlot(plan, { from, length: HOUR, calendar, days: 3 })
     expect(ymd(slot('hfllm')?.s ?? 0)).toBe('2026-12-15')
@@ -1193,7 +1204,7 @@ describe('days set apart', () => {
   test('a session moved onto a day its calendar is paused on is warned about', () => {
     const moved = firstSessionOf('certs')
     if (!moved) throw new Error('No session')
-    const paused = planOf(apply([off({ calendars: ['certs'] })]))
+    const paused = planOf(apply([pauseOf('certs')]))
     const move: PlanChange = {
       type: 'event.patch',
       uid: moved.uid,

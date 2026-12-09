@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { freeColor } from '../model/palette'
 import { useReorder, type HandleProps } from '../model/use-reorder'
 import { CalendarLabels } from './CalendarLabels'
+import { CoursePauses } from './CoursePauses'
 import { LabelsSection } from './LabelsSection'
 
 // One row is a handle, a color, a name, a short name and its actions. The widths are fixed where the captions
@@ -181,6 +182,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
                     onAdding={(adding) => setLabelling(adding ? c.id : null)}
                     onChange={(labels) => run({ type: 'calendar.labels', id: c.id, labels })}
                   />
+                  <CoursePauses calendar={c} onChange={(pauses) => run({ type: 'calendar.pause', id: c.id, pauses })} />
                 </div>
                 <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
                   {c.hidden ? `${m.calendar_hidden()} · ` : ''}

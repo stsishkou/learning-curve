@@ -6,12 +6,14 @@ import {
   AWAY_KINDS,
   type AwayKind,
   type AwaySwitches,
+  type CoursePause,
   DAY_KINDS,
   type DayDraft,
   dayEntries,
   type DayEntry,
   mergeDays,
   parseDayDraft,
+  parsePauses,
   parseSwitches,
 } from './days'
 import {
@@ -152,6 +154,11 @@ export type PlanChange =
    * It is not a deadline: no rule checks it and no session move changes it
    */
   | { type: 'calendar.finish'; id: string; day: string | null }
+  /**
+   * The days the course `id` is paused, the whole list: its sessions stay off them while the others go on. `slide`
+   * also moves its open sessions on those days past them.
+   */
+  | { type: 'calendar.pause'; id: string; pauses: CoursePause[]; slide?: true }
   /** Renames a label on every calendar that carries it; `to: null` takes it off all of them */
   | { type: 'label.rename'; from: string; to: string | null }
   /** Hides every calendar that carries the label, or shows them all again, as one step */
@@ -439,6 +446,7 @@ export function parseChange(input: unknown): PlanChange {
         return fail(`entry needs a kind (${DAY_KINDS.join(', ')}) and a day like 2026-12-24, with "to" on or after it`)
       }
       const id = isRecord(input.entry) && typeof input.entry.id === 'string' ? input.entry.id : ''
+      if (entry.calendars) return fail(PAUSE_NOT_DAY)
       if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
       return { type: 'day.save', entry: id ? { ...entry, id } : entry, ...(input.slide ? { slide: true } : {}) }
     }
@@ -511,6 +519,12 @@ export function parseChange(input: unknown): PlanChange {
       return Array.isArray(input.labels)
         ? { type: 'calendar.labels', id: text('id'), labels: labelList(input.labels) }
         : fail('labels must list texts; an empty list takes every label off')
+    case 'calendar.pause': {
+      const pauses = parsePauses(input.pauses)
+      if (!pauses) return fail('pauses must list the days the course is paused: each a from and a to on or after it')
+      if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
+      return { type: 'calendar.pause', id: text('id'), pauses, ...(input.slide ? { slide: true } : {}) }
+    }
     case 'calendar.finish': {
       const id = text('id')
       if (input.day === null) return { type: 'calendar.finish', id, day: null }
@@ -654,6 +668,8 @@ export function parseChange(input: unknown): PlanChange {
 
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
+const PAUSE_NOT_DAY = 'A day set apart holds for every calendar: to pause one course, use calendar.pause'
+
 /**
  * The edits after one change. `base` is the plan without any edits: the generated schedule, or an opened file.
  * Throws `PlanChangeError` when the change does not fit the plan.
@@ -677,6 +693,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
     ...(edits.days ? { days: { ...edits.days } } : {}),
     ...(edits.away ? { away: { ...edits.away } } : {}),
+    ...(edits.pauses ? { pauses: { ...edits.pauses } } : {}),
   }
   const { removed } = next
   const removedAt = new Date(now).toISOString()
@@ -977,6 +994,34 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
       setFinish(change.id, change.day)
       break
+    case 'calendar.pause': {
+      if (!calendarExists(change.id) || isSystemCalendar(change.id)) fail(`Unknown course "${change.id}"`)
+      const rest = without(next.pauses ?? {}, change.id)
+      // An empty list is kept only to end the pauses an opened plan came with.
+      const had = base.calendars.some((c) => c.id === change.id && c.pauses?.length)
+      const pauses = change.pauses.length || had ? { ...rest, [change.id]: change.pauses } : rest
+      if (Object.keys(pauses).length) next.pauses = pauses
+      else delete next.pauses
+      // An entry from before that names the course held a pause of it; the list given is now the whole of them.
+      const own = dayEntries(base)
+      for (const entry of next.days ? mergeDays(own, next.days) : own) {
+        if (!entry.calendars?.includes(change.id)) continue
+        const left = entry.calendars.filter((id) => id !== change.id)
+        const days = left.length
+          ? { ...next.days, [entry.id]: { ...entry, calendars: left } }
+          : without(next.days ?? {}, entry.id)
+        if (!left.length && own.some((first) => first.id === entry.id)) days[entry.id] = null
+        if (Object.keys(days).length) next.days = days
+        else delete next.days
+      }
+      const [first] = change.pauses
+      if (!change.slide || !first) break
+      return slideMoves(applyEdits(base, next).plan, { from: first.from, calendars: [change.id] }).reduce(
+        (sofar, { uid, start, end }) =>
+          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        next,
+      )
+    }
     case 'label.rename': {
       const { from, to } = change
       const carriers = Object.entries(next.labels ?? {}).filter(([, list]) => list.some((own) => sameLabel(own, from)))
@@ -1081,12 +1126,10 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     }
     case 'day.save': {
       const { id = newId('day'), ...entry } = change.entry
-      const unknown = entry.calendars?.find((calendar) => !calendarExists(calendar))
-      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      if (entry.calendars) fail(PAUSE_NOT_DAY)
       next.days = { ...next.days, [id]: { id, ...entry } }
       if (!change.slide) break
-      const { from, calendars } = entry
-      return slideMoves(applyEdits(base, next).plan, { from, calendars }).reduce(
+      return slideMoves(applyEdits(base, next).plan, { from: entry.from }).reduce(
         (sofar, { uid, start, end }) =>
           applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
         next,

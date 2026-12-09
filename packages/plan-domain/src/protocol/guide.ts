@@ -239,12 +239,13 @@ The changes you can use:
 | \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step; a move with a \`day\` moves that one occurrence of a repeat |
 | \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all; with \`deadlines: true\` their deadlines move by the same days |
 | \`events.slide\` | Moves the open sessions past the days without study from the day \`from\` on, in the \`calendars\` named or in all: each takes the next slot its course already studies in |
-| \`day.save\` | Sets the days of \`entry\` apart (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`calendars\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
+| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
 | \`day.remove\` | Takes away the entry \`id\` |
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
+| \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
 | \`plan.rename\` | Gives the plan another \`title\` |
 
 The JSON Schema of the update describes every field; follow it when you have it.
@@ -314,7 +315,9 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   the same.
 - **Time off** (a trip, sick leave, a day off): \`day.save\` with the days. Its preview warns of each open session
   left on them. Ask the person whether to slide those sessions past the days (\`slide: true\` in the same \`day.save\`,
-  one step to undo), to re-balance a course, or to leave them. For one course on pause, name it in \`calendars\`.
+  one step to undo), to re-balance a course, or to leave them.
+- **One course on pause** (the others go on): \`calendar.pause\` with the course's whole list of \`pauses\`, the
+  ones in \`get_plan\` kept; \`slide: true\` moves its open sessions on those days past them. It is not time away.
 - **A late start**: \`events.shift\` from the first affected day, then check that nothing landed on a holiday or a
   weekend and fix those with \`events.move\`.
 - **A whole course starts later or earlier**: \`events.shift\` of its calendar by whole weeks with

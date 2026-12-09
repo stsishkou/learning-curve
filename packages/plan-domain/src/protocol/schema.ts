@@ -56,14 +56,6 @@ const DAY_ENTRY: Schema = {
     from: { ...DAY, description: 'The first day.' },
     to: { ...DAY, description: 'The last day, inclusive, at most a year after the first. Leave out for one day.' },
     name: { type: 'string', maxLength: 80, description: 'What the person calls it, such as "Trip to Vilnius".' },
-    calendars: {
-      type: 'array',
-      minItems: 1,
-      uniqueItems: true,
-      items: { type: 'string', minLength: 1 },
-      description:
-        'The `id` of each calendar the days hold for: that course is paused and the others go on. Leave out for all.',
-    },
     dayOff: SWITCH_DAY_OFF,
     study: SWITCH_STUDY,
     repeat: {
@@ -95,6 +87,22 @@ const LABELS: Schema = {
   description:
     'Labels of the calendar: short names that group courses, such as a provider or a program ("Google Skills for Partners", "Certification"). Reuse a label the plan already has, with the same spelling; case does not matter.',
   examples: [['Google Skills for Partners']],
+}
+
+const PAUSES: Schema = {
+  type: 'array',
+  maxItems: 100,
+  description:
+    'The days the course is paused, by first day: its sessions stay off them while the other courses go on. Time away for every calendar is a day entry instead.',
+  items: {
+    type: 'object',
+    required: ['from', 'to'],
+    additionalProperties: false,
+    properties: {
+      from: { ...DAY, description: 'The first day.' },
+      to: { ...DAY, description: 'The last day, inclusive.' },
+    },
+  },
 }
 
 const FINISH: Schema = {
@@ -357,6 +365,7 @@ export const PLAN_SCHEMA: Schema = {
           note: { type: 'string', description: 'What the calendar is for.' },
           labels: LABELS,
           finish: FINISH,
+          pauses: PAUSES,
           hidden: {
             type: 'boolean',
             description:
@@ -761,6 +770,19 @@ const CHANGES: Schema[] = [
     },
     ['id', 'day'],
   ),
+  change(
+    'calendar.pause',
+    'Sets the days a course is paused, the whole list: its sessions stay off them while the other courses go on. An empty list ends every pause. For time away from every course use "day.save".',
+    {
+      id: { type: 'string', description: 'The `id` of the course calendar.' },
+      pauses: { ...PAUSES, description: `${String(PAUSES.description)} The list replaces the one the course has.` },
+      slide: {
+        type: 'boolean',
+        description: 'true also moves the open sessions of the course on those days past them, as events.slide would.',
+      },
+    },
+    ['id', 'pauses'],
+  ),
   change('plan.rename', 'Gives the plan another name.', { title: { type: 'string', minLength: 1, maxLength: 80 } }, [
     'title',
   ]),
@@ -786,6 +808,7 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.save',
   'calendar.labels',
   'calendar.finish',
+  'calendar.pause',
   'plan.rename',
 ] as const
 

@@ -1,5 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
+import { dateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -68,6 +69,48 @@ export const TheSystemCalendarIsLocked: Story = {
     await expect(dialog.queryByLabelText(m.calendar_move({ name: 'Личное' }))).toBeNull()
     const rows = dialog.getAllByLabelText<HTMLInputElement>(m.field_calendar_name())
     await expect(rows[0]?.value).toBe('Личное')
+  },
+}
+
+const paused = fixturePlan.calendars.find((c) => c.id === 'certs') ?? fixturePlan.calendars[1]
+
+/**
+ * A course is paused in its own row, under its name: the pause keeps its sessions off those days while the others go
+ * on. Each pause is a chip that ends it; «Личное» has none.
+ */
+export const ACourseIsPausedInItsRow: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c) =>
+        c.id === paused?.id ? { ...c, pauses: [{ from: '2026-12-21', to: '2026-12-23' }] } : c,
+      ),
+    },
+  },
+  play: async ({ args }) => {
+    if (!paused) throw new Error('The fixture plan has no course')
+    const dialog = within(document.body)
+    const pauseButtons = await dialog.findAllByRole('button', { name: m.course_pause() })
+    await expect(pauseButtons).toHaveLength(fixturePlan.calendars.filter((c) => !c.system).length)
+    await userEvent.click(
+      dialog.getByRole('button', { name: new RegExp(m.course_pause_end({ name: paused.name, days: '' })) }),
+    )
+    await expect(args.onChange).toHaveBeenCalledWith({ type: 'calendar.pause', id: paused.id, pauses: [] })
+    const index = fixturePlan.calendars.filter((c) => !c.system).findIndex((c) => c.id === paused.id)
+    const open = pauseButtons[index]
+    if (!open) throw new Error('No pause button for the course')
+    await userEvent.click(open)
+    await typeDateTime(dateTimeField(document.body, m.course_pause_from()), '2027-01-04')
+    await typeDateTime(dateTimeField(document.body, m.course_pause_to()), '2027-01-06')
+    await userEvent.click(dialog.getByRole('button', { name: m.course_pause_add() }))
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'calendar.pause',
+      id: paused.id,
+      pauses: [
+        { from: '2026-12-21', to: '2026-12-23' },
+        { from: '2027-01-04', to: '2027-01-06' },
+      ],
+    })
   },
 }
 

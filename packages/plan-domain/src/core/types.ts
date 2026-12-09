@@ -1,4 +1,4 @@
-import type { AwayDefaults, DayEntry, DayKind } from './days'
+import type { AwayDefaults, CoursePause, DayEntry, DayKind } from './days'
 
 /** One target calendar in Google Calendar / Outlook. Events are imported into the calendar with the same name. */
 export interface PlanCalendar {
@@ -17,6 +17,8 @@ export interface PlanCalendar {
   custom?: boolean
   /** true for «Личное», the calendar of time away every plan has: never removed or hidden (`isSystemCalendar`) */
   system?: true
+  /** The days the course is paused, by first day: its sessions stay off them while the other courses go on */
+  pauses?: CoursePause[]
   /**
    * true when it was hidden from the list in the viewer: it and its events are out of every view, but still planned,
    * so the weekly budget, the re-balance and the feeds count them

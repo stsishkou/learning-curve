@@ -123,3 +123,20 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   names, else a day off, and the switches it carries; nothing is stored until the person picks the rows.
   Pin: `packages/plan-domain/src/core/away-import.test.ts` "kind from the planner’s own property, else its category, else a day off; folded lines unfolded; timed left out"
   Pin: `modules/planner/src/features/plan-settings/ui/ImportAwayDialog.stories.tsx` "PicksKindsAndSwitchesBeforeStoring"
+
+## Pauses of one course
+
+- **TA-pause-course** (holds) A pause is the course's own (`calendar.pause`, the whole list): its sessions stay off
+  those days while the other courses go on, and it is neither time away nor drawn in «Личное».
+  Pin: `packages/plan-domain/src/core/pauses.test.ts` "calendar.pause keeps the course’s pauses, which keep its sessions off those days and no other’s"
+- **TA-pause-old** (holds) An entry from before that names calendars reads as their pauses and leaves the days set
+  apart; pausing one of those courses takes it out of the entry, so the list it is given is the whole of its pauses.
+  Pin: `packages/plan-domain/src/core/pauses.test.ts` "a day set apart for some calendars, kept from before, reads as their pauses and leaves the days set apart"
+  Pin: `packages/plan-domain/src/core/pauses.test.ts` "pausing a course takes it out of the old entries, so the list it was given is the whole of its pauses"
+- **TA-pause-not-day** (holds) A day set apart holds for every calendar: `day.save` with `calendars` is refused with a
+  pointer to `calendar.pause`, and Days off has no course to pick.
+  Pin: `packages/plan-domain/src/core/pauses.test.ts` "day.save sets days apart for every calendar only; a pause is refused with a pointer to calendar.pause"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "AVacationHoldsForEveryCalendar"
+- **TA-pause-screen** (holds) A course is paused in its row of Calendars, under its name: each pause a chip that ends
+  it, and "Pause course" adds one.
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "ACourseIsPausedInItsRow"

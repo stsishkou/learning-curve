@@ -94,6 +94,13 @@ export interface DayEntry {
   study?: boolean
 }
 
+/** Days one course is paused, the last included: its sessions stay off them while the others go on */
+export interface CoursePause {
+  /** `YYYY-MM-DD` */
+  from: string
+  to: string
+}
+
 export interface DayRepeat {
   weeks: number
   /** `YYYY-MM-DD`, after the first day and at most a year after it */
@@ -211,11 +218,36 @@ export function daysOffForAll(entries: readonly DayEntry[], defaults?: AwayDefau
   return [...new Set(days)].toSorted()
 }
 
-/** The days without study for `calendar` alone: what the entries that name it cover. */
+/** The days without study for `calendar` alone: the course's pauses, and the entries from before that name it. */
 export function daysOffFor(plan: Plan, calendar: string): string[] {
-  return (plan.meta.days ?? [])
-    .filter((entry) => blocksStudy(entry, plan.meta.away) && entry.calendars?.includes(calendar))
-    .flatMap(entryDays)
+  const pauses = plan.calendars.find((c) => c.id === calendar)?.pauses ?? []
+  const entries = (plan.meta.days ?? []).filter(
+    (entry) => blocksStudy(entry, plan.meta.away) && entry.calendars?.includes(calendar),
+  )
+  return [...new Set([...pauses.flatMap((p) => entryDays(p)), ...entries.flatMap(entryDays)])].toSorted()
+}
+
+/** Days in order as the runs of consecutive days they make: what an entry from before becomes as pauses. */
+export function pauseRuns(days: readonly string[]): CoursePause[] {
+  const runs: CoursePause[] = []
+  for (const day of [...new Set(days)].toSorted()) {
+    const last = runs.at(-1)
+    if (last && addDays(last.to, 1) === day) last.to = day
+    else runs.push({ from: day, to: day })
+  }
+  return runs
+}
+
+/** A course's pauses from untrusted input, by first day; null when one is not two days in order under a year apart. */
+export function parsePauses(raw: unknown): CoursePause[] | null {
+  if (!Array.isArray(raw)) return null
+  const pauses: CoursePause[] = []
+  for (const item of raw) {
+    if (!isRecord(item) || !isDay(item.from) || !isDay(item.to)) return null
+    if (item.to < item.from || daysBetween(item.from, item.to) >= DAY_SPAN_MAX) return null
+    pauses.push({ from: item.from, to: item.to })
+  }
+  return pauses.toSorted((a, b) => a.from.localeCompare(b.from))
 }
 
 /** The open sessions that start on a day the entry keeps study off: the ones it leaves on a day without study. */
