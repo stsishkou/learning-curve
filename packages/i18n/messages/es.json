@@ -234,6 +234,8 @@
   "kind_option_lab": "Laboratorio",
   "kind_option_quiz": "Cuestionario",
   "kind_option_exam": "Examen",
+  "kind_option_personal": "Ocupado, no es estudio",
+  "field_kind_personal_hint": "Ninguna sesión ocupa este tiempo y nunca cuenta como estudio",
   "history_renamed": "Plan renombrado: {name}",
   "rename_plan": "Renombrar el plan",
   "plan_title": "Título del plan",

@@ -2,12 +2,13 @@ import { dowShort, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
+  PERSONAL_CALENDAR,
   SESSION_KINDS,
   addDays,
   allDaySpan,
   countOf,
   intervalOf,
-  isSessionKind,
+  isKindChoice,
   parseLocal,
   toLocalString,
   untilOf,
@@ -15,9 +16,9 @@ import {
   weekdaysOf,
   weeklyRule,
   ymd,
+  type KindChoice,
   type PlanCalendar,
   type Reminder,
-  type SessionKind,
 } from '@lc/plan-domain'
 import { FIELD, INPUT } from '@lc/ui'
 import { useEffect, useId, useState, type SubmitEvent } from 'react'
@@ -36,18 +37,20 @@ export interface EventFormValues {
   allDay?: true
   /** Present when the event repeats and the person set or changed how */
   rrule?: string
-  /** Present when the person changed what the session is */
-  kind?: SessionKind
+  /** Present when the person changed what the event is: a kind of session, or busy time that is not study */
+  kind?: KindChoice
   /** Present when the person changed the event's own reminder; `usual` gives it up for the lead kept in Settings */
   reminder?: Reminder | 'usual'
 }
 
-const KIND_OPTIONS: Record<SessionKind, () => string> = {
+const KIND_OPTIONS: Record<KindChoice, () => string> = {
   study: m.kind_option_study,
   lab: m.kind_option_lab,
   quiz: m.kind_option_quiz,
   exam: m.kind_option_exam,
+  personal: m.kind_option_personal,
 }
+const KINDS: readonly KindChoice[] = [...SESSION_KINDS, 'personal']
 
 /** Reminder texts are written to follow other words; an option starts with them */
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
@@ -100,8 +103,11 @@ interface Props {
   onValues?: ((values: Omit<EventFormValues, 'reminder'>) => void) | undefined
   /** In the expanded dialog: the description starts with more room */
   expanded?: boolean | undefined
-  /** What the session is: given, the form offers to change it; left out for anything that is not a session */
-  kind?: SessionKind | undefined
+  /**
+   * What the event is, a kind of session or busy time away: given, the form offers to change it; left out for anything
+   * else
+   */
+  kind?: KindChoice | undefined
   /**
    * Present where the page keeps days off: Vacation, Day off and Sick leave then go there with the chosen days
    * instead of naming an event, so one list holds the time away from study
@@ -144,7 +150,7 @@ export function EventForm({
   const [from, setFrom] = useState(allDay ? '09:00' : initial.start.slice(11, 16))
   const [to, setTo] = useState(allDay ? '10:00' : initial.end.slice(11, 16))
   const [free, setFree] = useState(initial.availability === 'free')
-  const [type, setType] = useState<SessionKind>(kind ?? 'study')
+  const [type, setType] = useState<KindChoice>(kind ?? 'study')
   const [remind, setRemind] = useState<Reminder | 'usual'>(reminder ?? 'usual')
   const [repeats, setRepeats] = useState(rrule !== undefined)
   const [days, setDays] = useState<number[]>(rrule ? weekdaysOf(rrule) : [])
@@ -156,8 +162,8 @@ export function EventForm({
   )
   // A rule read from another calendar may say more than this form shows: it is rewritten only when it was changed.
   const [ruleChanged, setRuleChanged] = useState(false)
-  // Free time is not study, and neither is a day without hours or a habit: none is a session to give a type.
-  const typed = kind !== undefined && !free && !whole && !repeats
+  // Free time is not study, and neither is a day without hours, a habit or anything in «Личное»: none has a type.
+  const typed = kind !== undefined && !free && !whole && !repeats && calendar !== PERSONAL_CALENDAR
 
   // A repeat without hours is one day each time.
   const lastDay = whole && repeats ? date : endDate
@@ -286,17 +292,17 @@ export function EventForm({
               value={type}
               aria-describedby={`${ids}-kind-hint`}
               onChange={(e) => {
-                if (isSessionKind(e.target.value)) setType(e.target.value)
+                if (isKindChoice(e.target.value)) setType(e.target.value)
               }}
             >
-              {SESSION_KINDS.map((option) => (
+              {KINDS.map((option) => (
                 <option key={option} value={option}>
                   {KIND_OPTIONS[option]()}
                 </option>
               ))}
             </select>
             <p id={`${ids}-kind-hint`} className="text-[12.5px] text-muted">
-              {m.field_kind_hint()}
+              {type === 'personal' ? m.field_kind_personal_hint() : m.field_kind_hint()}
             </p>
           </div>
         )}

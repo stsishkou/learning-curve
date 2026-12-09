@@ -9,7 +9,7 @@ import {
   hm,
   isCustomEvent,
   isSession,
-  isSessionKind,
+  isKindChoice,
   freeSlots,
   nowMinsk,
   overlapping,
@@ -623,8 +623,8 @@ export function EventDialog({
           calendars={offered}
           allDay={event.allDay}
           rrule={event.rrule}
-          // A repeat is a habit, never a course session.
-          kind={isSessionKind(event.kind) && !event.rrule ? event.kind : undefined}
+          // A repeat is a habit, never a course session or time away to turn into one.
+          kind={isKindChoice(event.kind) && !event.rrule ? event.kind : undefined}
           overlaps={event.availability === 'free' ? undefined : overlaps}
           error={error}
           reminder={event.reminder}

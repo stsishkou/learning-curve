@@ -189,7 +189,17 @@ export {
   type DayKind,
   type DayRepeat,
 } from './days'
-export { SESSION_KINDS, isCheckpoint, isSessionKind, type SessionKind } from './kinds'
+export {
+  PERSONAL_CALENDAR,
+  SESSION_KINDS,
+  isCheckpoint,
+  isKindChoice,
+  isSessionKind,
+  isStudy,
+  takesKind,
+  type KindChoice,
+  type SessionKind,
+} from './kinds'
 export {
   courseProgress,
   doneWithoutTime,

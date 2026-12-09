@@ -543,6 +543,34 @@ export const NewQuiz: Story = {
   },
 }
 
+/** An appointment in a course's calendar can be busy without being study: it says so, and is sent as time away. */
+export const NewBusyNotStudy: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(m.field_title()), 'Стоматолог')
+    const kind = body.getByLabelText(m.field_kind())
+    await userEvent.selectOptions(kind, m.kind_option_personal())
+    await expect(kind).toHaveAccessibleDescription(m.field_kind_personal_hint())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'event.add') throw new Error('not an event.add')
+    await expect(change.event).toMatchObject({ calendar: 'pypy', title: 'Стоматолог', kind: 'personal' })
+  },
+}
+
+/** Nothing in «Личное» is study, so an event there has no type to choose; a course's calendar brings it back. */
+export const PersonalHasNoKind: Story = {
+  args: { event: null, draft: { ...newDraft, calendar: 'personal' } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByLabelText(m.field_title())
+    await expect(body.queryByLabelText(m.field_kind())).toBeNull()
+    await userEvent.selectOptions(body.getByLabelText(m.field_calendar()), 'pypy')
+    await expect(body.getByLabelText(m.field_kind())).toHaveValue('study')
+  },
+}
+
 /** Free time is not study, so it has no type to choose. */
 export const FreeTimeHasNoKind: Story = {
   args: { event: null, draft: newDraft },

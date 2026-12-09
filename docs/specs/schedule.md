@@ -9,8 +9,8 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
 
 ## Terms
 
-- **session**: an event the plan counts as study (`isSession`). It does not repeat, is not all-day, takes time and is
-  not personal.
+- **session**: an event the plan counts as study (`isSession`, built on `isStudy`). It does not repeat, is not all-day,
+  is busy, and is not time away: neither of kind `personal` nor in «Личное».
 - **session day**: the date a session starts on.
 - **planned hours**: the length of a session.
 - **earned hours**: the planned hours of the sessions that are done and not skipped.

@@ -1,16 +1,17 @@
 import { DAY, parseLocal, weekday, ymd } from './dates'
+import { isStudy } from './kinds'
 import { studyDayOf, windowsByDay } from './study-window'
 import type { Plan } from './types'
 
 /**
- * Busy study hours per week (Monday key), for checks against the budget. An event counts toward the week of the study
- * day it starts in: after midnight inside a window that opened on Sunday evening, that is the week before.
+ * Study hours per week (Monday key, `isStudy`), for checks against the budget. An event counts toward the week of the
+ * study day it starts in: after midnight inside a window that opened on Sunday evening, that is the week before.
  */
 export function weeklyHours(plan: Plan): Record<string, number> {
   const weeks: Record<string, number> = {}
   const byDay = windowsByDay(plan.meta.studyTime ?? [])
   for (const e of plan.events) {
-    if (e.allDay || e.rrule || e.availability === 'free') continue
+    if (!isStudy(e)) continue
     const t = parseLocal(e.start)
     const day = studyDayOf(t, byDay)
     const monday = day - ((weekday(day) + 6) % 7) * DAY

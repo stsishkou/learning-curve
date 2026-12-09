@@ -25,7 +25,7 @@ import {
   type PlanEdits,
 } from './edits'
 import { weekReview } from './goals'
-import { isSessionKind, type SessionKind } from './kinds'
+import { isKindChoice, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
 import {
@@ -55,10 +55,11 @@ export interface NewEvent {
   availability: 'busy' | 'free'
   /**
    * `lab` for a hands-on session that cannot be paused, `quiz` and `exam` for the other checkpoints of a course; a
-   * session is `study` when this is left out. `milestone` is the calendar's deadline: all day and free, with `start`
-   * and `end` both at 00:00 of its day
+   * session is `study` when this is left out. `personal` for busy time away that is never study: an appointment, a
+   * few hours of work. Anything added to «Личное» is `personal`. `milestone` is the calendar's deadline: all day and
+   * free, with `start` and `end` both at 00:00 of its day
    */
-  kind?: SessionKind | 'milestone'
+  kind?: KindChoice | 'milestone'
   /**
    * Makes the event repeat every week on the named days, e.g. `FREQ=WEEKLY;BYDAY=TU,TH`, through a last day when
    * the rule ends with one (`;UNTIL=20261210T205959Z`). `start` is the first repeat and must fall on one of those
@@ -244,7 +245,7 @@ export class PlanChangeError extends Error {}
 
 const PATCH_PROBLEMS = {
   order: 'The event must end after it starts',
-  kind: 'Only a session (study, lab, quiz or exam) changes its kind',
+  kind: 'Only a session (study, lab, quiz or exam) or busy time away with hours changes its kind',
 } as const
 
 const fail = (message: string): never => {
@@ -263,7 +264,7 @@ function parseNewSession(raw: unknown): NewSession {
     description: patch.description ?? '',
     availability: raw.availability === 'free' ? 'free' : 'busy',
   }
-  if (isSessionKind(raw.kind) && raw.kind !== 'study') event.kind = raw.kind
+  if (isKindChoice(raw.kind) && raw.kind !== 'study') event.kind = raw.kind
   if (raw.kind === 'milestone') {
     if (patch.start !== patch.end || !patch.start.endsWith('T00:00')) {
       return fail(`"${patch.title}": a milestone starts and ends at 00:00 of its day`)
@@ -659,8 +660,9 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
   /** One more event created in the viewer */
   const add = (
     event: NewEvent,
-    // Days without hours are time away from study, busy or not: never a session of a course.
-    kind: PlanEvent['kind'] = event.kind ?? (event.availability === 'free' || event.allDay ? 'personal' : 'study'),
+    // Days without hours are time away from study, busy or not, and so is anything added to «Личное».
+    kind: PlanEvent['kind'] = event.kind ??
+      (event.availability === 'free' || event.allDay || event.calendar === PERSONAL_CALENDAR ? 'personal' : 'study'),
   ) => {
     if (!calendarExists(event.calendar)) fail(`Unknown calendar "${event.calendar}"`)
     if (!LOCAL_TIME.test(event.start) || !LOCAL_TIME.test(event.end)) fail('Times must look like 2026-11-23T12:00')
@@ -704,7 +706,9 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const current = next.added.find((e) => e.uid === uid)
       if (current) {
         if (!patch) return next
-        if (patch.kind !== undefined && !isSessionKind(current.kind)) fail(PATCH_PROBLEMS.kind)
+        if (patch.kind !== undefined && (!isKindChoice(patch.kind) || !takesKind(current, patch.kind))) {
+          fail(PATCH_PROBLEMS.kind)
+        }
         const { rrule, skip, reminder, ...fields } = patch
         // Only an event that repeats can change its days or skip one.
         const repeat = current.rrule ? { ...(rrule ? { rrule } : {}), ...(skip ? { skip } : {}) } : {}

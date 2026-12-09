@@ -234,6 +234,8 @@
   "kind_option_lab": "Lab",
   "kind_option_quiz": "Quiz",
   "kind_option_exam": "Exam",
+  "kind_option_personal": "Busy, not study",
+  "field_kind_personal_hint": "Keeps sessions out of this time and never counts as study",
   "history_renamed": "Plan renamed: {name}",
   "rename_plan": "Rename the plan",
   "plan_title": "Plan title",

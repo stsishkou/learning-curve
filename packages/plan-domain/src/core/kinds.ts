@@ -1,4 +1,4 @@
-import type { EventKind } from './types'
+import type { EventKind, PlanEvent } from './types'
 
 /** What a session can be: an ordinary one, or one of the checkpoints of its course */
 export const SESSION_KINDS = ['study', 'lab', 'quiz', 'exam'] as const
@@ -9,3 +9,26 @@ export const isSessionKind = (kind: unknown): kind is SessionKind => SESSION_KIN
 
 /** A lab, a quiz or an exam: the points of a course its countdown strip marks */
 export const isCheckpoint = (event: { kind: EventKind }): boolean => event.kind !== 'study' && isSessionKind(event.kind)
+
+/** What a person may make an event in the form's Type field: a session's kind, or busy time away (`personal`) */
+export type KindChoice = SessionKind | 'personal'
+
+export const isKindChoice = (kind: unknown): kind is KindChoice => kind === 'personal' || isSessionKind(kind)
+
+/**
+ * Whether an event may become `kind`. A session changes into another session, as before. Turning into time away and
+ * back needs one dated block with hours: a repeat or a day without hours was never a session to begin with.
+ */
+export const takesKind = (event: Pick<PlanEvent, 'kind' | 'rrule' | 'allDay'>, kind: KindChoice): boolean =>
+  (isSessionKind(event.kind) && isSessionKind(kind)) || (!event.rrule && !event.allDay && isKindChoice(event.kind))
+
+/** «Личное», the calendar of time away. Its id never changes, whatever it is renamed to. */
+export const PERSONAL_CALENDAR = 'personal'
+
+/**
+ * Study: one dated, busy block with hours that is neither a repeat nor time away. Every count of study reads this
+ * one rule: the week's hours, the budget and the day limit, the Progress table, the forecast, the streak and the
+ * Focus queue. Time away is an event of kind `personal`, or anything in «Личное».
+ */
+export const isStudy = (e: Pick<PlanEvent, 'rrule' | 'allDay' | 'availability' | 'kind' | 'calendar'>): boolean =>
+  !e.rrule && !e.allDay && e.availability !== 'free' && e.kind !== 'personal' && e.calendar !== PERSONAL_CALENDAR

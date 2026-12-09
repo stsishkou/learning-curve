@@ -1,4 +1,5 @@
 import { DAY, HOUR, parseLocal, startOfDay } from './dates'
+import { isStudy } from './kinds'
 import { repeatDays } from './recurrence'
 import type { Plan, PlanEvent } from './types'
 
@@ -60,8 +61,8 @@ export const overlapping = (plan: Plan, slot: { s: number; e: number }, exceptUi
 
 export const durationHours = (o: Occurrence) => (o.e - o.s) / HOUR
 
-/** Study time that counts toward the weekly budget: busy, timed, not personal. */
-export const countsToBudget = (o: Occurrence) => !o.allDay && o.availability !== 'free' && o.calendar !== 'personal'
+/** Study time that counts toward the weekly budget and the day limit (`isStudy`): a repeat's occurrences do not. */
+export const countsToBudget = (o: Occurrence) => isStudy(o)
 
 export const planStart = (plan: Plan) =>
   parseLocal(plan.events.reduce((min, e) => (e.start < min ? e.start : min), '9999-12-31'))

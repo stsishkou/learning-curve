@@ -19,6 +19,7 @@ import {
   type NewSession,
   type Plan,
   type PlanChange,
+  type KindChoice,
   type SessionKind,
 } from '@lc/plan-domain'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
@@ -53,11 +54,12 @@ const MARK =
   'inline-flex min-h-8 items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-md:min-h-11'
 // The checkpoints first, then the plain session that takes a mark off.
 const MARKS: readonly SessionKind[] = ['lab', 'quiz', 'exam', 'study']
-const KIND_NAMES: Record<SessionKind, () => string> = {
+const KIND_NAMES: Record<KindChoice, () => string> = {
   study: m.kind_option_study,
   lab: m.kind_option_lab,
   quiz: m.kind_option_quiz,
   exam: m.kind_option_exam,
+  personal: m.kind_option_personal,
 }
 /** The word a mark writes in front of a line: one `parseModules` reads in every language */
 const KEYWORDS: Record<SessionKind, () => string> = {

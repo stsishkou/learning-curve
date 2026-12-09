@@ -153,7 +153,8 @@ ${weekLines(plan, now).join('\n')}
 
 1. **Budget.** A week holds at most ${meta.weeklyBudgetHours} h of study, a fifth less for each of its Monday-to-Friday
    days in \`meta.holidays\` (the weeks listed above say what each holds). Busy, timed events that do not repeat count; \`free\`
-   events and repeats (the gym) do not. Do not fill a week past the budget unless the person asks for it, and say
+   events, repeats (the gym) and time away do not. Time away is an event of kind \`personal\`, or any event in the
+   calendar \`personal\`. Do not fill a week past the budget unless the person asks for it, and say
    so in \`summary\` when you do.${meta.dayLimit ? ` A day holds at most ${meta.dayLimit} h of study, counted the same way (\`meta.dayLimit\`); a longer day comes back as a \`day\` warning.` : ''}
 2. **Days off.** No sessions on \`meta.holidays\`${meta.holidays.length ? ` (${meta.holidays.join(', ')})` : ''}. Study only on the person's study
    days, ${studyDays(plan)}: a session never goes on another weekday, a Saturday or a Sunday included, unless the
@@ -300,6 +301,9 @@ ${code(habit)}
 
 ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thursday}T19:35` })}
 
+- **Busy hours** (an appointment, a few hours of work): \`event.add\` in the calendar \`personal\` with those hours.
+  They keep sessions out of that time and never count as study. In a course's calendar, \`"kind": "personal"\` does
+  the same.
 - **Time off** (a trip, sick leave, a day off): \`day.save\` with the days. Its preview warns of each open session
   left on them. Ask the person whether to slide those sessions past the days (\`slide: true\` in the same \`day.save\`,
   one step to undo), to re-balance a course, or to leave them. For one course on pause, name it in \`calendars\`.

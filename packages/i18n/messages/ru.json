@@ -244,6 +244,8 @@
   "kind_option_lab": "Лаба",
   "kind_option_quiz": "Тест",
   "kind_option_exam": "Экзамен",
+  "kind_option_personal": "Занят, не учёба",
+  "field_kind_personal_hint": "Сессии не встанут на это время, и оно не считается учёбой",
   "history_renamed": "План переименован: {name}",
   "rename_plan": "Переименовать план",
   "plan_title": "Название плана",

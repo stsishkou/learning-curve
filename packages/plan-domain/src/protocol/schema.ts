@@ -124,7 +124,7 @@ const DESCRIPTION: Schema = {
 const AVAILABILITY: Schema = {
   enum: ['busy', 'free'],
   description:
-    '"busy" blocks the time and counts toward the weekly study budget. "free" does neither: use it for optional time, reminders and personal things.',
+    '"busy" blocks the time; a busy session also counts toward the weekly study budget, and busy time away (kind "personal", or any event in the calendar `personal`) does not. "free" blocks nothing: use it for optional time and reminders.',
 }
 
 const EVENT: Schema = {
@@ -382,10 +382,10 @@ const NEW_SESSION_PROPERTIES: Schema = {
       'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget. With "availability": "free" it is only a marker.',
   },
   kind: {
-    enum: ['study', 'lab', 'quiz', 'exam', 'milestone'],
+    enum: ['study', 'lab', 'quiz', 'exam', 'personal', 'milestone'],
     default: 'study',
     description:
-      '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. Leave out for an ordinary session.',
+      '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "personal" for busy time away that is never study: an appointment, a few hours of work. An event in the calendar `personal` is "personal" without saying so. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. Leave out for an ordinary session.',
   },
   reminder: {
     anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off'] }],
@@ -478,9 +478,9 @@ const CHANGES: Schema[] = [
               'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. "usual" takes the event back to the lead the person keeps for every event.',
           },
           kind: {
-            enum: ['study', 'lab', 'quiz', 'exam'],
+            enum: ['study', 'lab', 'quiz', 'exam', 'personal'],
             description:
-              'Makes a session an ordinary one or a checkpoint: a lab, a quiz or an exam. Only a session changes its kind; a deadline, a review, spare time and a personal event keep theirs.',
+              'Makes a session an ordinary one or a checkpoint: a lab, a quiz or an exam. "personal" makes one dated block with hours busy time away, never study, and a session kind makes it a session again. A deadline, a review, spare time, a repeat and a day without hours keep their kind.',
           },
           done: {
             type: 'boolean',

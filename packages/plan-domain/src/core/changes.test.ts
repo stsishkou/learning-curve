@@ -266,8 +266,50 @@ describe("an event's own reminder", () => {
   })
 })
 
+describe('busy time away', () => {
+  test('an event added to «Личное» is time away, not a session', () => {
+    const edits = apply([{ type: 'event.add', event: session({ calendar: 'personal', title: 'Стоматолог' }) }])
+    expect(added(edits)).toMatchObject({ kind: 'personal', availability: 'busy' })
+    expect(isSession(added(edits))).toBe(false)
+  })
+
+  test('an event added as busy, not study keeps that kind in a course calendar, from a model too', () => {
+    const change = parseChange({ type: 'event.add', event: session({ kind: 'personal' }) })
+    expect(change).toMatchObject({ event: { kind: 'personal' } })
+    const edits = apply([change])
+    expect(added(edits)).toMatchObject({ calendar: 'journey', kind: 'personal' })
+    expect(isSession(added(edits))).toBe(false)
+  })
+
+  test('a session becomes busy time away and back, and the change goes when it is undone', () => {
+    const edits = apply([{ type: 'event.patch', uid: SESSION, patch: { kind: 'personal' } }])
+    expect(find(planOf(edits), SESSION)?.kind).toBe('personal')
+    expect(apply([{ type: 'event.patch', uid: SESSION, patch: { kind: 'study' } }], edits).events).toEqual({})
+    expect(parseChange({ type: 'event.patch', uid: SESSION, patch: { kind: 'personal' } })).toMatchObject({
+      patch: { kind: 'personal' },
+    })
+  })
+
+  test('a repeat and a day without hours never turn into time away or out of it', () => {
+    expect(() => apply([{ type: 'event.patch', uid: GYM, patch: { kind: 'study' } }])).toThrow(/busy time away/)
+    const edits = apply([{ type: 'event.add', event: session({ rrule: 'FREQ=WEEKLY;BYDAY=TH' }) }])
+    expect(() => apply([{ type: 'event.patch', uid: added(edits).uid, patch: { kind: 'personal' } }], edits)).toThrow(
+      /busy time away/,
+    )
+  })
+
+  test('the update schema lets a model add busy time away and turn a session into it', () => {
+    const valid = new Ajv2020({ strict: false }).compile(UPDATE_SCHEMA)
+    const changes = [
+      { type: 'event.add', event: session({ kind: 'personal' }) },
+      { type: 'event.patch', uid: SESSION, patch: { kind: 'personal' } },
+    ]
+    expect(valid({ changes }), JSON.stringify(valid.errors)).toBe(true)
+  })
+})
+
 describe('checkpoints', () => {
-  const ONLY_SESSIONS = 'Only a session (study, lab, quiz or exam) changes its kind'
+  const ONLY_SESSIONS = 'Only a session (study, lab, quiz or exam) or busy time away with hours changes its kind'
 
   test('labs, quizzes and exams are checkpoints; other sessions and deadlines are not', () => {
     const kinds = ['study', 'lab', 'quiz', 'exam', 'review', 'buffer', 'personal', 'milestone'] as const

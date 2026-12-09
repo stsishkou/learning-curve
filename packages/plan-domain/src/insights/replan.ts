@@ -55,7 +55,7 @@ export function planOutlook(plan: Plan, now: number): PlanOutlook {
     )
   const weeks = new Map<number, number>()
   for (const e of plan.events) {
-    if (!isSession(e) || e.calendar === 'personal') continue
+    if (!isSession(e)) continue
     const monday = mondayOf(parseLocal(e.start))
     if (monday >= mondayOf(now)) weeks.set(monday, (weeks.get(monday) ?? 0) + plannedHours(e))
   }

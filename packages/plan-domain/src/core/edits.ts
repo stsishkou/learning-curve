@@ -1,6 +1,6 @@
 import { parseLocal, weekday, ymd } from './dates'
 import { dayEntries, daysOffForAll, mergeDays, parseDayEntry, type DayEntry } from './days'
-import { isSessionKind } from './kinds'
+import { isKindChoice, isSessionKind, takesKind } from './kinds'
 import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
@@ -177,7 +177,7 @@ export function parsePatch(value: unknown): EventPatch | null {
     patch.paced = true
   }
   if (value.kind !== undefined) {
-    if (!isSessionKind(value.kind)) return null
+    if (!isKindChoice(value.kind)) return null
     patch.kind = value.kind
   }
   if (value.actual !== undefined) {
@@ -427,7 +427,7 @@ function parseWeekNote(raw: unknown): WeekNote | null {
 
 /** Why a patched event cannot be saved, or null when it is fine. */
 export function patchProblem(event: PlanEvent, patch: EventPatch): 'order' | 'kind' | null {
-  if (patch.kind !== undefined && !isSessionKind(event.kind)) return 'kind'
+  if (patch.kind !== undefined && !(isKindChoice(patch.kind) && takesKind(event, patch.kind))) return 'kind'
   const merged = { ...event, ...patch }
   const start = parseLocal(merged.start)
   const end = parseLocal(merged.end)

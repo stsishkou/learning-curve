@@ -1,5 +1,6 @@
 import { accuracyOf, type Accuracy, type RatioSummary } from './accuracy'
 import { HOUR, parseLocal } from './dates'
+import { isStudy } from './kinds'
 import { groupKey } from './sitting-state'
 import type { Plan, PlanCalendar, PlanEvent } from './types'
 
@@ -24,8 +25,8 @@ export interface CourseProgress {
   finish: string
 }
 
-/** A session that can be marked done: one dated block of study, not a repeat, not free and not personal time. */
-export const isSession = (e: PlanEvent) => !e.rrule && !e.allDay && e.availability !== 'free' && e.kind !== 'personal'
+/** A session that can be marked done: a block of study (`isStudy`). */
+export const isSession = (e: PlanEvent) => isStudy(e)
 
 export const plannedHours = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / HOUR
 

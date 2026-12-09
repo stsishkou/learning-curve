@@ -42,18 +42,23 @@ Reviewed: 2026-12-09 at d0f3c93. Source of truth:
 - **"Still sick?"** (6 Dec): the day after a sick leave ended, when that day is not set apart already, the planner page asks whether it goes on (`endedSickLeave`, `SickBar` among the notices). "Still sick: add today" makes the same entry last through today and slides today's sessions, as one change; "I'm back" is kept in the browser for that day. It asks on that one day only.
 - **Days that come back** (stage C for days, 6 Dec): an entry may carry `repeat: { weeks, until }`, as every second Friday off: its days again every 1 to 8 weeks, the last time starting on or before `until`, within a year. `entryDays` gives every day it covers, so the blocked days, the marks in the grids, the sessions under it and the slide read a repeat with no code of their own. The Days off form has Repeats and Repeat until.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
+- **Busy time away is never study** (9 Dec, stage 1 of the research's build order). The rule is one predicate, `isStudy` in `core/kinds.ts`: a session is busy, has hours and does not repeat, and is not time away. Time away is kind `personal`, or anything in «Личное» (`PERSONAL_CALENDAR`).
+  - `isSession`, `weeklyHours` and `countsToBudget` all read it. So the week's hours, the budget panel, the day limit, Progress, the forecast, the streak, catch-up and the Focus queue agree, and a busy repeat in a course's calendar no longer counts toward the budget.
+  - A new event in «Личное» is `personal`. In a course's calendar the event form offers the type "Busy, not study"; in «Личное» it shows no type.
+  - `event.add` and `event.patch` take `kind: 'personal'`, with the schema and the guide in step. A one-off block with hours may switch between a session kind and `personal` (`takesKind`).
+  - Measured on the owner's plan: nothing changes. They have no busy repeat in a course's calendar, and no timed busy event in «Личное».
 
 ## Rules that hold
 
 - **A label never blocks a day.** A label is an entry of kind `note`, and `blocksStudy` leaves it out of `meta.holidays` (`changes.test.ts`, "a label on a day never keeps study off it").
+- **Busy time away is never study, in any calendar** (`study.test.ts`: "busy time away is never study, in any calendar", "nothing in «Личное» is study, whatever kind it was given", "a busy repeat is a habit, not study, in a course calendar too"; `changes.test.ts`: "an event added to «Личное» is time away, not a session").
 - **Sessions on a new day off are never moved silently.** The preview lists them, and the person picks what happens to them (design stage D). The Days off form asks.
 
 ## Open
 
-**Found on 9 Dec** (`docs/time-away-calendar-research.md` §2, measured), ahead of the design's order because the owner named both:
+**Found on 9 Dec** (`docs/time-away-calendar-research.md` §2, measured), ahead of the design's order because the owner named it:
 
-1. **Busy time counts as study.** A timed busy event from the form, quick add, MCP or chat is stored as `kind: 'study'` (`core/changes.ts:663`), so it counts in the week's hours, Focus, Progress, the forecast, the streak and catch-up, and makes «Личное» a course. `weeklyHours` also counts a one-off `personal` event. Stage 1 of the research's build order (one predicate for study) fixes it. Size S–M.
-2. **Busy time is lost with its calendar.** Any calendar, «Личное» included, can be hidden or removed while another remains (`core/changes.ts:680`, `895`). A hidden one's busy all-day event is not drawn and marks no header, yet still blocks; a removed one's stops blocking at once. «Личное» is hidden in the owner's live plan, so the form cannot put a new event there. Stage 2 (the system calendar) fixes it. Size S.
+1. **Busy time is lost with its calendar.** Any calendar, «Личное» included, can be hidden or removed while another remains (`core/changes.ts:680`, `895`). A hidden one's busy all-day event is not drawn and marks no header, yet still blocks; a removed one's stops blocking at once. «Личное» is hidden in the owner's live plan, so the form cannot put a new event there. Stage 2 (the system calendar) fixes it. Size S.
 
 The design's build order:
 
