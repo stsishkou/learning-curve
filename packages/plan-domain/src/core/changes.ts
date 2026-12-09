@@ -676,6 +676,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
     ...(edits.days ? { days: { ...edits.days } } : {}),
+    ...(edits.away ? { away: { ...edits.away } } : {}),
   }
   const { removed } = next
   const removedAt = new Date(now).toISOString()

@@ -202,6 +202,14 @@ describe('changing the switches', () => {
     expect(() => parseChange({ type: 'plan.away', kind: 'gym', switches: null })).toThrow(/kind must be/)
   })
 
+  test('the switches of a kind stay through the changes that follow', () => {
+    const plan = planWith([])
+    const busy = { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } } satisfies PlanChange
+    const edits = applyChange(plan, emptyEdits(), busy, NOW)
+    const renamed = applyChange(plan, edits, { type: 'plan.rename', title: 'Other' }, NOW)
+    expect(renamed.away).toEqual({ busy: { dayOff: true, study: false } })
+  })
+
   test('an item keeps its own switches, set on its event: an entry through its entry, an event as a patch', () => {
     const plan = planWith(
       [{ id: 'trip', kind: 'vacation', from: '2026-12-16' }],
