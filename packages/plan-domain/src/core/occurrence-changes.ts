@@ -1,8 +1,8 @@
 import type { PlanChange } from './changes'
-import { parseLocal, startOfDay, toLocalString, weekday, ymd } from './dates'
+import { DAY, parseLocal, startOfDay, toLocalString, weekday, ymd } from './dates'
 import type { Occurrence } from './occurrences'
 import { followingOf, movePatch, swapDay } from './recurrence'
-import type { PlanEvent } from './types'
+import type { PlanEvent, SessionMove } from './types'
 
 /** One repeat of a series stops happening on `day` (`YYYY-MM-DD`); the other repeats stay. */
 export const skipDay = (event: PlanEvent, day: string): PlanChange => ({
@@ -17,6 +17,32 @@ export function moveOccurrence(o: Occurrence, slot: { s: number; e: number }): P
   const start = o.allDay ? startOfDay(slot.s) : slot.s
   const end = o.allDay ? start + (parseLocal(o.end) - parseLocal(o.start)) : slot.e
   return { type: 'event.detach', uid: o.uid, day: ymd(o.s), start: toLocalString(start), end: toLocalString(end) }
+}
+
+/** How far a group moves: whole days, and ms of time of day (may be negative). All-day members take the days only. */
+export interface GroupShift {
+  days: number
+  time: number
+}
+
+/**
+ * Several occurrences moved by one shift as one `events.move`, each keeping its own length. A repeat moves alone,
+ * by its day; `null` when there is nothing to move.
+ */
+export function moveGroup(members: readonly Occurrence[], shift: GroupShift): PlanChange | null {
+  if (!members.length || (shift.days === 0 && shift.time === 0)) return null
+  const moves = members.map((o): SessionMove => {
+    const delta = shift.days * DAY + (o.allDay ? 0 : shift.time)
+    if (!o.rrule) {
+      const length = parseLocal(o.end) - parseLocal(o.start)
+      const start = parseLocal(o.start) + delta
+      return { uid: o.uid, start: toLocalString(start), end: toLocalString(start + length) }
+    }
+    const start = o.allDay ? startOfDay(o.s) + delta : o.s + delta
+    const end = o.allDay ? start + (parseLocal(o.end) - parseLocal(o.start)) : o.e + delta
+    return { uid: o.uid, day: ymd(o.s), start: toLocalString(start), end: toLocalString(end) }
+  })
+  return { type: 'events.move', moves }
 }
 
 /** An occurrence removed: one repeat of a series is skipped, anything else goes to the trash. */
