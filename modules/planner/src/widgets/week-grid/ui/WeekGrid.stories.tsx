@@ -1369,6 +1369,36 @@ export const ShiftDragBoxPicks: Story = {
   },
 }
 
+/**
+ * Escape while a box is drawn gives the box up before the page hears the key: the box goes, and the release that
+ * follows picks nothing and lets go of nothing.
+ */
+export const EscGivesTheBoxUp: Story = {
+  args: { ...picking },
+  play: async ({ canvasElement }) => {
+    resetPicking()
+    const page = fn()
+    document.addEventListener('keydown', page)
+    try {
+      await drawBox(canvasElement, { shiftKey: true }, async () => {
+        await waitFor(() => expect(canvasElement.querySelector('[data-box]')).not.toBeNull())
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+        document.dispatchEvent(escape)
+        await expect(escape.defaultPrevented).toBe(true)
+        await expect(page).not.toHaveBeenCalled()
+        await waitFor(() => expect(canvasElement.querySelector('[data-box]')).toBeNull())
+      })
+    } finally {
+      document.removeEventListener('keydown', page)
+    }
+    await expect(picking.onPick).not.toHaveBeenCalled()
+    await expect(picking.onClearPicks).not.toHaveBeenCalled()
+    const later = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    document.dispatchEvent(later)
+    await expect(later.defaultPrevented).toBe(false)
+  },
+}
+
 /** Without Shift the same drag still draws a new event. */
 export const APlainDragOnEmptyTimeStillCreates: Story = {
   args: { ...picking },

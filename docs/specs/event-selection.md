@@ -40,6 +40,9 @@ checkboxes. Touch has no way to pick yet.
 - **SEL-esc-clears** (holds) Esc clears the selection, unless a drag is in progress, which Esc gives up instead, or a dialog is open, which Esc closes instead.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const EscClearsTheSelection"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const EscInAGroupDragKeepsThePicks"
+  Yields to: SEL-esc-drops-box
+- **SEL-esc-drops-box** (holds) Esc while a box is drawn gives the box up before the page hears the key: the box goes, its release adds nothing, and the selection stays.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const EscGivesTheBoxUp"
 - **SEL-plain-click-clears** (holds) In the grids a plain click on an event clears the selection and opens its card, and in the week grid a plain click on empty time clears it.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const APlainClickClearsAndOpens"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AClickOnEmptyTimeClears"

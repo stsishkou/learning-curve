@@ -557,6 +557,9 @@ export function WeekGrid({
   const [drawn, setDrawn] = useState<{ anchor: number; s: number; e: number } | null>(null)
   const drawing = useRef<Drawing | null>(null)
   const [boxed, setBoxed] = useState<Box | null>(null)
+  // Heard while a box is drawn, before the page, whose Esc lets the picks go while the release would still add some.
+  const boxKeys = useRef<AbortController | null>(null)
+  useEffect(() => () => boxKeys.current?.abort(), [])
   const pick = onMove ? onPick : undefined
   const picking = pick !== undefined
   const pickedKeys = useMemo(() => new Set(picked.map(keyOf)), [picked])
@@ -598,6 +601,20 @@ export function WeekGrid({
       rect: null,
     }
     column.setPointerCapture(e.pointerId)
+    if (!boxing) return
+    const keys = new AbortController()
+    boxKeys.current = keys
+    window.addEventListener(
+      'keydown',
+      (ev) => {
+        if (ev.key !== 'Escape') return
+        ev.preventDefault()
+        ev.stopPropagation()
+        setBoxed(null)
+        drawStop()
+      },
+      { capture: true, signal: keys.signal },
+    )
   }
 
   function placeDrawn() {
@@ -651,6 +668,8 @@ export function WeekGrid({
 
   function drawStop() {
     drawing.current = null
+    boxKeys.current?.abort()
+    boxKeys.current = null
     edge.stop()
   }
 
