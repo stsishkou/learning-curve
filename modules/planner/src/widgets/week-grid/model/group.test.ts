@@ -1,7 +1,7 @@
-import { DAY, HOUR, parseLocal } from '@lc/plan-domain'
+import { HOUR, parseLocal } from '@lc/plan-domain'
 import { describe, expect, it } from 'vitest'
 
-import { groupReach, groupTime, groupTimeRange, landing, leadBeyond, shiftBetween } from './group'
+import { groupReach, groupTime, groupTimeRange, landing, leadBeyond } from './group'
 
 const at = (day: string, h: number, m = 0) => parseLocal(`${day}T00:00`) + h * HOUR + m * 60_000
 const MON = '2026-03-02'
@@ -24,15 +24,6 @@ describe('groupTimeRange', () => {
     const overnight = { s: at(MON, 22), e: at('2026-03-03', 2) }
     expect(groupTimeRange([morning, afternoon, overnight], hours)).toEqual({ min: -HOUR, max: HOUR })
     expect(groupTimeRange([overnight], hours)).toEqual({ min: -Infinity, max: Infinity })
-  })
-})
-
-describe('shiftBetween', () => {
-  it('splits days and time', () => {
-    const from = at(MON, 10)
-    const to = at('2026-03-04', 9, 30)
-    expect(shiftBetween(from, to)).toEqual({ days: 2, time: -HOUR / 2 })
-    expect(from + 2 * DAY - HOUR / 2).toBe(to)
   })
 })
 

@@ -32,11 +32,6 @@ export function groupTimeRange(
   return { min, max }
 }
 
-export function shiftBetween(from: number, to: number): GroupShift {
-  const days = Math.round((startOfDay(to) - startOfDay(from)) / DAY)
-  return { days, time: to - from - days * DAY }
-}
-
 /** Time of day of the earliest-starting and the latest-ending one-day member. */
 export function groupReach(members: readonly Span[]): { top: number; bottom: number } | null {
   let top = Infinity

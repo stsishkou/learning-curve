@@ -58,6 +58,7 @@ import {
   DayMarks,
   DoneMark,
   PartMark,
+  PickedMark,
   SittingBar,
   sittingLabel,
   useAwayDays,
@@ -281,18 +282,6 @@ const TURN_ZONE = 32
 const keyOf = eventKey
 const NO_PICKED: readonly Occurrence[] = []
 const PICKED = 'outline-2 outline-offset-1 outline-ink'
-
-function PickedMark() {
-  return (
-    <span
-      aria-hidden
-      data-picked-mark
-      className="pointer-events-none absolute top-[3px] left-[3px] z-1 grid size-3.5 place-items-center rounded-full bg-ink text-[10px]/none text-surface"
-    >
-      ✓
-    </span>
-  )
-}
 
 /** The number of events a group drag carries, riding with the one held */
 function CountBadge({ count }: { count: number }) {

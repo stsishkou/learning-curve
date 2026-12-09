@@ -12,16 +12,27 @@ import {
   startOfDay,
   startOfMonth,
   ymd,
+  type GroupShift,
   type Occurrence,
   type Plan,
   type PlanEvent,
   type SessionGroup,
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Link2 } from '@lc/ui'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react'
 
 import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
-import { AWAY_OFF, awayStyle, DayMarks, useAwayDays } from '../../../shared/ui'
+import { AWAY_OFF, awayStyle, DayMarks, PickedMark, useAwayDays } from '../../../shared/ui'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -38,6 +49,8 @@ const RISE = 'motion-safe:animate-[lc-rise_180ms_ease-out]'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
 const SISTER = 'ring-2 ring-(--c)'
 const FADED = 'opacity-35'
+const PICKED = 'relative outline-2 outline-offset-1 outline-ink'
+const NO_PICKED: readonly Occurrence[] = []
 
 interface Press {
   o: Occurrence
@@ -53,6 +66,8 @@ interface Press {
   /** Where in the chip it was grabbed, px from its top left corner, and how wide it is */
   grab: { x: number; y: number }
   width: number
+  /** The picks that move with it, when it is one of several */
+  group: readonly Occurrence[] | null
 }
 
 interface Drag {
@@ -61,6 +76,8 @@ interface Drag {
   o: Occurrence
   /** The day under the pointer */
   target: number
+  /** Every event that moves with it, the held one among them */
+  members: readonly Occurrence[]
   /** The top left corner of the carried chip, px from the grid's */
   at: { x: number; y: number }
   width: number
@@ -92,6 +109,14 @@ interface Props {
   threads?: boolean | undefined
   /** Present where days can be set apart: called with the day whose mark was pressed, `YYYY-MM-DD` */
   onDayOff?: ((day: string) => void) | undefined
+  /** The events picked to move together, as the page resolved them */
+  picked?: readonly Occurrence[] | undefined
+  /** Present, with `onMove`, where events can be picked: a click with Ctrl, Meta or Shift, Shift+Enter or Shift+Space */
+  onPick?: ((events: Occurrence[], how: 'toggle' | 'add') => void) | undefined
+  /** Called when an event outside the picks is dragged: the page lets go of the picks */
+  onClearPicks?: (() => void) | undefined
+  /** Present where the picks move together: a drag of one of several picks calls this with the days, instead of `onMove` */
+  onMoveGroup?: ((shift: GroupShift) => void) | undefined
 }
 
 /** The hatch of a day without study, as the week grid draws it */
@@ -110,6 +135,10 @@ export function MonthGrid({
   onTurn,
   threads = true,
   onDayOff,
+  picked = NO_PICKED,
+  onPick,
+  onClearPicks,
+  onMoveGroup,
 }: Props) {
   const turn = useEdgeTurn()
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -125,6 +154,10 @@ export function MonthGrid({
   }
   useEffect(() => () => clearTimeout(pointing.current), [])
   const [focused, setFocused] = useState<string | null>(null)
+  const pick = onMove ? onPick : undefined
+  const pickedKeys = useMemo(() => new Set(picked.map(eventKey)), [picked])
+  // The Space that toggled a pick must not click the chip when it is let go.
+  const spaceHeld = useRef(false)
   const press = useRef<Press | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
@@ -162,7 +195,10 @@ export function MonthGrid({
     if (!p) return
     if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_THRESHOLD) return
     // The chip lands elsewhere with a new key and gets no pointerleave: its hover would come back with it.
-    if (!p.moved) point(null)
+    if (!p.moved) {
+      point(null)
+      if (picked.length > 0 && !pickedKeys.has(eventKey(p.o))) onClearPicks?.()
+    }
     p.moved = true
     p.at = { clientX: e.clientX, clientY: e.clientY }
     const { o } = p
@@ -174,6 +210,7 @@ export function MonthGrid({
       key: eventKey(o),
       o,
       target: cell ? Number(cell.dataset.monthDay) : (prev?.target ?? startOfDay(o.s)),
+      members: p.group ?? [o],
       at,
       width: p.width,
     }))
@@ -210,7 +247,9 @@ export function MonthGrid({
     window.setTimeout(() => (suppressClick.current = false), 50)
     const { o } = p
     const shift = (target ?? startOfDay(o.s)) - startOfDay(o.s)
-    if (shift) onMove?.(o, { s: o.s + shift, e: o.e + shift })
+    if (!shift) return
+    if (p.group) onMoveGroup?.({ days: Math.round(shift / DAY), time: 0 })
+    else onMove?.(o, { s: o.s + shift, e: o.e + shift })
   }
 
   /** Escape gives the drag up: the event stays where it was, and its month is shown again. */
@@ -235,16 +274,22 @@ export function MonthGrid({
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart + i * DAY)
   const away = useAwayDays(plan, ymd(gridStart), ymd(gridStart + (weeks * 7 - 1) * DAY))
 
-  // While a chip is dragged, the day under the pointer shows it where it would land.
-  const dragged = drag?.o
+  // While chips are dragged, the day each lands on shows where it would.
   const shift = drag ? drag.target - startOfDay(drag.o.s) : 0
-  const landing = dragged && shift ? { ...dragged, s: dragged.s + shift, e: dragged.e + shift } : null
+  const landings = shift && drag ? drag.members.map((o) => ({ ...o, s: o.s + shift, e: o.e + shift })) : []
+  const dragKeys = new Set(drag?.members.map(eventKey))
   function rowsOf(day: number, list: Occurrence[]): { o: Occurrence; preview: boolean }[] {
     const rows = list.map((o) => ({ o, preview: false }))
-    if (!landing || drag?.target !== day) return rows.slice(0, SHOWN)
-    const at = list.findIndex((o) => o.s > landing.s)
-    const index = Math.min(at === -1 ? list.length : at, SHOWN - 1)
-    return [...rows.slice(0, index), { o: landing, preview: true }, ...rows.slice(index)].slice(0, SHOWN)
+    const here = landings.filter((l) => startOfDay(l.s) === day).toSorted((a, b) => a.s - b.s)
+    if (here.length === 0) return rows.slice(0, SHOWN)
+    const merged = rows.slice()
+    for (const l of here) {
+      const at = merged.findIndex((r) => !r.preview && r.o.s > l.s)
+      merged.splice(at === -1 ? merged.length : at, 0, { o: l, preview: true })
+    }
+    // A preview is always seen: the events that fit around them are the first ones.
+    let room = Math.max(SHOWN - here.length, 0)
+    return merged.filter((r) => r.preview || room-- > 0)
   }
   const shownOf = (day: number, list: Occurrence[]) => rowsOf(day, list).filter((row) => !row.preview).length
 
@@ -328,17 +373,20 @@ export function MonthGrid({
                     )
                   const state = threadState(o)
                   const joins = chains.has(o.uid)
+                  const isPicked = pickedKeys.has(eventKey(o))
                   return (
                     <button
                       key={eventKey(o)}
                       data-key={eventKey(o)}
                       data-thread={state}
+                      {...(isPicked && { 'data-picked': '', 'aria-description': m.event_selected() })}
                       type="button"
-                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${drag?.key === eventKey(o) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''}`}
+                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
                       style={calendarColor(colorOf(o.calendar))}
                       onPointerDown={(e) => {
                         // Only the chip on the event's first day carries it: the others open it.
                         if (!onMove || e.button !== 0 || e.pointerType === 'touch' || startOfDay(o.s) !== d) return
+                        if (pick && (e.metaKey || e.ctrlKey || e.shiftKey)) return
                         e.currentTarget.setPointerCapture(e.pointerId)
                         const rect = e.currentTarget.getBoundingClientRect()
                         hear(true)
@@ -352,10 +400,25 @@ export function MonthGrid({
                           moved: false,
                           grab: { x: e.clientX - rect.left, y: e.clientY - rect.top },
                           width: rect.width,
+                          group: onMoveGroup && picked.length > 1 && isPicked ? picked : null,
                         }
                       }}
-                      onClick={() => {
+                      onKeyDown={(e: KeyboardEvent<HTMLElement>) => {
+                        if (!pick || !e.shiftKey || e.altKey || (e.key !== 'Enter' && e.key !== ' ')) return
+                        // The button would click on Enter now and on Space when it is let go.
+                        e.preventDefault()
+                        spaceHeld.current = e.key === ' '
+                        pick([o], 'toggle')
+                      }}
+                      onKeyUp={(e: KeyboardEvent<HTMLElement>) => {
+                        if (e.key === ' ' && spaceHeld.current) {
+                          spaceHeld.current = false
+                          e.preventDefault()
+                        }
+                      }}
+                      onClick={(e: MouseEvent<HTMLElement>) => {
                         if (suppressClick.current) suppressClick.current = false
+                        else if (pick && (e.metaKey || e.ctrlKey || e.shiftKey)) pick([o], 'toggle')
                         else onSelect(o)
                       }}
                       // Only an event of a chain has a thread: a finger's touch would flash it while scrolling.
@@ -371,7 +434,8 @@ export function MonthGrid({
                         onBlur: () => setFocused(null),
                       })}
                     >
-                      <ChipBody o={o} group={group} continued={startOfDay(o.s) !== d} />
+                      {isPicked && <PickedMark />}
+                      <ChipBody o={o} group={group} continued={startOfDay(o.s) !== d} picked={isPicked} />
                     </button>
                   )
                 })}
@@ -425,17 +489,20 @@ function ChipBody({
   o,
   group,
   continued = false,
+  picked = false,
 }: {
   o: Occurrence
   group: SessionGroup | undefined
   /** On a later day of an event that began before it: the time belongs to the first day */
   continued?: boolean
+  /** The ✓ sits in the corner: the title makes room for it */
+  picked?: boolean
 }) {
   // Parts of one topic differ only in their counter: it is kept whole, and the topic is what gets cut.
   const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
   return (
     <>
-      <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''}`} />
+      <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''} ${picked ? 'ml-3.5' : ''}`} />
       {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
       <span
         className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
