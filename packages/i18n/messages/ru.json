@@ -828,7 +828,7 @@
   "notes_task_done": "сделано",
   "notes_task_open": "не сделано",
   "notes_line_label": "Строка в заметку",
-  "notes_line_placeholder": "Что сделано, мысль, ссылка… Enter добавляет в «{section}»",
+  "notes_line_placeholder": "Что сделано, мысль, ссылка — в «{section}»",
   "notes_line_add": "Добавить",
   "notes_line_added": "Добавлено в заметку",
   "notes_finish_next": "С чего начать в следующий раз?",

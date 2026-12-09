@@ -1,6 +1,6 @@
 import { isSession, topicOf, type Plan, type PlanEvent } from '../core'
 import { noteKeyOf, type SessionNote } from './note'
-import { sectionOf } from './sections'
+import { sectionOf, type NoteSection } from './sections'
 
 const byStart = (a: PlanEvent, b: PlanEvent) => a.start.localeCompare(b.start)
 
@@ -62,4 +62,17 @@ export function fromLastTime(plan: Plan, notes: ReadonlyMap<string, SessionNote>
     if (key !== undefined && text && session) return { key, title: session.title, start: session.start, text }
   }
   return null
+}
+
+/**
+ * The section the one line asked for after Finish goes into: Next while a later part of the module is still to come,
+ * Key notes at its last part, a review included, which nothing of the module follows but reviews. Null for what is
+ * no session.
+ */
+export function afterFinish(plan: Plan, uid: string): Extract<NoteSection, 'next' | 'key'> | null {
+  const event = plan.events.find((e) => e.uid === uid)
+  const keys = connectedKeys(plan, uid)
+  if (!event || !keys.length) return null
+  const later = keys.slice(keys.indexOf(noteKeyOf(event)) + 1)
+  return later.some((key) => sessionOfKey(plan, key)?.kind !== 'review') ? 'next' : 'key'
 }

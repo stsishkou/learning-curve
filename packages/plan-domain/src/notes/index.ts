@@ -1,4 +1,4 @@
-export { connectedKeys, fromLastTime, moduleOf, sessionOfKey, type LastTime } from './connected'
+export { afterFinish, connectedKeys, fromLastTime, moduleOf, sessionOfKey, type LastTime } from './connected'
 export {
   importRows,
   noteFiles,

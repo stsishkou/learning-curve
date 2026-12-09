@@ -836,7 +836,7 @@
   "notes_task_done": "hecho",
   "notes_task_open": "pendiente",
   "notes_line_label": "Una línea para la nota",
-  "notes_line_placeholder": "Qué hiciste, una idea, un enlace… Enter lo añade a {section}",
+  "notes_line_placeholder": "Lo hecho, una idea, un enlace — a «{section}»",
   "notes_line_add": "Añadir",
   "notes_line_added": "Añadido a la nota",
   "notes_finish_next": "¿Por dónde empezar la próxima vez?",

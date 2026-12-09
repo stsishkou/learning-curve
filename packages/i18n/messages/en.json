@@ -836,7 +836,7 @@
   "notes_task_done": "done",
   "notes_task_open": "to do",
   "notes_line_label": "A line for the note",
-  "notes_line_placeholder": "What you did, a thought, a link… Enter adds it to {section}",
+  "notes_line_placeholder": "What you did, a thought, a link — into {section}",
   "notes_line_add": "Add",
   "notes_line_added": "Added to the note",
   "notes_finish_next": "Where to start next time?",

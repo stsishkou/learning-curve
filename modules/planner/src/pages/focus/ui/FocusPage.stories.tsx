@@ -17,6 +17,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { focusSnapshot, EMPTY_FOCUS, reduceFocus, type FocusCommand, type FocusState } from '@lc/plan-domain/focus'
+import { afterFinish, type NoteSection, type SessionNote } from '@lc/plan-domain/notes'
 import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
@@ -24,6 +25,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { planSummary } from '../../../shared/lib'
 import { sittingLabel } from '../../../shared/ui'
+import type { NotesSource } from '../../../widgets/session-notes'
 import type { FocusSource } from '../model/use-shared-watch'
 import { FocusPage } from './FocusPage'
 
@@ -1253,5 +1255,88 @@ export const SharedStopwatchFinishThatDidNotArrive: Story = {
     await expect(await canvas.findByText(m.save_failed({ reason: m.focus_finish_unsent() }))).toBeVisible()
     await expect(canvas.queryByText(m.focus_offline())).toBeNull()
     await expect(canvas.getByRole('button', { name: PAUSE })).toBeEnabled()
+  },
+}
+
+/** Two parts of one module: the first done, the second still to come */
+const FIRST_PART = 'certs-014@learning-curve'
+const SECOND_PART = 'certs-016@learning-curve'
+const noteOf = (key: string, markdown: string): SessionNote => ({
+  key,
+  markdown,
+  created: '2026-12-01T10:00:00.000Z',
+  updated: '2026-12-01T11:00:00.000Z',
+  revision: 1,
+})
+/** The owner's notes as the host passes them; a line appended comes back as the server answers it */
+const notesSource = (written: SessionNote[] = []): NotesSource => ({
+  notes: written,
+  canWrite: true,
+  save: async (key, markdown) => Promise.resolve({ ok: true, note: noteOf(key, markdown) }),
+  append: fn(async (uid: string, _section: NoteSection, text: string) => Promise.resolve(noteOf(uid, `- ${text}\n`))),
+  previewImport: async () => Promise.resolve([]),
+  applyImport: async () => Promise.resolve([]),
+})
+
+/** Under the session's title: where the part before it said to start. */
+export const NotesFromLastTime: Story = {
+  args: {
+    session: SECOND_PART,
+    notes: notesSource([noteOf(FIRST_PART, '## Дальше\n\n- начать с деплоя в Cloud Run, §3\n')]),
+  },
+  beforeEach: fresh,
+  play: async ({ canvasElement }) => {
+    const last = within(canvasElement).getByRole('region', { name: m.notes_from_last_time() })
+    await expect(last).toHaveTextContent('Cloud Run')
+  },
+}
+
+/** While the session is timed, a line typed and Enter go under Done in its note; the field is ready for the next. */
+export const NoteLineWhileTimed: Story = {
+  args: { session: SECOND_PART, notes: notesSource() },
+  beforeEach: fresh,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole('textbox', { name: m.notes_line_label() })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: START }))
+    const line = canvas.getByRole('textbox', { name: m.notes_line_label() })
+    await userEvent.type(line, 'прочитал §2{Enter}')
+    await expect(args.notes?.append).toHaveBeenCalledWith(SECOND_PART, 'done', 'прочитал §2', expect.any(String))
+    await expect(await canvas.findByText(m.notes_line_added())).toBeVisible()
+    await expect(line).toHaveValue('')
+  },
+}
+
+/** Finish in the middle of a module asks one line: where to start next time. Enter keeps it under Next. */
+export const AfterFinishAsksWhereToStart: Story = {
+  args: { session: SECOND_PART, notes: notesSource() },
+  beforeEach: fresh,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: START }))
+    await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
+    await userEvent.click(canvas.getByRole('button', { name: FINISH }))
+    const line = await canvas.findByRole('textbox', { name: m.notes_finish_next() })
+    await expect(line).toHaveFocus()
+    await userEvent.keyboard('начать с §4{Enter}')
+    await expect(args.notes?.append).toHaveBeenCalledWith(SECOND_PART, 'next', 'начать с §4', expect.any(String))
+    await waitFor(() => expect(canvas.queryByRole('textbox', { name: m.notes_finish_next() })).toBeNull())
+  },
+}
+
+/** At a module's last part Finish asks for its key thing instead; Esc leaves the note as it is. */
+export const AfterTheLastPartEscSkips: Story = {
+  args: { session: open.uid, notes: notesSource() },
+  beforeEach: fresh,
+  play: async ({ canvasElement, args }) => {
+    await expect(afterFinish(fixturePlan, open.uid)).toBe('key')
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: START }))
+    await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
+    await userEvent.click(canvas.getByRole('button', { name: FINISH }))
+    await expect(await canvas.findByRole('textbox', { name: m.notes_finish_key() })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await expect(canvas.queryByRole('textbox', { name: m.notes_finish_key() })).toBeNull()
+    await expect(args.notes?.append).not.toHaveBeenCalled()
   },
 }

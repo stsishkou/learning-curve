@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { connectedKeys, fromLastTime, moduleOf, sessionOfKey } from './connected'
+import { afterFinish, connectedKeys, fromLastTime, moduleOf, sessionOfKey } from './connected'
 import { notesByKey, type SessionNote } from './note'
 import { planOf, session } from './testing'
 
@@ -64,4 +64,14 @@ test('from last time is the Next of the latest earlier part that has one', () =>
 test('a later sitting of a session is not its own last time', () => {
   const notes = notesByKey([note('t2', '## Next\n\n- mine\n'), note('t1', '## Next\n\n- earlier\n')])
   expect(fromLastTime(plan, notes, 't2b')?.key).toBe('t1')
+})
+
+test('Finish asks where to start next in the middle of a module, and for its key notes at its last part', () => {
+  expect(afterFinish(plan, 't1')).toBe('next')
+  expect(afterFinish(plan, 't2b')).toBe('next')
+  // The reviews after the last part are not parts of the module.
+  expect(afterFinish(plan, 't3')).toBe('key')
+  expect(afterFinish(plan, 'r1')).toBe('key')
+  expect(afterFinish(plan, 'intro')).toBe('key')
+  expect(afterFinish(plan, 'gym')).toBeNull()
 })
