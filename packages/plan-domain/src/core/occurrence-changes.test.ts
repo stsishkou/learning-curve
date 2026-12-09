@@ -101,7 +101,7 @@ describe('moveGroup', () => {
       occurrences(plan, parseLocal('2026-11-23T00:00'), parseLocal('2026-12-14T00:00'), new Set())
         .filter((o) => pick(o.uid))
         .map((o) => toLocalString(o.s))
-        .sort()
+        .toSorted()
     expect(starts((uid) => uid === plain)).toEqual(['2026-11-24T10:00'])
     expect(starts((uid) => uid === weekly)).toEqual(['2026-12-09T10:00'])
     const detached = starts((uid) => plan.events.some((e) => e.uid === uid && e.series === weekly))
