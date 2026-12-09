@@ -1765,5 +1765,10 @@
   "reschedule_option_longer_days": "Una hora más cada día de estudio",
   "reschedule_option_ends": "termina el {day}",
   "reschedule_option_all_fit": "caben todas las sesiones",
-  "reschedule_option_use": "Usar"
+  "reschedule_option_use": "Usar",
+  "select_how": "Arrastra uno y se moverán todos · Alt + flechas · Esc deselecciona",
+  "select_help_title": "Varios eventos",
+  "select_help": "Añadir o quitar un evento: ⌘/Ctrl o Shift + clic, Shift + Enter en una tarjeta enfocada. El recuadro: Shift + arrastrar sobre tiempo vacío. Mover: arrastra uno de los seleccionados, Alt + flechas o los botones de la barra. Un evento repetido se mueve solo ese día. Esc o ✕ deselecciona.",
+  "history_moved_many": "Eventos movidos: {count}",
+  "event_selected": "seleccionado"
 }

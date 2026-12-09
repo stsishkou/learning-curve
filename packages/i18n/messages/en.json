@@ -1765,5 +1765,10 @@
   "reschedule_option_longer_days": "An hour more on every study day",
   "reschedule_option_ends": "ends {day}",
   "reschedule_option_all_fit": "every session fits",
-  "reschedule_option_use": "Use"
+  "reschedule_option_use": "Use",
+  "select_how": "Drag one to move them all · Alt + arrows · Esc clears",
+  "select_help_title": "Several events",
+  "select_help": "Add or take out an event: ⌘/Ctrl or Shift + click, Shift + Enter on a focused card. The box: Shift + drag over empty time. Moving: drag one of the selected, Alt + arrows, or the buttons in the bar. A repeating event moves only on that day. Esc or ✕ clears the selection.",
+  "history_moved_many": "Events moved: {count}",
+  "event_selected": "selected"
 }

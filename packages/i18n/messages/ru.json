@@ -1791,5 +1791,10 @@
   "reschedule_option_longer_days": "На час больше в каждый учебный день",
   "reschedule_option_ends": "конец {day}",
   "reschedule_option_all_fit": "все занятия помещаются",
-  "reschedule_option_use": "Применить"
+  "reschedule_option_use": "Применить",
+  "select_how": "Перетащите одно — сдвинутся все · Alt + стрелки · Esc снимает выбор",
+  "select_help_title": "Несколько событий",
+  "select_help": "Добавить или убрать событие: ⌘/Ctrl или Shift + щелчок, Shift + Enter на выбранной карточке. Рамка: Shift + перетаскивание по пустому времени. Сдвинуть: перетащите одно из выбранных, Alt + стрелки или кнопки в панели. Повторяющееся событие сдвигается только в этот день. Esc или ✕ снимает выбор.",
+  "history_moved_many": "Перенесено событий: {count}",
+  "event_selected": "выбрано"
 }
