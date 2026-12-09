@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { appendTo, noteHeading, noteLine, sectionOf } from './sections'
+import { appendTo, noteHeading, noteLine, sectionOf, writeIn } from './sections'
 
 test('an append to an empty note makes its section in the language asked for', () => {
   expect(appendTo('', 'done', '- 18:42 ran it', 'en')).toBe('## Done\n\n- 18:42 ran it\n')
@@ -70,4 +70,12 @@ test('a line of several lines keeps them under one item', () => {
 
 test('a blank line is no line', () => {
   expect(noteLine('next', '  \n ', at)).toBe('')
+})
+
+test('writing in a section opens a new item at its end, making the section when the note has none', () => {
+  expect(writeIn('', 'key', 'en')).toEqual({ markdown: '## Key notes\n\n- \n', at: 16 })
+  const note = '## Done\n\n- a\n\n## Next\n\n- b\n'
+  const done = writeIn(note, 'done', 'en')
+  expect(done.markdown).toBe('## Done\n\n- a\n- \n\n## Next\n\n- b\n')
+  expect(done.markdown.slice(0, done.at)).toBe('## Done\n\n- a\n- ')
 })

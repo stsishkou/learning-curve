@@ -97,6 +97,19 @@ export function appendTo(markdown: string, section: NoteSection, line: string, l
   return `${lines.join('\n')}\n`
 }
 
+/**
+ * `markdown` with a new, empty item at the end of `section`, made as `appendTo` makes it, and where in the text the
+ * item's text starts: where an editor puts the cursor to write in that section.
+ */
+export function writeIn(markdown: string, section: NoteSection, locale: NoteLocale): { markdown: string; at: number } {
+  const next = appendTo(markdown, section, '- ', locale)
+  const lines = linesOf(next)
+  const found = bounds(lines, section)
+  let last = lines.length - 1
+  if (found) for (let i = found.heading + 1; i < found.end; i += 1) if (!blank(lines[i])) last = i
+  return { markdown: next, at: lines.slice(0, last + 1).join('\n').length }
+}
+
 const URL_ONLY = /^https?:\/\/\S+$/
 
 /**

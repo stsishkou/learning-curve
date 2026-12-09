@@ -16,8 +16,10 @@ import {
   syncCalendarNow,
 } from '#/server/calendars'
 import { getPlanFile, getPlanFiles, removeSavedPlan, renameSavedPlan, savePlanFile } from '#/server/library'
+import { getNotes } from '#/server/notes'
 import { getPlanView, savePlanChange, savePlanChanges, travelPlanHistory, trimPlanHistory } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
+import { notesSource } from '#/shell/notes-source'
 import { STAND_URL } from '#/shell/ShellBar'
 import { setTheme } from '#/shell/theme'
 
@@ -25,8 +27,13 @@ import { setTheme } from '#/shell/theme'
 export const Route = createFileRoute('/')({
   validateSearch: parsePlannerSearch,
   loader: async () => {
-    const [view, feed, calendars] = await Promise.all([getPlanView(), getBusyFeed(), getCalendarStatuses()])
-    return { view, feed, calendars }
+    const [view, feed, calendars, notes] = await Promise.all([
+      getPlanView(),
+      getBusyFeed(),
+      getCalendarStatuses(),
+      getNotes(),
+    ])
+    return { view, feed, calendars, notes }
   },
   component: PlannerRoute,
 })
@@ -57,7 +64,7 @@ const rebalance = async (plan: Plan, request: RebalanceRequest, options = false)
 function PlannerRoute() {
   const navigate = Route.useNavigate()
   const router = useRouter()
-  const { view, feed, calendars } = Route.useLoaderData()
+  const { view, feed, calendars, notes } = Route.useLoaderData()
   // A round that took edits made in the app into the plan changed it: the page reads it again.
   const readAgain = async <T extends { provider: string; takenAt: number | null }>(next: T) => {
     const before = calendars.find((status) => status.provider === next.provider)
@@ -147,6 +154,7 @@ function PlannerRoute() {
           }),
         focus: (session, start) =>
           void router.navigate({ to: '/focus', search: { session, start: start || undefined } }),
+        notes: notesSource(notes, () => router.invalidate()),
       }}
       slots={{
         renderExport: (dialog) => <ExportDialog {...dialog} />,

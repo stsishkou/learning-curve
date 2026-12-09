@@ -28,6 +28,7 @@ export {
   noteHeading,
   noteLine,
   sectionOf,
+  writeIn,
   type NoteLocale,
   type NoteSection,
 } from './sections'
