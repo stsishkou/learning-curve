@@ -57,12 +57,12 @@ the owner's go-ahead, not their words, so they are re-examined here.
 - **Recommendation: a real system calendar.** Promote the existing «Личное» (`personal`) to the plan's one calendar
   of time away. It cannot be removed or hidden. It holds the days off, holidays, vacations, sick leave, busy hours and
   labels, and its time is never study. Every view draws it as a light layer, whatever calendars are toggled. Each item
-  carries Microsoft's `showAs` value, which is the standard field for "may study happen here". Export writes that value
-  to Outlook as it is, to the `.ics` feed through Microsoft's own iCalendar mapping, and to Google as its two-value
-  transparency (sections 5 and 6).
-- **Follow Microsoft Outlook (Graph `showAs`), written in iCalendar.** It is the only giant whose availability field
-  has an out-of-office value that any calendar may carry. Google keeps out of office to the primary calendar, which
-  the app cannot reach (section 4).
+  says busy or free, and names its kind as a category. What the planner does with an item, such as lowering the
+  week's budget or letting study happen, is set by the planner's own switches. They travel only in the private
+  properties each giant keeps for an app (6.2).
+- **Follow what every giant shares: busy or free, plus a category.** That means iCalendar's `TRANSP`, Google's
+  transparency and Graph's `showAs` limited to those two values. This note first picked Outlook's out of office
+  (section 4). The owner declined it on 9 Dec: the calendar is about learning, not work (section 7).
 - **Runner-up:** the list of days kept as it is, drawn as an always-visible layer, with busy events moved into
   «Личное» (option B). It is cheaper, but it never syncs and it keeps two stores of time away.
 
@@ -345,6 +345,10 @@ proposes: the person's time away on one calendar, and a course's own pause, if k
 
 ## 4. Which giant to follow
 
+> **9 Dec:** the owner declined out of office (section 7, question 7). They also asked for the planner's switches to
+> stay out of what is exported and imported (question 6). This section stays as the reasoning that came first. Section
+> 6.2 has the design that stands; it replaces 4.1's out-of-office column, 4.2 and the widening in 5.1.
+
 **Follow Microsoft Outlook: Graph's `showAs`, written in iCalendar the way Microsoft specifies it.** Reasons:
 
 1. **It is the only one whose "away" value fits a calendar the app owns.** Graph's `oof` is a value of an ordinary
@@ -538,8 +542,9 @@ lane, never in the layer, and never lowering the budget. The owner's data holds 
 
 ## 6. Recommendation
 
-**Build A′: «Личное» becomes the system calendar of time away, drawn as a light layer in every view, with Microsoft's
-`showAs` as each item's availability.**
+**Build A′: «Личное» becomes the system calendar of time away, drawn as a light layer in every view.** Each item says
+busy or free and names its kind as a category, and the planner's own switches stay out of what other calendars read
+(6.2, after the owner's answers).
 
 Why:
 
@@ -549,7 +554,8 @@ Why:
 - Storage is one calendar instead of five homes, so sync, export, MCP and the Mac app each read one source.
 - It is cheapest now. The owner has no day entry and one busy all-day event to move. Every week of use adds entries to
   migrate.
-- Following Microsoft costs nothing on Google: Google gets the same two values it would get anyway.
+- Busy or free and a category are what Outlook, Google and Apple all read and write. Google has no categories, so the
+  kind rides in its private properties there (4.3).
 
 Costs of the others:
 
@@ -572,29 +578,91 @@ Each stage ships alone.
 3. **The layer.** Week, month, year, plan map and timeline draw «Личное» whatever is toggled. Size M.
 4. **Time away moves into it.** Entries become its events, the content's four holidays become named events, and the
    one personal event elsewhere is offered a move. The protocol moves with it. Size L.
-5. **Availability and the override.** Five values, the per-item switch, the per-kind setting, and the budget reading
-   `oof` days. Size M.
-6. **Export** to Outlook, Google and the feed, as in 4.1 (the design's stage F). Size M.
-7. **Import** from the person's Outlook and the busy address, as offers. Size M.
+5. **The planner's switches** (6.2): the per-kind defaults in Settings, the per-item override in the item's card, and
+   the budget reading "counts as a day off". Size M.
+6. **Export** to Outlook, Google and the feed: busy or free, the kind as a category, the switches as private
+   properties, never out of office (the design's stage F). Size M.
+7. **Import** from the person's Outlook, the busy address and an `.ics` file, as offers, with a dialog that sets the
+   switches for what arrives without them. Size M.
 8. **Focus and the Mac app** mark days away. Size S–M.
-9. **Pauses,** only if the owner keeps them: "Pause course". Size S.
+9. **Pauses** become "Pause course", a setting of the course (question 4). Size S.
 
 Stages 1–3 also serve B, so the choice between A′ and B can wait until stage 4.
 
+### 6.2 After the owner's answers (9 Dec)
+
+**Two layers on each item.** Other calendars read and write the first; only the planner reads the second.
+
+- **What other calendars see:** the title, the times, busy or free, and the kind as a category. The `.ics` feed writes
+  `TRANSP` and `CATEGORIES`, Outlook writes `showAs` `busy` or `free` plus a category, and Google writes its
+  transparency. Out of office is never written (question 7).
+- **What only the planner reads:** two switches.
+  - "Counts as a day off": a weekday taken whole lowers the week's budget, so re-balance spreads the week over fewer
+    days (question 3).
+  - "Study may happen here": the planner may place study on the item, though other calendars still see it busy
+    (question 6).
+
+**Where the switches live.** They are stored on the item in the plan. They leave the app only in the place each giant
+keeps for an app's private data:
+
+- iCalendar `X-` properties, which other clients ignore (RFC 5545 §3.8.8.2);
+- Google's `extendedProperties.private`, where the push already keeps `lcUid`;
+- a Graph extended property.
+
+So export and import of the shared layer stay the same with or without them. Something that arrives without them,
+from an `.ics` file or a connected calendar, gets each kind's defaults. The import dialog shows those defaults so the
+person can change them before anything is stored. This meets the owner's idea of a shadow calendar that holds the
+settings and an import dialog that sets them up. The difference is that there is no second calendar to keep in step
+(the owner doubted that part).
+
+**Defaults by kind.** They are kept in Settings ("by force setting"), and any item may override them ("manually"):
+
+| Kind | Blocks study | Counts as a day off | Study may happen here |
+| --- | --- | --- | --- |
+| Holiday, day off | yes | yes, on a weekday | off; may be switched on |
+| Vacation, sick leave | yes | yes, on a weekday | off; may be switched on (question 6) |
+| Busy, whole day | yes | off; may be switched on (question 3) | off; may be switched on |
+| Busy, hours | its hours | never (question 2) | off; may be switched on |
+| Label | no | no | — |
+
+**Still to settle at stage 5.** Should "Study may happen here" turn "Counts as a day off" off by default? A day open to
+study would then keep the week's budget.
+
+**What this replaces:**
+
+- In 4.1, out of office becomes busy, and tentative or working elsewhere from an import read as busy and free.
+- In 4.2, letting study happen is a switch, not the availability.
+- In 5.1, `availability` keeps its two values and `away` names the kind.
+- In 5.3, out of office no longer goes to the app's Outlook calendar.
+
+The design's line "days off go out as free markers" is re-read at stage 6. The owner locks time with busy hours, so
+time away goes out busy, to the app's own calendars only.
+
 ## 7. Questions only the owner can answer
+
+Answered on 9 Dec. Each answer is in the owner's words; 6.2 says what they change.
 
 1. **May «Личное» be renamed or recoloured?** Outlook keeps the default calendar's colour as a named theme, and Apple
    separates "the calendar cannot change" from "its events can" (3.2, 3.3). Proposed: both may change, the id never.
+   **Answer:** "yes, go ahead, it can be modified with all its events".
 2. **Should a busy timed event lower the week's budget?** Today it does not: it takes room, not budget. Proposed: no.
-3. **Should a busy whole day lower it?** Today it does not (my call, 6 Dec); a day off does.
-4. **Should per-course pauses survive,** as "Pause course" on the course? None is stored today.
+   **Answer:** "no, as recommended".
+3. **Should a busy whole day lower it?** Today it does not (my call, 6 Dec); a day off does. **Answer:** "should be a
+   specific flag to has impact or not to scheduling/re-balancing".
+4. **Should per-course pauses survive,** as "Pause course" on the course? None is stored today. **Answer:** "great".
 5. **Should the connected Google or Outlook calendar's busy time show inside «Личное»?** Proposed: drawn in the
-   layer, never stored, with "Keep as time away" for whole days and out of office.
-6. **May a vacation or sick leave ever allow study?** Proposed: no switch for them, as in your example.
+   layer, never stored, with "Keep as time away" for whole days and out of office. **Answer:** "yes".
+6. **May a vacation or sick leave ever allow study?** Proposed: no switch for them, as in your example. **Answer:**
+   "with additional flag". They added an idea of their own: a shadow calendar connected to the visible one that keeps
+   such settings, "so it would not impact on export import, but during importing there will be additional dialog that
+   help to setup such settings". They also said of it: "just an idea, not good as I believe".
 7. **May the app write "Out of office" into its own Outlook calendar?** The design said days off go out as free
-   markers. Following Microsoft writes `oof`, but only to the app's calendar, not your default one.
+   markers. Following Microsoft writes `oof`, but only to the app's calendar, not your default one. **Answer:** no.
+   "calendar is not related to the office in any of sense, hence it should not be connected to work at all, it is all
+   about self-education, self-improvement, personal growth, and I always able to lock some time as busy hours to avoid
+   set up events for learning during that time".
 8. **Is the gym time away?** It lives in «Личное», so it would be drawn in every view whatever is toggled, twice a
-   week.
+   week. **Answer:** "keep, it will be decided later". The gym stays as it is until then.
 
 ## 8. What could not be verified
 

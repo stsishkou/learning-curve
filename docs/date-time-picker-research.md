@@ -204,6 +204,15 @@ Playwright's WebKit 27.2.
   `@react-aria/optimize-locales-plugin` kept to `ru-RU`, `en-US`, `es-ES`. Most of it is React Aria's shared core
   (interactions, focus, overlays, selection, collections), paid once. Today's client JS is 538 kB gzip in all, so the
   set adds about 18%. The runner-up's calendar is 19.8 kB (section 3).
+- **Styling and extending.** React Aria ships no CSS. Every part takes a `className` written with the kit's tokens,
+  and its states are data attributes (`data-[selected]`, `data-[focus-visible]`) that Tailwind 4 reads with no plugin.
+  Behaviour extends at three levels:
+  - our own parts inside theirs, as the time list and the calendar's header are;
+  - slots and contexts;
+  - its hooks (`useDateField`, `useCalendar`) under markup that is all ours.
+
+**The owner's call (9 Dec):** "I would prefer to have a React Aria, because of its popularity". They made it on the
+condition that the components are easy to style with Tailwind and to extend; the spike shows both (above).
 
 ## Open questions
 
@@ -216,13 +225,9 @@ Playwright's WebKit 27.2.
    - Does the time field show 24 h or AM/PM? Does ↑ move it by 1 minute or by 15?
    - Does adding `CFBundleLocalizations` (ru, en, es) to the bundle change the calendar's language? This only matters
      if the native inputs stay.
-2. **After the spike (section 6), the owner's call:** React Aria at about 98 kB gzip with the `Modal` change, or the
-   runner-up at about 20 kB with the native fields' system format. Loading the fields' chunk only when a dialog
-   opens would take React Aria off the first load.
-3. Should the stand's browser tests add Playwright's WebKit? It shares WebCore with Safari, though not the shell, and
+2. Should the stand's browser tests add Playwright's WebKit? It shares WebCore with Safari, though not the shell, and
    would have shown the missing icons and time picker.
-4. Revisit native inputs on a coarse pointer once the phone reaches the server (section 4).
-5. Not confirmed: whether React Aria's strings resolve from a language-only tag such as `ru`, or need `ru-RU`.
+3. Revisit native inputs on a coarse pointer once the phone reaches the server (section 4).
 
 [wk-commit]: https://github.com/WebKit/WebKit/commit/89ae82dbb4ca21f0257a17b10bde854f0b703f8b
 [wk-prefs-editable]: https://github.com/WebKit/WebKit/blob/89ae82dbb4ca21f0257a17b10bde854f0b703f8b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml#L2008-L2017

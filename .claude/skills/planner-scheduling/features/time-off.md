@@ -1,6 +1,6 @@
 # Time off
 
-Reviewed: 2026-12-09 at dd6bd23. Source of truth:
+Reviewed: 2026-12-09 at d0f3c93. Source of truth:
 
 - `docs/superpowers/specs/2026-11-29-time-off-design.md`. Its section "Review of 1 December" says what is built; its stages are A to H.
 - The research behind it: `docs/time-off-research.md`, `docs/time-off-categories-research.md` and, for the system calendar of time away, `docs/time-away-calendar-research.md`.
@@ -17,8 +17,17 @@ Reviewed: 2026-12-09 at dd6bd23. Source of truth:
 - **6 Dec:** asked what a slide past a deadline should do, the owner said "re-balance is fine": the form warns and offers "Re-balance <course> from that day…", which stores the days and opens Reschedule (`DaysOffDialog.stories.tsx`, "Offers a re-balance when the slide is late").
 - **6 Dec:** asked whether a week's budget should divide by the five weekdays (two days off leave 7 h of 12) or by the days the plan studies, with weekdays recommended, the owner said "your decisions are awesome, continue with all of that". So RB-budget divides by the weekdays. Two calls of mine ride on it: the plan's public holidays lower the budget like any other day off, and a busy all-day event does not.
 - **5 Dec:** "adding specific days, such as ill/vacation/busy days etc, should not related to the specific cource calendar … what about add some specific to calendar `rest` day (specific slot for the full day, or part of day, that could related to all calendars and to specific calendar". On 6 Dec the owner said to go on with the recommendations made for it, so these are calls, not their words: the days live in their own list beside the calendars; an entry for one calendar pauses that calendar alone; saving one asks what to do with the sessions under it, with "slide" preselected; a part of a day is drawn as shading and blocks no day.
-- **9 Dec:** "to have a specific days ONLY in somespecific calendar is a missconception, I belieave that there is should be `shadow`/`shared`/`common` (undelettable, non-hidable) calendar (for ability to add a day-offs, vacations, sicks, busy hours...) … to have ability to see busy days for all possible calendars, because it is important to not loose such kind of activity and dot not calculate them in a workload stats". This puts the 6 Dec call that an entry may pause one calendar alone back in question.
-- **9 Dec, the direction:** "real system calendar, days off drawn as an always-visible layer (colored a little, but it is possible manually or by force setting to include specific types of personal busy days in the learning schedule)"; "Better to follow some giant in the industry to be able for import/export, hence comptibility is a very important". The research (`docs/time-away-calendar-research.md` §6) answers with «Личное» as that calendar and Outlook's `showAs` as each item's availability; the owner has not yet taken it or its questions (§7).
+- **9 Dec:** "to have a specific days ONLY in somespecific calendar is a missconception, I belieave that there is should be `shadow`/`shared`/`common` (undelettable, non-hidable) calendar (for ability to add a day-offs, vacations, sicks, busy hours...) … to have ability to see busy days for all possible calendars, because it is important to not loose such kind of activity and dot not calculate them in a workload stats".
+- **9 Dec, the direction:** "real system calendar, days off drawn as an always-visible layer (colored a little, but it is possible manually or by force setting to include specific types of personal busy days in the learning schedule)"; "Better to follow some giant in the industry to be able for import/export, hence comptibility is a very important". The research (`docs/time-away-calendar-research.md` §6) answers with «Личное» as that calendar.
+- **9 Dec, the answers** to the research's questions (§7, quoted there in full; what they change: §6.2):
+  - «Личное» may be renamed and recoloured: "it can be modified with all its events".
+  - A busy timed event never lowers the budget ("no, as recommended").
+  - A busy whole day: "should be a specific flag to has impact or not to scheduling/re-balancing". It becomes the switch "Counts as a day off", off by default for busy days.
+  - A per-course pause leaves time away and becomes "Pause course" on the course ("great"). This ends the 6 Dec call that an entry may pause one calendar alone.
+  - Connected-calendar busy time is drawn in the layer and never stored, with "Keep as time away" ("yes").
+  - A vacation or sick leave allows study only "with additional flag". Such settings must "not impact on export import", and an import dialog should "help to setup such settings". The owner floated a shadow calendar for this but doubted it. My call: the switches go in each giant's private properties for an app instead.
+  - No out of office: "it is all about self-education, self-improvement, personal growth, and I alwasy able to lock some time as busy hours".
+  - The gym: "keep, it will be decided later".
 
 ## Now
 
@@ -67,13 +76,12 @@ The design's build order:
 
 - Is 31 Dec a day off of their own?
 - Do they study on 8 Mar 2027?
-- Should an all-day busy block in their own calendar lower the budget by itself? Today it does not (my call, 6 Dec).
 - Should a public holiday lower the budget? Today it does (my call, 6 Dec): it costs the week of 4 Jan 2.5 h.
 - What should happen by default to sessions on a new day off?
 
 ## Trajectory
 
-- **One system calendar of time away** (9 Dec direction): the research's stages 1–9 (§6.1). Stages 1–3 serve the runner-up too, so the store (A′ or B) can be chosen at stage 4.
+- **One system calendar of time away** (9 Dec direction and answers): the research's stages 1–9 (§6.1), with the two layers of §6.2. Stages 1–3 serve the runner-up too, so the store (A′ or B) can be chosen at stage 4.
 - **D moves ahead of A when the owner's 24 Nov ask is the goal.** D works on the busy all-day events that exist today, and A's kinds can come after it.
 - **Public holidays from a source, ticked by the person** (research, recommendation 5). This comes after A.
 
