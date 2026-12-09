@@ -1385,6 +1385,24 @@ export const APlainDragOnEmptyTimeStillCreates: Story = {
   },
 }
 
+/** A modifier click on a busy block of a connected calendar picks nothing and opens nothing. */
+export const BusyBlocksAreNeverPicked: Story = {
+  args: {
+    ...picking,
+    fullDay: true,
+    busy: [{ title: 'Standup', s: fixtureWeek + 5 * DAY + 9.5 * 3_600_000, e: fixtureWeek + 5 * DAY + 10 * 3_600_000 }],
+  },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const block = canvasElement.querySelector<HTMLElement>('[data-busy] > div')
+    if (!block) throw new Error('no busy block')
+    await fireEvent.click(block, { ctrlKey: true })
+    await fireEvent.click(block, { shiftKey: true })
+    await expect(picking.onPick).not.toHaveBeenCalled()
+    await expect(args.onSelect).not.toHaveBeenCalled()
+  },
+}
+
 /** A click on empty time lets go of the picks. */
 export const AClickOnEmptyTimeClears: Story = {
   args: { ...picking },
@@ -1625,6 +1643,20 @@ export const AltArrowsMoveTheGroup: Story = {
       s: thursdayHour.s,
       e: thursdayHour.e + SNAP,
     })
+  },
+}
+
+/** Alt + ↑ or ↓ on a focused all-day member does nothing, while Alt + → still moves the group a day. */
+export const AltUpDownOnAnAllDayMemberDoesNothing: Story = {
+  args: { ...picking, ...grouping, items: withDayAway, picked: [dayAwayAt, thursdayHour] },
+  play: async ({ canvasElement }) => {
+    resetGrouping()
+    cardFor(canvasElement, dayAwayAt).focus()
+    await userEvent.keyboard('{Alt>}{ArrowUp}{ArrowDown}{/Alt}')
+    await expect(grouping.onMoveGroup).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+    await expect(grouping.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(grouping.onMoveGroup).toHaveBeenCalledWith({ days: 1, time: 0 })
   },
 }
 

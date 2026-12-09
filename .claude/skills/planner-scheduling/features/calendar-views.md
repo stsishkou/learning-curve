@@ -1,10 +1,11 @@
 # Calendar views
 
-Reviewed: 2026-12-09 at e727820. Source of truth:
+Reviewed: 2026-12-09 at 6cbb88d. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
-- **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md` and `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md`.
-- **Research:** `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
+- **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md` and `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
+- **Rules:** `docs/specs/event-selection.md` (SEL).
+- **Research:** `docs/multi-select-research.md`, `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
 
 ## Intent
 
@@ -27,11 +28,12 @@ Reviewed: 2026-12-09 at e727820. Source of truth:
 - **3 Dec:** "event that exist across the current and next day … are not draggable anymore, interaction is stop with it". The ruling: such an event is dragged like any other, from either day (it replaces the 1 Dec fix that sent it to its card).
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an event of one day is dragged or moved with the keys over midnight like any other move, and then ends the next day.
 - **6 Dec:** "There is also feature on hover to connect splitted events, what about to expose and improve by changing visual part to apply it to the long course that splitted by name (looks weird, need better approach), and connect them visually on all previous." The rulings, asked the same day: the chain is "Topic and course both", a strong link between the parts of a topic and a lighter one through the course; it shows as a "Thread on hover/select", with the blocks clean at rest and a part mark ("2 of 3") on each.
-
 - **6 Dec, on the first thread:** "events are connect from the first point(circle) of the left side of the event, but the real chain could be cleaner if the events has start (left top corner, or left side, or top side of event) and next point provided for connection to the next related event (circle on the right bottom, or right edge or bottom edge) … also should be hidden under some easy to find and switch setting".
 - **7 Dec:** "Moving event from week to week is broken, looks like event forget the cursor position and fly away from viewscreen in some cases". So after a turn the event follows the pointer; it is never pinned to a time.
 - **9 Dec:** "When selecting All day in a new event setting, popup are jumping on the screen area, expected?" An all-day draft was drawn nowhere, so the dialog lost its element and went to the middle of the window. Of four ways offered, the owner chose "Follow the draft": the draft is drawn in the all-day row and the dialog moves beside it there.
 - **9 Dec, on a split part:** "I have a series event1-event2-event3, when hover all 3 events highlighted and connected, if event1-event2-1part-event2-2part-event3 splitted then they are not highlighted together anymore... internal split should still be the part of external group, but connection lines could be improved". The ruling, asked the same day: "labels are good idea 2a/2b". A part split into sittings stays in its topic's thread; this replaces the 6 Dec build, where a sitting's own session was the nearer tie.
+
+- **9 Dec, on selecting events:** "add ability to multiselect events for moving for now, later I would expect to have a delete action, but not for now … learn best approaches for implement great UI/UX for multiselect and moving multiple events as currently there is a feature for moving a single event". Why: "when I have 2 events in a row (for instance), or several events with some breaks between them, I would like to shift them to the weekend, to day before, or move some events forward, but another events from another day backward. So, need to have approach to select multiple simultaniously and working with selected group by one selection/deselection". And: "Recommendations are fine, need to keep somewhere helper for clear understanding how to use".
 
 What these mean for every build:
 
@@ -50,6 +52,7 @@ What these mean for every build:
 
 - **A change shown before it is stored** (6 Dec): `WeekGrid` takes `proposed`, the old slots by uid, and draws a dashed outline there and a ring on the session (`[data-ghost]`, `[data-proposed]`). See [Re-balance](placement/rebalance.md), Now.
 
+- **Selecting events** (9 Dec): Cmd/Ctrl/Shift-click, Shift+Enter, or a Shift-drag box over empty time picks events in the week, work week, day and month; a selection bar covers the calendars line (`SelectionBar`), and a drag, Alt+arrows or the bar moves the group as one `events.move`, one undo step. The selection lives in the planner page (`pages/planner/model/use-event-selection.ts`, `use-grid-selection.ts`). Rules: `docs/specs/event-selection.md`.
 - **Week, work week and day grid** (`WeekGrid`):
   - moving, resizing and creating events by drag;
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);
@@ -76,6 +79,7 @@ What these mean for every build:
 
 ## Rules that hold
 
+- **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced. A selection ends by Esc, a plain click, a turn by hand or a travel along the history; a group moves by drag, Alt+arrows or the bar, and a repeat moves alone.
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
@@ -98,11 +102,15 @@ What these mean for every build:
 6. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
 7. **The month draws no draft.** A new event's dialog stays in the middle of the window there, while the week draws the draft and the dialog sits beside it. Source: 9 Dec. Size S.
 8. **The thread stops at the grids.** Topics are a domain group (`topicGroups`), the part mark is never cut and the thread joins a topic in the week and the month (T1–T3, 6 Dec). Left: the thread in a re-balance preview (T4); the list row and the event card do not say "part 2 of 3" of a topic; the month draws no hairline to the course's neighbours and its hover has no rest delay. Source: 6 Dec, `docs/reschedule-research.md` §5. Size S each.
+9. **Select mode for touch** (approach B of the design). Nothing picks on a phone yet: a long press only drags a member. A toolbar toggle, then taps pick. Source: 9 Dec, the multi-select design. Size M.
+10. **A box in the month.** The week draws one; the month picks by click only. Source: 9 Dec. Size S.
+11. **Delete for the group.** The owner's "later", to the trash, as one change and one undo step; the selection takes it without a new model. Source: 9 Dec. Size S.
+12. **Select all** in a period or a calendar. Source: 9 Dec research. Size S.
 
 ## Trajectory
 
 - **Next:** the day-header menu wired to time off.
-- **Then:** show a re-balance's moves as ghosts on the grid before Apply, which the owner asked for on 23 Nov ("how it looks like, and how it will be"). `docs/rebalance-preview-research.md` (V1–V7) is the place to start.
+- **Then:** finish the re-balance preview, whose first cut is on the grid (see Now); what is left is [Re-balance](placement/rebalance.md), Open 10, from `docs/rebalance-preview-research.md` (V1–V7).
 
 ## Lessons
 
@@ -114,3 +122,8 @@ What these mean for every build:
 - **The fixture plan already has topics** (`(1/3)` titles), so a story of a topic thread needs no built plan; a hover story must outwait the 120 ms rest.
 - **A story's split session may be a topic part:** `certs-010` is `(2/2)`, so since 9 Dec its sittings draw the topic, `2b 2c`; `certs-011` is a lone session. The month shows three chips a day, so the third part of a split day sits behind "+N more" (9 Dec).
 - **A done session's resize sends no write:** the page asks whether the time or the plan changed. A blocked-writes check of a resize sees nothing for such an event.
+- **A bar sized to one chip moves the grid when the line holds labels.** The selection bar was first sized to the calendar chips, but a labelled calendar's switch is taller: the grid moved 4 px, and only a fixture with labels caught it (`PickingShowsTheBarInPlaceWithLabels`). The bar now covers the line, which keeps its height.
+- **`(cursor, steps)` of the history cannot tell a redo of the last step from a new change,** so the selection clears on travel by an explicit call from the page (SEL-travel-clears).
+- **A preview drawn as new chips in the all-day row grows it** and moves the hours under the pointer; draw a held group over the cards it leaves, never as new chips.
+- **Steiger allows 20 feature slices,** so the selection lives in the planner page, not in a feature.
+- **Vitest browser `page.screenshot` cannot write files in this sandbox;** screenshots came from Playwright against a Storybook.
