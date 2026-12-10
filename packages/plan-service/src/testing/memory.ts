@@ -66,6 +66,7 @@ const noConnector = (provider: CalendarProvider): CalendarConnector => ({
   auth: { authorize: '', token: '', scope: '', page: {}, scopeOnToken: false, granted: () => false },
   adapter: () => noAdapter,
   problemOf: () => null,
+  accountOf: () => Promise.resolve(null),
 })
 
 const noSolver: Solve = () => Promise.reject(new Error('No solver in memory'))
@@ -151,10 +152,10 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         feeds.set(plan, structuredClone(revisions))
         return Promise.resolve()
       },
-      calendarSync: (plan, provider) =>
-        Promise.resolve(structuredClone(syncs.get(`${plan}/${provider}`) ?? parseCalendarSync(null))),
-      saveCalendarSync: (plan, provider, sync) => {
-        syncs.set(`${plan}/${provider}`, structuredClone(sync))
+      calendarSync: (plan, connection) =>
+        Promise.resolve(structuredClone(syncs.get(`${plan}/${connection}`) ?? parseCalendarSync(null))),
+      saveCalendarSync: (plan, connection, sync) => {
+        syncs.set(`${plan}/${connection}`, structuredClone(sync))
         return Promise.resolve()
       },
       exclusive: (plan, work) => {
@@ -228,9 +229,11 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
     solve: options.solve ?? noSolver,
     connectors: { google: noConnector('google'), outlook: noConnector('outlook') },
     calendarSignIn: {
-      status: () => Promise.resolve({ configured: false, connectedAt: null }),
+      configured: () => Promise.resolve(false),
+      connections: () => Promise.resolve([]),
       saveClient: noApps,
       connectAddress: noApps,
+      pending: () => Promise.resolve(null),
       finishConnect: noApps,
       disconnect: noApps,
     },

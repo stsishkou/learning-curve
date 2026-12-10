@@ -57,7 +57,16 @@ export function describeSyncStateStore(
       expect(await store.feedRevisions(plan)).toEqual(revisions)
     })
 
-    test('a saved calendar sync reads back per provider and leaves the feed and the other app alone', async () => {
+    test('a second connection of one app reads back on its own', async () => {
+      const { store, plan } = await make()
+      await store.saveCalendarSync(plan, 'outlook', syncOf('first'))
+      await store.saveCalendarSync(plan, 'outlook-abc123', syncOf('second'))
+      expect(await store.calendarSync(plan, 'outlook')).toEqual(syncOf('first'))
+      expect(await store.calendarSync(plan, 'outlook-abc123')).toEqual(syncOf('second'))
+      expect(await store.calendarSync(plan, 'outlook-def456')).toEqual(parseCalendarSync(null))
+    })
+
+    test('a saved calendar sync reads back per connection and leaves the feed and the other app alone', async () => {
       const { store, plan } = await make()
       await store.saveFeedRevisions(plan, revisions)
       await store.saveCalendarSync(plan, 'google', syncOf('google'))

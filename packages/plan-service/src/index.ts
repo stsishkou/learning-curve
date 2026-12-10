@@ -22,6 +22,7 @@ export {
   type CalendarAdapter,
   type CalendarConnector,
   type CalendarProblem,
+  type CalendarConnection,
   type CalendarSignIn,
   type CalendarTokens,
   type Clock,
@@ -45,7 +46,7 @@ export {
 export { Superseded, newestOnly } from './queue'
 export { fail, ok, type Result } from './result'
 export type { BusyFeed, BusyService } from './services/busy'
-export type { CalendarStatus, CalendarSyncService } from './services/calendar-sync/service'
+export type { CalendarStatus, CalendarSyncService, ChoicesInput, SignInFailed } from './services/calendar-sync/service'
 export type { CalendarSignInFailure, SignInAnswer } from './services/calendar-sync/sign-in'
 export { createPlanServices, type PlanServices } from './services/create'
 export type { FocusReply, FocusService } from './services/focus'

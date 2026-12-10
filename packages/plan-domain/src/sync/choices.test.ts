@@ -29,7 +29,9 @@ test('a part written before choices sends everything Two-way, and a new connecti
   expect(choicesOf(parseCalendarSync({ calendars: {}, lastRound: 1 }))).toEqual(LEGACY_CHOICES)
   expect(LEGACY_CHOICES).toEqual({ calendars: {}, sendNew: true, saved: true })
   expect(FIRST_CHOICES.saved).toBe(false)
-  expect(choicesOf({ ...parseCalendarSync(null), choices: FIRST_CHOICES })).toEqual(FIRST_CHOICES)
+  expect(choicesOf(parseCalendarSync({ calendars: { a: { id: 'c-a', summary: 'A' } } }))).toEqual(LEGACY_CHOICES)
+  expect(choicesOf(parseCalendarSync(null))).toEqual(FIRST_CHOICES)
+  expect(choicesOf({ ...parseCalendarSync(null), choices: { ...FIRST_CHOICES, saved: true } }).saved).toBe(true)
 })
 
 test('choices read from a file drop what is not a choice', () => {

@@ -103,7 +103,8 @@ describe('createMemoryPorts', () => {
     await expect(ports.solve({ objective: [], constraints: [], variables: [] }, { timeLimit: 1 })).rejects.toThrow(
       'No solver in memory',
     )
-    expect(await ports.calendarSignIn.status('google')).toEqual({ configured: false, connectedAt: null })
+    expect(await ports.calendarSignIn.configured('google')).toBe(false)
+    expect(await ports.calendarSignIn.connections()).toEqual([])
     await expect(ports.calendarSignIn.saveClient('google', 'id', 'secret')).rejects.toThrow(
       'No calendar apps in memory',
     )

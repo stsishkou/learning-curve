@@ -1,9 +1,21 @@
-import { CALENDAR_PROVIDERS, type CalendarProvider, type Plan } from '@lc/plan-domain'
-import type { CalendarSync, InboxItem } from '@lc/plan-domain/sync'
+import { CALENDAR_PROVIDERS, providerOfConnection, type CalendarProvider, type Plan } from '@lc/plan-domain'
+import {
+  choicesOf,
+  type CalendarChoice,
+  type CalendarSync,
+  type InboxItem,
+  type SyncChoices,
+} from '@lc/plan-domain/sync'
 
 import type { Actor } from '../../actor'
 import { failureMessage, type PlanFailure } from '../../failure'
-import { CalendarAuthError, CalendarNameTaken, type CalendarConnector, type PlanPorts } from '../../ports'
+import {
+  CalendarAuthError,
+  CalendarNameTaken,
+  type CalendarConnection,
+  type CalendarConnector,
+  type PlanPorts,
+} from '../../ports'
 import { ended } from '../../queue'
 import { fail, ok, type Result } from '../../result'
 import { ownPlace, placeOf, type PlanPlace } from '../place'
@@ -12,12 +24,16 @@ import { acceptProposals, rejectProposals } from './proposals'
 import { syncRound, type SyncSession } from './round'
 import { signInFailureOf, type CalendarSignInFailure, type SignInAnswer } from './sign-in'
 
-/** What the planner shows of one app's sync; nothing secret. */
+/** What the planner shows of one connection's sync; nothing secret. */
 export interface CalendarStatus {
+  /** The connection (`isConnectionId`); an app with none shows as one named by the app, not connected */
+  connection: string
   provider: CalendarProvider
+  /** The account's address in the app; null until the app told it, and for an app with no connection */
+  account: string | null
   /** False on a read-only host, where nothing is synced */
   writable: boolean
-  /** A client id and secret are saved */
+  /** A client id and secret are saved for the app */
   configured: boolean
   /** When the account was connected; null when it is not */
   connectedAt: number | null
@@ -33,34 +49,53 @@ export interface CalendarStatus {
   /** The calendar name the app already has, with the error `name-taken` */
   errorCalendar: string | null
   /**
-   * The app's own words for the last sign-in that ended `failed`, a reason the planner has no advice of its own for;
-   * null once another sign-in starts or one goes through
+   * The app's own words for the last sign-in to it that ended `failed`, a reason the planner has no advice of its own
+   * for; null once another sign-in starts or one goes through
    */
   signInError: string | null
+  /** What the connection receives: the plan calendars chosen for, and whether new ones are sent */
+  choices: SyncChoices
+  /** The connection's calendar choice waits to be saved, and no round runs until then */
+  choosing: boolean
+}
+
+/** What the owner chose for one connection: each plan calendar's choice, and whether new plan calendars are sent. */
+export interface ChoicesInput {
+  readonly calendars: Readonly<Record<string, CalendarChoice>>
+  readonly sendNew: boolean
+}
+
+/** How a sign-in that did not connect ended, and the connection it was for: the app's name for a new one. */
+export interface SignInFailed {
+  readonly failure: CalendarSignInFailure
+  readonly connection: string
 }
 
 /**
- * Keeps the actor's plan in the calendar apps the host is connected to. A round reads what changed in an app's
- * calendars, takes the person's edits there into the plan as steps Undo takes back, holds the few that need a
- * decision, then writes what the plan has and the app does not. Rounds and decisions run one at a time, whichever app
- * they are for, and one at a time with those of another host over the same store (the web app and the MCP server).
+ * Keeps the actor's plan in the calendar accounts the host is connected to, each a connection of its own that
+ * receives the plan calendars the owner chose. A round reads what changed in a connection's calendars, takes the
+ * person's edits there into the plan as steps Undo takes back (or puts them back in a copy kept One-way), holds the
+ * few that need a decision, then writes what the plan has and the account does not. Rounds and decisions run one at a
+ * time, whichever connection they are for, and one at a time with those of another host over the same store (the web
+ * app and the MCP server). A new connection runs no round until its calendar choice is saved.
  *
- * Every method can answer `signed-out` or `not-found` as the plan's own reads do. One that decides or changes the
- * sign-in answers `forbidden` to a reader, as the owner is on a read-only host, where no round runs.
+ * Every method can answer `signed-out` or `not-found` as the plan's own reads do, and `not-found` for a connection
+ * the host does not know. One that decides or changes the sign-in answers `forbidden` to a reader, as the owner is on
+ * a read-only host, where no round runs.
  */
 export interface CalendarSyncService {
-  /** How the plan is kept in each app, in the order of `CALENDAR_PROVIDERS`. */
+  /** Every connection, the apps in `CALENDAR_PROVIDERS` order; an app with none shows as one, not connected. */
   readonly statuses: (actor: Actor) => Promise<Result<readonly CalendarStatus[], PlanFailure>>
-  /** How the plan is kept in `provider`, as `statuses` tells it; it starts no round. */
-  readonly status: (actor: Actor, provider: CalendarProvider) => Promise<Result<CalendarStatus, PlanFailure>>
+  /** How the plan is kept in `connection`, as `statuses` tells it; it starts no round. */
+  readonly status: (actor: Actor, connection: string) => Promise<Result<CalendarStatus, PlanFailure>>
   /**
-   * One round with `provider`, now. A call while a round waits to start joins it; one while it runs gets the next.
-   * Where the plan cannot be written, or the app is not connected, no round runs and the status is answered as it
-   * is. What stopped a round is kept in the status as `error`.
+   * One round with `connection`, now. A call while a round waits to start joins it; one while it runs gets the next.
+   * Where the plan cannot be written, the connection is signed out or its choice is not saved yet, no round runs and
+   * the status is answered as it is. What stopped a round is kept in the status as `error`.
    */
-  readonly sync: (actor: Actor, provider: CalendarProvider) => Promise<Result<CalendarStatus, PlanFailure>>
+  readonly sync: (actor: Actor, connection: string) => Promise<Result<CalendarStatus, PlanFailure>>
   /**
-   * A round with every app after a save, so each connected app is sent the change. Never rejects, so a save starts it
+   * A round with every connection after a save, so each is sent the change. Never rejects, so a save starts it
    * without waiting: a fault outside a round reaches nobody, and the next status read meets it again.
    */
   readonly syncAll: (actor: Actor) => Promise<void>
@@ -70,16 +105,25 @@ export interface CalendarSyncService {
    */
   readonly accept: (
     actor: Actor,
-    provider: CalendarProvider,
+    connection: string,
     ids: readonly string[],
   ) => Promise<Result<CalendarStatus, PlanFailure>>
   /** Keeps the plan's version of the chosen held edits, written over the edit in the app. A round follows. */
   readonly reject: (
     actor: Actor,
-    provider: CalendarProvider,
+    connection: string,
     ids: readonly string[],
   ) => Promise<Result<CalendarStatus, PlanFailure>>
-  /** Keeps the person's own OAuth client for the app, which its sign-in then uses. */
+  /**
+   * Keeps what `connection` receives and runs a round, which makes the copies newly chosen and deletes the ones no
+   * longer sent. It is no change of the plan: no step of its history, and kept when the connection signs out.
+   */
+  readonly saveChoices: (
+    actor: Actor,
+    connection: string,
+    choices: ChoicesInput,
+  ) => Promise<Result<CalendarStatus, PlanFailure>>
+  /** Keeps the person's own OAuth client for the app, which every sign-in to it then uses; answers its first status. */
   readonly saveClient: (
     actor: Actor,
     provider: CalendarProvider,
@@ -87,27 +131,30 @@ export interface CalendarSyncService {
     secret: string,
   ) => Promise<Result<CalendarStatus, PlanFailure>>
   /**
-   * The app's sign-in page, coming back to `redirect` with a code. Rejects with `CalendarAuthError` `client` when no
-   * client is known.
+   * The app's sign-in page, coming back to `redirect` with a code, for `connection` or, when null or the app's own
+   * name before it has a connection, for an account not connected yet. Rejects with `CalendarAuthError` `client`
+   * when no client is known.
    */
   readonly connectAddress: (
     actor: Actor,
     provider: CalendarProvider,
     redirect: string,
+    connection: string | null,
   ) => Promise<Result<string, PlanFailure>>
   /**
-   * Finishes the sign-in `connectAddress` started, from what the app's page sent back, and starts the app's first
-   * round without waiting for it. A sign-in cancelled on that page ends `denied`; one the app refused ends with the
-   * reason the planner explains, or `failed` with the app's words kept for the status; one that expired, is not this
-   * one, or where the plan cannot be written ends `failed`.
+   * Finishes the sign-in `connectAddress` started, from what the app's page sent back, and answers the connection it
+   * reached, which then gets a round without waiting for it: one that never synced waits for its choice instead. A
+   * sign-in cancelled on that page ends `denied`; one the app refused ends with the reason the planner explains, or
+   * `failed` with the app's words kept for the status; one the planner never started or that expired, or where the
+   * plan cannot be written, ends `failed` and keeps no words.
    */
   readonly finishConnect: (
     actor: Actor,
     provider: CalendarProvider,
     answer: SignInAnswer,
-  ) => Promise<Result<void, CalendarSignInFailure>>
-  /** Signs out of the app here; its calendars there stay, and connecting again picks them up. */
-  readonly disconnect: (actor: Actor, provider: CalendarProvider) => Promise<Result<CalendarStatus, PlanFailure>>
+  ) => Promise<Result<{ readonly connection: string }, SignInFailed>>
+  /** Signs the connection out; its copies in the account stay, and signing that account in again picks them up. */
+  readonly disconnect: (actor: Actor, connection: string) => Promise<Result<CalendarStatus, PlanFailure>>
 }
 
 /** Waits for work whose caller does not, and reports its fault on stderr: nobody else would see it. */
@@ -146,6 +193,16 @@ const refusedBy = (connector: CalendarConnector, err: unknown) =>
     ? signInFailureOf(connector, { error: err.detail, description: err.description }, err.reason)
     : signInFailureOf(connector, null)
 
+const NOT_FOUND: PlanFailure = { kind: 'not-found' }
+
+/** An app with no connection shows as one named by the app, the id its first connection will take. */
+const unconnected = (provider: CalendarProvider): CalendarConnection => ({
+  id: provider,
+  provider,
+  account: null,
+  connectedAt: null,
+})
+
 /**
  * The calendar sync over `ports`. `plans` is the service its rounds read and store the plan through: one that tells
  * no app of a save, since a round's own saves came from an app.
@@ -169,13 +226,30 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
     return next
   }
 
-  async function statusOf(place: PlanPlace, provider: CalendarProvider): Promise<CalendarStatus> {
-    const sync = await ports.syncState.calendarSync(place.id, provider)
-    const { configured, connectedAt } = await ports.calendarSignIn.status(provider)
+  async function connectionsOf(): Promise<CalendarConnection[]> {
+    const known = await ports.calendarSignIn.connections()
+    return CALENDAR_PROVIDERS.flatMap((provider) => {
+      const mine = known.filter((c) => c.provider === provider)
+      return mine.length ? mine : [unconnected(provider)]
+    })
+  }
+
+  async function connectionOf(id: string): Promise<CalendarConnection | null> {
+    if (!providerOfConnection(id)) return null
+    const all = await connectionsOf()
+    return all.find((c) => c.id === id) ?? null
+  }
+
+  async function statusOf(place: PlanPlace, connection: CalendarConnection): Promise<CalendarStatus> {
+    const { id, provider, account, connectedAt } = connection
+    const sync = await ports.syncState.calendarSync(place.id, id)
+    const choices = choicesOf(sync)
     return {
+      connection: id,
       provider,
+      account,
       writable: place.access === 'owner',
-      configured,
+      configured: await ports.calendarSignIn.configured(provider),
       connectedAt,
       calendars: Object.keys(sync.calendars).length,
       events: Object.keys(sync.events).length,
@@ -185,7 +259,14 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       error: sync.error ?? null,
       errorCalendar: sync.errorCalendar ?? null,
       signInError: signInWords.get(provider) ?? null,
+      choices,
+      choosing: !choices.saved,
     }
+  }
+
+  async function statusNow(place: PlanPlace, id: string): Promise<Result<CalendarStatus, PlanFailure>> {
+    const connection = await connectionOf(id)
+    return connection ? ok(await statusOf(place, connection)) : fail(NOT_FOUND)
   }
 
   const planOf = async (actor: Actor): Promise<Plan> => surely(await plans.read(actor))
@@ -193,149 +274,192 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
   function sessionOf(
     actor: Actor,
     place: PlanPlace,
-    provider: CalendarProvider,
+    connection: CalendarConnection,
     sync: CalendarSync,
     plan: Plan,
   ): SyncSession {
-    const connector = ports.connectors[provider]
+    const { id, provider } = connection
     return {
-      app: connector.adapter((renew) => ports.calendarTokens.token(place.owner, provider, renew), plan.meta.timezone),
+      app: ports.connectors[provider].adapter(
+        (renew) => ports.calendarTokens.token(place.owner, id, renew),
+        plan.meta.timezone,
+      ),
       sync,
       plan: () => planOf(actor),
       take: async (changes) => {
-        surely(await plans.apply(actor, changes, provider))
+        surely(await plans.apply(actor, changes, id))
       },
-      keep: () => ports.syncState.saveCalendarSync(place.id, provider, sync),
+      keep: () => ports.syncState.saveCalendarSync(place.id, id, sync),
       now: () => ports.clock.now(),
     }
   }
 
-  async function round(actor: Actor, provider: CalendarProvider): Promise<Result<CalendarStatus, PlanFailure>> {
+  async function round(actor: Actor, id: string): Promise<Result<CalendarStatus, PlanFailure>> {
     const place = await placeOf(ports, actor)
     if (!place.ok) return place
-    const { id, access } = place.value
-    if (access !== 'owner') return ok(await statusOf(place.value, provider))
-    const { connectedAt } = await ports.calendarSignIn.status(provider)
-    if (connectedAt === null) return ok(await statusOf(place.value, provider))
-    await ports.syncState.exclusive(id, async () => {
-      const sync = await ports.syncState.calendarSync(id, provider)
+    const connection = await connectionOf(id)
+    if (!connection) return fail(NOT_FOUND)
+    if (place.value.access !== 'owner' || connection.connectedAt === null) {
+      return ok(await statusOf(place.value, connection))
+    }
+    const plan = place.value.id
+    await ports.syncState.exclusive(plan, async () => {
+      const sync = await ports.syncState.calendarSync(plan, id)
+      // Nothing is written to a new account before the owner chose what it receives.
+      if (!choicesOf(sync).saved) return
       try {
-        const plan = await planOf(actor)
-        await syncRound(sessionOf(actor, place.value, provider, sync, plan), plan)
+        const now = await planOf(actor)
+        await syncRound(sessionOf(actor, place.value, connection, sync, now), now)
         sync.error = undefined
         sync.errorCalendar = undefined
       } catch (err) {
-        const problem = problemOf(ports.connectors[provider], err)
+        const problem = problemOf(ports.connectors[connection.provider], err)
         sync.error = problem.error
         sync.errorCalendar = problem.calendar
       }
       sync.lastRound = ports.clock.now()
-      await ports.syncState.saveCalendarSync(id, provider, sync)
+      await ports.syncState.saveCalendarSync(plan, id, sync)
     })
-    return ok(await statusOf(place.value, provider))
+    return ok(await statusOf(place.value, connection))
   }
 
   const waiting = new Map<string, Promise<Result<CalendarStatus, PlanFailure>>>()
 
-  function requestRound(actor: Actor, provider: CalendarProvider): Promise<Result<CalendarStatus, PlanFailure>> {
-    const key = `${actor.kind === 'person' ? actor.userId : ''}/${provider}`
+  function requestRound(actor: Actor, id: string): Promise<Result<CalendarStatus, PlanFailure>> {
+    const key = `${actor.kind === 'person' ? actor.userId : ''}/${id}`
     const queued =
       waiting.get(key) ??
       exclusive(() => {
         waiting.delete(key)
-        return round(actor, provider)
+        return round(actor, id)
       })
     waiting.set(key, queued)
     return queued
   }
 
-  /** A decision on held edits, one at a time with the rounds, followed by a round that writes it. */
-  async function decide(
+  /** Work on one connection's part of the owner's plan, one at a time with the rounds and decisions. */
+  async function onPart(
     actor: Actor,
-    provider: CalendarProvider,
-    ids: readonly string[],
-    how: typeof acceptProposals,
-  ): Promise<Result<CalendarStatus, PlanFailure>> {
-    const decided = await exclusive(async (): Promise<Result<void, PlanFailure>> => {
+    id: string,
+    work: (place: PlanPlace, connection: CalendarConnection, sync: CalendarSync) => Promise<void>,
+  ): Promise<Result<void, PlanFailure>> {
+    return exclusive(async () => {
       const place = await ownPlace(ports, actor)
       if (!place.ok) return place
-      const { id } = place.value
-      await ports.syncState.exclusive(id, async () => {
-        const kept = await ports.syncState.calendarSync(id, provider)
-        const plan = await planOf(actor)
-        await how(sessionOf(actor, place.value, provider, kept, plan), plan, ids)
-        await ports.syncState.saveCalendarSync(id, provider, kept)
+      const connection = await connectionOf(id)
+      if (!connection) return fail(NOT_FOUND)
+      const plan = place.value.id
+      await ports.syncState.exclusive(plan, async () => {
+        const sync = await ports.syncState.calendarSync(plan, id)
+        await work(place.value, connection, sync)
+        await ports.syncState.saveCalendarSync(plan, id, sync)
       })
       return ok(undefined)
     })
-    return decided.ok ? requestRound(actor, provider) : decided
+  }
+
+  /** A decision on held edits, followed by a round that writes it. */
+  async function decide(
+    actor: Actor,
+    id: string,
+    ids: readonly string[],
+    how: typeof acceptProposals,
+  ): Promise<Result<CalendarStatus, PlanFailure>> {
+    const decided = await onPart(actor, id, async (place, connection, sync) => {
+      const plan = await planOf(actor)
+      await how(sessionOf(actor, place, connection, sync, plan), plan, ids)
+    })
+    return decided.ok ? requestRound(actor, id) : decided
   }
 
   return {
     statuses: async (actor) => {
       const place = await placeOf(ports, actor)
       if (!place.ok) return place
-      return ok(await Promise.all(CALENDAR_PROVIDERS.map((provider) => statusOf(place.value, provider))))
+      const all = await connectionsOf()
+      return ok(await Promise.all(all.map((c) => statusOf(place.value, c))))
     },
 
-    status: async (actor, provider) => {
+    status: async (actor, id) => {
       const place = await placeOf(ports, actor)
-      return place.ok ? ok(await statusOf(place.value, provider)) : place
+      return place.ok ? statusNow(place.value, id) : place
     },
 
     sync: requestRound,
 
-    syncAll: async (actor) => {
-      // Every app is asked at once, a connected one or not: a sync asked for right after the save then joins it.
-      await Promise.all(CALENDAR_PROVIDERS.map((provider) => quietly(requestRound(actor, provider))))
+    syncAll: (actor) =>
+      // Every connection is asked at once, a signed-out one too: a sync asked for right after the save joins it.
+      quietly(
+        (async () => {
+          const all = await connectionsOf()
+          await Promise.all(all.map((c) => quietly(requestRound(actor, c.id))))
+        })(),
+      ),
+
+    accept: (actor, id, ids) => decide(actor, id, ids, acceptProposals),
+
+    reject: (actor, id, ids) => decide(actor, id, ids, rejectProposals),
+
+    saveChoices: async (actor, id, choices) => {
+      const saved = await onPart(actor, id, (_place, _connection, sync) => {
+        sync.choices = { calendars: { ...choices.calendars }, sendNew: choices.sendNew, saved: true }
+        return Promise.resolve()
+      })
+      return saved.ok ? requestRound(actor, id) : saved
     },
-
-    accept: (actor, provider, ids) => decide(actor, provider, ids, acceptProposals),
-
-    reject: (actor, provider, ids) => decide(actor, provider, ids, rejectProposals),
 
     saveClient: async (actor, provider, id, secret) => {
       const place = await ownPlace(ports, actor)
       if (!place.ok) return place
       await ports.calendarSignIn.saveClient(provider, id, secret)
-      return ok(await statusOf(place.value, provider))
+      const all = await connectionsOf()
+      const first = all.find((c) => c.provider === provider) ?? unconnected(provider)
+      return ok(await statusOf(place.value, first))
     },
 
-    connectAddress: async (actor, provider, redirect) => {
+    connectAddress: async (actor, provider, redirect, connection) => {
       const place = await ownPlace(ports, actor)
       if (!place.ok) return place
+      const all = await ports.calendarSignIn.connections()
+      const known = all.find((c) => c.id === connection)
+      if (known ? known.provider !== provider : connection !== null && connection !== provider) return fail(NOT_FOUND)
       signInWords.delete(provider)
-      return ok(await ports.calendarSignIn.connectAddress(provider, redirect))
+      return ok(await ports.calendarSignIn.connectAddress(provider, redirect, known ? known.id : null))
     },
 
     finishConnect: async (actor, provider, answer) => {
+      const started = await ports.calendarSignIn.pending(provider, answer.state)
       const place = await ownPlace(ports, actor)
-      if (!place.ok) return fail('failed')
       const connector = ports.connectors[provider]
       const end = (how: { failure: CalendarSignInFailure; words: string | null }) => {
         if (how.words) signInWords.set(provider, how.words)
         else signInWords.delete(provider)
-        return fail(how.failure)
+        return fail({ failure: how.failure, connection: started?.connection ?? provider })
       }
+      // An answer to a sign-in the planner never started could come from anyone: none of its words are kept.
+      if (!place.ok || !started) return end({ failure: 'failed', words: null })
       if (answer.error) {
         return end(signInFailureOf(connector, { error: answer.error, description: answer.description ?? '' }))
       }
       if (!answer.code) return end(signInFailureOf(connector, null))
+      let connection: CalendarConnection
       try {
-        await ports.calendarSignIn.finishConnect(provider, answer.code, answer.state)
+        connection = await ports.calendarSignIn.finishConnect(provider, answer.code, answer.state)
       } catch (err) {
         return end(refusedBy(connector, err))
       }
       signInWords.delete(provider)
-      void quietly(requestRound(actor, provider))
-      return ok(undefined)
+      void quietly(requestRound(actor, connection.id))
+      return ok({ connection: connection.id })
     },
 
-    disconnect: async (actor, provider) => {
+    disconnect: async (actor, id) => {
       const place = await ownPlace(ports, actor)
       if (!place.ok) return place
-      await ports.calendarSignIn.disconnect(provider)
-      return ok(await statusOf(place.value, provider))
+      const connection = await connectionOf(id)
+      if (!connection) return fail(NOT_FOUND)
+      if (connection.connectedAt !== null) await ports.calendarSignIn.disconnect(id)
+      return statusNow(place.value, id)
     },
   }
 }

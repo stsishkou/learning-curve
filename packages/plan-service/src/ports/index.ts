@@ -19,6 +19,7 @@ export {
   type CalendarAdapter,
   type CalendarConnector,
   type CalendarProblem,
+  type CalendarConnection,
   type CalendarSignIn,
   type CalendarTokens,
   type OAuthConfig,

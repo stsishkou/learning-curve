@@ -2,14 +2,17 @@ import { parseChange, type PlanChange } from './changes'
 import { splitCounter } from './course-title'
 import { dayEntries } from './days'
 import { emptyEdits, isRecord, parseEdits, type PlanEdits } from './edits'
-import { isCalendarProvider, type CalendarProvider } from './provider'
+import { isConnectionId } from './provider'
 import type { Plan } from './types'
 
 /** Older steps are dropped: the state before them becomes the new starting point. */
 export const HISTORY_LIMIT = 100
 
-/** Where a change was made, when not in the planner or by a tool: the calendar app it was made in. */
-export type StepSource = CalendarProvider
+/**
+ * Where a change was made, when not in the planner or by a tool: the calendar connection it was made in
+ * (`isConnectionId`), which a step made before connections names by its app, the app's first connection.
+ */
+export type StepSource = string
 
 /** One change in the history, as the viewer shows it. */
 export interface HistoryStep {
@@ -201,7 +204,7 @@ export function parseHistory(value: unknown): PlanHistory {
         at: raw.at,
         change: parseChange(raw.change),
         subject: typeof raw.subject === 'string' ? raw.subject : '',
-        ...(isCalendarProvider(raw.source) ? { source: raw.source } : {}),
+        ...(isConnectionId(raw.source) ? { source: raw.source } : {}),
         ...(typeof raw.folded === 'number' && Number.isInteger(raw.folded) && raw.folded > 0
           ? { folded: raw.folded }
           : {}),

@@ -27,7 +27,13 @@ export const LEGACY_CHOICES: SyncChoices = { calendars: {}, sendNew: true, saved
 /** What a new connection offers to receive, waiting for the owner to save it. */
 export const FIRST_CHOICES: SyncChoices = { calendars: {}, sendNew: true, saved: false }
 
-export const choicesOf = (sync: Pick<CalendarSync, 'choices'>): SyncChoices => sync.choices ?? LEGACY_CHOICES
+/**
+ * What a connection receives. A part without choices that synced before (a round ran, or calendars were made) was
+ * written before choices existed and keeps receiving everything; an empty one is a new connection, which waits. Read
+ * from the part alone, so another host over the same store never sees a new connection as one that synced.
+ */
+export const choicesOf = (sync: Pick<CalendarSync, 'choices' | 'calendars' | 'lastRound'>): SyncChoices =>
+  sync.choices ?? (sync.lastRound !== undefined || Object.keys(sync.calendars).length ? LEGACY_CHOICES : FIRST_CHOICES)
 
 /** How the plan calendar `calendar` is sent, or null when it is not. */
 export function modeOf(choices: SyncChoices, calendar: string): SendMode | null {

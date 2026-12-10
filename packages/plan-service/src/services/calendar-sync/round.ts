@@ -1,10 +1,12 @@
-import type { Plan, PlanChange } from '@lc/plan-domain'
+import { parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
 import {
   changeOf,
+  choicesOf,
   fileProposals,
   planPush,
   readRemote,
   rowOf,
+  splitOneWay,
   triage,
   type CalendarSync,
   type Proposal,
@@ -85,6 +87,27 @@ async function pull(app: CalendarAdapter, plan: Plan, sync: CalendarSync) {
 }
 
 /**
+ * Puts the plan's version back over an edit read from the app. A repeat the app keeps on its own is restored, or
+ * deleted when the plan skips that day; anything else is written again by the next push.
+ */
+export const putBack = (app: CalendarAdapter, plan: Plan, sync: CalendarSync, items: readonly Proposal[]) =>
+  lanes(items, async (item) => {
+    const row = sync.events[item.uid]
+    const event = plan.events.find((e) => e.uid === item.uid)
+    if (!row) return
+    if (!item.day) {
+      if (item.change === null) dropRow(sync, item.uid)
+      else Object.assign(row, { etag: item.etag, hash: '' })
+    } else if (!event || event.skip?.includes(item.day)) {
+      await app.deleteEvent(row.calendar, item.source)
+    } else {
+      const start = `${item.day}T${event.start.slice(11, 16)}`
+      const end = toLocalString(parseLocal(start) + parseLocal(event.end) - parseLocal(event.start))
+      if ((await app.restoreRepeat(row, item.source, { start, end })) === 'gone') dropRow(sync, item.uid)
+    }
+  })
+
+/**
  * Stores the app's edits in the plan, each a step Undo takes back; a session deleted there goes to the trash. A moved
  * repeat becomes an event of its own, written by the push: the copy left in the series goes.
  */
@@ -131,12 +154,13 @@ async function patch(
 
 async function push(session: SyncSession, plan: Plan) {
   const { app, sync } = session
-  await lanes(planPush(plan, sync, frozen(sync)).create, async (calendar) => {
+  const choices = choicesOf(sync)
+  await lanes(planPush(plan, sync, frozen(sync), choices).create, async (calendar) => {
     sync.calendars[calendar.id] = { id: await app.insertCalendar(calendar.name), summary: calendar.name }
     // At once: a calendar made in the account and then lost track of would stay there for good.
     await session.keep()
   })
-  const work = planPush(plan, sync, frozen(sync))
+  const work = planPush(plan, sync, frozen(sync), choices)
   await lanes(work.rename, async ({ id, summary }) => {
     await app.renameCalendar(id, summary)
     for (const row of Object.values(sync.calendars)) if (row.id === id) row.summary = summary
@@ -167,12 +191,15 @@ async function push(session: SyncSession, plan: Plan) {
 /**
  * One round over `plan` as it was when the round began: reads what changed in the app's calendars, takes the
  * person's edits there into the plan, files the few that need a decision, then writes what the plan now has and the
- * app does not. Throws what stopped it; what was done until then stays in `session.sync`.
+ * app does not. In a copy kept One-way an edit is put back instead, and what the planner did not make is left alone.
+ * Throws what stopped it; what was done until then stays in `session.sync`.
  */
 export async function syncRound(session: SyncSession, plan: Plan): Promise<void> {
   const { app, sync } = session
+  const choices = choicesOf(sync)
   const { found, advance } = await pull(app, plan, sync)
-  const { take, hold } = triage(plan, sync, found)
+  const { twoWay, oneWay } = splitOneWay(plan, choices, found)
+  const { take, hold } = triage(plan, sync, twoWay)
   for (const source of new Set(found.map((p) => p.source))) {
     sync.inbox = fileProposals(
       sync.inbox,
@@ -180,6 +207,10 @@ export async function syncRound(session: SyncSession, plan: Plan): Promise<void>
       hold.filter((p) => p.source === source),
     )
   }
+  // A One-way copy shows the plan: an edit made there goes back, and so does one that waited from before the switch.
+  const waiting = splitOneWay(plan, choices, sync.inbox).oneWay
+  await putBack(app, plan, sync, [...oneWay, ...waiting])
+  sync.inbox = sync.inbox.filter((item) => !waiting.includes(item))
   await takeIn(session, take)
   advance()
   await push(session, await session.plan())

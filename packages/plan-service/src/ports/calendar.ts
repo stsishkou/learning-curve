@@ -127,54 +127,81 @@ export interface CalendarConnector {
   readonly signInProblemOf?: ((error: string, description: string) => SignInProblem | null) | undefined
   /** The id of an event stored before the sync kept ids, for an app whose ids follow from the uid */
   readonly idOf?: ((uid: string) => string) | undefined
+  /**
+   * The address of the account a sign-in just reached, from its access token or the `id_token` the app gave with it;
+   * null when the app does not say. Never rejects: a connection without an address still works.
+   */
+  readonly accountOf: (grant: { readonly access: string; readonly idToken: string | null }) => Promise<string | null>
+}
+
+/** One signed-in account of a calendar app on this host, as the sync knows it; nothing secret. */
+export interface CalendarConnection {
+  /** The app's name for the app's first connection, `<app>-<suffix>` for the next ones (`isConnectionId`) */
+  readonly id: string
+  readonly provider: CalendarProvider
+  /** The account's address in the app; null until the app told it */
+  readonly account: string | null
+  /** When it was signed in; null once it was disconnected */
+  readonly connectedAt: number | null
 }
 
 /**
- * Connecting the host to a calendar app with the person's own OAuth client. One account per host until phase 3:
- * whoever connects it, every plan on the host is kept in that account.
+ * Connecting the host to accounts of a calendar app with the person's own OAuth client, one client per app and as
+ * many accounts as the person signs in. Connections belong to the host until accounts arrive (phase 3 of the sign-in
+ * design): whoever connects one, every plan on the host is kept in it.
  *
- * In every implementation the client secret and the refresh token stay on the server; a client the host sets wins
- * over a saved one.
+ * In every implementation the client secret and the refresh tokens stay on the server; a client the host sets wins
+ * over a saved one. An account signed in again is the connection it was, never a second one.
  */
 export interface CalendarSignIn {
-  readonly status: (provider: CalendarProvider) => Promise<{
-    /** A client id and secret are known, the host's or a saved one */
-    readonly configured: boolean
-    /** When the account was connected; null when it is not */
-    readonly connectedAt: number | null
-  }>
+  /** Whether a client id and secret are known for the app, the host's or a saved one. */
+  readonly configured: (provider: CalendarProvider) => Promise<boolean>
+  /** Every connection the host knows, signed in or not: the apps in `CALENDAR_PROVIDERS` order, each app's first first. */
+  readonly connections: () => Promise<readonly CalendarConnection[]>
   /**
    * Keeps the client, trimmed, for the next sign-in. Called only where the store can be written: the service checks
    * `host.writable()` first.
    */
   readonly saveClient: (provider: CalendarProvider, id: string, secret: string) => Promise<void>
   /**
-   * The app's sign-in page for the client, coming back to `redirect` with a code. Starts a one-time sign-in, which
-   * expires unless `finishConnect` finishes it soon. Rejects with `CalendarAuthError` `client` when no client is
-   * known. Called only where the store can be written.
+   * The app's sign-in page for the client, coming back to `redirect` with a code, for the connection `connection`
+   * or, when null, for an account not connected yet. Starts a one-time sign-in, which expires unless `finishConnect`
+   * finishes it soon. Rejects with `CalendarAuthError` `client` when no client is known. Called only where the store
+   * can be written.
    */
-  readonly connectAddress: (provider: CalendarProvider, redirect: string) => Promise<string>
+  readonly connectAddress: (provider: CalendarProvider, redirect: string, connection: string | null) => Promise<string>
   /**
-   * Finishes the sign-in `connectAddress` started and keeps the account. Rejects with `CalendarAuthError`: `state`
-   * for a sign-in that expired or is not this one, `scope` when access to the calendars was left out, `client`,
-   * `reconnect` or `token` when the app refused. Called only where the store can be written.
+   * The sign-in the app's page came back from with `state`: the connection it was started for, null for a new one.
+   * Null when no such sign-in was started or it expired.
    */
-  readonly finishConnect: (provider: CalendarProvider, code: string, state: string) => Promise<void>
+  readonly pending: (
+    provider: CalendarProvider,
+    state: string,
+  ) => Promise<{ readonly connection: string | null } | null>
   /**
-   * Signs out here and, where the app can be told, has it forget the grant; the calendars there stay as they are.
+   * Finishes the sign-in `connectAddress` started and keeps the account: under the connection that already has its
+   * address, else the one the sign-in was started for while that one's address is unknown or the same, else a new
+   * connection. Answers the connection. Rejects with `CalendarAuthError`: `state` for a sign-in that expired or is not
+   * this one, `scope` when access to the calendars was left out, `client`, `reconnect` or `token` when the app
+   * refused. Called only where the store can be written.
+   */
+  readonly finishConnect: (provider: CalendarProvider, code: string, state: string) => Promise<CalendarConnection>
+  /**
+   * Signs the connection out here and, where the app can be told, has it forget the grant; the calendars there stay
+   * as they are, and the connection stays known with its account, so signing that account in again brings it back.
    * Signing out here works even when the app cannot be reached. Called only where the store can be written.
    */
-  readonly disconnect: (provider: CalendarProvider) => Promise<void>
+  readonly disconnect: (connection: string) => Promise<void>
 }
 
 /** An access token to a person's account in a calendar app. */
 export interface CalendarTokens {
   /**
-   * A token for `owner`'s account in `provider`'s API, reused until shortly before it expires; `renew` gets a new
-   * one, after the app refused the last. Rejects with `CalendarAuthError` `reconnect` when the account must be
+   * A token for the account of `connection`, `owner`'s, in its app's API, reused until shortly before it expires;
+   * `renew` gets a new one, after the app refused the last. Rejects with `CalendarAuthError` `reconnect` when the account must be
    * connected again (it is then forgotten) and `client` when no client is known or the app refuses it; other
    * failures reject as they come. Asked only by a round or a decision, which run only where the store can be
    * written, since a renewed token is kept.
    */
-  readonly token: (owner: UserId, provider: CalendarProvider, renew: boolean) => Promise<string>
+  readonly token: (owner: UserId, connection: string, renew: boolean) => Promise<string>
 }
