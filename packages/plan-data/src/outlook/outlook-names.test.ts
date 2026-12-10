@@ -31,7 +31,14 @@ beforeAll(async () => {
   value(await plans.rebuild(actor))
   value(await calendars.saveClient(actor, 'outlook', '00000000-aaaa-bbbb-cccc-000000000000', 'secret'))
   const address = new URL(value(await calendars.connectAddress(actor, 'outlook', 'http://localhost/cb')))
-  value(await calendars.finishConnect(actor, 'outlook', 'code', address.searchParams.get('state') ?? ''))
+  value(
+    await calendars.finishConnect(actor, 'outlook', {
+      code: 'code',
+      state: address.searchParams.get('state') ?? '',
+      error: null,
+      description: null,
+    }),
+  )
 })
 
 afterAll(() => {

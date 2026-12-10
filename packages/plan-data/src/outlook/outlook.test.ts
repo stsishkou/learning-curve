@@ -74,7 +74,14 @@ test('connecting asks Microsoft for the calendars and a refresh token, and keeps
   expect(address.origin + address.pathname).toBe('https://login.microsoftonline.com/common/oauth2/v2.0/authorize')
   expect(address.searchParams.get('scope')).toBe('offline_access https://graph.microsoft.com/Calendars.ReadWrite')
   expect(address.searchParams.get('prompt')).toBe('select_account')
-  value(await calendars.finishConnect(actor, 'outlook', 'code', address.searchParams.get('state') ?? ''))
+  value(
+    await calendars.finishConnect(actor, 'outlook', {
+      code: 'code',
+      state: address.searchParams.get('state') ?? '',
+      error: null,
+      description: null,
+    }),
+  )
   const verifier = outlook.exchanged.code_verifier ?? ''
   expect(createHash('sha256').update(verifier).digest('base64url')).toBe(address.searchParams.get('code_challenge'))
   expect(outlook.exchanged).toMatchObject({ redirect_uri: CALLBACK, client_secret: 'secret' })

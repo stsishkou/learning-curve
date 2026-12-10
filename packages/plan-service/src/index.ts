@@ -38,13 +38,15 @@ export {
   type PlanWrite,
   type PrivateSettings,
   type Saved,
+  type SignInProblem,
   type StoredPlan,
   type SyncStateStore,
 } from './ports'
 export { Superseded, newestOnly } from './queue'
 export { fail, ok, type Result } from './result'
 export type { BusyFeed, BusyService } from './services/busy'
-export type { CalendarSignInFailure, CalendarStatus, CalendarSyncService } from './services/calendar-sync/service'
+export type { CalendarStatus, CalendarSyncService } from './services/calendar-sync/service'
+export type { CalendarSignInFailure, SignInAnswer } from './services/calendar-sync/sign-in'
 export { createPlanServices, type PlanServices } from './services/create'
 export type { FocusReply, FocusService } from './services/focus'
 export type { LibraryService, PlanFileSave } from './services/library'

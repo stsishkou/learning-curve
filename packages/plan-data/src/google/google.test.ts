@@ -64,9 +64,11 @@ test('connecting keeps a refresh token that only the owner can read', async () =
   expect(address.searchParams.get('scope')).toBe(GOOGLE_SCOPE)
   expect(address.searchParams.get('client_id')).toBe('client.apps.googleusercontent.com')
   const state = address.searchParams.get('state') ?? ''
-  expect(await calendars.finishConnect(actor, 'google', 'code', 'another')).toEqual({ ok: false, error: 'failed' })
+  expect(
+    await calendars.finishConnect(actor, 'google', { code: 'code', state: 'another', error: null, description: null }),
+  ).toEqual({ ok: false, error: 'failed' })
 
-  value(await calendars.finishConnect(actor, 'google', 'code', state))
+  value(await calendars.finishConnect(actor, 'google', { code: 'code', state, error: null, description: null }))
   const verifier = google.exchanged.code_verifier ?? ''
   expect(createHash('sha256').update(verifier).digest('base64url')).toBe(address.searchParams.get('code_challenge'))
   expect(google.exchanged).toMatchObject({ redirect_uri: CALLBACK, code: 'code' })
@@ -76,7 +78,9 @@ test('connecting keeps a refresh token that only the owner can read', async () =
   const connected = await status()
   expect(connected.configured).toBe(true)
   expect(connected.connectedAt).toBeTypeOf('number')
-  expect(await calendars.finishConnect(actor, 'google', 'code', state)).toEqual({ ok: false, error: 'failed' })
+  expect(
+    await calendars.finishConnect(actor, 'google', { code: 'code', state, error: null, description: null }),
+  ).toEqual({ ok: false, error: 'failed' })
 })
 
 test('the first round makes a calendar for each plan calendar and writes every event; the next writes nothing', async () => {
@@ -239,7 +243,14 @@ test('a sign-in without access to the calendars does not count as connected', as
   google.granted = 'openid'
   const address = value(await calendars.connectAddress(actor, 'google', CALLBACK))
   const state = new URL(address).searchParams.get('state')
-  expect(await calendars.finishConnect(actor, 'google', 'code', state ?? '')).toEqual({ ok: false, error: 'scope' })
+  expect(
+    await calendars.finishConnect(actor, 'google', {
+      code: 'code',
+      state: state ?? '',
+      error: null,
+      description: null,
+    }),
+  ).toEqual({ ok: false, error: 'scope' })
   expect(await status()).toMatchObject({ connectedAt: null })
   google.granted = GOOGLE_SCOPE
 })

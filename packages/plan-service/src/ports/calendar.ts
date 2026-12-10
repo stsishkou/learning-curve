@@ -90,12 +90,24 @@ export class CalendarNameTaken extends Error {
  */
 export class CalendarAuthError extends Error {
   readonly reason: 'client' | 'state' | 'reconnect' | 'token' | 'scope'
+  /** The app's `error` code, when it gave one */
+  readonly detail: string
+  /** The app's own words (`error_description`), when it gave any */
+  readonly description: string
 
-  constructor(reason: CalendarAuthError['reason'], detail = '') {
+  constructor(reason: CalendarAuthError['reason'], detail = '', description = '') {
     super(`Calendar sign-in: ${reason}${detail ? ` (${detail})` : ''}`)
     this.reason = reason
+    this.detail = detail
+    this.description = description
   }
 }
+
+/**
+ * A sign-in the app refused for a reason the planner can tell the person how to fix, for Microsoft: the app
+ * registration lets in one directory only, the secret's ID was pasted for the secret, or the secret expired.
+ */
+export type SignInProblem = 'one-directory' | 'secret-id' | 'secret-expired'
 
 /**
  * One calendar app the plan can be kept in, as the sync needs it: its sign-in, its API calls and how to read its
@@ -108,6 +120,11 @@ export interface CalendarConnector {
   readonly adapter: (token: (renew: boolean) => Promise<string>, timeZone: string) => CalendarAdapter
   /** The problem the planner explains for an error of the app's API; null for an error it does not know */
   readonly problemOf: (err: unknown) => CalendarProblem | null
+  /**
+   * The problem the planner explains for a sign-in the app refused, from its OAuth `error` and `error_description`;
+   * null, or absent, for one it does not know
+   */
+  readonly signInProblemOf?: ((error: string, description: string) => SignInProblem | null) | undefined
   /** The id of an event stored before the sync kept ids, for an app whose ids follow from the uid */
   readonly idOf?: ((uid: string) => string) | undefined
 }

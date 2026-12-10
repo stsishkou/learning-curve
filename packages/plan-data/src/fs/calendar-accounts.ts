@@ -102,7 +102,8 @@ export function createFsCalendarAccounts(
     const error = text(field(data, 'error'))
     if (!response.ok) {
       const refused = error === 'invalid_client' || error === 'unauthorized_client'
-      throw new CalendarAuthError(error === 'invalid_grant' ? 'reconnect' : refused ? 'client' : 'token', error)
+      const reason = error === 'invalid_grant' ? 'reconnect' : refused ? 'client' : 'token'
+      throw new CalendarAuthError(reason, error, text(field(data, 'error_description')))
     }
     const token = text(field(data, 'access_token'))
     const expires = field(data, 'expires_in')

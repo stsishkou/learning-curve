@@ -139,7 +139,21 @@ const SIGN_IN_ENDS: Readonly<Record<string, Error>> = {
   client: new CalendarAuthError('client'),
   state: new CalendarAuthError('state'),
   offline: new TypeError('fetch failed'),
+  'secret-id': new CalendarAuthError(
+    'client',
+    'invalid_client',
+    'AADSTS7000215: Invalid client secret provided.\r\nTrace ID: t\r\nCorrelation ID: c',
+  ),
+  refused: new CalendarAuthError('token', 'temporarily_unavailable', 'Try again later. Trace ID: t'),
 }
+
+/** What the app's page sends back: `code` for a sign-in that went through, else the app's `error` and words. */
+const answer = (code: string | null, error: string | null = null, description: string | null = null) => ({
+  code,
+  state: 's',
+  error,
+  description,
+})
 
 /** A host account connected to Google only; a sign-in finishes with the code `ok`, any other names its failure. */
 const signIn: CalendarSignIn = {
@@ -153,12 +167,19 @@ const signIn: CalendarSignIn = {
   disconnect: () => Promise.resolve(),
 }
 
+const aadProblem = (_error: string, description: string) =>
+  description.startsWith('AADSTS50194') ? 'one-directory' : description.startsWith('AADSTS7000215') ? 'secret-id' : null
+
 function connected(options: MemoryPortsOptions = {}) {
   const memory = createMemoryPorts(options)
   const app = memoryApp('google')
   const ports: PlanPorts = {
     ...memory,
-    connectors: { ...memory.connectors, google: app.connector },
+    connectors: {
+      ...memory.connectors,
+      // Microsoft's way of naming a sign-in failure, on the app the tests connect.
+      google: { ...app.connector, signInProblemOf: aadProblem },
+    },
     calendarSignIn: signIn,
     calendarTokens: { token: () => Promise.resolve('token') },
   }
@@ -297,16 +318,45 @@ test('a round stopped by a calendar name the app already has names it, until a r
 
 test('finishing a sign-in names how it ended, and an app connected so gets its first round', async () => {
   const { app, calendars } = connected()
-  expect(await calendars.finishConnect(actor, 'google', 'scope', 's')).toEqual(fail('scope'))
-  expect(await calendars.finishConnect(actor, 'google', 'client', 's')).toEqual(fail('client'))
-  expect(await calendars.finishConnect(actor, 'google', 'state', 's')).toEqual(fail('failed'))
-  expect(await calendars.finishConnect(actor, 'google', 'offline', 's')).toEqual(fail('failed'))
+  expect(await calendars.finishConnect(actor, 'google', answer('scope'))).toEqual(fail('scope'))
+  expect(await calendars.finishConnect(actor, 'google', answer('client'))).toEqual(fail('client'))
+  expect(await calendars.finishConnect(actor, 'google', answer('state'))).toEqual(fail('failed'))
+  expect(await calendars.finishConnect(actor, 'google', answer('offline'))).toEqual(fail('failed'))
+  expect(await calendars.finishConnect(actor, 'google', answer(null))).toEqual(fail('failed'))
   await settled()
   expect(app.sessions).toBe(0)
 
-  expect(await calendars.finishConnect(actor, 'google', 'ok', 's')).toEqual(ok(undefined))
+  expect(await calendars.finishConnect(actor, 'google', answer('ok'))).toEqual(ok(undefined))
   await settled()
   expect(app.sessions).toBe(1)
+})
+
+test("a sign-in the app refused names the reasons the planner knows and keeps the app's words for the rest", async () => {
+  const { calendars } = connected()
+  const signInError = async () => value(await calendars.status(actor, 'google')).signInError
+  expect(await calendars.finishConnect(actor, 'google', answer(null, 'access_denied', 'The user cancelled.'))).toEqual(
+    fail('denied'),
+  )
+  const oneDirectory = answer(null, 'invalid_request', "AADSTS50194: Application 'a' is not multi-tenant. Trace ID: t")
+  expect(await calendars.finishConnect(actor, 'google', oneDirectory)).toEqual(fail('one-directory'))
+  expect(await calendars.finishConnect(actor, 'google', answer('secret-id'))).toEqual(fail('secret-id'))
+  expect(await signInError()).toBeNull()
+
+  expect(await calendars.finishConnect(actor, 'google', answer(null, 'server_error', 'Down. Trace ID: t'))).toEqual(
+    fail('failed'),
+  )
+  expect(await signInError()).toBe('Down.')
+  expect(await calendars.finishConnect(actor, 'google', answer(null, 'server_error'))).toEqual(fail('failed'))
+  expect(await signInError()).toBe('server_error')
+  expect(await calendars.finishConnect(actor, 'google', answer('refused'))).toEqual(fail('failed'))
+  expect(await signInError()).toBe('Try again later.')
+
+  // A new sign-in, and one that goes through, leave nothing of the last one's words.
+  value(await calendars.connectAddress(actor, 'google', 'http://localhost/cb'))
+  expect(await signInError()).toBeNull()
+  await calendars.finishConnect(actor, 'google', answer('refused'))
+  expect(await calendars.finishConnect(actor, 'google', answer('ok'))).toEqual(ok(undefined))
+  expect(await signInError()).toBeNull()
 })
 
 test('statuses tell each app apart: configured, connected, and what the plan holds there', async () => {
@@ -327,6 +377,7 @@ test('statuses tell each app apart: configured, connected, and what the plan hol
     takenAt: null,
     error: null,
     errorCalendar: null,
+    signInError: null,
   })
   expect(value(await calendars.saveClient(actor, 'outlook', 'id', 'secret'))).toEqual(outlook)
   expect(value(await calendars.connectAddress(actor, 'outlook', 'http://localhost/cb'))).toBe(
@@ -366,6 +417,6 @@ test('on a read-only host no round runs, nothing is locked or written, and sign-
   expect(await calendars.saveClient(actor, 'google', 'id', 'secret')).toEqual(forbidden)
   expect(await calendars.connectAddress(actor, 'google', 'http://localhost/cb')).toEqual(forbidden)
   expect(await calendars.disconnect(actor, 'google')).toEqual(forbidden)
-  expect(await calendars.finishConnect(actor, 'google', 'ok', 's')).toEqual(fail('failed'))
+  expect(await calendars.finishConnect(actor, 'google', answer('ok'))).toEqual(fail('failed'))
   expect(app.sessions).toBe(0)
 })

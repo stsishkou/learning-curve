@@ -10,6 +10,7 @@ import { ownPlace, placeOf, type PlanPlace } from '../place'
 import type { PlanService } from '../plans'
 import { acceptProposals, rejectProposals } from './proposals'
 import { syncRound, type SyncSession } from './round'
+import { signInFailureOf, type CalendarSignInFailure, type SignInAnswer } from './sign-in'
 
 /** What the planner shows of one app's sync; nothing secret. */
 export interface CalendarStatus {
@@ -31,14 +32,12 @@ export interface CalendarStatus {
   error: string | null
   /** The calendar name the app already has, with the error `name-taken` */
   errorCalendar: string | null
+  /**
+   * The app's own words for the last sign-in that ended `failed`, a reason the planner has no advice of its own for;
+   * null once another sign-in starts or one goes through
+   */
+  signInError: string | null
 }
-
-/**
- * How a sign-in to a calendar app ended when it did not connect, as the planner explains it: cancelled on the app's
- * page (the transport reads that from the app's answer and never gets this far), access to the calendars left out,
- * the client refused, or anything else.
- */
-export type CalendarSignInFailure = 'denied' | 'scope' | 'client' | 'failed'
 
 /**
  * Keeps the actor's plan in the calendar apps the host is connected to. A round reads what changed in an app's
@@ -97,14 +96,15 @@ export interface CalendarSyncService {
     redirect: string,
   ) => Promise<Result<string, PlanFailure>>
   /**
-   * Finishes the sign-in `connectAddress` started and starts the app's first round without waiting for it. A sign-in
-   * that expired, is not this one or is refused otherwise ends `failed`, as one where the plan cannot be written.
+   * Finishes the sign-in `connectAddress` started, from what the app's page sent back, and starts the app's first
+   * round without waiting for it. A sign-in cancelled on that page ends `denied`; one the app refused ends with the
+   * reason the planner explains, or `failed` with the app's words kept for the status; one that expired, is not this
+   * one, or where the plan cannot be written ends `failed`.
    */
   readonly finishConnect: (
     actor: Actor,
     provider: CalendarProvider,
-    code: string,
-    state: string,
+    answer: SignInAnswer,
   ) => Promise<Result<void, CalendarSignInFailure>>
   /** Signs out of the app here; its calendars there stay, and connecting again picks them up. */
   readonly disconnect: (actor: Actor, provider: CalendarProvider) => Promise<Result<CalendarStatus, PlanFailure>>
@@ -140,8 +140,11 @@ function surely<T>(result: Result<T, PlanFailure>): T {
   return result.value
 }
 
-const signInFailureOf = (err: unknown): CalendarSignInFailure =>
-  err instanceof CalendarAuthError && (err.reason === 'scope' || err.reason === 'client') ? err.reason : 'failed'
+/** How a sign-in the store refused ended: `CalendarAuthError` carries what the app said, anything else nothing. */
+const refusedBy = (connector: CalendarConnector, err: unknown) =>
+  err instanceof CalendarAuthError
+    ? signInFailureOf(connector, { error: err.detail, description: err.description }, err.reason)
+    : signInFailureOf(connector, null)
 
 /**
  * The calendar sync over `ports`. `plans` is the service its rounds read and store the plan through: one that tells
@@ -149,6 +152,8 @@ const signInFailureOf = (err: unknown): CalendarSignInFailure =>
  */
 export function createCalendarSyncService(ports: PlanPorts, plans: PlanService): CalendarSyncService {
   let tail: Promise<void> = Promise.resolve()
+  // The words of a sign-in that just failed are for the page that callback sends the person to, so memory will do.
+  const signInWords = new Map<CalendarProvider, string>()
 
   /**
    * Runs `work` once everything queued here before it has finished, whether that worked or not. Work that writes the
@@ -179,6 +184,7 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       takenAt: sync.takenAt ?? null,
       error: sync.error ?? null,
       errorCalendar: sync.errorCalendar ?? null,
+      signInError: signInWords.get(provider) ?? null,
     }
   }
 
@@ -298,17 +304,29 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
     connectAddress: async (actor, provider, redirect) => {
       const place = await ownPlace(ports, actor)
       if (!place.ok) return place
+      signInWords.delete(provider)
       return ok(await ports.calendarSignIn.connectAddress(provider, redirect))
     },
 
-    finishConnect: async (actor, provider, code, state) => {
+    finishConnect: async (actor, provider, answer) => {
       const place = await ownPlace(ports, actor)
       if (!place.ok) return fail('failed')
-      try {
-        await ports.calendarSignIn.finishConnect(provider, code, state)
-      } catch (err) {
-        return fail(signInFailureOf(err))
+      const connector = ports.connectors[provider]
+      const end = (how: { failure: CalendarSignInFailure; words: string | null }) => {
+        if (how.words) signInWords.set(provider, how.words)
+        else signInWords.delete(provider)
+        return fail(how.failure)
       }
+      if (answer.error) {
+        return end(signInFailureOf(connector, { error: answer.error, description: answer.description ?? '' }))
+      }
+      if (!answer.code) return end(signInFailureOf(connector, null))
+      try {
+        await ports.calendarSignIn.finishConnect(provider, answer.code, answer.state)
+      } catch (err) {
+        return end(refusedBy(connector, err))
+      }
+      signInWords.delete(provider)
       void quietly(requestRound(actor, provider))
       return ok(undefined)
     },

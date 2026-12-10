@@ -23,6 +23,7 @@ export {
   type CalendarTokens,
   type OAuthConfig,
   type Saved,
+  type SignInProblem,
 } from './calendar'
 export type { Clock } from './clock'
 export type { FocusFeed, FocusStore } from './focus'

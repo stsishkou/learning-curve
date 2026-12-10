@@ -11,7 +11,13 @@ import {
   repeatWindow,
   type Written,
 } from '@lc/plan-domain/sync'
-import { CalendarNameTaken, type CalendarAdapter, type CalendarConnector, type Saved } from '@lc/plan-service'
+import {
+  CalendarNameTaken,
+  type CalendarAdapter,
+  type CalendarConnector,
+  type Saved,
+  type SignInProblem,
+} from '@lc/plan-service'
 
 import { OutlookApiError, OutlookCalendarApi } from './api'
 
@@ -105,6 +111,14 @@ function outlookAdapter(api: OutlookCalendarApi, timeZone: string): CalendarAdap
   }
 }
 
+/** Microsoft's sign-in errors the planner explains, by the AADSTS code its description starts with. */
+const SIGN_IN_PROBLEMS: Readonly<Record<string, SignInProblem>> = {
+  // The registration lets in its own directory only, and the planner signs in through `/common`.
+  '50194': 'one-directory',
+  '7000215': 'secret-id',
+  '7000222': 'secret-expired',
+}
+
 /** Errors that mean the account has no Exchange Online mailbox Graph can reach. */
 const NO_MAILBOX = new Set(['MailboxNotEnabledForRESTAPI', 'MailboxNotSupportedForRESTAPI', 'ResourceNotFound'])
 
@@ -124,6 +138,7 @@ export const outlookConnector: CalendarConnector = {
     granted: (scope) => /calendars\.readwrite/i.test(decodeURIComponent(scope)),
   },
   adapter: (token, timeZone) => outlookAdapter(new OutlookCalendarApi(token, outlookZone(timeZone)), timeZone),
+  signInProblemOf: (_error, description) => SIGN_IN_PROBLEMS[/^AADSTS(\d+)\b/.exec(description)?.[1] ?? ''] ?? null,
   problemOf: (err) => {
     if (!(err instanceof OutlookApiError)) return null
     if (err.code === 'ErrorAccessDenied' || err.status === 403) return 'scope'

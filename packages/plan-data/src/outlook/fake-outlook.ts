@@ -37,6 +37,8 @@ export class FakeOutlook {
   revoked = false
   /** Set to answer every Graph call as for an account without a mailbox */
   noMailbox = false
+  /** The client secret Microsoft takes; null takes any. Another is refused as the secret's ID is */
+  secret: string | null = null
   /** The refresh token Microsoft takes now; each use hands out the next one */
   refresh = 'refresh-1'
   exchanged: Record<string, string> = {}
@@ -109,6 +111,14 @@ export class FakeOutlook {
 
   private token(form: URLSearchParams) {
     if (!form.get('scope')?.includes('Calendars.ReadWrite')) return json(400, { error: 'invalid_request' })
+    if (this.secret !== null && form.get('client_secret') !== this.secret) {
+      return json(401, {
+        error: 'invalid_client',
+        error_description:
+          'AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client ' +
+          "secret value, not the client secret ID, for a secret added to app 'id'.\r\nTrace ID: t\r\nCorrelation ID: c",
+      })
+    }
     const grant = { access_token: 'access', expires_in: 3599, scope: 'https://graph.microsoft.com/Calendars.ReadWrite' }
     if (form.get('grant_type') === 'authorization_code') {
       this.exchanged = Object.fromEntries(form)
