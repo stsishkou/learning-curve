@@ -1,7 +1,7 @@
 # Integrations that say what went wrong
 
-Status: waiting for the owner's approval. Size: a small change across the sign-in callback, the Outlook adapter, the
-calendar-sync dialogs and the messages.
+Status: approved by the owner 2026-12-10 ("build part 1"); built, see the rulings at the end. Size: a small change
+across the sign-in callback, the Outlook adapter, the calendar-sync dialogs and the messages.
 
 ## Intent
 
@@ -78,3 +78,28 @@ the question arises, and the guide is for developers.
 - The wording within the content above, in ru, en and es.
 - Which further AADSTS or Google codes get an instruction of their own.
 - Whether the rules become a spec in `docs/specs/` (the rule-specs skill decides).
+
+## Rulings made while building, 2026-12-10
+
+- **A sign-in reason travels as a code from a closed list.** `signin=` gains `one-directory`, `secret-id` and
+  `secret-expired`. For any other refusal the address says `failed`, and the app's own words are kept by the service
+  and shown from the status (`signInError`). Words read from a link would be anyone's, so the page never shows text
+  from the address.
+- **Those words live in memory, per app.** They explain the redirect that just happened; a restart forgets them and
+  the dialog falls back to the general message. A new sign-in or one that goes through clears them.
+- **The app's words** are cut before `Trace ID:`, spaces collapsed, at most 400 characters. The AADSTS number stays,
+  so the person can search for it.
+- **One place classifies a sign-in's end**: `signInFailureOf` in the service. The `access_denied` rule moved there
+  from the callback, which now passes everything the page sent back. Microsoft's codes are the Outlook connector's
+  (`signInProblemOf`, optional on the port; Google has none). The token exchange now keeps `error_description`.
+- **Only the three codes** get instructions of their own; any other shows Microsoft's or Google's words.
+- **A taken name** is a `CalendarNameTaken` error from the Outlook adapter, on making and on renaming a calendar. It
+  becomes the problem `name-taken`, with the name kept as `errorCalendar` beside `error` in `sync.json` and the
+  status. A file written before reads as it did, and a `name-taken` without a name falls back to "Syncing failed".
+- **Outlook's bad-client note** adds that the secret is the Value, not the Secret ID; Google's stays as it was.
+- **The safety notes** are a collapsed list under the connected summary, shown only while the app is connected.
+- **The one-way line** names both one-way rows in one sentence; the rows keep their own state lines.
+- **The rules became `docs/specs/calendar-sync.md` (SYNC).** The dialog now states what deleting and disconnecting
+  do, so two of those statements, a calendar made again and Disconnect, got pins they lacked.
+- **The fake Outlook behaves as Graph does**: it refuses a calendar name the mailbox already has, and numbers its
+  calendars with a counter, so deleting one no longer frees an id that a new calendar would overwrite.

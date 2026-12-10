@@ -70,6 +70,12 @@ export class FakeOutlook {
     this.stored.delete(id)
   }
 
+  /** A calendar deleted by the person in Outlook, with its events. */
+  removeCalendar(id: string) {
+    this.calendars.delete(id)
+    for (const [key, stored] of this.stored) if (stored.calendar === id) this.stored.delete(key)
+  }
+
   /** One repeat of a series changed by the person in Outlook, or cancelled with `'cancelled'`. */
   repeat(series: string, on: string, patch: Item | 'cancelled') {
     const days = this.exceptions.get(series) ?? new Map<string, Item | 'cancelled'>()
