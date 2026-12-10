@@ -545,6 +545,38 @@ test('an edit taken in from a connection names that connection in the history', 
   expect(history.steps.at(-1)).toMatchObject({ source: work })
 })
 
+test('an edit taken in from one connection reaches the other through the plan', async () => {
+  const { app, calendars, work } = await withWork()
+  value(await calendars.saveChoices(actor, work, sendAll))
+  const session = inCalendar(study.id)
+  app.edit(session.uid, { summary: 'From work' }, work)
+  value(await calendars.sync(actor, work))
+  await settled()
+  value(await calendars.sync(actor, 'google'))
+  expect(app.event(session.uid, 'google')?.summary).toMatch(/ — From work$/)
+})
+
+test('a plan calendar renamed or removed in the planner is renamed or removed in every connection that receives it', async () => {
+  const { app, plans, calendars, work } = await withWork()
+  value(await calendars.saveChoices(actor, work, sendAll))
+  const removed = itemAt(
+    fixtureBase.calendars.filter((c) => !c.system && c.id !== study.id),
+    0,
+  )
+  value(
+    await plans.apply(actor, [
+      { type: 'calendar.save', id: study.id, name: 'Renamed', color: study.color },
+      { type: 'calendar.remove', id: removed.id },
+    ]),
+  )
+  await settled()
+  const left = [...allNames.filter((name) => name !== study.name && name !== removed.name), 'Renamed'].toSorted()
+  for (const connection of ['google', work]) {
+    value(await calendars.sync(actor, connection))
+    expect(app.calendarsOf(connection)).toEqual(left)
+  }
+})
+
 test('unticking a calendar deletes its copy in that connection only', async () => {
   const { app, calendars, work } = await withWork()
   value(await calendars.saveChoices(actor, work, sendAll))
@@ -584,12 +616,19 @@ test('a One-way copy gets the plan back, and nothing reaches the plan or Review;
   }
   app.addBeside(session.uid, colleague)
   app.edit(session.uid, { summary: 'Dragged by a colleague' })
+  const gone = itemAt(
+    sessions.filter((e) => e.calendar === study.id && e.uid !== session.uid),
+    0,
+  )
+  app.edit(gone.uid, { cancelled: true })
   const status = value(await calendars.sync(actor, 'google'))
   expect(status.inbox).toEqual([])
   expect(app.event(session.uid)?.summary).toBe(before)
+  expect(app.event(gone.uid)?.cancelled).toBe(false)
   expect(app.event('colleague')).toEqual(colleague)
   const plan = value(await plans.read(actor))
   expect(plan.events.find((e) => e.uid === session.uid)?.title).toBe(session.title)
+  expect(plan.events.some((e) => e.uid === gone.uid)).toBe(true)
   expect(plan.events.some((e) => e.uid === 'colleague')).toBe(false)
 })
 
