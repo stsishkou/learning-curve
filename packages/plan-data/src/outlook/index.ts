@@ -122,6 +122,23 @@ const SIGN_IN_PROBLEMS: Readonly<Record<string, SignInProblem>> = {
 /** Errors that mean the account has no Exchange Online mailbox Graph can reach. */
 const NO_MAILBOX = new Set(['MailboxNotEnabledForRESTAPI', 'MailboxNotSupportedForRESTAPI', 'ResourceNotFound'])
 
+/** The address of the account `access` reaches: the owner of its default calendar, which the calendar scope reads. */
+async function ownerOf(access: string): Promise<string | null> {
+  try {
+    const response = await fetch('https://graph.microsoft.com/v1.0/me/calendar?$select=owner', {
+      headers: { authorization: `Bearer ${access}` },
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!response.ok) return null
+    const data: unknown = await response.json()
+    const owner = typeof data === 'object' && data !== null && 'owner' in data ? data.owner : null
+    const address = typeof owner === 'object' && owner !== null && 'address' in owner ? owner.address : null
+    return typeof address === 'string' && address ? address : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Outlook through Microsoft Graph, for a work or a personal Microsoft account, signed in with the person's own OAuth
  * client. Graph gives event ids of its own, kept in the sync state.
@@ -139,6 +156,7 @@ export const outlookConnector: CalendarConnector = {
   },
   adapter: (token, timeZone) => outlookAdapter(new OutlookCalendarApi(token, outlookZone(timeZone)), timeZone),
   signInProblemOf: (_error, description) => SIGN_IN_PROBLEMS[/^AADSTS(\d+)\b/.exec(description)?.[1] ?? ''] ?? null,
+  accountOf: ({ access }) => ownerOf(access),
   problemOf: (err) => {
     if (!(err instanceof OutlookApiError)) return null
     if (err.code === 'ErrorAccessDenied' || err.status === 403) return 'scope'

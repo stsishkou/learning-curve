@@ -33,6 +33,7 @@ export {
 } from './choices'
 export {
   GOOGLE_SCOPE,
+  GOOGLE_SIGN_IN_SCOPE,
   googleBody,
   googleEventId,
   googleTime,

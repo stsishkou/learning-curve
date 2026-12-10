@@ -32,9 +32,9 @@ async function planEvents() {
 const inCalendar = (id: string) => [...outlook.stored.values()].filter((s) => s.calendar === id)
 
 async function connect() {
-  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', 'http://localhost/cb')))
+  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', 'http://localhost/cb', null)))
   const state = address.searchParams.get('state') ?? ''
-  value(await calendars.finishConnect(actor, 'outlook', { code: 'code', state, error: null, description: null }))
+  return value(await calendars.finishConnect(actor, 'outlook', { code: 'code', state, error: null, description: null }))
 }
 
 beforeAll(async () => {
@@ -55,7 +55,8 @@ test('a calendar name Outlook already has stops the round with that name; the ca
   const taken = itemAt(plan.calendars, 2).name
   outlook.calendars.set('own-1', taken)
 
-  const stopped = await sync()
+  // The first round, when the choice of the new connection is saved.
+  const stopped = value(await calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true }))
   expect(stopped).toMatchObject({ error: 'name-taken', errorCalendar: taken })
   expect(stopped.calendars).toBeGreaterThan(0)
   // The planner never writes into a calendar it did not make.
@@ -88,7 +89,8 @@ test('disconnecting leaves the plan and the calendars in Outlook as they are; co
   expect(names()).toEqual(before)
   expect(await planEvents()).toEqual(plan.events)
 
-  await connect()
+  // The same account, signed in again as a new one, is the same connection with its choice.
+  expect(await connect()).toEqual({ connection: 'outlook' })
   const writes = outlook.writes
   expect(await sync()).toMatchObject({ error: null, calendars: plan.calendars.length })
   expect(names()).toEqual(before)

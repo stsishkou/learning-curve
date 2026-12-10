@@ -8,6 +8,9 @@ import type { RemoteEvent, Written } from './calendar-sync'
 /** What the app asks Google for: the calendars it makes and their events, nothing else in the account */
 export const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created'
 
+/** What the sign-in asks for: `GOOGLE_SCOPE`, and the account's address to name the connection by */
+export const GOOGLE_SIGN_IN_SCOPE = `openid email ${GOOGLE_SCOPE}`
+
 const BASE32HEX = '0123456789abcdefghijklmnopqrstuv'
 
 /**

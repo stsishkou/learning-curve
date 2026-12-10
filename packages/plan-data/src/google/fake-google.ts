@@ -43,6 +43,8 @@ export class FakeGoogle {
   /** Set to answer every Calendar call as when the API is off in the Cloud project */
   apiOff = false
   exchanged: Record<string, string> = {}
+  /** The account the person signs in with, told in the `id_token` of a sign-in */
+  account = 'me@gmail.example'
   readonly calendars = new Map<string, string>()
   readonly stored = new Map<string, Stored>()
 
@@ -127,7 +129,15 @@ export class FakeGoogle {
   private token(form: URLSearchParams) {
     if (form.get('grant_type') === 'authorization_code') {
       this.exchanged = Object.fromEntries(form)
-      return json(200, { access_token: 'access', refresh_token: 'refresh', expires_in: 3599, scope: this.granted })
+      const claims = Buffer.from(JSON.stringify({ email: this.account })).toString('base64url')
+      const idToken = `header.${claims}.signature`
+      return json(200, {
+        access_token: 'access',
+        refresh_token: 'refresh',
+        expires_in: 3599,
+        scope: this.granted,
+        id_token: idToken,
+      })
     }
     if (this.revoked || form.get('refresh_token') !== 'refresh') return json(400, { error: 'invalid_grant' })
     return json(200, { access_token: 'access', expires_in: 3599 })

@@ -291,10 +291,11 @@ test('a client saved for a calendar app is kept trimmed beside the other setting
   const dir = seededDir()
   writeFileSync(join(dir, 'local.json'), JSON.stringify({ busyFeed: 'https://x/a.ics' }))
   const { calendarSignIn } = portsIn(dir)
-  expect(await calendarSignIn.status('google')).toEqual({ configured: false, connectedAt: null })
+  expect(await calendarSignIn.configured('google')).toBe(false)
   await calendarSignIn.saveClient('google', ' id ', ' secret ')
-  expect(await calendarSignIn.status('google')).toEqual({ configured: true, connectedAt: null })
-  expect(await calendarSignIn.status('outlook')).toEqual({ configured: false, connectedAt: null })
+  expect(await calendarSignIn.configured('google')).toBe(true)
+  expect(await calendarSignIn.configured('outlook')).toBe(false)
+  expect(await calendarSignIn.connections()).toEqual([])
   expect(JSON.parse(readFileSync(join(dir, 'local.json'), 'utf8'))).toEqual({
     busyFeed: 'https://x/a.ics',
     google: { clientId: 'id', clientSecret: 'secret' },
@@ -306,15 +307,15 @@ test('a client the host sets wins over a saved one; a part it leaves empty is th
   const dir = seededDir()
   await portsIn(dir).calendarSignIn.saveClient('google', 'saved-id', 'saved-secret')
   const hosted = portsIn(dir, { clientsFromHost: { google: { id: 'host-id', secret: '' } } })
-  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb'))
+  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb', null))
   expect(address.searchParams.get('client_id')).toBe('host-id')
   const fresh = portsIn(seededDir(), { clientsFromHost: { outlook: { id: 'host-id', secret: 'host-secret' } } })
-  expect(await fresh.calendarSignIn.status('outlook')).toEqual({ configured: true, connectedAt: null })
+  expect(await fresh.calendarSignIn.configured('outlook')).toBe(true)
 })
 
 test('a sign-in needs a client and its own state, and a token needs a connected account', async () => {
   const { calendarSignIn, calendarTokens } = seededPorts()
-  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb')
+  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb', null)
   await expect(noClient).rejects.toBeInstanceOf(CalendarAuthError)
   await expect(noClient).rejects.toMatchObject({ reason: 'client' })
   await expect(calendarSignIn.finishConnect('google', 'code', 'unknown')).rejects.toMatchObject({ reason: 'state' })

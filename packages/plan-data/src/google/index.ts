@@ -1,5 +1,12 @@
 // Node-only: Google Calendar as a calendar app the plan is kept in, behind the `CalendarConnector` port.
-import { GOOGLE_SCOPE, googleBody, googleEventId, googleTime, remoteOfGoogle } from '@lc/plan-domain/sync'
+import {
+  GOOGLE_SCOPE,
+  GOOGLE_SIGN_IN_SCOPE,
+  googleBody,
+  googleEventId,
+  googleTime,
+  remoteOfGoogle,
+} from '@lc/plan-domain/sync'
 import type { CalendarAdapter, CalendarConnector } from '@lc/plan-service'
 
 import { GoogleApiError, GoogleCalendarApi } from './api'
@@ -49,6 +56,22 @@ function googleAdapter(api: GoogleCalendarApi, timeZone: string): CalendarAdapte
 }
 
 /**
+ * The `email` of the `id_token` Google gave with the sign-in's tokens. It came straight from Google's token endpoint
+ * over TLS, so its signature needs no check (OpenID Connect Core 3.1.3.7).
+ */
+function emailOf(idToken: string | null): string | null {
+  const payload = idToken?.split('.')[1]
+  if (!payload) return null
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+    const email = typeof claims === 'object' && claims !== null && 'email' in claims ? claims.email : null
+    return typeof email === 'string' && email ? email : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Google Calendar through its REST API, signed in with the person's own OAuth client and the narrow scope that
  * reaches only the calendars the app made. Event ids follow from the plan's uids.
  */
@@ -58,7 +81,7 @@ export const googleConnector: CalendarConnector = {
     authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
     token: 'https://oauth2.googleapis.com/token',
     revoke: 'https://oauth2.googleapis.com/revoke',
-    scope: GOOGLE_SCOPE,
+    scope: GOOGLE_SIGN_IN_SCOPE,
     // Asking for consent every time makes Google hand out a refresh token every time.
     page: { access_type: 'offline', prompt: 'consent' },
     scopeOnToken: false,
@@ -72,4 +95,5 @@ export const googleConnector: CalendarConnector = {
     return null
   },
   idOf: googleEventId,
+  accountOf: ({ idToken }) => Promise.resolve(emailOf(idToken)),
 }

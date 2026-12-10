@@ -70,7 +70,7 @@ async function undo(steps: number) {
 test('connecting asks Microsoft for the calendars and a refresh token, and keeps the one it hands out', async () => {
   expect(await status()).toMatchObject({ configured: false, connectedAt: null })
   value(await calendars.saveClient(actor, 'outlook', ' 00000000-aaaa-bbbb-cccc-000000000000 ', 'secret'))
-  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', CALLBACK)))
+  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', CALLBACK, null)))
   expect(address.origin + address.pathname).toBe('https://login.microsoftonline.com/common/oauth2/v2.0/authorize')
   expect(address.searchParams.get('scope')).toBe('offline_access https://graph.microsoft.com/Calendars.ReadWrite')
   expect(address.searchParams.get('prompt')).toBe('select_account')
@@ -86,7 +86,9 @@ test('connecting asks Microsoft for the calendars and a refresh token, and keeps
   expect(createHash('sha256').update(verifier).digest('base64url')).toBe(address.searchParams.get('code_challenge'))
   expect(outlook.exchanged).toMatchObject({ redirect_uri: CALLBACK, client_secret: 'secret' })
   const connected = await status()
+  expect(connected).toMatchObject({ connection: 'outlook', account: 'me@outlook.example', choosing: true })
   expect(connected.connectedAt).toBeTypeOf('number')
+  value(await calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true }))
 })
 
 test('the first round writes every calendar and event, the days a repeat skips cancelled; the next writes nothing', async () => {
@@ -100,7 +102,7 @@ test('the first round writes every calendar and event, the days a repeat skips c
   expect(outlook.exceptions.get(await idOf(repeat))?.get(addDays(day(repeat), 2))).toBe('cancelled')
   // Microsoft handed out a new refresh token with the access token; the old one is spent.
   expect(JSON.parse(readFileSync(join(dir, 'local.json'), 'utf8'))).toMatchObject({
-    outlook: { refreshToken: outlook.refresh },
+    connections: { outlook: { provider: 'outlook', refreshToken: outlook.refresh } },
   })
 
   const writes = outlook.writes

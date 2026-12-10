@@ -42,6 +42,8 @@ export class FakeOutlook {
   /** The refresh token Microsoft takes now; each use hands out the next one */
   refresh = 'refresh-1'
   exchanged: Record<string, string> = {}
+  /** The account the person signs in with: the owner of its default calendar */
+  account = 'me@outlook.example'
   readonly calendars = new Map<string, string>()
   /** Calendars made so far, for their ids: one deleted leaves its number unused */
   private made = 0
@@ -104,6 +106,7 @@ export class FakeOutlook {
     if (this.revoked) return failure(401, 'InvalidAuthenticationToken')
     const headers = new Headers(init.headers)
     if (headers.get('authorization') !== 'Bearer access') return failure(401, 'InvalidAuthenticationToken')
+    if (url.pathname === '/v1.0/me/calendar') return json(200, { owner: { name: 'Me', address: this.account } })
     if (this.noMailbox) return failure(404, 'MailboxNotEnabledForRESTAPI')
     if (!headers.get('prefer')?.includes('outlook.timezone="Belarus Standard Time"')) return failure(400, 'NoZone')
     const parsed: unknown = body ? JSON.parse(body) : {}

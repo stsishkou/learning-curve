@@ -36,7 +36,7 @@ afterAll(() => {
 /** Starts a sign-in with the client and answers with the state Microsoft would send back. */
 async function signIn(secret: string): Promise<string> {
   value(await calendars.saveClient(actor, 'outlook', '00000000-aaaa-bbbb-cccc-000000000000', secret))
-  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', CALLBACK)))
+  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', CALLBACK, null)))
   return address.searchParams.get('state') ?? ''
 }
 
@@ -56,7 +56,7 @@ test('a single-directory app registration, refused on the sign-in page, ends one
     "AADSTS50194: Application 'a'(Mine) is not configured as a multi-tenant application.\r\nTrace ID: t"
   expect(
     await calendars.finishConnect(actor, 'outlook', { code: null, state, error: 'invalid_request', description }),
-  ).toEqual({ ok: false, error: 'one-directory' })
+  ).toEqual({ ok: false, error: { failure: 'one-directory', connection: 'outlook' } })
 })
 
 test("the secret's ID pasted for the secret is refused at the exchange and ends secret-id", async () => {
@@ -64,7 +64,7 @@ test("the secret's ID pasted for the secret is refused at the exchange and ends 
   const state = await signIn('the-secret-id')
   expect(
     await calendars.finishConnect(actor, 'outlook', { code: 'code', state, error: null, description: null }),
-  ).toEqual({ ok: false, error: 'secret-id' })
+  ).toEqual({ ok: false, error: { failure: 'secret-id', connection: 'outlook' } })
   expect(value(await calendars.status(actor, 'outlook'))).toMatchObject({ connectedAt: null, signInError: null })
 
   const again = await signIn('the-value')

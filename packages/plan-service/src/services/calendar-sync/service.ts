@@ -320,7 +320,8 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       sync.lastRound = ports.clock.now()
       await ports.syncState.saveCalendarSync(plan, id, sync)
     })
-    return ok(await statusOf(place.value, connection))
+    // Read again: a round the app refused may have signed the connection out.
+    return statusNow(place.value, id)
   }
 
   const waiting = new Map<string, Promise<Result<CalendarStatus, PlanFailure>>>()

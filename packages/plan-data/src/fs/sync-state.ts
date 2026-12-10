@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { parseRevisions, type CalendarProvider, type PlanId } from '@lc/plan-domain'
+import { parseRevisions, providerOfConnection, type CalendarProvider, type PlanId } from '@lc/plan-domain'
 import { parseCalendarSync } from '@lc/plan-domain/sync'
 import { DEFAULT_PLAN, type SyncStateStore } from '@lc/plan-service'
 
@@ -13,8 +13,9 @@ const syncFolder = (dir: string, plan: PlanId): string => (plan === DEFAULT_PLAN
 const syncFile = (dir: string, plan: PlanId): string => join(syncFolder(dir, plan), 'sync.json')
 
 /**
- * What the calendar feeds and each calendar app were last given, in `sync.json`: one part for the feed and one per
- * app, each replaced whole. Local to a checkout and not committed. Another plan than `DEFAULT_PLAN` keeps its own
+ * What the calendar feeds and each calendar connection were last given, in `sync.json`: one part for the feed and one
+ * per connection, named by its id, each replaced whole. The part of an app's first connection has the app's name,
+ * which is the part that app had before connections. Local to a checkout and not committed. Another plan than `DEFAULT_PLAN` keeps its own
  * file in `plans/<id>/`.
  *
  * Beyond the port: the file is replaced by a rename, so a reader never sees half of it. The lock across processes is
@@ -39,9 +40,12 @@ export function createFsSyncState(
       )
     },
     saveFeedRevisions: (plan, revisions) => writePart(plan, 'feed', { revisions }),
-    calendarSync: (plan, provider) =>
-      Promise.resolve(parseCalendarSync(readObject(syncFile(dir, plan))[provider], calendarIds[provider])),
-    saveCalendarSync: (plan, provider, sync) => writePart(plan, provider, sync),
+    calendarSync: (plan, connection) => {
+      const app = providerOfConnection(connection)
+      const part = readObject(syncFile(dir, plan))[connection]
+      return Promise.resolve(parseCalendarSync(part, app ? calendarIds[app] : undefined))
+    },
+    saveCalendarSync: (plan, connection, sync) => writePart(plan, connection, sync),
     exclusive: (plan, work) => holdLock(join(syncFolder(dir, plan), 'sync.lock'), work),
   }
 }
