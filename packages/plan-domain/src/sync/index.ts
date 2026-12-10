@@ -21,6 +21,17 @@ export {
   type Written,
 } from './calendar-sync'
 export {
+  choicesOf,
+  FIRST_CHOICES,
+  LEGACY_CHOICES,
+  modeOf,
+  parseSyncChoices,
+  splitOneWay,
+  type CalendarChoice,
+  type SendMode,
+  type SyncChoices,
+} from './choices'
+export {
   GOOGLE_SCOPE,
   googleBody,
   googleEventId,

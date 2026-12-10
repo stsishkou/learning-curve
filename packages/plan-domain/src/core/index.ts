@@ -257,7 +257,14 @@ export {
 } from './sittings'
 export { weeklyHours } from './weekly-hours'
 export { feedAddress } from './feed-address'
-export { CALENDAR_PROVIDERS, isCalendarProvider, type CalendarProvider } from './provider'
+export {
+  CALENDAR_PROVIDERS,
+  isCalendarProvider,
+  isConnectionId,
+  newConnectionId,
+  providerOfConnection,
+  type CalendarProvider,
+} from './provider'
 export { isPlanId, isUserId, parsePlanId, parseUserId, type PlanId, type UserId } from './ids'
 export type { PlanAccess, PlanView } from './view'
 export {

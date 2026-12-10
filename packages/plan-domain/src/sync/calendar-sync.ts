@@ -15,6 +15,7 @@ import { hashText } from '../core/revisions'
 import type { Plan, PlanCalendar, PlanEvent, PlanMeta } from '../core/types'
 import { tookNote } from '../ics/ics'
 import { previewUpdate } from '../protocol/update'
+import { LEGACY_CHOICES, modeOf, parseSyncChoices, type SyncChoices } from './choices'
 
 const DONE = '✓ '
 
@@ -120,11 +121,19 @@ export interface PushPlan {
 /**
  * What has to be written to a calendar app for it to show `plan`, worked out from state rather than from the edits
  * that led there: an edit, an undo, `pnpm run plan` and a change made by a model all reach it the same way. Events
- * with an edit waiting for a decision (`frozen`) are left as they are there until the person decides.
+ * with an edit waiting for a decision (`frozen`) are left as they are there until the person decides. Only the plan
+ * calendars `choices` sends are made there; one no longer sent is dropped with its events.
  */
-export function planPush(plan: Plan, state: SyncState, frozen: ReadonlySet<string> = new Set()): PushPlan {
+export function planPush(
+  plan: Plan,
+  state: SyncState,
+  frozen: ReadonlySet<string> = new Set(),
+  choices: SyncChoices = LEGACY_CHOICES,
+): PushPlan {
   const out: PushPlan = { create: [], rename: [], insert: [], move: [], patch: [], remove: [], drop: [] }
+  const sent = new Set(plan.calendars.filter((c) => modeOf(choices, c.id) !== null).map((c) => c.id))
   for (const calendar of plan.calendars) {
+    if (!sent.has(calendar.id)) continue
     const row = state.calendars[calendar.id]
     if (!row) out.create.push(calendar)
     else if (row.summary !== calendar.name) out.rename.push({ id: row.id, summary: calendar.name })
@@ -132,6 +141,8 @@ export function planPush(plan: Plan, state: SyncState, frozen: ReadonlySet<strin
   const kept = new Set<string>()
   for (const event of plan.events) {
     kept.add(event.uid)
+    // A calendar no longer sent is dropped whole below, its events with it.
+    if (!sent.has(event.calendar)) continue
     const calendar = state.calendars[event.calendar]?.id
     if (!calendar || frozen.has(event.uid)) continue
     const written = writtenOf(event, plan)
@@ -146,8 +157,7 @@ export function planPush(plan: Plan, state: SyncState, frozen: ReadonlySet<strin
   for (const [uid, row] of Object.entries(state.events)) {
     if (!kept.has(uid) && !frozen.has(uid)) out.remove.push({ uid, row })
   }
-  const calendars = new Set(plan.calendars.map((c) => c.id))
-  out.drop = Object.keys(state.calendars).filter((id) => !calendars.has(id))
+  out.drop = Object.keys(state.calendars).filter((id) => !sent.has(id))
   return out
 }
 
@@ -339,6 +349,8 @@ export interface CalendarSync extends SyncState {
   error?: string | undefined
   /** The calendar name the app already has, when that stopped the last round (`name-taken`) */
   errorCalendar?: string | undefined
+  /** What the connection receives; absent in a part written before choices, which receives everything Two-way */
+  choices?: SyncChoices | undefined
 }
 
 /** The inbox with what one event in the app proposes now in place of what it proposed before. */
@@ -404,5 +416,6 @@ export function parseCalendarSync(value: unknown, idOf: (uid: string) => string 
     takenAt: typeof record.takenAt === 'number' ? record.takenAt : undefined,
     error: typeof record.error === 'string' ? record.error : undefined,
     errorCalendar: typeof record.errorCalendar === 'string' ? record.errorCalendar : undefined,
+    choices: parseSyncChoices(record.choices),
   }
 }
