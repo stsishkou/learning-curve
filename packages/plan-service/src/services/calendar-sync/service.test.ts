@@ -6,6 +6,7 @@ import { expect, test, vi } from 'vitest'
 import { LOCAL_ACTOR } from '../../actor'
 import {
   CalendarAuthError,
+  CalendarNameTaken,
   type CalendarAdapter,
   type CalendarConnector,
   type CalendarSignIn,
@@ -120,8 +121,8 @@ function memoryApp(provider: CalendarProvider) {
       version += 1
       events.set(uid, { ...stored, item: { ...stored.item, ...change, etag: `v${version}` } })
     },
-    /** Every call fails with `err` from now on, as when the app refuses or cannot be reached */
-    failWith: (err: Error) => {
+    /** Every call fails with `err` from now on, as when the app refuses or cannot be reached; null ends that */
+    failWith: (err: Error | null) => {
       failure = err
     },
     /** Holds every read of a calendar until `release` is called; `reached` resolves when one waits */
@@ -275,11 +276,23 @@ test.each([
   [new TypeError('fetch failed'), 'offline'],
   [Object.assign(new Error('The operation was aborted'), { name: 'TimeoutError' }), 'offline'],
   [new Error('Something else'), 'Something else'],
+  [new CalendarNameTaken('AI Journey'), 'name-taken'],
 ])('a round stopped by %s keeps the problem %j', async (err, problem) => {
   const { app, calendars } = connected()
   app.failWith(err)
   expect(value(await calendars.sync(actor, 'google'))).toMatchObject({ error: problem })
   expect(value(await calendars.status(actor, 'google')).lastRound).toBeTypeOf('number')
+})
+
+test('a round stopped by a calendar name the app already has names it, until a round goes through', async () => {
+  const { app, calendars } = connected()
+  app.failWith(new CalendarNameTaken('AI Journey'))
+  expect(value(await calendars.sync(actor, 'google'))).toMatchObject({
+    error: 'name-taken',
+    errorCalendar: 'AI Journey',
+  })
+  app.failWith(null)
+  expect(value(await calendars.sync(actor, 'google'))).toMatchObject({ error: null, errorCalendar: null })
 })
 
 test('finishing a sign-in names how it ended, and an app connected so gets its first round', async () => {
@@ -313,6 +326,7 @@ test('statuses tell each app apart: configured, connected, and what the plan hol
     lastRound: null,
     takenAt: null,
     error: null,
+    errorCalendar: null,
   })
   expect(value(await calendars.saveClient(actor, 'outlook', 'id', 'secret'))).toEqual(outlook)
   expect(value(await calendars.connectAddress(actor, 'outlook', 'http://localhost/cb'))).toBe(

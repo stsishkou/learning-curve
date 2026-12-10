@@ -66,9 +66,23 @@ export interface OAuthConfig {
 /**
  * What stopped the last round of the sync, in words the planner turns into advice: the sign-in ended, the client was
  * refused, access to the calendars was not granted, the app was out of reach; for Google, the Calendar API is off in
- * the person's Cloud project; for Outlook, the account has no mailbox Graph can reach.
+ * the person's Cloud project; for Outlook, the account has no mailbox Graph can reach; the app already has a calendar
+ * with the name the plan's needs there.
  */
-export type CalendarProblem = 'reconnect' | 'client' | 'scope' | 'offline' | 'api-off' | 'mailbox'
+export type CalendarProblem = 'reconnect' | 'client' | 'scope' | 'offline' | 'api-off' | 'mailbox' | 'name-taken'
+
+/**
+ * The app refused a calendar name because it already has a calendar with it, one the planner did not make: Outlook
+ * keeps calendar names unique. The planner never writes into a calendar it did not make, so the person decides.
+ */
+export class CalendarNameTaken extends Error {
+  readonly calendar: string
+
+  constructor(calendar: string) {
+    super(`The calendar app already has a calendar named ${calendar}`)
+    this.calendar = calendar
+  }
+}
 
 /**
  * Why signing in to a calendar app did not work: no client saved or the app refused it, a sign-in that expired or is

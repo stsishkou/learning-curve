@@ -16,6 +16,7 @@ export {
 } from './parse'
 export {
   CalendarAuthError,
+  CalendarNameTaken,
   type BusyFeedReader,
   type BusyFeedSetting,
   type CalendarAdapter,

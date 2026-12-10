@@ -214,6 +214,15 @@ test('the stored state is read back, rows of the time before ids were kept inclu
   expect(parseCalendarSync(before).events).toEqual({})
 })
 
+test('a round stopped by a taken calendar name keeps the name; a file written before has none', () => {
+  expect(parseCalendarSync({ error: 'name-taken', errorCalendar: 'AI Journey' })).toMatchObject({
+    error: 'name-taken',
+    errorCalendar: 'AI Journey',
+  })
+  expect(parseCalendarSync({ error: 'offline', errorCalendar: 5 }).errorCalendar).toBeUndefined()
+  expect(parseCalendarSync({ error: 'offline' }).errorCalendar).toBeUndefined()
+})
+
 /** What reading `edit` of the session in the app proposes. */
 const proposed = (edit: Partial<RemoteEvent>, state = synced(fixturePlan)): Proposal[] => {
   const reading = readRemote(remote(session.uid, edit), fixturePlan, state)

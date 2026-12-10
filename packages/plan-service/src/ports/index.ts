@@ -15,6 +15,7 @@ import type { SyncStateStore } from './sync-state'
 export type { BusyFeedReader } from './busy'
 export {
   CalendarAuthError,
+  CalendarNameTaken,
   type CalendarAdapter,
   type CalendarConnector,
   type CalendarProblem,

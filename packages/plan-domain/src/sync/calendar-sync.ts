@@ -337,6 +337,8 @@ export interface CalendarSync extends SyncState {
   takenAt?: number | undefined
   /** Why the last round failed: `reconnect` when the app no longer takes the sign-in */
   error?: string | undefined
+  /** The calendar name the app already has, when that stopped the last round (`name-taken`) */
+  errorCalendar?: string | undefined
 }
 
 /** The inbox with what one event in the app proposes now in place of what it proposed before. */
@@ -401,5 +403,6 @@ export function parseCalendarSync(value: unknown, idOf: (uid: string) => string 
     lastRound: typeof record.lastRound === 'number' ? record.lastRound : undefined,
     takenAt: typeof record.takenAt === 'number' ? record.takenAt : undefined,
     error: typeof record.error === 'string' ? record.error : undefined,
+    errorCalendar: typeof record.errorCalendar === 'string' ? record.errorCalendar : undefined,
   }
 }

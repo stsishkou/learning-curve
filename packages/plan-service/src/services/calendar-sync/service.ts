@@ -3,7 +3,7 @@ import type { CalendarSync, InboxItem } from '@lc/plan-domain/sync'
 
 import type { Actor } from '../../actor'
 import { failureMessage, type PlanFailure } from '../../failure'
-import { CalendarAuthError, type CalendarConnector, type PlanPorts } from '../../ports'
+import { CalendarAuthError, CalendarNameTaken, type CalendarConnector, type PlanPorts } from '../../ports'
 import { ended } from '../../queue'
 import { fail, ok, type Result } from '../../result'
 import { ownPlace, placeOf, type PlanPlace } from '../place'
@@ -29,6 +29,8 @@ export interface CalendarStatus {
   takenAt: number | null
   /** A `CalendarProblem` the planner explains, or what failed in the app's words */
   error: string | null
+  /** The calendar name the app already has, with the error `name-taken` */
+  errorCalendar: string | null
 }
 
 /**
@@ -118,13 +120,18 @@ async function quietly(work: Promise<unknown>): Promise<void> {
   }
 }
 
-function problemOf(connector: CalendarConnector, err: unknown): string {
-  if (err instanceof CalendarAuthError && (err.reason === 'reconnect' || err.reason === 'client')) return err.reason
+function problemOf(connector: CalendarConnector, err: unknown): { error: string; calendar?: string | undefined } {
+  if (err instanceof CalendarAuthError && (err.reason === 'reconnect' || err.reason === 'client')) {
+    return { error: err.reason }
+  }
+  if (err instanceof CalendarNameTaken) return { error: 'name-taken', calendar: err.calendar }
   const known = connector.problemOf(err)
-  if (known) return known
+  if (known) return { error: known }
   // `fetch` without a network, and a call that ran out of time.
-  if (err instanceof Error && (err.message === 'fetch failed' || err.name === 'TimeoutError')) return 'offline'
-  return err instanceof Error ? err.message : String(err)
+  if (err instanceof Error && (err.message === 'fetch failed' || err.name === 'TimeoutError')) {
+    return { error: 'offline' }
+  }
+  return { error: err instanceof Error ? err.message : String(err) }
 }
 
 /** A call that must work inside a round: its failure stops the round like an app's error does. */
@@ -171,6 +178,7 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       lastRound: sync.lastRound ?? null,
       takenAt: sync.takenAt ?? null,
       error: sync.error ?? null,
+      errorCalendar: sync.errorCalendar ?? null,
     }
   }
 
@@ -209,8 +217,11 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
         const plan = await planOf(actor)
         await syncRound(sessionOf(actor, place.value, provider, sync, plan), plan)
         sync.error = undefined
+        sync.errorCalendar = undefined
       } catch (err) {
-        sync.error = problemOf(ports.connectors[provider], err)
+        const problem = problemOf(ports.connectors[provider], err)
+        sync.error = problem.error
+        sync.errorCalendar = problem.calendar
       }
       sync.lastRound = ports.clock.now()
       await ports.syncState.saveCalendarSync(id, provider, sync)
