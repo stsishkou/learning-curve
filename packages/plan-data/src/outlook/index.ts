@@ -37,19 +37,45 @@ async function named<T>(name: string, work: () => Promise<T>): Promise<T> {
 const utcOf = (day: string) => new Date(parseLocal(day) - toMinsk(0)).toISOString()
 
 function outlookAdapter(api: OutlookCalendarApi, timeZone: string): CalendarAdapter {
-  const cancelDay = async (series: string, day: string) => {
-    const repeats = await api.instances(series, utcOf(day), utcOf(addDays(day, 1)))
-    await Promise.all(repeats.map((repeat) => api.deleteEvent(repeat.id)))
+  // Each cancelled repeat changes its series, and Graph refuses a change to a series while another is under way
+  // (412 ErrorIrresolvableConflict): the repeats of one series are cancelled one after another.
+  const cancelDays = async (series: string, days: readonly string[]) => {
+    for (const day of days) {
+      // oxlint-disable-next-line no-await-in-loop -- one change to the series at a time
+      const repeats = await api.instances(series, utcOf(day), utcOf(addDays(day, 1)))
+      // oxlint-disable-next-line no-await-in-loop -- one change to the series at a time
+      for (const repeat of repeats) await api.deleteEvent(repeat.id)
+    }
   }
 
   const insertEvent = async (calendar: string, written: Written): Promise<Saved> => {
     const event = await api.insertEvent(calendar, outlookBody(written, timeZone))
     const skip = written.repeat?.skip ?? []
     if (!skip.length) return { id: event.id, etag: event.changeKey ?? '' }
-    // Graph has no skipped days in a pattern: each is cancelled on its own, which changes the series again.
-    await Promise.all(skip.map((day) => cancelDay(event.id, day)))
+    // Graph has no skipped days in a pattern: each is cancelled on its own. A series left half written would never be
+    // known to the sync, and the next round would write it again beside it.
+    try {
+      await cancelDays(event.id, skip)
+    } catch (err) {
+      await api.deleteEvent(event.id).catch(() => undefined)
+      throw err
+    }
     const series = await api.getEvent(event.id)
     return { id: event.id, etag: series?.changeKey ?? event.changeKey ?? '' }
+  }
+
+  // The sync keeps the old event's id until the new one is written: with the old one deleted first, a failure in
+  // between would read as the person deleting it, and with the new one kept after the old failed to go, it would be
+  // written again beside it.
+  const replace = async (old: string, write: () => Promise<Saved>): Promise<Saved> => {
+    const saved = await write()
+    try {
+      await api.deleteEvent(old)
+    } catch (err) {
+      await api.deleteEvent(saved.id).catch(() => undefined)
+      throw err
+    }
+    return saved
   }
 
   return {
@@ -80,18 +106,13 @@ function outlookAdapter(api: OutlookCalendarApi, timeZone: string): CalendarAdap
       // A new pattern would bring cancelled repeats back, and one cannot be brought back on its own: a series that
       // changed is written anew.
       if (written.repeat || now.type === 'seriesMaster') {
-        await api.deleteEvent(row.id)
-        return insertEvent(row.calendar, written)
+        return replace(row.id, () => insertEvent(row.calendar, written))
       }
       const patched = await api.patchEvent(row.id, outlookBody(written, timeZone))
       return patched === 'missing' ? patched : { id: row.id, etag: patched.changeKey ?? '' }
     },
     // Graph cannot move an event to another calendar: it is written there and deleted here.
-    moveEvent: async (_uid, row, to, written) => {
-      const saved = await insertEvent(to, written)
-      await api.deleteEvent(row.id)
-      return saved
-    },
+    moveEvent: (_uid, row, to, written) => replace(row.id, () => insertEvent(to, written)),
     deleteEvent: async (_calendar, id) => {
       // A repeat that is gone from Outlook has nothing left to delete.
       if (!isGoneRepeat(id)) await api.deleteEvent(id)

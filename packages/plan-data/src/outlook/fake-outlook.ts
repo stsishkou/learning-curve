@@ -94,8 +94,35 @@ export class FakeOutlook {
     return this.stored.get(id)?.item
   }
 
-  readonly fetch = (input: string | URL | Request, init: RequestInit = {}): Promise<Response> =>
-    Promise.resolve(this.answer(input, init))
+  /** Set to refuse every change to one repeat of a series, as a Graph outage would */
+  failRepeats = false
+  /** Series with a change to one of their repeats under way */
+  private readonly busy = new Set<string>()
+
+  /** Graph takes a moment over a change to a repeat, and refuses another change to the same series meanwhile. */
+  readonly fetch = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
+    const series = this.seriesChanged(input, init)
+    if (series === null) return this.answer(input, init)
+    if (this.failRepeats) return failure(500, 'ErrorInternalServerError')
+    if (this.busy.has(series)) return failure(412, 'ErrorIrresolvableConflict')
+    this.busy.add(series)
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      return this.answer(input, init)
+    } finally {
+      this.busy.delete(series)
+    }
+  }
+
+  /** The series whose repeat a request changes, or null. */
+  private seriesChanged(input: string | URL | Request, init: RequestInit): string | null {
+    const method = init.method ?? 'GET'
+    if (method !== 'DELETE' && method !== 'PATCH') return null
+    const url = new URL(input instanceof Request ? input.url : input)
+    const [kind, id = ''] = url.pathname.slice('/v1.0/me/'.length).split('/').map(decodeURIComponent)
+    const repeat = kind === 'events' && !this.stored.has(id) ? this.repeatOf(id) : null
+    return repeat ? String(repeat.series.id) : null
+  }
 
   private answer(input: string | URL | Request, init: RequestInit): Response {
     const url = new URL(input instanceof Request ? input.url : input)

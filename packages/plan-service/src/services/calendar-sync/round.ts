@@ -88,24 +88,28 @@ async function pull(app: CalendarAdapter, plan: Plan, sync: CalendarSync) {
 
 /**
  * Puts the plan's version back over an edit read from the app. A repeat the app keeps on its own is restored, or
- * deleted when the plan skips that day; anything else is written again by the next push.
+ * deleted when the plan skips that day; anything else is written again by the next push. One after another: each
+ * repeat put back changes its series, and Outlook refuses a second change to a series while one is under way.
  */
-export const putBack = (app: CalendarAdapter, plan: Plan, sync: CalendarSync, items: readonly Proposal[]) =>
-  lanes(items, async (item) => {
+export async function putBack(app: CalendarAdapter, plan: Plan, sync: CalendarSync, items: readonly Proposal[]) {
+  for (const item of items) {
     const row = sync.events[item.uid]
     const event = plan.events.find((e) => e.uid === item.uid)
-    if (!row) return
+    if (!row) continue
     if (!item.day) {
       if (item.change === null) dropRow(sync, item.uid)
       else Object.assign(row, { etag: item.etag, hash: '' })
     } else if (!event || event.skip?.includes(item.day)) {
+      // oxlint-disable-next-line no-await-in-loop -- one change to a series at a time
       await app.deleteEvent(row.calendar, item.source)
     } else {
       const start = `${item.day}T${event.start.slice(11, 16)}`
       const end = toLocalString(parseLocal(start) + parseLocal(event.end) - parseLocal(event.start))
+      // oxlint-disable-next-line no-await-in-loop -- one change to a series at a time
       if ((await app.restoreRepeat(row, item.source, { start, end })) === 'gone') dropRow(sync, item.uid)
     }
-  })
+  }
+}
 
 /**
  * Stores the app's edits in the plan, each a step Undo takes back; a session deleted there goes to the trash. A moved
@@ -121,10 +125,15 @@ export async function takeIn(session: SyncSession, items: Proposal[]): Promise<v
     if (item.change === null) dropRow(sync, item.uid)
     else if (row && !item.day) row.etag = item.etag
   }
-  await lanes(items, async (item) => {
+  // One after another: deleting a repeat changes its series, and Outlook refuses a second change to a series while
+  // one is under way.
+  for (const item of items) {
     const row = sync.events[item.uid]
-    if (row && item.day && item.change?.type === 'event.detach') await app.deleteEvent(row.calendar, item.source)
-  })
+    if (row && item.day && item.change?.type === 'event.detach') {
+      // oxlint-disable-next-line no-await-in-loop -- one change to a series at a time
+      await app.deleteEvent(row.calendar, item.source)
+    }
+  }
 }
 
 const frozen = (sync: CalendarSync) => new Set(sync.inbox.map((item) => item.uid))

@@ -55,6 +55,19 @@ app) is phase 2 of the connections design and has no rule yet.
   connection that receives it.
   Pin: `packages/plan-service/src/services/calendar-sync/service.test.ts` "a plan calendar renamed or removed in the planner is renamed or removed in every connection that receives it"
 
+## Repeating events in the app
+
+- **SYNC-series-whole** (holds) A repeating event is written to an app whole or not at all: a series whose skipped
+  days could not be cancelled is deleted again, and a series changed in the plan is written anew before the old one
+  is deleted. A failed round leaves no series in the account that the sync does not know, so the next round never
+  writes one twice.
+  Pin: `packages/plan-data/src/outlook/outlook.test.ts` "a repeat whose skipped days Outlook refused is not left there, so it is never written twice"
+- **SYNC-series-one-change** (holds) The repeats of one series are changed one after another (skipped days cancelled,
+  moved repeats detached, repeats put back): Outlook refuses a second change to a series while one is under way, with
+  412 `ErrorIrresolvableConflict`.
+  Pin: `packages/plan-data/src/outlook/outlook.test.ts` "a repeat that skips several days is written in one round, each of those days cancelled"
+  Pin: `packages/plan-data/src/outlook/outlook.test.ts` "two repeats of one series moved in Outlook become two events of their own in one round"
+
 ## Connections
 
 - **SYNC-first-connection** (holds) The state kept for an app before connections existed loads as that app's first
