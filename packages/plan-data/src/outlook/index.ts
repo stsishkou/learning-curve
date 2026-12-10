@@ -11,9 +11,21 @@ import {
   repeatWindow,
   type Written,
 } from '@lc/plan-domain/sync'
-import type { CalendarAdapter, CalendarConnector, Saved } from '@lc/plan-service'
+import { CalendarNameTaken, type CalendarAdapter, type CalendarConnector, type Saved } from '@lc/plan-service'
 
 import { OutlookApiError, OutlookCalendarApi } from './api'
+
+/** Gives a calendar `name`; Outlook refuses a name another calendar of the mailbox has. */
+async function named<T>(name: string, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work()
+  } catch (err) {
+    if (err instanceof OutlookApiError && err.status === 409 && err.code === 'ErrorFolderExists') {
+      throw new CalendarNameTaken(name)
+    }
+    throw err
+  }
+}
 
 /** A plan day's midnight as a UTC instant, the way Graph takes the ends of a range. */
 const utcOf = (day: string) => new Date(parseLocal(day) - toMinsk(0)).toISOString()
@@ -35,8 +47,8 @@ function outlookAdapter(api: OutlookCalendarApi, timeZone: string): CalendarAdap
   }
 
   return {
-    insertCalendar: (name) => api.insertCalendar(name),
-    renameCalendar: (id, name) => api.renameCalendar(id, name),
+    insertCalendar: (name) => named(name, () => api.insertCalendar(name)),
+    renameCalendar: (id, name) => named(name, () => api.renameCalendar(id, name)),
     deleteCalendar: (id) => api.deleteCalendar(id),
     readCalendar: async (row, plan, state) => {
       const events = await api.listEvents(row.id)

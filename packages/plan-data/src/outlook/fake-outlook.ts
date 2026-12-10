@@ -41,6 +41,8 @@ export class FakeOutlook {
   refresh = 'refresh-1'
   exchanged: Record<string, string> = {}
   readonly calendars = new Map<string, string>()
+  /** Calendars made so far, for their ids: one deleted leaves its number unused */
+  private made = 0
   readonly stored = new Map<string, Stored>()
   /** Repeats changed or cancelled on their own, by series id and day */
   readonly exceptions = new Map<string, Map<string, Item | 'cancelled'>>()
@@ -118,8 +120,14 @@ export class FakeOutlook {
   }
 
   private calendar(method: string, id: string, part: string, data: Item, query: URLSearchParams) {
+    // Outlook keeps calendar names unique in a mailbox.
+    const named = typeof data.name === 'string' && !part && method !== 'DELETE'
+    if (named && [...this.calendars].some(([other, name]) => other !== id && name === data.name)) {
+      return failure(409, 'ErrorFolderExists')
+    }
     if (!id) {
-      const made = `cal-${this.calendars.size + 1}`
+      this.made += 1
+      const made = `cal-${this.made}`
       this.calendars.set(made, String(data.name))
       return json(201, { id: made, name: data.name })
     }
