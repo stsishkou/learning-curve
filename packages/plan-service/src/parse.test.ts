@@ -5,7 +5,9 @@ import { describe, expect, test } from 'vitest'
 import {
   parseBusyAddress,
   parseBusyWindow,
+  parseCalendarChoices,
   parseCalendarClient,
+  parseConnection,
   parseChanges,
   parseCursor,
   parseFileRef,
@@ -130,19 +132,56 @@ describe('the calendar app parsers', () => {
     expect(parseProvider('outlook')).toBe('outlook')
   })
 
+  test.each([['feed'], ['outlook-'], ['icloud-abcdef'], [null]])('refuses %j: Unknown calendar connection', (input) =>
+    expect(() => parseConnection(input)).toThrow('Unknown calendar connection'),
+  )
+
+  test('reads a connection by its id', () => {
+    expect(parseConnection('outlook')).toBe('outlook')
+    expect(parseConnection('google-0a1b2c3d')).toBe('google-0a1b2c3d')
+  })
+
   test.each([
     [null],
-    [{ provider: 'google' }],
-    [{ provider: 'google', ids: [] }],
-    [{ provider: 'google', ids: 'a' }],
-    [{ provider: 'google', ids: ['a', 1] }],
+    [{ connection: 'google' }],
+    [{ connection: 'google', ids: [] }],
+    [{ connection: 'google', ids: 'a' }],
+    [{ connection: 'google', ids: ['a', 1] }],
   ])('refuses %j: Proposal ids are required', (input) =>
     expect(() => parseProposalIds(input)).toThrow('Proposal ids are required'),
   )
 
-  test('reads the app and the held edits to decide on', () => {
-    expect(() => parseProposalIds({ provider: 'icloud', ids: ['a'] })).toThrow('Unknown calendar app')
-    expect(parseProposalIds({ provider: 'outlook', ids: ['a', 'b'] })).toEqual({ provider: 'outlook', ids: ['a', 'b'] })
+  test('reads the connection and the held edits to decide on', () => {
+    expect(() => parseProposalIds({ connection: 'icloud', ids: ['a'] })).toThrow('Unknown calendar connection')
+    expect(parseProposalIds({ connection: 'outlook-0a1b2c3d', ids: ['a', 'b'] })).toEqual({
+      connection: 'outlook-0a1b2c3d',
+      ids: ['a', 'b'],
+    })
+  })
+
+  test.each([
+    [null],
+    [{ connection: 'google', calendars: {} }],
+    [{ connection: 'google', calendars: null, sendNew: true }],
+    [{ connection: 'google', calendars: { a: 'both' }, sendNew: true }],
+  ])('refuses %j: Calendar choices are required', (input) =>
+    expect(() => parseCalendarChoices(input)).toThrow('Calendar choices are required'),
+  )
+
+  test('reads what a connection receives, two hundred calendars at most', () => {
+    const calendars = { a: 'two-way', b: 'one-way', c: 'off' }
+    expect(parseCalendarChoices({ connection: 'outlook', calendars, sendNew: false })).toEqual({
+      connection: 'outlook',
+      calendars,
+      sendNew: false,
+    })
+    const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`c${i}`, 'off']))
+    expect(() => parseCalendarChoices({ connection: 'outlook', calendars: many, sendNew: true })).toThrow(
+      'Too many calendars chosen',
+    )
+    expect(() => parseCalendarChoices({ connection: 'feed', calendars, sendNew: true })).toThrow(
+      'Unknown calendar connection',
+    )
   })
 
   test.each([

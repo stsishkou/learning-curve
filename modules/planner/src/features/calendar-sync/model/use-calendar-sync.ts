@@ -1,4 +1,3 @@
-import type { CalendarProvider } from '@lc/plan-domain'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { CalendarSyncSource, CalendarSyncStatus, HeldEdit } from './source'
@@ -11,16 +10,15 @@ const AT_MOST = 60_000
 type Call = (source: CalendarSyncSource) => Promise<CalendarSyncStatus>
 
 /**
- * Keeps every connected calendar app in step while the planner is open: a round when it opens, when the page is
- * shown again and every ten minutes. The plan's own changes are sent by the host as they are saved.
+ * Keeps every connected calendar account in step while the planner is open: a round when it opens, when the page is
+ * shown again and every ten minutes, for each connection whose calendar choice is saved. The plan's own changes are
+ * sent by the host as they are saved.
  */
 export function useCalendarSync(sources: readonly CalendarSyncSource[]) {
   // What a round returned, kept until the host passes a newer state.
-  const [latest, setLatest] = useState<
-    Partial<Record<CalendarProvider, { base: CalendarSyncStatus; status: CalendarSyncStatus }>>
-  >({})
-  const [working, setWorking] = useState<ReadonlySet<CalendarProvider>>(new Set())
-  const [errors, setErrors] = useState<Partial<Record<CalendarProvider, string>>>({})
+  const [latest, setLatest] = useState<Record<string, { base: CalendarSyncStatus; status: CalendarSyncStatus }>>({})
+  const [working, setWorking] = useState<ReadonlySet<string>>(new Set())
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const current = useRef(sources)
   useEffect(() => {
     current.current = sources
@@ -30,38 +28,39 @@ export function useCalendarSync(sources: readonly CalendarSyncSource[]) {
   const statuses = useMemo(
     () =>
       sources.map(({ status }) => {
-        const kept = latest[status.provider]
+        const kept = latest[status.connection]
         return kept?.base === status ? kept.status : status
       }),
     [sources, latest],
   )
 
-  const run = useCallback(async (provider: CalendarProvider, call: Call) => {
-    const host = current.current.find((source) => source.status.provider === provider)
+  const run = useCallback(async (connection: string, call: Call) => {
+    const host = current.current.find((source) => source.status.connection === connection)
     if (!host) return
     const flag = (on: boolean) =>
       setWorking((prev) => {
         const next = new Set(prev)
-        if (on) next.add(provider)
-        else next.delete(provider)
+        if (on) next.add(connection)
+        else next.delete(connection)
         return next
       })
     flag(true)
-    setErrors((prev) => ({ ...prev, [provider]: '' }))
+    setErrors((prev) => ({ ...prev, [connection]: '' }))
     try {
       const status = await call(host)
-      const base = current.current.find((source) => source.status.provider === provider)?.status
-      if (base) setLatest((prev) => ({ ...prev, [provider]: { base, status } }))
+      const base = current.current.find((source) => source.status.connection === connection)?.status
+      if (base) setLatest((prev) => ({ ...prev, [connection]: { base, status } }))
     } catch (err) {
-      setErrors((prev) => ({ ...prev, [provider]: err instanceof Error ? err.message : String(err) }))
+      setErrors((prev) => ({ ...prev, [connection]: err instanceof Error ? err.message : String(err) }))
+      throw err
     } finally {
       flag(false)
     }
   }, [])
 
   const live = statuses
-    .filter((status) => status.writable && status.connectedAt !== null)
-    .map((status) => status.provider)
+    .filter((status) => status.writable && status.connectedAt !== null && !status.choosing)
+    .map((status) => status.connection)
     .join(' ')
   useEffect(() => {
     if (!live) return undefined
@@ -71,7 +70,7 @@ export function useCalendarSync(sources: readonly CalendarSyncSource[]) {
       last.current = Date.now()
       const connected = live.split(' ')
       for (const { status } of current.current) {
-        if (connected.includes(status.provider)) void run(status.provider, (host) => host.sync())
+        if (connected.includes(status.connection)) void quiet(run(status.connection, (host) => host.sync()))
       }
       timer = setTimeout(round, EVERY * (0.75 + Math.random() * 0.5))
     }
@@ -88,29 +87,44 @@ export function useCalendarSync(sources: readonly CalendarSyncSource[]) {
     }
   }, [live, run])
 
-  /** Every edit that waits for a decision, in whichever app it was made */
+  /** Every edit that waits for a decision, in whichever connection it was made */
   const held = useMemo(
-    () => statuses.flatMap((status) => status.inbox.map((item): HeldEdit => ({ ...item, provider: status.provider }))),
+    () =>
+      statuses.flatMap(({ inbox, connection, provider, account }) =>
+        inbox.map((item): HeldEdit => ({ ...item, connection, provider, account })),
+      ),
     [statuses],
   )
-  /** Sends the chosen held edits to the app each was made in */
+  /** Sends the chosen held edits to the connection each was made in */
   const decide = (ids: string[], call: (source: CalendarSyncSource, ids: string[]) => Promise<CalendarSyncStatus>) => {
     for (const status of statuses) {
       const mine = status.inbox.filter((item) => ids.includes(item.id)).map((item) => item.id)
-      if (mine.length) void run(status.provider, (host) => call(host, mine))
+      if (mine.length) void quiet(run(status.connection, (host) => call(host, mine)))
     }
   }
 
   return {
     statuses,
     held,
-    /** A round or a decision runs for `provider`; without one, for any app */
-    working: (provider?: CalendarProvider) => (provider ? working.has(provider) : working.size > 0),
-    /** Why the last call to `provider` failed; without one, the first failure of any app */
-    error: (provider?: CalendarProvider) =>
-      provider ? (errors[provider] ?? '') : (Object.values(errors).find(Boolean) ?? ''),
-    sync: (provider: CalendarProvider) => void run(provider, (host) => host.sync()),
+    /** A round or a decision runs for `connection`; without one, for any */
+    working: (connection?: string) => (connection ? working.has(connection) : working.size > 0),
+    /** Why the last call to `connection` failed; without one, the first failure of any */
+    error: (connection?: string) =>
+      connection ? (errors[connection] ?? '') : (Object.values(errors).find(Boolean) ?? ''),
+    sync: (connection: string) => void quiet(run(connection, (host) => host.sync())),
+    /** Keeps what `connection` receives; rejects with the reason, which `error` also tells */
+    saveChoices: (connection: string, choices: Parameters<CalendarSyncSource['saveChoices']>[0]) =>
+      run(connection, (host) => host.saveChoices(choices)),
     accept: (ids: string[]) => decide(ids, (host, mine) => host.accept(mine)),
     reject: (ids: string[]) => decide(ids, (host, mine) => host.reject(mine)),
+  }
+}
+
+/** A call whose failure `error` already tells. */
+async function quiet(work: Promise<void>): Promise<void> {
+  try {
+    await work
+  } catch {
+    // kept in `errors`
   }
 }

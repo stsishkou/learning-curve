@@ -28,8 +28,8 @@ import {
   toLocalString,
   ymd,
   zoneShift,
+  providerOfConnection,
   type BusyBlock,
-  type CalendarProvider,
   type HistoryStep,
   type Occurrence,
   type Plan,
@@ -57,6 +57,7 @@ import {
   useCalendarSync,
   useSeenFromApps,
   type CalendarSyncSource,
+  type CalendarSyncStatus,
 } from '../../../features/calendar-sync'
 import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
@@ -74,7 +75,7 @@ import { RescheduleDialog, type ReschedulePreset } from '../../../features/resch
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
-import { appName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
+import { connectionName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
 import { RepeatScopeDialog, dayKindName } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
@@ -167,13 +168,19 @@ export interface PlannerPageProps {
 const NO_CALENDARS: ReadonlySet<string> = new Set()
 const NO_APPS: readonly CalendarSyncSource[] = []
 
-/** What the notice says about the latest edits taken from calendar apps, oldest first. */
-function takenLabel(steps: HistoryStep[]): string {
+/**
+ * What the notice says about the latest edits taken from calendar connections, oldest first. A step names its
+ * connection by id; `statuses` tell its account.
+ */
+function takenLabel(steps: HistoryStep[], statuses: readonly CalendarSyncStatus[]): string {
   const [first] = steps
   const apps = new Set(steps.map((step) => step.source))
   const [source] = apps
   if (!first || apps.size > 1 || !source) return m.sync_took_apps({ count: steps.length })
-  const app = appName(source)
+  const status = statuses.find((s) => s.connection === source)
+  const provider = status?.provider ?? providerOfConnection(source)
+  if (!provider) return m.sync_took_apps({ count: steps.length })
+  const app = connectionName({ provider, account: status?.account ?? null })
   return steps.length > 1
     ? m.sync_took_many({ app, count: steps.length })
     : m.sync_took_one({ app, what: describeStep(first) })
@@ -258,10 +265,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     ...(search.link ? (['sync'] as const) : []),
     ...(search.open === 'catchUp' ? (['catchUp'] as const) : []),
   ])
-  const [shownApp, setShownApp] = useState<CalendarProvider | null>(search.link ?? null)
+  const [shownApp, setShownApp] = useState<string | null>(search.link ?? null)
   const apps = useCalendarSync(sync ?? NO_APPS)
-  const shownSource = sync?.find((source) => source.status.provider === shownApp)
-  const shownStatus = apps.statuses.find((status) => status.provider === shownApp)
+  const shownSource = sync?.find((source) => source.status.connection === shownApp)
+  const shownStatus = apps.statuses.find((status) => status.connection === shownApp)
   const attention = apps.statuses.some((status) => attentionOf(status) !== null)
   // Edits from the apps come in by themselves; the latest ones get the same bar as a change made here.
   const fromApps = takenFromApps(session.history)
@@ -712,11 +719,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       ? [
           {
             key: 'apps',
-            title: takenLabel(fromApps),
+            title: takenLabel(fromApps, apps.statuses),
             bar: (
               <UndoBar
                 notice
-                label={takenLabel(fromApps)}
+                label={takenLabel(fromApps, apps.statuses)}
                 onUndo={() => quiet.back(fromApps.length)}
                 onHistory={() => dialogs.show('history')}
                 onDismiss={seenApps.dismiss}
@@ -1268,9 +1275,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         working={apps.working}
         busy={busyAction}
         onExport={renderExport && (() => dialogs.show('export'))}
-        onApp={(provider) => {
-          setShownApp(provider)
+        onApp={(connection) => {
+          setShownApp(connection)
           dialogs.show('sync')
+        }}
+        onAdd={(provider) => {
+          const source = sync?.find((s) => s.status.provider === provider)
+          if (source) window.location.assign(source.addUrl)
         }}
         onReview={() => dialogs.show('syncReview')}
         onBusy={() => dialogs.show('busy')}
@@ -1284,17 +1295,19 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       })}
       {shownSource && shownStatus && (
         <CalendarSyncDialog
-          // Each app's form starts empty.
-          key={shownStatus.provider}
+          // Each connection's form starts empty.
+          key={shownStatus.connection}
           open={dialogs.isOpen('sync')}
           status={shownStatus}
+          planCalendars={wholePlan.calendars}
           connectUrl={shownSource.connectUrl}
           callbackPath={shownSource.callbackPath}
-          ended={search.link === shownStatus.provider ? (search.signin ?? null) : null}
-          working={apps.working(shownStatus.provider)}
-          error={apps.error(shownStatus.provider)}
+          ended={search.link === shownStatus.connection ? (search.signin ?? null) : null}
+          working={apps.working(shownStatus.connection)}
+          error={apps.error(shownStatus.connection)}
           onSaveClient={shownSource.saveClient}
-          onSync={() => apps.sync(shownStatus.provider)}
+          onSync={() => apps.sync(shownStatus.connection)}
+          onSaveChoices={(choices) => apps.saveChoices(shownStatus.connection, choices)}
           onDisconnect={shownSource.disconnect}
           onClose={() => {
             dialogs.hide('sync')

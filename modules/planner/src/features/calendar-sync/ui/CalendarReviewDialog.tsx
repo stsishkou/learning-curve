@@ -4,7 +4,7 @@ import { previewUpdate } from '@lc/plan-domain/protocol'
 import { Button, calendarColor, Dot, Modal } from '@lc/ui'
 import { useMemo } from 'react'
 
-import { appName } from '../../../shared/lib'
+import { connectionName } from '../../../shared/lib'
 import { RuleWarningList } from '../../../shared/ui'
 import { describeProposal } from '../model/describe'
 import type { HeldEdit } from '../model/source'
@@ -81,7 +81,7 @@ export function CalendarReviewDialog({ open, plan, items, working, error, onAcce
                 {m.sync_keep()}
               </Button>
               <Button disabled={working || Boolean(problem)} onClick={() => onAccept([item.id])}>
-                {m.sync_accept({ app: appName(item.provider) })}
+                {m.sync_accept({ app: connectionName(item) })}
               </Button>
             </span>
           </li>

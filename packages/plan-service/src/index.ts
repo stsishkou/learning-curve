@@ -4,7 +4,9 @@ export { failureMessage, type PlanFailure } from './failure'
 export {
   parseBusyAddress,
   parseBusyWindow,
+  parseCalendarChoices,
   parseCalendarClient,
+  parseConnection,
   parseChanges,
   parseCursor,
   parseFileRef,

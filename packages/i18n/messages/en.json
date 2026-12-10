@@ -1792,5 +1792,22 @@
   "select_help_title": "Several events",
   "select_help": "Add or take out an event: ⌘/Ctrl or Shift + click, Shift + Enter on a focused card. The box: Shift + drag over empty time. Moving: drag one of the selected, Alt + arrows, or the buttons in the bar. A repeating event moves only on that day. Esc or ✕ clears the selection.",
   "history_moved_many": "Events moved: {count}",
-  "event_selected": "selected"
+  "event_selected": "selected",
+  "sync_to_app": "To {app}",
+  "sync_to_app_hint": "Plan calendars this account receives",
+  "sync_two_way": "⇄ Two-way",
+  "sync_one_way": "→ One-way",
+  "sync_modes_hint": "⇄ Two-way: edits in {app} come into the plan. → One-way: {app} shows the plan; edits there are undone.",
+  "sync_send_new": "Send new plan calendars here",
+  "sync_save_choices": "Save",
+  "sync_saved_choices": "Saved",
+  "sync_choose_intro": "Choose the plan calendars {target} receives. Nothing is written there until you save.",
+  "sync_save_and_sync": "Save and sync",
+  "sync_untick_confirm": "Their copies in {target} will be deleted: {names}. The plan keeps everything.",
+  "sync_untick_delete": "Delete copies and save",
+  "sync_back": "Back",
+  "sync_mode_of": "How {name} is kept",
+  "integrations_choose": "Choose the calendars to send",
+  "integrations_add_account": "Add another {app} account",
+  "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup."
 }

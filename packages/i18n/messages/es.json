@@ -1792,5 +1792,22 @@
   "select_help_title": "Varios eventos",
   "select_help": "Añadir o quitar un evento: ⌘/Ctrl o Mayús + clic, Mayús + Enter en una tarjeta enfocada. El recuadro: Mayús + arrastrar sobre tiempo vacío. Mover: arrastra uno de los seleccionados, Alt + flechas o los botones de la barra. Un evento repetido se mueve solo ese día. Esc o ✕ deselecciona.",
   "history_moved_many": "Eventos movidos: {count}",
-  "event_selected": "seleccionado"
+  "event_selected": "seleccionado",
+  "sync_to_app": "A {app}",
+  "sync_to_app_hint": "Calendarios del plan que recibe esta cuenta",
+  "sync_two_way": "⇄ En ambos sentidos",
+  "sync_one_way": "→ En un sentido",
+  "sync_modes_hint": "⇄ En ambos sentidos: los cambios en {app} llegan al plan. → En un sentido: {app} muestra el plan; los cambios allí se deshacen.",
+  "sync_send_new": "Enviar aquí los calendarios nuevos del plan",
+  "sync_save_choices": "Guardar",
+  "sync_saved_choices": "Guardado",
+  "sync_choose_intro": "Elige los calendarios del plan que recibe {target}. No se escribe nada allí hasta que guardes.",
+  "sync_save_and_sync": "Guardar y sincronizar",
+  "sync_untick_confirm": "Se eliminarán sus copias en {target}: {names}. El plan lo conserva todo.",
+  "sync_untick_delete": "Eliminar copias y guardar",
+  "sync_back": "Atrás",
+  "sync_mode_of": "Cómo se guarda {name}",
+  "integrations_choose": "Elige los calendarios que se envían",
+  "integrations_add_account": "Añadir otra cuenta de {app}",
+  "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración."
 }

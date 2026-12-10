@@ -447,7 +447,9 @@ export const PlanFileFromTheMenu: Story = {
 }
 
 const signedOut: CalendarSyncStatus = {
+  connection: 'google',
   provider: 'google',
+  account: 'me@gmail.example',
   writable: true,
   configured: true,
   connectedAt: Date.UTC(2026, 10, 1),
@@ -459,15 +461,19 @@ const signedOut: CalendarSyncStatus = {
   error: 'reconnect',
   errorCalendar: null,
   signInError: null,
+  choices: { calendars: {}, sendNew: true, saved: true },
+  choosing: false,
 }
 const signedOutSource: CalendarSyncSource = {
   status: signedOut,
-  connectUrl: '/api/google/connect',
+  connectUrl: '/api/google/connect?connection=google',
+  addUrl: '/api/google/connect',
   callbackPath: '/api/google/callback',
   saveClient: fn(async () => {}),
   sync: fn(async () => signedOut),
   accept: fn(async () => signedOut),
   reject: fn(async () => signedOut),
+  saveChoices: fn(async () => signedOut),
   disconnect: fn(async () => {}),
 }
 

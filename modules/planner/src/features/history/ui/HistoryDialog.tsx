@@ -3,10 +3,11 @@ import { m } from '@lc/i18n/messages'
 import {
   canTrim,
   hm,
+  providerOfConnection,
   startOfDay,
   toMinsk,
-  type CalendarProvider,
   type HistoryView,
+  type StepSource,
   type PlanChange,
 } from '@lc/plan-domain'
 import { Button, CalendarSync, Eraser, Kbd, Modal, Redo2, Undo2 } from '@lc/ui'
@@ -63,9 +64,11 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
     sign: string,
     label: string,
     time: string,
-    { source, folded }: { source?: CalendarProvider | undefined; folded?: number | undefined } = {},
+    { source, folded }: { source?: StepSource | undefined; folded?: number | undefined } = {},
   ) => {
     const current = to === cursor
+    // The connection's app; which of its accounts is told by the notice that took the edit in.
+    const app = source ? providerOfConnection(source) : null
     const undone = to > cursor
     return (
       <li key={to}>
@@ -86,10 +89,10 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
           </span>
           <span className="flex min-w-0 items-center gap-1.5">
             <span className={`min-w-0 truncate ${undone ? 'line-through decoration-line' : ''}`}>{label}</span>
-            {source && (
-              <span className="flex flex-none text-muted" data-tip={appTitle(source)}>
+            {app && (
+              <span className="flex flex-none text-muted" data-tip={appTitle(app)}>
                 <CalendarSync size={13} aria-hidden />
-                <span className="sr-only">{appTitle(source)}</span>
+                <span className="sr-only">{appTitle(app)}</span>
               </span>
             )}
             {folded !== undefined && (

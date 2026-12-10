@@ -12,6 +12,7 @@ import {
   disconnectCalendarFn,
   getCalendarStatuses,
   rejectCalendarProposals,
+  saveCalendarChoicesFn,
   saveCalendarClientFn,
   syncCalendarNow,
 } from '#/server/calendars'
@@ -66,8 +67,8 @@ function PlannerRoute() {
   const router = useRouter()
   const { view, feed, calendars, notes } = Route.useLoaderData()
   // A round that took edits made in the app into the plan changed it: the page reads it again.
-  const readAgain = async <T extends { provider: string; takenAt: number | null }>(next: T) => {
-    const before = calendars.find((status) => status.provider === next.provider)
+  const readAgain = async <T extends { connection: string; takenAt: number | null }>(next: T) => {
+    const before = calendars.find((status) => status.connection === next.connection)
     if (next.takenAt !== before?.takenAt) await router.invalidate()
     return next
   }
@@ -134,20 +135,26 @@ function PlannerRoute() {
         sync: calendars
           .filter((status) => status.writable)
           .map((status) => {
-            const { provider } = status
+            const { provider, connection } = status
             return {
               status,
-              connectUrl: `/api/${provider}/connect`,
+              connectUrl: `/api/${provider}/connect?connection=${connection}`,
+              addUrl: `/api/${provider}/connect`,
               callbackPath: `/api/${provider}/callback`,
               // The dialog goes on to the app's sign-in right after, which reloads the page.
               saveClient: async (id, secret) => {
                 await saveCalendarClientFn({ data: { provider, id, secret } })
               },
-              sync: async () => readAgain(await syncCalendarNow({ data: provider })),
-              accept: async (ids) => readAgain(await acceptCalendarProposals({ data: { provider, ids } })),
-              reject: async (ids) => readAgain(await rejectCalendarProposals({ data: { provider, ids } })),
+              sync: async () => readAgain(await syncCalendarNow({ data: connection })),
+              accept: async (ids) => readAgain(await acceptCalendarProposals({ data: { connection, ids } })),
+              reject: async (ids) => readAgain(await rejectCalendarProposals({ data: { connection, ids } })),
+              saveChoices: async (choices) => {
+                const next = await saveCalendarChoicesFn({ data: { connection, ...choices } })
+                await router.invalidate()
+                return next
+              },
               disconnect: async () => {
-                await disconnectCalendarFn({ data: provider })
+                await disconnectCalendarFn({ data: connection })
                 await router.invalidate()
               },
             }

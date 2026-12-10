@@ -1,4 +1,4 @@
-import { isCalendarProvider } from '@lc/plan-domain'
+import { isCalendarProvider, isConnectionId } from '@lc/plan-domain'
 import { failureMessage } from '@lc/plan-service'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -8,9 +8,10 @@ import { statusOf } from '#/server/respond'
 import { services } from '#/server/services'
 
 /**
- * GET /api/<provider>/connect — sends the browser to the calendar app's sign-in, which comes back to
- * `/api/<provider>/callback` on the address the planner was opened at: the redirect URI the planner asks to register
- * on the person's own client.
+ * GET /api/<provider>/connect[?connection=<id>] — sends the browser to the calendar app's sign-in, for that
+ * connection or, without one, for an account not connected yet. It comes back to `/api/<provider>/callback` on the
+ * address the planner was opened at: the redirect URI the planner asks to register on the person's own client, one
+ * for every account of the app.
  */
 export const Route = createFileRoute('/api/$provider/connect')({
   server: {
@@ -18,14 +19,16 @@ export const Route = createFileRoute('/api/$provider/connect')({
       GET: async ({ request, params }) => {
         const { provider } = params
         if (!isCalendarProvider(provider)) return new Response('Unknown calendar app', { status: 404 })
+        const asked = new URL(request.url).searchParams.get('connection')
+        const connection = isConnectionId(asked) ? asked : null
         const callback = publicUrl(`/api/${provider}/callback`, request)
         try {
-          const address = await services.calendars.connectAddress(actorOf(), provider, callback)
+          const address = await services.calendars.connectAddress(actorOf(), provider, callback, connection)
           if (!address.ok) return new Response(failureMessage(address.error), { status: statusOf(address.error) })
           return Response.redirect(address.value, 302)
         } catch {
           // It rejects when no client is known for the app: the planner then says the sign-in failed.
-          return Response.redirect(publicUrl(`/?link=${provider}&signin=failed`, request), 302)
+          return Response.redirect(publicUrl(`/?link=${connection ?? provider}&signin=failed`, request), 302)
         }
       },
     },

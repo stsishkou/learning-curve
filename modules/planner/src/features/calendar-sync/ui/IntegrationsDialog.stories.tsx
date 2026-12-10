@@ -1,4 +1,5 @@
 import { m } from '@lc/i18n/messages'
+import { LEGACY_CHOICES } from '@lc/plan-domain/sync'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -6,7 +7,9 @@ import type { CalendarSyncStatus } from '../model/source'
 import { IntegrationsDialog } from './IntegrationsDialog'
 
 const google: CalendarSyncStatus = {
+  connection: 'google',
   provider: 'google',
+  account: null,
   writable: true,
   configured: true,
   connectedAt: Date.UTC(2026, 10, 20, 9),
@@ -18,8 +21,16 @@ const google: CalendarSyncStatus = {
   error: null,
   errorCalendar: null,
   signInError: null,
+  choices: LEGACY_CHOICES,
+  choosing: false,
 }
-const outlook: CalendarSyncStatus = { ...google, provider: 'outlook', configured: false, connectedAt: null }
+const outlook: CalendarSyncStatus = {
+  ...google,
+  connection: 'outlook',
+  provider: 'outlook',
+  configured: false,
+  connectedAt: null,
+}
 
 const meta = {
   title: 'Planner/Features/IntegrationsDialog',
@@ -32,6 +43,7 @@ const meta = {
     busy: { host: null },
     onExport: fn(),
     onApp: fn(),
+    onAdd: fn(),
     onReview: fn(),
     onBusy: fn(),
     onClose: fn(),
@@ -99,5 +111,39 @@ export const NameTaken: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await waitFor(() => expect(body.getByText(m.integrations_attention())).toBeVisible())
+  },
+}
+
+/**
+ * Two Outlook accounts, each a row named by its address, the work one waiting for its calendar choice; Outlook offers
+ * another account, Google, not connected, offers its setup.
+ */
+export const SeveralAccounts: Story = {
+  args: {
+    apps: [
+      { ...google, connectedAt: null, choosing: true },
+      { ...outlook, account: 'me@outlook.example', configured: true, connectedAt: google.connectedAt, choosing: false },
+      {
+        ...outlook,
+        connection: 'outlook-0a1b2c3d',
+        account: 'work@example.com',
+        configured: true,
+        connectedAt: google.connectedAt,
+        lastRound: null,
+        choosing: true,
+      },
+    ],
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const work = `${m.outlook_calendar()} · work@example.com`
+    await waitFor(() => expect(body.getByText(work)).toBeVisible())
+    await expect(body.getByText(`${m.outlook_calendar()} · me@outlook.example`)).toBeVisible()
+    await expect(body.getByText(m.integrations_choose())).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: new RegExp(work) }))
+    await expect(args.onApp).toHaveBeenCalledWith('outlook-0a1b2c3d')
+    await expect(body.queryByText(m.integrations_add_account({ app: m.sync_app_google() }))).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.integrations_add_account({ app: m.sync_app_outlook() }) }))
+    await expect(args.onAdd).toHaveBeenCalledWith('outlook')
   },
 }

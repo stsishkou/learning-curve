@@ -1,40 +1,58 @@
-import { parseCalendarClient, parseProposalIds, parseProvider, type CalendarStatus } from '@lc/plan-service'
+import {
+  parseCalendarChoices,
+  parseCalendarClient,
+  parseConnection,
+  parseProposalIds,
+  type CalendarStatus,
+} from '@lc/plan-service'
 import { createServerFn } from '@tanstack/react-start'
 
 import { actorOf } from './actor'
 import { unwrap } from './respond'
 import { services } from './services'
 
-/** How the plan is kept in each calendar app; the client secrets and the tokens never leave the server. */
+/** How the plan is kept in each calendar connection; the client secrets and the tokens never leave the server. */
 export const getCalendarStatuses = createServerFn({ method: 'GET' }).handler(
   async (): Promise<readonly CalendarStatus[]> => unwrap(await services.calendars.statuses(actorOf())),
 )
 
-/** Keeps the person's own OAuth client for a calendar app, which its sign-in then uses. */
+/** Keeps the person's own OAuth client for a calendar app, which every sign-in to it then uses. */
 export const saveCalendarClientFn = createServerFn({ method: 'POST' })
   .validator(parseCalendarClient)
   .handler(async ({ data }): Promise<CalendarStatus> =>
     unwrap(await services.calendars.saveClient(actorOf(), data.provider, data.id, data.secret)),
   )
 
-/** Reads what changed in a calendar app and writes what the plan changed: one round, now. */
+/** Reads what changed in a connection's calendars and writes what the plan changed: one round, now. */
 export const syncCalendarNow = createServerFn({ method: 'POST' })
-  .validator(parseProvider)
+  .validator(parseConnection)
   .handler(async ({ data }): Promise<CalendarStatus> => unwrap(await services.calendars.sync(actorOf(), data)))
 
 export const acceptCalendarProposals = createServerFn({ method: 'POST' })
   .validator(parseProposalIds)
   .handler(async ({ data }): Promise<CalendarStatus> =>
-    unwrap(await services.calendars.accept(actorOf(), data.provider, data.ids)),
+    unwrap(await services.calendars.accept(actorOf(), data.connection, data.ids)),
   )
 
 export const rejectCalendarProposals = createServerFn({ method: 'POST' })
   .validator(parseProposalIds)
   .handler(async ({ data }): Promise<CalendarStatus> =>
-    unwrap(await services.calendars.reject(actorOf(), data.provider, data.ids)),
+    unwrap(await services.calendars.reject(actorOf(), data.connection, data.ids)),
   )
 
-/** Signs out of a calendar app; its calendars stay there, and connecting again picks them up. */
+/** Keeps the plan calendars a connection receives, and how; a round then makes and deletes copies to match. */
+export const saveCalendarChoicesFn = createServerFn({ method: 'POST' })
+  .validator(parseCalendarChoices)
+  .handler(async ({ data }): Promise<CalendarStatus> =>
+    unwrap(
+      await services.calendars.saveChoices(actorOf(), data.connection, {
+        calendars: data.calendars,
+        sendNew: data.sendNew,
+      }),
+    ),
+  )
+
+/** Signs a connection out; its copies stay in the account, and signing that account in again picks them up. */
 export const disconnectCalendarFn = createServerFn({ method: 'POST' })
-  .validator(parseProvider)
+  .validator(parseConnection)
   .handler(async ({ data }): Promise<CalendarStatus> => unwrap(await services.calendars.disconnect(actorOf(), data)))

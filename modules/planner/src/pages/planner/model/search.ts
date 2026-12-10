@@ -1,4 +1,4 @@
-import { isCalendarProvider, type CalendarProvider } from '@lc/plan-domain'
+import { isConnectionId } from '@lc/plan-domain'
 
 import { SIGN_IN_ENDS, type SignInEnd } from '../../../features/calendar-sync'
 
@@ -31,8 +31,8 @@ export interface PlannerSearch {
   event?: string | undefined
   /** The done sessions without a time open in a list, to fill in how long each took */
   fill?: true | undefined
-  /** The calendar app a sign-in just came back from; its dialog opens to say how it went */
-  link?: CalendarProvider | undefined
+  /** The calendar connection a sign-in just came back for (`isConnectionId`); its dialog opens to say how it went */
+  link?: string | undefined
   /** How that sign-in went */
   signin?: SignInEnd | undefined
   /** A dialog to open on arrival: another page links here to fix what it shows */
@@ -61,7 +61,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   threads: search.threads === false ? false : undefined,
   event: typeof search.event === 'string' && search.event ? search.event : undefined,
   fill: search.fill === true ? true : undefined,
-  link: isCalendarProvider(search.link) ? search.link : undefined,
+  link: isConnectionId(search.link) ? search.link : undefined,
   signin: isSignInEnd(search.signin) ? search.signin : undefined,
   open: search.open === 'catchUp' ? 'catchUp' : undefined,
   reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,

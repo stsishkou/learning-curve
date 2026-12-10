@@ -6,8 +6,9 @@ import { publicUrl } from '#/server/public-url'
 import { services } from '#/server/services'
 
 /**
- * GET /api/<provider>/callback — where a calendar app's sign-in comes back; the planner then says how it went. Only a
- * code from a closed list travels in the address: the app's own words, when it gave any, stay on the server.
+ * GET /api/<provider>/callback — where a calendar app's sign-in comes back, for any of its accounts; the planner then
+ * opens the connection it reached and says how it went. Only a connection id and a code from a closed list travel in
+ * the address: the app's own words, when it gave any, stay on the server.
  */
 export const Route = createFileRoute('/api/$provider/callback')({
   server: {
@@ -22,8 +23,10 @@ export const Route = createFileRoute('/api/$provider/callback')({
           error: query.get('error'),
           description: query.get('error_description'),
         })
-        const ended = finished.ok ? 'connected' : finished.error
-        return Response.redirect(publicUrl(`/?link=${provider}&signin=${ended}`, request), 302)
+        const [connection, ended] = finished.ok
+          ? [finished.value.connection, 'connected']
+          : [finished.error.connection, finished.error.failure]
+        return Response.redirect(publicUrl(`/?link=${connection}&signin=${ended}`, request), 302)
       },
     },
   },

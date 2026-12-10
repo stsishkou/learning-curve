@@ -58,6 +58,7 @@ export function GoogleSetup({ callback, id, secret, onClient }: SetupProps) {
       </Step>
       <Step n={3} text={m.google_step_scope()}>
         <CopyValue value={GOOGLE_SCOPE} />
+        <span className="text-[12.5px] text-muted">{m.google_step_scope_email()}</span>
         <span>
           <PageLink href={CONSOLE_PAGES.scope}>{m.google_link_scope()}</PageLink>
         </span>

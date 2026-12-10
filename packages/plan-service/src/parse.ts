@@ -2,6 +2,7 @@ import {
   DAY,
   feedAddress,
   isCalendarProvider,
+  isConnectionId,
   isPlan,
   parseChange,
   type CalendarProvider,
@@ -9,6 +10,7 @@ import {
   type PlanChange,
 } from '@lc/plan-domain'
 import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
+import type { CalendarChoice } from '@lc/plan-domain/sync'
 
 import type { PlanFileSave } from './services/library'
 
@@ -16,6 +18,8 @@ import type { PlanFileSave } from './services/library'
 const MAX_WINDOW = 62 * DAY
 /** The longest OAuth client id or secret kept */
 const MAX_CLIENT = 300
+/** The most plan calendars one choice names */
+const MAX_CHOSEN = 200
 
 const record = (value: unknown): Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) throw new Error('An object is required')
@@ -103,16 +107,48 @@ export function parseProvider(input: unknown): CalendarProvider {
   return input
 }
 
-/** The held edits of a calendar app to decide on: the app, and the inbox ids of at least one edit. */
-export function parseProposalIds(input: unknown): { provider: CalendarProvider; ids: string[] } {
-  const { provider, ids } = fields(input)
+/** A calendar connection by its id (`isConnectionId`): an app's name, alone or with a suffix. */
+export function parseConnection(input: unknown): string {
+  if (!isConnectionId(input)) throw new Error('Unknown calendar connection')
+  return input
+}
+
+/** The held edits of a calendar connection to decide on: the connection, and the inbox ids of at least one edit. */
+export function parseProposalIds(input: unknown): { connection: string; ids: string[] } {
+  const { connection, ids } = fields(input)
   if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === 'string')) {
     throw new Error('Proposal ids are required')
   }
   return {
-    provider: parseProvider(provider),
+    connection: parseConnection(connection),
     ids: ids.filter((id): id is string => typeof id === 'string'),
   }
+}
+
+const CHOICES: readonly CalendarChoice[] = ['two-way', 'one-way', 'off']
+
+/**
+ * What a calendar connection receives: a choice for each plan calendar named, at most 200, and whether new plan
+ * calendars are sent. A calendar the plan does not have is kept, harmless, for when it comes back.
+ */
+export function parseCalendarChoices(input: unknown): {
+  connection: string
+  calendars: Record<string, CalendarChoice>
+  sendNew: boolean
+} {
+  const { connection, calendars, sendNew } = fields(input)
+  if (typeof sendNew !== 'boolean' || typeof calendars !== 'object' || calendars === null) {
+    throw new Error('Calendar choices are required')
+  }
+  const entries = Object.entries(calendars)
+  if (entries.length > MAX_CHOSEN) throw new Error('Too many calendars chosen')
+  const chosen: Record<string, CalendarChoice> = {}
+  for (const [id, choice] of entries) {
+    const known = CHOICES.find((c) => c === choice)
+    if (!known || !id) throw new Error('Calendar choices are required')
+    chosen[id] = known
+  }
+  return { connection: parseConnection(connection), calendars: chosen, sendNew }
 }
 
 /**

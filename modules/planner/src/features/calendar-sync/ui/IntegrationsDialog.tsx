@@ -1,23 +1,28 @@
 import { m } from '@lc/i18n/messages'
 import type { CalendarProvider } from '@lc/plan-domain'
-import { CalendarDays, CalendarSync, ChevronRight, Download, Modal, Button } from '@lc/ui'
+import { CalendarDays, CalendarSync, ChevronRight, Download, Modal, Button, Plus } from '@lc/ui'
 import type { ReactNode } from 'react'
 
-import { appTitle } from '../../../shared/lib'
+import { appName, connectionTitle } from '../../../shared/lib'
 import { attentionOf, type CalendarSyncStatus } from '../model/source'
 import { moment } from './CalendarSyncDialog'
 
 interface Props {
   open: boolean
-  /** The calendar apps the plan can be kept in here; none on a host where the plan cannot change */
+  /**
+   * The calendar connections the plan can be kept in here, an app without one as one not connected; none on a host
+   * where the plan cannot change
+   */
   apps: CalendarSyncStatus[]
-  /** A round runs for the app */
-  working: (provider: CalendarProvider) => boolean
+  /** A round runs for the connection */
+  working: (connection: string) => boolean
   /** Present when the person's own busy time can be shown: `host` is where it comes from now */
   busy?: { host: string | null } | undefined
   /** Present when the plan can be exported as files */
   onExport?: (() => void) | undefined
-  onApp: (provider: CalendarProvider) => void
+  onApp: (connection: string) => void
+  /** Signs in to another account of an app that has one connected */
+  onAdd: (provider: CalendarProvider) => void
   /** Opens the edits that wait for a decision, from every app */
   onReview: () => void
   onBusy: () => void
@@ -55,10 +60,11 @@ function Row(props: {
   )
 }
 
-/** How one app's sync stands, in a few words. */
+/** How one connection's sync stands, in a few words. */
 function appDetail(status: CalendarSyncStatus, working: boolean): { detail: string; alert: boolean } {
   const attention = attentionOf(status)
   if (attention === 'waiting') return { detail: m.integrations_waiting({ count: status.inbox.length }), alert: true }
+  if (attention === 'choose') return { detail: m.integrations_choose(), alert: true }
   if (attention === 'problem') return { detail: m.integrations_attention(), alert: true }
   if (status.connectedAt === null) return { detail: m.integrations_off(), alert: false }
   if (working) return { detail: m.sync_syncing(), alert: false }
@@ -66,7 +72,7 @@ function appDetail(status: CalendarSyncStatus, working: boolean): { detail: stri
   return { detail: when ? m.integrations_synced({ when: moment(when) }) : m.sync_not_synced(), alert: false }
 }
 
-/** Where an app's row leads: to the edits that wait when there are some, else to the app's own dialog. */
+/** Where a connection's row leads: to the edits that wait when there are some, else to its own dialog. */
 function appAction(
   status: CalendarSyncStatus,
   onApp: () => void,
@@ -81,10 +87,13 @@ const HINT = 'mb-2 text-[12.5px]/[1.45] text-pretty text-muted'
 const ICON = { size: 17, 'aria-hidden': true } as const
 
 /**
- * The one place the plan meets other calendars: the apps it is kept in, both ways, then what goes one way only (the
- * person's own busy time drawn behind the plan, and files to import once). Each row says how it stands and opens it.
+ * The one place the plan meets other calendars: the accounts it is kept in, both ways, then what goes one way only
+ * (the person's own busy time drawn behind the plan, and files to import once). Each row says how it stands and opens
+ * it. An app with an account connected offers another: its sign-in leads to that account's calendar choice.
  */
-export function IntegrationsDialog({ open, apps, working, busy, onExport, onApp, onReview, onBusy, onClose }: Props) {
+export function IntegrationsDialog(props: Props) {
+  const { open, apps, working, busy, onExport, onApp, onAdd, onReview, onBusy, onClose } = props
+  const addable = [...new Set(apps.filter((s) => s.connectedAt !== null && s.writable).map((s) => s.provider))]
   return (
     <Modal
       open={open}
@@ -101,12 +110,24 @@ export function IntegrationsDialog({ open, apps, working, busy, onExport, onApp,
           <ul className="grid gap-1.5">
             {apps.map((status) => (
               <Row
-                key={status.provider}
+                key={status.connection}
                 icon={<CalendarSync {...ICON} />}
-                title={appTitle(status.provider)}
-                {...appDetail(status, working(status.provider))}
-                {...appAction(status, () => onApp(status.provider), onReview)}
+                title={connectionTitle(status)}
+                {...appDetail(status, working(status.connection))}
+                {...appAction(status, () => onApp(status.connection), onReview)}
               />
+            ))}
+            {addable.map((provider) => (
+              <li key={`add-${provider}`}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left text-[13.5px] font-medium text-focus hover:bg-surface-2"
+                  onClick={() => onAdd(provider)}
+                >
+                  <Plus {...ICON} />
+                  {m.integrations_add_account({ app: appName(provider) })}
+                </button>
+              </li>
             ))}
           </ul>
         </>

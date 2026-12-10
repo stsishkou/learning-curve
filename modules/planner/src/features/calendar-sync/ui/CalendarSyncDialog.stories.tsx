@@ -1,4 +1,5 @@
 import { m } from '@lc/i18n/messages'
+import { LEGACY_CHOICES } from '@lc/plan-domain/sync'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -6,7 +7,9 @@ import type { CalendarSyncStatus } from '../model/source'
 import { CalendarSyncDialog } from './CalendarSyncDialog'
 
 const fresh: CalendarSyncStatus = {
+  connection: 'google',
   provider: 'google',
+  account: null,
   writable: true,
   configured: false,
   connectedAt: null,
@@ -18,16 +21,36 @@ const fresh: CalendarSyncStatus = {
   error: null,
   errorCalendar: null,
   signInError: null,
+  choices: { calendars: {}, sendNew: true, saved: false },
+  choosing: true,
 }
 const connected: CalendarSyncStatus = {
   ...fresh,
+  account: 'me@gmail.example',
+  choices: LEGACY_CHOICES,
+  choosing: false,
   configured: true,
   connectedAt: Date.UTC(2026, 10, 20, 9),
   calendars: 6,
   events: 148,
   lastRound: Date.UTC(2026, 10, 23, 10, 15),
 }
-const outlook: CalendarSyncStatus = { ...fresh, provider: 'outlook' }
+const outlook: CalendarSyncStatus = { ...fresh, connection: 'outlook', provider: 'outlook' }
+/** The plan's calendars, as the choice lists them */
+const PLAN_CALENDARS = [
+  { id: 'python', name: 'Practical Python' },
+  { id: 'agents', name: 'AI Journey' },
+  { id: 'llm', name: 'Hugging Face: LLM Course' },
+  { id: 'personal', name: 'Личное' },
+]
+/** A second Outlook account, signed in a moment ago: its choice waits to be saved */
+const work: CalendarSyncStatus = {
+  ...outlook,
+  connection: 'outlook-0a1b2c3d',
+  account: 'work@example.com',
+  configured: true,
+  connectedAt: Date.UTC(2026, 11, 10, 9),
+}
 const CALLBACK = '/api/google/callback'
 /** The JSON Google offers when a client is made */
 const clientFile = (kind: 'web' | 'installed', redirect: string) =>
@@ -44,12 +67,14 @@ const meta = {
     status: fresh,
     // A fragment: saving the client goes on to it without leaving the story.
     connectUrl: '#connect',
+    planCalendars: PLAN_CALENDARS,
     callbackPath: CALLBACK,
     ended: null,
     working: false,
     error: '',
     onSaveClient: fn(async () => {}),
     onSync: fn(),
+    onSaveChoices: fn(async () => {}),
     onDisconnect: fn(async () => {}),
     onClose: fn(),
   },
@@ -151,10 +176,20 @@ export const Connected: Story = {
 
 /** Outlook already has a calendar named like one of the plan's: the note names it and says what to do. */
 export const NameTaken: Story = {
-  args: { status: { ...connected, provider: 'outlook', error: 'name-taken', errorCalendar: 'AI Journey' } },
+  args: {
+    status: {
+      ...connected,
+      connection: 'outlook',
+      provider: 'outlook',
+      account: 'me@outlook.example',
+      error: 'name-taken',
+      errorCalendar: 'AI Journey',
+    },
+  },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const note = m.sync_problem_name_taken({ app: m.sync_app_outlook(), name: 'AI Journey' })
+    // The connection that stopped is named by its account: another account of Outlook goes on.
+    const note = m.sync_problem_name_taken({ app: `${m.sync_app_outlook()} · me@outlook.example`, name: 'AI Journey' })
     await waitFor(() => expect(body.getByText(note)).toBeVisible())
   },
 }
@@ -213,7 +248,76 @@ export const SignInEnded: Story = {
   play: async ({ canvasElement }) => {
     const app = m.sync_app_google()
     const body = within(canvasElement.ownerDocument.body)
-    await waitFor(() => expect(body.getByText(m.sync_reconnect({ app }))).toBeVisible())
+    await waitFor(() => expect(body.getByText(m.sync_reconnect({ app: `${app} · me@gmail.example` }))).toBeVisible())
     await expect(body.getByRole('link', { name: m.sync_connect({ app }) })).toBeVisible()
+  },
+}
+
+/**
+ * A second Outlook account just signed in: the dialog opens on its calendar choice, every plan calendar ticked
+ * Two-way. Nothing is written to the account until Save; here «Личное» stays out and «AI Journey» goes One-way.
+ */
+export const ChoosingCalendars: Story = {
+  args: { status: work, ended: 'connected' },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() =>
+      expect(body.getByText(m.sync_choose_intro({ target: 'Outlook · work@example.com' }))).toBeVisible(),
+    )
+    await expect(body.queryByRole('button', { name: m.sync_sync_now() })).toBeNull()
+    for (const calendar of PLAN_CALENDARS)
+      await expect(body.getByRole('checkbox', { name: calendar.name })).toBeChecked()
+    await userEvent.click(body.getByRole('checkbox', { name: 'Личное' }))
+    await userEvent.selectOptions(body.getByLabelText(m.sync_mode_of({ name: 'AI Journey' })), 'one-way')
+    // Nothing was sent yet, so unticking asks nothing.
+    await userEvent.click(body.getByRole('button', { name: m.sync_save_and_sync() }))
+    await expect(args.onSaveChoices).toHaveBeenCalledWith({
+      calendars: { python: 'two-way', agents: 'one-way', llm: 'two-way', personal: 'off' },
+      sendNew: true,
+    })
+  },
+}
+
+/** A connected account shows what it receives, with the One-way copies marked; nothing changed, nothing to save. */
+export const ConnectedWithChoices: Story = {
+  args: {
+    status: {
+      ...connected,
+      connection: 'outlook',
+      provider: 'outlook',
+      account: 'me@outlook.example',
+      choices: { calendars: { agents: 'one-way', personal: 'off' }, sendNew: false, saved: true },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText('me@outlook.example')).toBeVisible())
+    await expect(body.getByLabelText(m.sync_mode_of({ name: 'AI Journey' }))).toHaveValue('one-way')
+    await expect(body.getByRole('checkbox', { name: 'Личное' })).not.toBeChecked()
+    // A calendar never chosen follows Send new plan calendars, which is off here.
+    await expect(body.getByRole('checkbox', { name: 'Practical Python' })).not.toBeChecked()
+    await expect(body.getByRole('button', { name: m.sync_saved_choices() })).toBeDisabled()
+  },
+}
+
+/** Unticking a calendar the account receives asks first, naming the copy it deletes; Back keeps it ticked. */
+export const UntickAsksFirst: Story = {
+  args: { status: { ...connected, connection: 'outlook', provider: 'outlook', account: 'me@outlook.example' } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const box = await waitFor(() => body.getByRole('checkbox', { name: 'AI Journey' }))
+    await userEvent.click(box)
+    await userEvent.click(body.getByRole('button', { name: m.sync_save_choices() }))
+    const asked = m.sync_untick_confirm({ target: 'Outlook · me@outlook.example', names: 'AI Journey' })
+    await waitFor(() => expect(body.getByText(asked)).toBeVisible())
+    await expect(args.onSaveChoices).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.sync_back() }))
+    await expect(body.queryByText(asked)).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.sync_save_choices() }))
+    await userEvent.click(body.getByRole('button', { name: m.sync_untick_delete() }))
+    await expect(args.onSaveChoices).toHaveBeenCalledWith({
+      calendars: { python: 'two-way', agents: 'off', llm: 'two-way', personal: 'two-way' },
+      sendNew: true,
+    })
   },
 }
