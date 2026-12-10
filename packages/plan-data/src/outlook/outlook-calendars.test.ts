@@ -24,6 +24,10 @@ function value<T>(result: Result<T, unknown>): T {
 const readPlan = async () => value(await plans.read(actor))
 const sync = async () => value(await calendars.sync(actor, 'outlook'))
 const names = () => [...outlook.calendars.values()]
+async function planEvents() {
+  const { events } = await readPlan()
+  return events
+}
 /** The events Outlook holds in calendar `id` */
 const inCalendar = (id: string) => [...outlook.stored.values()].filter((s) => s.calendar === id)
 
@@ -62,7 +66,7 @@ test('a calendar name Outlook already has stops the round with that name; the ca
   outlook.calendars.delete('own-1')
   expect(await sync()).toMatchObject({ error: null, errorCalendar: null, calendars: plan.calendars.length })
   expect(names().toSorted()).toEqual(plan.calendars.map((c) => c.name).toSorted())
-  expect((await readPlan()).events).toEqual(plan.events)
+  expect(await planEvents()).toEqual(plan.events)
 })
 
 test('a calendar the planner made, deleted in Outlook, is made again by the next round with its events', async () => {
@@ -74,7 +78,7 @@ test('a calendar the planner made, deleted in Outlook, is made again by the next
   expect(await sync()).toMatchObject({ error: null, calendars: plan.calendars.length, events: plan.events.length })
   expect(names().filter((name) => name === calendar.name)).toHaveLength(1)
   expect(outlook.live()).toHaveLength(plan.events.length)
-  expect((await readPlan()).events).toEqual(plan.events)
+  expect(await planEvents()).toEqual(plan.events)
 })
 
 test('disconnecting leaves the plan and the calendars in Outlook as they are; connecting again picks them up', async () => {
@@ -82,7 +86,7 @@ test('disconnecting leaves the plan and the calendars in Outlook as they are; co
   const before = names()
   expect(value(await calendars.disconnect(actor, 'outlook')).connectedAt).toBeNull()
   expect(names()).toEqual(before)
-  expect((await readPlan()).events).toEqual(plan.events)
+  expect(await planEvents()).toEqual(plan.events)
 
   await connect()
   const writes = outlook.writes
