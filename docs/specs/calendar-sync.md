@@ -1,6 +1,6 @@
 # Calendar sync rules
 
-Reviewed: 2026-12-10 at 1844ab0. Prefix: SYNC. Why and how: the guide's `calendar-sync` chapter and
+Reviewed: 2026-12-10 at 7a00089. Prefix: SYNC. Why and how: the guide's `calendar-sync` chapter and
 `docs/architecture.md`. Intent and open items: `docs/superpowers/specs/2026-12-10-integration-errors-design.md`.
 
 These rules cover what keeping the plan in Google Calendar or Outlook does to calendars on either side, how a sign-in

@@ -75,5 +75,12 @@ Features built after the guide's pinned commit that no chapter tells.
   adds modifier clicks and a `Shift` box that live beside drag-to-create, a group drag clamped to the drawn hours,
   a bar that lays over the calendars line without changing its height, and an always-present live region. Visual:
   the stories of `Planner/Page/SelectionBar` and the group stories of `Planner/Widgets/WeekGrid`.
+- **Integrations that say what went wrong** (area: Planner)
+  Source: `docs/superpowers/specs/2026-12-10-integration-errors-design.md`, `docs/specs/calendar-sync.md`; commits
+  `874d38b`, `8ad42b9`, `1844ab0`, `cb4c60d`. Chapter 18, `calendar-sync`, has the callback turn `access_denied` into
+  `denied`; now the callback passes everything the sign-in page sent back, `signInFailureOf` in the service decides,
+  Microsoft's AADSTS codes get instructions of their own, and the app's words stay on the server instead of the link.
+  A calendar name Outlook already has stops a round as `name-taken`. Visual: the stories `NameTaken`,
+  `OutlookOneDirectory` and `SignInFailedWithReason` of `Planner/Features/CalendarSyncDialog`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.
