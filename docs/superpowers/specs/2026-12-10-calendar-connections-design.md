@@ -253,3 +253,51 @@ Each phase ships on its own and leaves the planner working.
 - How the connection id appears in routes (`/api/connections/:id/...` or similar) and in the OAuth `state`.
 - The read cycle's home (the server process, alongside today's sync rounds) and how the grids receive From events.
 - Exact wording in ru, en and es within the meanings above.
+
+## Rulings while building phase 1 (2026-12-10)
+
+The builder's calls inside what the owner approved, each with what it costs if it is wrong.
+
+- **The first connection keeps the app's name as its id** (`google`, `outlook`); the next ones are the name and eight
+  hex characters (`outlook-3f9a0c1b`). Today's `sync.json` and history steps need no rewrite. If wrong: the id does not
+  say which account it is, and renaming ids later means rewriting `sync.json` keys and history sources.
+- **Choices live in the connection's part of `sync.json`** (`choices`). A part without them reads as Two-way for
+  everything plus new calendars when it ever synced (a last round or calendars), and as a new connection waiting for
+  its choice when it never did, so sign-in writes nothing and the MCP process never races the server. If wrong: a
+  connection signed in before this change that never finished a round, or a plan id seen for the first time, asks for
+  its choice once.
+- **`local.json` keeps `connections: {<id>: {provider, account, refreshToken, connectedAt}}`**; the app's client and
+  its pending sign-in stay under the app. Today's `<app>.refreshToken` reads as the connection `<app>` and moves on the
+  next write. If wrong: a build from before this change, run on the moved file, sees the app as not connected.
+- **Matching a sign-in to a connection:** the same address (any case) is that connection; otherwise the connection the
+  sign-in was started for, when either address is unknown; otherwise a new connection. Addresses not known yet are
+  learnt before matching (Outlook asks Graph with the stored token). If wrong: a Google connection from before this
+  change has no address (its token was granted without `openid email`) until it is signed in again from its own
+  dialog; adding that same Google account from "Add another account" meanwhile makes a second connection, which waits
+  for its choice and would write a second set of copies if saved.
+- **An address that cannot be read never fails a sign-in;** the connection is named by its app alone. If wrong: rule 4
+  cannot match it, as above.
+- **"Add another {app} account"** is a row under the connections for each app that has one connected, and goes straight
+  to the app's sign-in; an app with none is set up from its own row. No app picker. If wrong: one more click to find
+  where to add an account of an app with none.
+- **A failed sign-in of a new account comes back to the app's first connection's dialog** (`link=<app>`), which now
+  shows a sign-in end even when it is connected. The app's own words are kept per app, not per connection, since a
+  failed new account has no connection. If wrong: one account's dialog shows another account's failed sign-in until a
+  sign-in goes through.
+- **The callback keeps the app's words only for a sign-in the planner started,** matched by `state` and at most 10
+  minutes old. If wrong: a sign-in left open longer than 10 minutes ends `failed` with no words; signing in again works.
+- **The OAuth callback address stays `/api/<app>/callback`**; the connection travels in the pending sign-in kept on the
+  server, found by `state`. App registrations need no change. If wrong: nothing visible.
+- **Google's setup step lists `openid email`** beside the calendar scope. If wrong: a client that refuses them makes
+  the sign-in fail with Google's words, shown in the dialog.
+- **A saved choice names every plan calendar,** so "Send new plan calendars here" decides only for calendars made
+  after the save. If wrong: none; the toggle reads as its words say.
+- **An unticked calendar's edits made in the account before the round are still taken in by that round,** then its
+  copy is deleted. If wrong: an edit made there just before unticking reaches the plan.
+- **A disconnected connection stays listed,** named by its address, with Connect; phase 1 has no Forget. If wrong: the
+  list keeps accounts no longer used.
+- **History and the "taken from" notice name the connection's account;** the history dialog's icon names the app only,
+  and steps recorded before this change name the app (the same id as its first connection). If wrong: in the history
+  dialog two accounts of one app look alike.
+- **Integrations marks a connection that waits for its choice** like one with edits waiting, so the `⋮` menu shows it
+  needs the owner. If wrong: one more dot to clear.

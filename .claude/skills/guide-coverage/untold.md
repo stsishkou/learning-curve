@@ -82,5 +82,15 @@ Features built after the guide's pinned commit that no chapter tells.
   Microsoft's AADSTS codes get instructions of their own, and the app's words stay on the server instead of the link.
   A calendar name Outlook already has stops a round as `name-taken`. Visual: the stories `NameTaken`,
   `OutlookOneDirectory` and `SignInFailedWithReason` of `Planner/Features/CalendarSyncDialog`.
+- **Several calendar connections** (area: Planner)
+  Source: `docs/superpowers/specs/2026-12-10-calendar-connections-design.md` (rulings at its end),
+  `docs/superpowers/plans/2026-12-10-calendar-connections-phase-1.md`, `docs/specs/calendar-sync.md` (Connections, What
+  a connection receives); commits `bf121d1`, `157ad12`, `218d8bd`, `5059466`. Chapter 18, `calendar-sync`, tells one
+  account per app keyed by the app's name; now a connection id runs through the ports (`CalendarSignIn.connections`,
+  `CalendarTokens.token(owner, connection, renew)`, `SyncStateStore` by connection, `CalendarConnector.accountOf`), the
+  first connection keeps the app's name so today's files load unchanged, `local.json` keeps `connections`, each
+  connection has a choice (Two-way, One-way, Send new plan calendars here) that is no `PlanChange`, and a history step
+  names its connection. Visual: the stories `SeveralAccounts` of `Planner/Features/IntegrationsDialog` and
+  `ChoosingCalendars`, `ConnectedWithChoices`, `UntickAsksFirst` of `Planner/Features/CalendarSyncDialog`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.

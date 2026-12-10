@@ -268,8 +268,11 @@ A folder with its own public entry is the default. It becomes a package only whe
   its loader finds `highs.wasm`. How it works: [rebalancing.md](rebalancing.md).
 - **State kept for the calendars that read the plan** (the version of each event in the feeds): the untracked
   `data/sync.json`, written only by `plan-data/fs`; the rules that compute it are pure, in `plan-domain/core`
-  (`revisions.ts`). A calendar app's tokens and client are in `data/local.json`. An edit made in an app reaches the plan only
-  as a `PlanChange` stored by the plan service with the app as its source, a history step like any other.
+  (`revisions.ts`). A calendar app's client is in `data/local.json`, and so is each **connection**: one account of an
+  app, with its id (the app's name for the first, the name and a suffix for the others), its address and its token.
+  `sync.json` keeps a part per connection, with the plan calendars it receives (`choices`, `plan-domain/sync`), which are
+  not plan edits. An edit made in an app reaches the plan only as a `PlanChange` stored by the plan service with the
+  connection as its source, a history step like any other. Rules: `docs/specs/calendar-sync.md`.
 - **A screen for the stopwatch** (the Focus page, a desktop or watch app) speaks one protocol: `GET /api/focus` for the
   snapshot, `POST /api/focus` for a press, `GET /api/focus/events` for changes. Its types, parser, JSON Schema and fixtures
   are in `plan-domain/src/focus`; the rules run in `FocusService`, so a screen draws and keeps time and decides nothing. A
@@ -300,9 +303,9 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/history.json` | `plan-data/fs` | no; undo and redo steps |
 | `packages/plan-data/data/focus.json` | `plan-data/fs`, for the web server only | no; the shared stopwatch, its rhythm and the place in it |
 | `packages/plan-data/data/notes.json` | `plan-data/fs`, for the web server only | no; the owner's session notes |
-| `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state |
+| `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state and choices, per connection |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
-| `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets and the busy-feed address |
+| `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |
 | `packages/plan-data/data/library/` | `plan-data/fs` | no; plan files with versions |
 
 ## How the principles map
