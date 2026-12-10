@@ -16,6 +16,8 @@ const fresh: CalendarSyncStatus = {
   lastRound: null,
   takenAt: null,
   error: null,
+  errorCalendar: null,
+  signInError: null,
 }
 const connected: CalendarSyncStatus = {
   ...fresh,
@@ -101,6 +103,7 @@ export const OutlookNotSetUp: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await waitFor(() => expect(body.getByRole('link', { name: m.outlook_link_register() })).toBeVisible())
     await expect(body.getByText(`${window.location.origin}/api/outlook/callback`)).toBeVisible()
+    await expect(body.getByText(m.outlook_step_register_fix())).toBeVisible()
     await userEvent.type(body.getByLabelText(m.sync_client_id()), '00000000-0000-0000-0000-000000000000')
     await userEvent.type(body.getByLabelText(m.sync_client_secret()), 'secret')
     await userEvent.click(body.getByRole('button', { name: m.sync_save_connect() }))
@@ -130,13 +133,59 @@ export const SignInCancelled: Story = {
   },
 }
 
+/** Connected: what the sync holds, and what deleting and disconnecting do, a click away. */
 export const Connected: Story = {
   args: { status: connected },
   play: async ({ args, canvasElement }) => {
+    const app = m.sync_app_google()
     const body = within(canvasElement.ownerDocument.body)
     await waitFor(() => expect(body.getByText(m.sync_counts({ calendars: 6, events: 148 }))).toBeVisible())
+    await expect(body.getByText(m.sync_safe_event({ app }))).not.toBeVisible()
+    await userEvent.click(body.getByText(m.sync_safe_title()))
+    await expect(body.getByText(m.sync_safe_event({ app }))).toBeVisible()
+    await expect(body.getByText(m.sync_safe_planner({ app }))).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: m.sync_sync_now() }))
     await expect(args.onSync).toHaveBeenCalled()
+  },
+}
+
+/** Outlook already has a calendar named like one of the plan's: the note names it and says what to do. */
+export const NameTaken: Story = {
+  args: { status: { ...connected, provider: 'outlook', error: 'name-taken', errorCalendar: 'AI Journey' } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const note = m.sync_problem_name_taken({ app: m.sync_app_outlook(), name: 'AI Journey' })
+    await waitFor(() => expect(body.getByText(note)).toBeVisible())
+  },
+}
+
+/** The app registration lets in one directory only: the note says where to change that, and the way round. */
+export const OutlookOneDirectory: Story = {
+  args: { status: { ...outlook, configured: true }, ended: 'one-directory' },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText(m.outlook_problem_one_directory())).toBeVisible())
+    await expect(body.getByRole('link', { name: m.outlook_link_apps() })).toBeVisible()
+  },
+}
+
+/** The secret's ID was pasted for the secret: the note says to paste the Value. */
+export const OutlookSecretId: Story = {
+  args: { status: { ...outlook, configured: true }, ended: 'secret-id' },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText(m.outlook_problem_secret_id())).toBeVisible())
+  },
+}
+
+/** A refusal the planner has no advice for shows the app's own words, which the server kept. */
+export const SignInFailedWithReason: Story = {
+  args: { status: { ...outlook, configured: true, signInError: 'AADSTS90002: Tenant not found.' }, ended: 'failed' },
+  play: async ({ canvasElement }) => {
+    const app = m.sync_app_outlook()
+    const body = within(canvasElement.ownerDocument.body)
+    const note = m.sync_connect_failed_said({ app, words: 'AADSTS90002: Tenant not found.' })
+    await waitFor(() => expect(body.getByText(note)).toBeVisible())
   },
 }
 

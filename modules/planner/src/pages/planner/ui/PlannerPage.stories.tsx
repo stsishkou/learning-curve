@@ -457,6 +457,8 @@ const signedOut: CalendarSyncStatus = {
   lastRound: Date.UTC(2026, 10, 20),
   takenAt: null,
   error: 'reconnect',
+  errorCalendar: null,
+  signInError: null,
 }
 const signedOutSource: CalendarSyncSource = {
   status: signedOut,

@@ -20,6 +20,7 @@ export function OutlookSetup({ callback, id, secret, onClient }: SetupProps) {
         <span>
           <PageLink href={ENTRA_PAGES.register}>{m.outlook_link_register()}</PageLink>
         </span>
+        <p className="text-[12.5px] text-muted">{m.outlook_step_register_fix()}</p>
       </Step>
       <Step n={2} text={m.outlook_step_redirect()}>
         {callback && <CopyValue value={callback} />}

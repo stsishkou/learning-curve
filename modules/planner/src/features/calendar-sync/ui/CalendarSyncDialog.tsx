@@ -7,7 +7,7 @@ import { useId, useState, useSyncExternalStore, type ComponentType, type ReactNo
 import { appName, appTitle } from '../../../shared/lib'
 import type { CalendarSyncStatus, SignInEnd } from '../model/source'
 import { CONSOLE_PAGES, GoogleSetup } from './GoogleSetup'
-import { OutlookSetup } from './OutlookSetup'
+import { ENTRA_PAGES, OutlookSetup } from './OutlookSetup'
 import { NOTE, PageLink, type SetupProps } from './setup-parts'
 
 interface Props {
@@ -55,23 +55,47 @@ const useOrigin = () =>
 /** What went wrong, in words that say what to do about it. */
 function problemNote(
   code: string,
-  provider: CalendarProvider,
+  status: CalendarSyncStatus,
   connectUrl: string,
 ): { text: ReactNode; quiet?: boolean } {
+  const { provider, errorCalendar, signInError } = status
   const app = appName(provider)
   switch (code) {
     case 'reconnect':
       return { text: m.sync_reconnect({ app }) }
     case 'client':
-      return { text: m.sync_problem_client({ app }) }
+      return {
+        text:
+          provider === 'outlook'
+            ? `${m.sync_problem_client({ app })} ${m.outlook_client_value()}`
+            : m.sync_problem_client({ app }),
+      }
     case 'denied':
       return { text: m.sync_denied({ app }) }
     case 'failed':
-      return { text: m.sync_connect_failed({ app }) }
+      return {
+        text: signInError ? m.sync_connect_failed_said({ app, words: signInError }) : m.sync_connect_failed({ app }),
+      }
     case 'offline':
       return { text: m.sync_problem_offline({ app }), quiet: true }
     case 'mailbox':
       return { text: m.outlook_problem_mailbox() }
+    case 'name-taken':
+      return {
+        text: errorCalendar ? m.sync_problem_name_taken({ app, name: errorCalendar }) : m.sync_failed({ reason: code }),
+      }
+    case 'one-directory':
+      return {
+        text: (
+          <>
+            {m.outlook_problem_one_directory()} <PageLink href={ENTRA_PAGES.apps}>{m.outlook_link_apps()}</PageLink>
+          </>
+        ),
+      }
+    case 'secret-id':
+      return { text: m.outlook_problem_secret_id() }
+    case 'secret-expired':
+      return { text: m.outlook_problem_secret_expired() }
     case 'api-off':
       return {
         text: (
@@ -147,7 +171,7 @@ export function CalendarSyncDialog(props: Props) {
   const note =
     code === 'call'
       ? { text: m.sync_failed({ reason: failure || error }) }
-      : code && problemNote(code, provider, connectUrl)
+      : code && problemNote(code, status, connectUrl)
 
   return (
     <Modal
@@ -222,6 +246,18 @@ export function CalendarSyncDialog(props: Props) {
                   : m.sync_not_synced()}
             </p>
           </div>
+        )}
+        {connected && (
+          <details className="mt-3 text-[13px]/[1.45]">
+            <summary className="cursor-pointer text-muted hover:text-ink">{m.sync_safe_title()}</summary>
+            <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[12.5px] text-muted">
+              <li>{m.sync_safe_other({ app })}</li>
+              <li>{m.sync_safe_ours({ app })}</li>
+              <li>{m.sync_safe_event({ app })}</li>
+              <li>{m.sync_safe_disconnect({ app })}</li>
+              <li>{m.sync_safe_planner({ app })}</li>
+            </ul>
+          </details>
         )}
         {note && (
           <p className={`mt-3 ${note.quiet ? 'text-[13px]/[1.45] text-muted' : NOTE}`} role="alert">

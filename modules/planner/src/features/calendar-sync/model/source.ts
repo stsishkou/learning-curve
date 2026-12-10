@@ -19,14 +19,30 @@ export interface CalendarSyncStatus {
   /** When an edit made in the app was last taken into the plan, UTC epoch ms */
   takenAt: number | null
   /**
-   * A problem the dialog explains (`reconnect`, `client`, `scope`, `offline`; `api-off` for Google, `mailbox` for
-   * Outlook), or what failed
+   * A problem the dialog explains (`reconnect`, `client`, `scope`, `offline`, `name-taken`; `api-off` for Google,
+   * `mailbox` for Outlook), or what failed
    */
   error: string | null
+  /** The calendar name the app already has, with the error `name-taken` */
+  errorCalendar: string | null
+  /** The app's own words for the last sign-in that ended `failed`, kept by the server */
+  signInError: string | null
 }
 
-/** How a sign-in to a calendar app came back to the planner. */
-export const SIGN_IN_ENDS = ['connected', 'failed', 'denied', 'scope', 'client'] as const
+/**
+ * How a sign-in to a calendar app came back to the planner. A code from this list is all the address carries: words
+ * from a link would be anyone's.
+ */
+export const SIGN_IN_ENDS = [
+  'connected',
+  'failed',
+  'denied',
+  'scope',
+  'client',
+  'one-directory',
+  'secret-id',
+  'secret-expired',
+] as const
 export type SignInEnd = (typeof SIGN_IN_ENDS)[number]
 
 /** One calendar app as the host offers it. Every call rejects with the reason when it fails. */

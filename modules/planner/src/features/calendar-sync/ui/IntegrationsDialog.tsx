@@ -77,6 +77,7 @@ function appAction(
 }
 
 const HEADING = 'mt-4 mb-1.5 text-[12px] font-semibold tracking-wide text-muted uppercase'
+const HINT = 'mb-2 text-[12.5px]/[1.45] text-pretty text-muted'
 const ICON = { size: 17, 'aria-hidden': true } as const
 
 /**
@@ -96,6 +97,7 @@ export function IntegrationsDialog({ open, apps, working, busy, onExport, onApp,
       {apps.length > 0 && (
         <>
           <h3 className={HEADING}>{m.integrations_sync()}</h3>
+          <p className={HINT}>{m.integrations_sync_hint()}</p>
           <ul className="grid gap-1.5">
             {apps.map((status) => (
               <Row
@@ -112,6 +114,7 @@ export function IntegrationsDialog({ open, apps, working, busy, onExport, onApp,
       {(busy !== undefined || onExport !== undefined) && (
         <>
           <h3 className={HEADING}>{m.integrations_one_way()}</h3>
+          <p className={HINT}>{m.integrations_one_way_hint()}</p>
           <ul className="grid gap-1.5">
             {busy && (
               <Row

@@ -16,6 +16,8 @@ const google: CalendarSyncStatus = {
   lastRound: Date.UTC(2026, 10, 23, 10, 15),
   takenAt: null,
   error: null,
+  errorCalendar: null,
+  signInError: null,
 }
 const outlook: CalendarSyncStatus = { ...google, provider: 'outlook', configured: false, connectedAt: null }
 
@@ -45,6 +47,9 @@ export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await waitFor(() => expect(body.getByText(m.outlook_calendar())).toBeVisible())
+    // Each heading says what its integrations do, and what they leave alone.
+    await expect(body.getByText(m.integrations_sync_hint())).toBeVisible()
+    await expect(body.getByText(m.integrations_one_way_hint())).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: new RegExp(m.outlook_calendar()) }))
     await expect(args.onApp).toHaveBeenCalledWith('outlook')
     await userEvent.click(body.getByRole('button', { name: new RegExp(m.export_to_calendar()) }))
@@ -76,3 +81,23 @@ export const NeedsAttention: Story = {
 
 /** Where the plan cannot change, only what goes one way is offered. */
 export const ReadOnly: Story = { args: { apps: [], busy: undefined } }
+
+/** A calendar name Outlook already has stopped its sync: the row asks for attention. */
+export const NameTaken: Story = {
+  args: {
+    apps: [
+      google,
+      {
+        ...outlook,
+        configured: true,
+        connectedAt: google.connectedAt,
+        error: 'name-taken',
+        errorCalendar: 'AI Journey',
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText(m.integrations_attention())).toBeVisible())
+  },
+}
