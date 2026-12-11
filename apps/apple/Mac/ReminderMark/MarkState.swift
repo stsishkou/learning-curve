@@ -11,8 +11,13 @@ final class MarkState {
     /// What a hop multiplies the mark's size by
     var squash = 1.0
     var hopping = false
-    /// How far sideways the card is moved to stay on the screen
-    var cardShift = 0.0
+    /// Where the card opens from the mark, to stay on the screen
+    var cardPlace = CardPlace()
+    /// The card's size as last drawn: its place and the reach of the pointer on it are reckoned from it
+    var cardSize = CGSize.zero
+    /// Where the pointer is in the mark's window, y down; kept only while the card is open, for what lights up
+    /// under it
+    var pointer: CGPoint?
     /// A press has something to do: this person may command the stopwatch
     var startable = false
     /// Later has something to move: the reminder is of a session this person may put off

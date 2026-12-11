@@ -13,13 +13,19 @@ struct MarkView: View {
     var shift: () -> Void = {}
     /// A look other than the chosen one, for a picture of it
     var wearing: MarkLook?
+    /// The card in full or short, whatever Settings keep, for a picture of it
+    var fullCard: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breath = MarkBreath()
 
+    /// The space the pointer and the card's parts are reckoned in: the window's, y down
+    nonisolated static let space = "mark"
+
     /// The window never changes its size: the mark swells and the card opens inside it. The room left over is
     /// clear, and the window lets every click through while the pointer is off the mark.
-    /// Wide enough for the card pushed all the way in from a screen's edge: its half, and the most it shifts.
-    static let canvas = CGSize(width: 2 * (MarkCard.width - MarkPlace.margin + 8), height: 320)
+    static let canvas = CardPlace.room(
+        for: CGSize(width: MarkCard.width, height: MarkCard.tallest), head: MarkCard.head, margin: MarkPlace.margin
+    )
 
     var body: some View {
         ZStack {
@@ -30,23 +36,16 @@ struct MarkView: View {
                     mark(reminder, at: moment.date, still: still)
                 }
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.2).combined(with: .opacity))
-                if state.hovered {
-                    MarkCard(
-                        reminder: reminder,
-                        tint: MarkTint.color(
-                            for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue,
-                            chosen: settings.tint.color
-                        ),
-                        pressed: pressed, startable: state.startable, snoozed: settings.markSnooze > 0 ? snoozed : nil, snooze: settings.markSnooze,
-                        later: state.movable ? later : nil, move: settings.markLater,
-                        shift: state.movable && settings.markShift ? shift : nil
-                    )
-                    .offset(x: state.cardShift)
-                    .transition(.scale(scale: 0.3).combined(with: .opacity))
-                }
             }
         }
         .frame(width: Self.canvas.width, height: Self.canvas.height)
+        // An overlay, so a card taller than the window is cut rather than moving the mark off its middle.
+        .overlay(alignment: .markMiddle) {
+            if let reminder = state.reminder, state.hovered {
+                card(reminder)
+            }
+        }
+        .coordinateSpace(.named(Self.space))
         .animation(
             // The timer's two paces: what opens under the pointer, and what leaves.
             state.hovered ? .smooth(duration: 0.38) : .easeIn(duration: 0.22), value: state.hovered
@@ -55,6 +54,69 @@ struct MarkView: View {
             state.reminder == nil ? .easeIn(duration: 0.22) : .spring(response: 0.34, dampingFraction: 0.6),
             value: state.reminder == nil
         )
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: fullCard ?? settings.markCardFull)
+    }
+
+    private func card(_ reminder: Reminder) -> some View {
+        let place = state.cardPlace
+        return MarkCard(
+            reminder: reminder,
+            tint: MarkTint.color(
+                for: reminder, overdue: MarkPulse(left: reminder.left, lead: reminder.lead).overdue,
+                chosen: settings.tint.color
+            ),
+            pressed: pressed,
+            startable: state.startable,
+            controls: controls,
+            full: fullCard ?? settings.markCardFull,
+            opensUp: place.opensUp,
+            pointer: state.pointer,
+            toggle: toggleCard
+        )
+        // The head lies over the mark, and the rest hangs from it the way the screen has room for.
+        .alignmentGuide(HorizontalAlignment.markMiddle) { $0.width / 2 - place.shift }
+        .alignmentGuide(VerticalAlignment.markMiddle) { place.opensUp ? $0.height - MarkCard.head / 2 : MarkCard.head / 2 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { state.cardSize = $0 }
+        .transition(
+            reduceMotion
+                ? .opacity : .scale(scale: 0.3, anchor: place.opensUp ? .bottom : .top).combined(with: .opacity)
+        )
+    }
+
+    /// What the card offers besides a click, as Settings and the reminder allow
+    private var controls: [MarkCardControl] {
+        var controls: [MarkCardControl] = []
+        if settings.markSnooze > 0 {
+            controls.append(
+                MarkCardControl(
+                    id: "snooze", title: "A bit later", symbol: "moon.zzz.fill",
+                    effect: Text("Hide the mark for \(settings.markSnooze) min. The plan stays as it is."),
+                    action: snoozed
+                )
+            )
+        }
+        if state.movable {
+            controls.append(
+                MarkCardControl(
+                    id: "later", title: "Later", symbol: "arrow.clockwise",
+                    effect: Text("Move it about \(settings.markLater) min later"), action: later
+                )
+            )
+        }
+        if state.movable, settings.markShift {
+            controls.append(
+                MarkCardControl(
+                    id: "shift", title: "Shift later", symbol: "arrow.right.to.line",
+                    effect: Text("Move it about \(settings.markLater) min later, and what follows out of its way"),
+                    action: shift
+                )
+            )
+        }
+        return controls
+    }
+
+    private func toggleCard() {
+        settings.markCardFull.toggle()
     }
 
     private var press: some Gesture {
@@ -76,7 +138,7 @@ struct MarkView: View {
                 time: still ? 0 : date.timeIntervalSinceReferenceDate, gaze: state.gaze, flight: state.flight,
                 crawl: state.crawl
             )
-            Text(verbatim: MarkCard.time(reminder.left))
+            Text(verbatim: reminder.countdown)
                 .font(.system(size: 8.5, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.white)
@@ -92,7 +154,7 @@ struct MarkView: View {
                 .gesture(press)
                 .accessibilityElement()
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Text(verbatim: MarkCard.time(reminder.left)))
+                .accessibilityLabel(Text(verbatim: reminder.countdown))
         }
     }
 

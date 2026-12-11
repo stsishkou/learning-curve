@@ -94,25 +94,35 @@ enum Snapshots {
                         )
                     }
                 }
-                write(
-                    MarkView(settings: model.settings, state: mark(left: 252, hovered: true)),
-                    to: directory.appending(path: "mark-card.png"),
-                    over: desk
-                )
-                let lesson = Data(
-                    ##"{"uid":"picture","title":"ADK: tools (2/3)","calendar":"adk","calendarName":"ADK","labels":[],"color":"#2F5BEA","start":"2026-12-07T14:00","end":"2026-12-07T15:00","planned":60,"state":"open","allDay":false}"##
-                        .utf8
-                )
-                if let session = try? JSONDecoder().decode(FocusSession.self, from: lesson) {
-                    let both = mark(left: 252, hovered: true)
-                    both.reminder = Reminder(reason: .session(session), id: "picture", left: 252_000, lead: 600_000)
-                    both.movable = true
-                    both.startable = true
+                for full in [false, true] {
+                    let end = full ? "-full" : ""
                     write(
-                        MarkView(settings: model.settings, state: both),
-                        to: directory.appending(path: "mark-card-session.png"),
+                        MarkView(settings: model.settings, state: mark(left: 252, hovered: true), fullCard: full),
+                        to: directory.appending(path: "mark-card\(end).png"),
                         over: desk
                     )
+                    for (name, title) in [
+                        ("session", "ADK: tools (2/3)"),
+                        ("long", "Agent Development Kit — Multi-agent systems: delegation, shared memory and tools (2/3)"),
+                    ] {
+                        let lesson = Data(
+                            ##"{"uid":"picture","title":"\##(title)","calendar":"adk","calendarName":"ADK","labels":["Google"],"color":"#2F5BEA","start":"2026-12-07T14:00","end":"2026-12-07T15:00","planned":60,"state":"open","allDay":false}"##
+                                .utf8
+                        )
+                        guard let session = try? JSONDecoder().decode(FocusSession.self, from: lesson) else { continue }
+                        for up in [false, true] where !up || name == "session" {
+                            let both = mark(left: 252, hovered: true)
+                            both.reminder = Reminder(reason: .session(session), id: "picture", left: 252_000, lead: 600_000)
+                            both.movable = true
+                            both.startable = true
+                            both.cardPlace = CardPlace(opensUp: up)
+                            write(
+                                MarkView(settings: model.settings, state: both, fullCard: full),
+                                to: directory.appending(path: "mark-card-\(name)\(end)\(up ? "-up" : "").png"),
+                                over: desk
+                            )
+                        }
+                    }
                 }
                 // The menu-bar window offers its content less room than a picture does: a list that gives way
                 // then is empty on the screen and whole in the picture. The three heights must agree.
@@ -135,6 +145,8 @@ enum Snapshots {
         state.reminder = Reminder(reason: .work, id: "picture", left: left * 1000, lead: 600_000)
         state.hovered = hovered
         state.startable = hovered
+        // The pointer that opened the card is on the mark.
+        state.pointer = hovered ? CGPoint(x: MarkView.canvas.width / 2, y: MarkView.canvas.height / 2) : nil
         state.posed = 0.6
         return state
     }
@@ -146,6 +158,9 @@ enum Snapshots {
         host.frame = NSRect(origin: .zero, size: host.fittingSize)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        // What a view learns of its own frame reaches it on the pass after the first, as on the screen.
+        RunLoop.main.run(until: .now + 0.05)
         host.layoutSubtreeIfNeeded()
         guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: image)

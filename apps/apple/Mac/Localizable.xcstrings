@@ -327,7 +327,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un poco después"
+            "value": "En un rato"
           }
         }
       }
@@ -1388,6 +1388,94 @@
         }
       }
     },
+    "Click to go back to work": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы вернуться к работе"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to go back to work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para volver al trabajo"
+          }
+        }
+      }
+    },
+    "Click to put the mark away until the event is over": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы убрать метку до конца события"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to put the mark away until the event is over"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para quitar la marca hasta que acabe el evento"
+          }
+        }
+      }
+    },
+    "Click to start it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы начать"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to start it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para empezar"
+          }
+        }
+      }
+    },
+    "Click to take a break": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы сделать перерыв"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to take a break"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para tomar un descanso"
+          }
+        }
+      }
+    },
     "Clock difference": {
       "localizations": {
         "ru": {
@@ -2088,6 +2176,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agrupación"
+          }
+        }
+      }
+    },
+    "Hide the mark for %lld min. The plan stays as it is.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть метку на %lld мин. План не меняется."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the mark for %lld min. The plan stays as it is."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar la marca %lld min. El plan no cambia."
           }
         }
       }
@@ -3522,6 +3632,28 @@
         }
       }
     },
+    "Put it away": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put it away"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
     "Questions": {
       "localizations": {
         "ru": {
@@ -3566,6 +3698,28 @@
         }
       }
     },
+    "Read-only: a click starts nothing": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только чтение: нажатие ничего не начнёт"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only: a click starts nothing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo lectura: un clic no empieza nada"
+          }
+        }
+      }
+    },
     "Recent activity": {
       "localizations": {
         "ru": {
@@ -3606,28 +3760,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rojo"
-          }
-        }
-      }
-    },
-    "Remind again in %lld min": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Напомнить снова через %lld мин"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remind again in %lld min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avisar otra vez en %lld min"
           }
         }
       }
@@ -4046,6 +4178,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debía empezar a las %@"
+          }
+        }
+      }
+    },
+    "Show less": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свернуть"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver menos"
+          }
+        }
+      }
+    },
+    "Show more": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробнее"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver más"
           }
         }
       }
