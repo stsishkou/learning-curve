@@ -30,7 +30,8 @@ then goes into its row of [coverage.md](coverage.md).
   Chapter 30, `mac-app`. Commits: `271e0f7`, `6256706`, `ea786e9`, `0657b92`, `2899e0c`, `31a42c3`, `0b73bf6`;
   the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`; its Later, the stopwatch's `postpone` command that
   moves a session in the plan (`382938b`); Shift later, the same press with `push`, and the mark for any event with
-  a reminder (`ed7960e`, `bc076a0`, `1e3ba93`, `8d541f3`).
+  a reminder (`ed7960e`, `bc076a0`, `1e3ba93`, `8d541f3`); the short card and the full one, whose head stays over
+  the mark, and controls lit by a pointer the controller hands in (`7b43070`, `9fe5b79`).
   Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence
   of launch, snapshot and event stream.
 - **Plans in a database** (area: Database store)
