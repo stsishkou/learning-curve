@@ -47,7 +47,6 @@ final class AppSettings {
     var markMovable: Bool { didSet { store.set(markMovable, forKey: Key.markMovable) } }
     /// The mark hops to another place now and then
     var markFidget: Bool { didSet { store.set(markFidget, forKey: Key.markFidget) } }
-    /// Minutes a reminder is silent after Later; 0 for no Later at all
     /// Seconds between two hops; 0 for a wait picked at random each time
     var markFidgetEvery: Int { didSet { store.set(markFidgetEvery, forKey: Key.markFidgetEvery) } }
     static let fidgetPaces = [15, 30, 60, 120, 300]
@@ -56,8 +55,12 @@ final class AppSettings {
     /// The card also has Shift later, which moves what the event would then lie over
     var markShift: Bool { didSet { store.set(markShift, forKey: Key.markShift) } }
     static let laters = [5, 10, 15, 30]
+    /// Minutes A bit later hides the mark for; 0 for no such button
     var markSnooze: Int { didSet { store.set(markSnooze, forKey: Key.markSnooze) } }
     static let snoozes = [5, 10, 15]
+    /// The mark's card opens in full: the reminder's details, and each control with what it does. The card's own
+    /// switch sets it, and it stays for the next card.
+    var markCardFull: Bool { didSet { store.set(markCardFull, forKey: Key.markCardFull) } }
 
     private enum Key {
         static let address = "address"
@@ -89,6 +92,7 @@ final class AppSettings {
         static let markShift = "markShift"
         static let markFidgetEvery = "markFidgetEvery"
         static let markWander = "markWander"
+        static let markCardFull = "markCardFull"
     }
 
     init(store: UserDefaults = .standard) {
@@ -130,6 +134,7 @@ final class AppSettings {
         markLater = Self.laters.contains(later) ? later : 0
         markShift = store.bool(forKey: Key.markShift)
         markSnooze = Self.snoozes.contains(store.integer(forKey: Key.markSnooze)) ? store.integer(forKey: Key.markSnooze) : 0
+        markCardFull = store.bool(forKey: Key.markCardFull)
     }
 
     /// The server to talk to: the address as typed when it is one, the local planner otherwise.

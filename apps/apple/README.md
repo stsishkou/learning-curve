@@ -68,8 +68,11 @@ about the plan. The hints read the snapshot's `progress`; a planner older than t
 While an event with a reminder is about to start, or a block is ending, a small breathing mark sits at a random place
 of the desktop and grows louder as the time runs out; the pointer opens its card and a click does what it reminds of.
 The card can put the event off (Later), or put it off and push what it would then lie over (Shift later); the server
-works out both. Its rules are
-`docs/specs/desktop-app-mark.md`. It lives in two clear windows (`Mac/ReminderMark/MarkPanelController.swift`): a small
+works out both. The card is short by default, and a switch in its head opens it in full, with the event's details
+and a line per control that says what it does. Its head lies over the mark, so the switch stays under the pointer
+whichever way the card opens (`FocusKit/Reminders/CardPlace.swift`). The panel is never the active window, so
+SwiftUI's own hover does not work there: the controller hands the card the pointer's place, and each control lights
+up by its own frame (`MarkHoverButton.swift`). Its rules are `docs/specs/desktop-app-mark.md`. It lives in two clear windows (`Mac/ReminderMark/MarkPanelController.swift`): a small
 one that lets every click through until the pointer is on the mark, and one over the whole screen, shown only while a
 hop draws its path. The blur under the mark is the system's (`BackdropBlur.swift`), cut to the look's shape; its
 strength cannot be set, so the breath shows in size, density and glow.
@@ -95,7 +98,8 @@ the TypeScript side's own fixtures in `packages/plan-domain/src/notes/fixtures/`
 ## Looking at the app without a screen
 
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds
-(`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings-<tab>.png`, `mark-<look>-<stage>.png`, `mark-card.png`. Add `-AppleLanguages "(en)"` to
+(`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings-<tab>.png`, `mark-<look>-<stage>.png`, and the card short and full: `mark-card.png`, `mark-card-session.png`, `mark-card-long.png` (a long title),
+`mark-card-session-up.png` (opened upward), each also with `-full`. Add `-AppleLanguages "(en)"` to
 see another language and `-dark YES` to see them in the dark.
 
 ## Not here yet

@@ -1,6 +1,6 @@
 # Desktop app rules: the reminder mark
 
-Reviewed: 2026-12-08 at 117ec80. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+Reviewed: 2026-12-11 at 7e047b5. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-06-reminder-mark-design.md` and `docs/superpowers/specs/2026-12-08-shift-later-design.md`.
 
 These rules cover the reminder mark of the Mac app in `apps/apple`: what it reminds of, how loud it is, where it sits
@@ -15,7 +15,10 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 - **zero**: the moment a reminder counts to: the event's start, or the block's end.
 - **lead**: how long before its zero a reminder becomes due.
 - **usual lead**: the lead Settings keeps for an event with no reminder of its own.
-- **card**: what opens from the mark under the pointer, with the time to zero and the reason.
+- **card**: what opens from the mark under the pointer. Its **head**, a strip across it, holds the sign of what a
+  click does, the time to zero, the reason, and the switch between the **short card** and the **full card**.
+- **control**: a button on the card that answers a reminder other than a click on it: A bit later, Later or Shift
+  later.
 - **hop**: the mark's move to another place of the screen.
 
 ## What is due
@@ -69,6 +72,8 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func anEventsMarkHidesOnAPress"
   Pin: `apps/apple/Mac/ReminderMark/MarkPanelController.swift` "snoozed[reminder.id] = .infinity"
   Why: such an event has nothing to start, and a mark no click answers would stay until the event ends.
+- **MAC-mark-put-away-sign** (holds) The card of an event that is no session shows a check as its sign.
+  Pin: `apps/apple/Mac/ReminderMark/Reminder+Card.swift` "if hidesOnPress { return ("Put it away", "checkmark") }"
 - **MAC-mark-put-off** (holds) The card of an event's reminder has a Later button, unless Settings switch it off. It asks
   the server to put the event off by the minutes set there (5, 10, 15 or 30; 10 as the app comes). The server counts
   them from the press, or from the event's start when that is still ahead, takes the nearest five minutes that is
@@ -87,7 +92,7 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 - **MAC-mark-shift** (holds) Beside Later the card has a Shift later button, unless Settings switch it or Later off.
   It asks for the same move with `push`, and the server then also moves what MAC-mark-shift-chain names.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func shiftLaterAsksForThePush"
-  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "shift: state.movable && settings.markShift ? shift : nil"
+  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "if state.movable, settings.markShift {"
   Why: the owner, 2026-12-08: a shift moves "appropriatelly all events in a row to avoid overflow".
 - **MAC-mark-shift-chain** (holds) With `push`, an event of that day that a moved event now lies over, and did not lie
   over before the press, starts where that event ends and keeps its length; it is then a moved event itself. An event
@@ -118,6 +123,34 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a repeat is moved for that day only"
 - **MAC-mark-through** (holds) A click anywhere but on the mark or its card goes to what lies under it.
   Pin: `apps/apple/Mac/ReminderMark/MarkPanel.swift` "Until the pointer is on the mark, every click belongs to what lies under the window."
+
+## The card
+
+- **MAC-mark-card-head** (holds) The card's head lies over the mark. The rest of the card hangs below the head, or
+  above it when the screen has more room above and not enough below, and the head does not move when the card
+  changes between short and full. Sideways the card moves just enough to stay 8 pt inside the screen.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CardPlaceTests.swift` "func inTheOpenTheCardHangsBelowAHeadOverTheMark"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CardPlaceTests.swift` "func withoutRoomBelowItOpensUpAndStaysOnTheScreen"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CardPlaceTests.swift` "func theHeadDoesNotMoveWhenTheCardGrowsWhicheverWayItOpens"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/CardPlaceTests.swift` "func nearASideTheCardMovesJustEnoughToStayOnTheScreen"
+  Why: the pointer that opened the card stays on the switch it pressed, and no control slides under it.
+- **MAC-mark-card-short** (holds) The short card is 340 pt wide. Its head says the reason in one line, cut at its end
+  when longer, and its controls follow in one row of words with their signs, or one under another when the words do
+  not fit side by side.
+  Pin: `apps/apple/Mac/ReminderMark/MarkCard.swift` "static let width = 340.0"
+  Pin: `apps/apple/Mac/ReminderMark/MarkCardControls.swift` "MarkChipRow(spacing: 6) { chips }"
+  Why: the owner, 2026-12-11: the card on hover "is too wide"; it was one strip of up to 620 pt.
+- **MAC-mark-card-full** (holds) The full card is as wide as the short one. It says the reason at its length, up to
+  three lines, the event's calendar and hours and what a click does, and gives each control a line of its own that
+  says what it does. The switch in the head opens and closes it, and the choice stays for the next card.
+  Pin: `apps/apple/Mac/Settings/AppSettings.swift` "var markCardFull: Bool"
+  Pin: `apps/apple/Mac/ReminderMark/MarkCardDetails.swift` "reminder.clickHint(startable: startable)"
+  Why: the owner, 2026-12-11: a view "that could help to review reminder popup description more clear".
+- **MAC-mark-card-lit** (holds) The control under the pointer is lighter than the others, and the sign of what a
+  click does is ringed while the pointer is on a part of the card that a click answers.
+  Pin: `apps/apple/Mac/ReminderMark/MarkHoverButton.swift` "MarkCardButtonStyle(hovered: pointer.map(frame.contains) ?? false"
+  Pin: `apps/apple/Mac/ReminderMark/MarkCard.swift` "lit: pointer.map { face.contains($0) || full && details.contains($0) } ?? false"
+  Why: the owner, 2026-12-11: "use its controls more precise".
 
 ## How loud
 

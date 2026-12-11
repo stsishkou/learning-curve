@@ -113,6 +113,7 @@ final class MarkPanelController {
         press = nil
         state.reminder = nil
         state.hovered = false
+        state.pointer = nil
         panel?.ignoresMouseEvents = true
         // The mark shrinks away before its window goes, as the timer does when it is closed.
         Task { [weak self] in
@@ -156,6 +157,9 @@ final class MarkPanelController {
         let onMark = hypot(pointer.x - middle.x, pointer.y - middle.y) <= reach
         let inside = onMark || (state.hovered && card.contains(pointer))
         if state.hovered != inside { state.hovered = inside }
+        // The card's size changes when it opens in full or short, and its place with it.
+        placeCard()
+        point(pointer)
         if paced != model.settings.markFidgetEvery { schedule() }
         if panel?.ignoresMouseEvents == inside { panel?.ignoresMouseEvents = !inside }
         wander(reminder, held: inside)
@@ -180,10 +184,26 @@ final class MarkPanelController {
 
     /// Where the card is drawn, with a little slack so its edge does not shake the pointer off
     private var card: CGRect {
-        CGRect(
-            x: middle.x + state.cardShift - MarkCard.width / 2, y: middle.y - MarkCard.height / 2,
-            width: MarkCard.width, height: MarkCard.height
-        ).insetBy(dx: -6, dy: -6)
+        state.cardPlace.frame(state.cardSize, head: MarkCard.head, mark: middle).insetBy(dx: -6, dy: -6)
+    }
+
+    /// The card opens where the screen has room for it as it is now, short or full.
+    private func placeCard() {
+        let size = state.cardSize == .zero ? CGSize(width: MarkCard.width, height: MarkCard.head) : state.cardSize
+        let place = CardPlace.of(size, head: MarkCard.head, mark: middle, in: area)
+        if state.cardPlace != place { state.cardPlace = place }
+    }
+
+    /// Tells the card where the pointer is, so what a click would take lights up.
+    private func point(_ pointer: CGPoint) {
+        guard state.hovered, let frame = panel?.frame else {
+            if state.pointer != nil { state.pointer = nil }
+            return
+        }
+        // A screen counts up from its bottom, a view down from its top.
+        let local = CGPoint(x: pointer.x - frame.minX, y: frame.maxY - pointer.y)
+        if let seen = state.pointer, hypot(seen.x - local.x, seen.y - local.y) < 0.5 { return }
+        state.pointer = local
     }
 
     // MARK: Press
@@ -260,9 +280,7 @@ final class MarkPanelController {
     private func place() {
         guard let panel else { return }
         let middle = middle
-        let reach = MarkCard.width / 2 + 8
-        let shift = area.width > 2 * reach ? min(max(middle.x, area.minX + reach), area.maxX - reach) - middle.x : 0
-        if state.cardShift != shift { state.cardShift = shift }
+        placeCard()
         panel.setFrameOrigin(
             NSPoint(x: middle.x - MarkView.canvas.width / 2, y: middle.y - MarkView.canvas.height / 2)
         )
