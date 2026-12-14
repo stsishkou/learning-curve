@@ -623,7 +623,7 @@ export function EventDialog({
                 type: 'event.add',
                 event: { ...values, ...(reminder === undefined || reminder === 'usual' ? {} : { reminder }) },
                 // One change, so one press of Undo takes back the day and what it moved together.
-                ...(busyDay && !values.rrule ? dayOff.follow : {}),
+                ...(busyDay ? dayOff.follow : {}),
               },
               'close',
             )

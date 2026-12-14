@@ -44,11 +44,11 @@ export interface DayOffAskState {
 }
 
 /**
- * The plan with `event` added, when it is a busy whole day that a form asks about: null for anything else, or for one
- * the plan would refuse.
+ * The plan with `event` added, when it is a busy whole day that a form asks about, repeating or not: null for anything
+ * else, or for one the plan would refuse.
  */
 export function planWithBusyDay(plan: Plan, event: NewEvent | null): Plan | null {
-  if (!event?.allDay || event.availability !== 'busy' || event.rrule) return null
+  if (!event?.allDay || event.availability !== 'busy') return null
   try {
     return applyEdits(plan, applyChange(plan, emptyEdits(), { type: 'event.add', event })).plan
   } catch {

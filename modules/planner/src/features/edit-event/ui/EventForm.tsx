@@ -206,9 +206,10 @@ export function EventForm({
       end,
       availability: values.availability,
       ...(whole ? { allDay: true } : {}),
+      ...(rule ? { rrule: rule } : {}),
     })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the fields are the trigger, not the callback's identity
-  }, [title, description, calendar, start, end, values.availability, whole])
+  }, [title, description, calendar, start, end, values.availability, whole, rule])
 
   function moveStart(next: string) {
     setEndDate(addDays(endDate, (parseLocal(next) - parseLocal(date)) / DAY))
@@ -574,7 +575,7 @@ export function EventForm({
           <p id={`${ids}-busy-hint`} className="text-[12.5px] text-muted">
             {m.field_count_busy_hint()}
           </p>
-          {!free && !repeats && ask && <div className="mt-1.5">{ask}</div>}
+          {!free && ask && <div className="mt-1.5">{ask}</div>}
         </div>
       )}
       <label className={FIELD}>

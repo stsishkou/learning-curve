@@ -1,7 +1,10 @@
 import { fmtDay, fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  applyChange,
+  applyEdits,
   DAY,
+  emptyEdits,
   groupOf,
   hm,
   HOUR,
@@ -10,6 +13,7 @@ import {
   nowMinsk,
   parseLocal,
   PERSONAL_CALENDAR,
+  sessionsNewlyBlocked,
   slideMoves,
   splitInHalves,
   toLocalString,
@@ -1501,6 +1505,31 @@ export const ABusyWholeDayAsksFirstToReBalance: Story = {
     const change = sentWith(args)
     await expect(change.event).toMatchObject({ allDay: true, availability: 'busy', start: `${studyDay}T00:00` })
     await expect(change.moves?.map((move) => move.uid)).toContain(upcoming.uid)
+  },
+}
+
+/**
+ * A busy whole day that repeats asks about the open sessions on every one of its days, and Save sends the series with
+ * what was chosen for them.
+ */
+export const ARepeatingBusyDayAsksAboutEachOfItsDays: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    await expect(await body.findByRole('radio', { name: m.day_off_ask_rebalance() })).toBeChecked()
+    await waitFor(() => expect(body.getByRole('button', { name: m.save() })).toBeEnabled())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change.event.rrule).toMatch(/WEEKLY/)
+    const added = applyChange(fixturePlan, emptyEdits(), { type: 'event.add', event: change.event })
+    const under = sessionsNewlyBlocked(fixturePlan, applyEdits(fixturePlan, added).plan)
+    await expect(new Set(under.map((e) => e.start.slice(0, 10))).size).toBeGreaterThan(1)
+    await expect(change.moves?.map((move) => move.uid)).toEqual(
+      expect.arrayContaining(under.filter((e) => e.kind !== 'review').map((e) => e.uid)),
+    )
   },
 }
 
