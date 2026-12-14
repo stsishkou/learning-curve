@@ -24,6 +24,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [session-loop.md](session-loop.md) | LOOP | Before and after a session: its brief, a goal for every session (an agent's draft, New course), where the person really studies, «Лучшие часы», and results apart from what waits for an answer |
 | [look.md](look.md) | LOOK | How course colours are drawn in each theme, how a session's outcome (done, skipped, missed) is drawn, and what red means |
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
+| [rewards.md](rewards.md) | REW | How the plan answers what the person did: the streak of weeks with a spare week, the card of a finished course, and the close of the day |
 
 Specs not written yet, in the order the work is likely to need them:
 
