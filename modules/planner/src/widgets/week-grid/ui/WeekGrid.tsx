@@ -27,6 +27,7 @@ import {
   toLocalString,
   ymd,
 } from '@lc/plan-domain'
+import type { MoveCause } from '@lc/plan-domain/rebalance'
 import { Coffee, calendarColor, Dot, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/ui'
 import {
   useEffect,
@@ -60,6 +61,7 @@ import {
   DayMarks,
   DoneMark,
   MissedMark,
+  moveCauseText,
   PartMark,
   PickedMark,
   SittingBar,
@@ -104,9 +106,16 @@ interface Props {
   draft?: DraftSlot | null
   /**
    * A change that is shown before it is stored: `plan` and `items` already hold it, and this names, by uid, where
-   * each session it moves was, wall-clock ms. The old slot is drawn as a dashed outline and the session is ringed
+   * each session it moves was, wall-clock ms, and why it left. The old slot is drawn as a dashed outline that says
+   * where the session went and, unless it was pace, why; the session is ringed
    */
-  proposed?: ReadonlyMap<string, { s: number; e: number }> | undefined
+  proposed?: ReadonlyMap<string, ProposedSlot> | undefined
+  /** The uid of the moved session lit with its row: its ring is thicker, its ghost solid, a line joins the two */
+  lit?: string | null | undefined
+  /** Called with the uid of a moved session or ghost pointed at or focused, and null when it is left */
+  onLight?: ((uid: string | null) => void) | undefined
+  /** Words under a day's header while a change is shown, by `YYYY-MM-DD`: the day limit, a day off, a deadline */
+  dayMarks?: ReadonlyMap<string, readonly string[]> | undefined
   /** Present where days can be set apart: called with the day whose header asked, `YYYY-MM-DD` */
   onDayOff?: ((day: string) => void) | undefined
   /** A second clock in the hour column: `label` names it, `shift` is what it is ahead of the plan's clock, in ms */
@@ -211,6 +220,9 @@ const OVERRUN =
 const TOUCH_QUIET = 'select-none [-webkit-touch-callout:none]'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
 const SISTER = 'ring-2 ring-(--c)'
+// The moved session lit with its row and its ghost: above its neighbours, its ring thicker than a selection's.
+const LIT = 'z-4 ring-[3px] ring-focus shadow-[0_6px_18px_rgb(10_16_30/0.28)]'
+const GHOST_LIT = 'border-solid border-focus bg-[color-mix(in_srgb,var(--focus)_9%,transparent)] text-ink'
 /** How long the pointer rests on a card before its thread is drawn, ms */
 const POINT_AFTER = 120
 const FADED = 'opacity-35'
@@ -373,6 +385,41 @@ const spansDays = (s: number, e: number) => startOfDay(e - 1) > startOfDay(s)
  * The px the hours have between the rows above them and the bottom of the card, where the page is laid out to the
  * window's height. Undefined where the page scrolls instead: there the grid is as tall as its hours.
  */
+interface Line {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
+/**
+ * From the middle of the lit ghost to the middle of its block, in the grid's own pixels, while both are in the week on
+ * screen; null otherwise. Measured after each render that can move either.
+ */
+function useLitLine(body: RefObject<HTMLElement | null>, lit: string | null, moves: readonly unknown[]): Line | null {
+  const [line, setLine] = useState<Line | null>(null)
+  useLayoutEffect(() => {
+    const root = body.current
+    const find = (name: string) =>
+      lit && root ? root.querySelector<HTMLElement>(`[data-${name}="${CSS.escape(lit)}"]`) : null
+    const [ghost, block] = [find('ghost'), find('proposed')]
+    if (!root || !ghost || !block) {
+      setLine(null)
+      return
+    }
+    const at = root.getBoundingClientRect()
+    const [a, b] = [ghost.getBoundingClientRect(), block.getBoundingClientRect()]
+    setLine({
+      x1: a.left + a.width / 2 - at.left,
+      y1: a.top + a.height / 2 - at.top,
+      x2: b.left + b.width / 2 - at.left,
+      y2: b.top + b.height / 2 - at.top,
+    })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `moves` lists what can move the ghost or the block
+  }, [body, lit, ...moves])
+  return line
+}
+
 function useHoursRoom(
   box: RefObject<HTMLElement | null>,
   scroller: RefObject<HTMLElement | null>,
@@ -398,6 +445,13 @@ function useHoursRoom(
   return room
 }
 
+/** A moved session's old slot, wall-clock ms, and why the re-balance moved it when it said */
+export interface ProposedSlot {
+  s: number
+  e: number
+  cause?: MoveCause | undefined
+}
+
 export function WeekGrid({
   plan,
   weekStart,
@@ -413,6 +467,9 @@ export function WeekGrid({
   onCreate,
   draft = null,
   proposed,
+  lit = null,
+  onLight,
+  dayMarks,
   onDayOff,
   secondZone = null,
   busy = NO_BUSY,
@@ -555,6 +612,8 @@ export function WeekGrid({
   const timeAt = (column: Element, y: number) =>
     ((y - column.getBoundingClientRect().top) / geometry.current.hourHeight + geometry.current.minH) * HOUR
   const header = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const line = useLitLine(body, lit, [items, weekStart, hourHeight, proposed])
   const edge = useEdgePull({
     scroller,
     header,
@@ -1039,6 +1098,8 @@ export function WeekGrid({
       ? [lifted]
       : []
 
+  const lightOf = (o: Occurrence) => (proposed?.has(o.uid) ? onLight : undefined)
+  const threaded = (o: Occurrence) => chains.size > 0 || (!o.allDay && spansDays(o.s, o.e))
   const handlers = (o: Occurrence, mode: Mode) => ({
     'data-key': keyOf(o),
     'data-slot': `${o.title}@${o.s}`,
@@ -1064,6 +1125,7 @@ export function WeekGrid({
       // The Space let go elsewhere never comes here: it must not swallow the next one.
       spaceHeld.current = false
       setFocused(null)
+      lightOf(o)?.(null)
     },
     onClick: (ev: MouseEvent<HTMLElement>) => {
       if (suppressClick.current) suppressClick.current = false
@@ -1072,16 +1134,35 @@ export function WeekGrid({
     },
     ...(pickedKeys.has(keyOf(o)) && { 'data-picked': '', 'aria-description': m.event_selected() }),
     // Only a plan with a chain has a thread to draw: others are not drawn again on a hover.
-    ...((chains.size > 0 || (!o.allDay && spansDays(o.s, o.e))) && {
+    ...(threaded(o) && {
       'data-thread': threadState(o),
-      onPointerEnter: () => point(keyOf(o)),
-      onPointerLeave: () => point(null),
+      onPointerEnter: () => {
+        point(keyOf(o))
+        lightOf(o)?.(o.uid)
+      },
+      onPointerLeave: () => {
+        point(null)
+        lightOf(o)?.(null)
+      },
       // A click focuses the card too, and a closing dialog gives the focus back to it: only keyboard focus counts.
       onFocus: (ev: FocusEvent<HTMLElement>) => {
         if (ev.currentTarget.matches(':focus-visible')) setFocused(keyOf(o))
+        lightOf(o)?.(o.uid)
       },
     }),
+    // A moved session of a shown change lights its row, whether or not it has a thread to draw.
+    ...(!threaded(o) &&
+      proposed?.has(o.uid) && {
+        onPointerEnter: () => lightOf(o)?.(o.uid),
+        onPointerLeave: () => lightOf(o)?.(null),
+        onFocus: () => lightOf(o)?.(o.uid),
+      }),
+    ...(proposed?.has(o.uid) && { 'aria-description': movedFrom(o.uid) }),
   })
+  const movedFrom = (uid: string) => {
+    const was = proposed?.get(uid)
+    return was ? m.preview_was({ slot: `${fmtShort(was.s)} ${hm(was.s)}` }) : undefined
+  }
 
   return (
     <div ref={frame} className="relative lg:h-full">
@@ -1091,6 +1172,7 @@ export function WeekGrid({
         style={{ maxHeight, scrollPaddingLeft: gutter }}
       >
         <div
+          ref={body}
           className="relative grid"
           style={{
             ...awayStyle(plan),
@@ -1149,6 +1231,15 @@ export function WeekGrid({
                     {new Date(d).getUTCDate()}
                   </b>
                   <DayMarks plan={plan} day={ymd(d)} onOpen={onDayOff} className="mt-0.5" />
+                  {dayMarks?.get(ymd(d))?.map((mark) => (
+                    <small
+                      key={mark}
+                      data-day-mark
+                      className="mt-0.5 block w-fit max-w-full truncate rounded-full bg-surface-2 px-1.5 py-px text-[11px] font-medium text-ink"
+                    >
+                      {mark}
+                    </small>
+                  ))}
                   {onDayOff && entriesOn(plan, ymd(d)).length === 0 && (
                     <button
                       type="button"
@@ -1401,7 +1492,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && proposed?.has(o.uid) ? LIT : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -1413,7 +1504,8 @@ export function WeekGrid({
                         width,
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
                       }}
-                      {...(proposed?.has(o.uid) ? { 'data-proposed': true } : {})}
+                      {...(proposed?.has(o.uid) ? { 'data-proposed': o.uid } : {})}
+                      {...(lit === o.uid && proposed?.has(o.uid) ? { 'data-lit': true } : {})}
                       {...(outcome === 'missed' && { 'data-red': 'missed' })}
                       {...handlers(o, 'move')}
                     >
@@ -1512,11 +1604,16 @@ export function WeekGrid({
                 {[...(proposed ?? [])].flatMap(([uid, was]) => {
                   const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
                   if (!event) return []
+                  const why = was.cause && was.cause !== 'pace' ? moveCauseText(was.cause) : null
                   return (
                     <div
                       key={`was-${uid}`}
-                      data-ghost
-                      className="pointer-events-none absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted"
+                      data-ghost={uid}
+                      aria-hidden
+                      {...(lit === uid ? { 'data-lit': true } : {})}
+                      className={`absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted ${lit === uid ? GHOST_LIT : 'border-dashed border-cal'} ${onLight ? '' : 'pointer-events-none'}`}
+                      onPointerEnter={onLight && (() => onLight(uid))}
+                      onPointerLeave={onLight && (() => onLight(null))}
                       style={{
                         ...calendarColor(colorOf(event.calendar)),
                         top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
@@ -1529,6 +1626,7 @@ export function WeekGrid({
                           to: `${fmtShort(parseLocal(event.start))} ${hm(parseLocal(event.start))}`,
                         })}
                       </span>
+                      {why && <span className="block truncate italic">{why}</span>}
                     </div>
                   )
                 })}
@@ -1597,6 +1695,16 @@ export function WeekGrid({
               marks={thread.marks}
               around={thread}
             />
+          )}
+          {line && (
+            <svg
+              aria-hidden
+              data-lit-line
+              className="pointer-events-none absolute inset-0 z-2 size-full overflow-visible"
+            >
+              <line {...line} stroke="var(--focus)" strokeWidth={2} strokeDasharray="5 4" strokeLinecap="round" />
+              <circle cx={line.x2} cy={line.y2} r={3.5} fill="var(--focus)" />
+            </svg>
           )}
         </div>
       </div>

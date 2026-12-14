@@ -1211,6 +1211,49 @@ export const AProposalShowsWhereASessionWas: Story = {
   },
 }
 
+/**
+ * The moved session lit with its row: its ring is thicker, its ghost solid, and a dashed line joins the two. The ghost
+ * says why the session left when it was not pace, the block names its old slot to a screen reader, a day's header
+ * carries the words of what bound it, and pointing at the block lights its row.
+ */
+export const ALitMoveIsJoinedToItsGhost: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    proposed: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e, cause: 'taken' as const }]]),
+    lit: proposedOpen.uid,
+    onLight: fn(),
+    dayMarks: new Map([[ymd(proposedOpen.s), [m.preview_mark_limit({ hours: '3 ч' })]]]),
+  },
+  play: async ({ canvasElement, args }) => {
+    const ghost = canvasElement.querySelector<HTMLElement>(`[data-ghost="${proposedOpen.uid}"]`)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${proposedOpen.uid}"]`)
+    if (!ghost || !block) throw new Error('no pair')
+    await expect(ghost).toHaveAttribute('data-lit')
+    await expect(block).toHaveAttribute('data-lit')
+    await expect(ghost).toHaveTextContent(m.reschedule_cause_taken())
+    await expect(block.getAttribute('aria-description') ?? '').toMatch(/\d{2}:\d{2}/)
+    await expect(canvasElement.querySelector('[data-lit-line] line')).not.toBeNull()
+    await expect(within(canvasElement).getByText(m.preview_mark_limit({ hours: '3 ч' }))).toBeVisible()
+    await userEvent.unhover(block)
+    await userEvent.hover(block)
+    await expect(args.onLight).toHaveBeenLastCalledWith(proposedOpen.uid)
+  },
+}
+
+/** With nothing lit there is no line, and a ghost of a session moved for pace says only where it went. */
+export const NothingLitNoLine: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    proposed: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e, cause: 'pace' as const }]]),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-lit-line]')).toBeNull()
+    await expect(canvasElement.querySelector('[data-ghost]')).not.toHaveTextContent(m.reschedule_cause_pace())
+  },
+}
+
 const markedDay = ymd(fixtureWeek + DAY)
 const pausedDay = ymd(fixtureWeek + 2 * DAY)
 const withDays: Plan = {
