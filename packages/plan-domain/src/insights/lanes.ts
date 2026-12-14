@@ -5,7 +5,7 @@ import { isSession } from '../core/progress'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 import { courseTarget, finishOf, gapTo, type Target } from './schedule'
 
-export type LaneSessionState = 'done' | 'open' | 'missed'
+export type LaneSessionState = 'done' | 'skipped' | 'open' | 'missed'
 
 export interface LaneSession {
   uid: string
@@ -67,7 +67,7 @@ export function calendarLanes(plan: Plan, now: number | null, hidden: ReadonlySe
     const sessions = events.map((e): LaneSession => ({
       uid: e.uid,
       day: e.start.slice(0, 10),
-      state: e.skipped ? 'missed' : e.done ? 'done' : now !== null && parseLocal(e.end) <= now ? 'missed' : 'open',
+      state: e.skipped ? 'skipped' : e.done ? 'done' : now !== null && parseLocal(e.end) <= now ? 'missed' : 'open',
     }))
     return [
       {
