@@ -1118,11 +1118,12 @@ export const AsksAboutASickLeaveThatEnded: Story = {
     plan: {
       view: {
         ...viewOf('owner', []),
-        plan: {
-          ...fixturePlan,
-          events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))),
-          meta: { ...fixturePlan.meta, days: [{ id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' }] },
-        },
+        // Through `planWithDay`, as the plan is read: the leave's days are in `holidays` too, so yesterday's sessions
+        // are not taken for days the extension newly keeps study off.
+        plan: planWithDay(
+          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))) },
+          { id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' },
+        ),
       },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
