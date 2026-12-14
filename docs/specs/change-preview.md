@@ -1,6 +1,6 @@
 # Change preview rules
 
-Reviewed: 2026-12-15 at 1e1f102. Prefix: PV. Why and how: `docs/rebalance-preview-research.md` (V1, V2, V3, V5, V7)
+Reviewed: 2026-12-15 at 07b6c11. Prefix: PV. Why and how: `docs/rebalance-preview-research.md` (V1, V2, V3, V5, V7)
 and the design `docs/superpowers/specs/2026-12-14-v2-edge-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md` and
 `.claude/skills/planner-scheduling/features/calendar-views.md`.

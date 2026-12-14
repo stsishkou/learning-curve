@@ -134,6 +134,7 @@ What these mean for every build:
 ## Lessons
 
 - **Check drags in the real app.** A story alone missed the drag-end click that closed the repeat prompt (489f4c9b).
+- **Animate a stored change on the plan that came back, not at the server's answer.** In the app the answer comes a render or two before the stored plan, and a render between them can bring the old plan again; the stories' hosts hide this. The landing waits for its blocks in their new slots and the preview for the change to change nothing (ae08348, 95baa2c, 15 Dec). A chain shift puts each moved block on the next one's old slot: what is drawn at an old slot must go under the block or above it on purpose (b916a4e, ba85898).
 - **In a Playwright drag of the real app, scroll the event into view and wait for the page to come alive first.** A press on an event outside the scrolled hours, or before hydration, moves nothing and looks like a broken drag (3 Dec).
 - **A line in the calendar colour vanishes on a card of the thread:** its left edge is 4 px of that colour and the thread rings it with 2 px more. Moving the stacked link into the gap left of the cards failed, the ring fills that gap; a band of the surface under the link works (9 Dec).
 - **Look at a thread in a screenshot, not only in a story's asserts:** the first one passed its stories while its line ran through the first card's title (6 Dec). The Storybook on :6006 can be stale; start one on another port.
