@@ -2193,6 +2193,33 @@
   "close_tomorrow": "Mañana: {sessions}, {hours} · la primera a las {time} — {title}",
   "close_next": "Mañana no hay sesiones · la siguiente: {when} — {title}",
   "close_nothing_ahead": "No quedan sesiones en el plan",
+  "finish_title": "Curso terminado",
+  "finish_close": "Cerrar",
+  "finish_span": "{from} – {to} · {length}",
+  "finish_hours": "{sessions} · {hours} según el plan",
+  "finish_logged": "{time} registrado ({factor})",
+  "finish_skipped": "{count} más omitidas",
+  "finish_planned_early": "{days} antes de la fecha prevista ({date})",
+  "finish_planned_on": "Justo en la fecha prevista ({date})",
+  "finish_planned_late": "{days} después de la fecha prevista ({date})",
+  "finish_deadline_early": "{days} antes de la fecha límite ({date})",
+  "finish_deadline_late": "{days} después de la fecha límite ({date})",
+  "finish_deadline_on": "El día de la fecha límite ({date})",
+  "finish_days": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} día",
+        "countPlural=*": "{count} días"
+      }
+    }
+  ],
   "module_result": "Módulo «{title}» terminado: {sessions}, {time}",
   "module_result_bare": "Módulo «{title}» terminado",
   "module_result_sessions": [

@@ -2251,6 +2251,35 @@
   "close_tomorrow": "Завтра: {sessions}, {hours} · первое в {time} — {title}",
   "close_next": "Завтра занятий нет · следующее: {when} — {title}",
   "close_nothing_ahead": "Дальше занятий в плане нет",
+  "finish_title": "Курс пройден",
+  "finish_close": "Закрыть",
+  "finish_span": "{from} – {to} · {length}",
+  "finish_hours": "{sessions} · {hours} по плану",
+  "finish_logged": "записано {time} ({factor})",
+  "finish_skipped": "ещё {count} пропущено",
+  "finish_planned_early": "На {days} раньше плановой даты ({date})",
+  "finish_planned_on": "Точно в плановую дату ({date})",
+  "finish_planned_late": "На {days} позже плановой даты ({date})",
+  "finish_deadline_early": "За {days} до дедлайна ({date})",
+  "finish_deadline_late": "На {days} позже дедлайна ({date})",
+  "finish_deadline_on": "В день дедлайна ({date})",
+  "finish_days": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} день",
+        "countPlural=few": "{count} дня",
+        "countPlural=many": "{count} дней",
+        "countPlural=*": "{count} дня"
+      }
+    }
+  ],
   "module_result": "Модуль «{title}» пройден: {sessions}, {time}",
   "module_result_bare": "Модуль «{title}» пройден",
   "module_result_sessions": [

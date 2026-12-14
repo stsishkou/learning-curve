@@ -2193,6 +2193,33 @@
   "close_tomorrow": "Tomorrow: {sessions}, {hours} · the first at {time} — {title}",
   "close_next": "Nothing tomorrow · next: {when} — {title}",
   "close_nothing_ahead": "No more sessions in the plan",
+  "finish_title": "Course finished",
+  "finish_close": "Close",
+  "finish_span": "{from} – {to} · {length}",
+  "finish_hours": "{sessions} · {hours} as planned",
+  "finish_logged": "{time} logged ({factor})",
+  "finish_skipped": "{count} more skipped",
+  "finish_planned_early": "{days} before the planned finish ({date})",
+  "finish_planned_on": "On the planned finish ({date})",
+  "finish_planned_late": "{days} after the planned finish ({date})",
+  "finish_deadline_early": "{days} before the deadline ({date})",
+  "finish_deadline_late": "{days} after the deadline ({date})",
+  "finish_deadline_on": "On the deadline ({date})",
+  "finish_days": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} day",
+        "countPlural=*": "{count} days"
+      }
+    }
+  ],
   "module_result": "Module “{title}” finished: {sessions}, {time}",
   "module_result_bare": "Module “{title}” finished",
   "module_result_sessions": [

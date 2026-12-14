@@ -73,6 +73,7 @@ import { ModuleResult, useDismissedReviews } from '../../../features/plan-review
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
+import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { useSeenWeeks, WeekResult, WeekReviewDialog } from '../../../features/week-review'
@@ -338,6 +339,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // The week the review dialog shows when it is opened for one other than the week on screen.
   const [reviewMonday, setReviewMonday] = useState<number | null>(null)
   const seenWeeks = useSeenWeeks()
+  // The stored plan, not a proposal's preview: a preview that finishes a course is not a finish (REW-finish-burst).
+  const finishes = useCourseFinish(wholePlan, now, { arrived: stored.canEdit })
+  const finishCards = (home: boolean, className = 'mt-3') => (
+    <FinishCards plan={wholePlan} shown={finishes.shown} onClose={finishes.close} home={home} className={className} />
+  )
   const [unloggedHidden, setUnloggedHidden] = useState(false)
   // Done sessions without a time, in date order: the pace cannot count them until their time is filled in.
   const unlogged = useMemo(
@@ -794,6 +800,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onSelect={select}
             onFocus={onFocus}
             actions={sessionActions}
+            moment={finishCards(true)}
           >
             {unfinishedIn(true)}
           </NowNext>
@@ -876,6 +883,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   },
                 ]
               : []),
+            // Without the day card on screen, a finish is shown with the results (REW-finish-card).
+            ...(!side.next && finishes.shown.length ? [{ key: 'finish', row: finishCards(false, '') }] : []),
             ...(offer
               ? [
                   {
@@ -1063,6 +1072,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onSelect={select}
                   onFocus={onFocus}
                   actions={sessionActions}
+                  moment={finishCards(false)}
                 >
                   {unfinishedIn(false)}
                 </NowNext>

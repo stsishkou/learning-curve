@@ -1,0 +1,104 @@
+import { m } from '@lc/i18n/messages'
+import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
+import { fixtureBase } from '@lc/plan-domain/fixtures'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
+import { useCourseFinish } from '../model/use-course-finish'
+import { FinishCards } from './FinishCards'
+
+const SEEN_KEY = 'learning-curve:finishes-seen'
+const certs = fixtureBase.events
+  .filter((e) => isSession(e) && e.calendar === 'certs' && e.kind !== 'review')
+  .toSorted((a, b) => a.start.localeCompare(b.start))
+const lastCert = certs.at(-1)
+const doneBut = (open: string | undefined): Plan => ({
+  ...fixtureBase,
+  events: fixtureBase.events.map((e) =>
+    isSession(e) && e.calendar === 'certs' && e.uid !== open ? { ...e, done: true } : e,
+  ),
+})
+
+/** A page that holds a plan, ticks the course's last session, and shows the finish cards as the planner does */
+function Page({ start, now }: { start: Plan; now: number }) {
+  const [plan, setPlan] = useState(start)
+  const { shown, close } = useCourseFinish(plan, now, { arrived: true })
+  const tick = () =>
+    setPlan((before) => ({
+      ...before,
+      events: before.events.map((e) => (e.uid === lastCert?.uid ? { ...e, done: true } : e)),
+    }))
+  return (
+    <div className="max-w-md">
+      {lastCert && !lastCert.done && plan === start && (
+        <button type="button" className="underline" onClick={tick}>
+          {m.tick_done({ title: lastCert.title })}
+        </button>
+      )}
+      <FinishCards plan={plan} shown={shown} onClose={close} className="mt-3" />
+    </div>
+  )
+}
+
+const meta = {
+  title: 'Planner/Features/FinishCards',
+  component: Page,
+  args: { start: doneBut(lastCert?.uid), now: parseLocal('2026-12-23T14:00') },
+  argTypes: { start: { control: false } },
+  beforeEach: () => {
+    localStorage.removeItem(SEEN_KEY)
+    return () => localStorage.removeItem(SEEN_KEY)
+  },
+} satisfies Meta<typeof Page>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/**
+ * The course's last session ticked on the page: its card comes with the burst, which is over in a moment and does not
+ * play again (REW-finish-burst). Closing the card keeps it closed in this browser (REW-finish-once).
+ */
+export const TickFinishes: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    if (!lastCert) throw new Error('no course in the fixture')
+    await expect(canvas.queryByRole('region', { name: m.finish_title() })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: m.tick_done({ title: lastCert.title }) }))
+    await expect(canvas.getByRole('region', { name: m.finish_title() })).toBeVisible()
+    await expect(canvasElement.querySelector('[data-burst]')).not.toBeNull()
+    await waitFor(() => expect(canvasElement.querySelector('[data-burst]')).toBeNull(), { timeout: 3000 })
+    await expect(canvas.getByRole('region', { name: m.finish_title() })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: m.finish_close() }))
+    await expect(canvas.queryByRole('region', { name: m.finish_title() })).toBeNull()
+    await expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')).toEqual([`certs:${lastCert.uid}`])
+  },
+}
+
+/** A course found finished on load, two days after its last day: the card, quietly (REW-finish-arrived). */
+export const FoundOnLoad: Story = {
+  args: { start: doneBut(undefined), now: parseLocal('2026-12-25T10:00') },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('region', { name: m.finish_title() })).toBeVisible()
+    await expect(canvasElement.querySelector('[data-burst]')).toBeNull()
+  },
+}
+
+/** A course found finished more than a week after its last day: no card (REW-finish-arrived). */
+export const FoundTooLate: Story = {
+  args: { start: doneBut(undefined), now: parseLocal('2027-01-02T10:00') },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole('region', { name: m.finish_title() })).toBeNull()
+  },
+}
+
+/** A card closed before in this browser does not return for the same course (REW-finish-once). */
+export const ClosedBefore: Story = {
+  args: { start: doneBut(undefined), now: parseLocal('2026-12-25T10:00') },
+  beforeEach: () => {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([`certs:${lastCert?.uid ?? ''}`]))
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole('region', { name: m.finish_title() })).toBeNull()
+  },
+}
