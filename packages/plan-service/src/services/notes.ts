@@ -83,7 +83,10 @@ export interface NotesService {
   readonly exportFiles: (actor: Actor) => Promise<Result<NoteFile[], PlanFailure>>
   /** What importing `files` would do, changing nothing */
   readonly previewImport: (actor: Actor, files: readonly IncomingFile[]) => Promise<Result<ImportRow[], PlanFailure>>
-  /** Does with each file what its row says (add, replace or skip), and answers the rows */
+  /**
+   * Does with each file what its row says (add, replace or skip), and answers the rows; a file whose note changed
+   * while it was written is marked `failed`, and the files after it are still written.
+   */
   readonly applyImport: (actor: Actor, files: readonly IncomingFile[]) => Promise<Result<ImportRow[], PlanFailure>>
   /** The versions of the note `key`, newest first; none for anyone but the owner */
   readonly versions: (actor: Actor, key: string) => Promise<Result<NoteVersion[], PlanFailure>>
@@ -263,7 +266,8 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
           row.action === 'replace'
             ? await put(owner, row.key, body.slice(0, NOTE_MAX_LENGTH), stored, 'force')
             : await put(owner, row.key, withImported(stored?.markdown ?? '', body).slice(0, NOTE_MAX_LENGTH), stored)
-        if (!written.ok) return written
+        // A note that moved meanwhile loses this file, not the rest: the row says so, and the files before it stay.
+        if (!written.ok) rows[rows.length - 1] = { ...row, failed: true }
       }
       return ok(rows)
     },

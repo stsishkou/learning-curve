@@ -181,6 +181,12 @@ test('add is not offered when the joined note would pass the limit, and a change
   expect(row).toMatchObject({ status: 'diverged', actions: ['replace', 'skip'], action: 'skip' })
 })
 
+test('a file longer than a note can hold says so, since what it writes is cut at the limit', () => {
+  const long = { name: 'a.md', text: `---\nuid: ru\n---\n\n${'x'.repeat(NOTE_MAX_LENGTH + 1)}\n` }
+  expect(importRows([long], plan, [])[0]).toMatchObject({ status: 'new', long: true })
+  expect(importRows([{ name: 'b.md', text: '---\nuid: ru\n---\n\nshort\n' }], plan, [])[0]).not.toHaveProperty('long')
+})
+
 test('the choice that comes with a file wins when its row offers it', () => {
   const text = '---\nuid: t2\nupdated: 2026-12-11T06:12:00.000Z\n---\n\nnew\n'
   const stored = [note('t2', 'old\n')]

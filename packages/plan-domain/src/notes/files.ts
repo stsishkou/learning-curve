@@ -36,6 +36,10 @@ export interface ImportRow {
   actions: ImportAction[]
   /** What it does: the file's choice when offered, else the default of its status */
   action: ImportAction
+  /** The file's text is longer than a note holds: what it writes is cut at `NOTE_MAX_LENGTH` */
+  long?: true
+  /** Import only: the note changed while this file was written, so nothing of it was */
+  failed?: true
 }
 
 const SLUG_MAX = 60
@@ -210,9 +214,11 @@ function importRow(
   const file = parseNoteFile(text)
   const event = file.uid === null ? undefined : plan.events.find((e) => e.uid === file.uid && isSession(e))
   const key = event ? noteKeyOf(event) : file.uid !== null && stored.has(file.uid) ? file.uid : null
+  const long: { long?: true } = file.body.trim().length > NOTE_MAX_LENGTH ? { long: true } : {}
   const row = (status: ImportStatus, title: string, offered: readonly ImportAction[], fallback: ImportAction) => {
     const actions = ORDER.filter((a) => offered.includes(a))
-    return { name, key, title, status, actions, action: chosen && actions.includes(chosen) ? chosen : fallback }
+    const action = chosen && actions.includes(chosen) ? chosen : fallback
+    return { name, key, title, status, actions, action, ...(actions.length ? long : {}) }
   }
   if (key === null) return row('unmatched', file.title ?? name, [], 'skip')
   const title = sessionOfKey(plan, key)?.title ?? file.title ?? name

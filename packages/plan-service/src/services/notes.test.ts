@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
 import { DEFAULT_PLAN, LOCAL_ACTOR, type Actor } from '../actor'
 import { failureMessage, type PlanFailure } from '../failure'
 import type { PlanPorts } from '../ports'
-import type { Result } from '../result'
+import { fail, type Result } from '../result'
 import { createMemoryPorts, type MemoryPortsOptions } from '../testing'
 import { createPlanServices } from './create'
 
@@ -237,6 +237,30 @@ test('each file of an import is decided against the note as the files before it 
   const rows = value(await notes.applyImport(LOCAL_ACTOR, [theirs, { ...theirs, name: 'b.md' }]))
   expect(rows.map((r) => r.status)).toEqual(['diverged', 'same'])
   expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).toBe('mine\n\n---\n\ntheirs\n')
+})
+
+test('a file whose note moved while it was written is marked failed, and the files after it are still written', async () => {
+  const memory = createMemoryPorts({ base, now: NOW })
+  const store = memory.notes
+  const notes = createPlanServices({
+    ...memory,
+    clock: { now: () => NOW },
+    notes: {
+      ...store,
+      write: (owner, note, expected) =>
+        note.key === 't1' ? Promise.resolve(fail('conflict')) : store.write(owner, note, expected),
+    },
+  }).notes
+  const files = [
+    { name: 'a.md', text: '---\nuid: t1\n---\n\nmine\n' },
+    { name: 'b.md', text: '---\nuid: t2\n---\n\nfresh\n' },
+  ]
+  const rows = value(await notes.applyImport(LOCAL_ACTOR, files))
+  expect(rows.map((r) => [r.name, r.failed ?? false])).toEqual([
+    ['a.md', true],
+    ['b.md', false],
+  ])
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).toBe('fresh\n')
 })
 
 test('an import replaces only a note unchanged since its export, keeping what it replaced; else it adds', async () => {
