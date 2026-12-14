@@ -1,31 +1,33 @@
 import AppKit
+import FocusKit
 
-/// The app the person was in before this one came forward. The menu's popover brings this app to the front, so the
-/// browser whose tab the note panel offers is the last other app that was active.
+/// The app the person was in before this one came forward: the front app, or the last other one that was active.
+/// It starts from the app in front at launch, so a tab is offered before any other app comes forward.
 @MainActor
 final class FrontApp {
     static let shared = FrontApp()
 
-    private var last: pid_t?
+    private var prior = PriorApp(
+        own: ProcessInfo.processInfo.processIdentifier,
+        front: NSWorkspace.shared.frontmostApplication?.processIdentifier
+    )
     private var watching: Task<Void, Never>?
 
     func follow() {
         guard watching == nil else { return }
-        let own = ProcessInfo.processInfo.processIdentifier
+        prior.activated(NSWorkspace.shared.frontmostApplication?.processIdentifier)
         watching = Task { [weak self] in
             let activated = NSWorkspace.shared.notificationCenter
                 .notifications(named: NSWorkspace.didActivateApplicationNotification)
                 .compactMap { note in
                     (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
                 }
-            for await pid in activated where pid != own { self?.last = pid }
+            for await pid in activated { self?.prior.activated(pid) }
         }
     }
 
-    /// The front app when it is another, else the last other app that was active and still runs
     var before: NSRunningApplication? {
-        let own = ProcessInfo.processInfo.processIdentifier
-        if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != own { return front }
-        return last.flatMap(NSRunningApplication.init(processIdentifier:))
+        prior.before(front: NSWorkspace.shared.frontmostApplication?.processIdentifier)
+            .flatMap(NSRunningApplication.init(processIdentifier:))
     }
 }
