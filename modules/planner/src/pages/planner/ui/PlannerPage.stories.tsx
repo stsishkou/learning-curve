@@ -26,6 +26,7 @@ import {
   startOfDay,
   startOfMonth,
   toLocalString,
+  toMinsk,
   trashOf,
   travel,
   trimHistory,
@@ -38,7 +39,7 @@ import {
   type PlanHistory,
   type PlanView,
 } from '@lc/plan-domain'
-import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import {
   changedInThisTheme,
   clearIconsOnly,
@@ -945,11 +946,28 @@ export const OneBarOnTheGrid: Story = {
 }
 
 /**
+ * The page reads the real clock. A story whose notices depend on the day sets it to a wall-clock time in Minsk, so
+ * last week and the overdue sessions are the fixture's whatever day the stand runs on.
+ */
+const clockAt = (minsk: number) => () => {
+  // Not a spy: the test runner reads Date.now to stamp each call a spy records.
+  const real = Date.now.bind(Date)
+  const offset = minsk - toMinsk(real())
+  Date.now = () => real() + offset
+  return () => {
+    Date.now = real
+  }
+}
+/** A fortnight past the fixture's now: sessions stand overdue and last week has its result. */
+const FORTNIGHT_ON = fixtureNow + 13 * DAY
+
+/**
  * Several things waiting for an answer take one line until it is opened; one alone is shown as it is. Last week's
  * result stands above them, apart and not counted.
  */
 export const NoticesFoldIntoOneLine: Story = {
   globals: DESKTOP,
+  beforeEach: clockAt(FORTNIGHT_ON),
   play: async ({ canvasElement }) => {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
@@ -988,8 +1006,12 @@ const SEEN_WEEKS = 'learning-curve:week-results-seen'
 export const WeekResultClosedAsSeen: Story = {
   globals: DESKTOP,
   beforeEach: () => {
+    const restore = clockAt(FORTNIGHT_ON)()
     localStorage.removeItem(SEEN_WEEKS)
-    return () => localStorage.removeItem(SEEN_WEEKS)
+    return () => {
+      restore()
+      localStorage.removeItem(SEEN_WEEKS)
+    }
   },
   play: async ({ canvasElement }) => {
     const notices = region(canvasElement, 'notices')
@@ -997,8 +1019,7 @@ export const WeekResultClosedAsSeen: Story = {
     const results = await within(notices).findByRole('region', { name: m.results_label() })
     await userEvent.click(within(results).getByRole('button', { name: m.week_result_seen() }))
     await expect(within(notices).queryByRole('button', { name: m.week_result_review() })).toBeNull()
-    // The page's own clock picks last week, so only the shape of the stored Monday is pinned.
-    await expect(localStorage.getItem(SEEN_WEEKS)).toMatch(/^\["\d{4}-\d{2}-\d{2}"\]$/)
+    await expect(localStorage.getItem(SEEN_WEEKS)).toBe(JSON.stringify([ymd(mondayOf(FORTNIGHT_ON) - 7 * DAY)]))
   },
 }
 
