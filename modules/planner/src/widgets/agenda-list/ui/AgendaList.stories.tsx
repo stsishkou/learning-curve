@@ -7,6 +7,7 @@ import {
   occurrences,
   parseLocal,
   toLocalString,
+  type Occurrence,
   type Plan,
   type PlanChange,
   type PlanEvent,
@@ -133,5 +134,48 @@ export const SittingsLinked: Story = {
     const ordinary = rowsOf(canvasElement, ORDINARY)
     await expect(ordinary.length).toBeGreaterThan(0)
     for (const row of ordinary) await expect(row.textContent).not.toMatch(partText())
+  },
+}
+
+const listed = occurrences(fixturePlan, fixtureWeek - 7 * DAY, fixtureWeek + 21 * DAY, new Set())
+const [keptRow, passedRow, forgottenRow] = listed.filter((o) => isSession(o) && o.e <= fixtureNow).slice(-3)
+const listOutcomes = listed.map((o) =>
+  o === keptRow
+    ? { ...o, done: true, skipped: false }
+    : o === passedRow
+      ? { ...o, done: true, skipped: true }
+      : o === forgottenRow
+        ? { ...o, done: false, skipped: false }
+        : o,
+)
+const rowOf = (root: HTMLElement, o: Occurrence | undefined) => {
+  const row = o && [...root.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent.includes(o.title))
+  if (!row) throw new Error('no row')
+  return row
+}
+
+/**
+ * Done, skipped and missed rows read apart without a strikethrough: ✓, the word for skipped in grey, a red ring and
+ * «не отмечено». Today's heading is ink, not red.
+ */
+export const ListKeptSkippedAndMissed: Story = {
+  args: { items: listOutcomes },
+  play: async ({ canvasElement }) => {
+    const rows = [keptRow, passedRow, forgottenRow].map((o) => rowOf(canvasElement, o))
+    const [done, skipped, missed] = rows
+    if (!done || !skipped || !missed) return
+    for (const row of rows) {
+      const title = row.querySelector('span')
+      await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+    }
+    await expect(done).toHaveTextContent('✓')
+    const word = within(skipped).getByText(m.skipped_mark())
+    const time = getComputedStyle(skipped.querySelector('time') ?? skipped).color
+    await expect(getComputedStyle(word).color).toBe(time)
+    const ring = missed.querySelector<HTMLElement>('[data-missed]')
+    await expect(ring).toHaveTextContent(m.missed())
+    await expect(ring && getComputedStyle(ring).color).not.toBe(time)
+    const today = within(canvasElement).getByRole('heading', { name: new RegExp(m.today()) })
+    await expect(getComputedStyle(today).color).not.toBe(ring && getComputedStyle(ring).color)
   },
 }

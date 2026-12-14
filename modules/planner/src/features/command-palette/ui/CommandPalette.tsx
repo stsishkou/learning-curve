@@ -5,6 +5,7 @@ import { calendarColor, Dot, Kbd, Modal, Plus } from '@lc/ui'
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { composing } from '../../../shared/lib'
+import { DoneMark } from '../../../shared/ui'
 
 export interface Command {
   id: string
@@ -170,10 +171,13 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
                 <>
                   <Dot className="size-2.5" />
                   <span
-                    className={`min-w-0 flex-1 truncate ${item.event.done ? 'text-muted line-through' : ''} ${item.event.skipped ? 'decoration-today' : ''}`}
+                    className={`min-w-0 flex-1 truncate ${item.event.done || item.event.skipped ? 'text-muted' : ''}`}
                   >
                     {item.event.title}
                   </span>
+                  {(item.event.done || item.event.skipped) && (
+                    <DoneMark unlogged={false} skipped={item.event.skipped} className="flex-none" />
+                  )}
                   <em className="flex-none text-[12.5px] text-muted not-italic tabular-nums">
                     {fmtDay(parseLocal(item.event.start))}
                   </em>

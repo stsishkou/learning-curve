@@ -4,6 +4,8 @@ import { hm, HOUR, parseLocal, startOfMonth, type Plan } from '@lc/plan-domain'
 import { calendarColor, Dot, INPUT } from '@lc/ui'
 import { useState } from 'react'
 
+import { DoneMark } from '../../../shared/ui'
+
 /** Every event of the document as a list that can be searched and narrowed to one calendar. */
 export function ReaderEvents({ plan }: { plan: Plan }) {
   const [query, setQuery] = useState('')
@@ -67,9 +69,14 @@ export function ReaderEvents({ plan }: { plan: Plan }) {
                     {e.allDay ? m.all_day() : `${hm(s)}–${hm(end)}`}
                     {e.rrule ? ' ↻' : ''}
                   </span>
-                  <span className={`min-w-0 truncate group-open:whitespace-normal ${e.done ? 'line-through' : ''}`}>
+                  <span
+                    className={`min-w-0 truncate group-open:whitespace-normal ${e.done || e.skipped ? 'text-muted' : ''}`}
+                  >
                     <Dot className="mr-2 inline-block size-2 -translate-y-px" />
                     {e.title}
+                    {(e.done || e.skipped) && (
+                      <DoneMark unlogged={false} skipped={e.skipped} className="ml-1.5 inline-block" />
+                    )}
                   </span>
                   <span className="hidden truncate text-[12.5px] text-muted md:block">{cal?.name}</span>
                   <span className="text-right text-[12.5px] text-muted tabular-nums">
