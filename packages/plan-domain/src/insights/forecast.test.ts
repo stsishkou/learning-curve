@@ -115,8 +115,6 @@ describe('finishRange', () => {
     const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
     const range = finishRange(plan, before, { calendar: 'hfllm' })
     expect(range?.scope).toBe('all')
-    // At the plan's pace, which the course still has, it would end on its last planned day.
-    expect(range?.likely).toBeGreaterThan(paceForecast(plan, before, 'hfllm').finish ?? Infinity)
     expect(finishRange(plan, before)?.scope).toBe('all')
   })
 
@@ -172,5 +170,49 @@ test('a finished group of three sittings counts as one logged session, an open o
     likely: forecast.finish,
     late: forecast.finish,
     scope: 'course',
+  })
+})
+
+describe('one pool for the date and the range (SC-forecast-one-pool, SC-forecast-plan)', () => {
+  test("a course's date and its range take one pace: its own from six logged, else every course's", () => {
+    // Every certs session took twice its plan; hfllm has none of its own, so both of its numbers borrow ×2.
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const date = paceForecast(plan, before, 'hfllm')
+    const planned = paceForecast(planOf(), before, 'hfllm')
+    expect(date.basis).toBe('all')
+    expect(date.needed).toBeCloseTo(2 * date.remaining)
+    expect(date.finish).toBeGreaterThan(planned.finish ?? Infinity)
+    expect(finishRange(plan, before, { calendar: 'hfllm' })).toEqual({
+      likely: date.finish,
+      late: date.finish,
+      scope: 'all',
+    })
+    const own = paceForecast(plan, before, 'certs')
+    expect(own.basis).toBe('course')
+    expect(finishRange(plan, before, { calendar: 'certs' })).toMatchObject({ likely: own.finish, scope: 'course' })
+  })
+
+  test('below six logged sessions in all, the date is the plan at ×1 and there is no range', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED - 1), [3]))
+    const forecast = paceForecast(plan, before, 'certs')
+    expect(forecast.basis).toBe('plan')
+    expect(forecast.needed).toBeCloseTo(forecast.remaining)
+    expect(forecast.finish).toBe(forecast.planned)
+    expect(finishRange(plan, before, { calendar: 'certs' })).toBeNull()
+    expect(paceForecast(plan, before).basis).toBe('plan')
+  })
+
+  test('a forecast of several courses borrows when one of them does', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [1.5]))
+    expect(paceForecast(plan, before).basis).toBe('all')
+    expect(finishRange(plan, before)?.scope).toBe('all')
+  })
+
+  test('logged times older than the horizon leave the date as they leave the range', () => {
+    const later = parseLocal('2027-07-01T00:00')
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [3]))
+    const forecast = paceForecast(plan, later, 'certs')
+    expect(forecast.basis).toBe('plan')
+    expect(forecast.needed).toBeCloseTo(forecast.remaining)
   })
 })
