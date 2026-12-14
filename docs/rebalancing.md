@@ -488,7 +488,10 @@ A session is split into **sittings** only as a last resort (RB-split-sittings), 
   day before the course's deadline, no more than the day's room (`longestRun`).
 
 Each candidate becomes `⌈length / longest run⌉` sittings, at most 8, of the longest run each and the last one the
-rest; the first keeps the uid. They take the session's place in the course's order, and in the rhythm they count as
+rest; the first keeps the uid. Sittings fall on the half-hour grid and none is shorter than half an hour
+(RB-split-length, `sittingLengths`): a rest shorter than that takes half an hour from the sitting before it, so 1 h
+15 min over hour-long lunches goes as 30 and 45 minutes, not 60 and 15. Over runs of only half an hour such a session
+stays whole. They take the session's place in the course's order, and in the rhythm they count as
 one session (RB-split-pace): a sitting after the first aims at the day of the one before it and does not move the
 rhythm on. Then every step runs again. That answer is kept only when it leaves fewer sessions out, or as many out and
 fewer late; otherwise the whole answer stands.

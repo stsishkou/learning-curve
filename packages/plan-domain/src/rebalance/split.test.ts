@@ -78,6 +78,22 @@ describe('sittingsOf', () => {
     expect(split?.split).toEqual([{ session: long, longest: 1, sittings: ['s2', 's2#2', 's2#3'] }])
   })
 
+  test('no sitting is shorter than half an hour: the sitting before the last gives it the half hour it lacks', () => {
+    const quarter = event('s2', '2026-12-07T19:00', '2026-12-07T20:15')
+    expect(sittingsOf(lunches, [quarter], [true])?.sessions.map((e) => [e.start, e.end])).toEqual([
+      ['2026-12-07T19:00', '2026-12-07T19:30'],
+      ['2026-12-07T19:30', '2026-12-07T20:15'],
+    ])
+    const longer = event('s2', '2026-12-07T19:00', '2026-12-07T21:15')
+    expect(sittingsOf(lunches, [longer], [true])?.sessions.map((e) => [e.start, e.end])).toEqual([
+      ['2026-12-07T19:00', '2026-12-07T20:00'],
+      ['2026-12-07T20:00', '2026-12-07T20:30'],
+      ['2026-12-07T20:30', '2026-12-07T21:15'],
+    ])
+    const halves = room('2026-12-10', day(1, '2026-12-07', ['12:00', 0.5]), day(2, '2026-12-08', ['12:00', 0.5]))
+    expect(sittingsOf(halves, [event('s2', '2026-12-07T08:00', '2026-12-07T08:45')], [true])).toBeNull()
+  })
+
   test('never a session in time, a lab, a repeat, one kept outside the hours, or one a free run still holds', () => {
     expect(sittingsOf(lunches, [long], [false])).toBeNull()
     expect(sittingsOf(lunches, [{ ...long, kind: 'lab' }], [true])).toBeNull()

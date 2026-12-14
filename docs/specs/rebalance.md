@@ -141,6 +141,12 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "never a lab, and never a session a whole slot before the deadline still holds"
   Why: "re-balance may split a session into linked sittings, only as a last resort when no whole slot fits before
   the deadline" (the owner, 14 Dec, "as recommended").
+- **RB-split-length** (holds) Sittings fall on the half-hour grid and none is shorter than half an hour, as with
+  splitting in halves: a shorter rest takes half an hour from the sitting before it, and a session whose run is only
+  half an hour long stays whole rather than leave a sitting under half an hour.
+  Pin: `packages/plan-domain/src/rebalance/split.test.ts` "no sitting is shorter than half an hour: the sitting before the last gives it the half hour it lacks"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session of an hour and a quarter goes in sittings of half an hour and three quarters, none shorter"
+  Why: a quarter-hour sitting is not a sitting (review, 14 Dec); `splitInHalves` keeps the same half hour.
 - **RB-split-pace** (holds) The sittings of a session take its place in the course's order and count as one
   session in the rhythm, the ones a re-balance makes and the ones already in the plan alike.
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "the sittings of a split session count as one session: the next sitting aims at the day of the one before"

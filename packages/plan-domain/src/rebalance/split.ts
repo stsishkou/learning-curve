@@ -54,10 +54,27 @@ export const longestRun = (room: Room): number =>
     .reduce((longest, d) => Math.max(longest, Math.min(d.cap, runOf(d.slots))), 0)
 
 /**
+ * The lengths of the sittings of a session `total` long over free runs `run` long, on the half-hour grid: `run` each,
+ * the last the rest. No sitting is shorter than half an hour, as with splitting in halves: a shorter rest takes half an
+ * hour from the sitting before it. null when it takes no split, too many sittings, or a run too short for that.
+ */
+function sittingLengths(total: number, run: number): number[] | null {
+  const count = Math.ceil(total / run - EPSILON)
+  if (count < 2 || count > SPLIT_PARTS_MAX) return null
+  const rest = total - (count - 1) * run
+  const short = rest < HALF_HOUR
+  if (short && run < 2 * HALF_HOUR) return null
+  return Array.from({ length: count }, (_, k) => {
+    if (k === count - 1) return short ? rest + HALF_HOUR : rest
+    return short && k === count - 2 ? run - HALF_HOUR : run
+  })
+}
+
+/**
  * The sessions with the ones no whole slot can hold split into sittings, or null when none is. A session is split
  * when `missed` says the whole answer leaves it out or late, it can be split at all (not a lab, a repeat or done), it
  * is not kept in its own slot outside the hours, and it is longer than its course's longest free run before the
- * deadline. Its sittings are that run each, the last one the rest; the first keeps the uid.
+ * deadline. Its sittings are that run each, the last one the rest (`sittingLengths`); the first keeps the uid.
  */
 export function sittingsOf(room: Room, sessions: PlanEvent[], missed: boolean[]): Sittings | null {
   const runs = new Map<string, number>()
@@ -75,15 +92,13 @@ export function sittingsOf(room: Room, sessions: PlanEvent[], missed: boolean[])
     const longest = runFor(e.calendar)
     const start = parseLocal(e.start)
     const end = parseLocal(e.end)
-    const run = longest * HOUR
-    const count = Math.ceil((end - start) / run - EPSILON)
-    if (!longest || count < 2 || count > SPLIT_PARTS_MAX) return [e]
-    const parts = Array.from({ length: count }, (_, k) => ({
-      ...e,
-      uid: k ? `${e.uid}#${k + 1}` : e.uid,
-      start: toLocalString(start + k * run),
-      end: toLocalString(Math.min(start + (k + 1) * run, end)),
-    }))
+    const run = Math.floor((longest * HOUR) / HALF_HOUR) * HALF_HOUR
+    const lengths = run ? sittingLengths(end - start, run) : null
+    if (!lengths) return [e]
+    const parts = lengths.map((length, k) => {
+      const at = start + lengths.slice(0, k).reduce((sum, l) => sum + l, 0)
+      return { ...e, uid: k ? `${e.uid}#${k + 1}` : e.uid, start: toLocalString(at), end: toLocalString(at + length) }
+    })
     for (const part of parts.slice(1)) joined.add(part.uid)
     split.push({ session: e, longest, sittings: parts.map((p) => p.uid) })
     return parts

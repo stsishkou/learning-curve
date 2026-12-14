@@ -827,6 +827,14 @@ describe('sittings as a last resort', () => {
     expect(again.splits).toBeUndefined()
   })
 
+  test('a session of an hour and a quarter goes in sittings of half an hour and three quarters, none shorter', async () => {
+    const long = event('c0', 's2', MONDAY + 19 * HOUR, 1.25 * HOUR)
+    const result = await rebalance(planOf([lunch('s1', 0), long, lunch('s3', 1)]), asked)
+    const parts = result.splits?.[0]?.parts ?? []
+    expect(parts.map((p) => (parseLocal(p.end) - parseLocal(p.start)) / HOUR)).toEqual([0.5, 0.75])
+    expect(result.report).toMatchObject({ late: 0, unplaced: 0 })
+  })
+
   test('never a lab, and never a session a whole slot before the deadline still holds', async () => {
     const lab = event('c0', 's2', MONDAY + 19 * HOUR, 2 * HOUR, { kind: 'lab' })
     const labs = await rebalance(planOf([lunch('s1', 0), lab]), asked)
