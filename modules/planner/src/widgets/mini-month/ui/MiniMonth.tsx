@@ -69,13 +69,19 @@ export function MiniMonth({ plan, hidden, now, shown, onPickDay, onPickWeek }: P
                 <button
                   key={d}
                   type="button"
-                  className={`relative grid h-7 place-items-center hover:bg-surface-2 ${marked ? 'bg-surface-2' : 'rounded-md'} ${marked && d === shown.start ? 'rounded-l-md' : ''} ${marked && d === shown.start + (shown.days - 1) * DAY ? 'rounded-r-md' : ''} ${d === today ? 'font-bold text-ink' : startOfMonth(d) === month ? '' : 'text-muted'}`}
+                  className={`relative grid h-7 place-items-center hover:bg-surface-2 ${marked ? 'bg-surface-2' : 'rounded-md'} ${marked && d === shown.start ? 'rounded-l-md' : ''} ${marked && d === shown.start + (shown.days - 1) * DAY ? 'rounded-r-md' : ''} ${d === today ? 'font-bold' : startOfMonth(d) === month ? '' : 'text-muted'}`}
                   aria-label={fmtDay(d)}
                   aria-current={d === today ? 'date' : undefined}
                   onClick={() => onPickDay(d)}
                 >
-                  {new Date(d).getUTCDate()}
-                  {busy.has(d) && <i aria-hidden className="absolute bottom-[2px] size-1 rounded-full bg-focus" />}
+                  {d === today ? (
+                    <span className="grid size-5 place-items-center rounded-full bg-ink text-surface">
+                      {new Date(d).getUTCDate()}
+                    </span>
+                  ) : (
+                    new Date(d).getUTCDate()
+                  )}
+                  {busy.has(d) && <i aria-hidden className="absolute bottom-px size-1 rounded-full bg-focus" />}
                 </button>
               )
             })}

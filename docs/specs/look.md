@@ -56,7 +56,7 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `packages/ui/src/red.stories.tsx` "export const RedKeepsItsContrast"
 - **LOOK-red-apart** (holds) Both reds stay ΔEOK 0.08 or more from every course colour of the owner's calendars and of a new calendar's palette as drawn, in both themes, and the palette offers no red.
   Pin: `packages/ui/src/red.stories.tsx` "export const RedKeepsClearOfEveryCourse"
-- **LOOK-today-ink** (holds) Today's date is marked in ink: a filled ink badge in the week's and the month's header, bold ink in the list, the mini month and the year, and an ink line on the timeline, the runway and the burn-up.
+- **LOOK-today-ink** (holds) Today's date is marked in ink: a filled ink badge in the week's and the month's header and in the mini month, bold ink in the list and the year, and an ink line on the timeline, the runway and the burn-up.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const TodayIsInk"
 - **LOOK-all-day-colour** (holds) An all-day event in the week takes its calendar's colour.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnAllDayChipWearsItsCalendar"
