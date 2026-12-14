@@ -1308,6 +1308,32 @@ export const ALandingFadesTheOldSlot: Story = {
 }
 
 /**
+ * A chain shift lands each session on the next one's old slot: the fading old slot is drawn under the block that
+ * now stands there, so their two titles never print over each other.
+ */
+export const AnOldSlotFadesUnderTheBlockOnIt: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    landing: {
+      slots: new Map([
+        [proposedOpen.uid, { s: taker.s, e: taker.e }],
+        [taker.uid, { s: taker.s - 2 * HOUR_LATER, e: taker.e - 2 * HOUR_LATER }],
+      ]),
+      travel: false,
+      id: 3,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const left = canvasElement.querySelector<HTMLElement>(`[data-afterglow="${proposedOpen.uid}"]`)
+    const card = canvasElement.querySelector<HTMLElement>(`[data-landed="${taker.uid}"]`)
+    if (!left || !card) throw new Error('no fading slot or no block on it')
+    await expect(getComputedStyle(left).zIndex).toBe('auto')
+    await expect(left.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  },
+}
+
+/**
  * A re-plan stored from its form without a preview: the session travels from its old slot to its new one; under
  * reduced motion it does not travel.
  */

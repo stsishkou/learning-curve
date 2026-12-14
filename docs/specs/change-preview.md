@@ -75,9 +75,10 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 
 ## Apply
 
-- **PV-apply-follow** (holds) After **Применить**, the ghosts of the week on screen fade out and its moved blocks land
-  with a ring that fades; nothing outside the week on screen animates.
+- **PV-apply-follow** (holds) After **Применить**, the ghosts of the week on screen fade out under any block that now
+  stands on their slot, and its moved blocks land with a ring that fades; nothing outside the week on screen animates.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFadesTheOldSlot"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnOldSlotFadesUnderTheBlockOnIt"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
 - **PV-travel** (holds) A change stored from its form without being shown moves the blocks of the week on screen from
   their old slots to their new ones, staggered in course order; with reduced motion nothing travels.

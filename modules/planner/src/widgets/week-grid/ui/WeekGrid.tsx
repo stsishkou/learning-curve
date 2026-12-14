@@ -1507,6 +1507,26 @@ export function WeekGrid({
                       </div>
                     )
                   })}
+                {/* Before the day's events: in a chain shift the old slot holds the next session's block, drawn over it. */}
+                {[...(arrived?.slots ?? [])].flatMap(([uid, was]) => {
+                  const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
+                  if (!event) return []
+                  return (
+                    <div
+                      key={`left-${uid}-${arrived?.id ?? 0}`}
+                      data-afterglow={uid}
+                      aria-hidden
+                      className="lc-afterglow pointer-events-none absolute inset-x-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted"
+                      style={{
+                        ...calendarColor(colorOf(event.calendar)),
+                        top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
+                        height: Math.max(22, ((Math.min(was.e, d + DAY) - was.s) / HOUR) * hourHeight - 3),
+                      }}
+                    >
+                      <span className="block truncate">{event.title}</span>
+                    </div>
+                  )
+                })}
                 {timed
                   .filter((o) => startOfDay(o.s) < d && o.e > d)
                   .map((o) => {
@@ -1720,25 +1740,6 @@ export function WeekGrid({
                       {says}
                     </div>,
                   ]
-                })}
-                {[...(arrived?.slots ?? [])].flatMap(([uid, was]) => {
-                  const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
-                  if (!event) return []
-                  return (
-                    <div
-                      key={`left-${uid}-${arrived?.id ?? 0}`}
-                      data-afterglow={uid}
-                      aria-hidden
-                      className="lc-afterglow pointer-events-none absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted"
-                      style={{
-                        ...calendarColor(colorOf(event.calendar)),
-                        top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
-                        height: Math.max(22, ((Math.min(was.e, d + DAY) - was.s) / HOUR) * hourHeight - 3),
-                      }}
-                    >
-                      <span className="block truncate">{event.title}</span>
-                    </div>
-                  )
                 })}
                 {carriedSlots
                   .filter((c) => c.s < d + DAY && c.e > d)
