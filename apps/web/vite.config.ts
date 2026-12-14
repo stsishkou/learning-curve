@@ -10,6 +10,9 @@ const config = defineConfig({
   resolve: { tsconfigPaths: true },
   // HiGHS stays a package on disk, in the server build too: its loader finds highs.wasm next to itself.
   ssr: { external: ['highs'] },
+  // The phone reaches the dev server through Tailscale Serve, which keeps the `*.ts.net` name in the Host header that
+  // Vite otherwise refuses (PH-dev-host, docs/phone.md). Only a device in the tailnet reaches that name.
+  server: { allowedHosts: ['.ts.net'] },
   plugins: [
     // Recompiles the messages when a translation changes, so dev picks it up without a restart.
     paraglideVitePlugin({
