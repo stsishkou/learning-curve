@@ -1915,13 +1915,41 @@ export const TodayIsInk: Story = {
   },
 }
 
-/** An all-day event's chip wears its calendar's colour, a dot and a tint, as in the month: red is not today's. */
+const LONG_ALL_DAY = 'Теймур: день рождения, праздник у бабушки в деревне'
+
+/**
+ * An all-day event's chip wears its calendar's colour, a dot and a tint, as in the month: red is not today's. A long
+ * title is cut inside its own day, never running into the next.
+ */
 export const AnAllDayChipWearsItsCalendar: Story = {
-  args: { items: weekWith(extra({ allDay: true })) },
+  args: {
+    items: occurrences(
+      {
+        ...fixturePlan,
+        events: [
+          ...fixturePlan.events,
+          extra({ allDay: true }),
+          extra({
+            uid: 'long@learning-curve',
+            title: LONG_ALL_DAY,
+            start: '2026-12-04T00:00',
+            end: '2026-12-05T00:00',
+            allDay: true,
+          }),
+        ],
+      },
+      fixtureWeek,
+      fixtureWeek + 7 * DAY,
+      new Set(),
+    ),
+  },
   play: async ({ canvasElement }) => {
-    const chip = [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column]) button')].find((b) =>
-      b.textContent.includes('Поездка'),
-    )
+    const chips = [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column]) button')]
+    const long = chips.find((b) => b.textContent.includes(LONG_ALL_DAY))
+    const cell = long?.closest<HTMLElement>('[data-day]')
+    if (!long || !cell) throw new Error('no long all-day chip')
+    await expect(long.getBoundingClientRect().right).toBeLessThanOrEqual(cell.getBoundingClientRect().right + 0.5)
+    const chip = chips.find((b) => b.textContent.includes('Поездка'))
     if (!chip) throw new Error('no all-day chip')
     const dot = chip.querySelector<HTMLElement>('.bg-cal')
     await expect(dot).not.toBeNull()

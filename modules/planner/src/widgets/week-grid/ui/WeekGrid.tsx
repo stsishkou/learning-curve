@@ -1212,7 +1212,7 @@ export function WeekGrid({
                           <button
                             key={o.uid}
                             type="button"
-                            className={`${TOUCH_QUIET} flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
+                            className={`${TOUCH_QUIET} flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
                             style={{
                               ...calendarColor(colorOf(o.calendar)),
                               transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
