@@ -278,7 +278,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
             )),
           )}
           {now !== null && now >= start && now < end && (
-            <i className="pointer-events-none absolute -inset-y-1 -ml-px w-0.5 bg-ink" style={{ left: x(now) }} />
+            <i className="absolute -inset-y-1 -ml-px w-0.5 bg-ink" style={{ left: x(now) }} data-tip={m.today()} />
           )}
         </div>
         {behind(true) && (
