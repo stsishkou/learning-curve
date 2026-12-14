@@ -222,7 +222,7 @@ export const WarnsWhenTheSlideIsLate: Story = {
     const body = bodyOf(canvasElement)
     await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), lastBefore)
     await waitFor(() => expect(canvasElement.ownerDocument.querySelector('[data-late]')).not.toBeNull())
-    await expect(body.getByText(m.days_off_slide_late({ name: course.name }))).toBeVisible()
+    await waitFor(() => expect(body.getByText(m.days_off_slide_late({ name: course.name }))).toBeVisible())
   },
 }
 

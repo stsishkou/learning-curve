@@ -128,7 +128,7 @@ export function DayOffAsk({ ask, plan, after }: Props) {
         )}
       </div>
       {list && (
-        <details className="mt-1 pl-[1.6rem]">
+        <details className="mt-1 min-w-0 pl-[1.6rem]">
           <summary className="cursor-pointer text-[12.5px] text-muted hover:text-ink">
             {m.day_off_ask_what_moves()}
           </summary>
@@ -141,7 +141,7 @@ export function DayOffAsk({ ask, plan, after }: Props) {
   )
 
   return (
-    <fieldset className="grid gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+    <fieldset className="grid min-w-0 gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
       <legend className="sr-only">{m.days_off_sessions({ count: under.length })}</legend>
       <p className="text-[13px] font-medium text-ink" role="status">
         {m.days_off_sessions({ count: under.length })}

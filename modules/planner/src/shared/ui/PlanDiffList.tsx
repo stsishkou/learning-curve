@@ -42,7 +42,7 @@ export function changeText(was: PlanEvent, now: PlanEvent): string {
 /** The events one plan adds, removes and changes compared with another, as three folding groups. */
 export function PlanDiffList({ diff, after, before, labels, notes }: Props) {
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <Group tone="text-done-ink" sign="+" label={labels.added(diff.added.length)} count={diff.added.length}>
         {diff.added.slice(0, SHOWN).map((e) => (
           <Row key={e.uid} color={colorOf(after, e.calendar)} title={e.title} detail={slotText(e)} />
@@ -84,7 +84,7 @@ function Group({ tone, sign, label, count, children }: GroupProps) {
         <b className={`mr-1.5 inline-block w-3 text-center ${tone}`}>{sign}</b>
         {label}
       </summary>
-      <ul className="mt-2 grid gap-1 text-[13px]">{children}</ul>
+      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1 text-[13px]">{children}</ul>
       {count > SHOWN && <p className="mt-1.5 text-[12.5px] text-muted">{m.and_more({ count: count - SHOWN })}</p>}
     </details>
   )
@@ -102,7 +102,7 @@ function Row({ color, title, detail, note }: RowProps) {
     <li className="flex flex-wrap items-baseline gap-x-2" style={calendarColor(color)}>
       <Dot className="size-2 -translate-y-px" />
       <span className="min-w-0 flex-1 truncate">{title}</span>
-      <em className="flex-none text-[12.5px] text-muted not-italic tabular-nums">{detail}</em>
+      <em className="max-w-full flex-none text-[12.5px] text-muted not-italic tabular-nums">{detail}</em>
       {note && <span className="w-full pl-4 text-[12px] text-muted">{note}</span>}
     </li>
   )
