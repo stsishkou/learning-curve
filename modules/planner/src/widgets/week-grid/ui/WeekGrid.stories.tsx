@@ -1912,3 +1912,19 @@ export const TodayIsInk: Story = {
     await expect(badge && getComputedStyle(badge).backgroundColor).toBe(other && getComputedStyle(other).color)
   },
 }
+
+/** An all-day event's chip wears its calendar's colour, a dot and a tint, as in the month: red is not today's. */
+export const AnAllDayChipWearsItsCalendar: Story = {
+  args: { items: weekWith(extra({ allDay: true })) },
+  play: async ({ canvasElement }) => {
+    const chip = [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column]) button')].find((b) =>
+      b.textContent.includes('Поездка'),
+    )
+    if (!chip) throw new Error('no all-day chip')
+    const dot = chip.querySelector<HTMLElement>('.bg-cal')
+    await expect(dot).not.toBeNull()
+    await expect(dot && getComputedStyle(dot).backgroundColor).toBe(courseColourOn(chip))
+    const ink = [...canvasElement.querySelectorAll<HTMLElement>('b')].find((b) => b.className.includes('text-ink'))
+    await expect(getComputedStyle(chip).color).toBe(ink && getComputedStyle(ink).color)
+  },
+}
