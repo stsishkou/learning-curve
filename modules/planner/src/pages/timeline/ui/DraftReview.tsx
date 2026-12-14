@@ -3,8 +3,9 @@ import { m } from '@lc/i18n/messages'
 import { parseLocal, type Plan } from '@lc/plan-domain'
 import type { UpdatePreview } from '@lc/plan-domain/protocol'
 import { Button, Modal } from '@lc/ui'
+import { useId, useMemo } from 'react'
 
-import { PlanDiffList, RuleWarningList } from '../../../shared/ui'
+import { ChangeList, ChangeWeeks, changeGroups, RuleWarningList, weekRows } from '../../../shared/ui'
 
 interface Props {
   open: boolean
@@ -18,14 +19,15 @@ interface Props {
   onClose: () => void
 }
 
-const LABELS = {
-  added: (count: number) => m.ai_added({ count }),
-  removed: (count: number) => m.ai_removed({ count }),
-  changed: (count: number) => m.file_changed({ count }),
-}
-
-/** Every session the draft adds, removes or moves, old slot to new, with the rules it breaks and the weeks it overfills. */
+/**
+ * Every session the draft adds, removes or moves, old slot to new under the week it lands in, with the rules it breaks,
+ * the weeks it overfills and each week it touches with its hours against the budget and the room left.
+ */
 export function DraftReview({ open, plan, preview, ready, saving, onApply, onClose }: Props) {
+  const ids = useId()
+  const groups = useMemo(() => (preview ? changeGroups(preview.diff) : []), [preview])
+  const weeks = useMemo(() => (preview ? weekRows(plan, preview.after, preview.diff, null) : []), [plan, preview])
+  const count = groups.reduce((sum, g) => sum + g.rows.length, 0)
   return (
     <Modal
       open={open && preview !== null}
@@ -60,7 +62,20 @@ export function DraftReview({ open, plan, preview, ready, saving, onApply, onClo
             </p>
           )}
           <RuleWarningList warnings={preview.warnings} />
-          <PlanDiffList diff={preview.diff} after={preview.after} before={plan} labels={LABELS} />
+          {weeks.length > 0 && (
+            <section aria-labelledby={`${ids}-weeks`} className="grid gap-1">
+              <h3 id={`${ids}-weeks`} className="text-[13px] font-semibold text-ink">
+                {m.preview_weeks()}
+              </h3>
+              <ChangeWeeks weeks={weeks} current={null} />
+            </section>
+          )}
+          <section aria-labelledby={`${ids}-list`} className="grid gap-1">
+            <h3 id={`${ids}-list`} className="text-[13px] font-semibold text-ink">
+              {m.reschedule_list({ count })}
+            </h3>
+            <ChangeList groups={groups} before={plan} after={preview.after} />
+          </section>
         </div>
       )}
     </Modal>
