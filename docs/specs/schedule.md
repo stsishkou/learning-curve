@@ -114,6 +114,11 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const MeasuredForecast: Story"
   Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
   Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says which pace each forecast took: every course borrows, then by plan while too few are logged"
+- **SC-forecast-horizon** (holds) A forecast reads only the sessions logged in the last 183 days: its pools, the pace
+  shown beside it, that pace's count of logged sessions, and the help's call for more of them.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "logged times older than the horizon leave the pace and its count as they leave the date (SC-forecast-horizon)"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OldTimesLeaveThePace: Story"
+  Why: review of W9: the Pace column counted every logged session ever and showed ×2 beside a date **по плану**.
 - **SC-forecast-50-90** (holds) A range gives two days: the day by which half of the simulated futures are finished
   (50 %) and the day by which nine in ten are (90 %).
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a spread puts nine in ten of the futures later than half of them"

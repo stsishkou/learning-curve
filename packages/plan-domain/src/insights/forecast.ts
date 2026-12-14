@@ -1,4 +1,4 @@
-import { MIN_LOGGED, accuracyOf, paceSessions } from '../core/accuracy'
+import { MIN_LOGGED, accuracyOf, paceSessions, type Accuracy } from '../core/accuracy'
 import { blockedDays } from '../core/blocked-days'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
@@ -8,9 +8,9 @@ import type { Plan, PlanEvent } from '../core/types'
 import { weekBudget } from '../core/weekly-hours'
 
 export interface PaceForecast {
-  /** Real hours per planned hour of the logged sessions; 1 until enough are logged to say (`MIN_LOGGED`) */
+  /** Real hours per planned hour of the sessions logged within `HORIZON`; 1 until enough are logged to say (`MIN_LOGGED`) */
   pace: number
-  /** Done sessions with a logged time, as the pace counts them: the forecast is only as good as this number */
+  /** Done sessions with a logged time within `HORIZON`, as the pace counts them: the forecast is only as good as this number */
   logged: number
   /** Hours of the sessions that are not done, as planned and as they will take at each course's pace */
   remaining: number
@@ -115,6 +115,9 @@ const RUNS = 1000
 /** Logged times older than this drop out of the draw: Evidence-Based Scheduling throws away velocities older than about six months */
 const HORIZON = 183 * DAY
 
+/** Whether a session falls within `HORIZON` of `now`, by the stopwatch's start where there is one. */
+const recentAt = (now: number) => (e: PlanEvent) => parseLocal(e.began ?? e.start) > now - HORIZON
+
 /**
  * Logged ratios to draw from. Each is as likely as the planned hours it covers, so a planned hour drawn at random
  * takes the course's pace on average, and the middle of the range stays with the pace forecast.
@@ -149,8 +152,9 @@ function poolOf(logged: readonly PlanEvent[]): Pool | null {
  * course's, else none. The date and the range of a course both take it, so they rest on one pace (SC-forecast-one-pool).
  */
 export function forecastPools(plan: Plan, now: number) {
+  const within = recentAt(now)
   const recent = paceSessions(plan.events.filter(isSession), plan.events).filter(
-    (e) => e.done && e.actual !== undefined && plannedHours(e) > 0 && parseLocal(e.began ?? e.start) > now - HORIZON,
+    (e) => e.done && e.actual !== undefined && plannedHours(e) > 0 && within(e),
   )
   const every = poolOf(recent)
   const own = new Map<string, Pool | null>()
@@ -171,6 +175,23 @@ export function forecastPools(plan: Plan, now: number) {
 }
 
 /**
+ * What the times logged within `HORIZON` say about a course's planned lengths, or every course's: the sessions the
+ * forecast's pools draw from, so a pace shown beside a forecast is the one it took (SC-forecast-horizon).
+ */
+export function forecastAccuracy(plan: Plan, now: number, calendar?: string): Accuracy {
+  const courses = new Set(
+    courseProgress(plan)
+      .map((c) => c.calendar.id)
+      .filter((id) => !calendar || id === calendar),
+  )
+  const within = recentAt(now)
+  return accuracyOf(
+    plan.events.filter((e) => isSession(e) && courses.has(e.calendar) && within(e)),
+    plan.events,
+  )
+}
+
+/**
  * When the work that is left will really be finished. Each open session is taken to need its planned length
  * times the pace of its course's pool (`forecastPools`), ×1 while there is none, and the days are counted as `pourer`
  * says.
@@ -185,7 +206,7 @@ export function paceForecast(plan: Plan, now: number, calendar?: string): PaceFo
     .filter((e) => isSession(e) && paceOf.has(e.calendar))
     .toSorted((a, b) => a.start.localeCompare(b.start))
   const open = sessions.filter((e) => !e.done)
-  const accuracy = accuracyOf(sessions, plan.events)
+  const accuracy = accuracyOf(sessions.filter(recentAt(now)), plan.events)
   const forecast: PaceForecast = {
     pace: accuracy.pace ?? 1,
     logged: accuracy.logged,

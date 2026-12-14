@@ -6,7 +6,7 @@ import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, itemAt } from '../fixtures'
-import { finishRange, paceForecast } from './forecast'
+import { finishRange, forecastAccuracy, paceForecast } from './forecast'
 
 const base = fixtureBase
 const before = parseLocal('2026-11-22T00:00')
@@ -214,5 +214,17 @@ describe('one pool for the date and the range (SC-forecast-one-pool, SC-forecast
     const forecast = paceForecast(plan, later, 'certs')
     expect(forecast.basis).toBe('plan')
     expect(forecast.needed).toBeCloseTo(forecast.remaining)
+  })
+
+  test('logged times older than the horizon leave the pace and its count as they leave the date (SC-forecast-horizon)', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const now = parseLocal('2026-12-20T00:00')
+    expect(forecastAccuracy(plan, now, 'certs')).toMatchObject({ logged: MIN_LOGGED, done: MIN_LOGGED })
+    expect(forecastAccuracy(plan, now, 'certs').pace).toBeCloseTo(2)
+    expect(paceForecast(plan, now, 'certs')).toMatchObject({ logged: MIN_LOGGED, basis: 'course' })
+
+    const later = parseLocal('2027-07-01T00:00')
+    expect(forecastAccuracy(plan, later, 'certs')).toMatchObject({ done: 0, logged: 0, pace: null })
+    expect(paceForecast(plan, later, 'certs')).toMatchObject({ pace: 1, logged: 0, basis: 'plan' })
   })
 })

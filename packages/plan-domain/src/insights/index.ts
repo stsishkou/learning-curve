@@ -26,6 +26,7 @@ export { studyStreak, type StudyDay, type StudyStreak } from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
 export {
   finishRange,
+  forecastAccuracy,
   forecastPools,
   paceForecast,
   type FinishRange,

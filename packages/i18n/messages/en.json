@@ -1104,7 +1104,7 @@
   "help_burnup": "Two lines of hours added up: what the plan expects by each day and what is really done. Your line above the planned one means you are ahead, below it means behind. The dashed part continues your real pace to the end of the plan. The band by the dashed line runs from the day half of the simulated futures are done to the day nine in ten are.",
   "help_forecast_title": "Where the forecast comes from",
   "help_forecast_read": "How to read it",
-  "help_forecast_legend_pace": "Pace ×1.2: an hour of the plan takes you 1 h 12 min. It appears once {count} sessions of the course have a logged time; until then the course's date and range take every course's pace, and while fewer than {count} are logged in all courses together, the forecast follows the plan.",
+  "help_forecast_legend_pace": "Pace ×1.2: an hour of the plan takes you 1 h 12 min. It appears once {count} sessions of the course have a logged time; until then the course's date and range take every course's pace, and while fewer than {count} are logged in all courses together, the forecast follows the plan. Only sessions of the last six months count.",
   "help_forecast_legend_left": "Left 27 → 28 h: the planned hours that are left, and what they take at your pace.",
   "help_forecast_legend_dates": "Planned is the day of the last session; Forecast is the day the work really ends. ▲ earlier, ▼ later, ✓ the same day.",
   "help_forecast_legend_range": "50% by · 90% by: of 1,000 simulated futures, half end by the first day and nine in ten by the second. “At every course's pace” means the course has too few logged sessions of its own, so its date and range are counted from every course; “as planned” means too little is logged yet to count.",

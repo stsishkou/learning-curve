@@ -1,6 +1,6 @@
-import { fmtShort } from '@lc/i18n/format'
+import { fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { MIN_LOGGED, doneWithoutTime, isSession, parseLocal, ymd, type Plan } from '@lc/plan-domain'
+import { DAY, MIN_LOGGED, doneWithoutTime, isSession, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -170,6 +170,29 @@ export const OnePaceForDateAndRange: Story = {
     await expect(row.getByText(asRead(m.dash_forecast_range({ likely: date, late: date })))).toBeVisible()
     await expect(row.getByText(m.dash_forecast_range_all())).toBeVisible()
     await expect(courseRow(canvasElement, args.plan, 'certs').queryByText(m.dash_forecast_range_all())).toBeNull()
+  },
+}
+
+const slowLongAgo = logged(2)
+
+/**
+ * Every time logged at twice the plan, but all of it more than half a year ago: the pace, its count and the help read
+ * the same half year as the date, so no ×2 stands beside **по плану**, and the help asks for times again
+ * (SC-forecast-horizon). Without a deadline, so the help's advice is not the one about being late.
+ */
+export const OldTimesLeaveThePace: Story = {
+  args: {
+    plan: { ...slowLongAgo, events: slowLongAgo.events.filter((e) => e.kind !== 'milestone') },
+    now: fixtureNow + 200 * DAY,
+  },
+  beforeEach: withHelp,
+  play: async ({ canvasElement, args }) => {
+    const row = courseRow(canvasElement, args.plan, 'certs')
+    await expect(row.getByText(m.dash_forecast_by_plan())).toBeVisible()
+    await expect(row.queryByText(fmtRatio(2), { exact: false })).toBeNull()
+    await expect(row.getAllByRole('cell').at(0)).toHaveTextContent(/^—$/)
+    const note = within(await openHelp(canvasElement))
+    await expect(note.getByText(m.help_forecast_advice_wait({ count: MIN_LOGGED }))).toBeVisible()
   },
 }
 

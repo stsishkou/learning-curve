@@ -12,6 +12,7 @@ import {
 } from '@lc/plan-domain'
 import {
   finishRange,
+  forecastAccuracy,
   forecastGap,
   paceForecast,
   scheduleStatus,
@@ -163,7 +164,11 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   )
   if (now === null) return null
   const courses = courseProgress(plan)
-  const rows = courses.map((course) => ({ course, forecast: paceForecast(plan, now, course.calendar.id) }))
+  const rows = courses.map((course) => ({
+    course,
+    forecast: paceForecast(plan, now, course.calendar.id),
+    accuracy: forecastAccuracy(plan, now, course.calendar.id),
+  }))
   const logged = rows.reduce((sum, row) => sum + row.forecast.logged, 0)
   const unlogged = plan.events.filter(doneWithoutTime).length
   const statuses = new Map<string, ScheduleStatus>(
@@ -230,7 +235,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ course, forecast }) => {
+            {rows.map(({ course, forecast, accuracy }) => {
               const range = ranges.get(course.calendar.id)
               const target = statuses.get(course.calendar.id)?.target ?? null
               const gap = gapOf(course.calendar.id, forecast.finish)
@@ -248,7 +253,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                     </span>
                   </th>
                   <td className="py-2 pl-3">
-                    <Pace accuracy={course.accuracy} />
+                    <Pace accuracy={accuracy} />
                   </td>
                   <td className="py-2 pl-3">
                     {forecast.finish === null
