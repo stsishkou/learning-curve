@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import { fixtureNow, fixturePlan } from '../fixtures'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from './dates'
-import { freeSlots, nextFreeSlot } from './free-slot'
+import { freeSlots, nearestFreeSlot, nextFreeSlot } from './free-slot'
 import { occurrences } from './occurrences'
 import type { Plan, PlanEvent } from './types'
 
@@ -92,6 +92,40 @@ test('a new session goes past the full weeks to the time nearest its hour, and t
 test('no sooner slot is named when the first free one is inside the budget', () => {
   const from = parseLocal('2026-12-21T08:00')
   expect(freeSlots(crowded, { from, length: HOUR, preferHour: 14 }).sooner).toBeNull()
+})
+
+/** At most 3 h a day: Monday to Wednesday of the week of 7 December are full, Thursday has an hour left. */
+const limited: Plan = { ...crowded, meta: { ...crowded.meta, dayLimit: 3 } }
+
+test('a study day at the day limit is skipped, by the sooner slot and the one inside the budget alike', () => {
+  const { inside, sooner } = freeSlots(limited, { from: monday, length: HOUR, preferHour: 14 })
+  expect(sooner && toLocalString(sooner.s)).toBe('2026-12-10T13:00')
+  expect(inside && toLocalString(inside.s)).toBe('2026-12-21T13:00')
+})
+
+test('a session moved inside its own study day adds nothing to it, so a day at the limit still takes it', () => {
+  const slot = nextFreeSlot(limited, { from: monday, length: HOUR, preferHour: 14, except: moved })
+  expect(slot && toLocalString(slot.s)).toBe('2026-12-09T17:00')
+})
+
+test('an event that is not study is not held to the day limit', () => {
+  const personal = { uid: 'call', s: parseLocal('2026-12-07T07:00'), e: parseLocal('2026-12-07T08:00'), study: false }
+  const { sooner } = freeSlots(limited, { from: monday, length: HOUR, preferHour: 14, except: personal })
+  expect(sooner && toLocalString(sooner.s)).toBe('2026-12-07T13:00')
+})
+
+test('the nearest slot is the sooner one over the budget, with the hours it takes its week over', () => {
+  const slot = nearestFreeSlot(crowded, { from: monday, length: HOUR, preferHour: 14 })
+  expect(slot && toLocalString(slot.s)).toBe('2026-12-07T13:00')
+  expect(slot?.over).toBe(2)
+})
+
+test('the nearest slot inside the budget is over by nothing, and none is offered when no day has room', () => {
+  const slot = nearestFreeSlot(crowded, { from: parseLocal('2026-12-21T08:00'), length: HOUR, preferHour: 14 })
+  expect(slot && toLocalString(slot.s)).toBe('2026-12-21T13:00')
+  expect(slot?.over).toBe(0)
+  const from = parseLocal('2026-12-05T00:00')
+  expect(nearestFreeSlot(fixturePlan, { from, length: HOUR, days: 2 })).toBeNull()
 })
 
 test('a plan with a study time is offered only its days and hours, a weekend day included when it names one', () => {
