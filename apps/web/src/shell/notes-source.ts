@@ -1,7 +1,15 @@
 import type { NotesView } from '@lc/plan-service'
 import type { PlannerNotesSource } from '@lc/planner'
 
-import { appendNote, applyNotesImport, previewNotesImport, saveNote } from '#/server/notes'
+import {
+  appendNote,
+  applyNotesImport,
+  getDeletedNotes,
+  getNoteVersions,
+  previewNotesImport,
+  restoreNote,
+  saveNote,
+} from '#/server/notes'
 
 /**
  * The owner's session notes as the planner reaches them: the server functions over `NotesService`, and the export
@@ -17,6 +25,9 @@ export function notesSource(view: NotesView, reload: () => Promise<void>): Plann
     append: (uid, section, text, locale) => appendNote({ data: { uid, section, text, locale } }),
     exportUrl: '/api/notes-export',
     previewImport: (files) => previewNotesImport({ data: files }),
+    versions: (key) => getNoteVersions({ data: key }),
+    deleted: () => getDeletedNotes(),
+    restore: (key, revision) => restoreNote({ data: { key, revision } }),
     applyImport: async (files) => {
       const rows = await applyNotesImport({ data: files })
       await reload()

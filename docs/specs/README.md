@@ -15,7 +15,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [desktop-app.md](desktop-app.md) | MAC | The Mac menu-bar app over the shared stopwatch: the contract, the presses, the connection, the lists, the timer and staying awake |
 | [desktop-app-mark.md](desktop-app-mark.md) | MAC | The Mac app's reminder mark: what is due, the press, how loud it is and where it sits |
 | [desktop-app-notes.md](desktop-app-notes.md) | MAC | How the Mac app adds to a session's note: the panel, the front tab's link, the clipboard, the shortcut and the App Intents |
-| [session-notes.md](session-notes.md) | NOTE | A person's notes on their sessions: the note, its sections and lines, connected sessions, the card and Focus, export and import |
+| [session-notes.md](session-notes.md) | NOTE | A person's notes on their sessions: the note, its versions and the bin, its sections and lines, connected sessions, the card and Focus, export and import, what agents may add |
 | [time-away.md](time-away.md) | TA | Time away: «Личное» as the system calendar, the layer, the days set apart, the switches, export and import |
 | [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |
 | [event-selection.md](event-selection.md) | SEL | Selecting several events in the week, day and month grids and moving them together: picking, ending, moving, the bar and its help |

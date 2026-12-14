@@ -17,6 +17,10 @@ exports
 .nx/workspace-data
 packages/plan-data/data/focus.json
 packages/plan-data/data/notes.json
+packages/plan-data/data/note-versions.json
+packages/plan-data/data/notes.lock
+packages/plan-data/data/*.corrupt
+packages/plan-data/data/people/
 packages/plan-data/data/history.json
 packages/plan-data/data/local.json
 packages/plan-data/data/library/

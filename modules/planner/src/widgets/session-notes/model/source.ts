@@ -1,4 +1,12 @@
-import type { ImportRow, IncomingFile, NoteLocale, NoteSection, SessionNote } from '@lc/plan-domain/notes'
+import type {
+  DeletedNote,
+  ImportRow,
+  IncomingFile,
+  NoteLocale,
+  NoteSection,
+  NoteVersion,
+  SessionNote,
+} from '@lc/plan-domain/notes'
 
 /** What a save answers: the note as stored (null once blank text took it away), or the note that won meanwhile. */
 export type NoteSaved = { ok: true; note: SessionNote | null } | { ok: false; note: SessionNote | null }
@@ -17,6 +25,12 @@ export interface NotesSource {
   exportUrl?: string | undefined
   /** What importing the files would do, changing nothing */
   previewImport: (files: IncomingFile[]) => Promise<ImportRow[]>
-  /** Stores each new or changed file as its session's note; the host reads the notes again afterwards */
+  /** Does with each file what its row says; the host reads the notes again afterwards */
   applyImport: (files: IncomingFile[]) => Promise<ImportRow[]>
+  /** The versions of a note, newest first; absent where the host keeps none */
+  versions?: ((key: string) => Promise<NoteVersion[]>) | undefined
+  /** The cleared notes that can still be restored, the most recently deleted first */
+  deleted?: (() => Promise<DeletedNote[]>) | undefined
+  /** Makes the version `revision` the note's text again and answers the note */
+  restore?: ((key: string, revision: number) => Promise<SessionNote>) | undefined
 }
