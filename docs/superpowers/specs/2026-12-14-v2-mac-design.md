@@ -197,8 +197,9 @@ On by default. While on and on mains power, the app holds the assertion «Learni
   caption), `Automation` and `TabReading` (what macOS and the script answered), `LinkOffer` (the line's state),
   `IntentLink` (the intent's order). All tested.
 - `FocusKit/Power`: `PowerSource` and `AwakeHold` (when to take and release the assertion). Tested.
-- `Mac/Notes`: `FrontApp` (the app in front before this one), `TabReader` (permission and script), `ClipboardProbe`,
-  `LinkLine` (the view), `NoteEntry` and `NoteEntryView` changed, `AddLinkToSessionNote` changed.
+- `Mac/Notes`: `FrontApp` (the app in front before this one), `FrontBrowser` (its name and icon), `TabReader`
+  (permission on a thread of its own, then the script), `ClipboardProbe`, `LinkSources` (the sources a picture
+  poses), `LinkLine` (the view), `NoteEntry` and `NoteEntryView` changed, `AddLinkToSessionNote` changed.
 - `Mac/Power/AwakeOnPower.swift`: the assertion and the power source.
 - `Config/Mac-Info.plist`: `NSAppleEventsUsageDescription`; `Mac/InfoPlist.xcstrings` its ru, en, es.
 - `Mac/Debug/Snapshots.swift`: `note-<state>.png` for each state of the link line, posed without a browser.
@@ -206,8 +207,9 @@ On by default. While on and on mains power, the app holds the assertion «Learni
 ### Rules
 
 `docs/specs/desktop-app-notes.md` (new, prefix MAC) takes the four note rules from `desktop-app.md`.
-MAC-note-panel loses its Paste link sentence; MAC-note-intents says the new order. New: MAC-note-front-tab,
-MAC-note-browsers, MAC-note-ask, MAC-note-refused, MAC-note-clipboard, MAC-note-one-press. In `desktop-app.md`:
+MAC-note-panel loses its Paste link sentence and MAC-note-intents its order, which MAC-note-intent-link now says.
+New: MAC-note-front-tab, MAC-note-browsers, MAC-note-ask, MAC-note-refused, MAC-note-clipboard, MAC-note-one-press,
+MAC-note-intent-link. In `desktop-app.md`:
 MAC-row-time becomes holds (b) and moves to The timer; a Power group gets MAC-awake-on-power and MAC-awake-released.
 
 ## Left to the builder
@@ -233,8 +235,8 @@ Each with its cost if wrong.
    seeing its address in the panel; the note shows it after.
 6. **After a link is added the panel closes unless a line is typed.** Cost: adding a link and then a line needs ⌃⌥N
    again.
-7. **The script runs on the main actor, with a 3-second timeout.** Cost: a hung browser holds the panel for up to 3
-   seconds, once per opening.
+7. **The script runs on the main actor, with a 3-second timeout** (the permission check runs on a thread of its
+   own). Cost: a hung browser holds the panel for up to 3 seconds, once per opening.
 8. **No entitlement file**: the app runs without the hardened runtime. Cost: turning the hardened runtime on later
    needs `com.apple.security.automation.apple-events`, or every read is refused.
 9. **Ad hoc signing and the Allow.** macOS keys the Automation permission to the app's signature, and an ad hoc
@@ -245,3 +247,7 @@ Each with its cost if wrong.
     battery). Cost: a desktop Mac on a UPS during a power cut may idle-sleep.
 12. **The assertion's name is English and not translated**: it is read in `pmset` and Activity Monitor, not in the
     app.
+13. **The section «Сон» in Settings → General** holds the switch, apart from «Запуск». Cost: none beyond a heading.
+14. **Not run against a real browser.** The scripts compile against Safari, Chrome, Chrome Canary and Edge
+    (`osacompile`), and every answer they can give is tested, but no Apple Event was sent while building: that would
+    have brought up macOS's question. Cost: a dictionary difference shows only on the owner's first Take the link.
