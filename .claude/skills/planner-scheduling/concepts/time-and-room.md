@@ -31,7 +31,7 @@ Reviewed: 2026-12-15 at 227bd703. Source of truth:
   - The owner's live plan sets no study time.
 - **Blocked days** come from `blockedDays(plan)`: `meta.holidays` plus all-day events with "Count as busy time" on.
 - **Busy time** is the timed busy events of the plan's other calendars, plus the connected personal calendar's busy time and the busy events of the account calendars a connection shows (SYNC-from-blocks). The personal calendar is read through the busy use case in `plan-service`, the account calendars through `others` and `otherBlocks`; neither is ever written to. A whole busy day of either is a blocked day for re-balance. On the server they reach placement untitled (SYNC-from-no-titles), and none counts toward the budget (SYNC-from-no-budget).
-- **Day limit** is `meta.dayLimit`, stored by `plan.dayLimit`. `studyHoursOn` counts a day's study across all calendars.
+- **Day limit** is `meta.dayLimit`, stored by `plan.dayLimit`. `studyHoursOn` counts a day's study across all calendars. Re-balance, New course and free slot (since ruling 17, PL-slot-day-limit) hold a study session to it; free slot counts a move inside the session's own study day as adding nothing.
 - **Weekly budget** is `meta.weeklyBudgetHours`, stored by `plan.budget`. Free events do not count toward it. A week with days off holds less: read `weekBudget(plan, monday)`, never the flat number, when judging a week (RB-budget).
 
 ## Rules that hold

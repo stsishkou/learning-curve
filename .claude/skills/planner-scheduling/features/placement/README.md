@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-15 at 227bd703. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-15 at 837817e. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are eight. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -8,6 +8,8 @@ A **placer** is any code that picks a day or a time for a session. There are eig
 
 - **29 Nov:** "find available slots work is not perfect, it is somehow move event to several week futher".
 - **1 Dec:** "events should not put to the day offs, weekends after re-balancing, because re-balance MUST be the strongest feature and the root feature".
+
+- **14 Dec, ruling 17:** the one-click move takes the nearest slot within the day limit, even over the week's budget, and says so. **Ruling 18:** the free-slot button stays later-only; Take ahead pulls earlier. **Ruling 19:** after Take ahead, offer a re-balance of the rest of that course, never automatic.
 
 - **8 Dec:** the reminder mark's Shift later moves "appropriatelly all events in a row to avoid overflow (event1: 13-14, event2: 14-15, event3: 18-19 when event1 shift a bit later for 10 minutes, then event1 is 13.10-14.10, and because even2 overflow, then shift also to 14.10-15.10, but event3 keep same 18-19)". It holds for "all events that has a reminder"; telling events that may move from events that may not "could be presented" in a later update.
 
@@ -18,11 +20,11 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Placer | Code | Used by | Study windows | Blocked days | Day limit | Weekly budget | Course order |
 |---|---|---|---|---|---|---|---|
 | Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes, one window each first | yes, per course | yes | yes | yes, and courses in priority |
-| Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | **no** | yes, with an over-budget offer | **no** |
+| Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |
-| Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app | to now | n/a | **no** | **no** | takes the next one |
+| Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app; the planner then offers a re-balance of the course, which leaves the session under way in place | to now | n/a | **no** | **no** | takes the next one |
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 
@@ -38,15 +40,16 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 ## Rules that hold
 
 - **Re-balance is the reference.** When placers disagree about a rule, re-balance's room is the intended rule.
+- **Free slot and the offer after a take ahead** keep the PL rules in `docs/specs/placement.md`.
 - **Put off and Shift later** keep MAC-mark-put-off, MAC-mark-shift, MAC-mark-shift-chain, MAC-mark-shift-who, MAC-mark-past-midnight and MAC-mark-shift-step in `docs/specs/desktop-app-mark.md`.
 
 ## Open
 
-1. **Free slot ignores the day limit and course order.** It can place part 1/3 after part 2/3 (260314f5). Size S.
+1. **Free slot ignores course order.** It can place part 1/3 after part 2/3 (260314f5). Size S.
 2. **New course ignores the study windows.** Size S.
 3. **Catch-up ignores the study windows and the day limit.** Size S.
 4. **Shift ignores blocked days and study windows.** Moving by calendar time is the point of a shift. Its preview could still name each session that lands on a blocked day or outside the windows, and offer to re-balance them. Size S.
-5. **Take ahead leaves a gap where the session was.** Ask the owner whether to offer a re-balance of the rest of that course. Size S.
+5. **The offer after a take ahead shows only in the planner.** A take ahead is pressed in the Mac app, which says nothing of it; the menu could open the planner on the offer. Needs Swift and the planner link. Size S.
 6. **An event that must not move.** Shift later pushes every event with a reminder. A `fixed` flag on the event would survive the calendar sync, as `kind` and `reminder` do; reading `availability` needs no new field but says a different thing. `mayBePushed` in `postpone.ts` is the one place to change. Owner, 8 Dec. Size S.
 7. **Shift later only in the Mac app.** The browser's reminders and the planner's window have no button for it; the rule is on the server. Size S.
 8. **A refused press is silent on the Mac.** The server's reason shows only under Settings → Connection, "Last problem"; the owner took a refused shift for a broken button (8 Dec). The card could say why. Size S.

@@ -30,10 +30,12 @@ export {
 export {
   FREE_SLOT_DAYS,
   freeSlots,
+  nearestFreeSlot,
   nextFreeSlot,
   type FreeSlot,
   type FreeSlotOptions,
   type FreeSlots,
+  type NearestSlot,
 } from './free-slot'
 export {
   DAY,

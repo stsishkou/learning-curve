@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-14 at 6de75a6. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-15 at f4f993f. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -50,6 +50,9 @@ Stages so far:
 - **On the calendar before Apply** (6 Dec, the first part of V1): "Show on the calendar" in the Reschedule dialog closes it and draws the change in every view as it would be. The week and day grids ring each moved session and leave a dashed outline at its old slot (`proposed` on `WeekGrid`); a bar over the calendar says nothing is stored and offers Discard and Apply (`ProposalBar`). Nothing can be edited while it shows. It works for a move and for a re-balance.
 - **Several courses** (14 Dec): `RebalanceRequest.also`; `courseModels` lays each course out in the room the ones above leave; `buildCourses` makes one program with a level per course inside each aim; a level at its floor is bound without a solve. All four of the owner's courses solve in about 0.3 s, proven best (`docs/rebalancing.md`, Several courses). One `events.move` names them all in `calendars`.
 - **Sittings** (14 Dec): `split.ts`; the whole answer first, then the sessions out or late that are longer than any free run before their deadline go in sittings, kept only when that answer is better; `splits` ride in the same `events.move`.
+- **Under way stays** (15 Dec, review of W6): the session under way at the time of the request is fixed ground, so
+  the offer after a take ahead (PL-pull-offer) re-balances the rest of the course from today without moving the
+  session just started, and its count is what moves (RB-under-way-stays).
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold

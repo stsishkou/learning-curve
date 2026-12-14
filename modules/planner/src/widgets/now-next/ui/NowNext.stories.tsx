@@ -1,9 +1,11 @@
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, HOUR, isSession, occurrences, startOfDay, type Occurrence } from '@lc/plan-domain'
+import { DAY, HOUR, hm, isSession, occurrences, startOfDay, type Occurrence } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { MovedTo } from '../../../shared/lib'
 import { NowNext } from './NowNext'
 
 const today = startOfDay(fixtureNow)
@@ -18,7 +20,7 @@ const meta = {
     now: fixtureNow,
     onSelect: fn(),
     onFocus: fn(),
-    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => true) },
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => null) },
   },
   argTypes: { plan: { control: false }, upcoming: { control: false } },
 } satisfies Meta<typeof NowNext>
@@ -325,5 +327,104 @@ export const TodayKeptSkippedAndMissed: Story = {
     await expect(getComputedStyle(canvas.getByText('Forgotten')).color).not.toBe(
       getComputedStyle(canvas.getByText('Passed')).color,
     )
+  },
+}
+
+/** Where a one-click move put the missed session: Thursday at 11, an hour over the week's budget. */
+const thursday = { s: today + 3 * DAY + 11 * HOUR, e: today + 3 * DAY + 12 * HOUR, over: 1, overDay: 0 }
+const sessionMenu = async (canvasElement: HTMLElement, title: string) => {
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.click(within(canvasElement).getByRole('button', { name: m.session_actions({ title }) }))
+  await userEvent.click(await body.findByRole('menuitem', { name: m.move_next_free() }))
+}
+
+/**
+ * «Перенести в ближайшее свободное время» takes the nearest slot even past the week's budget, and the line under the
+ * list says where the session went and by how much the week goes over (PL-next-says-over).
+ */
+export const MovedOverTheBudget: Story = {
+  args: {
+    upcoming: evening,
+    now: today + 23 * HOUR,
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => thursday) },
+  },
+  play: async ({ args, canvas, canvasElement }) => {
+    await sessionMenu(canvasElement, 'Forgotten')
+    await expect(args.actions?.move).toHaveBeenCalledTimes(1)
+    const line = canvas.getByRole('status')
+    await expect(line).toHaveTextContent(
+      m.moved_to({ when: `${fmtDay(thursday.s)}, ${hm(thursday.s)}–${hm(thursday.e)}` }),
+    )
+    await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
+    await expect(line).not.toHaveAttribute('data-red')
+  },
+}
+
+/**
+ * On the phone's home the same move says the same line, at the home's reading size, and every control stays a
+ * thumb's size (PH-one-widget, PH-touch, PL-next-says-over).
+ */
+export const MovedFromTheHome: Story = {
+  args: {
+    ...home,
+    upcoming: evening,
+    now: today + 23 * HOUR,
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => thursday) },
+  },
+  globals: PHONE_375,
+  play: async ({ args, canvas, canvasElement }) => {
+    await sessionMenu(canvasElement, 'Forgotten')
+    await expect(args.actions?.move).toHaveBeenCalledTimes(1)
+    const line = canvas.getByRole('status')
+    await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
+    await expect(Number.parseFloat(getComputedStyle(line).fontSize)).toBeGreaterThanOrEqual(14)
+    await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByRole('menu')).toBeNull())
+    await touchTargets(canvasElement, 375)
+  },
+}
+
+/** A three-hour session under a day limit of two: Friday is the nearest day with no other study. */
+const friday = { s: today + 4 * DAY + 9 * HOUR, e: today + 4 * DAY + 12 * HOUR, over: 0, overDay: 1 }
+
+/**
+ * A session longer than the day limit is moved to the nearest day with no other study, and the line says why and by
+ * how much the day goes past its limit (PL-next-longer).
+ */
+export const MovedPastTheDayLimit: Story = {
+  args: {
+    upcoming: evening,
+    now: today + 23 * HOUR,
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => friday) },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await sessionMenu(canvasElement, 'Forgotten')
+    const line = canvas.getByRole('status')
+    await expect(line).toHaveTextContent(m.moved_longer_than_day({ hours: fmtHours(2) }))
+    await expect(line).toHaveTextContent(m.moved_over_day({ hours: fmtHours(1) }))
+    await expect(line).not.toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
+  },
+}
+
+/** A move that answers a slot inside the budget once, then finds none. */
+const moveThenNone = fn((_session: { uid: string; calendar: string; s: number; e: number }): MovedTo | null => null)
+
+/** Inside the budget the line names the slot alone; with no free time in four weeks it says so, in red. */
+export const MovedInsideTheBudgetThenNowhere: Story = {
+  args: {
+    upcoming: evening,
+    now: today + 23 * HOUR,
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: moveThenNone },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    moveThenNone.mockReturnValueOnce({ ...thursday, over: 0 })
+    await sessionMenu(canvasElement, 'Forgotten')
+    const line = canvas.getByRole('status')
+    await expect(line).toHaveTextContent(
+      m.moved_to({ when: `${fmtDay(thursday.s)}, ${hm(thursday.s)}–${hm(thursday.e)}` }),
+    )
+    await expect(line.querySelector('b')).toBeNull()
+    await sessionMenu(canvasElement, 'Forgotten')
+    await expect(line).toHaveTextContent(m.move_next_none())
+    await expect(line).toHaveAttribute('data-red', 'late')
   },
 }
