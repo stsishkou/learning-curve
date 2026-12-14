@@ -124,6 +124,7 @@ enum Snapshots {
                         }
                     }
                 }
+                await notes(into: directory)
                 // The menu-bar window offers its content less room than a picture does: a list that gives way
                 // then is empty on the screen and whole in the picture. The three heights must agree.
                 let menu = NSHostingController(rootView: MenuBarContent(model: model))
@@ -136,6 +137,49 @@ enum Snapshots {
                     to: directory.appending(path: "menu-sizes.txt"), atomically: true, encoding: .utf8
                 )
             }
+        }
+    }
+
+    /// The note panel in each state of its link line, posed: no browser is asked and the clipboard is not read.
+    private static func notes(into directory: URL) async {
+        let lesson = Data(
+            ##"{"uid":"picture","title":"ADK: tools (2/3)","calendar":"adk","calendarName":"ADK","labels":[],"color":"#2F5BEA","start":"2026-12-07T14:00","end":"2026-12-07T15:00","planned":60,"state":"open","allDay":false}"##
+                .utf8
+        )
+        let note = Data(
+            ###"{"key":"picture","title":"ADK: tools (2/3)","note":{"key":"picture","markdown":"## Сделано\n\n- 10:42 разобрал function tools\n","created":"2026-12-14T07:42:00.000Z","updated":"2026-12-14T07:42:00.000Z","revision":1}}"###
+                .utf8
+        )
+        guard let session = try? JSONDecoder().decode(FocusSession.self, from: lesson),
+            let view = try? JSONDecoder().decode(SessionNoteView.self, from: note),
+            let safari = Browser(bundleID: "com.apple.Safari")
+        else { return }
+        let browser = FrontBrowser(
+            posing: safari, name: "Safari",
+            icon: NSWorkspace.shared.urlForApplication(withBundleIdentifier: safari.bundleID)
+                .map { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
+        )
+        let tab = BrowserTab(url: "https://google.github.io/adk-docs/tools/function-tools/", title: "Function tools - Agent Development Kit")
+        let poses: [(String, TabReading, Bool)] = [
+            ("looking", .nothing, false), ("tab", tab.map(TabReading.tab) ?? .nothing, false), ("ask", .notAsked, false),
+            ("refused", .refused, false), ("refused-clipboard", .refused, true), ("clipboard", .nothing, true),
+        ]
+        for (name, reading, copied) in poses {
+            let entry = NoteEntry(
+                session: session, browser: browser,
+                links: LinkSources(
+                    tab: { _, _ in
+                        // Still looking: the view's own task must not answer before the picture is taken.
+                        if name == "looking" { try? await Task.sleep(for: .seconds(60)) }
+                        return reading
+                    },
+                    clipboardHasLink: { copied }, clipboard: { nil }
+                ),
+                read: { view }, send: { _ in }
+            )
+            await entry.load()
+            if name != "looking" { await entry.loadLink() }
+            write(NoteEntryView(entry: entry, close: {}), to: directory.appending(path: "note-\(name).png"))
         }
     }
 

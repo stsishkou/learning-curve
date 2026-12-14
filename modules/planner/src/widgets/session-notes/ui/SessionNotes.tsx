@@ -10,13 +10,14 @@ import {
   sessionOfKey,
   type LastTime,
 } from '@lc/plan-domain/notes'
-import { Button, Pencil } from '@lc/ui'
+import { Button, History, Pencil } from '@lc/ui'
 import { useId, useState } from 'react'
 
 import { MarkdownText } from '../../../shared/ui'
 import type { Notes } from '../model/use-notes'
 import { noteLocale } from '../model/use-notes'
 import { NoteEditor } from './NoteEditor'
+import { NoteHistory } from './NoteHistory'
 
 const dayOf = (local: string) => fmtDay(parseLocal(local))
 
@@ -45,13 +46,18 @@ interface Props {
   expanded: boolean
 }
 
+/** What the note's place in the card shows: the note, its editor, or its history. */
+type Mode = 'view' | 'edit' | 'history'
+
 /**
  * A session's notes in its card: what the last connected session left for this one, this session's note (rendered,
- * with Edit), and the notes of the sessions connected to it, folded.
+ * with Edit and History), and the notes of the sessions connected to it, folded.
  */
 export function SessionNotes({ plan, event, notes, expanded }: Props) {
-  const [editing, setEditing] = useState(false)
+  const [mode, setMode] = useState<Mode>('view')
+  const editing = mode === 'edit'
   const titleId = useId()
+  const historyId = useId()
   const key = noteKeyOf(event)
   const note = notes.byKey.get(key) ?? null
   const last = fromLastTime(plan, notes.byKey, event.uid)
@@ -69,17 +75,38 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
           <h3 id={titleId} className="text-[13px] font-semibold">
             {m.notes_title()}
           </h3>
+          {notes.source.versions && (
+            <Button
+              id={historyId}
+              className="ml-auto flex items-center gap-1.5 px-2.5 py-1 text-[13px]"
+              aria-pressed={mode === 'history'}
+              icon={<History size={14} aria-hidden />}
+              label={m.notes_history()}
+              onClick={() => setMode((now) => (now === 'history' ? 'view' : 'history'))}
+            />
+          )}
           {notes.canWrite && (
             <Button
-              className="ml-auto flex items-center gap-1.5 px-2.5 py-1 text-[13px]"
+              className={`${notes.source.versions ? '' : 'ml-auto '}flex items-center gap-1.5 px-2.5 py-1 text-[13px]`}
               aria-pressed={editing}
               icon={editing ? undefined : <Pencil size={14} aria-hidden />}
               label={editing ? m.notes_done_editing() : m.notes_edit()}
-              onClick={() => setEditing((on) => !on)}
+              onClick={() => setMode((now) => (now === 'edit' ? 'view' : 'edit'))}
             />
           )}
         </div>
-        {editing ? (
+        {mode === 'history' ? (
+          <NoteHistory
+            noteKey={key}
+            note={note}
+            notes={notes}
+            onClose={() => {
+              setMode('view')
+              // The panel and its close button go away: focus returns to the button that opened it.
+              document.getElementById(historyId)?.focus()
+            }}
+          />
+        ) : editing ? (
           <NoteEditor
             noteKey={key}
             note={note}

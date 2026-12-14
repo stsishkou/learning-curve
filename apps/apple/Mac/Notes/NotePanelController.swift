@@ -13,8 +13,10 @@ final class NotePanelController {
     }
 
     func show(_ session: FocusSession) {
+        // Asked before this app comes forward: the browser the person was reading in.
         let entry = NoteEntry(
             session: session,
+            browser: FrontBrowser(FrontApp.shared.before),
             read: { [model] in try await model.note(of: session.uid) },
             send: { [model] line in try await model.append(line) }
         )

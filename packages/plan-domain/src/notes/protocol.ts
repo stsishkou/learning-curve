@@ -1,5 +1,5 @@
 import { isRecord } from '../core/edits'
-import type { IncomingFile } from './files'
+import type { ImportAction, IncomingFile } from './files'
 import { NOTE_MAX_LENGTH, parseNotes, type SessionNote } from './note'
 import { isNoteLocale, isNoteSection, type NoteLocale, type NoteSection } from './sections'
 
@@ -48,6 +48,28 @@ export function parseNoteSave(input: unknown): NoteSave {
   return { key, markdown, revision }
 }
 
+/** A restore: the note and the revision of the version to bring back. */
+export interface NoteRestore {
+  key: string
+  revision: number
+}
+
+/** The key of a note, sent alone or as `{ key }`. */
+export function parseNoteKey(input: unknown): string {
+  const key = typeof input === 'string' ? input : fields(input).key
+  if (typeof key !== 'string' || !key) throw new Error('key must name a note')
+  return key
+}
+
+export function parseNoteRestore(input: unknown): NoteRestore {
+  const { key, revision } = fields(input)
+  if (typeof key !== 'string' || !key) throw new Error('key must name a note')
+  if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) {
+    throw new Error('revision must name a version, a whole number from 1')
+  }
+  return { key, revision }
+}
+
 const TITLE_MAX = 512
 
 /** What one import may carry: a file holds a note and its front matter. */
@@ -68,16 +90,21 @@ export function parseNoteAppend(input: unknown): NoteAppend {
   return { uid, section, text, ...(named ? { title: named } : {}), ...(locale ? { locale } : {}) }
 }
 
+const isImportAction = (value: unknown): value is ImportAction =>
+  value === 'add' || value === 'replace' || value === 'skip'
+
 export function parseIncomingFiles(input: unknown): IncomingFile[] {
   if (!Array.isArray(input)) throw new Error('files must be a list of { name, text }')
   if (input.length > files.count) throw new Error(`At most ${files.count} files at once`)
-  return input.map((entry: unknown) => {
-    const { name, text } = fields(entry)
+  return input.map((entry: unknown): IncomingFile => {
+    const { name, text, action } = fields(entry)
     if (typeof name !== 'string' || !name || name.length > files.name) throw new Error('Each file needs a name')
     if (typeof text !== 'string' || text.length > files.text) {
       throw new Error(`Each file needs its text, at most ${files.text} characters`)
     }
-    return { name, text }
+    if (action === undefined) return { name, text }
+    if (!isImportAction(action)) throw new Error('action must be add, replace or skip, or left out')
+    return { name, text, action }
   })
 }
 

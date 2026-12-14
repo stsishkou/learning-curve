@@ -33,6 +33,12 @@ struct GeneralSettings: View {
                     Text("A line for the note of the session timed or due now, from any app.")
                 }
             }
+            Section("Sleep") {
+                Toggle(isOn: $settings.awake) {
+                    Text("Stay awake on power")
+                    Text("On mains power the Mac does not fall asleep by itself, so the phone reaches the planner over Tailscale; the display may still sleep.")
+                }
+            }
             Section("Start and login") {
                 Toggle("Open at login", isOn: $atLogin)
                     .onChange(of: atLogin) { _, wanted in setLogin(wanted) }

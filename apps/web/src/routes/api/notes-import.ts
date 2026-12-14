@@ -9,9 +9,11 @@ const unreadable = (err: unknown) =>
   Response.json({ ok: false, problem: { message: err instanceof Error ? err.message : String(err) } }, { status: 422 })
 
 /**
- * POST /api/notes-import — Markdown files, `{ files: [{ name, text }], apply?: true }`. Without `apply` it changes
- * nothing and answers what it would do with each file, `{ ok: true, rows }`; with it, it stores each new or changed
- * one as the note of the session its `uid` names.
+ * POST /api/notes-import — Markdown files, `{ files: [{ name, text, action? }], apply?: true }`. Without `apply` it
+ * changes nothing and answers what it would do with each file, `{ ok: true, rows }`: its status and the `action` it
+ * takes, `add`, `replace` or `skip`; with it, it does that. A file replaces its note only when the note is unchanged
+ * since the export the file came from; any other is added under a divider, unless `action` chooses another the row
+ * offers.
  */
 export const Route = createFileRoute('/api/notes-import')({
   server: {

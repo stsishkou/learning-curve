@@ -196,7 +196,7 @@ SwiftUI / AppIntents.
   clipboard" appends the clipboard's URL to Resources; aims at the timed session, else the row it was opened from.
 - [ ] ⌃⌥N, off by default, switch in Settings; App Intents `AddToSessionNote(text, section)` and
   `AddLinkToSessionNote(url)`, aimed at the timed session, else today's next open one.
-- [ ] Rules `MAC-note-panel`, `MAC-note-hot-key`, `MAC-note-intents`, `MAC-note-server-appends` with pins;
+- [ ] Rules `MAC-note-opens`, `MAC-note-hot-key`, `MAC-note-shortcuts`, `MAC-note-server-appends` with pins;
   `swift-test` and `xcode-build`; commit `feat(apple): add to a session's note from the menu bar`.
 
 ### Task 8: Spec and guide
