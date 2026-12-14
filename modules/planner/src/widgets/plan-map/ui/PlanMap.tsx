@@ -14,6 +14,7 @@ import {
   type Plan,
   weekBudget,
 } from '@lc/plan-domain'
+import { calendarColor } from '@lc/ui'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { awayStyle, useAwayDays } from '../../../shared/ui'
@@ -121,14 +122,17 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
                     data-away={away.blocks(ymd(day)) ? '' : undefined}
                     className={`relative block aspect-square w-full rounded-[3px] ${
                       cell.color
-                        ? ''
+                        ? 'bg-cal'
                         : away.blocks(ymd(day))
                           ? 'bg-[color-mix(in_srgb,var(--away)_40%,var(--line-soft))]'
                           : 'bg-line-soft'
-                    } ${day === today ? 'outline-2 outline-offset-1 outline-today' : ''}`}
+                    } ${day === today ? 'outline-2 outline-offset-1 outline-ink' : ''}`}
                     style={
                       cell.color
-                        ? { background: cell.color, opacity: cell.done ? 0.35 : Math.min(1, 0.45 + cell.hours * 0.2) }
+                        ? {
+                            ...calendarColor(cell.color),
+                            opacity: cell.done ? 0.35 : Math.min(1, 0.45 + cell.hours * 0.2),
+                          }
                         : undefined
                     }
                   />

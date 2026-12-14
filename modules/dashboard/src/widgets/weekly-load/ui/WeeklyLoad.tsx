@@ -2,7 +2,7 @@ import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekBudget, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
-import { Hint } from '@lc/ui'
+import { calendarColor, Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
@@ -96,7 +96,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
           rows: [
             ...calendars.flatMap((c) => {
               const hours = hoursOf(hovered.byCalendar, c.ids)
-              return hours ? [{ color: c.color, label: c.name, value: fmtHours(hours) }] : []
+              return hours ? [{ color: c.color, course: true, label: c.name, value: fmtHours(hours) }] : []
             }),
             { label: m.dash_planned(), value: fmtHours(hovered.planned) },
             { label: m.dash_done(), value: fmtHours(hovered.done) },
@@ -111,7 +111,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
       aside={
         <span className="flex min-w-0 flex-wrap gap-x-3.5 gap-y-1">
           {calendars.map((c) => (
-            <LegendKey key={c.key} color={c.color} label={c.name} />
+            <LegendKey key={c.key} color={c.color} course label={c.name} />
           ))}
         </span>
       }
@@ -149,7 +149,8 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                     return (
                       <path
                         key={c.key}
-                        fill={c.color}
+                        className="fill-cal"
+                        style={calendarColor(c.color)}
                         // Rounded at the data end only; the baseline side stays square.
                         d={`M${left},${bottom}V${bottom - height + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${bottom}Z`}
                       />

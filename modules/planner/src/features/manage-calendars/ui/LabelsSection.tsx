@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { LABEL_MAX, cleanLabel, planLabels, type Plan, type PlanChange, type PlanLabel } from '@lc/plan-domain'
-import { Button, Eye, EyeOff, INPUT, Pencil, Tag, Trash2 } from '@lc/ui'
+import { Button, calendarColor, Eye, EyeOff, INPUT, Pencil, Tag, Trash2 } from '@lc/ui'
 import { useId, useState, type KeyboardEvent } from 'react'
 
 interface Props {
@@ -99,7 +99,7 @@ function LabelRow({ plan, label, canHide, onChange }: RowProps) {
       <span className="flex flex-none items-center gap-1.5 text-[12.5px] text-muted tabular-nums" data-tip={names}>
         <span className="flex -space-x-1" aria-hidden>
           {calendars.slice(0, 5).map((c) => (
-            <i key={c.id} className="size-2.5 rounded-full ring-2 ring-surface" style={{ background: c.color }} />
+            <i key={c.id} className="size-2.5 rounded-full bg-cal ring-2 ring-surface" style={calendarColor(c.color)} />
           ))}
         </span>
         <span className="hidden md:inline">{m.calendars_count({ count: calendars.length })}</span>

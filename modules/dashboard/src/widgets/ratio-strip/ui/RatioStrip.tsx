@@ -59,7 +59,8 @@ const shapeOf = (kind: EventKind): Shape => SHAPES[kind] ?? 'circle'
 
 /** A mark of the kind's shape, ringed in the surface color so stacked marks stay apart. */
 function Glyph({ shape, x, y, fill }: { shape: Shape; x: number; y: number; fill: string }) {
-  const ring = { fill, stroke: 'var(--surface)', strokeWidth: 2 }
+  // A style, not the attribute: a course's derived colour is a var(), which an SVG attribute does not read.
+  const ring = { style: { fill }, stroke: 'var(--surface)', strokeWidth: 2 }
   if (shape === 'triangle') {
     return (
       <path {...ring} d={`M${x},${y - R * 1.25}L${x + R * 1.15},${y + R * 0.85}L${x - R * 1.15},${y + R * 0.85}Z`} />
@@ -277,15 +278,17 @@ export function RatioStrip({ plan }: { plan: Plan }) {
                             opacity={0.18}
                           />
                         )}
-                        {row.marks.map((mark, i) => (
-                          <Glyph
-                            key={mark.event.uid}
-                            shape={shapeOf(mark.event.kind)}
-                            x={xs[i] ?? 0}
-                            y={mid + (slots[i] ?? 0) * STEP}
-                            fill={row.calendar.color}
-                          />
-                        ))}
+                        <g style={calendarColor(row.calendar.color)}>
+                          {row.marks.map((mark, i) => (
+                            <Glyph
+                              key={mark.event.uid}
+                              shape={shapeOf(mark.event.kind)}
+                              x={xs[i] ?? 0}
+                              y={mid + (slots[i] ?? 0) * STEP}
+                              fill="var(--c)"
+                            />
+                          ))}
+                        </g>
                         {typical && (
                           <path
                             d={`M${x(typical.ratio)},${mid - 6}l6,6l-6,6l-6,-6Z`}

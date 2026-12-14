@@ -116,7 +116,8 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
       </section>
     )
   }
-  const { color } = calendar
+  // The course's colour is derived for the theme on the runway's box; everything inside reads it as var(--c).
+  const color = 'var(--c)'
   const certs = plan.events.filter((e) => e.calendar === calendar.id && !e.allDay)
 
   const deadline = parseLocal(`${target.day}T00:00`)
@@ -204,6 +205,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
     return (
       <section
         className="mt-3 mb-3 flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
+        style={calendarColor(calendar.color)}
         aria-label={m.runway_label({ name: calendar.name })}
       >
         <b className="font-display text-[20px] leading-none font-bold tracking-[-0.03em] tabular-nums">
@@ -274,6 +276,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
   return (
     <section
       className="relative mt-5 mb-4 grid grid-cols-[minmax(0,1fr)] items-center gap-x-7 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:grid-cols-[auto_1fr] md:px-5 md:pt-[18px] md:pb-4 print:hidden"
+      style={calendarColor(calendar.color)}
       aria-label={m.runway_label({ name: calendar.name })}
     >
       <span className="absolute top-2 right-2 flex items-center gap-1">
