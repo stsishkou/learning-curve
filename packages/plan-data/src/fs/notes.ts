@@ -72,8 +72,9 @@ export function createFsNotes(dir: string): NotesStore {
     changeVersions: (owner, change) => {
       const file = paths(owner)
       return holdLock(file.lock, () => {
-        const versions: NoteVersion[] = change(readOr(file.versions, parseNoteVersions))
-        store(file.versions, { version: NOTE_VERSIONS_VERSION, versions })
+        const versions: NoteVersion[] | null = change(readOr(file.versions, parseNoteVersions))
+        // Most saves keep no version: the file, up to a few megabytes, is not written again for them.
+        if (versions) store(file.versions, { version: NOTE_VERSIONS_VERSION, versions })
         return Promise.resolve()
       })
     },

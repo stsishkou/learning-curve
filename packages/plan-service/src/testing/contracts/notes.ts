@@ -82,6 +82,13 @@ export function describeNotesStore(name: string, make: () => Promise<{ store: No
       ])
     })
 
+    test('a change that answers null leaves the versions as they are', async () => {
+      const { store, owner } = await make()
+      await store.changeVersions(owner, () => [version])
+      await store.changeVersions(owner, () => null)
+      expect(await store.versions(owner)).toEqual([version])
+    })
+
     test('versions read are the reader’s own, and another owner has none', async () => {
       const { store, owner } = await make()
       await store.changeVersions(owner, () => [version])

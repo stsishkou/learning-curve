@@ -33,8 +33,8 @@ export const VERSION_GAP_MS = 5 * 60_000
 export const VERSION_DAYS = 30
 /** The most versions of one note */
 export const VERSIONS_PER_NOTE = 60
-/** The most characters of all versions together, so the file never grows like the plan's history */
-export const VERSIONS_MAX_TEXT = 2 * 1024 * 1024
+/** The most bytes of text, in UTF-8, of all versions together, so the file never grows like the plan's history */
+export const VERSIONS_MAX_BYTES = 2 * 1024 * 1024
 /** The version of the stored file of versions */
 export const NOTE_VERSIONS_VERSION = 1
 
@@ -48,7 +48,18 @@ const isLive = (v: NoteVersion, now: number) => keptAt(v) + VERSION_DAYS * DAY >
 const liveVersions = (versions: readonly NoteVersion[], now: number): NoteVersion[] =>
   versions.filter((v) => isLive(v, now)).toSorted(oldestFirst)
 
-/** Drops the oldest versions of a note past `VERSIONS_PER_NOTE`, then the oldest of all past `VERSIONS_MAX_TEXT`. */
+/** The length of `text` in UTF-8, counted without encoding it. */
+function utf8Length(text: string): number {
+  let bytes = 0
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i)
+    // A surrogate pair is one 4-byte character: 2 bytes for each half.
+    bytes += code < 0x80 ? 1 : code < 0x800 || (code >= 0xd800 && code < 0xe000) ? 2 : 3
+  }
+  return bytes
+}
+
+/** Drops the oldest versions of a note past `VERSIONS_PER_NOTE`, then the oldest of all past `VERSIONS_MAX_BYTES`. */
 function capped(sorted: readonly NoteVersion[]): NoteVersion[] {
   const perNote = new Map<string, number>()
   const kept = sorted
@@ -59,10 +70,11 @@ function capped(sorted: readonly NoteVersion[]): NoteVersion[] {
       return count <= VERSIONS_PER_NOTE
     })
     .toReversed()
-  let total = kept.reduce((sum, v) => sum + v.markdown.length, 0)
+  const sizes = kept.map((v) => utf8Length(v.markdown))
+  let total = sizes.reduce((sum, size) => sum + size, 0)
   let from = 0
-  while (total > VERSIONS_MAX_TEXT && from < kept.length - 1) {
-    total -= kept[from]?.markdown.length ?? 0
+  while (total > VERSIONS_MAX_BYTES && from < kept.length - 1) {
+    total -= sizes[from] ?? 0
     from += 1
   }
   return kept.slice(from)
@@ -70,22 +82,31 @@ function capped(sorted: readonly NoteVersion[]): NoteVersion[] {
 
 /**
  * The versions once `replaced` stopped being its note at `now`, kept as `how` says, with the versions 30 days old
- * dropped and the caps applied. Blank text is never kept.
+ * dropped and the caps applied; null when that keeps nothing and drops nothing, so the stored versions stay as they
+ * are. Blank text is never kept, and a text already kept for the note is kept once, at the latest time.
  */
 export function keepVersion(
   versions: readonly NoteVersion[],
   replaced: SessionNote,
   now: number,
   how: KeepHow,
-): NoteVersion[] {
+): NoteVersion[] | null {
   const live = liveVersions(versions, now)
-  if (!replaced.markdown.trim()) return capped(live)
+  const unchanged = () => {
+    const next = capped(live)
+    return next.length === versions.length ? null : next
+  }
+  if (!replaced.markdown.trim()) return unchanged()
   const newest = live.findLast((v) => v.key === replaced.key)
-  if (how === 'save' && newest && now - keptAt(newest) < VERSION_GAP_MS) return capped(live)
-  if (live.some((v) => v.key === replaced.key && v.revision === replaced.revision)) return capped(live)
+  if (how === 'save' && newest && now - keptAt(newest) < VERSION_GAP_MS) return unchanged()
+  if (live.some((v) => v.key === replaced.key && v.revision === replaced.revision)) return unchanged()
   const cleared: { cleared?: true } = how === 'clear' ? { cleared: true } : {}
   const { key, markdown, created, updated, revision } = replaced
-  return capped([...live, { key, markdown, created, updated, revision, kept: new Date(now).toISOString(), ...cleared }])
+  const others = live.filter((v) => v.key !== key || v.markdown !== markdown)
+  return capped([
+    ...others,
+    { key, markdown, created, updated, revision, kept: new Date(now).toISOString(), ...cleared },
+  ])
 }
 
 /** The versions of the note `key` not yet 30 days old, newest first. */

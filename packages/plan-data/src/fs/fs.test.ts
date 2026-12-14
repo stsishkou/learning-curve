@@ -128,6 +128,12 @@ test('versions live in a file of their own, a broken one reads as none, and no l
   expect(existsSync(join(dir, 'notes.lock'))).toBe(false)
 })
 
+test('a change of the versions that keeps nothing writes no file', async () => {
+  const dir = seededDir()
+  await portsIn(dir).notes.changeVersions(LOCAL_OWNER, () => null)
+  expect(existsSync(join(dir, 'note-versions.json'))).toBe(false)
+})
+
 test('a write of the notes waits while another process holds their lock', async () => {
   const dir = seededDir()
   const { notes } = portsIn(dir)

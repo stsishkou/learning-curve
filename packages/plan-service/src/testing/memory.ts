@@ -201,7 +201,8 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
       },
       versions: (who) => Promise.resolve(structuredClone(noteVersions.get(who) ?? [])),
       changeVersions: (who, change) => {
-        noteVersions.set(who, structuredClone(change(structuredClone(noteVersions.get(who) ?? []))))
+        const next = change(structuredClone(noteVersions.get(who) ?? []))
+        if (next) noteVersions.set(who, structuredClone(next))
         return Promise.resolve()
       },
     },

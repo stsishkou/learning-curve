@@ -22,6 +22,6 @@ export interface NotesStore {
   readonly remove: (owner: UserId, key: string, expected: number) => Promise<Result<void, 'conflict'>>
   /** Every version `owner` keeps, of any note; none when none is stored or what is stored cannot be read. */
   readonly versions: (owner: UserId) => Promise<NoteVersion[]>
-  /** Stores what `change` makes of the versions as they are stored now. */
-  readonly changeVersions: (owner: UserId, change: (versions: NoteVersion[]) => NoteVersion[]) => Promise<void>
+  /** Stores what `change` makes of the versions as they are stored now; null from `change` leaves them as they are. */
+  readonly changeVersions: (owner: UserId, change: (versions: NoteVersion[]) => NoteVersion[] | null) => Promise<void>
 }
