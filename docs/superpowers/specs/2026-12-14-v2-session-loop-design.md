@@ -380,3 +380,8 @@ Each rule is written `planned` first and moves to `holds` with its pin as it lan
 | No warm-up recall (**Вспомнить**) | The research's recall step waits for S5 |
 | `get_accuracy` does not report the study hours yet | A chat cannot quote the measured hours; the planner and Progress show them |
 | No count of sessions without a goal in the planner's UI (the guide has it for agents) | The person learns of the gap from the brief's missing goal, not from a number |
+| The drafts' bar and dialog live in `features/manage-calendars`, beside New course's module goals, not a slice of their own | A twenty-first feature slice broke Steiger's threshold of 20; finding the drafts means knowing they sit with the course dialogs |
+| Progress reads the plan without hidden calendars, as every other chart there; Settings reads the whole plan | A hidden course's sittings count in Settings' offer but not on the Progress strip, so the two counts can differ |
+| A band's ratio is real ÷ planned per measured sitting, each session's own length; Focus's "обычно" pools the linked sittings of a session (`paceSessions`) | On the owner's plan the bands read ×0.8 while Focus says ×1.06 for the same course: two honest numbers over different units |
+| A sitting's span on the strip and in the real hours is its start plus worked and paused minutes | A stopwatch left paused for hours stretches a sitting across the day and widens a real-hours window |
+| A study window's fields wrap on a phone (`StudyTimeEditor`, shared with Reschedule) | Two windows a day now take four short rows at 375 px instead of pushing Settings sideways |
