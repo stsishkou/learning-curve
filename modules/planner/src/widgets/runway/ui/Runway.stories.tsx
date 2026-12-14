@@ -471,7 +471,7 @@ const OWNER_NAME = 'Certified Partner Specialist: Gemini Agent Development'
 /** The owner's plan: the certificates' sessions carry no stage name, so the course's long name is the only stage. */
 const oneLongStage: Plan = {
   ...fixturePlan,
-  calendars: fixturePlan.calendars.map((c) => (c.id === 'certs' ? { id: c.id, name: OWNER_NAME, color: c.color } : c)),
+  calendars: fixturePlan.calendars.map((c) => (c.id === 'certs' ? { ...c, name: OWNER_NAME, short: '' } : c)),
   events: fixturePlan.events.map((e) =>
     e.calendar === 'certs' && e.title.includes(' — ') ? { ...e, title: e.title.slice(e.title.indexOf(' — ') + 3) } : e,
   ),
