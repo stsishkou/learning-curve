@@ -1,4 +1,5 @@
 import { m } from '@lc/i18n/messages'
+import { CircleAlert } from '@lc/ui'
 
 interface Props {
   /** No room for the word: the ring alone, and the word only for a screen reader */
@@ -7,13 +8,14 @@ interface Props {
 }
 
 /**
- * A session nobody ticked done or skipped after its end: a red hollow ring and «не отмечено». It is the one loud past
- * state, so it is the one drawn in red; done and skipped stay quiet.
+ * A session nobody ticked done or skipped after its end: a red ring with «!» in it and «не отмечено». It is the one
+ * loud past state, so it is the one drawn in red; done and skipped stay quiet. The «!» is there because a colour alone
+ * can be near a course's: a skipped chip's hollow dot in a red course would otherwise look the same.
  */
 export function MissedMark({ compact = false, className = '' }: Props) {
   return (
     <span className={`inline-flex items-center gap-1 align-baseline text-today-ink ${className}`} data-missed>
-      <i aria-hidden className="inline-block size-[0.75em] flex-none rounded-full border-[1.5px] border-current" />
+      <CircleAlert aria-hidden strokeWidth={2.5} className="size-[1em] flex-none" />
       <span className={compact ? 'sr-only' : 'text-[0.85em] font-medium'}>{m.missed()}</span>
     </span>
   )

@@ -39,8 +39,10 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const KeptSkippedAndMissed"
 - **LOOK-skipped-quiet** (holds) A skipped session has a grey title without a strikethrough and the word for skipped in grey, or, where there is no room, a hollow dot in the course colour; it is never red and never faded by opacity.
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthKeptSkippedAndMissed"
-- **LOOK-missed-loud** (holds) A missed session has a red hollow ring and the word for missed in red, or the ring alone with the word for a screen reader where there is no room; its title stays in ink.
+- **LOOK-missed-loud** (holds) A missed session has a red ring with «!» in it and the word for missed in red, or the ring alone with the word for a screen reader where there is no room; its title stays in ink, and in the week the mark and the word lead the title line and the block has a red outline.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TodayKeptSkippedAndMissed"
+- **LOOK-missed-shape** (holds) The missed mark has a shape of its own, a ring with «!», which no skipped or course mark has, so missed is not told by colour alone.
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthKeptSkippedAndMissed"
 - **LOOK-missed-word** (holds) The word for missed differs from the word for skipped in every language: «не отмечено», "not marked", "sin marcar".
   Pin: `packages/i18n/messages/ru.json` ""missed": "не отмечено""
 - **LOOK-lane-skipped** (holds) A timeline lane draws a skipped session apart from a missed one.
