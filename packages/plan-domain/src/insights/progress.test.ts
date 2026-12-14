@@ -4,6 +4,7 @@ import { parseLocal } from '../core/dates'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
 import { PROGRESS_DAYS, studyProgress } from './progress'
+import { weekStreak } from './streak'
 
 const NOW = parseLocal('2026-12-02T18:00')
 
@@ -90,4 +91,11 @@ test('the fixture plan has a day to finish on and a run of study days', () => {
   expect(progress.planned).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   expect(progress.finish).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   expect(progress.streak).toBeGreaterThan(0)
+})
+
+test('the progress carries the run of weeks as the streak counts it (REW-mac-weeks)', () => {
+  const progress = studyProgress(fixturePlan, fixtureNow)
+  expect(progress.weeks).toBe(weekStreak(fixturePlan, fixtureNow).current)
+  expect(progress.weeks).toBeGreaterThan(0)
+  expect(studyProgress(plan([]), NOW).weeks).toBe(0)
 })

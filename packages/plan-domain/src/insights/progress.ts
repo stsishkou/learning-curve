@@ -5,7 +5,7 @@ import { isDone, isSession, plannedHours, spentHours } from '../core/progress'
 import type { Plan, ProgressDay, StudyProgress } from '../core/types'
 import { weekBudget } from '../core/weekly-hours'
 import { paceForecast } from './forecast'
-import { studyStreak } from './streak'
+import { studyStreak, weekStreak } from './streak'
 
 /** How many days back the progress looks, today among them */
 export const PROGRESS_DAYS = 14
@@ -46,6 +46,7 @@ export function studyProgress(plan: Plan, now: number): StudyProgress {
     dayLimit: plan.meta.dayLimit === undefined ? null : plan.meta.dayLimit * MINUTES,
     pace: forecast.logged >= MIN_LOGGED ? forecast.pace : null,
     streak: studyStreak(plan, now).current,
+    weeks: weekStreak(plan, now).current,
     planned: forecast.planned === null ? null : ymd(forecast.planned),
     finish: forecast.finish === null ? null : ymd(forecast.finish),
     days: [...days.values()],

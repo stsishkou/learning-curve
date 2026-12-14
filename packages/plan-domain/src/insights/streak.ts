@@ -1,7 +1,8 @@
-import { DAY, mondayOf, parseLocal, startOfDay } from '../core/dates'
+import { DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
 import { planStart } from '../core/occurrences'
 import { isDone, isSession, plannedHours } from '../core/progress'
-import type { Plan } from '../core/types'
+import type { Plan, PlanEvent } from '../core/types'
+import { weekBudget } from '../core/weekly-hours'
 
 export interface StudyDay {
   /** Start of the day, Minsk wall-clock ms */
@@ -44,4 +45,118 @@ export function studyStreak(plan: Plan, now: number): StudyStreak {
     best = Math.max(best, current)
   }
   return { current, best, days }
+}
+
+/** Weeks in which one week, at most, may be a spare week (the owner, 14 Dec, D10: "one spare week per 8") */
+export const SPARE_EVERY = 8
+
+const WEEK = 7 * DAY
+
+/** One week against its bar (`docs/specs/rewards.md`). Hours. */
+export interface WeekBar {
+  /** The hours of the week's sessions; a reviewed week's are those its review kept */
+  plan: number
+  budget: number
+  /** Half of the smaller of the plan and the budget */
+  bar: number
+  /** As planned, of the done sessions; a reviewed week's never fewer than its review kept */
+  done: number
+  met: boolean
+}
+
+/**
+ * How the week of `monday` stands against its bar (REW-week-bar, REW-week-kept). A session for which `notDone` says
+ * so counts as planned but not done: the close of the day asks how the week stood before today's work.
+ */
+export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => boolean = () => false): WeekBar {
+  let planned = 0
+  let done = 0
+  let doneSessions = 0
+  for (const event of plan.events) {
+    if (!isSession(event)) continue
+    const start = parseLocal(event.start)
+    if (start < monday || start >= monday + WEEK) continue
+    planned += plannedHours(event)
+    if (!isDone(event) || notDone(event)) continue
+    done += plannedHours(event)
+    doneSessions += 1
+  }
+  const review = plan.weekNotes?.find((note) => note.week === ymd(monday))
+  const weekPlan = review?.planned ?? planned
+  const weekDone = Math.max(done, review?.done ?? 0)
+  const budget = weekBudget(plan, monday)
+  const bar = Math.min(weekPlan, budget) / 2
+  return {
+    plan: weekPlan,
+    budget,
+    bar,
+    done: weekDone,
+    met: bar > 0 && weekDone >= bar && (doneSessions > 0 || weekDone > 0),
+  }
+}
+
+/**
+ * What became of a week in the run: met; kept by the spare week; short, which ends the run; open, the current week
+ * not met yet; empty, nothing asked of it.
+ */
+export type StreakState = 'met' | 'spare' | 'short' | 'open' | 'empty'
+
+export interface StreakWeek extends WeekBar {
+  /** Minsk wall-clock ms */
+  monday: number
+  state: StreakState
+}
+
+export interface WeekStreak {
+  /** Weeks met in a row, the current week once it is met; a spare week keeps the run without adding */
+  current: number
+  best: number
+  /** From the week of the first session to the current one */
+  weeks: StreakWeek[]
+  thisWeek: StreakWeek | null
+  /** Whether a short week would be kept now; the Monday of the last spare week, and when the spare is back */
+  spare: { ready: boolean; used: number | null; back: number | null }
+}
+
+/** The run of weeks that met their bar, with one spare week in every `SPARE_EVERY` (`docs/specs/rewards.md`). */
+export function weekStreak(plan: Plan, now: number): WeekStreak {
+  const thisMonday = mondayOf(now)
+  const starts = plan.events.filter(isSession).map((e) => parseLocal(e.start))
+  const weeks: StreakWeek[] = []
+  let current = 0
+  let best = 0
+  let used: number | null = null
+  const ready = (monday: number) => used === null || monday - used >= SPARE_EVERY * WEEK
+  const first = starts.length ? mondayOf(Math.min(...starts)) : thisMonday + WEEK
+  for (let monday = first; monday <= thisMonday; monday += WEEK) {
+    const week = weekBar(plan, monday)
+    let state: StreakState
+    if (week.met) {
+      state = 'met'
+      current += 1
+    } else if (week.bar === 0) state = 'empty'
+    else if (monday === thisMonday) state = 'open'
+    else if (current > 0 && ready(monday)) {
+      state = 'spare'
+      used = monday
+    } else {
+      state = 'short'
+      current = 0
+    }
+    best = Math.max(best, current)
+    weeks.push({ ...week, monday, state })
+  }
+  const last = weeks.at(-1)
+  const usedAt = used
+  return {
+    current,
+    best,
+    weeks,
+    thisWeek: last?.monday === thisMonday ? last : null,
+    spare: {
+      ready: ready(thisMonday),
+      used: usedAt,
+      back: usedAt === null || ready(thisMonday) ? null : usedAt + SPARE_EVERY * WEEK,
+    },
+  }
 }

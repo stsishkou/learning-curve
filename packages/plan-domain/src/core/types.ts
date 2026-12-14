@@ -204,6 +204,8 @@ export interface StudyProgress {
   pace: number | null
   /** Study days in a row with something done */
   streak: number
+  /** Weeks in a row that met their bar, a spare week keeping the run (`docs/specs/rewards.md`) */
+  weeks: number
   /** The day of the last planned session, and the day the work runs out at this pace; null when nothing is left */
   planned: string | null
   finish: string | null
