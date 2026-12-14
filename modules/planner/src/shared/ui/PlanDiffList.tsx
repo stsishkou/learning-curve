@@ -42,7 +42,8 @@ export function changeText(was: PlanEvent, now: PlanEvent): string {
 /** The events one plan adds, removes and changes compared with another, as three folding groups. */
 export function PlanDiffList({ diff, after, before, labels, notes }: Props) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+    // Every level may shrink below its longest title, which truncates: a phone never scrolls the list sideways.
+    <div className="grid min-w-0 gap-2">
       <Group tone="text-done-ink" sign="+" label={labels.added(diff.added.length)} count={diff.added.length}>
         {diff.added.slice(0, SHOWN).map((e) => (
           <Row key={e.uid} color={colorOf(after, e.calendar)} title={e.title} detail={slotText(e)} />
@@ -79,7 +80,7 @@ interface GroupProps {
 function Group({ tone, sign, label, count, children }: GroupProps) {
   if (!count) return null
   return (
-    <details className="rounded-xl border border-line-soft px-3 py-2" open={count <= SHOWN}>
+    <details className="min-w-0 rounded-xl border border-line-soft px-3 py-2" open={count <= SHOWN}>
       <summary className="cursor-pointer text-[13.5px] font-medium">
         <b className={`mr-1.5 inline-block w-3 text-center ${tone}`}>{sign}</b>
         {label}
@@ -99,10 +100,10 @@ interface RowProps {
 
 function Row({ color, title, detail, note }: RowProps) {
   return (
-    <li className="flex flex-wrap items-baseline gap-x-2" style={calendarColor(color)}>
+    <li className="flex min-w-0 flex-wrap items-baseline gap-x-2" style={calendarColor(color)}>
       <Dot className="size-2 -translate-y-px" />
       <span className="min-w-0 flex-1 truncate">{title}</span>
-      <em className="max-w-full flex-none text-[12.5px] text-muted not-italic tabular-nums">{detail}</em>
+      <em className="min-w-0 flex-[0_1_auto] text-[12.5px] text-muted not-italic tabular-nums">{detail}</em>
       {note && <span className="w-full pl-4 text-[12px] text-muted">{note}</span>}
     </li>
   )

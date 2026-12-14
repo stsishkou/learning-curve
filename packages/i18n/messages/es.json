@@ -501,7 +501,7 @@
   "shift_week_earlier": "−1 semana",
   "shift_count": "Sesiones que se moverán: {count}",
   "reschedule": "Reprogramar",
-  "reschedule_hint": "Desplaza las sesiones pendientes por días u horas, o reequilibra un calendario: más sesiones al día para terminar antes, menos para aliviar las semanas, o de forma pareja hasta su fecha límite. Las sesiones hechas no se mueven; cualquier cambio se puede deshacer desde el historial.",
+  "reschedule_hint": "Desplaza las sesiones pendientes por días u horas, o reequilibra uno o varios cursos: más sesiones al día para terminar antes, menos para aliviar las semanas, o de forma pareja hasta su fecha límite. Las sesiones hechas no se mueven; cualquier cambio se puede deshacer desde el historial.",
   "reschedule_mode": "Qué hacer",
   "reschedule_move": "Mover",
   "reschedule_rebalance": "Reequilibrar",
@@ -532,7 +532,7 @@
   "timeline_start_day": "Inicio {day}",
   "timeline_finish_stays": "el final sigue el {day}",
   "help_timeline_title": "Cronograma",
-  "help_timeline": "Cada curso en su color, de su primera a su última sesión: un punto es una sesión, relleno si está hecha, con un anillo rojo si se perdió. ◆ es la fecha límite del curso, el rayado es el margen antes de ella y el rojo después, el retraso. Bajo los meses cada semana tiene sus horas de estudio frente al presupuesto: una barra roja es una semana por encima de él y una marca azul, dónde estaba la semana antes del borrador.\nArrastra un curso para mover por semanas sus sesiones sin hacer, con las perdidas y su fecha límite, su inicio para empezar más tarde y terminar el mismo día, su final para reequilibrarlo hacia un nuevo fin, ◆ para mover la fecha límite; o elige un curso y cámbialo en el panel. Los cambios se reúnen en un borrador dibujado sobre el plan tal como está: una línea discontinua muestra dónde estaba el curso. Revisa el borrador y luego aplícalo o descártalo.",
+  "help_timeline": "Cada curso en su color, de su primera a su última sesión: un punto es una sesión, relleno si está hecha, hueco si se omitió, con un anillo rojo si está sin marcar. ◆ es la fecha límite del curso, el rayado es el margen antes de ella y el rojo después, el retraso. Bajo los meses cada semana tiene sus horas de estudio frente al presupuesto: una barra roja es una semana por encima de él y una marca azul, dónde estaba la semana antes del borrador.\nArrastra un curso para mover por semanas sus sesiones sin hacer, con las perdidas y su fecha límite, su inicio para empezar más tarde y terminar el mismo día, su final para reequilibrarlo hacia un nuevo fin, ◆ para mover la fecha límite; o elige un curso y cámbialo en el panel. Los cambios se reúnen en un borrador dibujado sobre el plan tal como está: una línea discontinua muestra dónde estaba el curso. Revisa el borrador y luego aplícalo o descártalo.",
   "reschedule_over_budget": "Puede pasar de {hours} h a la semana",
   "reschedule_ends": "Termina: {day} (antes {before})",
   "reschedule_peak": "semana más cargada: {hours}",
@@ -575,8 +575,61 @@
   "reschedule_reason_no_lab_block": "«{title}» necesita dos horas libres seguidas y las horas de estudio no las tienen.",
   "reschedule_reason_limit": "Algunas sesiones no encuentran sitio en un año: amplía las horas de estudio o permite pasar del presupuesto.",
   "reschedule_reason_not_proven": "La búsqueda se detuvo por tiempo, así que puede existir una distribución mejor.",
+  "reschedule_order": "Prioridad",
+  "reschedule_order_hint": "El curso de arriba recibe su sitio primero. Con fecha límite, el curso avanza de forma uniforme hasta ella. Sin ella, sigue su propio ritmo y no termina más tarde que ahora, o va a la cadencia elegida para él. Una nueva fecha límite queda como la del calendario.",
+  "reschedule_order_up": "Subir «{name}»",
+  "reschedule_order_down": "Bajar «{name}»",
+  "reschedule_course_deadline": "Fecha límite de «{name}»",
+  "reschedule_course_rhythm": "Cadencia de «{name}»",
+  "reschedule_course_keep": "Como ahora, hasta el {day}",
+  "reschedule_courses": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} curso",
+        "countPlural=*": "{count} cursos"
+      }
+    }
+  ],
+  "reschedule_gives_way": "Cede el sitio a los cursos de arriba.",
+  "reschedule_reason_split": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» dura {hours} y antes del {deadline} ninguna ventana admite más de {longest}: se hará en {parts} parte.",
+        "partsPlural=*": "«{title}» dura {hours} y antes del {deadline} ninguna ventana admite más de {longest}: se hará en {parts} partes."
+      }
+    }
+  ],
+  "reschedule_reason_split_any": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» dura {hours} y ninguna ventana admite más de {longest}: se hará en {parts} parte.",
+        "partsPlural=*": "«{title}» dura {hours} y ninguna ventana admite más de {longest}: se hará en {parts} partes."
+      }
+    }
+  ],
   "reschedule_working": "Buscando la mejor distribución…",
-  "reschedule_need_calendar": "Para reequilibrar, elige un calendario",
+  "reschedule_need_calendar": "Para reequilibrar, elige al menos un calendario",
   "reschedule_failed": "No se pudo calcular: {reason}",
   "reschedule_apply": "Aplicar",
   "reschedule_show": "Ver en el calendario",
@@ -719,7 +772,7 @@
   "history_spent": "Tiempo registrado: {name}",
   "catchup": "Ponerse al día",
   "catchup_title": "Cómo ponerse al día",
-  "catchup_hint": "Sesiones perdidas: {count}. Compara las opciones: cada una se aplica en un paso y se puede deshacer desde el historial.",
+  "catchup_hint": "Sesiones no hechas: {count}. Compara las opciones: cada una se aplica en un paso y se puede deshacer desde el historial.",
   "catchup_nothing": "No hay sesiones perdidas y tu ritmo coincide con el plan: no hay nada que cambiar.",
   "catchup_plan_late": "No falta nada, pero el plan de {name} termina {days} d después de su fecha límite.",
   "catchup_rebalance": "Replanificar hasta la fecha límite",
@@ -765,7 +818,7 @@
   "review_spent": "Tiempo real",
   "review_sessions": "Sesiones",
   "review_goals": "Objetivos cumplidos",
-  "review_missed": "Sesiones perdidas: {count}",
+  "review_missed": "Sesiones no hechas: {count}",
   "review_next": "Objetivos de la semana siguiente",
   "review_go_next": "A la semana siguiente",
   "catchup_pace": "Dar a las sesiones el tiempo que llevan",
@@ -915,7 +968,7 @@
   "notes_import_partly": "Importadas: {count}. Sin escribir: {failed}: la nota cambió durante la importación, vuelve a elegir esos archivos.",
   "notes_import_long": "más larga de lo que cabe en una nota: se cortará el final",
   "focus_on": "Enfocar: {title}",
-  "missed": "perdida",
+  "missed": "sin marcar",
   "reviews_offer": "El módulo «{title}» está hecho. ¿Planificar tres repasos cortos para que no se olvide?",
   "reviews_plan": "Planificar los repasos",
   "reviews_decline": "No para este módulo",
@@ -1014,6 +1067,9 @@
   "help_toggle": "Ayuda: qué hay en la página",
   "icons_only": "Solo iconos",
   "icons_only_hint": "Los botones con icono ocultan su texto: se ve al pasar el cursor",
+  "letter_keys": "Teclas de letra",
+  "letter_keys_hint": "Teclas sueltas sin ⌘ ni Ctrl: D, W, M, T, N, ? y otras. Desactívalas si molestan al lector de pantalla o al dictado por voz. Se guarda en este navegador.",
+  "letter_keys_off": "desact.",
   "help_views_title": "Vistas del calendario",
   "help_views": "Día, semana, mes, año y todo el plan como lista. Las teclas D, W, M, Y, L cambian la vista, las flechas ← → pasan de período y la fecha del título abre un selector de día.\nEn una pantalla ancha están también la escala de tiempo (+ y −), el menú Visualización del calendario con Semana laboral y 24 horas, y Ampliar, que da al calendario toda la ventana.",
   "help_event_title": "Nuevo evento y búsqueda",
@@ -1037,7 +1093,7 @@
   "help_dates_title": "Ir a una fecha",
   "help_dates": "Un mes para navegar: un clic en un día lo abre en el calendario, en un número de semana abre toda la semana. Los días con sesiones están marcados.",
   "help_runway_title": "El camino hasta la fecha límite",
-  "help_runway": "A la izquierda, los días que quedan hasta la fecha límite y de qué curso es; Configurar elige el curso y su día. La franja muestra las etapas de ese curso en orden, la marca roja es hoy y las marcas sobre ella son sus puntos de control: un círculo es un laboratorio, un cuadrado un cuestionario y un rombo un examen. Un clic en una marca abre su evento.",
+  "help_runway": "A la izquierda, los días que quedan hasta la fecha límite y de qué curso es; Configurar elige el curso y su día. La franja muestra las etapas de ese curso en orden, la marca oscura es hoy y las marcas sobre ella son sus puntos de control: un círculo es un laboratorio, un cuadrado un cuestionario y un rombo un examen. Un clic en una marca abre su evento.",
   "help_file_title": "Archivo del plan, chat de IA y exportación",
   "help_file": "Archivo del plan muestra el plan como resumen, lista de eventos y JSON; su pestaña Biblioteca guarda archivos del plan con versiones y los compara, y la pestaña Chat de IA da un texto para cualquier modelo de lenguaje y aplica la respuesta como pasos que se pueden deshacer.\nExportar al calendario envía los cursos a Google, Outlook o Apple Calendar.",
   "help_burnup_title": "Cómo leer este gráfico",
@@ -1278,7 +1334,8 @@
   "timeline_legend": "Leyenda",
   "timeline_legend_done": "hecha",
   "timeline_legend_ahead": "pendiente",
-  "timeline_legend_missed": "perdida",
+  "timeline_legend_missed": "sin marcar",
+  "timeline_legend_skipped": "omitida",
   "timeline_legend_pause": "pausa",
   "timeline_legend_deadline": "fecha límite",
   "timeline_legend_spare": "margen",
@@ -1468,10 +1525,10 @@
   "dash_outcomes_hint": "Horas de cada semana: planificadas, hechas y el tiempo real. Una semana revisada muestra las cifras guardadas con su resumen.",
   "dash_outcomes_notes": "Notas de los resúmenes",
   "dash_outcomes_table": "Semanas en tabla",
-  "dash_missed": "Perdidas",
+  "dash_missed": "No hechas",
   "dash_skipped": "Omitidas a propósito",
   "dash_note": "Nota",
-  "dash_course_missed": "perdidas: {count}",
+  "dash_course_missed": "no hechas: {count}",
   "runway_ahead": "Otras fechas límite",
   "runway_in_days": "en {count} d",
   "settings": "Ajustes",

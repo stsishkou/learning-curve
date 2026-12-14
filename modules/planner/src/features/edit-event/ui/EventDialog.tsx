@@ -385,15 +385,7 @@ export function EventDialog({
   )
   const frame = viewing
     ? {
-        title: (
-          <span
-            className={
-              event.done ? `text-muted line-through ${event.skipped ? 'decoration-today' : 'decoration-done'}` : ''
-            }
-          >
-            {event.title}
-          </span>
-        ),
+        title: <span className={event.done || event.skipped ? 'text-muted' : ''}>{event.title}</span>,
         titleSize: big ? ('large' as const) : ('normal' as const),
         // Absent rather than empty without Expand: an empty slot would still take a line of its own on a phone.
         actions: expandable ? (

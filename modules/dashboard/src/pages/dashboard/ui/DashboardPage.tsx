@@ -204,7 +204,7 @@ export function DashboardPage({
                   <tr
                     key={week.monday}
                     aria-current={current ? 'date' : undefined}
-                    className={`border-b border-line-soft last:border-b-0 ${current ? 'bg-[color-mix(in_srgb,var(--today)_7%,var(--surface))] font-semibold' : ''}`}
+                    className={`border-b border-line-soft last:border-b-0 ${current ? 'bg-surface-2 font-semibold' : ''}`}
                   >
                     <th
                       scope="row"
@@ -212,7 +212,7 @@ export function DashboardPage({
                     >
                       {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
                       {current && (
-                        <span className="ml-2 rounded-full border border-today px-1.5 py-px text-[11px] font-medium text-today-ink">
+                        <span className="ml-2 rounded-full border border-ink px-1.5 py-px text-[11px] font-medium text-ink">
                           {m.dash_today()}
                         </span>
                       )}

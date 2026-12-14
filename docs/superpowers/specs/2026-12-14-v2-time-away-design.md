@@ -329,3 +329,13 @@ After the review of the branch (14 Dec), ruling 8 read as "every place that sets
     of moves sits outside it. **Plurals** for the moves, the late and the no-room lines in ru, en and es.
 23. **Moves are checked in the domain:** each is an open single session, moved once, onto a day its course studies on;
     `slide: false` beside `moves` is refused as the schema refuses it.
+
+After merging W3's re-balance of several courses (14 Dec):
+
+24. **The ask still re-balances one course at a time**, each on the plan with the moves before it, not one request with
+    `also`. Each course keeps its pace and goes towards its deadline only when the pace leaves more sessions late,
+    a choice one joint solve makes up front for every course; and a joint request counts the 300 moving sessions over
+    all its courses (RB-max-sessions), so a day off early in a long plan could lose the offer that one course at a
+    time keeps. `ReschedulePreset.also` stays unused here, ready for a link from the ask into Reschedule. If wrong:
+    the later courses get only the room the earlier ones leave, and a day off asks up to two solves per course; the
+    switch is `rebalanceAround` and its test.

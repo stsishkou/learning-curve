@@ -67,7 +67,11 @@ export function BudgetPanel({ plan, weekItems, week, children, onReschedule }: P
             />
           )}
           {total > budget && (
-            <i className="block h-full bg-today" style={{ width: `${((total - budget) / total) * 100}%` }} />
+            <i
+              data-red="late"
+              className="block h-full bg-today"
+              style={{ width: `${((total - budget) / total) * 100}%` }}
+            />
           )}
         </div>
         {budget < whole && (
@@ -76,7 +80,7 @@ export function BudgetPanel({ plan, weekItems, week, children, onReschedule }: P
           </p>
         )}
         {total > budget && (
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
+          <p data-red="late" className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
             <span>{m.budget_over({ hours: fmtHours(total - budget) })}</span>
             {onReschedule && (
               <button type="button" className="font-semibold text-focus hover:underline" onClick={onReschedule}>

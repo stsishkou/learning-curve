@@ -1610,6 +1610,34 @@ describe('several sessions', () => {
     expect(history.steps[0]?.subject).toBe(base.calendars.find((c) => c.id === 'certs')?.name)
   })
 
+  test('a re-balance of several calendars is one step, named after all of them', () => {
+    const change = parseChange({ ...EXAMPLES['events.move'], calendars: ['certs', 'hfllm'] })
+    expect(change).toMatchObject({ calendar: 'certs', calendars: ['certs', 'hfllm'] })
+    const history = recordChange(emptyHistory(), base, change, apply([change]))
+    const name = (id: string) => base.calendars.find((c) => c.id === id)?.name
+    expect(history.steps).toHaveLength(1)
+    expect(history.steps[0]?.subject).toBe(`${name('certs')}, ${name('hfllm')}`)
+    expect(() => apply([{ ...EXAMPLES['events.move'], calendars: ['certs', 'nope'] }])).toThrow(
+      'Unknown calendar "nope"',
+    )
+    expect(() => parseChange({ ...EXAMPLES['events.move'], calendars: 'certs' })).toThrow('calendars must list')
+  })
+
+  test("a re-balance's sittings are the same step: the first part keeps the uid, the others link to it", () => {
+    const { uid, parts } = EXAMPLES['event.split']
+    const change = parseChange({ ...EXAMPLES['events.move'], moves: [], splits: [{ uid, parts }] })
+    expect(change).toMatchObject({ type: 'events.move', moves: [], splits: [{ uid, parts }] })
+    const history = recordChange(emptyHistory(), base, change, apply([change]))
+    expect(history.steps).toHaveLength(1)
+    const plan = planOf(apply([change]))
+    expect(find(plan, uid)).toMatchObject(parts[0] ?? {})
+    expect(plan.events.filter((e) => e.from === uid).map((e) => e.start)).toEqual([parts[1]?.start])
+    expect(() => parseChange({ ...EXAMPLES['events.move'], splits: [{ uid, parts: parts.slice(0, 1) }] })).toThrow(
+      'parts must list 2 to 8 slots',
+    )
+    expect(() => parseChange({ type: 'events.move', moves: [] })).toThrow('moves must be a list')
+  })
+
   test('events.move takes one day of a repeat out of its series, in the same step', () => {
     const detach = EXAMPLES['event.detach']
     const move = { uid: detach.uid, day: detach.day, start: detach.start, end: detach.end }

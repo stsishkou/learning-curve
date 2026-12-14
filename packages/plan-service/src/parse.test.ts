@@ -120,6 +120,15 @@ describe('parseRebalanceInput', () => {
     expect(plan).toEqual(fixtureBase)
     expect(request).toMatchObject({ calendar: 'certs', from: '2026-12-07', overBudget: false })
   })
+
+  test('keeps the further courses of a request, each checked against the plan', () => {
+    const asked = { calendar: 'certs', from: '2026-12-07', target: { mode: 'rhythm', perDay: 1 } }
+    const also = [{ calendar: 'hfllm', target: { mode: 'rhythm', perDay: 2 } }]
+    expect(parseRebalanceInput({ plan: fixtureBase, request: { ...asked, also } }).request.also).toEqual(also)
+    expect(() =>
+      parseRebalanceInput({ plan: fixtureBase, request: { ...asked, also: [{ ...also[0], calendar: 'nope' }] } }),
+    ).toThrow('Unknown calendar "nope"')
+  })
 })
 
 describe('the calendar app parsers', () => {

@@ -71,6 +71,30 @@ test('the schema takes a done session whose goal was not met, as the parser does
   expect(parseUpdate(update).changes).toEqual(update.changes)
 })
 
+test('the schema takes a re-balance that only splits a session, as the parser does', () => {
+  const update = {
+    changes: [
+      {
+        type: 'events.move',
+        moves: [],
+        reason: 'rebalance',
+        calendar: 'certs',
+        splits: [
+          {
+            uid: 'certs-001@learning-curve',
+            parts: [
+              { start: '2026-11-25T12:30', end: '2026-11-25T13:30' },
+              { start: '2026-11-26T12:30', end: '2026-11-26T13:30' },
+            ],
+          },
+        ],
+      },
+    ],
+  }
+  expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+  expect(parseUpdate(update).changes).toEqual(update.changes)
+})
+
 test('what the schema refuses the parser refuses too', () => {
   const bad: unknown[] = [
     { changes: [{ type: 'trash.empty' }] },
@@ -111,6 +135,8 @@ test('what the schema refuses the parser refuses too', () => {
     { changes: [{ type: 'events.shift', from: '2026-11-25' }] },
     { changes: [{ type: 'events.shift', from: '2026-11-25', hours: 1, deadlines: true }] },
     { changes: [{ type: 'events.move', moves: [], reason: 'tidy' }] },
+    { changes: [{ type: 'events.move', moves: [] }] },
+    { changes: [{ type: 'events.move', moves: [], splits: [] }] },
     // The first planned length is the app's to keep.
     { changes: [{ type: 'event.patch', uid: 'certs-001@learning-curve', patch: { estimate: 60 } }] },
     // Stopwatch time comes only from the Focus page.

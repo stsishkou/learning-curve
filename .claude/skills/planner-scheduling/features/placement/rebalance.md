@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-06 at 39e6b00. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-14 at 6de75a6. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -26,6 +26,10 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
   - Asked what one press should do, the owner chose a plan that repairs itself by proposing, and one course made clear, "also taking the best we can achieve from" comparing variants side by side.
   - "review how user provides slots are worked, looks like rebalancing ignore user settings". The cause: every session outside changed hours kept its slot as "put there by hand" (RB-own-slot). The ruling, asked the same day: "My hours win" (RB-my-hours-win, RB-guess-judges-none, RB-guess-to-mine).
   - What these mean: say whether anything is worth changing before offering a change; price every result against the plan as it is; ask for an outcome, not a rhythm; remember the last choice. `docs/reschedule-research.md` has the measured runs and the concepts R1–R9.
+- **14 Dec, rulings 14 to 16 of v2, "as recommended"** (`docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`), and "the brave and great feature you have, then more effort give it":
+  - 14: a day's sessions go one per study window first (RB-spread-windows).
+  - 15: a session may be split into linked sittings only as a last resort, when no whole slot fits before the deadline (RB-split-sittings).
+  - 16: several courses at once in one shared room, each with its own priority and deadline (RB-several-calendars).
 
 ## Now
 
@@ -38,11 +42,14 @@ Stages so far:
 | 3 | Study days and hours, days off, the day limit, a reason for each move, and options for when the goal is missed | `9b96288`, `ea7f466`, `e0dd29b` |
 | 4 | Several windows on one study day | `61e2632`, `c270039`, `100d2ee` |
 | 4.1 | Windows past midnight; each session counts toward its study day | `6f35d9a`, `41343d0` |
+| 5 (v2) | One window each first; sittings as a last resort; several courses in one program, priority inside each aim; the dialog's priority list and a card per course; `also` in the MCP tool | `1c6153a`, `7291769`, `e366e37`, `c931fc9`, `de6a4bd` |
 
 - **Where it runs:** the Reschedule dialog (`modules/planner/src/features/reschedule/`), the server function `apps/web/src/server/reschedule.ts`, and the MCP tool (`apps/mcp/src/tools.ts`).
 - **The rulings from stage 4** are rules now: RB-windows-gap, RB-option-windows and RB-mcp-hours.
 - **The gain** (6 Dec): the report carries the heaviest week and the late sessions as they stand now, `gainOf` names what the re-balance buys, and the dialog leads with it as a sentence; a re-balance that buys nothing says so and Apply stops being the leading button.
 - **On the calendar before Apply** (6 Dec, the first part of V1): "Show on the calendar" in the Reschedule dialog closes it and draws the change in every view as it would be. The week and day grids ring each moved session and leave a dashed outline at its old slot (`proposed` on `WeekGrid`); a bar over the calendar says nothing is stored and offers Discard and Apply (`ProposalBar`). Nothing can be edited while it shows. It works for a move and for a re-balance.
+- **Several courses** (14 Dec): `RebalanceRequest.also`; `courseModels` lays each course out in the room the ones above leave; `buildCourses` makes one program with a level per course inside each aim; a level at its floor is bound without a solve. All four of the owner's courses solve in about 0.3 s, proven best (`docs/rebalancing.md`, Several courses). One `events.move` names them all in `calendars`.
+- **Sittings** (14 Dec): `split.ts`; the whole answer first, then the sessions out or late that are longer than any free run before their deadline go in sittings, kept only when that answer is better; `splits` ride in the same `events.move`.
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold
@@ -53,35 +60,39 @@ Every rule with the prefix RB in `docs/specs/rebalance.md` and `docs/specs/rebal
 
 Ranked by what the owner has asked for, then by size:
 
-1. **Several courses at once** (RB-several-calendars). Today a re-balance moves one calendar (489f4c9b), but the owner rearranges whole courses when their path changes (30 Nov). That means one program over the sessions of several calendars, with a priority or deadline for each course. It is the biggest step, and it will press on the 300-session limit and the 2 s per level. Size L.
-2. **Done 14 Dec (v2, ruling 8): a re-balance from that day is offered first whenever new days off land on sessions** (RB-ask-on-day-off holds). The Days off form and the event form price it per course through the host's re-balance, before anything is stored, and send the moves with the days as one change. See [Time off](../time-off.md), Now.
-3. **Spread a day's sessions over its windows, or fill one window first?** (RB-spread-windows.) Today `placeDay` fills one window first. Needs a ruling from the owner (asked 3 Dec, no answer yet). Size S.
-4. **Split a session into sittings to fit short windows,** for example a 2 h session in two 1 h lunch breaks (RB-split-sittings). Today lengths never change; sittings exist already. Needs a ruling. Size L.
-5. **Show the room.** For each week, show the hours needed against the hours available, and which rule binds. This is the transparency the owner asked for on 1 Dec. Size M.
-6. **The timeline drops the reasons for each move.** Size S.
-7. **Ask for the study time from where the person really studied.** A guess no longer faults a session (RB-guess-judges-none), but it is still drawn from the open sessions: on the live plan 11:00–14:00, while 5 of the owner's 10 done sessions began at 22:00–23:00 (`docs/reschedule-research.md` §2.1, R4). Suggest windows from done sessions too, and ask on the first re-balance. Size S.
-8. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
-9. **Lengths from reality.** Size the remaining sessions or the finish forecast by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`). Size L.
-10. **The preview on the calendar is the first cut.** Left from `docs/rebalance-preview-research.md`: the dialog's state is lost when the change is shown, so going back means filling the form again (ties to item 13); an outline hides under a session that took its slot; no path from old to new for the focused session; the month shows no counts (V4); the change list is still capped and not linked to the grid (V3); each week's room (V2), reasons where they bind (V7), an Apply you can follow (V5). Stage 2 of `docs/competitive-direction.md`. Size M.
-11. **A verdict before the form.** The dialog now says what a result buys, and when it buys nothing (RB-gain, RB-no-gain, RB-nothing-to-change), but only after a mode, a calendar and a rhythm are chosen. Say how the course stands first: on time or late against its deadline or planned finish, and whether the gentlest plan to the deadline moves anything (R1). Source: 6 Dec. Size S–M.
-12. **The form asks for a rhythm, whose cost is known only after a click.** One step slower ends the same course 57 days later, 13 sessions past its deadline. Show worked-out plans priced against the plan as it is, and options that change the aim, not only the room (R2, R3). Source: 6 Dec. Size M.
-13. **Nothing is remembered and nothing is named.** Every field is rebuilt on each open; the course's stored planned finish is not read. Keep the last choice with the course, and offer named starts (R6). Source: 6 Dec. Size S–M.
-14. **Every re-balance re-flows the whole course.** The rhythm ranks above staying put (RB-aims-rhythm), so 24 of 24 moves read "to keep the pace". A repair aim, the fewest moves, is what a self-repairing plan proposes (R5). Needs a ruling and a rule. Source: 6 Dec. Size M.
-15. **The solver does not know a topic,** so the parts of one can land weeks apart (R8, after the topic thread in [Calendar views](../calendar-views.md)). Needs a ruling. Size M.
-16. **A finish typed part by part asks the solver for each date on the way.** Since the fields are React Aria's (9 Dec), typing `12` into the month sends January first, and the timeline's Finish by asks a re-balance for it. The older answers are dropped (`TimelinePage.stories.tsx`, "Stale answer is dropped"), but each still runs the solver. Ask once the field is left or after a pause. Size S.
+1. **Done 14 Dec (v2, ruling 8): a re-balance from that day is offered first whenever new days off land on sessions** (RB-ask-on-day-off holds). Every place that sets days apart prices it through the host's re-balance before anything is stored and sends the moves with the days as one change. It asks one course at a time, each on the plan with the moves before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now.
+2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.
+3. **Show the room.** For each week, show the hours needed against the hours available, and which rule binds. This is the transparency the owner asked for on 1 Dec. Size M.
+4. **The timeline drops the reasons for each move.** Size S.
+5. **Ask for the study time from where the person really studied.** A guess no longer faults a session (RB-guess-judges-none), but it is still drawn from the open sessions: on the live plan 11:00–14:00, while 5 of the owner's 10 done sessions began at 22:00–23:00 (`docs/reschedule-research.md` §2.1, R4). Suggest windows from done sessions too, and ask on the first re-balance. Size S.
+6. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
+7. **Lengths from reality.** Size the remaining sessions or the finish forecast by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`). Size L.
+8. **The preview on the calendar is the first cut.** Left from `docs/rebalance-preview-research.md`: the dialog's state is lost when the change is shown, so going back means filling the form again (ties to item 11); an outline hides under a session that took its slot; no path from old to new for the focused session; the month shows no counts (V4); the change list is still capped and not linked to the grid (V3); each week's room (V2), reasons where they bind (V7), an Apply you can follow (V5). Stage 2 of `docs/competitive-direction.md`. Size M.
+9. **A verdict before the form.** The dialog now says what a result buys, and when it buys nothing (RB-gain, RB-no-gain, RB-nothing-to-change), but only after a mode, a calendar and a rhythm are chosen. Say how the course stands first: on time or late against its deadline or planned finish, and whether the gentlest plan to the deadline moves anything (R1). Source: 6 Dec. Size S–M.
+10. **The form asks for a rhythm, whose cost is known only after a click.** One step slower ends the same course 57 days later, 13 sessions past its deadline. Show worked-out plans priced against the plan as it is, and options that change the aim, not only the room (R2, R3). Source: 6 Dec. Size M.
+11. **Nothing is remembered and nothing is named.** Every field is rebuilt on each open; the course's stored planned finish is not read. Keep the last choice with the course, and offer named starts (R6). Source: 6 Dec. Size S–M.
+12. **Every re-balance re-flows the whole course.** The rhythm ranks above staying put (RB-aims-rhythm), so 24 of 24 moves read "to keep the pace". A repair aim, the fewest moves, is what a self-repairing plan proposes (R5). Needs a ruling and a rule. Source: 6 Dec. Size M.
+13. **The solver does not know a topic,** so the parts of one can land weeks apart (R8, after the topic thread in [Calendar views](../calendar-views.md)). Needs a ruling. Size M.
+14. **A finish typed part by part asks the solver for each date on the way.** Since the fields are React Aria's (9 Dec), typing `12` into the month sends January first, and the timeline's Finish by asks a re-balance for it. The older answers are dropped (`TimelinePage.stories.tsx`, "Stale answer is dropped"), but each still runs the solver. Ask once the field is left or after a pause. The deadline of each course row in a re-balance of several does the same. Size S.
+15. **A sitting is cut only by shape.** A session late only because other sessions took the long windows stays whole and late (design call, 14 Dec). Size S once asked for.
 
 ## Trajectory
 
-`docs/reschedule-research.md` §7 ranks the 6 Dec asks: items 7, 11 and the benefit sentence first, then the preview (item 10), then 12, 13, 14, and item 1 as "this course first" (R7).
+`docs/reschedule-research.md` §7 ranks the 6 Dec asks: items 5, 9 and the benefit sentence first, then the preview (item 8), then 10, 11, 12.
 
-The proposed stages after stage 4:
+The stages after stage 5:
 
-- **Stage 5, bend to life:** open items 2, 7 and 3, then taking a session ahead offers a re-balance of the rest of the course.
-- **Stage 6, many courses:** open items 1 and 6.
-- **Stage 7, reality-fed:** open items 9 and 4.
-- **Stage 8, explain and coach:** open item 5, and comparing what-ifs side by side.
+- **Stage 6, bend to life:** open items 1 and 5, then taking a session ahead offers a re-balance of the rest of the course.
+- **Stage 7, many courses, finished:** open items 2 and 4, then the course queue (C1, C7).
+- **Stage 8, reality-fed:** open item 7.
+- **Stage 9, explain and coach:** open item 3, and comparing what-ifs side by side.
 
 ## Lessons
 
 - **Step 2 counts hours, not shapes.** Free time in pieces can refuse a session the day's hours would hold; step 3 reports it and the program runs again, at most three rounds. A room rule that decides where a session fits must change `rhythmDays` as well ("Changing it safely").
 - **To check in the live app,** the re-balance POST computes without storing, and only Apply writes. Block every other non-GET request ([lessons.md](../../lessons.md)).
+- **Sittings must count as one session when asked again.** The first cut split a session, then on the second ask saw two short sessions and spread them on two days. Sittings in the plan linked by `from` are joined before the solve (`linkedSittings`), and the HiGHS test asks twice.
+- **Order is per course, inside a day too.** Step 3 first kept every session of a day after the one before it in priority order, so a course named second lost its 07:00 slot to the first course's evening and all 20 sessions slid four weeks. Step 2 already ordered only within a course (`model.test.ts`); `placeDay` now keeps one end per calendar. A several-course test must put the courses in different windows of one day, or it cannot see this (review, 14 Dec).
+- **A held window steers a moving session, never pushes a staying one.** Counting windows other sessions hold moved a lone 21:00 session to 07:00 because a staying 20:00 session held the evening. The spread now counts only the day's own sessions for a session that would keep its slot.
+- **A pace is not an offered rhythm.** Rounding Practical Python's 0.65 a study day to the nearest offered rhythm, one in two, ended it 27 days later in a re-balance of all four. A course without a deadline now aims at its finish of now, as Finish by does, and its row picks a rhythm when asked (review, 14 Dec).
+- **A row that never shrinks scrolls a phone sideways.** The moved list's slot text was `flex-none`; a long title pushed the dialog to 379 px at 375. Measure `scrollWidth` of the dialog's scroller in the story, not of the `<dialog>`.

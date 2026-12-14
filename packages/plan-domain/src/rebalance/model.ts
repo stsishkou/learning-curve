@@ -1,7 +1,8 @@
 import { HOUR, parseLocal } from '../core/dates'
 import type { PlanEvent } from '../core/types'
 import type { LpConstraint, LpModel, LpTerm, LpVariable } from './lp'
-import type { Room } from './room'
+import { courseRequest, coursesOf } from './request'
+import { roomFor, type Room } from './room'
 import type { RebalanceRequest } from './types'
 
 const hoursOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / HOUR
@@ -15,6 +16,34 @@ const MARGIN = 10
 const HALVINGS = 40
 const placedCount = (days: (number | null)[]) => days.filter((d) => d !== null).length
 
+/** The room a placement takes: hours of room by day index, the days with a lab, hours by week */
+export interface Taken {
+  used: Map<number, number>
+  labs: Set<number>
+  weeks: Map<string, number>
+}
+
+/** Sittings of a split session after its first, by uid: each aims at the day of the one before it */
+export type Joined = ReadonlySet<string>
+const NONE_JOINED: Joined = new Set()
+
+/** `taken` with the sessions on the days (indices) given added to it. */
+function take(taken: Taken, room: Room, sessions: PlanEvent[], days: (number | null)[]): Taken {
+  const used = new Map(taken.used)
+  const labs = new Set(taken.labs)
+  const weeks = new Map(taken.weeks)
+  for (const [i, e] of sessions.entries()) {
+    const day = room.days.find((d) => d.index === days[i])
+    if (!day) continue
+    const own = room.own.get(e.uid)
+    if (!(own?.outside && own.day === day.day)) used.set(day.index, (used.get(day.index) ?? 0) + roomOf(e))
+    if (e.kind === 'lab') labs.add(day.index)
+    weeks.set(day.week, (weeks.get(day.week) ?? 0) + hoursOf(e))
+  }
+  return { used, labs, weeks }
+}
+const NOTHING_TAKEN: Taken = { used: new Map(), labs: new Set(), weeks: new Map() }
+
 /**
  * Sessions in order, each on the first study day it fits from where a rhythm puts it. The rhythm starts at study day
  * `anchor` (a position in `room.days`) and puts each session `gap` study days after the one before it; a fraction
@@ -22,6 +51,9 @@ const placedCount = (days: (number | null)[]) => days.filter((d) => d !== null).
  * room (or its own day, for a session outside the study hours), one lab a day, and the week's room unless going over
  * is allowed. When a session has to wait for room, the rhythm starts again from the day it lands on: a stretch
  * without room is never made up for with a crunch after it.
+ *
+ * `taken` is the room courses of a higher priority already use. A sitting in `joined` belongs to the session before
+ * it: it aims at that one's day and does not move the rhythm on.
  *
  * Returns the index of each session's day, or null for a session that finds none; the sessions after it find none
  * either, as the model leaves out only the tail of a course.
@@ -32,17 +64,20 @@ export function rhythmDays(
   request: RebalanceRequest,
   gap: number,
   anchor = 0,
+  taken: Taken = NOTHING_TAKEN,
+  joined: Joined = NONE_JOINED,
 ): (number | null)[] {
-  const used = new Map<number, number>()
-  const labs = new Set<number>()
-  const weeks = new Map<string, number>()
+  const used = new Map(taken.used)
+  const labs = new Set(taken.labs)
+  const weeks = new Map(taken.weeks)
   const out: (number | null)[] = []
   let previous = 0
   let next = anchor
   for (const e of sessions) {
     const own = room.own.get(e.uid)
     const keep = own?.outside ? own.day : null
-    const aim = Math.floor(next + EPSILON)
+    const continues = joined.has(e.uid) && out.length > 0
+    const aim = continues ? previous : Math.floor(next + EPSILON)
     const at =
       out.at(-1) === null
         ? -1
@@ -61,7 +96,8 @@ export function rhythmDays(
       out.push(null)
       continue
     }
-    next = (at === aim ? next : at) + gap
+    if (continues) next = at === aim ? next : at + gap
+    else next = (at === aim ? next : at) + gap
     previous = at
     if (day.day !== keep) used.set(day.index, (used.get(day.index) ?? 0) + roomOf(e))
     if (e.kind === 'lab') labs.add(day.index)
@@ -79,8 +115,13 @@ export function rhythmDays(
  * than theirs, so on every day it skips they would leave it even less room. The model builds nothing before it.
  * Towards a deadline it is also the most sessions that can finish in time.
  */
-export const earliestDays = (room: Room, sessions: PlanEvent[], request: RebalanceRequest): (number | null)[] =>
-  rhythmDays(room, sessions, request, 0)
+export const earliestDays = (
+  room: Room,
+  sessions: PlanEvent[],
+  request: RebalanceRequest,
+  taken: Taken = NOTHING_TAKEN,
+  joined: Joined = NONE_JOINED,
+): (number | null)[] => rhythmDays(room, sessions, request, 0, 0, taken, joined)
 
 /**
  * The study day each session aims at (its index), null for a session the rhythm cannot place.
@@ -92,50 +133,116 @@ export const earliestDays = (room: Room, sessions: PlanEvent[], request: Rebalan
  *   time, as going over serves only to be in time. When even the earliest placement cannot finish in time, the
  *   targets are that placement, as nothing finishes sooner.
  */
-export function targetDays(room: Room, sessions: PlanEvent[], request: RebalanceRequest): (number | null)[] {
+export function targetDays(
+  room: Room,
+  sessions: PlanEvent[],
+  request: RebalanceRequest,
+  taken: Taken = NOTHING_TAKEN,
+  joined: Joined = NONE_JOINED,
+): (number | null)[] {
+  const rhythm = (rules: RebalanceRequest, gap: number, anchor = 0) =>
+    rhythmDays(room, sessions, rules, gap, anchor, taken, joined)
+  const earliestOf = (rules: RebalanceRequest) => rhythm(rules, 0)
   const [opening] = sessions
   const first = opening ? (room.own.get(opening.uid)?.day ?? opening.start.slice(0, 10)) : ''
   const anchor = Math.max(
     0,
     room.days.findIndex((d) => d.day >= first),
   )
-  if (request.target.mode === 'rhythm') return rhythmDays(room, sessions, request, 1 / request.target.perDay, anchor)
+  if (request.target.mode === 'rhythm') return rhythm(request, 1 / request.target.perDay, anchor)
 
   const { deadline } = room
-  if (deadline === null) return earliestDays(room, sessions, request)
+  if (deadline === null) return earliestOf(request)
   const dayOf = new Map(room.days.map((d) => [d.index, d.day]))
   const inTime = (days: (number | null)[]) => days.every((d) => d !== null && (dayOf.get(d) ?? deadline) < deadline)
   const within = { ...request, overBudget: false }
-  const rules = inTime(earliestDays(room, sessions, within)) ? within : request
-  const earliest = earliestDays(room, sessions, rules)
+  const rules = inTime(earliestOf(within)) ? within : request
+  const earliest = earliestOf(rules)
   if (!inTime(earliest)) return earliest
-  if (!inTime(rhythmDays(room, sessions, rules, 0, anchor))) return earliest
+  if (!inTime(rhythm(rules, 0, anchor))) return earliest
   let slowest = 0
   let tooSlow = Math.max(1, room.days.filter((d) => d.day < deadline).length)
   for (let step = 0; step < HALVINGS; step++) {
     const gap = (slowest + tooSlow) / 2
-    if (inTime(rhythmDays(room, sessions, rules, gap, anchor))) slowest = gap
+    if (inTime(rhythm(rules, gap, anchor))) slowest = gap
     else tooSlow = gap
   }
-  return rhythmDays(room, sessions, rules, slowest, anchor)
+  return rhythm(rules, slowest, anchor)
 }
 
 /**
- * The room the model needs. Towards a deadline every session can meet, the days before it: only being left out ranks
- * above being late, so no best answer uses a later day. Otherwise the days up to a few after the furthest a session
- * aims at or can first reach, which leaves the levels after the rhythm room to move.
+ * The last study day (its index) the model needs for one course. Towards a deadline every session can meet, the last
+ * day before it: only being left out ranks above being late, so no best answer uses a later day. Otherwise a few days
+ * after the furthest a session aims at or can first reach, which leaves the levels after the rhythm room to move.
  */
-export function reachOf(room: Room, sessions: PlanEvent[], request: RebalanceRequest): Room {
-  const earliest = earliestDays(room, sessions, request)
+function lastDayOf(
+  room: Room,
+  request: RebalanceRequest,
+  earliest: (number | null)[],
+  targets: (number | null)[],
+): number {
   const { deadline } = room
   if (request.target.mode === 'deadline' && deadline !== null) {
-    const before = room.days.filter((d) => d.day < deadline)
-    const last = before.at(-1)?.index ?? 0
-    if (earliest.every((index) => index !== null && index <= last)) return { ...room, days: before }
+    const last = room.days.filter((d) => d.day < deadline).at(-1)?.index ?? 0
+    if (earliest.every((index) => index !== null && index <= last)) return last
   }
-  const furthest = Math.max(0, ...[...earliest, ...targetDays(room, sessions, request)].filter((i) => i !== null))
+  const furthest = Math.max(0, ...[...earliest, ...targets].filter((i) => i !== null))
   const after = room.days.findIndex((d) => d.index > furthest)
-  return after === -1 ? room : { ...room, days: room.days.slice(0, after + MARGIN) }
+  return after === -1 ? Number.POSITIVE_INFINITY : (room.days[after + MARGIN - 1]?.index ?? Number.POSITIVE_INFINITY)
+}
+
+/** The room the model needs for one course: its days up to `lastDayOf`. */
+export function reachOf(room: Room, sessions: PlanEvent[], request: RebalanceRequest): Room {
+  const last = lastDayOf(room, request, earliestDays(room, sessions, request), targetDays(room, sessions, request))
+  return { ...room, days: room.days.filter((d) => d.index <= last) }
+}
+
+/** One course of the program: what it needs to be built and where the solver starts it. */
+export interface CourseModel {
+  /** The request and the room as the course sees them */
+  request: RebalanceRequest
+  room: Room
+  sessions: PlanEvent[]
+  /** The earliest day of each session with the room to itself: no placement puts it sooner */
+  earliest: (number | null)[]
+  /** The day each session aims at, in the room the courses above it leave */
+  targets: (number | null)[]
+  /** Where the solver starts: the targets, or the earliest days left by the courses above when those place more */
+  start: (number | null)[]
+  /** The last study day (index) the course may use */
+  last: number
+}
+
+/**
+ * The courses of a request in order of priority, each laid out in the room the courses above it leave at their
+ * start: its targets, its earliest days, the start of the solver, and the last day it needs. `sessions` are every
+ * course's, in that order.
+ */
+export function courseModels(
+  room: Room,
+  request: RebalanceRequest,
+  sessions: PlanEvent[],
+  joined: Joined = NONE_JOINED,
+): CourseModel[] {
+  let taken = NOTHING_TAKEN
+  return coursesOf(request).map((course) => {
+    const asked = courseRequest(request, course)
+    const seen = roomFor(room, course.calendar)
+    const own = sessions.filter((e) => e.calendar === course.calendar)
+    const targets = targetDays(seen, own, asked, taken, joined)
+    const left = earliestDays(seen, own, asked, taken, joined)
+    const start = placedCount(targets) === placedCount(left) ? targets : left
+    taken = take(taken, seen, own, start)
+    return {
+      request: asked,
+      room: seen,
+      sessions: own,
+      earliest: earliestDays(seen, own, asked, NOTHING_TAKEN, joined),
+      targets,
+      start,
+      last: lastDayOf(seen, asked, left, targets),
+    }
+  })
 }
 
 /**
@@ -161,6 +268,26 @@ export function buildModel(
   sessions: PlanEvent[],
   request: RebalanceRequest,
 ): { model: Omit<LpModel, 'objective'>; levels: LpTerm[][]; start: Record<string, number> } {
+  const courses = courseModels(room, request, sessions).map((course) => ({
+    ...course,
+    last: Number.POSITIVE_INFINITY,
+  }))
+  return buildCourses(room, courses, request.overBudget)
+}
+
+/**
+ * Step 2 for the courses of a request in one room: every course's sessions in one program, numbered in order of
+ * priority. Order, the tail and lateness are rows of each course; the day room, labs, the load and the weeks are
+ * shared. Each aim is a level per course, in order of priority (`docs/rebalancing.md`, "Several courses"): left out,
+ * then each course's own aim (late towards a deadline, the rhythm at a rhythm), over the budget, the even pace of the
+ * courses towards a deadline, then the heaviest week and day, staying put and the earliest days for all. With one
+ * course these are the levels of its mode.
+ */
+export function buildCourses(
+  room: Room,
+  courses: CourseModel[],
+  overBudget: boolean,
+): { model: Omit<LpModel, 'objective'>; levels: LpTerm[][]; start: Record<string, number> } {
   const variables: LpVariable[] = []
   const constraints: LpConstraint[] = []
   const binary = (name: string) => variables.push({ name, kind: 'binary', lower: 0, upper: 1 })
@@ -170,20 +297,26 @@ export function buildModel(
     constraints.push({ name, terms, op, rhs })
 
   const D = room.days.length
-  const deadline = request.target.mode === 'deadline' ? room.deadline : null
 
-  // Where each session may go.
-  const earliest = earliestDays(room, sessions, request)
-  const targets = targetDays(room, sessions, request)
-  const placed = sessions.map((e, i) => {
-    const own = room.own.get(e.uid)
-    const keep = own?.outside ? own.day : null
-    const first = earliest[i] ?? Number.POSITIVE_INFINITY
-    const options = room.days
-      .filter((d) => d.index >= first)
-      .filter((d) => d.day === keep || ((e.kind !== 'lab' || d.lab) && d.cap >= roomOf(e)))
-      .map((d) => ({ d, v: `y_${i}_${d.index}`, outside: d.day === keep, e }))
-    return { i, own: own?.day, options }
+  // Where each session may go, numbered over every course in order of priority.
+  let offset = 0
+  const placed = courses.flatMap((course, c) => {
+    const { calendar } = course.request
+    const deadline = course.request.target.mode === 'deadline' ? course.room.deadline : null
+    const days = room.days.filter((d) => d.index <= course.last)
+    const out = course.sessions.map((e, k) => {
+      const i = offset + k
+      const own = course.room.own.get(e.uid)
+      const keep = own?.outside ? own.day : null
+      const first = course.earliest[k] ?? Number.POSITIVE_INFINITY
+      const options = days
+        .filter((d) => d.index >= first && d.closed?.has(calendar) !== true)
+        .filter((d) => d.day === keep || ((e.kind !== 'lab' || d.lab) && d.cap >= roomOf(e)))
+        .map((d) => ({ d, v: `y_${i}_${d.index}`, outside: d.day === keep, e }))
+      return { i, c, e, own: own?.day, options, days, deadline, target: course.targets[k] ?? null }
+    })
+    offset += course.sessions.length
+    return out
   })
   const byDay = new Map<number, (typeof placed)[number]['options']>()
   for (const { options } of placed) {
@@ -194,31 +327,39 @@ export function buildModel(
     }
   }
   for (const { options } of placed) for (const { v } of options) binary(v)
-  for (const [i] of sessions.entries()) binary(`u_${i}`)
-  if (deadline !== null) for (const [i] of sessions.entries()) binary(`late_${i}`)
-  for (const [i] of sessions.entries()) continuous(`t_${i}`, D)
-  for (const [i] of sessions.entries()) for (const d of room.days) continuous(`Y_${i}_${d.index}`, 1)
+  for (const { i } of placed) binary(`u_${i}`)
+  for (const { i, deadline } of placed) if (deadline !== null) binary(`late_${i}`)
+  for (const { i } of placed) continuous(`t_${i}`, D)
+  for (const { i, days } of placed) for (const d of days) continuous(`Y_${i}_${d.index}`, 1)
   for (const d of room.days) continuous(`L_${d.index}`)
   const weeks = [...new Set(room.days.map((d) => d.week))]
-  if (request.overBudget) for (const [w] of weeks.entries()) continuous(`over_${w + 1}`)
+  if (overBudget) for (const [w] of weeks.entries()) continuous(`over_${w + 1}`)
   continuous('Pw')
   continuous('Pd')
 
-  for (const { i, options } of placed) {
+  for (const [n, { i, c, options, days, deadline }] of placed.entries()) {
     const on = new Map(options.map((o) => [o.d.index, o.v]))
-    for (const { index: d } of room.days) {
+    const next = placed[n + 1]
+    const sameCourse = next?.c === c
+    for (const [k, { index: d }] of days.entries()) {
       const y = on.get(d)
+      const before = days[k - 1]?.index
       row(
         `reach_${i}_${d}`,
-        [term(`Y_${i}_${d}`), ...(d > 1 ? [term(`Y_${i}_${d - 1}`, -1)] : []), ...(y ? [term(y, -1)] : [])],
+        [
+          term(`Y_${i}_${d}`),
+          ...(before === undefined ? [] : [term(`Y_${i}_${before}`, -1)]),
+          ...(y ? [term(y, -1)] : []),
+        ],
         '=',
         0,
       )
-      if (i + 1 < sessions.length) row(`order_${i}_${d}`, [term(`Y_${i + 1}_${d}`), term(`Y_${i}_${d}`, -1)], '<=', 0)
+      if (sameCourse) row(`order_${i}_${d}`, [term(`Y_${i + 1}_${d}`), term(`Y_${i}_${d}`, -1)], '<=', 0)
     }
-    row(`once_${i}`, [...(D ? [term(`Y_${i}_${room.days.at(-1)?.index ?? D}`)] : []), term(`u_${i}`)], '=', 1)
+    const lastDay = days.at(-1)?.index
+    row(`once_${i}`, [...(lastDay === undefined ? [] : [term(`Y_${i}_${lastDay}`)]), term(`u_${i}`)], '=', 1)
     row(`day_${i}`, [term(`t_${i}`), ...options.map(({ d, v }) => term(v, -d.index))], '=', 0)
-    if (i + 1 < sessions.length) row(`tail_${i}`, [term(`u_${i}`), term(`u_${i + 1}`, -1)], '<=', 0)
+    if (sameCourse) row(`tail_${i}`, [term(`u_${i}`), term(`u_${i + 1}`, -1)], '<=', 0)
     if (deadline !== null) {
       const after = options.filter(({ d }) => d.day >= deadline).map(({ v }) => term(v, -1))
       row(`late_${i}`, [term(`late_${i}`), ...after], '=', 0)
@@ -253,60 +394,67 @@ export function buildModel(
   for (const [w, week] of weeks.entries()) {
     const loads = room.days.filter((d) => d.week === week).map((d) => term(`L_${d.index}`))
     const { left = 0, fixed = 0 } = room.weeks.get(week) ?? {}
-    row(`week_${w + 1}`, [...loads, ...(request.overBudget ? [term(`over_${w + 1}`, -1)] : [])], '<=', left)
+    row(`week_${w + 1}`, [...loads, ...(overBudget ? [term(`over_${w + 1}`, -1)] : [])], '<=', left)
     row(`peakw_${w + 1}`, [...loads, term('Pw', -1)], '<=', -fixed)
   }
 
-  const all = (prefix: string, count: number, from = 0) =>
-    Array.from({ length: count }, (_, k) => term(`${prefix}_${k + from}`))
-  const unplaced = all('u', sessions.length)
-  const late = deadline === null ? [] : all('late', sessions.length)
-  const over = request.overBudget ? all('over', weeks.length, 1) : []
-  const rhythm = placed.flatMap(({ i, options }) => {
-    const target = targets[i] ?? null
-    return target === null
-      ? []
-      : options.map(({ d, v, e }) => term(v, hoursOf(e) * Math.abs(d.index - target))).filter(({ c }) => c > 0)
-  })
+  const of = (c: number) => placed.filter((p) => p.c === c)
+  const unplaced = (c: number) => of(c).map(({ i }) => term(`u_${i}`))
+  const late = (c: number) => of(c).flatMap(({ i, deadline }) => (deadline === null ? [] : [term(`late_${i}`)]))
+  const rhythm = (c: number) =>
+    of(c).flatMap(({ options, target }) =>
+      target === null
+        ? []
+        : options.map(({ d, v, e }) => term(v, hoursOf(e) * Math.abs(d.index - target))).filter(({ c: k }) => k > 0),
+    )
+  const towards = (course: CourseModel) => course.request.target.mode === 'deadline' && course.room.deadline !== null
+  const over = overBudget ? Array.from({ length: weeks.length }, (_, w) => term(`over_${w + 1}`)) : []
   const stay = placed.flatMap(({ own, options }) =>
     options.filter(({ d }) => d.day === own).map(({ v }) => term(v, -1)),
   )
-  const early = all('t', sessions.length)
-  const levels =
-    deadline === null
-      ? [unplaced, rhythm, over, [term('Pw')], [term('Pd')], stay, early]
-      : [unplaced, late, over, rhythm, [term('Pw')], [term('Pd')], stay, early]
+  const early = placed.map(({ i }) => term(`t_${i}`))
+  const levels = [
+    ...courses.map((_, c) => unplaced(c)),
+    ...courses.map((course, c) => (towards(course) ? late(c) : rhythm(c))),
+    over,
+    ...courses.map((course, c) => (towards(course) ? rhythm(c) : [])),
+    [term('Pw')],
+    [term('Pd')],
+    stay,
+    early,
+  ]
   return {
     model: { variables, constraints },
     levels: levels.filter((level) => level.length > 0),
-    start: startOf(variables, placedCount(targets) === placedCount(earliest) ? targets : earliest, {
-      room,
-      sessions,
-      request,
-      weeks,
-    }),
+    start: startOf(
+      variables,
+      placed.map((p) => ({ ...p, index: courses[p.c]?.start[p.i - offsetOf(courses, p.c)] ?? null })),
+      { room, weeks, overBudget },
+    ),
   }
 }
+
+/** The number of the first session of course `c`: the sessions of the courses above it come first. */
+const offsetOf = (courses: CourseModel[], c: number) =>
+  courses.slice(0, c).reduce((sum, course) => sum + course.sessions.length, 0)
 
 /** Every variable's value for a placement of the sessions on day indices (null: left out). */
 function startOf(
   variables: LpVariable[],
-  days: (number | null)[],
-  context: { room: Room; sessions: PlanEvent[]; request: RebalanceRequest; weeks: string[] },
+  sessions: { i: number; e: PlanEvent; index: number | null; days: Room['days']; deadline: string | null }[],
+  context: { room: Room; weeks: string[]; overBudget: boolean },
 ): Record<string, number> {
-  const { room, sessions, request, weeks } = context
-  const deadline = request.target.mode === 'deadline' ? room.deadline : null
+  const { room, weeks, overBudget } = context
   const values: Record<string, number> = Object.fromEntries(variables.map((v) => [v.name, 0]))
   const load = new Map<number, number>()
-  for (const [i, e] of sessions.entries()) {
-    const index = days[i] ?? null
+  for (const { i, e, index, days, deadline } of sessions) {
     if (index === null) {
       values[`u_${i}`] = 1
       continue
     }
     values[`y_${i}_${index}`] = 1
     values[`t_${i}`] = index
-    for (const d of room.days) if (d.index >= index) values[`Y_${i}_${d.index}`] = 1
+    for (const d of days) if (d.index >= index) values[`Y_${i}_${d.index}`] = 1
     const day = room.days.find((d) => d.index === index)?.day ?? ''
     if (deadline !== null && day >= deadline) values[`late_${i}`] = 1
     load.set(index, (load.get(index) ?? 0) + hoursOf(e))
@@ -319,7 +467,7 @@ function startOf(
   for (const [w, week] of weeks.entries()) {
     const hours = room.days.filter((d) => d.week === week).reduce((total, d) => total + (load.get(d.index) ?? 0), 0)
     const { left = 0, fixed = 0 } = room.weeks.get(week) ?? {}
-    if (request.overBudget) values[`over_${w + 1}`] = Math.max(0, hours - left)
+    if (overBudget) values[`over_${w + 1}`] = Math.max(0, hours - left)
     values.Pw = Math.max(values.Pw ?? 0, fixed + hours)
   }
   return values

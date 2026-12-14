@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
+import { changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -192,5 +192,17 @@ export const IconsOnly: Story = {
   play: async ({ canvasElement }) => {
     const collapse = within(canvasElement).getByRole('button', { name: m.collapse() })
     await expect(within(collapse).getByText(m.collapse()).getBoundingClientRect().width).toBeLessThanOrEqual(1)
+  },
+}
+
+/** No chart, legend or tip paints a calendar's stored colour as it is, in the theme in use. */
+export const NoMarkPaintsTheStoredColour: Story = {
+  render: (args) => {
+    const color = changedInThisTheme()
+    return <Host {...args} plan={{ ...args.plan, calendars: args.plan.calendars.map((c) => ({ ...c, color })) }} />
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('svg')).not.toBeNull())
+    await expect(paintingStored(canvasElement, changedInThisTheme())).toEqual([])
   },
 }

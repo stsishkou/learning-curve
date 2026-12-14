@@ -608,3 +608,51 @@ export const MonthDragOutsideTheGroupClears: Story = {
     await fireEvent.pointerUp(window, { ...pointer, clientX: start.x + 10, clientY: start.y + 60 })
   },
 }
+
+const monthItems = month(0).items
+const [keptChip, passedChip, forgottenChip] = monthItems
+  .filter((o) => o.kind === 'study' && !o.allDay && o.e <= fixtureNow)
+  .slice(-3)
+const outcomeItems = monthItems.map((o) =>
+  o === keptChip
+    ? { ...o, done: true, skipped: false }
+    : o === passedChip
+      ? { ...o, done: true, skipped: true }
+      : o === forgottenChip
+        ? { ...o, done: false, skipped: false }
+        : o,
+)
+const keyed = (canvas: HTMLElement, o: Occurrence | undefined) => {
+  const chip = o && canvas.querySelector<HTMLElement>(`[data-key="${eventKey(o)}"]`)
+  if (!chip) throw new Error('no chip')
+  return chip
+}
+
+/**
+ * The month's chips tell the outcomes apart without a strikethrough: done a full dot and ✓, skipped a hollow dot in
+ * the course colour (the word for a screen reader), missed a red ring with «!» in it and its title in ink. Today's
+ * number is an ink circle.
+ */
+export const MonthKeptSkippedAndMissed: Story = {
+  args: { items: outcomeItems },
+  play: async ({ canvasElement }) => {
+    const [done, skipped, missed] = [keptChip, passedChip, forgottenChip].map((o) => keyed(canvasElement, o))
+    if (!done || !skipped || !missed) return
+    for (const chip of [done, skipped, missed]) {
+      const title = chip.querySelector('.truncate')
+      await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+    }
+    await expect(done).toHaveTextContent('✓')
+    await expect(skipped).toHaveTextContent(m.skipped_mark())
+    await expect(skipped.querySelector('.border-cal')).not.toBeNull()
+    await expect(missed.querySelector('[data-missed]')).toHaveTextContent(m.missed())
+    // A shape of its own, not only a colour: a skipped Gemini chip and a missed one are both near salmon in dark.
+    await expect(missed.querySelector('[data-missed] svg')).not.toBeNull()
+    await expect(skipped.querySelector('svg')).toBeNull()
+    await expect(getComputedStyle(missed).color).not.toBe(getComputedStyle(done).color)
+
+    const today = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    await expect(today).not.toBeNull()
+    await expect(today && getComputedStyle(today).backgroundColor).toBe(getComputedStyle(missed).color)
+  },
+}

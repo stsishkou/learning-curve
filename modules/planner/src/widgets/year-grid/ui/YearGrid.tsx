@@ -96,15 +96,13 @@ export function YearGrid({ plan, from, items, now, onPickDay, onPickMonth }: Pro
                       type="button"
                       data-day={ymd(d)}
                       data-away={off ? '' : undefined}
-                      className={`relative grid h-7 place-items-center rounded-md hover:ring-2 hover:ring-line ${shadeOf(studied)} ${off ? AWAY_TINT : ''} ${d === today ? 'font-bold text-today-ink ring-2 ring-today' : off ? 'text-muted' : ''}`}
+                      className={`relative grid h-7 place-items-center rounded-md hover:ring-2 hover:ring-line ${shadeOf(studied)} ${off ? AWAY_TINT : ''} ${d === today ? 'font-bold text-ink ring-2 ring-ink' : off ? 'text-muted' : ''}`}
                       aria-label={tip}
                       data-tip={tip}
                       onClick={() => onPickDay(d)}
                     >
                       {new Date(d).getUTCDate()}
-                      {marked.has(d) && (
-                        <i aria-hidden className="absolute bottom-[3px] size-1 rounded-full bg-today" />
-                      )}
+                      {marked.has(d) && <i aria-hidden className="absolute bottom-[3px] size-1 rounded-full bg-ink" />}
                     </button>
                   )
                 })}

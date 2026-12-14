@@ -67,6 +67,13 @@ describe('calendarLanes', () => {
     expect(sessions.find((s) => s.uid === itemAt(certs, 39).uid)?.state).toBe('open')
   })
 
+  test('a skipped session is skipped, apart from a missed one', () => {
+    const passed = itemAt(certs, 0)
+    const plan = withEvents((e) => (e.uid === passed.uid ? { ...e, done: true, skipped: true } : e))
+    const sessions = laneOf(plan, fixtureNow, 'certs')?.sessions ?? []
+    expect(sessions.find((s) => s.uid === passed.uid)?.state).toBe('skipped')
+  })
+
   test('a finished course past its deadline has no lane, one before it keeps its lane', () => {
     const finished = withEvents((e) => (e.calendar === 'certs' && isSession(e) ? { ...e, done: true } : e))
     expect(laneOf(finished, parseLocal('2027-01-05T09:00'), 'certs')).toBeUndefined()

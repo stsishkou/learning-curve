@@ -13,10 +13,12 @@ import {
   isCheckpoint,
   isSession,
   layoutLanes,
+  outcomeOf,
   parseLocal,
   type BusyBlock,
   type GroupShift,
   type Occurrence,
+  type Outcome,
   type Plan,
   type PlanEvent,
   realLength,
@@ -25,7 +27,7 @@ import {
   toLocalString,
   ymd,
 } from '@lc/plan-domain'
-import { Coffee, calendarColor, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/ui'
+import { Coffee, calendarColor, Dot, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/ui'
 import {
   useEffect,
   useLayoutEffect,
@@ -57,6 +59,7 @@ import {
   awayStyle,
   DayMarks,
   DoneMark,
+  MissedMark,
   PartMark,
   PickedMark,
   SittingBar,
@@ -172,16 +175,31 @@ const HEAD = 'border-b border-line text-muted'
 // The hour column stays in place while the days scroll sideways on a narrow screen.
 const PINNED = 'sticky left-0 z-4 bg-surface'
 const EVENT =
-  'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-l-4 border-cal px-[7px] py-[5px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
+  'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-cal py-[5px] pr-[7px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
 const WEEKEND = 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]'
 const isWeekend = (d: number) => new Date(d).getUTCDay() % 6 === 0
 const EVENT_BUSY =
-  'bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--c)_26%,var(--surface))]'
+  'border-l-4 pl-[7px] bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--c)_26%,var(--surface))]'
 const EVENT_FREE =
-  'border-dashed bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_10%,var(--surface))_0_6px,var(--surface)_6px_12px)]'
-// A done event is toned down through its colours, not opacity: its text has to stay readable.
+  'border-l-4 border-dashed pl-[7px] bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_10%,var(--surface))_0_6px,var(--surface)_6px_12px)]'
+// Done and skipped are toned down through the fill and the edge's width, not opacity: the text has to stay readable,
+// and the edge keeps the course's colour at full strength so the course is still told by it.
 const EVENT_DONE =
-  'border-[color-mix(in_srgb,var(--c)_45%,var(--surface))] bg-[color-mix(in_srgb,var(--c)_6%,var(--surface))] text-muted hover:bg-[color-mix(in_srgb,var(--c)_14%,var(--surface))]'
+  'border-l-2 pl-[9px] bg-[color-mix(in_srgb,var(--c)_6%,var(--surface))] text-muted hover:bg-[color-mix(in_srgb,var(--c)_14%,var(--surface))]'
+const EVENT_SKIPPED =
+  'border-l-2 border-dashed pl-[9px] bg-surface text-muted shadow-[inset_0_0_0_1px_var(--line-soft)] hover:bg-surface-2'
+// Missed is the one loud past: a red outline that a short block cannot cut, as the time line under a long title is.
+const EVENT_MISSED = `${EVENT_BUSY} inset-ring-[1.5px] inset-ring-today`
+const lookOf = (outcome: Outcome, o: Occurrence) =>
+  outcome === 'done'
+    ? EVENT_DONE
+    : outcome === 'skipped'
+      ? EVENT_SKIPPED
+      : outcome === 'missed'
+        ? EVENT_MISSED
+        : o.availability === 'free'
+          ? EVENT_FREE
+          : EVENT_BUSY
 const BUSY_FILL = 'bg-[repeating-linear-gradient(135deg,var(--line)_0_2px,var(--surface-2)_2px_7px)]'
 const EVENT_CHECKPOINT = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
 // What a session finished early left of its slot, and what it ran over: the slot itself stays the plan.
@@ -1108,7 +1126,7 @@ export function WeekGrid({
                 <div
                   key={d}
                   data-away={off ? '' : undefined}
-                  className={`${HEAD} group/day relative snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? AWAY_OFF : ''} ${d === today ? 'shadow-[inset_0_2px_0_var(--today)]' : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
+                  className={`${HEAD} group/day relative snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? AWAY_OFF : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
                 >
                   <span className="flex items-center justify-between gap-1">
                     {dowShort(d)}
@@ -1116,6 +1134,7 @@ export function WeekGrid({
                       <small
                         className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap tabular-nums ${long(d) ? 'bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] text-today-ink' : 'bg-surface-2'}`}
                         data-tip={long(d) ? dayOverLimit : m.study_that_day()}
+                        data-red={long(d) ? 'late' : undefined}
                       >
                         {long(d) ? <TriangleAlert size={11} aria-hidden /> : <GraduationCap size={11} aria-hidden />}
                         <span className="sr-only">{long(d) ? dayOverLimit : m.study_that_day()}: </span>
@@ -1124,7 +1143,8 @@ export function WeekGrid({
                     )}
                   </span>
                   <b
-                    className={`block text-[18px]/[1.1] font-semibold tabular-nums ${d === today ? 'text-today-ink' : 'text-ink'}`}
+                    aria-current={d === today ? 'date' : undefined}
+                    className={`block text-[18px]/[1.1] font-semibold tabular-nums ${d === today ? 'w-fit min-w-[1.6em] rounded-full bg-ink px-1.5 text-center text-surface' : 'text-ink'}`}
                   >
                     {new Date(d).getUTCDate()}
                   </b>
@@ -1197,19 +1217,19 @@ export function WeekGrid({
                           <button
                             key={o.uid}
                             type="button"
-                            className={`${TOUCH_QUIET} truncate rounded-md bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-today-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
-                            style={{ transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined }}
+                            className={`${TOUCH_QUIET} flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
+                            style={{
+                              ...calendarColor(colorOf(o.calendar)),
+                              transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
+                            }}
                             data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
                             {...(carrying && dragged && { 'data-carried': '' })}
                             {...handlers(o, 'day')}
                           >
                             {pickedKeys.has(keyOf(o)) && <PickedMark />}
                             {count !== undefined && <CountBadge count={count} />}
-                            <span
-                              className={`${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${count === undefined ? '' : 'pr-5'}`}
-                            >
-                              {o.title}
-                            </span>
+                            <Dot className={`size-2 ${pickedKeys.has(keyOf(o)) ? 'ml-4' : ''}`} />
+                            <span className={`min-w-0 truncate ${count === undefined ? '' : 'pr-5'}`}>{o.title}</span>
                           </button>
                         )
                       })}
@@ -1323,6 +1343,7 @@ export function WeekGrid({
                   .filter((o) => startOfDay(o.s) < d && o.e > d)
                   .map((o) => {
                     const state = threadState(o)
+                    const outcome = outcomeOf(o, now)
                     const goesOn = o.e > d + DAY
                     return (
                       // The rest of an event that began on an earlier day: it carries the whole event, as its first
@@ -1331,7 +1352,7 @@ export function WeekGrid({
                         key={`rest-${keyOf(o)}`}
                         type="button"
                         data-continued
-                        className={`${EVENT} ${TOUCH_QUIET} ${CUT_ABOVE} ${goesOn ? CUT_BELOW : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : pointed === keyOf(o) ? PAIRED : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
+                        className={`${EVENT} ${TOUCH_QUIET} ${CUT_ABOVE} ${goesOn ? CUT_BELOW : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${keyOf(o) === selectedKey ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : pointed === keyOf(o) ? PAIRED : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
                         style={{
                           ...calendarColor(colorOf(o.calendar)),
                           top: -minH * hourHeight,
@@ -1339,15 +1360,12 @@ export function WeekGrid({
                           left: 4,
                           width: 'calc(100% - 8px)',
                         }}
+                        {...(outcome === 'missed' && { 'data-red': 'missed' })}
                         {...handlers(o, 'move')}
                       >
                         {pickedKeys.has(keyOf(o)) && <PickedMark />}
-                        <b
-                          className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
-                        >
-                          {o.done && (
-                            <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} className="mr-1 inline-block" />
-                          )}
+                        <b className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''}`}>
+                          <OutcomeMark o={o} outcome={outcome} />
                           {o.title}
                         </b>
                         <small className="text-muted tabular-nums">
@@ -1372,6 +1390,7 @@ export function WeekGrid({
                   const real = dragged ? null : realLength(o)
                   const group = groups.get(groupKey(o))
                   const state = threadState(o)
+                  const outcome = outcomeOf(o, now)
                   // Parts of one topic differ only in their counter: it is kept whole, and the topic is what gets cut.
                   const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
                   const left = `calc(${(lane / count) * 100}% + 4px)`
@@ -1382,7 +1401,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${o.done ? `${EVENT_DONE} ${o.skipped && state !== 'faded' ? 'opacity-60' : ''}` : o.availability === 'free' ? EVENT_FREE : EVENT_BUSY} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -1395,6 +1414,7 @@ export function WeekGrid({
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
                       }}
                       {...(proposed?.has(o.uid) ? { 'data-proposed': true } : {})}
+                      {...(outcome === 'missed' && { 'data-red': 'missed' })}
                       {...handlers(o, 'move')}
                     >
                       {real !== null && real < e - s && (
@@ -1427,17 +1447,8 @@ export function WeekGrid({
                         </span>
                       )}
                       {pickedKeys.has(keyOf(o)) && <PickedMark />}
-                      <b
-                        className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
-                      >
-                        {o.done && (
-                          <DoneMark
-                            unlogged={doneWithoutTime(o)}
-                            skipped={o.skipped}
-                            fresh={justDone.has(keyOf(o))}
-                            className="mr-1 inline-block"
-                          />
-                        )}
+                      <b className={`relative block font-semibold ${pickedKeys.has(keyOf(o)) ? 'pl-4' : ''}`}>
+                        <OutcomeMark o={o} outcome={outcome} fresh={justDone.has(keyOf(o))} />
                         {topic}
                         {counter && <span className="sr-only"> {counter}</span>}
                       </b>
@@ -1567,6 +1578,7 @@ export function WeekGrid({
                 )}
                 {now !== null && startOfDay(now) === d && (now - d) / HOUR >= minH && (now - d) / HOUR <= maxH && (
                   <div
+                    data-red="now"
                     className="absolute inset-x-0 z-2 h-0.5 bg-today before:absolute before:-top-[3px] before:-left-1 before:size-2 before:rounded-full before:bg-today before:content-[''] after:absolute after:-top-[3px] after:-left-1 after:size-2 after:rounded-full after:bg-today after:content-[''] motion-safe:after:animate-ping motion-safe:after:[animation-iteration-count:3]"
                     style={{ top: ((now - d) / HOUR - minH) * hourHeight }}
                   />
@@ -1609,4 +1621,19 @@ export function WeekGrid({
       )}
     </div>
   )
+}
+
+/** The sign of a past outcome before a block's title: ✓, the word for skipped, or the red ring of a miss. */
+function OutcomeMark({ o, outcome, fresh }: { o: Occurrence; outcome: Outcome; fresh?: boolean | undefined }) {
+  if (outcome === 'done' || outcome === 'skipped') {
+    return (
+      <DoneMark
+        unlogged={doneWithoutTime(o)}
+        skipped={outcome === 'skipped'}
+        fresh={fresh}
+        className="mr-1 inline-block"
+      />
+    )
+  }
+  return outcome === 'missed' ? <MissedMark className="mr-1" /> : null
 }

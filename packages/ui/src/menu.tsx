@@ -1,6 +1,8 @@
 import { EllipsisVertical } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { keyHint, useLetterKeys } from './shortcuts'
+
 export interface MenuItem {
   /** React key of the row */
   id: string
@@ -54,6 +56,7 @@ const rowsOf = (menu: HTMLElement) =>
  */
 export function Menu({ label, items, icon, className = '', dot = false }: Props) {
   const id = useId()
+  const [letters] = useLetterKeys()
   const anchor = `--menu-${id.replaceAll(/[^a-z0-9]/gi, '')}`
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -150,7 +153,7 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
               {item.badge !== undefined && (
                 <em className="text-[12.5px] text-muted not-italic tabular-nums">{item.badge}</em>
               )}
-              {item.keys && (
+              {keyHint(item.keys, letters) && (
                 <kbd className="rounded-md border border-line px-1.5 font-sans text-[11.5px] text-muted">
                   {item.keys}
                 </kbd>
