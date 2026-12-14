@@ -25,6 +25,7 @@ export {
   type RebalanceRequest,
   type RebalanceResult,
   type RebalanceTarget,
+  type RoomWeek,
 } from './types'
 export { MAX_SESSIONS, planRebalance } from './plan'
 export { rebalanceOptions, roomierRequests } from './options'
