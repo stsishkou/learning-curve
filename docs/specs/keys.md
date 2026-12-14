@@ -17,7 +17,7 @@ focused event and on a selection are in `docs/specs/event-selection.md`.
 - **KEY-switch-off** (holds) While the letter keys switch is off, no character shortcut runs on any page, and a shortcut with ⌘ or Ctrl, an arrow, Esc and the keys on a focused event still run.
   Pin: `packages/ui/src/shortcuts.stories.tsx` "export const LetterKeysOff"
 - **KEY-per-device** (holds) The letter keys switch is kept in this browser, is on until it is turned off, and another tab of the same browser follows it.
-  Pin: `packages/ui/src/shortcuts.stories.tsx` "export const TheSwitchIsKeptInThisBrowser"
+  Pin: `packages/ui/src/shortcuts.stories.tsx` "export const AnotherTabFollows"
 - **KEY-switch-found** (holds) The letter keys switch is in the app bar's settings and at the top of **Горячие клавиши**.
   Pin: `modules/planner/src/features/keyboard-shortcuts/ui/ShortcutsDialog.stories.tsx` "export const LetterKeysSwitchedOff"
 - **KEY-hints-follow** (holds) While the letter keys switch is off, menus and the command search show no character shortcut, and **Горячие клавиши** marks each one off.

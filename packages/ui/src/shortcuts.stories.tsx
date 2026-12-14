@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { expect, waitFor, within } from 'storybook/test'
 
-import { LETTER_KEYS_STORE, setLetterKeys, useShortcuts } from './shortcuts'
+import { LETTER_KEYS_STORE, setLetterKeys, useLetterKeys, useShortcuts } from './shortcuts'
 
 function Pressed() {
   const [last, setLast] = useState('')
@@ -103,5 +103,42 @@ export const TheSwitchIsKeptInThisBrowser: Story = {
     await expect(localStorage.getItem(LETTER_KEYS_STORE)).toBe('off')
     setLetterKeys(true)
     await expect(localStorage.getItem(LETTER_KEYS_STORE)).toBeNull()
+  },
+}
+
+function SwitchShown() {
+  const [letters] = useLetterKeys()
+  return <p data-letters>{letters ? 'on' : 'off'}</p>
+}
+
+/** Another tab of this browser turns the switch off and on: this one follows, its switch and its keys alike. */
+export const AnotherTabFollows: Story = {
+  render: () => (
+    <>
+      <Pressed />
+      <SwitchShown />
+    </>
+  ),
+  beforeEach: () => localStorage.removeItem(LETTER_KEYS_STORE),
+  play: async ({ canvasElement }) => {
+    const shown = within(canvasElement).getByRole('status')
+    const letters = canvasElement.querySelector('[data-letters]')
+    await expect(letters).toHaveTextContent('on')
+    // Another tab writes the store; this one hears of it as a storage event, never from its own writes.
+    const otherTab = (value: string | null) => {
+      if (value === null) localStorage.removeItem(LETTER_KEYS_STORE)
+      else localStorage.setItem(LETTER_KEYS_STORE, value)
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: LETTER_KEYS_STORE, newValue: value, storageArea: localStorage }),
+      )
+    }
+    otherTab('off')
+    await waitFor(() => expect(letters).toHaveTextContent('off'))
+    press({ key: 'd', code: 'KeyD' })
+    await expect(shown).toHaveTextContent('')
+    otherTab(null)
+    await waitFor(() => expect(letters).toHaveTextContent('on'))
+    press({ key: 'd', code: 'KeyD' })
+    await waitFor(() => expect(shown).toHaveTextContent('d'))
   },
 }
