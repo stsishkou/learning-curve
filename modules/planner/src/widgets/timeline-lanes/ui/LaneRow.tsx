@@ -41,6 +41,7 @@ interface Props {
 const MARK: Record<LaneSessionState, string> = {
   done: 'bg-cal',
   open: 'bg-[color-mix(in_srgb,var(--c)_55%,var(--surface))]',
+  skipped: 'bg-surface ring-[1.5px] ring-cal',
   missed: 'bg-surface ring-[1.5px] ring-today',
 }
 const FADE = 24
@@ -89,8 +90,8 @@ export function LaneRow(props: Props) {
   const cut: Cut | undefined = from < 0 ? (to > 100 ? 'both' : 'start') : to > 100 ? 'end' : undefined
   const today = now === null ? null : startOfDay(now)
   const todayAt = now === null ? null : scale.at(now)
-  // The sessions a move takes along: every one that is not done, the missed ones with the rest.
-  const moving = today === null ? [] : lane.sessions.filter((s) => s.state !== 'done')
+  // The sessions a move takes along: every one still open, the missed ones with the rest.
+  const moving = today === null ? [] : lane.sessions.filter((s) => s.state === 'open' || s.state === 'missed')
   const pause = lane.pause && lane.openFrom !== null ? { from: dayMs(lane.pause.from), to: dayMs(lane.openFrom) } : null
   const bar = `${BAND} rounded-full bg-[color-mix(in_srgb,var(--c)_24%,var(--surface))] ${working ? 'motion-safe:animate-pulse' : ''}`
   const handles = edit && today !== null ? { lane, scale, today } : null
@@ -281,7 +282,7 @@ export function LaneRow(props: Props) {
           <i
             data-today
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-today"
+            className="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-ink"
             style={{ left: `${todayAt}%` }}
           />
         )}

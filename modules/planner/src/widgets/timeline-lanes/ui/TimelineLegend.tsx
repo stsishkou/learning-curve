@@ -17,6 +17,7 @@ export function TimelineLegend({ changed, paused, load, away = false }: Props) {
   const items: { label: string; mark: string }[] = [
     { label: m.timeline_legend_done(), mark: `${DOT} bg-muted` },
     { label: m.timeline_legend_ahead(), mark: `${DOT} bg-[color-mix(in_srgb,var(--muted)_45%,var(--surface))]` },
+    { label: m.timeline_legend_skipped(), mark: `${DOT} bg-surface ring-[1.5px] ring-muted` },
     { label: m.timeline_legend_missed(), mark: `${DOT} bg-surface ring-[1.5px] ring-today` },
     { label: m.timeline_legend_deadline(), mark: 'size-2.5 rotate-45 rounded-[2px] bg-ink' },
     {
