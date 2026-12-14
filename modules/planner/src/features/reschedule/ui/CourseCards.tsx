@@ -20,10 +20,14 @@ const keyOf = (reason: Reason) => JSON.stringify(reason)
 
 const DIM = (working: boolean) => (working ? 'opacity-60' : '')
 
-/** The whole of a re-balance of several courses in a line: how many courses, how many sessions move, the heaviest week. */
+/**
+ * The whole of a re-balance of several courses in a line: how many courses, how many sessions move, the heaviest week;
+ * or that nothing would change, or that the moves would gain nothing.
+ */
 function wholeText(report: RebalanceReport, courses: number): string {
   const gain = gainOf(report)
   if (gain.kind === 'nothing') return m.reschedule_gain_nothing()
+  if (gain.kind === 'none') return `${m.reschedule_courses({ count: courses })}: ${m.reschedule_gain_none()}`
   const peak =
     gain.peak === 0
       ? m.reschedule_gain_peak_same({ hours: fmtHours(report.peakWeek) })

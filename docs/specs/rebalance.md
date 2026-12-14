@@ -221,6 +221,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   rhythm nearest to its pace is not, since that pace alone moves its finish.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ACardPerCourse:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralWithNothingToChange:"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralGainingNothing:"
 - **RB-busy-calendar** (holds) The person's calendar is read for busy time. When it does not answer, its busy time is
   left out. It is never written to.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "a calendar that does not answer leaves the busy time out, and none is read without an address"

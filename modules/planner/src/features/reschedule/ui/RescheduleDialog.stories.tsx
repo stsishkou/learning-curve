@@ -366,6 +366,35 @@ export const SeveralWithNothingToChange: Story = {
   },
 }
 
+/** Every course would move only to even out its pace: the whole says nothing is gained, and Apply does not lead. */
+export const SeveralGainingNothing: Story = {
+  args: {
+    rebalance: fn(async (): Promise<RebalanceResult> => {
+      const paced = report({
+        finish: '2027-02-22',
+        causes: Object.fromEntries(moves.map((move) => [move.uid, 'pace'])),
+      })
+      return {
+        moves,
+        report: paced,
+        courses: [
+          { calendar: 'certs', report: paced },
+          { calendar: 'hfllm', report: paced },
+        ],
+      }
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'certs'])
+    const whole = `${m.reschedule_courses({ count: 2 })}: ${m.reschedule_gain_none()}`
+    await expect(await body.findByText(paragraph(whole))).toBeVisible()
+    const apply = body.getByRole('button', { name: m.reschedule_apply() })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await expect(apply).not.toHaveClass('bg-ink')
+  },
+}
+
 /** The Timeline or a day off opens the dialog on several courses at once, in the default order. */
 export const SeveralFromAPreset: Story = {
   args: { rebalance: fn(async () => several()), preset: { calendar: 'hfllm', mode: 'rebalance', also: ['certs'] } },
