@@ -148,6 +148,14 @@ test('a file replaces its note only when the note’s updated is the one the fil
   expect(importRows([exported('2026-12-11T06:13:00.000Z')], plan, stored)[0]?.action).toBe('add')
 })
 
+test('an export of an unchanged note with lines deleted replaces it, so the deletion is kept', () => {
+  const stored = [note('t2', '## Key\n\n- one\n\n## Next\n\n- two\n')]
+  const text = '---\nuid: t2\nupdated: 2026-12-11T06:12:00.000Z\n---\n\n## Key\n\n- one\n'
+  expect(importRows([{ name: 'a.md', text }], plan, stored)[0]).toMatchObject({ status: 'edited', action: 'replace' })
+  const same = '---\nuid: t2\nupdated: 2026-12-11T06:12:00.000Z\n---\n\n## Key\n\n- one\n\n## Next\n\n- two\n'
+  expect(importRows([{ name: 'a.md', text: same }], plan, stored)[0]?.status).toBe('same')
+})
+
 test('a file whose text the note already holds changes nothing, so a second import adds nothing', () => {
   const file = { name: 'a.md', text: '---\nuid: t2\n---\n\n- from the file\n' }
   const joined = withImported('## Done\n\n- mine\n', '- from the file\n')

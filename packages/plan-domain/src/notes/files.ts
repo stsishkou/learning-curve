@@ -220,12 +220,14 @@ export function importRows(files: readonly IncomingFile[], plan: Plan, notes: re
     if (key === null) return row('unmatched', file.title ?? name, [], 'skip')
     const title = sessionOfKey(plan, key)?.title ?? file.title ?? name
     const note = stored.get(key)
-    if (!file.body.trim() || (note && holds(note.markdown, file.body))) return row('same', title, [], 'skip')
+    if (!file.body.trim()) return row('same', title, [], 'skip')
     if (!note) return row('new', title, ['add', 'skip'], 'add')
     const fits = withImported(note.markdown, file.body).length <= NOTE_MAX_LENGTH
     const offered: ImportAction[] = fits ? ['add', 'replace', 'skip'] : ['replace', 'skip']
-    if (file.updated !== null && sameInstant(note.updated, file.updated))
-      return row('edited', title, offered, 'replace')
+    // Before `holds`: a file the person cut lines from still holds the note's remaining text, and the cut must win.
+    const unchanged = file.updated !== null && sameInstant(note.updated, file.updated)
+    if (unchanged && trimLines(note.markdown) !== trimLines(file.body)) return row('edited', title, offered, 'replace')
+    if (holds(note.markdown, file.body)) return row('same', title, [], 'skip')
     return row('diverged', title, offered, fits ? 'add' : 'skip')
   })
 }
