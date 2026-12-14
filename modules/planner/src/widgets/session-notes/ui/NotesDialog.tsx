@@ -90,6 +90,7 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
   const [importing, setImporting] = useState<Importing | null>(null)
   const [busy, setBusy] = useState(false)
   const [deleted, setDeleted] = useState<DeletedNote[]>([])
+  const [problem, setProblem] = useState<string | null>(null)
   const hintId = useId()
   const { courses, gone } = grouped(plan, notes.byKey)
   const { exportUrl, deleted: loadDeleted } = notes.source
@@ -140,26 +141,25 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
     }
   }
 
-  async function restore(note: DeletedNote) {
-    if (!notes.restore) return
+  /** Runs a change of one note, then reads Deleted notes again; a failure is said, not thrown. */
+  async function change(work: () => Promise<unknown>) {
     setBusy(true)
+    setProblem(null)
     try {
-      await notes.restore(note.version.key, note.version.revision)
+      await work()
       await reloadDeleted()
+    } catch (err) {
+      setProblem(reasonOf(err))
     } finally {
       setBusy(false)
     }
   }
 
-  async function remove(note: SessionNote) {
-    setBusy(true)
-    try {
-      await notes.save(note.key, '', note.revision)
-      await reloadDeleted()
-    } finally {
-      setBusy(false)
-    }
+  const restore = (note: DeletedNote) => {
+    const { restore: back } = notes
+    if (back) void change(() => back(note.version.key, note.version.revision))
   }
+  const remove = (note: SessionNote) => void change(() => notes.save(note.key, '', note.revision))
 
   const close = () => {
     setImporting(null)
@@ -278,6 +278,12 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
         </section>
       )}
 
+      {problem && (
+        <p className="mt-3.5 text-[13.5px] text-today-ink" role="alert">
+          {m.notes_history_failed({ reason: problem })}
+        </p>
+      )}
+
       {!courses.length && !gone.length && <p className="mt-3.5 text-[14px]">{m.notes_dialog_empty()}</p>}
 
       {courses.map(({ calendar, rows }) => (
@@ -324,7 +330,7 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                     icon={<Trash2 size={14} aria-hidden />}
                     label={m.notes_delete()}
                     disabled={busy}
-                    onClick={() => void remove(note)}
+                    onClick={() => remove(note)}
                   />
                 )}
               </li>
@@ -371,7 +377,7 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                         icon={<RotateCcw size={14} aria-hidden />}
                         label={m.notes_restore()}
                         disabled={busy}
-                        onClick={() => void restore(d)}
+                        onClick={() => restore(d)}
                       />
                     </div>
                   )}

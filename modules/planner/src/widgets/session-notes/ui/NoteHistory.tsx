@@ -50,11 +50,14 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
     }
   }
 
+  // Read again whenever the note moves: the editor's last save, a restore, or a line from another device each keeps a
+  // version the list would otherwise lack.
+  const revision = note?.revision ?? 0
   useEffect(() => {
     void reload()
-    // Loaded once per note; `reload` reads only the key and the source.
+    // `reload` reads only the key and the source.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [noteKey])
+  }, [noteKey, revision])
 
   const versions = loading.step === 'ready' ? loading.versions : []
   const shown = versions.find((v) => v.revision === picked) ?? null
@@ -67,7 +70,6 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
     try {
       await notes.restore(noteKey, version.revision)
       setOutcome({ ok: true })
-      await reload()
     } catch (err) {
       setOutcome({ ok: false, reason: reasonOf(err) })
     } finally {
