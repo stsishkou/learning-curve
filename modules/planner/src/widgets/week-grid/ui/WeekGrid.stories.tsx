@@ -1844,6 +1844,8 @@ export const AGroupHeldAtTheEdgeTurns: Story = {
   },
 }
 
+/** A title that wraps in one hour's block, so the time line under it is cut. */
+const LONG_MISSED = 'Deploy an Agent with Agent Engine, memory and tools'
 const pastSessions = weekItems.filter((o) => isSession(o) && o.e <= fixtureNow)
 const [kept, passed, forgotten] = pastSessions.slice(-3)
 const outcomes = weekItems.map((o) =>
@@ -1852,7 +1854,7 @@ const outcomes = weekItems.map((o) =>
     : o === passed
       ? { ...o, done: true, skipped: true }
       : o === forgotten
-        ? { ...o, done: false, skipped: false }
+        ? { ...o, done: false, skipped: false, title: LONG_MISSED, e: o.s + HOUR_MS }
         : o,
 )
 /** The course's colour as `--c` resolves on the card, read from a probe painted with it. */
@@ -1871,7 +1873,8 @@ const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small')
 /**
  * Done, skipped and missed told apart, none struck through and none faded by opacity. Done: a thin edge in the full
  * course colour, a faint fill, a grey title and ✓. Skipped: a dashed edge and the word in grey, not red. Missed: the
- * edge and fill as ahead, an ink title, a red ring before it and «не отмечено» after the time.
+ * edge and fill as ahead, a red outline, and the red mark and «не отмечено» on the title line before an ink title, so
+ * a one-hour block whose title wraps still shows the word.
  */
 export const KeptSkippedAndMissed: Story = {
   args: { items: outcomes },
@@ -1895,12 +1898,22 @@ export const KeptSkippedAndMissed: Story = {
     await expect(getComputedStyle(skipped).borderLeftStyle).toBe('dashed')
 
     await expect(getComputedStyle(missed).borderLeftWidth).toBe('4px')
-    const ring = missed.querySelector<HTMLElement>('[data-missed]')
-    await expect(ring).not.toBeNull()
-    await expect(within(missed).getAllByText(m.missed(), { exact: false }).length).toBeGreaterThan(0)
     const title = missed.querySelector('b')
-    await expect(title && getComputedStyle(title).color).not.toBe(time(missed))
-    await expect(ring && getComputedStyle(ring).color).not.toBe(time(missed))
+    const ring = title?.querySelector<HTMLElement>('[data-missed]')
+    if (!title || !ring) throw new Error('no missed mark on the title line')
+    const said = within(ring).getByText(m.missed())
+    await expect(said.getBoundingClientRect().width).toBeGreaterThan(20)
+    const [inside, box] = [said.getBoundingClientRect(), missed.getBoundingClientRect()]
+    await expect(inside.bottom).toBeLessThanOrEqual(box.bottom)
+    await expect(inside.right).toBeLessThanOrEqual(box.right)
+    await expect(getComputedStyle(title).color).not.toBe(time(missed))
+    await expect(getComputedStyle(ring).color).not.toBe(time(missed))
+    const red = document.createElement('i')
+    red.className = 'bg-today'
+    missed.append(red)
+    const today = getComputedStyle(red).backgroundColor
+    red.remove()
+    await expect(getComputedStyle(missed).boxShadow).toContain(today)
   },
 }
 

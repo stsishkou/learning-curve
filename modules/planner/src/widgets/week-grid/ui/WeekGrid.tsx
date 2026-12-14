@@ -188,14 +188,18 @@ const EVENT_DONE =
   'border-l-2 pl-[9px] bg-[color-mix(in_srgb,var(--c)_6%,var(--surface))] text-muted hover:bg-[color-mix(in_srgb,var(--c)_14%,var(--surface))]'
 const EVENT_SKIPPED =
   'border-l-2 border-dashed pl-[9px] bg-surface text-muted shadow-[inset_0_0_0_1px_var(--line-soft)] hover:bg-surface-2'
+// Missed is the one loud past: a red outline that a short block cannot cut, as the time line under a long title is.
+const EVENT_MISSED = `${EVENT_BUSY} inset-ring-[1.5px] inset-ring-today`
 const lookOf = (outcome: Outcome, o: Occurrence) =>
   outcome === 'done'
     ? EVENT_DONE
     : outcome === 'skipped'
       ? EVENT_SKIPPED
-      : o.availability === 'free'
-        ? EVENT_FREE
-        : EVENT_BUSY
+      : outcome === 'missed'
+        ? EVENT_MISSED
+        : o.availability === 'free'
+          ? EVENT_FREE
+          : EVENT_BUSY
 const BUSY_FILL = 'bg-[repeating-linear-gradient(135deg,var(--line)_0_2px,var(--surface-2)_2px_7px)]'
 const EVENT_CHECKPOINT = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
 // What a session finished early left of its slot, and what it ran over: the slot itself stays the plan.
@@ -1364,7 +1368,6 @@ export function WeekGrid({
                         </b>
                         <small className="text-muted tabular-nums">
                           {hm(o.s)}–{hm(o.e)}
-                          {outcome === 'missed' && <MissedWord />}
                         </small>
                         {o.rrule && <Repeat aria-hidden size={11} className="absolute top-1.5 right-1.5 text-muted" />}
                         {onMove && !goesOn && (
@@ -1448,7 +1451,6 @@ export function WeekGrid({
                       </b>
                       <small className="relative text-muted tabular-nums">
                         {hm(s)}–{hm(e)}
-                        {outcome === 'missed' && <MissedWord />}
                         {real !== null && real !== e - s && (
                           <span className="ml-1 inline-flex items-center gap-0.5">
                             <Timer aria-hidden size={10} />
@@ -1629,14 +1631,5 @@ function OutcomeMark({ o, outcome, fresh }: { o: Occurrence; outcome: Outcome; f
       />
     )
   }
-  return outcome === 'missed' ? <MissedMark compact className="mr-1" /> : null
-}
-
-/** The word for a miss after a block's time; a screen reader hears it once, from the ring before the title. */
-function MissedWord() {
-  return (
-    <span aria-hidden className="ml-1 font-medium text-today-ink">
-      · {m.missed()}
-    </span>
-  )
+  return outcome === 'missed' ? <MissedMark className="mr-1" /> : null
 }
