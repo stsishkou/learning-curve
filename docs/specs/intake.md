@@ -21,23 +21,23 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 
 ## Sites
 
-- **IN-sites-list** (planned) The server reads only an address whose host belongs to a provider, a site whose robots
+- **IN-sites-list** (holds) The server reads only an address whose host belongs to a provider, a site whose robots
   and terms were both read and allow it; any other host is refused before anything is fetched.
+  Pin: `packages/plan-domain/src/intake/providers.test.ts` "only a provider’s host is read; any other host is refused before a fetch (IN-sites-list)"
   Why: the owner, 14 Dec (D11): "Course pages are read only where robots and terms both allow".
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-sites-terms** (planned) A host whose terms forbid automated access (Coursera, edX, LinkedIn Learning,
+- **IN-sites-terms** (holds) A host whose terms forbid automated access (Coursera, edX, LinkedIn Learning,
   Codecademy, freeCodeCamp, AWS Skill Builder) is refused with that reason; any other unknown host is refused as a
   site whose terms are not known.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-robots** (planned) Before the first page of a host, its `robots.txt` is read, and a page whose path it
+  Pin: `packages/plan-domain/src/intake/providers.test.ts` "a site whose terms forbid automated access is refused by name (IN-sites-terms)"
+- **IN-robots** (holds) Before the first page of a host, its `robots.txt` is read, and a page whose path it
   disallows for `learning-curve` (else `*`) is refused; the longest rule wins, `Allow` on a tie.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-domain/src/intake/robots.test.ts` "robots decides by the longest matching rule for learning-curve, else *, Allow on a tie (IN-robots)"
 - **IN-robots-unreachable** (planned) A `robots.txt` answering 4xx allows every page; one answering 5xx or not at all
   refuses the read.
   Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-page-kind** (planned) A provider's address that is not a course page its reader knows (a Microsoft Learn
+- **IN-page-kind** (holds) A provider's address that is not a course page its reader knows (a Microsoft Learn
   module, a Hugging Face page outside `/learn/`) is refused with the kind of address it takes.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-domain/src/intake/providers.test.ts` "a provider’s page its reader does not know is refused with the kind it takes (IN-page-kind)"
 
 ## Fetching
 
@@ -73,9 +73,9 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 - **IN-hours-fill** (planned) While a module lacks a length, **Часов на модуль** writes the hours typed into every
   module line without one, as one change to the text; a rate the page states fills the field first, quoted.
   Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-shared-total** (planned) A draft whose modules give no length but whose course gives a total shares the total
+- **IN-shared-total** (holds) A draft whose modules give no length but whose course gives a total shares the total
   among the modules by their lessons, rounded to 5 minutes, and is marked shared.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-domain/src/intake/draft.test.ts` "a course total is shared among silent modules by their lessons, labs aside, to 5 minutes (IN-shared-total)"
 
 ## Packing
 
