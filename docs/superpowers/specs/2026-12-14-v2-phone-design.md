@@ -266,7 +266,8 @@ The help note of the card says the rule: «Темп появляется, ког
 - `docs/specs/schedule.md` (SC), a Forecast group: SC-forecast-one-pool, SC-forecast-plan, SC-forecast-named,
   SC-forecast-50-90 (holds, D12), SC-queue-order and SC-forecast-worked-hours (planned, D12).
 - A new `docs/specs/phone.md` (prefix PH): PH-reach-serve, PH-loopback, PH-no-funnel, PH-dev-host; PH-home-first,
-  PH-one-widget, PH-width-only, PH-now-actions, PH-tick, PH-touch, PH-safe-area, PH-day-empty, PH-day-done.
+  PH-one-widget, PH-width-only, PH-now-actions, PH-tick, PH-tick-contrast, PH-touch, PH-safe-area, PH-day-empty,
+  PH-day-done.
 
 ### Where the code goes
 
@@ -314,3 +315,9 @@ Each with its cost if wrong.
 12. **`HOST=127.0.0.1` is the doc's advice, not a default in code.** Cost: a built server started without it still
     listens on every interface; `phone:check` warns.
 13. **50 % and 90 % stay** (D12) as a rule; the queue order and hours worked are `planned` rules, not code.
+14. **The tick's ring is the course's hue pulled 40 % toward the ink** (found while building: the owner's dark red
+    course drew a ring of 1.4:1 on the dark card, a pale blue one 2.2:1 on the light card). Every colour the owner uses
+    now gets 3.8:1 or more (PH-tick-contrast). Cost: the ring is a shade off the course's dot beside the title.
+15. **PH-reach-serve says what `phone:check` holds**, not that the phone reaches the Mac: Tailscale is not installed
+    on the machine this was built on, so the end-to-end reach is unverified until the owner runs it. Cost: none in
+    code; the first real run may need a fix to `docs/phone.md`.
