@@ -3346,6 +3346,28 @@
         }
       }
     },
+    "On mains power the Mac does not fall asleep by itself, so the phone reaches the planner over Tailscale; the display may still sleep.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От сети Mac не уснёт сам, и телефон достанет планировщик через Tailscale; экран может гаснуть."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On mains power the Mac does not fall asleep by itself, so the phone reaches the planner over Tailscale; the display may still sleep."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a la corriente, el Mac no se duerme solo y el teléfono llega al planificador por Tailscale; la pantalla puede apagarse."
+          }
+        }
+      }
+    },
     "Open at login": {
       "localizations": {
         "ru": {
@@ -4358,6 +4380,28 @@
         }
       }
     },
+    "Sleep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reposo"
+          }
+        }
+      }
+    },
     "Smudge": {
       "localizations": {
         "ru": {
@@ -4552,6 +4596,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estado"
+          }
+        }
+      }
+    },
+    "Stay awake on power": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не засыпать на зарядке"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay awake on power"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dormir con el cargador"
           }
         }
       }

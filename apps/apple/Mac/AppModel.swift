@@ -26,6 +26,7 @@ final class AppModel {
     @ObservationIgnored private let hotKey = GlobalHotKey(.timer)
     @ObservationIgnored private let noteKey = GlobalHotKey(.note)
     @ObservationIgnored private lazy var notePanel = NotePanelController(model: self)
+    @ObservationIgnored private lazy var awake = AwakeOnPower(settings: settings)
 
     private init() {
         connected = settings.base
@@ -44,6 +45,7 @@ final class AppModel {
         mark.follow()
         followHotKey()
         followNoteKey()
+        awake.follow()
         alerts.answer = { [weak self] in self?.answer($0) }
         alerts.listen()
         background = [

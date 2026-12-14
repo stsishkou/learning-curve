@@ -199,12 +199,17 @@ rhythm, what Finish logs and taking a session ahead. They are pinned by the test
 
 ## Power
 
-- **MAC-awake-on-power** (planned) While Stay awake on power is on, as it is until the person turns it off, and the
+- **MAC-awake-on-power** (holds) While Stay awake on power is on, as it is until the person turns it off, and the
   Mac runs on mains power, the app keeps the Mac from idle sleep. The display may still sleep.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "Settings → General"
-- **MAC-awake-released** (planned) The app lets the Mac sleep again as soon as it runs on battery or the switch is
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func onMainsWithTheSwitchOnTheMacIsKeptAwake"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func theProvidingSourceIsMainsOrABattery"
+  Pin: `apps/apple/Mac/Power/AwakeOnPower.swift` "kIOPMAssertPreventUserIdleSystemSleep as CFString"
+  Why: D2 of 2026-12-14, "the Mac stays awake on power": the phone reaches the server over Tailscale only then.
+- **MAC-awake-released** (holds) The app lets the Mac sleep again as soon as it runs on battery or the switch is
   turned off, and keeps it awake again once both allow it.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "Approaches", Awake
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func onBatteryOrSwitchedOffItIsReleased"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func itIsTakenOnceAndReleasedOnce"
+  Pin: `apps/apple/Mac/Power/AwakeOnPower.swift` "notify_register_dispatch(kIOPSNotifyPowerSource, &token, .main)"
 
 ## Open
 
