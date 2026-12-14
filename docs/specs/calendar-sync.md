@@ -8,7 +8,7 @@ These rules cover what keeping the plan in Google Calendar or Outlook does to ca
 the plan is kept in and the plan calendars each receives, how a sign-in ends, and what the planner tells the person
 about all of it. How a round reads, takes in and writes events, and which edits wait for review, is told in the
 guide's `calendar-sync` chapter and is not a spec yet. Showing an account's own calendars in the planner (From the
-app) is phase 2 of the connections design and has no rule yet.
+app) is in `calendar-sync-from.md`.
 
 ## Terms
 
