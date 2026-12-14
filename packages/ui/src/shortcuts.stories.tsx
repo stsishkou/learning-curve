@@ -106,6 +106,15 @@ export const TheSwitchIsKeptInThisBrowser: Story = {
   },
 }
 
+// Another tab writes the store; this one hears of it as a storage event, never from its own writes.
+function otherTab(value: string | null) {
+  if (value === null) localStorage.removeItem(LETTER_KEYS_STORE)
+  else localStorage.setItem(LETTER_KEYS_STORE, value)
+  window.dispatchEvent(
+    new StorageEvent('storage', { key: LETTER_KEYS_STORE, newValue: value, storageArea: localStorage }),
+  )
+}
+
 function SwitchShown() {
   const [letters] = useLetterKeys()
   return <p data-letters>{letters ? 'on' : 'off'}</p>
@@ -124,14 +133,6 @@ export const AnotherTabFollows: Story = {
     const shown = within(canvasElement).getByRole('status')
     const letters = canvasElement.querySelector('[data-letters]')
     await expect(letters).toHaveTextContent('on')
-    // Another tab writes the store; this one hears of it as a storage event, never from its own writes.
-    const otherTab = (value: string | null) => {
-      if (value === null) localStorage.removeItem(LETTER_KEYS_STORE)
-      else localStorage.setItem(LETTER_KEYS_STORE, value)
-      window.dispatchEvent(
-        new StorageEvent('storage', { key: LETTER_KEYS_STORE, newValue: value, storageArea: localStorage }),
-      )
-    }
     otherTab('off')
     await waitFor(() => expect(letters).toHaveTextContent('off'))
     press({ key: 'd', code: 'KeyD' })
