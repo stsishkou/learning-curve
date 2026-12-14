@@ -525,6 +525,7 @@ because the long windows are taken stays whole and late, and the reasons name wh
 | `provenBest` | false when a level stopped at its time limit, or a later level failed |
 | `reasons` | the facts that bound the result |
 | `causes` | for each moved session, by uid, why it left its slot |
+| `weeks` | each week up to the finish: the budget left (`left`), the hours its study days hold (`free`) and the hours the course takes there after the re-balance (`used`); the preview's room and binding read it |
 
 With several courses, the result's `courses` holds this report for each course, and `report` is the whole.
 
