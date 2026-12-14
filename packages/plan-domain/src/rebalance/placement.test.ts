@@ -116,6 +116,16 @@ describe('placeDay over several windows', () => {
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T20:00', '2026-12-07T07:00'])
   })
 
+  test('one session whose day stays keeps its slot beside a window another course holds', () => {
+    const only = session(1, '2026-12-07T21:00', '2026-12-07T22:00')
+    const room = windowsDay(
+      { from: '07:00', to: '08:00' },
+      { from: '20:00', to: '22:00', held: true, busy: ['20:00', '21:00'] },
+    )
+    const { placed } = placeDay(room, [only], NO_USUAL, ownOf(only))
+    expect(placed.map((p) => p.start)).toEqual(['2026-12-07T21:00'])
+  })
+
   test('three sessions over two windows use both, two back to back in one of them', () => {
     const sessions = [1, 2, 3].map((n) => session(n, '2026-12-08T20:00', '2026-12-08T21:00'))
     const room = windowsDay({ from: '07:00', to: '08:00' }, { from: '20:00', to: '22:00' })

@@ -399,8 +399,9 @@ Windows 07:00–08:00, 12:30–13:30, 20:00–22:00, usual start 20:00, two sess
 ```
 
 Keeping a slot and the usual start yield to the spread: a session whose day stays may move inside it when that puts
-the day in more windows, and its cause is the pace. With one window, or one session, nothing changes, and asking
-again moves nothing, since a spread day is already at its most windows. With several courses, `placeDay` places
+the day's own sessions in more windows, and its cause is the pace. A window a session that stays holds never pushes a
+session out of its slot: it only steers a session that moves anyway. So with one window, or one session that stays,
+nothing changes, and asking again moves nothing, since a spread day is already at its most windows. With several courses, `placeDay` places
 every course's sessions of the day together.
 
 A session **moves** when its slot changes, in day or in time. `moves` lists only those sessions.

@@ -123,9 +123,12 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Yields to: RB-spread-windows
 - **RB-spread-windows** (holds) A day's sessions take one study window each before any window takes two: among the
   starts a session may take, the one that leaves the day's sessions in the most windows wins. A window holds a session
-  when a session of any course lies in it.
+  when a session of any course lies in it. A session that would keep its slot moves only to spread the day's own
+  sessions: a window held by a session that stays never pushes it out, so one session alone on its day stays.
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "two sessions of a day take a window each before one takes two"
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "a window that holds a session of another course counts as taken"
+  Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "one session whose day stays keeps its slot beside a window another course holds"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "one session whose day stays keeps its slot beside a window another course holds"
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "two sessions a day over three windows take a window each, and asking again moves nothing"
   Why: "a day's sessions go one per study window first" (the owner, 14 Dec, "as recommended").
 - **RB-split-sittings** (holds) A re-balance splits a session into sittings only when the whole answer leaves it

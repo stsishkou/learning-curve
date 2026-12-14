@@ -113,6 +113,8 @@ export function placeDay(
 
   const placed: SessionMove[] = []
   const failed: PlanEvent[] = []
+  /** The windows the day's own sessions take so far, and those with the windows sessions that stay already hold */
+  const mine = new Set<number>()
   const used = new Set(held)
   let ends: Ends = new Map()
   for (const [k, e] of sessions.entries()) {
@@ -139,12 +141,16 @@ export function placeDay(
       return taken
     }
     const fitting = candidates.filter((c) => restFits(k + 1, ending(ends, e, c.start + length), leaving(c)))
+    // A session that would keep its slot moves only to spread the day's own sessions: a window another session holds
+    // never pushes it out, so one session alone on its day stays where it is.
+    const keeps = stays && fitting[0]?.start === current.start
+    const base = keeps ? mine : used
     const spread = (c: { start: number; inside: boolean }) =>
       windowsUsed(
         k + 1,
         ending(ends, e, c.start + length),
         leaving(c),
-        c.inside ? new Set([...used, windowOf(c.start)]) : used,
+        c.inside ? new Set([...base, windowOf(c.start)]) : base,
       ) ?? 0
     const widest =
       spans.length > 1 && fitting.length > 1
@@ -160,6 +166,7 @@ export function placeDay(
     }
     if (chosen.inside) {
       used.add(windowOf(chosen.start))
+      mine.add(windowOf(chosen.start))
       for (const cell of cells(chosen.start, length)) free.delete(cell)
     }
     placed.push({ uid: e.uid, start: toLocalString(chosen.start), end: toLocalString(chosen.start + length) })

@@ -552,8 +552,9 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
   })
 
   test('a session joining a day whose window holds another course goes to a free window', async () => {
-    const mine = event('c0', 'c0-000', parseLocal('2026-12-08T08:00'), HOUR)
-    const theirs = event('c1', 'c1-000', parseLocal('2026-12-08T07:00'), HOUR)
+    // Left on a Saturday, the session joins Monday, whose morning window another course holds.
+    const mine = event('c0', 'c0-000', parseLocal('2026-12-12T08:00'), HOUR)
+    const theirs = event('c1', 'c1-000', parseLocal('2026-12-14T07:00'), HOUR)
     const plan = planOf([mine, theirs])
     const windows = WORK_DAYS.flatMap((day) => [
       { day, from: '07:00', to: '09:00' },
@@ -561,7 +562,7 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
     ])
     const request = { ...rhythmRequest('c0', '2026-12-07', 1), windows }
     const result = await rebalance(plan, request)
-    expect(result.moves).toEqual([{ uid: 'c0-000', start: '2026-12-08T12:30', end: '2026-12-08T13:30' }])
+    expect(result.moves).toEqual([{ uid: 'c0-000', start: '2026-12-14T12:30', end: '2026-12-14T13:30' }])
   })
 
   test('a window past midnight takes sessions after midnight, and a session at 23:00 that changes day keeps 23:00', async () => {
@@ -725,6 +726,18 @@ describe('several courses in one room', () => {
       parseLocal('2026-12-07T06:00'),
     )
     expect(towards.courses?.map((c) => c.report.late)).toEqual([0, 0])
+  })
+
+  test('one session whose day stays keeps its slot beside a window another course holds', async () => {
+    const theirs = event('c1', 'c1-000', parseLocal('2026-12-08T20:00'), HOUR)
+    const mine = event('c0', 'c0-000', parseLocal('2026-12-08T21:00'), HOUR)
+    const windows = WORK_DAYS.flatMap((day) => [
+      { day, from: '07:00', to: '08:00' },
+      { day, from: '20:00', to: '22:00' },
+    ])
+    const request = { ...rhythmRequest('c0', '2026-12-07', 1), windows, intoHours: true }
+    const result = await rebalance(planOf([theirs, mine]), request, parseLocal('2026-12-07T06:00'))
+    expect(result.moves).toEqual([])
   })
 
   test('a course on pause takes none of those days; the other course studies on them', async () => {
