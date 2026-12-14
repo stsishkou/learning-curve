@@ -994,7 +994,6 @@
   "notes_import_long": "más larga de lo que cabe en una nota: se cortará el final",
   "focus_on": "Enfocar: {title}",
   "missed": "sin marcar",
-  "reviews_offer": "El módulo «{title}» está hecho. ¿Planificar tres repasos cortos para que no se olvide?",
   "reviews_plan": "Planificar los repasos",
   "reviews_decline": "No para este módulo",
   "reviews_more": [
@@ -1553,8 +1552,6 @@
   "review_save": "Guardar el resumen",
   "review_update": "Actualizar el resumen",
   "review_saved": "Guardado con las cifras de la semana",
-  "last_week_unreviewed": "La semana pasada ({dates}) aún no tiene resumen",
-  "last_week_review": "Revisarla",
   "history_week_reviewed": "Semana revisada: {week}",
   "dash_outcomes": "Semanas: el plan frente a lo que pasó",
   "dash_outcomes_hint": "Horas de cada semana: planificadas, hechas y el tiempo real. Una semana revisada muestra las cifras guardadas con su resumen.",
@@ -2000,5 +1997,178 @@
   "sync_mode_of": "Cómo se guarda {name}",
   "integrations_choose": "Elige los calendarios que se envían",
   "integrations_add_account": "Añadir otra cuenta de {app}",
-  "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración."
+  "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración.",
+  "history_goal_drafted": "Objetivo propuesto: {name}",
+  "history_goals_drafted": "Objetivos propuestos: {count}",
+  "history_goals_decided": "Objetivos respondidos: {kept} conservados, {dropped} quitados",
+  "course_goals": "Objetivos de los módulos",
+  "course_goals_hint": "¿Cómo sabes que un módulo está terminado? El objetivo entra en cada sesión del módulo como su línea «Done: …». Puedes dejar vacíos: un agente puede proponerlos después.",
+  "course_goal_done": "Listo cuando",
+  "course_goal_link": "Enlace",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sin objetivo: {count} módulo de {total}.",
+        "countPlural=*": "Sin objetivo: {count} módulos de {total}."
+      }
+    }
+  ],
+  "brief_title": "Sobre la sesión",
+  "brief_done_when": "Listo cuando",
+  "brief_goal_line": "Objetivo: {goal}",
+  "brief_draft_title": "Un objetivo de un agente, espera tu respuesta",
+  "brief_edit_goal": "Editar objetivo",
+  "brief_keep": "Conservar",
+  "brief_drop": "Quitar",
+  "brief_part": "parte {index} de {count}",
+  "brief_module_length": "módulo {time}",
+  "open_module": "Abrir módulo",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Objetivos de un agente: {count} sesión de «{name}» espera tu respuesta",
+        "countPlural=*": "Objetivos de un agente: {count} sesiones de «{name}» esperan tu respuesta"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Objetivos de un agente: {count} sesión espera tu respuesta",
+        "countPlural=*": "Objetivos de un agente: {count} sesiones esperan tu respuesta"
+      }
+    }
+  ],
+  "goal_drafts_review": "Revisar",
+  "goal_drafts_title": "Objetivos de un agente",
+  "goal_drafts_hint": "Conserva, corrige o quita cada uno. Un objetivo conservado entra en la descripción de la sesión como su línea «Done: …». La respuesta es un paso que puedes deshacer.",
+  "goal_drafts_field": "Objetivo: {title}",
+  "goal_drafts_dropping": "Los no marcados ({count}) se quitarán.",
+  "goal_drafts_drop_all": "Quitar todos",
+  "goal_drafts_keep": "Conservar {count}",
+  "goal_drafts_none": "No hay objetivos esperando respuesta.",
+  "study_hours_title": "Dónde estudias de verdad",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "{outside} de {measured} sesión medida empezó fuera de tu horario de estudio.",
+        "measuredPlural=*": "{outside} de {measured} sesiones medidas empezaron fuera de tu horario de estudio."
+      }
+    }
+  ],
+  "study_hours_real": "Horas reales: {hours}.",
+  "study_hours_apply": "Usar estas horas",
+  "study_hours_filled": "Las horas están en el editor: guarda para conservarlas.",
+  "study_hours_none_move": "Ninguna sesión se mueve.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ninguna sesión se mueve; {count} sesión abierta quedará fuera de estas horas, y Reprogramar puede moverla.",
+        "countPlural=*": "Ninguna sesión se mueve; {count} sesiones abiertas quedarán fuera de estas horas, y Reprogramar puede moverlas."
+      }
+    }
+  ],
+  "study_hours_week": "Tiempo de estudio: {before} → {after} a la semana.",
+  "study_hours_below_budget": "Es menos que el presupuesto de {budget}.",
+  "study_hours_night": "Parte de estas horas son de noche, pasada la medianoche: las sesiones también pueden ir ahí.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Por ahora se ha medido {count} sesión de {need}: pocas para ver tus horas.",
+        "countPlural=*": "Por ahora se han medido {count} sesiones de {need}: pocas para ver tus horas."
+      }
+    }
+  ],
+  "dash_hours_title": "Dónde y cuándo estudias",
+  "dash_hours_hint": "Cuándo empezaste de verdad tus sesiones, según el cronómetro, en una franja de 05:00 a 05:00.",
+  "dash_hours_legend_window": "horario de estudio",
+  "dash_hours_legend_inside": "sesión en horario de estudio",
+  "dash_hours_legend_outside": "sesión fuera de él",
+  "dash_hours_none": "Aún no hay sesiones medidas: el cronómetro de Enfoque registra cuándo estudias de verdad.",
+  "dash_hours_windows": "Horario de estudio: {windows}.",
+  "dash_hours_windows_guess": "Horario de estudio según lo deduce el plan: {windows}.",
+  "dash_hours_set": "Ajustar el horario de estudio",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "en horario de estudio",
+  "dash_hours_outside_place": "fuera del horario de estudio",
+  "dash_hours_list": "Sesiones medidas por orden ({count})",
+  "dash_best_title": "Mejores horas: solo se muestran, el plan no se basa en ellas",
+  "dash_best_morning": "antes de las 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "tarde y noche",
+  "dash_best_part": "Parte del día",
+  "dash_best_sittings": "Sesiones",
+  "dash_best_ratio": "Lo habitual",
+  "dash_best_paused": "Pausa por hora",
+  "dash_best_unfinished": "Sin terminar",
+  "dash_best_unclear": "Aún no está claro · {count} de ~{need} medidas.",
+  "dash_best_named": "Va mejor: {band} · {ratio} frente a {others} (n {count})",
+  "dash_best_no_gap": "No se ve diferencia entre las partes del día (n {count}).",
+  "results_label": "Resultados",
+  "week_result": "La semana pasada ({dates}): {done} de {planned}",
+  "week_result_goals": "objetivos {met} de {total}",
+  "week_result_review": "Resumen",
+  "week_result_seen": "Visto",
+  "module_result": "Módulo «{title}» terminado: {sessions}, {time}",
+  "module_result_bare": "Módulo «{title}» terminado",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} sesión",
+        "countPlural=*": "{count} sesiones"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} frente a {planned} previstas",
+  "module_result_planned": "{planned} previstas",
+  "module_result_reviews": "repasos: {dates}"
 }

@@ -994,7 +994,6 @@
   "notes_import_long": "longer than a note holds: the end will be cut",
   "focus_on": "Focus on: {title}",
   "missed": "not marked",
-  "reviews_offer": "The module “{title}” is done. Plan three short reviews so it stays in memory?",
   "reviews_plan": "Plan the reviews",
   "reviews_decline": "Not for this module",
   "reviews_more": [
@@ -1553,8 +1552,6 @@
   "review_save": "Keep the review",
   "review_update": "Update the review",
   "review_saved": "Kept with this week's numbers",
-  "last_week_unreviewed": "Last week ({dates}) is not reviewed yet",
-  "last_week_review": "Review it",
   "history_week_reviewed": "Week reviewed: {week}",
   "dash_outcomes": "Weeks: plan against what happened",
   "dash_outcomes_hint": "Hours of each week: planned, done and the time it really took. A reviewed week shows the numbers kept with its review.",
@@ -2000,5 +1997,178 @@
   "sync_mode_of": "How {name} is kept",
   "integrations_choose": "Choose the calendars to send",
   "integrations_add_account": "Add another {app} account",
-  "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup."
+  "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup.",
+  "history_goal_drafted": "Goal drafted: {name}",
+  "history_goals_drafted": "Goals drafted: {count}",
+  "history_goals_decided": "Goals answered: {kept} kept, {dropped} dropped",
+  "course_goals": "Module goals",
+  "course_goals_hint": "How do you tell a module is finished? The goal goes into every session of the module as its “Done: …” line. Leave any empty: an agent can draft one later.",
+  "course_goal_done": "Done when",
+  "course_goal_link": "Link",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Without a goal: {count} module of {total}.",
+        "countPlural=*": "Without a goal: {count} modules of {total}."
+      }
+    }
+  ],
+  "brief_title": "About the session",
+  "brief_done_when": "Done when",
+  "brief_goal_line": "Goal: {goal}",
+  "brief_draft_title": "A goal from an agent, waiting for your answer",
+  "brief_edit_goal": "Edit goal",
+  "brief_keep": "Keep",
+  "brief_drop": "Drop",
+  "brief_part": "part {index} of {count}",
+  "brief_module_length": "module {time}",
+  "open_module": "Open module",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Goals from an agent: {count} session of “{name}” waits for your answer",
+        "countPlural=*": "Goals from an agent: {count} sessions of “{name}” wait for your answer"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Goals from an agent: {count} session waits for your answer",
+        "countPlural=*": "Goals from an agent: {count} sessions wait for your answer"
+      }
+    }
+  ],
+  "goal_drafts_review": "Review",
+  "goal_drafts_title": "Goals from an agent",
+  "goal_drafts_hint": "Keep, edit or drop each one. A kept goal goes into the session's description as its “Done: …” line. The answer is one step you can undo.",
+  "goal_drafts_field": "Goal: {title}",
+  "goal_drafts_dropping": "The unchecked ones ({count}) will be dropped.",
+  "goal_drafts_drop_all": "Drop all",
+  "goal_drafts_keep": "Keep {count}",
+  "goal_drafts_none": "No goals are waiting for an answer.",
+  "study_hours_title": "Where you really study",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "{outside} of {measured} measured session started outside your study time.",
+        "measuredPlural=*": "{outside} of {measured} measured sessions started outside your study time."
+      }
+    }
+  ],
+  "study_hours_real": "Real hours: {hours}.",
+  "study_hours_apply": "Use these hours",
+  "study_hours_filled": "The hours are in the editor: save to keep them.",
+  "study_hours_none_move": "No session moves.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No session moves; {count} open session will start outside these hours, and Reschedule can move it.",
+        "countPlural=*": "No session moves; {count} open sessions will start outside these hours, and Reschedule can move them."
+      }
+    }
+  ],
+  "study_hours_week": "Study time: {before} → {after} a week.",
+  "study_hours_below_budget": "That is less than the budget of {budget}.",
+  "study_hours_night": "Some of these hours are at night, after midnight: sessions may go there too.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "So far {count} session of {need} has been measured: too few to show your hours.",
+        "countPlural=*": "So far {count} sessions of {need} have been measured: too few to show your hours."
+      }
+    }
+  ],
+  "dash_hours_title": "Where and when you study",
+  "dash_hours_hint": "When you really started your sessions, by the stopwatch, on a strip from 05:00 to 05:00.",
+  "dash_hours_legend_window": "study time",
+  "dash_hours_legend_inside": "session in study time",
+  "dash_hours_legend_outside": "session outside it",
+  "dash_hours_none": "No measured sessions yet: the stopwatch in Focus records when you really study.",
+  "dash_hours_windows": "Study time: {windows}.",
+  "dash_hours_windows_guess": "Study time as the plan guesses it: {windows}.",
+  "dash_hours_set": "Set the study time",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "in study time",
+  "dash_hours_outside_place": "outside study time",
+  "dash_hours_list": "Measured sessions in order ({count})",
+  "dash_best_title": "Best hours: shown only, the plan is not built on them",
+  "dash_best_morning": "before 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "evening and night",
+  "dash_best_part": "Part of the day",
+  "dash_best_sittings": "Sessions",
+  "dash_best_ratio": "Usually",
+  "dash_best_paused": "Paused per hour",
+  "dash_best_unfinished": "Unfinished",
+  "dash_best_unclear": "Not clear yet · {count} of ~{need} measured.",
+  "dash_best_named": "Goes best: {band} · {ratio} against {others} (n {count})",
+  "dash_best_no_gap": "No difference between the parts of the day shows (n {count}).",
+  "results_label": "Results",
+  "week_result": "Last week ({dates}): {done} of {planned}",
+  "week_result_goals": "goals {met} of {total}",
+  "week_result_review": "Review",
+  "week_result_seen": "Seen",
+  "module_result": "Module “{title}” finished: {sessions}, {time}",
+  "module_result_bare": "Module “{title}” finished",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session",
+        "countPlural=*": "{count} sessions"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} against {planned} planned",
+  "module_result_planned": "{planned} planned",
+  "module_result_reviews": "reviews: {dates}"
 }

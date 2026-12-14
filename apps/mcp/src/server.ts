@@ -108,11 +108,11 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json(unwrap(await services.notes.append(actor, line.uid, line.section, line.text, options)))
         }
         case 'preview_update': {
-          const update = parseUpdate(args)
+          const update = parseUpdate(args, plan)
           return json(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
         }
         case 'apply_update': {
-          const update = parseUpdate(args)
+          const update = parseUpdate(args, plan)
           const report = reportPreview(unwrap(await services.plans.preview(actor, update.changes)))
           if (!report.ok) return { ...json(report), isError: true }
           // Read from what was stored: the ids of new events and calendars are given out only then.

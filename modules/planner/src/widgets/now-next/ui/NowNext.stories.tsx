@@ -92,6 +92,23 @@ export const LongTopicsKeepTheirPart: Story = {
   },
 }
 
+const GOAL = 'модель загружена, сохранена и перезагружена с диска, а токенизатор разобран по шагам на своём примере'
+
+/** The session shown says its goal under its time, cut at two lines. */
+export const TheSessionShowsItsGoal: Story = {
+  args: {
+    upcoming: upcoming.map((o) =>
+      o.uid === running?.uid ? { ...o, description: `Course: https://example.com\nDone: ${GOAL}` } : o,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const line = canvas.getByText(m.brief_goal_line({ goal: GOAL }))
+    await expect(line).toHaveClass('line-clamp-2')
+    await expect(canvas.queryByRole('link')).toBeNull()
+  },
+}
+
 /** The timed events from the day of `now` on, as the page passes them. */
 const from = (now: number): Occurrence[] =>
   occurrences(fixturePlan, startOfDay(now), startOfDay(now) + 21 * DAY, new Set()).filter((o) => !o.allDay)

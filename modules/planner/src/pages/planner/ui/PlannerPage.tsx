@@ -1,4 +1,3 @@
-import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -11,6 +10,7 @@ import {
   isSession,
   keptAway,
   mondayOf,
+  moduleOverruns,
   moveOccurrence,
   moveRepeats,
   nearestFreeSlot,
@@ -63,18 +63,19 @@ import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
 import { EventDialog } from '../../../features/edit-event'
 import { CalendarFilter, LabelFilter, useHiddenCalendars } from '../../../features/filter-calendars'
+import { GoalDraftsBar, GoalDraftsDialog, draftedSessions, draftsText } from '../../../features/goals/drafts'
 import { describeStep, HistoryDialog } from '../../../features/history'
 import { ShortcutsDialog } from '../../../features/keyboard-shortcuts'
 import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from '../../../features/log-done'
 import { CalendarsDialog, NewCourseDialog } from '../../../features/manage-calendars'
 import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/open-plan-file'
-import { ReviewBar, useDismissedReviews } from '../../../features/plan-reviews'
+import { ModuleResult, useDismissedReviews } from '../../../features/plan-reviews'
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { pullOffer, PullOfferBar, RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
-import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
+import { useSeenWeeks, WeekResult, WeekReviewDialog } from '../../../features/week-review'
 import { connectionName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
 import { DayOffAskDialog, RepeatScopeDialog, askedChanges, dayKindName, type AskedChanges } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
@@ -106,6 +107,7 @@ import { OverdueBar } from './OverdueBar'
 import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
 import { ProposalBar } from './ProposalBar'
+import { ResultsLine } from './ResultsLine'
 import { RuleWarningBar } from './RuleWarningBar'
 import { SelectionBar } from './SelectionBar'
 import { SickBar } from './SickBar'
@@ -267,6 +269,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const dialogs = useDialogFlags<DialogName>([
     ...(search.link ? (['sync'] as const) : []),
     ...(search.open === 'catchUp' ? (['catchUp'] as const) : []),
+    ...(search.open === 'settings' ? (['settings'] as const) : []),
   ])
   const [shownApp, setShownApp] = useState<string | null>(search.link ?? null)
   const apps = useCalendarSync(sync ?? NO_APPS)
@@ -336,7 +339,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const [pullDismissed, setPullDismissed] = useState<string | null>(null)
   // The week the review dialog shows when it is opened for one other than the week on screen.
   const [reviewMonday, setReviewMonday] = useState<number | null>(null)
-  const [lastWeekHidden, setLastWeekHidden] = useState(false)
+  const seenWeeks = useSeenWeeks()
   const [unloggedHidden, setUnloggedHidden] = useState(false)
   // Done sessions without a time, in date order: the pace cannot count them until their time is filled in.
   const unlogged = useMemo(
@@ -530,6 +533,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const reviews = useMemo(() => (now === null || !canEdit ? [] : reviewOffers(plan, now)), [plan, now, canEdit])
   const waiting = reviews.filter((offer) => !declined.dismissed.includes(offer.key))
   const [offer] = waiting
+  const offerNumbers = useMemo(
+    () => offer && moduleOverruns(plan).find((o) => o.calendar === offer.calendar && o.title === offer.title),
+    [plan, offer],
+  )
 
   // One repeat of a series, not all of them: the one that was opened, or the first on screen after a reload.
   const selectedShown = selected
@@ -626,6 +633,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
 
   const elsewhere = useAwayElsewhere(wholePlan, canEdit ? session.changeAll : undefined)
+  const drafts = useMemo(() => (canEdit ? draftedSessions(wholePlan) : []), [canEdit, wholePlan])
   const notices: { key: string; title: string; bar: ReactNode }[] = [
     ...(elsewhere.events.length
       ? [
@@ -729,43 +737,21 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           },
         ]
       : []),
+    ...(drafts.length > 0
+      ? [
+          {
+            key: 'goal-drafts',
+            title: draftsText(wholePlan, drafts),
+            bar: <GoalDraftsBar plan={wholePlan} drafts={drafts} onReview={() => dialogs.show('goalDrafts')} />,
+          },
+        ]
+      : []),
     ...(canEdit && apps.held.length > 0
       ? [
           {
             key: 'held',
             title: m.sync_review_bar({ count: apps.held.length }),
             bar: <CalendarReviewBar count={apps.held.length} onReview={() => dialogs.show('syncReview')} />,
-          },
-        ]
-      : []),
-    ...(canEdit && lastWeekOpen && lastMonday !== null && !lastWeekHidden
-      ? [
-          {
-            key: 'last-week',
-            title: m.last_week_unreviewed({ dates: `${fmtShort(lastMonday)} – ${fmtShort(lastMonday + 6 * DAY)}` }),
-            bar: (
-              <LastWeekBar
-                monday={lastMonday}
-                onReview={() => setReviewMonday(lastMonday)}
-                onDismiss={() => setLastWeekHidden(true)}
-              />
-            ),
-          },
-        ]
-      : []),
-    ...(offer
-      ? [
-          {
-            key: 'reviews',
-            title: m.reviews_plan(),
-            bar: (
-              <ReviewBar
-                offer={offer}
-                more={waiting.length - 1}
-                onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
-                onDismiss={() => declined.dismiss(offer.key)}
-              />
-            ),
           },
         ]
       : []),
@@ -895,6 +881,46 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           </p>
         )}
         <RuleWarningBar warnings={session.lastWarnings} onDismiss={session.dismissWarnings} />
+        <ResultsLine
+          results={[
+            ...(canEdit &&
+            lastWeekOpen &&
+            lastMonday !== null &&
+            now !== null &&
+            !seenWeeks.seen.includes(ymd(lastMonday))
+              ? [
+                  {
+                    key: 'week',
+                    row: (
+                      <WeekResult
+                        plan={plan}
+                        monday={lastMonday}
+                        now={now}
+                        onReview={() => setReviewMonday(lastMonday)}
+                        onSeen={() => seenWeeks.markSeen(ymd(lastMonday))}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+            ...(offer
+              ? [
+                  {
+                    key: 'module',
+                    row: (
+                      <ModuleResult
+                        offer={offer}
+                        numbers={offerNumbers}
+                        more={waiting.length - 1}
+                        onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
+                        onDismiss={() => declined.dismiss(offer.key)}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
         <NoticeFold titles={notices.map((notice) => notice.title)}>
           {notices.map((notice) => (
             <Fragment key={notice.key}>{notice.bar}</Fragment>
@@ -1192,10 +1218,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       />
       <SettingsDialog
         plan={wholePlan}
+        now={now ?? undefined}
         open={dialogs.isOpen('settings')}
         onApply={canEdit ? changeAsking : undefined}
         reminder={reminders.supported ? reminders : undefined}
-        onClose={() => dialogs.hide('settings')}
+        onClose={() => {
+          dialogs.hide('settings')
+          if (search.open) onSearchChange({ open: undefined })
+        }}
       />
       <DaysOffDialog
         plan={wholePlan}
@@ -1399,6 +1429,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           }}
         />
       )}
+      <GoalDraftsDialog
+        open={dialogs.isOpen('goalDrafts')}
+        plan={wholePlan}
+        onApply={session.change}
+        onClose={() => dialogs.hide('goalDrafts')}
+      />
       <CalendarReviewDialog
         open={dialogs.isOpen('syncReview') && apps.held.length > 0}
         plan={wholePlan}

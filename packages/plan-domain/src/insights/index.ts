@@ -38,3 +38,18 @@ export { catchUpScenarios, planOutlook, withMoves, type CatchUpScenario, type Pl
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { planStats, type PlanStats, type WeekStats } from './stats'
+export {
+  BEST_HOURS_AT,
+  bestHours,
+  measuredSittings,
+  NIGHT_ENDS,
+  nightMinutes,
+  realHours,
+  studyHoursOffer,
+  type Band,
+  type BandId,
+  type BestHours,
+  type MeasuredSitting,
+  type RealHours,
+  type StudyHoursOffer,
+} from './study-hours'
