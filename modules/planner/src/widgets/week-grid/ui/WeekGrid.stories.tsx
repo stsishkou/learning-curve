@@ -283,6 +283,27 @@ export const OtherCalendars: Story = {
   },
 }
 
+/** The hours drawn reach an evening event of an other calendar, as they reach the plan's own. */
+export const OtherCalendarsReachTheHours: Story = {
+  args: {
+    others: {
+      ...otherLayer(fn()),
+      events: [
+        {
+          title: 'Ужин',
+          s: fixtureWeek + 2 * DAY + 21 * HOUR_MS,
+          e: fixtureWeek + 2 * DAY + 22 * HOUR_MS,
+          calendar: 'outlook/main',
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dinner = m.others_event({ title: 'Ужин', time: '21:00–22:00', calendar: 'Calendar' })
+    await expect(within(canvasElement).getByRole('button', { name: dinner })).toBeInTheDocument()
+  },
+}
+
 /** Minutes logged for two finished sessions of the fixture week: one ended early, one ran over. */
 const LOGGED: Record<string, number> = { 'certs-011@learning-curve': 40, 'certs-014@learning-curve': 90 }
 const loggedPlan: Plan = {

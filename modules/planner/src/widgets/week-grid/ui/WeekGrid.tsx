@@ -471,6 +471,13 @@ export function WeekGrid({
     minH = overnight ? 0 : Math.min(minH, new Date(o.s).getUTCHours())
     maxH = overnight ? 24 : Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
   }
+  // The person's own events are part of the days they plan around: the hours reach them as they reach the plan's.
+  for (const o of otherTimed) {
+    if (o.e <= weekStart || o.s >= weekStart + dayCount * DAY) continue
+    const overnight = spansDays(o.s, o.e)
+    minH = overnight ? 0 : Math.min(minH, new Date(o.s).getUTCHours())
+    maxH = overnight ? 24 : Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
+  }
   const firstBusyHour = minH
   const [drag, setDrag] = useState<Drag | null>(null)
   // The hours grow to hold the event being created or dropped in, so its block is never cut off by the last row.
@@ -1394,7 +1401,7 @@ export function WeekGrid({
                           <button
                             type="button"
                             data-other={o.calendar}
-                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} absolute inset-x-0.5 overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px]/[1.3] focus-visible:z-3 focus-visible:outline-2 focus-visible:outline-focus`}
+                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} absolute inset-x-0.5 flex items-start overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px]/[1.3] focus-visible:z-3 focus-visible:outline-2 focus-visible:outline-focus`}
                             style={place}
                             aria-label={otherLabel(o, others)}
                             onClick={() => others.onOpen(o)}

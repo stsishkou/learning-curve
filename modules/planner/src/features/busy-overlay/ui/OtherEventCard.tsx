@@ -64,9 +64,9 @@ export function OtherEventCard({ event, calendar, anchor, onKeepAway, onClose }:
     >
       <div className="mt-3 grid gap-2 text-[14px]/[1.45]">
         {calendar && (
-          <p className="flex items-center gap-2" style={otherStyle(calendar.color ?? OTHER_GREY)}>
-            <i aria-hidden className="size-2.5 flex-none rounded-full bg-(--other)" />
-            <span className="min-w-0 truncate">{otherOrigin(calendar)}</span>
+          <p className="flex min-w-0 items-start gap-2" style={otherStyle(calendar.color ?? OTHER_GREY)}>
+            <i aria-hidden className="mt-[5px] size-2.5 flex-none rounded-full bg-(--other)" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{otherOrigin(calendar)}</span>
           </p>
         )}
         <p className="text-[13px] text-pretty text-muted">{m.others_note({ app })}</p>
