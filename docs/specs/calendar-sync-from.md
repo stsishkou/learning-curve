@@ -55,6 +55,7 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "Sync now reads at most once a minute; the server cycle leaves alone a read under five minutes old"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "a save that shows calendars reads them at once; the list leaves out the copies the planner made there"
   Pin: `apps/web/src/server/reading.ts` "const EVERY_MS = 10 * 60_000"
+  Pin: `apps/web/src/server/cycle.test.ts` "a new owner, as after the dev server reloads the services, stops the cycle of the one before"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "reads asked for at once share one read of the account"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "a save made while a read runs reads again after it, so the calendars it shows are read"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "a sign-in answers once the account is listed, and reads the events of its shown calendars after"
