@@ -1884,5 +1884,26 @@
   "google_step_scope_email": "Вход также спрашивает ваш адрес (openid, email), чтобы назвать подключение; их настраивать не нужно.",
   "history_goal_drafted": "Предложена цель: {name}",
   "history_goals_drafted": "Предложено целей: {count}",
-  "history_goals_decided": "Ответ на цели: оставлено {kept}, убрано {dropped}"
+  "history_goals_decided": "Ответ на цели: оставлено {kept}, убрано {dropped}",
+  "course_goals": "Цели модулей",
+  "course_goals_hint": "Как понять, что модуль пройден? Цель встанет в каждое занятие модуля строкой «Done: …». Пустые можно оставить: цель потом предложит агент.",
+  "course_goal_done": "Готово, когда",
+  "course_goal_link": "Ссылка",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Без цели: {count} модуль из {total}.",
+        "countPlural=few": "Без цели: {count} модуля из {total}.",
+        "countPlural=many": "Без цели: {count} модулей из {total}.",
+        "countPlural=*": "Без цели: {count} модуля из {total}."
+      }
+    }
+  ]
 }

@@ -1856,5 +1856,24 @@
   "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración.",
   "history_goal_drafted": "Objetivo propuesto: {name}",
   "history_goals_drafted": "Objetivos propuestos: {count}",
-  "history_goals_decided": "Objetivos respondidos: {kept} conservados, {dropped} quitados"
+  "history_goals_decided": "Objetivos respondidos: {kept} conservados, {dropped} quitados",
+  "course_goals": "Objetivos de los módulos",
+  "course_goals_hint": "¿Cómo sabes que un módulo está terminado? El objetivo entra en cada sesión del módulo como su línea «Done: …». Puedes dejar vacíos: un agente puede proponerlos después.",
+  "course_goal_done": "Listo cuando",
+  "course_goal_link": "Enlace",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sin objetivo: {count} módulo de {total}.",
+        "countPlural=*": "Sin objetivo: {count} módulos de {total}."
+      }
+    }
+  ]
 }

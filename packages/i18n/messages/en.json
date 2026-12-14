@@ -1856,5 +1856,24 @@
   "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup.",
   "history_goal_drafted": "Goal drafted: {name}",
   "history_goals_drafted": "Goals drafted: {count}",
-  "history_goals_decided": "Goals answered: {kept} kept, {dropped} dropped"
+  "history_goals_decided": "Goals answered: {kept} kept, {dropped} dropped",
+  "course_goals": "Module goals",
+  "course_goals_hint": "How do you tell a module is finished? The goal goes into every session of the module as its “Done: …” line. Leave any empty: an agent can draft one later.",
+  "course_goal_done": "Done when",
+  "course_goal_link": "Link",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Without a goal: {count} module of {total}.",
+        "countPlural=*": "Without a goal: {count} modules of {total}."
+      }
+    }
+  ]
 }

@@ -12,7 +12,13 @@ export interface CourseModule {
   title: string
   minutes: number | null
   kind: SessionKind
+  /** How to tell the module is finished: the `Done:` line of each of its sessions */
+  goal?: string | undefined
+  /** The module's own page: the `Module:` line of each of its sessions, when it is an http(s) address */
+  link?: string | undefined
 }
+
+const WEB_ADDRESS = /^https?:\/\/\S+$/
 
 const HOURS = String.raw`(\d+(?:[.,]\d+)?)\s*(?:h|hrs?|hours?|ч|час(?:а|ов)?)\.?`
 const MINUTES = String.raw`(\d+)\s*(?:m|mins?|minutes?|мин(?:ут[аы]?)?)\.?`
@@ -154,11 +160,16 @@ const spoken = (minutes: number) => {
 /** The sessions of a course in order, titled and described as the guide asks. Plan content is Russian. */
 function courseBlocks(input: CourseInput): Block[] {
   const link = input.link.trim()
-  const describe = (goal: string) => [link ? `Course: ${link}` : '', goal].filter(Boolean).join('\n')
   const blocks: Block[] = []
   let labs = 0
   for (const module of input.modules) {
     const { title, minutes, kind } = module
+    const own = module.link?.trim() ?? ''
+    const goal = module.goal?.replaceAll(/\s+/g, ' ').trim() ?? ''
+    const describe = (line: string) =>
+      [link ? `Course: ${link}` : '', WEB_ADDRESS.test(own) ? `Module: ${own}` : '', line, goal ? `Done: ${goal}` : '']
+        .filter(Boolean)
+        .join('\n')
     const length = minutes === null ? '' : ` (${spoken(minutes)})`
     if (kind === 'lab') {
       labs += 1

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { previewUpdate } from '../protocol/update'
+import { sessionBrief } from './brief'
 import { markModuleLine, parseModules, planCourse, type CourseInput } from './course-plan'
 import { parseLocal } from './dates'
 import type { Plan, PlanEvent } from './types'
@@ -173,6 +174,37 @@ test('a module becomes one-hour sessions rounded up and numbered; a lab is one t
   ])
   const [first] = planCourse(planOf(), course, NOW).change.sessions
   expect(first?.description).toBe('Course: https://example.com/course\nIntro (2 ч 30 мин), часть 1 из 3.')
+})
+
+test("a module's goal and link go into every session of it, and the brief reads them back", () => {
+  const course = input({
+    link: 'https://example.com/course',
+    modules: [
+      {
+        title: 'Intro',
+        minutes: 120,
+        kind: 'study',
+        goal: ' агент отвечает\n на вопрос ',
+        link: 'https://example.com/m1',
+      },
+      { title: 'Badge', minutes: 90, kind: 'lab', goal: 'бейдж получен', link: 'not a link' },
+      { title: 'Recap', minutes: null, kind: 'study', goal: '', link: '' },
+    ],
+  })
+  const [one, two, lab, recap] = planCourse(planOf(), course, NOW).change.sessions
+  expect(one?.description).toBe(
+    'Course: https://example.com/course\nModule: https://example.com/m1\nIntro (2 ч), часть 1 из 2.\nDone: агент отвечает на вопрос',
+  )
+  expect(two && sessionBrief(two)).toMatchObject({
+    moduleUrl: 'https://example.com/m1',
+    goal: 'агент отвечает на вопрос',
+    part: { index: 2, count: 2 },
+  })
+  // Only an http(s) address is a link; an empty goal writes no Done line.
+  expect(lab?.description).toBe(
+    'Course: https://example.com/course\nBadge (1 ч 30 мин): один блок без перерыва.\nDone: бейдж получен',
+  )
+  expect(recap?.description).toBe('Course: https://example.com/course\nRecap.')
 })
 
 test('sessions take only free time, skip holidays and start after the time already gone', () => {
