@@ -1973,5 +1973,30 @@
         "countPlural=*": "So far {count} sessions of {need} have been measured: too few to show your hours."
       }
     }
-  ]
+  ],
+  "dash_hours_title": "Where and when you study",
+  "dash_hours_hint": "When you really started your sessions, by the stopwatch, on a strip from 05:00 to 05:00.",
+  "dash_hours_legend_window": "study time",
+  "dash_hours_legend_inside": "session in study time",
+  "dash_hours_legend_outside": "session outside it",
+  "dash_hours_none": "No measured sessions yet: the stopwatch in Focus records when you really study.",
+  "dash_hours_windows": "Study time: {windows}.",
+  "dash_hours_windows_guess": "Study time as the plan guesses it: {windows}.",
+  "dash_hours_set": "Set the study time",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "in study time",
+  "dash_hours_outside_place": "outside study time",
+  "dash_hours_list": "Measured sessions in order ({count})",
+  "dash_best_title": "Best hours: shown only, the plan is not built on them",
+  "dash_best_morning": "before 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "evening and night",
+  "dash_best_part": "Part of the day",
+  "dash_best_sittings": "Sessions",
+  "dash_best_ratio": "Usually",
+  "dash_best_paused": "Paused per hour",
+  "dash_best_unfinished": "Unfinished",
+  "dash_best_unclear": "Not clear yet · {count} of ~{need} measured.",
+  "dash_best_named": "Goes best: {band} · {ratio} against {others} (n {count})",
+  "dash_best_no_gap": "No difference between the parts of the day shows (n {count})."
 }

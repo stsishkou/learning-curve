@@ -265,6 +265,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const dialogs = useDialogFlags<DialogName>([
     ...(search.link ? (['sync'] as const) : []),
     ...(search.open === 'catchUp' ? (['catchUp'] as const) : []),
+    ...(search.open === 'settings' ? (['settings'] as const) : []),
   ])
   const [shownApp, setShownApp] = useState<string | null>(search.link ?? null)
   const apps = useCalendarSync(sync ?? NO_APPS)

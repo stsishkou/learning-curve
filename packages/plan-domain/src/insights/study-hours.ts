@@ -17,7 +17,7 @@ import type { Plan, PlanEvent, StudyWindow } from '../core/types'
 const MINUTE = 60_000
 const DAY_MINUTES = 24 * 60
 /** A start before this hour belongs to the night before: a sitting at 01:00 is the evening's, not the morning's. */
-const NIGHT_ENDS = 5 * 60
+export const NIGHT_ENDS = 5 * 60
 const GRID = 30
 /** Sittings less than an hour apart are one stretch of study. */
 const MERGE_GAP = 60
@@ -78,7 +78,7 @@ function insideWindows(t: number, byDay: ReadonlyMap<number, readonly WindowSpan
 const minutesOfDay = (t: number) => (t - startOfDay(t)) / MINUTE
 
 /** Minutes after the midnight of the day a moment belongs to, a night's small hours counted after 24:00. */
-function nightAware(t: number): number {
+export function nightMinutes(t: number): number {
   const minutes = minutesOfDay(t)
   return minutes < NIGHT_ENDS ? minutes + DAY_MINUTES : minutes
 }
@@ -100,7 +100,7 @@ export function realHours(sittings: readonly MeasuredSitting[]): RealHours[] | n
   if (sittings.length < MIN_LOGGED) return null
   const spans = sittings
     .map((s) => {
-      const at = nightAware(s.start)
+      const at = nightMinutes(s.start)
       return {
         open: Math.floor(at / GRID) * GRID,
         close: Math.ceil((at + (s.end - s.start) / MINUTE) / GRID) * GRID,

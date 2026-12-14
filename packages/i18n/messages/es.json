@@ -1973,5 +1973,30 @@
         "countPlural=*": "Por ahora se han medido {count} sesiones de {need}: pocas para ver tus horas."
       }
     }
-  ]
+  ],
+  "dash_hours_title": "Dónde y cuándo estudias",
+  "dash_hours_hint": "Cuándo empezaste de verdad tus sesiones, según el cronómetro, en una franja de 05:00 a 05:00.",
+  "dash_hours_legend_window": "horario de estudio",
+  "dash_hours_legend_inside": "sesión en horario de estudio",
+  "dash_hours_legend_outside": "sesión fuera de él",
+  "dash_hours_none": "Aún no hay sesiones medidas: el cronómetro de Enfoque registra cuándo estudias de verdad.",
+  "dash_hours_windows": "Horario de estudio: {windows}.",
+  "dash_hours_windows_guess": "Horario de estudio según lo deduce el plan: {windows}.",
+  "dash_hours_set": "Ajustar el horario de estudio",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "en horario de estudio",
+  "dash_hours_outside_place": "fuera del horario de estudio",
+  "dash_hours_list": "Sesiones medidas por orden ({count})",
+  "dash_best_title": "Mejores horas: solo se muestran, el plan no se basa en ellas",
+  "dash_best_morning": "antes de las 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "tarde y noche",
+  "dash_best_part": "Parte del día",
+  "dash_best_sittings": "Sesiones",
+  "dash_best_ratio": "Lo habitual",
+  "dash_best_paused": "Pausa por hora",
+  "dash_best_unfinished": "Sin terminar",
+  "dash_best_unclear": "Aún no está claro · {count} de ~{need} medidas.",
+  "dash_best_named": "Va mejor: {band} · {ratio} frente a {others} (n {count})",
+  "dash_best_no_gap": "No se ve diferencia entre las partes del día (n {count})."
 }

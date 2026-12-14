@@ -36,7 +36,7 @@ export interface PlannerSearch {
   /** How that sign-in went */
   signin?: SignInEnd | undefined
   /** A dialog to open on arrival: another page links here to fix what it shows */
-  open?: 'catchUp' | undefined
+  open?: 'catchUp' | 'settings' | undefined
   /** Reschedule opens from this day, YYYY-MM-DD */
   reschedule?: string | undefined
   /** With `reschedule`: the calendar to re-balance */
@@ -63,7 +63,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   fill: search.fill === true ? true : undefined,
   link: isConnectionId(search.link) ? search.link : undefined,
   signin: isSignInEnd(search.signin) ? search.signin : undefined,
-  open: search.open === 'catchUp' ? 'catchUp' : undefined,
+  open: search.open === 'catchUp' || search.open === 'settings' ? search.open : undefined,
   reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,
   calendar: typeof search.calendar === 'string' && search.calendar ? search.calendar : undefined,
 })

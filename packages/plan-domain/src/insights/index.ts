@@ -33,6 +33,8 @@ export {
   BEST_HOURS_AT,
   bestHours,
   measuredSittings,
+  NIGHT_ENDS,
+  nightMinutes,
   realHours,
   studyHoursOffer,
   type Band,

@@ -2013,5 +2013,30 @@
         "countPlural=*": "Пока измерено {count} занятия из {need} — по ним часы ещё не видны."
       }
     }
-  ]
+  ],
+  "dash_hours_title": "Где и когда вы занимаетесь",
+  "dash_hours_hint": "Когда вы на деле начинали занятия, по секундомеру, на полосе с 05:00 до 05:00.",
+  "dash_hours_legend_window": "учебное время",
+  "dash_hours_legend_inside": "занятие в учебное время",
+  "dash_hours_legend_outside": "занятие вне его",
+  "dash_hours_none": "Измеренных занятий пока нет: секундомер в «Фокусе» запишет, когда вы занимаетесь на деле.",
+  "dash_hours_windows": "Учебное время: {windows}.",
+  "dash_hours_windows_guess": "Учебное время по догадке плана: {windows}.",
+  "dash_hours_set": "Настроить учебное время",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "в учебное время",
+  "dash_hours_outside_place": "вне учебного времени",
+  "dash_hours_list": "Измеренные занятия по порядку ({count})",
+  "dash_best_title": "Лучшие часы — только показ, план по ним не строится",
+  "dash_best_morning": "до 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "вечер и ночь",
+  "dash_best_part": "Часть дня",
+  "dash_best_sittings": "Занятий",
+  "dash_best_ratio": "Обычно",
+  "dash_best_paused": "Пауз на час",
+  "dash_best_unfinished": "Не успели",
+  "dash_best_unclear": "Пока не ясно · {count} из ~{need} измеренных.",
+  "dash_best_named": "Лучше всего идёт: {band} · {ratio} против {others} (n {count})",
+  "dash_best_no_gap": "Разницы между частями дня не видно (n {count})."
 }
