@@ -134,7 +134,7 @@ preview and the apply run the same function, and the person's choice per file tr
 - `versions(actor, key)` and `deleted(actor)`: the owner's; anyone else reads none.
 - `restore(actor, key, revision)`: writable host only; `not-found` for a version that is not there (or no longer); text
   equal to the note's changes nothing; otherwise a `'force'` save of the version's text over the note, keeping the
-  note's `created` (or the version's when the note is gone). No revision is asked: nothing it replaces is lost.
+  note's `created` (or the version's when the note is gone). No revision of the note is asked: nothing it replaces is lost.
 - `applyImport`: per row, `replace` is a `'force'` save of the file's text, `add` a `'save'` of the joined text (the
   file's alone for a new note), `skip` nothing. It answers the rows with the action taken.
 
