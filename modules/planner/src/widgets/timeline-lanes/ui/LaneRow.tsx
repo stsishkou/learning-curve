@@ -41,7 +41,7 @@ interface Props {
 const MARK: Record<LaneSessionState, string> = {
   done: 'bg-cal',
   open: 'bg-[color-mix(in_srgb,var(--c)_55%,var(--surface))]',
-  skipped: 'bg-surface ring-[1.5px] ring-cal',
+  skipped: 'bg-surface ring-[1.5px] ring-muted',
   missed: 'bg-surface ring-[1.5px] ring-today',
 }
 const FADE = 24

@@ -1843,3 +1843,72 @@ export const AGroupHeldAtTheEdgeTurns: Story = {
     await expect(grouping.onMove).not.toHaveBeenCalled()
   },
 }
+
+const pastSessions = weekItems.filter((o) => isSession(o) && o.e <= fixtureNow)
+const [kept, passed, forgotten] = pastSessions.slice(-3)
+const outcomes = weekItems.map((o) =>
+  o === kept
+    ? { ...o, done: true, skipped: false }
+    : o === passed
+      ? { ...o, done: true, skipped: true }
+      : o === forgotten
+        ? { ...o, done: false, skipped: false }
+        : o,
+)
+/** The course's colour as `--c` resolves on the card, read from a probe painted with it. */
+const courseColourOn = (card: HTMLElement) => {
+  const probe = document.createElement('i')
+  probe.className = 'bg-cal'
+  card.append(probe)
+  const colour = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  return colour
+}
+
+/**
+ * Done, skipped and missed told apart, none struck through and none faded by opacity. Done: a thin edge in the full
+ * course colour, a faint fill, a grey title and ✓. Skipped: a dashed edge and the word in grey, not red. Missed: the
+ * edge and fill as ahead, an ink title, a red ring before it and «не отмечено» after the time.
+ */
+export const KeptSkippedAndMissed: Story = {
+  args: { items: outcomes },
+  play: async ({ canvasElement }) => {
+    if (!kept || !passed || !forgotten) throw new Error('the week has fewer than three past sessions')
+    const [done, skipped, missed] = [kept, passed, forgotten].map((o) => cardFor(canvasElement, o))
+    if (!done || !skipped || !missed) return
+    for (const card of [done, skipped, missed]) {
+      const title = card.querySelector('b')
+      await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+      // The card rises in; once it has, nothing fades it.
+      await waitFor(() => expect(getComputedStyle(card).opacity).toBe('1'))
+      await expect(getComputedStyle(card).borderLeftColor).toBe(courseColourOn(card))
+    }
+    const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small') ?? card).color
+
+    await expect(done).toHaveTextContent('✓')
+    await expect(getComputedStyle(done).borderLeftWidth).toBe('2px')
+
+    const word = within(skipped).getByText(m.skipped_mark())
+    await expect(getComputedStyle(word).color).toBe(time(skipped))
+    await expect(getComputedStyle(skipped).borderLeftStyle).toBe('dashed')
+
+    await expect(getComputedStyle(missed).borderLeftWidth).toBe('4px')
+    const ring = missed.querySelector<HTMLElement>('[data-missed]')
+    await expect(ring).not.toBeNull()
+    await expect(within(missed).getAllByText(m.missed(), { exact: false }).length).toBeGreaterThan(0)
+    const title = missed.querySelector('b')
+    await expect(title && getComputedStyle(title).color).not.toBe(time(missed))
+    await expect(ring && getComputedStyle(ring).color).not.toBe(time(missed))
+  },
+}
+
+/** Today's date sits in a filled ink badge: red is left to now, late and missed. */
+export const TodayIsInk: Story = {
+  play: async ({ canvasElement }) => {
+    const badge = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    await expect(badge).not.toBeNull()
+    const other = [...canvasElement.querySelectorAll<HTMLElement>('b.text-ink')].at(0)
+    await expect(other).toBeDefined()
+    await expect(badge && getComputedStyle(badge).backgroundColor).toBe(other && getComputedStyle(other).color)
+  },
+}
