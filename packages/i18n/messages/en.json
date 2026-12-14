@@ -1884,5 +1884,43 @@
   "brief_drop": "Drop",
   "brief_part": "part {index} of {count}",
   "brief_module_length": "module {time}",
-  "open_module": "Open module"
+  "open_module": "Open module",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Goals from an agent: {count} session of “{name}” waits for your answer",
+        "countPlural=*": "Goals from an agent: {count} sessions of “{name}” wait for your answer"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Goals from an agent: {count} session waits for your answer",
+        "countPlural=*": "Goals from an agent: {count} sessions wait for your answer"
+      }
+    }
+  ],
+  "goal_drafts_review": "Review",
+  "goal_drafts_title": "Goals from an agent",
+  "goal_drafts_hint": "Keep, edit or drop each one. A kept goal goes into the session's description as its “Done: …” line. The answer is one step you can undo.",
+  "goal_drafts_field": "Goal: {title}",
+  "goal_drafts_dropping": "The unchecked ones ({count}) will be dropped.",
+  "goal_drafts_drop_all": "Drop all",
+  "goal_drafts_keep": "Keep {count}",
+  "goal_drafts_none": "No goals are waiting for an answer."
 }

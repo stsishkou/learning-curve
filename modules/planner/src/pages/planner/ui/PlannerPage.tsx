@@ -63,6 +63,7 @@ import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
 import { EventDialog } from '../../../features/edit-event'
 import { CalendarFilter, LabelFilter, useHiddenCalendars } from '../../../features/filter-calendars'
+import { GoalDraftsBar, GoalDraftsDialog, draftedSessions, draftsText } from '../../../features/goal-drafts'
 import { describeStep, HistoryDialog } from '../../../features/history'
 import { ShortcutsDialog } from '../../../features/keyboard-shortcuts'
 import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from '../../../features/log-done'
@@ -591,6 +592,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
 
   const elsewhere = useAwayElsewhere(wholePlan, canEdit ? session.changeAll : undefined)
+  const drafts = useMemo(() => (canEdit ? draftedSessions(wholePlan) : []), [canEdit, wholePlan])
   const notices: { key: string; title: string; bar: ReactNode }[] = [
     ...(elsewhere.events.length
       ? [
@@ -672,6 +674,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                 onDismiss={() => setUnloggedHidden(true)}
               />
             ),
+          },
+        ]
+      : []),
+    ...(drafts.length > 0
+      ? [
+          {
+            key: 'goal-drafts',
+            title: draftsText(wholePlan, drafts),
+            bar: <GoalDraftsBar plan={wholePlan} drafts={drafts} onReview={() => dialogs.show('goalDrafts')} />,
           },
         ]
       : []),
@@ -1315,6 +1326,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           }}
         />
       )}
+      <GoalDraftsDialog
+        open={dialogs.isOpen('goalDrafts')}
+        plan={wholePlan}
+        onApply={session.change}
+        onClose={() => dialogs.hide('goalDrafts')}
+      />
       <CalendarReviewDialog
         open={dialogs.isOpen('syncReview') && apps.held.length > 0}
         plan={wholePlan}

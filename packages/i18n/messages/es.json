@@ -1884,5 +1884,43 @@
   "brief_drop": "Quitar",
   "brief_part": "parte {index} de {count}",
   "brief_module_length": "módulo {time}",
-  "open_module": "Abrir módulo"
+  "open_module": "Abrir módulo",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Objetivos de un agente: {count} sesión de «{name}» espera tu respuesta",
+        "countPlural=*": "Objetivos de un agente: {count} sesiones de «{name}» esperan tu respuesta"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Objetivos de un agente: {count} sesión espera tu respuesta",
+        "countPlural=*": "Objetivos de un agente: {count} sesiones esperan tu respuesta"
+      }
+    }
+  ],
+  "goal_drafts_review": "Revisar",
+  "goal_drafts_title": "Objetivos de un agente",
+  "goal_drafts_hint": "Conserva, corrige o quita cada uno. Un objetivo conservado entra en la descripción de la sesión como su línea «Done: …». La respuesta es un paso que puedes deshacer.",
+  "goal_drafts_field": "Objetivo: {title}",
+  "goal_drafts_dropping": "Los no marcados ({count}) se quitarán.",
+  "goal_drafts_drop_all": "Quitar todos",
+  "goal_drafts_keep": "Conservar {count}",
+  "goal_drafts_none": "No hay objetivos esperando respuesta."
 }

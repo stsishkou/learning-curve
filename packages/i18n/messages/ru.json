@@ -1914,5 +1914,47 @@
   "brief_drop": "Убрать",
   "brief_part": "часть {index} из {count}",
   "brief_module_length": "модуль {time}",
-  "open_module": "Открыть модуль"
+  "open_module": "Открыть модуль",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Цели от агента: {count} занятие «{name}» ждёт ответа",
+        "countPlural=few": "Цели от агента: {count} занятия «{name}» ждут ответа",
+        "countPlural=many": "Цели от агента: {count} занятий «{name}» ждут ответа",
+        "countPlural=*": "Цели от агента: {count} занятия «{name}» ждут ответа"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Цели от агента: {count} занятие ждёт ответа",
+        "countPlural=few": "Цели от агента: {count} занятия ждут ответа",
+        "countPlural=many": "Цели от агента: {count} занятий ждут ответа",
+        "countPlural=*": "Цели от агента: {count} занятия ждут ответа"
+      }
+    }
+  ],
+  "goal_drafts_review": "Посмотреть",
+  "goal_drafts_title": "Цели от агента",
+  "goal_drafts_hint": "Оставьте, поправьте или уберите. Оставленная цель встанет в описание занятия строкой «Done: …». Ответ — один шаг, его можно отменить.",
+  "goal_drafts_field": "Цель: {title}",
+  "goal_drafts_dropping": "Не отмеченные ({count}) будут убраны.",
+  "goal_drafts_drop_all": "Убрать все",
+  "goal_drafts_keep": "Оставить {count}",
+  "goal_drafts_none": "Целей, ждущих ответа, нет."
 }
