@@ -5,9 +5,9 @@ Reviewed: 2026-12-06 at 5da557a. Prefix: MAC. Why and how: `apps/apple/README.md
 
 These rules cover the Mac menu-bar app in `apps/apple`: its contract with the server, its presses and connection, its
 lists, its timer and how it keeps the Mac awake. The reminder mark is in `desktop-app-mark.md`, how the app adds to a
-session's note in `desktop-app-notes.md`, the notes themselves in `session-notes.md`. The stopwatch's own rules belong to the server. Those rules are the queue, the
-rhythm, what Finish logs and taking a session ahead. They are pinned by the tests in
-`packages/plan-domain/src/focus/`, and the app follows them as the snapshot gives them.
+session's note in `desktop-app-notes.md`, the notes themselves in `session-notes.md`. The stopwatch's own rules
+belong to the server. Those rules are the queue, the rhythm, what Finish logs and taking a session ahead. They are
+pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows them as the snapshot gives them.
 
 ## Terms
 

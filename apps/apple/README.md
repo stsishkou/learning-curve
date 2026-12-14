@@ -94,10 +94,14 @@ link's title as a Markdown link. Three ways in, each for the session timed now o
   and a key of the person's own.
 
 The link line offers the front tab of the browser the person was in (`Mac/Notes/FrontApp.swift`: the front app, or
-the last other one when the menu's popover brought this app forward), shown as its title and host, and adds it under
-Resources with one press or ⌘L. Safari and the Chromium browsers (Chrome, Arc, Edge, Brave, Chromium, Vivaldi) are
+the last other one when the menu's popover brought this app forward, or the one in front at launch), shown as its
+title and host, and adds it under Resources with one press or ⌘L, its title cut to 200 characters. ⌘L is the line's
+one action in every state. Safari and the Chromium browsers (Chrome, Arc, Edge, Brave, Chromium, Vivaldi) are
 read through Apple Events: `Mac/Notes/TabReader.swift` asks macOS first with `AEDeterminePermissionToAutomateTarget`
 without letting it ask the person, and only **Take the link**, or the link intent, lets macOS ask, once per browser.
+The script, two reads of a second each, runs on a thread of its own (`FocusKit/Notes/BlockingWork.swift`), never on
+the main actor that also draws the menu-bar clock and the floating timer: the line says it is looking meanwhile, and
+a browser that has not answered in 2.5 seconds is given up on.
 A browser that was refused gets a line that says where to allow it (Privacy & Security → Automation) and opens that
 pane. Firefox has no scripting dictionary, so it, a refused browser and a window with no web page fall back to the
 clipboard: `NSPasteboard.detectedPatterns` tells the panel a web address is there without reading it, and only the
@@ -123,7 +127,7 @@ take and release it is `FocusKit/Power/AwakeHold.swift`, with tests (MAC-awake-o
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds
 (`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings-<tab>.png`, `mark-<look>-<stage>.png`, and the card short and full: `mark-card.png`, `mark-card-session.png`, `mark-card-long.png` (a long title),
 `mark-card-session-up.png` (opened upward), each also with `-full`, and the note panel in each state of its link line,
-posed without a browser: `note-tab.png`, `note-ask.png`, `note-refused.png`, `note-refused-clipboard.png`,
+posed without a browser: `note-looking.png`, `note-tab.png`, `note-ask.png`, `note-refused.png`, `note-refused-clipboard.png`,
 `note-clipboard.png`. Add `-AppleLanguages "(en)"` to
 see another language and `-dark YES` to see them in the dark.
 

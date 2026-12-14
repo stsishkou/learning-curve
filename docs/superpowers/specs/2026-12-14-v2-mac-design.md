@@ -54,7 +54,7 @@ the server does not fall asleep by itself on mains power, so the phone finds the
 - A system question the person did not ask for: no Automation prompt as the panel opens, no paste alert as it opens.
 - A link added without being seen first.
 - A typed line lost by adding the link.
-- A main thread held by a browser that does not answer: the script gives up after 3 seconds.
+- A main thread held by a browser that does not answer: the read runs on a thread of its own, given up on at 2.5 s.
 - A power assertion that outlives its reason: on battery, switched off or quit, it is gone.
 
 ## Constraints
@@ -75,7 +75,7 @@ the server does not fall asleep by itself on mains power, so the phone finds the
 1. **AppleScript through `NSAppleScript`, after a permission check with `AEDeterminePermissionToAutomateTarget`
    (picked).** The check answers allowed, not asked, refused or not running without asking; only a press asks. The
    script uses each browser's dictionary terms (`current tab`/`name` for Safari, `active tab`/`title` for Chromium),
-   inside `with timeout of 3 seconds`. Runs on the main actor, as `NSAppleScript` requires.
+   inside `with timeout of 1 second`, on a thread of its own with an overall deadline (call 7).
 2. Raw Apple Events built with `NSAppleEventDescriptor`. Off the main thread, but every object specifier is
    four-character codes per browser, harder to read and to check. Declined.
 3. Scripting Bridge. Dynamic properties by name, lazily fetched, poorly typed in Swift. Declined.
@@ -130,7 +130,10 @@ The tab, in Safari (the browser's icon at the left):
 └─────────────────────────────────────────────────────────────┘
 ```
 
-The press sends the link under Resources with the tab's title; the server writes `[title](url)`. The panel then
+The press sends the link under Resources with the tab's title, cut to 200 characters (the server takes 512); the
+server writes `[title](url)`. While the tab is read the line says «Ищу вкладку…» with a spinner, and the rest of the
+panel works. The line's one action always takes ⌘L: Добавить в Ресурсы, Взять ссылку, or Открыть настройки when it
+stands alone (⇧⌘L beside a link to add). The panel then
 closes, unless a line is typed: then it stays, the typed line kept, and the link line reads «Добавлено в Ресурсы».
 
 Not asked yet:
@@ -207,7 +210,8 @@ On by default. While on and on mains power, the app holds the assertion «Learni
 ### Rules
 
 `docs/specs/desktop-app-notes.md` (new, prefix MAC) takes the four note rules from `desktop-app.md`.
-MAC-note-panel loses its Paste link sentence and MAC-note-intents its order, which MAC-note-intent-link now says.
+The panel and intents rules lose Paste link and the clipboard order, so they take new IDs, MAC-note-opens and
+MAC-note-shortcuts; MAC-note-intent-link says the order.
 New: MAC-note-front-tab, MAC-note-browsers, MAC-note-ask, MAC-note-refused, MAC-note-clipboard, MAC-note-one-press,
 MAC-note-intent-link. In `desktop-app.md`:
 MAC-row-time becomes holds (b) and moves to The timer; a Power group gets MAC-awake-on-power and MAC-awake-released.
@@ -235,8 +239,15 @@ Each with its cost if wrong.
    seeing its address in the panel; the note shows it after.
 6. **After a link is added the panel closes unless a line is typed.** Cost: adding a link and then a line needs ⌃⌥N
    again.
-7. **The script runs on the main actor, with a 3-second timeout** (the permission check runs on a thread of its
-   own). Cost: a hung browser holds the panel for up to 3 seconds, once per opening.
+7. **The tab is read off the main actor, with an overall deadline of 2.5 seconds** (changed after review one, which
+   found the first build ran `NSAppleScript` on the main thread, three events of up to 3 seconds each). The script is
+   two reads in one `tell`, each `with timeout of 1 second`, run by `NSAppleScript` on a thread of its own
+   (`BlockingWork`), one script at a time; the panel shows «Ищу вкладку…» and gives up at the deadline, leaving the
+   thread to finish unheard. Picked over `/usr/bin/osascript` in a `Process` killed at the deadline: the script stays
+   in the app's own process, so the Allow is the app's without relying on macOS attributing a child process to it,
+   and AppleScript has been safe off the main thread since Mac OS X 10.6 as long as a script object is not shared.
+   One event (`properties` of the tab) was not used: Safari's tab does not promise that record. Cost: a browser
+   that answers after 2.5 seconds is treated as having no page, and the clipboard is offered.
 8. **No entitlement file**: the app runs without the hardened runtime. Cost: turning the hardened runtime on later
    needs `com.apple.security.automation.apple-events`, or every read is refused.
 9. **Ad hoc signing and the Allow.** macOS keys the Automation permission to the app's signature, and an ad hoc
