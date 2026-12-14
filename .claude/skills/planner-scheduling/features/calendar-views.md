@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-14 at 44f21d5. Source of truth:
+Reviewed: 2026-12-15 at f8c87d7. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.

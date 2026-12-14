@@ -1,6 +1,6 @@
 # Phone rules
 
-Reviewed: 2026-12-14 at 31c0f2b. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Intent
+Reviewed: 2026-12-15 at f8c87d7. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Course colours: `look.md` (LOOK). Intent
 and open items: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`.
 
 The phone is another browser on the one server: these rules cover how it reaches the server and what the Plan page
@@ -54,10 +54,10 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   took, as **Выполнено** does.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeNextLaterToday: Story"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const PanelTick: Story"
-- **PH-tick-contrast** (holds) A tick keeps a contrast of at least 3:1 against its card in both themes, whatever its
-  course's colour.
+- **PH-tick-mark** (holds) A tick's ring is a mark: it is drawn in its course's derived colour, so it keeps 3:1
+  against the card in both themes whatever colour the course has (LOOK-mark-contrast).
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TickKeepsItsContrast: Story"
-  Why: the owner's dark red course drew a ring of 1.4:1 on the dark card.
+  Why: drawn in the stored colour, the owner's dark red course gave a ring of 1.4:1 on the dark card.
 - **PH-touch** (holds) Every control of the home is at least 44 × 44 px, and none is reached only by hover.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "async function touchTargets(canvasElement: HTMLElement, width: number)"
 - **PH-safe-area** (holds) The page keeps its content inside the safe area on all four sides.

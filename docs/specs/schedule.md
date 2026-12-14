@@ -1,6 +1,6 @@
 # Schedule status rules
 
-Reviewed: 2026-12-14 at 31c0f2b. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
+Reviewed: 2026-12-15 at f8c87d7. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
 open items: `.claude/skills/planner-scheduling/trajectory.md` and `features/event-creation.md`.
 
 How far a course, or the whole plan, is ahead of or behind where it should be, and when it will be finished. The
