@@ -55,6 +55,11 @@ describe('a version a save keeps', () => {
     ])
   })
 
+  test('a revision of a note is kept once at most', () => {
+    const first = keepVersion([], note('one'), T0, 'force')
+    expect(keepVersion(first, note('one'), T0 + MINUTE, 'force')).toEqual(first)
+  })
+
   test('blank text is never a version', () => {
     expect(keepVersion([], note('  \n'), T0, 'force')).toEqual([])
   })

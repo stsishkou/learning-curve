@@ -1,7 +1,10 @@
 import { isSession, type Plan, type UserId } from '@lc/plan-domain'
 import {
   appendTo,
+  deletedNotes,
   importRows,
+  keepVersion,
+  lastRevision,
   NOTE_MAX_LENGTH,
   noteFiles,
   noteKeyOf,
@@ -9,11 +12,16 @@ import {
   notesByKey,
   parseNoteFile,
   sessionOfKey,
+  versionsOf,
+  withImported,
+  type DeletedNote,
   type ImportRow,
   type IncomingFile,
+  type KeepHow,
   type NoteFile,
   type NoteLocale,
   type NoteSection,
+  type NoteVersion,
   type SessionNote,
   type SessionNoteView,
 } from '@lc/plan-domain/notes'
@@ -40,7 +48,8 @@ export interface AppendOptions {
 /**
  * The plan owner's notes on their sessions, kept apart from the plan. Only the owner reads them, and only where the
  * plan can be written may they change them: anyone else reads none and gets `forbidden` for a write. A write names
- * the revision it read and answers `conflict` when the note moved since.
+ * the revision it read and answers `conflict` when the note moved since. Every write keeps the text it replaces as a
+ * version when `keepVersion` says so, and a clear keeps it as the note's place in Deleted notes.
  */
 export interface NotesService {
   readonly list: (actor: Actor) => Promise<Result<NotesView, PlanFailure>>
@@ -50,7 +59,8 @@ export interface NotesService {
   readonly session: (actor: Actor, uid: string) => Promise<Result<SessionNoteView, PlanFailure>>
   /**
    * Stores `markdown` as the note `key` over `revision` (0 for a new one) and answers it; blank text takes the note
-   * away and answers null. `invalid` for a key that is no session's and no stored note's, or a text too long.
+   * away, into Deleted notes, and answers null. `invalid` for a key that is no session's and no stored note's, or a
+   * text too long.
    */
   readonly save: (
     actor: Actor,
@@ -73,8 +83,17 @@ export interface NotesService {
   readonly exportFiles: (actor: Actor) => Promise<Result<NoteFile[], PlanFailure>>
   /** What importing `files` would do, changing nothing */
   readonly previewImport: (actor: Actor, files: readonly IncomingFile[]) => Promise<Result<ImportRow[], PlanFailure>>
-  /** Stores the body of each file that is new or changed as its note, and answers what it did */
+  /** Does with each file what its row says (add, replace or skip), and answers the rows */
   readonly applyImport: (actor: Actor, files: readonly IncomingFile[]) => Promise<Result<ImportRow[], PlanFailure>>
+  /** The versions of the note `key`, newest first; none for anyone but the owner */
+  readonly versions: (actor: Actor, key: string) => Promise<Result<NoteVersion[], PlanFailure>>
+  /** The cleared notes that can still be restored, the most recently deleted first */
+  readonly deleted: (actor: Actor) => Promise<Result<DeletedNote[], PlanFailure>>
+  /**
+   * Makes the version `revision` of the note `key` its text again, keeping the text it replaces as a version, and
+   * answers the note; `not-found` when no such version is kept.
+   */
+  readonly restore: (actor: Actor, key: string, revision: number) => Promise<Result<SessionNote, PlanFailure>>
 }
 
 interface Opened {
@@ -112,21 +131,40 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
 
   const stamp = () => new Date(ports.clock.now()).toISOString()
 
-  /** Writes `markdown` over `current` (null for none); blank text removes it. */
+  /** Keeps `replaced` as a version, as `how` says, before a write takes its place. */
+  const keep = (owner: UserId, replaced: SessionNote, how: KeepHow) =>
+    ports.notes.changeVersions(owner, (versions) => keepVersion(versions, replaced, ports.clock.now(), how))
+
+  /**
+   * Writes `markdown` over `current` (null for none), keeping what it replaces first, so a crash between the two
+   * leaves an extra version and loses nothing; blank text removes it into Deleted notes. A note written where none is
+   * stored goes on from its last revision, so a page holding the old one never takes it for newer.
+   */
   async function put(
     owner: UserId,
     key: string,
     markdown: string,
     current: SessionNote | null,
+    how: Exclude<KeepHow, 'clear'> = 'save',
+    created?: string,
   ): Promise<Result<SessionNote | null, PlanFailure>> {
     const revision = current?.revision ?? 0
     if (!markdown.trim()) {
       if (!current) return ok(null)
+      await keep(owner, current, 'clear')
       const removed = await ports.notes.remove(owner, key, revision)
       return removed.ok ? ok(null) : fail({ kind: 'conflict' })
     }
+    if (current && current.markdown !== markdown) await keep(owner, current, how)
     const now = stamp()
-    const note: SessionNote = { key, markdown, created: current?.created ?? now, updated: now, revision: revision + 1 }
+    const from = current ? revision : lastRevision(await ports.notes.versions(owner), key)
+    const note: SessionNote = {
+      key,
+      markdown,
+      created: current?.created ?? created ?? now,
+      updated: now,
+      revision: from + 1,
+    }
     const written = await ports.notes.write(owner, note, revision)
     return written.ok ? ok(note) : fail({ kind: 'conflict' })
   }
@@ -214,13 +252,46 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
       const rows = importRows(files, plan, await ports.notes.read(owner))
       for (const [i, row] of rows.entries()) {
         const file = files[i]
-        if (!file || row.key === null || (row.status !== 'new' && row.status !== 'changed')) continue
-        const body = parseNoteFile(file.text).body.slice(0, NOTE_MAX_LENGTH)
+        if (!file || row.key === null || row.action === 'skip') continue
+        const body = parseNoteFile(file.text).body
         const stored = notesByKey(await ports.notes.read(owner)).get(row.key) ?? null
-        const written = await put(owner, row.key, body, stored)
+        const written =
+          row.action === 'replace'
+            ? await put(owner, row.key, body.slice(0, NOTE_MAX_LENGTH), stored, 'force')
+            : await put(owner, row.key, withImported(stored?.markdown ?? '', body).slice(0, NOTE_MAX_LENGTH), stored)
         if (!written.ok) return written
       }
       return ok(rows)
+    },
+
+    versions: async (actor, key) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { owner } = opened.value
+      return ok(owner === null ? [] : versionsOf(await ports.notes.versions(owner), key, ports.clock.now()))
+    },
+
+    deleted: async (actor) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { owner } = opened.value
+      if (owner === null) return ok([])
+      const [versions, notes] = await Promise.all([ports.notes.versions(owner), ports.notes.read(owner)])
+      return ok(deletedNotes(versions, notes, ports.clock.now()))
+    },
+
+    restore: async (actor, key, revision) => {
+      const opened = await writable(actor)
+      if (!opened.ok) return opened
+      const { owner } = opened.value
+      const live = versionsOf(await ports.notes.versions(owner), key, ports.clock.now())
+      const version = live.find((v) => v.revision === revision)
+      if (!version) return fail({ kind: 'not-found' })
+      const current = await storedNote(owner, key)
+      if (current?.markdown === version.markdown) return ok(current)
+      const written = await put(owner, key, version.markdown, current, 'force', version.created)
+      if (!written.ok) return written
+      return written.value ? ok(written.value) : fail({ kind: 'conflict' })
     },
   }
 }

@@ -4,7 +4,8 @@ import { NOTE_MAX_LENGTH, type SessionNote } from './note'
 
 /**
  * A text a note had, kept when a write replaced it. `updated` and `revision` are the text's own, from when it was the
- * note; `kept` is the instant it stopped being the note. A version is named by its `key` and `kept`.
+ * note; `kept` is the instant it stopped being the note. A version is named by its `key` and `revision`: a revision
+ * of a note is kept once at most.
  */
 export interface NoteVersion extends SessionNote {
   /** ISO instant */
@@ -38,17 +39,19 @@ export const VERSIONS_MAX_TEXT = 2 * 1024 * 1024
 export const NOTE_VERSIONS_VERSION = 1
 
 const keptAt = (v: NoteVersion) => Date.parse(v.kept)
-const newestFirst = (a: NoteVersion, b: NoteVersion) => keptAt(b) - keptAt(a)
+// Of two kept in one millisecond, the later revision is the newer.
+const oldestFirst = (a: NoteVersion, b: NoteVersion) => keptAt(a) - keptAt(b) || a.revision - b.revision
+const newestFirst = (a: NoteVersion, b: NoteVersion) => oldestFirst(b, a)
 const isLive = (v: NoteVersion, now: number) => keptAt(v) + VERSION_DAYS * DAY > now
 
 /** The versions not yet 30 days old, oldest first. */
 const liveVersions = (versions: readonly NoteVersion[], now: number): NoteVersion[] =>
-  versions.filter((v) => isLive(v, now)).toSorted((a, b) => keptAt(a) - keptAt(b))
+  versions.filter((v) => isLive(v, now)).toSorted(oldestFirst)
 
 /** Drops the oldest versions of a note past `VERSIONS_PER_NOTE`, then the oldest of all past `VERSIONS_MAX_TEXT`. */
-function capped(oldestFirst: readonly NoteVersion[]): NoteVersion[] {
+function capped(sorted: readonly NoteVersion[]): NoteVersion[] {
   const perNote = new Map<string, number>()
-  const kept = oldestFirst
+  const kept = sorted
     .toReversed()
     .filter((v) => {
       const count = (perNote.get(v.key) ?? 0) + 1
@@ -79,6 +82,7 @@ export function keepVersion(
   if (!replaced.markdown.trim()) return capped(live)
   const newest = live.findLast((v) => v.key === replaced.key)
   if (how === 'save' && newest && now - keptAt(newest) < VERSION_GAP_MS) return capped(live)
+  if (live.some((v) => v.key === replaced.key && v.revision === replaced.revision)) return capped(live)
   const cleared: { cleared?: true } = how === 'clear' ? { cleared: true } : {}
   const { key, markdown, created, updated, revision } = replaced
   return capped([...live, { key, markdown, created, updated, revision, kept: new Date(now).toISOString(), ...cleared }])

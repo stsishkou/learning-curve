@@ -98,7 +98,7 @@ preview and the apply run the same function, and the person's choice per file tr
 
 - `NoteVersion`: `{ key, markdown, created, updated, revision, kept, cleared? }`. `updated` and `revision` are those of
   the text when it was the note; `kept` is the instant it stopped being the note; `cleared` marks the text a clear
-  took away. A version is named by its `key` and `kept`.
+  took away. A version is named by its `key` and `revision`; a revision is kept once at most.
 - Constants: `VERSION_GAP_MS` (5 minutes), `VERSION_DAYS` (30), `VERSIONS_PER_NOTE` (60), `VERSIONS_MAX_TEXT`
   (2,097,152 characters).
 - `keepVersion(versions, replaced, now, how)`: drops versions kept 30 days ago or more; then, for `how` = `'save'`,
@@ -132,7 +132,7 @@ preview and the apply run the same function, and the person's choice per file tr
 - `put` keeps the replaced text first (`changeVersions` with `keepVersion`), then writes. A blank text keeps it as
   `'clear'` and removes the note. A note written where none is stored goes on from `lastRevision`.
 - `versions(actor, key)` and `deleted(actor)`: the owner's; anyone else reads none.
-- `restore(actor, key, kept)`: writable host only; `not-found` for a version that is not there (or no longer); text
+- `restore(actor, key, revision)`: writable host only; `not-found` for a version that is not there (or no longer); text
   equal to the note's changes nothing; otherwise a `'force'` save of the version's text over the note, keeping the
   note's `created` (or the version's when the note is gone). No revision is asked: nothing it replaces is lost.
 - `applyImport`: per row, `replace` is a `'force'` save of the file's text, `add` a `'save'` of the joined text (the
@@ -140,7 +140,7 @@ preview and the apply run the same function, and the person's choice per file tr
 
 ### Web
 
-- Server functions `getNoteVersions(key)`, `getDeletedNotes()`, `restoreNote({ key, kept })`; the planner's
+- Server functions `getNoteVersions(key)`, `getDeletedNotes()`, `restoreNote({ key, revision })`; the planner's
   `NotesSource` gains `versions`, `deleted` and `restore`.
 - `POST /api/notes-import` takes `action` per file; the preview answers the new rows.
 
