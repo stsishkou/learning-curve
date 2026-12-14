@@ -123,6 +123,15 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'trash.restore':
     case 'trash.empty':
       return ''
+    case 'goal.draft':
+    case 'goal.decide': {
+      const uids =
+        change.type === 'goal.draft'
+          ? change.goals.map((g) => g.uid)
+          : [...change.keep.map((g) => g.uid), ...change.drop]
+      const [only, ...others] = uids
+      return only && !others.length ? (plan.events.find((e) => e.uid === only)?.title ?? '') : ''
+    }
     default:
       // A new kind of change has to say what it is about, even when that is nothing.
       return change satisfies never

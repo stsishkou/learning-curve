@@ -1,5 +1,6 @@
 import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
+import type { PlanChange } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
@@ -12,7 +13,14 @@ const meta = {
   title: 'Planner/Features/NewCourseDialog',
   component: NewCourseDialog,
   parameters: { dialog: true, docs: { story: { inline: false, iframeHeight: 900 } } },
-  args: { plan: fixturePlan, now: fixtureNow, open: true, onApply: fn(async () => {}), onAdded: fn(), onClose: fn() },
+  args: {
+    plan: fixturePlan,
+    now: fixtureNow,
+    open: true,
+    onApply: fn(async (_changes: PlanChange[]) => {}),
+    onAdded: fn(),
+    onClose: fn(),
+  },
   argTypes: { plan: { control: false } },
 } satisfies Meta<typeof NewCourseDialog>
 
@@ -42,6 +50,44 @@ export const PasteAndAdd: Story = {
     ])
     await expect(args.onAdded).toHaveBeenCalled()
     await expect(args.onClose).toHaveBeenCalled()
+  },
+}
+
+/**
+ * Each module asks how to tell it is finished and where its page is: the goal and the link go into every session of
+ * the module, kept by title while the list is edited; a link that is not a web address stops the course at Add.
+ */
+export const ModuleGoalsGoIntoSessions: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.type(await body.findByLabelText(m.course_name()), 'LangGraph')
+    await userEvent.type(body.getByLabelText(m.course_modules()), MODULES)
+    await expect(await body.findByRole('heading', { name: m.course_goals() })).toBeInTheDocument()
+    await expect(body.getByText(m.course_goals_missing({ count: 3, total: 3 }))).toBeInTheDocument()
+    const [graphs] = body.getAllByLabelText(m.course_goal_done())
+    const [, toolsLink] = body.getAllByLabelText(m.course_goal_link())
+    if (!graphs || !toolsLink) throw new Error('No goal fields for the modules')
+    await userEvent.type(graphs, 'граф из двух узлов запускается')
+    await userEvent.type(toolsLink, 'tools page')
+    await expect(body.getByText(m.course_goals_missing({ count: 2, total: 3 }))).toBeInTheDocument()
+    await userEvent.click(body.getByRole('button', { name: m.course_add() }))
+    await expect(args.onApply).not.toHaveBeenCalled()
+    await userEvent.clear(toolsLink)
+    await userEvent.type(toolsLink, 'https://academy.test/tools')
+    // Editing a title above leaves each module its own goal.
+    await userEvent.type(body.getByLabelText(m.course_modules()), '\nRecap — 1h')
+    await userEvent.click(body.getByRole('button', { name: m.course_add() }))
+    const sessions = (args.onApply.mock.lastCall?.[0] ?? []).flatMap((c) => (c.type === 'course.add' ? c.sessions : []))
+    await expect(sessions.map((session) => [session.title, session.description])).toEqual(
+      expect.arrayContaining([
+        [
+          'Graphs and state (1/2)',
+          'Graphs and state (1 ч 30 мин), часть 1 из 2.\nDone: граф из двух узлов запускается',
+        ],
+        ['Tools', 'Module: https://academy.test/tools\nTools (1 ч).'],
+        ['Recap', 'Recap (1 ч).'],
+      ]),
+    )
   },
 }
 

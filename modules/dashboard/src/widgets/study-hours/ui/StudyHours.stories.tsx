@@ -1,0 +1,124 @@
+import { fmtFactor } from '@lc/i18n/format'
+import { m } from '@lc/i18n/messages'
+import { HOUR, parseLocal, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
+import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { bestHours } from '@lc/plan-domain/insights'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn, userEvent, within } from 'storybook/test'
+
+import { StudyHours } from './StudyHours'
+
+/** A done session the stopwatch measured from `began`, planned at an hour */
+const measuredAt = (began: string, actual: number, more: Partial<PlanEvent> = {}): PlanEvent => ({
+  uid: `measured-${began}@learning-curve`,
+  calendar: 'certs',
+  title: `Measured ${began.slice(5)}`,
+  start: began,
+  end: toLocalString(parseLocal(began) + HOUR),
+  description: '',
+  kind: 'study',
+  availability: 'busy',
+  done: true,
+  measured: true,
+  began,
+  actual,
+  ...more,
+})
+
+const WEEKDAYS_11_14 = [1, 2, 3, 4, 5].map((day) => ({ day, from: '11:00', to: '14:00' }))
+const STARTS: [string, number][] = [
+  ['2026-11-16T09:40', 50],
+  ['2026-11-17T10:30', 60],
+  ['2026-11-18T11:05', 55],
+  ['2026-11-19T12:10', 60],
+  ['2026-11-20T13:00', 55],
+  ['2026-11-16T15:10', 50],
+  ['2026-11-17T16:00', 60],
+  ['2026-11-18T16:40', 70],
+  ['2026-11-19T23:05', 60],
+  ['2026-11-21T00:20', 70],
+  ['2026-11-18T01:00', 90],
+  ['2026-11-17T20:00', 45],
+  ['2026-11-16T07:00', 30],
+]
+const measured: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, studyTime: WEEKDAYS_11_14 },
+  events: [...fixturePlan.events, ...STARTS.map(([began, actual]) => measuredAt(began, actual, { paused: 5 }))],
+}
+
+const meta = {
+  title: 'Dashboard/Widgets/StudyHours',
+  component: StudyHours,
+  args: { plan: measured, now: fixtureNow },
+  argTypes: { plan: { control: false } },
+} satisfies Meta<typeof StudyHours>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/**
+ * Thirteen measured sessions against study time of 11:00–14:00: most started outside it. «Лучшие часы» show their
+ * numbers and say plainly that thirteen is far from enough to name an hour.
+ */
+export const WhereYouStudy: Story = {
+  args: { onStudyTime: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByText(m.study_hours_outside({ outside: 10, measured: 13 }), { exact: false }),
+    ).toBeInTheDocument()
+    await expect(canvas.getAllByRole('row')).toHaveLength(4)
+    await expect(canvas.getByText(m.dash_best_unclear({ count: 13, need: 60 }))).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: m.dash_hours_set() }))
+    await expect(args.onStudyTime).toHaveBeenCalledOnce()
+    await userEvent.click(canvas.getByText(m.dash_hours_list({ count: 13 })))
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(13)
+  },
+}
+
+const DAYS = Array.from({ length: 22 }, (_, i) => toLocalString(parseLocal('2026-10-01T00:00') + i * 24 * HOUR))
+const spread = (i: number) => 1 + 0.1 * Math.sin(i * 2.3)
+const settled: Plan = {
+  ...measured,
+  events: [
+    ...fixturePlan.events,
+    ...DAYS.flatMap((day, i) => [
+      measuredAt(`${day.slice(0, 10)}T09:00`, Math.round(60 * spread(i))),
+      measuredAt(`${day.slice(0, 10)}T14:00`, Math.round(48 * spread(i + 7))),
+      measuredAt(`${day.slice(0, 10)}T21:00`, Math.round(78 * spread(i + 13)), { unfinished: i % 4 === 0 }),
+    ]),
+  ],
+}
+
+/** From sixty measured sessions a clear gap is named, with its numbers. */
+export const BestHoursNamed: Story = {
+  args: { plan: settled },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const best = bestHours(settled).best
+    await expect(best?.band).toBe('day')
+    if (!best) return
+    await expect(
+      canvas.getByText(
+        m.dash_best_named({
+          band: m.dash_best_day(),
+          ratio: fmtFactor(best.ratio),
+          others: fmtFactor(best.others),
+          count: 66,
+        }),
+      ),
+    ).toBeInTheDocument()
+    await expect(canvas.queryByRole('button')).toBeNull()
+  },
+}
+
+/** Nothing measured yet: one line says where the hours come from, with no strip and no table. */
+export const NothingMeasured: Story = {
+  args: { plan: fixturePlan },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(m.dash_hours_none(), { exact: false })).toBeInTheDocument()
+    await expect(canvas.queryByRole('table')).toBeNull()
+  },
+}

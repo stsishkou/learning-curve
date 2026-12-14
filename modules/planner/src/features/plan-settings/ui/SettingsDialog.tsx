@@ -5,6 +5,7 @@ import {
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
   defaultStudyHours,
+  nowMinsk,
   sameStudyTime,
   studyTimeOf,
   switchesOf,
@@ -14,11 +15,13 @@ import {
   type PlanChange,
   type StudyWindow,
 } from '@lc/plan-domain'
+import { studyHoursOffer } from '@lc/plan-domain/insights'
 import { Button, FIELD, INPUT, Modal } from '@lc/ui'
-import { useId, useState, type SubmitEvent } from 'react'
+import { useId, useMemo, useState, type SubmitEvent } from 'react'
 
 import { REMINDER_LEADS, useKept } from '../../../shared/lib'
 import { awayKindName, StudyTimeEditor, studyTimeProblem } from '../../../shared/ui'
+import { StudyHoursHint } from './StudyHoursHint'
 
 interface Props {
   plan: Plan
@@ -30,6 +33,8 @@ interface Props {
    * and the setters. `toggle` asks the browser's leave when it switches them on
    */
   reminder?: { on: boolean; lead: number; setLead: (minutes: number) => void; toggle: () => void } | undefined
+  /** Minsk wall-clock ms: the open sessions from then on are counted against the real hours */
+  now?: number | undefined
   onClose: () => void
 }
 
@@ -42,7 +47,7 @@ export function SettingsDialog({ open, ...form }: Props) {
   return kept.value && <SettingsForm key={kept.generation} open={kept.open} {...form} />
 }
 
-function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
+function SettingsForm({ plan, open, onApply, reminder, now, onClose }: Props) {
   const ids = useId()
   const formId = useId()
   const { weeklyBudgetHours, dayLimit } = plan.meta
@@ -59,6 +64,7 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
   const [reminding, setReminding] = useState(reminder?.on ?? false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const offer = useMemo(() => studyHoursOffer(plan, now ?? nowMinsk()), [plan, now])
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
@@ -78,12 +84,12 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
       changes.push({ type: 'plan.studyTime', windows })
     }
     const was = kindsOf()
-    for (const [kind, now] of away) {
+    for (const [kind, set] of away) {
       const before = was.get(kind)
-      if (!onApply || (before?.dayOff === now.dayOff && before.study === now.study)) continue
+      if (!onApply || (before?.dayOff === set.dayOff && before.study === set.study)) continue
       const usual = AWAY_DEFAULTS[kind]
-      const same = usual.dayOff === now.dayOff && usual.study === now.study
-      changes.push({ type: 'plan.away', kind, switches: same ? null : now })
+      const same = usual.dayOff === set.dayOff && usual.study === set.study
+      changes.push({ type: 'plan.away', kind, switches: same ? null : set })
     }
     if (!onApply || !changes.length) {
       onClose()
@@ -168,6 +174,15 @@ function SettingsForm({ plan, open, onApply, reminder, onClose }: Props) {
                 value={windows}
                 fallback={defaultStudyHours(plan)}
                 onChange={(next) => {
+                  setWindows(next)
+                  setMine(true)
+                }}
+              />
+              <StudyHoursHint
+                offer={offer}
+                windows={windows}
+                budget={Number(budget) || weeklyBudgetHours}
+                onUse={(next) => {
                   setWindows(next)
                   setMine(true)
                 }}

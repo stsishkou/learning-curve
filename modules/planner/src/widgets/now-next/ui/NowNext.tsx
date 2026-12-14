@@ -15,7 +15,7 @@ import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } f
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark, MissedMark } from '../../../shared/ui'
+import { DoneMark, MissedMark, SessionBrief } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -159,6 +159,11 @@ export function NowNext({
             <span className="mt-1 block pl-[18px] text-[12.5px] text-muted tabular-nums">
               {startOfDay(shown.s) === today ? m.today() : fmtDay(shown.s)}, {hm(shown.s)}–{hm(shown.e)}
             </span>
+            {isSession(shown) && (
+              <span className="mt-1 block pl-[18px] empty:hidden">
+                <SessionBrief event={shown} density="line" />
+              </span>
+            )}
             {current && (
               <span className="mt-2.5 block h-1.5 overflow-hidden rounded bg-line-soft">
                 <i
