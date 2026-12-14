@@ -1,8 +1,9 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { PlanChange } from '@lc/plan-domain'
+import { withGoal, type PlanChange } from '@lc/plan-domain'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { useState, type ComponentProps } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { SessionBrief } from './SessionBrief'
 
@@ -80,7 +81,7 @@ export const DraftKeepEditDrop: Story = {
       keep: [{ uid, goal: 'Агент сохраняет и находит факт в Memory Bank' }],
       drop: [],
     })
-    await userEvent.click(canvas.getByRole('button', { name: m.edit() }))
+    await userEvent.click(canvas.getByRole('button', { name: m.brief_edit_goal() }))
     const field = canvas.getByRole('textbox', { name: m.brief_draft_title() })
     await userEvent.clear(field)
     await userEvent.type(field, 'Факт из прошлой беседы найден{Enter}')
@@ -99,11 +100,54 @@ export const DraftEditCancelled: Story = {
   args: DRAFTED,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: m.edit() }))
+    await userEvent.click(canvas.getByRole('button', { name: m.brief_edit_goal() }))
     await userEvent.type(canvas.getByRole('textbox', { name: m.brief_draft_title() }), ' и ещё{Escape}')
     await expect(canvas.queryByRole('textbox')).toBeNull()
     await expect(canvas.getByText('«Агент сохраняет и находит факт в Memory Bank»')).toBeInTheDocument()
     await expect(args.onDecide).not.toHaveBeenCalled()
+  },
+}
+
+/** Answers the draft the way the plan does: a kept goal becomes the `Done:` line, and the draft goes. */
+function Answered(props: ComponentProps<typeof SessionBrief>) {
+  const [event, setEvent] = useState(props.event)
+  return (
+    <SessionBrief
+      {...props}
+      event={event}
+      onDecide={async (change) => {
+        await props.onDecide?.(change)
+        const goal = change.keep.at(0)?.goal
+        setEvent(({ goalDraft: _draft, ...rest }) =>
+          goal ? { ...rest, description: withGoal(rest.description, goal) } : rest,
+        )
+      }}
+    />
+  )
+}
+
+/**
+ * Its edit button says what it edits, apart from the card's own Edit. Cancel and Esc give the focus back to it; a
+ * kept goal gives it to the brief, which now reads that goal.
+ */
+export const DraftAnswerKeepsTheFocus: Story = {
+  args: DRAFTED,
+  render: (args) => <Answered {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const edit = () => canvas.getByRole('button', { name: m.brief_edit_goal() })
+    await userEvent.click(edit())
+    await userEvent.keyboard('{Escape}')
+    await expect(edit()).toHaveFocus()
+    await userEvent.click(edit())
+    await userEvent.click(canvas.getByRole('button', { name: m.cancel() }))
+    await expect(edit()).toHaveFocus()
+    await userEvent.click(edit())
+    await userEvent.type(canvas.getByRole('textbox', { name: m.brief_draft_title() }), ' за минуту')
+    await userEvent.click(canvas.getByRole('button', { name: m.brief_keep() }))
+    const brief = canvas.getByRole('region', { name: m.brief_title() })
+    await waitFor(() => expect(brief).toHaveFocus())
+    await expect(within(brief).getByText('Агент сохраняет и находит факт в Memory Bank за минуту')).toBeInTheDocument()
   },
 }
 

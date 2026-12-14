@@ -76,9 +76,10 @@ windows themselves are in `rebalance-room.md`.
   Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const KeepEditedDropUnchecked"
   Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const Bar"
   Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const PhoneShowsTheWholeDraft"
-- **LOOP-goal-brief-draft** (holds) The brief of a session with a draft shows it with Keep, Edit and Drop to a
-  person who can edit.
+- **LOOP-goal-brief-draft** (holds) The brief of a session with a draft shows it with Keep, Edit goal and Drop to a
+  person who can edit; Cancel and Esc give the focus back to Edit goal, and a kept goal gives it to the brief.
   Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const DraftKeepEditDrop"
+  Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const DraftAnswerKeepsTheFocus"
   Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const DraftReadOnly"
 - **LOOP-new-course-goal** (holds) New course asks for a goal and a link per module, kept by module title, and
   writes them into every session of the module as its `Done:` and `Module:` lines.

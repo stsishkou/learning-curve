@@ -2031,6 +2031,7 @@
   "brief_done_when": "Готово, когда",
   "brief_goal_line": "Цель: {goal}",
   "brief_draft_title": "Цель от агента — ждёт вашего ответа",
+  "brief_edit_goal": "Изменить цель",
   "brief_keep": "Оставить",
   "brief_drop": "Убрать",
   "brief_part": "часть {index} из {count}",

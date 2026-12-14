@@ -1989,6 +1989,7 @@
   "brief_done_when": "Done when",
   "brief_goal_line": "Goal: {goal}",
   "brief_draft_title": "A goal from an agent, waiting for your answer",
+  "brief_edit_goal": "Edit goal",
   "brief_keep": "Keep",
   "brief_drop": "Drop",
   "brief_part": "part {index} of {count}",

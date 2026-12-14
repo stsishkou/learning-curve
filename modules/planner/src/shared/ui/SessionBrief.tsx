@@ -2,7 +2,8 @@ import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { sessionBrief, type PlanChange, type PlanEvent } from '@lc/plan-domain'
 import { Button, ExternalLink, INPUT } from '@lc/ui'
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 
 import { MarkdownText } from './Markdown'
 
@@ -23,6 +24,8 @@ const MINUTE = 60_000
 
 /** What a session's text says before it starts: its goal or a draft waiting, its lines, its place, its links. */
 export function SessionBrief({ event, density, links = false, onDecide }: Props) {
+  // A kept draft takes its buttons away; the brief, which now shows the goal, takes the focus they had.
+  const root = useRef<HTMLElement>(null)
   const brief = sessionBrief(event)
   const draft = event.goalDraft
   if (density === 'line') {
@@ -57,6 +60,8 @@ export function SessionBrief({ event, density, links = false, onDecide }: Props)
   const size = density === 'focus' ? 'text-[14.5px]/[1.5]' : 'text-[14px]/[1.5]'
   return (
     <section
+      ref={root}
+      tabIndex={-1}
       className={`grid gap-1.5 rounded-[10px] border border-line-soft bg-surface-2 px-3.5 py-2.5 text-left ${size}`}
       aria-label={m.brief_title()}
     >
@@ -65,16 +70,27 @@ export function SessionBrief({ event, density, links = false, onDecide }: Props)
           <span className="font-semibold">{m.brief_done_when()}:</span> {brief.goal}
         </p>
       )}
-      {draft !== undefined && <DraftGoal uid={event.uid} draft={draft} onDecide={onDecide} />}
+      {draft !== undefined && (
+        <DraftGoal uid={event.uid} draft={draft} onDecide={onDecide} onKept={() => root.current?.focus()} />
+      )}
       {brief.lines.length > 0 && <MarkdownText className="text-muted" text={brief.lines.join('\n')} />}
       {footer}
     </section>
   )
 }
 
+interface DraftProps {
+  uid: string
+  draft: string
+  onDecide: Props['onDecide']
+  /** After a goal is kept */
+  onKept: () => void
+}
+
 /** A goal an agent drafted: Keep, Edit and Drop for a person who can edit, the text alone for anyone else. */
-function DraftGoal({ uid, draft, onDecide }: { uid: string; draft: string; onDecide: Props['onDecide'] }) {
+function DraftGoal({ uid, draft, onDecide, onKept }: DraftProps) {
   const ids = useId()
+  const editButton = useRef<HTMLButtonElement>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -86,6 +102,7 @@ function DraftGoal({ uid, draft, onDecide }: { uid: string; draft: string; onDec
     try {
       await onDecide(change)
       setEditing(null)
+      if (change.keep.length) onKept()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
     } finally {
@@ -94,6 +111,11 @@ function DraftGoal({ uid, draft, onDecide }: { uid: string; draft: string; onDec
   }
   const keep = (goal: string) => void answer({ type: 'goal.decide', keep: [{ uid, goal: goal.trim() }], drop: [] })
   const drop = () => void answer({ type: 'goal.decide', keep: [], drop: [uid] })
+  // The field and its buttons go with the edit; the focus goes back to the button that began it.
+  const cancel = () => {
+    flushSync(() => setEditing(null))
+    editButton.current?.focus()
+  }
 
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter' && editing?.trim()) {
@@ -103,7 +125,7 @@ function DraftGoal({ uid, draft, onDecide }: { uid: string; draft: string; onDec
     if (e.key === 'Escape') {
       // The field's Esc cancels the edit, not the dialog around it.
       e.stopPropagation()
-      setEditing(null)
+      cancel()
     }
   }
 
@@ -136,8 +158,8 @@ function DraftGoal({ uid, draft, onDecide }: { uid: string; draft: string; onDec
               <Button className="py-1.5!" disabled={busy} onClick={() => keep(draft)}>
                 {m.brief_keep()}
               </Button>
-              <Button className="py-1.5!" disabled={busy} onClick={() => setEditing(draft)}>
-                {m.edit()}
+              <Button ref={editButton} className="py-1.5!" disabled={busy} onClick={() => setEditing(draft)}>
+                {m.brief_edit_goal()}
               </Button>
               <Button className="py-1.5!" disabled={busy} onClick={drop}>
                 {m.brief_drop()}
@@ -148,7 +170,7 @@ function DraftGoal({ uid, draft, onDecide }: { uid: string; draft: string; onDec
               <Button className="py-1.5!" primary disabled={busy || !editing.trim()} onClick={() => keep(editing)}>
                 {m.brief_keep()}
               </Button>
-              <Button className="py-1.5!" disabled={busy} onClick={() => setEditing(null)}>
+              <Button className="py-1.5!" disabled={busy} onClick={cancel}>
                 {m.cancel()}
               </Button>
             </>
