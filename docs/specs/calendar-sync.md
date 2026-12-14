@@ -20,8 +20,9 @@ app) is in `calendar-sync-from.md`.
   plan has.
 - **planner's calendar**: a calendar the planner made in a connection's account for one plan calendar, known by its
   id in `sync.json`; a copy of that plan calendar.
-- **choice**: the plan calendars a connection receives, each **Two-way** or **One-way**, and whether it receives
-  plan calendars the choice does not name ("Send new plan calendars here").
+- **choice**: the plan calendars a connection receives, each **Two-way** or **One-way**, whether it receives
+  plan calendars the choice does not name ("Send new plan calendars here"), and the account calendars it shows in the
+  planner (`calendar-sync-from.md`).
 - **Two-way**: edits made in either the planner or the account reach the other side, as one app's sync always did.
 - **One-way**: the plan's version is written to the account and edits made there are written back over.
 - **problem**: what stopped the last round, kept in the connection's status as `error`.

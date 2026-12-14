@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-14 at 6de75a6. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-15 at 227bd703. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are eight. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -25,6 +25,10 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app | to now | n/a | **no** | **no** | takes the next one |
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
+
+Busy time from outside the plan (the personal calendar, and the account calendars a connection shows) reaches
+re-balance, free slot, the unfinished row and the event dialog's overlap warning (SYNC-from-blocks); New course,
+catch-up, shift, take ahead and Put off do not read it.
 
 Only re-balance spreads a day's sessions over its windows and splits a session into sittings, as a last resort
 (14 Dec); the others place whole sessions where they first fit.

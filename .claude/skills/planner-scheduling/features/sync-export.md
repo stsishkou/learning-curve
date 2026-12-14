@@ -1,9 +1,10 @@
 # Sync and export
 
-Reviewed: 2026-12-06 at f02a357. Source of truth:
+Reviewed: 2026-12-15 at 227bd703. Source of truth:
 
 - `docs/google-compatibility-research.md` (defects D1–D7, absences and tasks);
 - `docs/calendar-sync-research.md` and `docs/calendar-integration-research.md`;
+- `docs/specs/calendar-sync.md` and `docs/specs/calendar-sync-from.md` for the connections' rules;
 - the code in `packages/plan-domain/src/ics/` and `packages/plan-domain/src/sync/`, with the adapters in `packages/plan-data/src/google/` and `packages/plan-data/src/outlook/`.
 
 ## Intent
@@ -20,12 +21,14 @@ Reviewed: 2026-12-06 at f02a357. Source of truth:
   - busy or free.
 - **D1–D3 are fixed** (360e6dc): an all-day repeat's skipped days and last day are written as dates.
 - **D5 is fixed** (6 Dec): an event that changed between timed and whole-day in the app is never taken. `readRemote` answers `reset` and the plan's version is written back (`calendar-sync.test.ts`, `google.test.ts`); one repeat changed that way is ignored. `googleTime` sends the form it does not use as null, so the patch clears it.
+- **From the app is built** (15 Dec): a connection shows the account's own calendars beside the plan, read-only, read on the server every 10 minutes into `account-calendars.json`; Google needs a second sign-in for it (SYNC-from-*). Their busy events block placement and count toward no budget.
 - **The feed and a synced calendar open a session's title with its calendar's short name** (`titleOutside`), and a title read back loses it (`titleInside`), so what Google and Outlook hold did not change when titles became topics (625c918). See [Event shapes](../concepts/event-shapes.md).
 
 ## Rules that hold
 
 - **Every plan item stays a calendar event.** No mirror in Google Tasks; `VTODO` reaches no calendar the owner uses.
 - **The personal calendar is read for busy time and never written to.**
+- **An account calendar shown under From is read, never written to,** and an agent never gets its titles (SYNC-from-never-plan, SYNC-from-no-titles).
 - **A vacation or sick day goes to Google as an ordinary all-day busy event.**
 
 ## Open
@@ -36,8 +39,8 @@ Reviewed: 2026-12-06 at f02a357. Source of truth:
 4. **A moved repeat is exported as a separate event plus a skipped day,** instead of an override of that one repeat. Size M.
 5. **Days off are not synced or exported** (time-off stage F).
 6. **An event's own reminder goes into the `.ics` alarm but not into the Google or Outlook push.** See [Creating events](event-creation.md), Open item 5. Source: 6 Dec. Size M.
-6. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar. The reset of D5 leans on one of them: that a patch with `date: null` clears the whole-day form, which only the fake Google confirms so far.
-7. **One repeat of a timed series made a whole day in the app is ignored,** like a moved day of an all-day series (D6): the app shows it, the plan does not, and nothing tells the person. Source: 6 Dec. Size S.
+7. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar. The reset of D5 leans on one of them: that a patch with `date: null` clears the whole-day form, which only the fake Google confirms so far. Reading under From is likewise checked only against `FakeGoogle` and `FakeOutlook`: the calendar list's `accessRole` and `owner`, and Google's `insufficientPermissions` answer, are as the fakes say until a real account is signed in. Source: 15 Dec. Size S.
+8. **One repeat of a timed series made a whole day in the app is ignored,** like a moved day of an all-day series (D6): the app shows it, the plan does not, and nothing tells the person. Source: 6 Dec. Size S.
 
 ## Trajectory
 
