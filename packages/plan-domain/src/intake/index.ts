@@ -1,3 +1,5 @@
+export { fetchableUrl, isAddressLiteral, isPublicAddress } from './addresses'
+export type { IntakeAnswer, IntakeFailure, IntakeRefusal } from './answer'
 export {
   PLAN_WORDS,
   draftCounts,

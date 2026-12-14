@@ -32,34 +32,36 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 - **IN-robots** (holds) Before the first page of a host, its `robots.txt` is read, and a page whose path it
   disallows for `learning-curve` (else `*`) is refused; the longest rule wins, `Allow` on a tie.
   Pin: `packages/plan-domain/src/intake/robots.test.ts` "robots decides by the longest matching rule for learning-curve, else *, Allow on a tie (IN-robots)"
-- **IN-robots-unreachable** (planned) A `robots.txt` answering 4xx allows every page; one answering 5xx or not at all
+- **IN-robots-unreachable** (holds) A `robots.txt` answering 4xx allows every page; one answering 5xx or not at all
   refuses the read.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-service/src/services/intake.test.ts` "robots answering 4xx allows every page; 5xx or no answer refuses the read (IN-robots-unreachable)"
 - **IN-page-kind** (holds) A provider's address that is not a course page its reader knows (a Microsoft Learn
   module, a Hugging Face page outside `/learn/`) is refused with the kind of address it takes.
   Pin: `packages/plan-domain/src/intake/providers.test.ts` "a provider’s page its reader does not know is refused with the kind it takes (IN-page-kind)"
 
 ## Fetching
 
-- **IN-fetch-guard** (planned) The fetcher takes only `https:` on the default port without user info, and refuses at
+- **IN-fetch-guard** (holds) The fetcher takes only `https:` on the default port without user info, and refuses at
   connect time a host that resolves to a loopback, private, link-local, shared, multicast or unspecified address.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-fetch-limits** (planned) A fetch gives up after 10 s or 5 MB; a read fetches at most 8 pages and follows at most
+  Pin: `packages/plan-domain/src/intake/addresses.test.ts` "only a public address may be connected to, in IPv4 and IPv6 and IPv4 inside IPv6 (IN-fetch-guard)"
+  Pin: `packages/plan-data/src/course-pages/course-pages.test.ts` "a host resolving to a private address is refused when the socket connects (IN-fetch-guard)"
+- **IN-fetch-limits** (holds) A fetch gives up after 10 s or 5 MB; a read fetches at most 8 pages and follows at most
   5 redirects, each target checked as a new address.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-fetch-anonymous** (planned) A fetch sends the User-Agent `learning-curve/1.0 (…)` and no cookie, referrer or
+  Pin: `packages/plan-service/src/services/intake.test.ts` "a read fetches at most 8 pages and follows at most 5 redirects (IN-fetch-limits)"
+  Pin: `packages/plan-data/src/course-pages/course-pages.test.ts` "a fetch gives up after its time or past its size (IN-fetch-limits)"
+- **IN-fetch-anonymous** (holds) A fetch sends the User-Agent `learning-curve/1.0 (…)` and no cookie, referrer or
   other header that names the person.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-fetch-owner** (planned) Only the person who may edit the plan can make the server read.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-data/src/course-pages/course-pages.test.ts` "a fetch sends the reader’s User-Agent and Accept and nothing else (IN-fetch-anonymous)"
+- **IN-fetch-owner** (holds) Only the person who may edit the plan can make the server read.
+  Pin: `packages/plan-service/src/services/intake.test.ts` "only the person who may edit the plan makes the server read (IN-fetch-owner)"
 
 ## The draft in the form
 
 - **IN-press** (planned) A read starts only on a press of **Заполнить по ссылке**, never while the link is typed, and
   can be cancelled.
   Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-nothing-stored** (planned) A read changes nothing in the plan; only **Добавить курс** stores the course.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-nothing-stored** (holds) A read changes nothing in the plan; only **Добавить курс** stores the course.
+  Pin: `packages/plan-service/src/services/intake.test.ts` "a read stores nothing (IN-nothing-stored)"
 - **IN-fill** (planned) A draft writes its modules and lessons into **Модули** as lines the parser reads, the course's
   name into an empty **Название курса**, and each module's link into its empty **Ссылка**; a list with text is
   replaced only after **Заменить**.
