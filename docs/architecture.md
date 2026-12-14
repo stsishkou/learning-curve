@@ -141,7 +141,7 @@ client of it, and a client holds no planning rule:
 |---|---|---|---|---|
 | The web app | `apps/web` in a browser | the planner's whole UI | — | the server's address |
 | The desktop window | `apps/desktop` (Tauri, Rust) | a window, the address built into it, links in and out | a server, a copy of the plan, a UI of the planner | `learningcurve-planner://open[?event=<uid>]` |
-| The menu-bar app | `apps/apple` (Swift) | the stopwatch's screens and reminders; where "open the planner" goes | a stopwatch of its own, a plan rule | `learningcurve://focus[?session=<uid>]` |
+| The menu-bar app | `apps/apple` (Swift) | the stopwatch's screens and reminders; where "open the planner" goes; a line or a browser tab's link for a note; keeping the Mac awake on power | a stopwatch of its own, a plan rule, a note's text | `learningcurve://focus[?session=<uid>]` |
 | A watch app (planned) | a second target over `FocusKit` | the stopwatch on the wrist | the same | not decided |
 
 - **The desktop window is the web app, not a second UI.** It loads the planner from the server, so a feature built for

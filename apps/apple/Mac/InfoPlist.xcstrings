@@ -1,0 +1,30 @@
+{
+  "sourceLanguage": "ru",
+  "strings": {
+    "NSAppleEventsUsageDescription": {
+      "comment": "The reason macOS shows when it asks whether the app may read a browser's front tab",
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning Curve читает адрес и заголовок открытой вкладки браузера, чтобы добавить ссылку в заметку занятия."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning Curve reads the address and title of the front tab of your browser to add the link to a session's note."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning Curve lee la dirección y el título de la pestaña abierta del navegador para añadir el enlace a la nota de la sesión."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

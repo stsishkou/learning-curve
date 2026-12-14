@@ -31,9 +31,13 @@ then goes into its row of [coverage.md](coverage.md).
   the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`; its Later, the stopwatch's `postpone` command that
   moves a session in the plan (`382938b`); Shift later, the same press with `push`, and the mark for any event with
   a reminder (`ed7960e`, `bc076a0`, `1e3ba93`, `8d541f3`); the short card and the full one, whose head stays over
-  the mark, and controls lit by a pointer the controller hands in (`7b43070`, `9fe5b79`).
-  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence
-  of launch, snapshot and event stream.
+  the mark, and controls lit by a pointer the controller hands in (`7b43070`, `9fe5b79`); v2's W4: the note panel's
+  link line, which reads the front browser tab through Apple Events after asking macOS without prompting, and falls
+  back to the clipboard without a paste alert (`4825297`, `93b71924`, `3730a1fe`), off the main actor with a
+  deadline and the app in front at launch known (`960eac02`, `2f121fb8`), the timed row's time as the timer's
+  (`50ecc92`), and staying awake on mains power with an IOKit assertion (`d428c835`).
+  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks, the note panel's link
+  line and Settings; a sequence of launch, snapshot and event stream.
 - **Plans in a database** (area: Database store)
   Blocked: the migration has no design and no code yet. Written in the change that lands the store.
   Visual: a topology of the ports with two stores behind them.

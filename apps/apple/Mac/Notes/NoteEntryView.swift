@@ -1,7 +1,7 @@
 import FocusKit
 import SwiftUI
 
-/// The panel's face: the session, the section, one line, and a way to take the link from the clipboard.
+/// The panel's face: the session, its note, the link line, the section and one line.
 struct NoteEntryView: View {
     @Bindable var entry: NoteEntry
     let close: () -> Void
@@ -21,6 +21,7 @@ struct NoteEntryView: View {
                 }
                 .frame(maxHeight: 160)
             }
+            LinkLine(entry: entry, added: linkAdded)
             Picker("Section", selection: $entry.section) {
                 ForEach(NoteSection.allCases, id: \.self) { Text($0.name) }
             }
@@ -36,7 +37,6 @@ struct NoteEntryView: View {
                     .foregroundStyle(.red)
             }
             HStack {
-                Button("Paste link", systemImage: "link", action: entry.pasteLink)
                 Spacer()
                 Button("Cancel", role: .cancel, action: close)
                     .keyboardShortcut(.cancelAction)
@@ -48,6 +48,12 @@ struct NoteEntryView: View {
         .frame(width: 440)
         .onAppear { typing = true }
         .task { await entry.load() }
+        .task { await entry.loadLink() }
+    }
+
+    /// A typed line stays: the panel closes only when nothing else waits in it.
+    private func linkAdded() {
+        if !entry.hasLine { close() }
     }
 
     private func add() {
