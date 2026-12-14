@@ -633,58 +633,67 @@ const CHANGES: Schema[] = [
     { uid: UID },
     ['uid'],
   ),
-  change(
-    'events.move',
-    'Puts several sessions into new slots as one step: the way to rearrange a week or to catch up. A move with a `day` moves that one occurrence of a repeating event and leaves the series.',
-    {
-      moves: {
-        type: 'array',
-        minItems: 1,
-        items: {
-          type: 'object',
-          required: ['uid', 'start', 'end'],
-          additionalProperties: false,
-          properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME, day: DAY },
+  {
+    ...change(
+      'events.move',
+      'Puts several sessions into new slots as one step: the way to rearrange a week or to catch up. A move with a `day` moves that one occurrence of a repeating event and leaves the series. A re-balance that only splits sessions leaves `moves` empty.',
+      {
+        moves: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['uid', 'start', 'end'],
+            additionalProperties: false,
+            properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME, day: DAY },
+          },
         },
-      },
-      reason: {
-        enum: ['rebalance'],
-        description: 'Only when the moves are a re-balance, given with its `calendar` (and `calendars` for several).',
-      },
-      calendar: { type: 'string', description: 'The `id` of the calendar that was re-balanced, the first of several.' },
-      calendars: {
-        type: 'array',
-        minItems: 1,
-        items: { type: 'string' },
-        description: 'The `id` of every calendar re-balanced together, in order of priority.',
-      },
-      splits: {
-        type: 'array',
-        description:
-          'Sessions a re-balance puts in sittings, in the same step: each split as `event.split` splits it, the first part keeping the `uid`.',
-        items: {
-          type: 'object',
-          required: ['uid', 'parts'],
-          additionalProperties: false,
-          properties: {
-            uid: UID,
-            parts: {
-              type: 'array',
-              minItems: 2,
-              maxItems: SPLIT_PARTS_MAX,
-              items: {
-                type: 'object',
-                required: ['start', 'end'],
-                additionalProperties: false,
-                properties: { start: LOCAL_TIME, end: LOCAL_TIME },
+        reason: {
+          enum: ['rebalance'],
+          description: 'Only when the moves are a re-balance, given with its `calendar` (and `calendars` for several).',
+        },
+        calendar: {
+          type: 'string',
+          description: 'The `id` of the calendar that was re-balanced, the first of several.',
+        },
+        calendars: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string' },
+          description: 'The `id` of every calendar re-balanced together, in order of priority.',
+        },
+        splits: {
+          type: 'array',
+          description:
+            'Sessions a re-balance puts in sittings, in the same step: each split as `event.split` splits it, the first part keeping the `uid`.',
+          items: {
+            type: 'object',
+            required: ['uid', 'parts'],
+            additionalProperties: false,
+            properties: {
+              uid: UID,
+              parts: {
+                type: 'array',
+                minItems: 2,
+                maxItems: SPLIT_PARTS_MAX,
+                items: {
+                  type: 'object',
+                  required: ['start', 'end'],
+                  additionalProperties: false,
+                  properties: { start: LOCAL_TIME, end: LOCAL_TIME },
+                },
               },
             },
           },
         },
       },
-    },
-    ['moves'],
-  ),
+      ['moves'],
+    ),
+    // At least one session moves or splits, as the parser asks.
+    anyOf: [
+      { properties: { moves: { minItems: 1 } } },
+      { required: ['splits'], properties: { splits: { minItems: 1 } } },
+    ],
+  },
   {
     ...withOneOf(
       ['days', 'hours'],

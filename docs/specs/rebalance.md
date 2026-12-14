@@ -159,10 +159,12 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-stable** (holds) Asking the same again moves nothing, and the same question gives the same answer.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "asking again moves nothing, and the same answer comes twice"
   Yields to: RB-time-limit
-- **RB-one-step** (holds) The moves of every course are stored as one `events.move` with reason `rebalance`, so one
-  Undo takes them all back.
+- **RB-one-step** (holds) The moves and sittings of every course are stored as one `events.move` with reason
+  `rebalance`, so one Undo takes them all back; an answer that only splits stores one with no moves, and the update
+  schema takes it as the parser does.
   Pin: `packages/plan-domain/src/rebalance/change.test.ts` "moves every session that changes its slot as one step, marked as the re-balance of the calendar"
   Pin: `packages/plan-domain/src/rebalance/change.test.ts` "with several courses, every course moves in the one step, and the step names them all"
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the schema takes a re-balance that only splits a session, as the parser does"
 - **RB-all-or-nothing** (holds) While any session finds no room, nothing is offered to store.
   Pin: `packages/plan-domain/src/rebalance/change.test.ts` "is nothing while a session finds no room"
   Why: the rest would move around that session and leave it on top of whatever took its place.
