@@ -309,6 +309,7 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/notes.json` | `plan-data/fs`, for the web server and the MCP server | no; the owner's session notes |
 | `packages/plan-data/data/note-versions.json` | `plan-data/fs` | no; the notes' versions and Deleted notes, 30 days |
 | `packages/plan-data/data/notes.lock` | `plan-data/fs` | no; there while a write of the notes runs, in any process |
+| `packages/plan-data/data/*.json.corrupt` | `plan-data/fs` | no; a notes or versions file that could not be read, kept before a write replaced it |
 | `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state and choices, per connection |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |

@@ -1,6 +1,6 @@
 # Session notes rules
 
-Reviewed: 2026-12-14 at 28902a9. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
+Reviewed: 2026-12-14 at c1acfa5. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
 open items: `docs/superpowers/specs/2026-12-09-session-notes-design.md`.
 
 These rules cover a person's notes on their study sessions: what a note is and who may change it, its versions and the
@@ -51,19 +51,28 @@ those beside it). The rulings of 2026-12-14 behind the versions, the import and 
   loses the other's note.
   Pin: `packages/plan-data/src/fs/fs.test.ts` "a write of the notes waits while another process holds their lock"
   Why: the MCP server writes notes too since 2026-12-14 (ruling 12).
-- **NOTE-removed-kept** (holds) A note whose session is gone is kept. The Notes dialog lists it apart, with Delete,
-  and export puts it in a `_removed` folder.
+- **NOTE-broken-file-kept** (holds) A file of notes or versions that cannot be read is copied to `<file>.corrupt`
+  before a write replaces it.
+  Pin: `packages/plan-data/src/fs/fs.test.ts` "a broken file of notes or versions is kept aside as .corrupt before a write replaces it"
+  Why: a broken file reads as empty, and the write would keep nothing of it.
+- **NOTE-removed-kept** (holds) A note whose session is gone is kept. The Notes dialog lists it apart, under Notes
+  without a session, with Delete, and export puts it in a `_removed` folder.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "a note whose session is gone goes to its own folder, marked removed"
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const RemovedApart: Story"
 
 ## Versions and the bin
 
 - **NOTE-version-kept** (holds) A save keeps the text it replaces as a version when the note's newest version was
-  kept at least 5 minutes before, or it has none.
+  kept at least 5 minutes before, or it has none; a save that keeps nothing and drops nothing writes no file.
   Pin: `packages/plan-domain/src/notes/versions.test.ts` "a save keeps the text it replaces when the newest version is 5 minutes old, or there is none"
   Pin: `packages/plan-domain/src/notes/versions.test.ts` "a save within 5 minutes of the newest version keeps nothing; another note keeps its own"
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "nothing kept and nothing dropped leaves the stored versions as they are"
+  Pin: `packages/plan-data/src/fs/fs.test.ts` "a change of the versions that keeps nothing writes no file"
   Pin: `packages/plan-service/src/services/notes.test.ts` "a save keeps the text it replaces as a version, at most every 5 minutes"
   Why: the owner, 2026-12-14 (ruling 10): "A note keeps a version at most every 5 minutes, for 30 days".
+- **NOTE-version-once** (holds) A text already kept for a note is kept once, at the latest time it was replaced.
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "a text already kept is kept once, at the latest time it was replaced"
+  Why: a restore and the saves after it would otherwise list one text twice.
 - **NOTE-version-forced** (holds) A restore, an import that replaces and a clear keep the text they replace as a
   version, however recent the newest version is.
   Pin: `packages/plan-domain/src/notes/versions.test.ts` "a restore, an import that replaces and a clear keep the text they replace however recent the newest"
@@ -71,10 +80,10 @@ those beside it). The rulings of 2026-12-14 behind the versions, the import and 
   Why: each can then be undone by a restore.
 - **NOTE-version-days** (holds) A version is kept for 30 days from when it was kept, and never shown after.
   Pin: `packages/plan-domain/src/notes/versions.test.ts` "a version is dropped 30 days after it was kept, and never shown after"
-- **NOTE-version-cap** (holds) At most 60 versions of a note and 2,097,152 characters of versions in all are kept;
+- **NOTE-version-cap** (holds) At most 60 versions of a note and 2 MiB of their text in UTF-8, in all, are kept;
   past either, the oldest go first.
   Pin: `packages/plan-domain/src/notes/versions.test.ts` "at most 60 versions of a note are kept, the oldest going first"
-  Pin: `packages/plan-domain/src/notes/versions.test.ts` "versions hold at most 2 MiB of text in all, the oldest going first"
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "versions hold at most 2 MiB of text in UTF-8 in all, the oldest going first"
   Why: versions must never grow like `history.json`.
 - **NOTE-clear-bin** (holds) A cleared note is in Deleted notes for 30 days, with the days left, until it is
   restored or written again.
@@ -85,11 +94,16 @@ those beside it). The rulings of 2026-12-14 behind the versions, the import and 
   Pin: `packages/plan-service/src/services/notes.test.ts` "a restore makes a version the note, and keeps what it replaced, so another restore undoes it"
   Pin: `packages/plan-service/src/services/notes.test.ts` "a deleted note restores from its cleared version and leaves Deleted notes"
   Why: the owner, 2026-12-14 (ruling 10): "both restore".
-- **NOTE-history-card** (holds) The card's History lists a note's versions newest first, previews the one picked
-  and restores it.
+- **NOTE-history-card** (holds) The card's History lists a note's versions newest first, with seconds when two
+  share a minute, previews the one picked and restores it; the list and the pick stay while it is read again, and
+  focus goes to what the restore did, and back to History when it closes.
   Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const History: Story"
-- **NOTE-deleted-dialog** (holds) The Notes dialog lists the deleted notes with their days left, each with Restore.
+  Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const HistoryKeepsItsPlace: Story"
+  Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const HistoryEmpty: Story"
+- **NOTE-deleted-dialog** (holds) The Notes dialog lists the deleted notes with their days left, each with Restore;
+  after a restore or a delete focus goes to the line that says what was done, and a list that cannot be read says so.
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const DeletedNotes: Story"
+  Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const DeletedNotesFail: Story"
 
 ## Sections and lines
 
@@ -156,8 +170,9 @@ those beside it). The rulings of 2026-12-14 behind the versions, the import and 
   Pin: `packages/plan-domain/src/notes/files.test.ts` "an import says which files are new, changed on one side or both, the same, or match no session"
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportPreviewsFirst: Story"
 - **NOTE-import-replace-unchanged** (holds) A file replaces its note only when the note's `updated` is the one the
-  file's front matter carries.
+  file's front matter carries, lines cut from the file included.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "a file replaces its note only when the note’s updated is the one the file carries"
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "an export of an unchanged note with lines deleted replaces it, so the deletion is kept"
   Pin: `packages/plan-service/src/services/notes.test.ts` "an import replaces only a note unchanged since its export, keeping what it replaced; else it adds"
   Why: the owner, 2026-12-14 (ruling 11): "An import replaces a note only when it is unchanged since that export".
 - **NOTE-import-add** (holds) Any other file of a stored note is added after the note's text under a `---` divider.
@@ -165,8 +180,18 @@ those beside it). The rulings of 2026-12-14 behind the versions, the import and 
 - **NOTE-import-same** (holds) A file whose text the note already holds changes nothing.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "a file whose text the note already holds changes nothing, so a second import adds nothing"
   Why: importing one file twice must not add it twice.
+- **NOTE-import-in-order** (holds) Each file of an import is decided after the files before it, in the preview and
+  at Import, and a file whose note changed while it was written is said apart, the others still written.
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "the preview decides each file after the files before it, so two files of one text add it once"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "each file of an import is decided against the note as the files before it left it"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a file whose note moved while it was written is marked failed, and the files after it are still written"
+  Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportPartly: Story"
+- **NOTE-import-long** (holds) The preview says when a file is longer than a note holds, since what it writes is cut.
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "a file longer than a note can hold says so, since what it writes is cut at the limit"
+  Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportPreview: Story"
 - **NOTE-import-choice** (holds) The preview offers Replace, Add and Skip for each file that has a choice, and
-  Import does what each says.
+  Import does what each says; a choice the person left as it was is decided again at Import.
+  Why: a line added between the preview and Import (from the Mac) must not be replaced by a stale default.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "the choice that comes with a file wins when its row offers it"
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportChoosesPerFile: Story"
 

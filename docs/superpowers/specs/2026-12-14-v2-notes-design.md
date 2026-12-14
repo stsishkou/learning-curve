@@ -99,11 +99,13 @@ preview and the apply run the same function, and the person's choice per file tr
 - `NoteVersion`: `{ key, markdown, created, updated, revision, kept, cleared? }`. `updated` and `revision` are those of
   the text when it was the note; `kept` is the instant it stopped being the note; `cleared` marks the text a clear
   took away. A version is named by its `key` and `revision`; a revision is kept once at most.
-- Constants: `VERSION_GAP_MS` (5 minutes), `VERSION_DAYS` (30), `VERSIONS_PER_NOTE` (60), `VERSIONS_MAX_TEXT`
-  (2,097,152 characters).
+- Constants: `VERSION_GAP_MS` (5 minutes), `VERSION_DAYS` (30), `VERSIONS_PER_NOTE` (60), `VERSIONS_MAX_BYTES`
+  (2 MiB of text in UTF-8).
 - `keepVersion(versions, replaced, now, how)`: drops versions kept 30 days ago or more; then, for `how` = `'save'`,
   keeps `replaced` only when the newest version of its key was kept 5 minutes ago or more (or there is none); for
-  `'force'` and `'clear'` always (`'clear'` marks it cleared); never keeps blank text. Then the caps, oldest first.
+  `'force'` and `'clear'` always (`'clear'` marks it cleared); never keeps blank text; a text already kept for the
+  key is kept once, at its latest time. Then the caps, oldest first. It answers null when it keeps and drops nothing,
+  and the store then writes nothing.
 - `versionsOf(versions, key, now)`: the live versions of a note, newest first. `deletedNotes(versions, notes, now)`:
   per key with no stored note, its newest live version when it is cleared, with `daysLeft` (at least 1, as the trash).
 - `lastRevision(versions, key)`: the revision a note written again after a clear goes on from, so a revision never goes
@@ -262,3 +264,14 @@ Each with its cost if wrong.
     process, at most a few milliseconds.
 15. **Versions and restore have no HTTP route,** only server functions for the planner. Cost: a future client (the
     Mac) needs a route added.
+
+Added after review, 2026-12-14:
+
+16. **A choice left as previewed is not sent;** the server decides it again at Import. Cost: a file previewed as
+    Replace is added instead when the note changed in between, which is the point.
+17. **A text already kept is kept once, at its latest time.** Cost: the History no longer shows when a text was
+    first replaced, only when it last was.
+18. **A broken notes or versions file is copied to `<file>.corrupt`** before a write replaces it; only the latest
+    broken copy is kept. Cost: an older broken copy is overwritten by a newer one.
+19. **A file whose note changed during an import is marked failed and the rest go on.** Cost: the person picks that
+    file again; the preview shows what it would do then.
