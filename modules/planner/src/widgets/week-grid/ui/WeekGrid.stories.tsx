@@ -1865,6 +1865,9 @@ const courseColourOn = (card: HTMLElement) => {
   return colour
 }
 
+/** The colour of a card's time line, which is grey. */
+const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small') ?? card).color
+
 /**
  * Done, skipped and missed told apart, none struck through and none faded by opacity. Done: a thin edge in the full
  * course colour, a faint fill, a grey title and ✓. Skipped: a dashed edge and the word in grey, not red. Missed: the
@@ -1883,7 +1886,6 @@ export const KeptSkippedAndMissed: Story = {
       await waitFor(() => expect(getComputedStyle(card).opacity).toBe('1'))
       await expect(getComputedStyle(card).borderLeftColor).toBe(courseColourOn(card))
     }
-    const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small') ?? card).color
 
     await expect(done).toHaveTextContent('✓')
     await expect(getComputedStyle(done).borderLeftWidth).toBe('2px')

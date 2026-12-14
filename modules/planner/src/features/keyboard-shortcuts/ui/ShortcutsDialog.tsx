@@ -1,5 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { Button, isCharacterKey, Kbd, Modal, useLetterKeys } from '@lc/ui'
+import { useId } from 'react'
 
 interface Props {
   /** The parent owns it and sets it to false in `onClose` */
@@ -16,6 +17,7 @@ interface Props {
  */
 export function ShortcutsDialog({ open, rows, onClose }: Props) {
   const [letters, setLetters] = useLetterKeys()
+  const hintId = useId()
   return (
     <Modal
       open={open}
@@ -24,19 +26,23 @@ export function ShortcutsDialog({ open, rows, onClose }: Props) {
       footer={<Button onClick={onClose}>{m.close()}</Button>}
       onClose={onClose}
     >
-      <label className="mt-2 flex items-start gap-2.5 rounded-lg border border-line-soft p-2.5 text-[13.5px]">
-        <input
-          type="checkbox"
-          role="switch"
-          className="mt-0.5 size-4 flex-none accent-(--focus)"
-          checked={letters}
-          onChange={(e) => setLetters(e.currentTarget.checked)}
-        />
-        <span>
-          <b className="font-semibold">{m.letter_keys()}</b>
-          <span className="block text-muted">{m.letter_keys_hint()}</span>
-        </span>
-      </label>
+      <div className="mt-2 rounded-lg border border-line-soft p-2.5 text-[13.5px]">
+        <label className="flex items-center gap-2.5 font-semibold">
+          <input
+            type="checkbox"
+            role="switch"
+            className="size-4 flex-none"
+            checked={letters}
+            aria-checked={letters}
+            aria-describedby={hintId}
+            onChange={(e) => setLetters(e.currentTarget.checked)}
+          />
+          {m.letter_keys()}
+        </label>
+        <p id={hintId} className="mt-1 pl-[26px] text-muted">
+          {m.letter_keys_hint()}
+        </p>
+      </div>
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[14px] md:grid-cols-2">
         {rows.map((row) => {
           const off = !letters && isCharacterKey(row.keys)
