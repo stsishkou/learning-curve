@@ -1,6 +1,6 @@
 # Session loop rules
 
-Reviewed: 2026-12-14 at 802d18a. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
+Reviewed: 2026-12-15 at febf120. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`.
 
 These rules cover what a session says before it starts (its brief), how a session gets a goal (an agent's draft the
@@ -21,90 +21,110 @@ windows themselves are in `rebalance-room.md`.
 
 ## The brief
 
-- **LOOP-brief-one-parser** (planned) The card, Focus, Now/Next and the module reviews read a session's text through
+- **LOOP-brief-one-parser** (holds) The card, Focus, Now/Next and the module reviews read a session's text through
   one parser, `sessionBrief`.
-  Open: the design, Goals 1
-- **LOOP-brief-lines** (planned) The brief takes `Course:` and `Module:` links, the goal, the part and module length of
+  Pin: `packages/plan-domain/src/insights/reviews.ts` "const { courseUrl, moduleUrl } = sessionBrief(last)"
+  Pin: `modules/planner/src/shared/ui/SessionBrief.tsx` "const brief = sessionBrief(event)"
+- **LOOP-brief-lines** (holds) The brief takes `Course:` and `Module:` links, the goal, the part and module length of
   the generated line or else the title's counter, and every other line as a free line; a module link equal to the
   course link is no module link.
-  Open: the design, Domain
-- **LOOP-brief-collapses** (planned) A brief with no goal, free line, draft or part shows only its links, and nothing
+  Pin: `packages/plan-domain/src/core/brief.test.ts` "a brief takes the course and module links, the goal and the free lines in order"
+  Pin: `packages/plan-domain/src/core/brief.test.ts` "a module link equal to the course link is no module link, and its trailing words are a free line"
+  Pin: `packages/plan-domain/src/core/brief.test.ts` "without a generated line the part comes from the title's counter"
+- **LOOP-brief-collapses** (holds) A brief with no goal, free line, draft or part shows only its links, and nothing
   without links.
-  Open: the design, the brief
-- **LOOP-brief-focus** (planned) Focus shows the brief under the session's title, with Open module before Open course.
-  Open: the design, the brief
-- **LOOP-brief-card** (planned) The card shows the brief above the description, which folds under Описание while the
+  Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const Collapsed"
+- **LOOP-brief-focus** (holds) Focus shows the brief under the session's title, with Open module before Open course.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const BriefUnderTheTitle"
+  Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const Full"
+- **LOOP-brief-card** (holds) The card shows the brief above the description, which folds under Описание while the
   brief shows a goal, a free line or a draft; its button opens the module when there is one.
-  Open: the design, the brief
-- **LOOP-brief-now** (planned) Now/Next shows the goal of the session it shows, in at most two lines.
-  Open: the design, the brief
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const BriefFoldsTheDescription"
+- **LOOP-brief-now** (holds) Now/Next shows the goal of the session it shows, in at most two lines.
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TheSessionShowsItsGoal"
 
 ## Goals and drafts
 
-- **LOOP-goal-draft** (planned) `goal.draft` gives each named session a draft and leaves its description as it is.
-  Open: the design, Domain
-- **LOOP-goal-decide** (planned) `goal.decide` writes each kept draft, as the person left it, as the session's `Done:`
+- **LOOP-goal-draft** (holds) `goal.draft` gives each named session a draft and leaves its description as it is.
+  Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a drafted goal waits on the session and leaves its description as it is"
+- **LOOP-goal-decide** (holds) `goal.decide` writes each kept draft, as the person left it, as the session's `Done:`
   line in place of the one there, takes each dropped draft off, all in one step, and refuses a session without a draft.
-  Open: the design, Domain
-- **LOOP-goal-person-only** (planned) MCP `apply_update` and `POST /api/plan-update` refuse an update holding
+  Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a kept draft becomes the Done line, a dropped one goes, both in one change"
+  Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "an answer is refused for a session without a draft, and a draft for an event that is not a session"
+  Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "undo takes an answer back to the drafts it answered"
+- **LOOP-goal-person-only** (holds) MCP `apply_update` and `POST /api/plan-update` refuse an update holding
   `goal.decide`, and `event.patch` refuses `goalDraft`.
-  Open: the design, Agents
-- **LOOP-goal-guide** (planned) The guide counts each course's sessions without a goal and tells an agent to send
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "a goal is drafted by an update and kept only by the person: an update with goal.decide is refused"
+  Pin: `apps/mcp/src/server.test.ts` "apply_update takes drafted goals and refuses to keep one: keeping is the person's answer"
+  Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a patch never writes a draft, and a goal is one line of at most 300 characters"
+- **LOOP-goal-guide** (holds) The guide counts each course's sessions without a goal and tells an agent to send
   drafts, never to keep one.
-  Open: the design, Domain
-- **LOOP-goal-drafts-waiting** (planned) While drafts wait, Ждут ответа says how many, and its dialog lists them by
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide counts the open sessions of each course without a goal, and those with a draft waiting"
+- **LOOP-goal-drafts-waiting** (holds) While drafts wait, Ждут ответа says how many, and its dialog lists them by
   course, each editable and checked to keep, and sends one `goal.decide`.
-  Open: the design, Goal drafts
-- **LOOP-goal-brief-draft** (planned) The brief of a session with a draft shows it with Keep, Edit and Drop to a
+  Pin: `modules/planner/src/features/manage-calendars/ui/GoalDraftsDialog.stories.tsx` "export const KeepEditedDropUnchecked"
+  Pin: `modules/planner/src/features/manage-calendars/ui/GoalDraftsDialog.stories.tsx` "export const Bar"
+- **LOOP-goal-brief-draft** (holds) The brief of a session with a draft shows it with Keep, Edit and Drop to a
   person who can edit.
-  Open: the design, the brief
-- **LOOP-new-course-goal** (planned) New course asks for a goal and a link per module, kept by module title, and
+  Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const DraftKeepEditDrop"
+  Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const DraftReadOnly"
+- **LOOP-new-course-goal** (holds) New course asks for a goal and a link per module, kept by module title, and
   writes them into every session of the module as its `Done:` and `Module:` lines.
-  Open: the design, New course
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a module's goal and link go into every session of it, and the brief reads them back"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const ModuleGoalsGoIntoSessions"
 
 ## Where you really study
 
-- **LOOP-hours-measured** (planned) Where you study reads only measured sittings.
-  Open: the design, Domain
-- **LOOP-hours-outside** (planned) A measured sitting is outside when its real start is in no study window of its
+- **LOOP-hours-measured** (holds) Where you study reads only measured sittings.
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "a measured sitting is a done, unskipped session with the stopwatch start, its real end and its place"
+- **LOOP-hours-outside** (holds) A measured sitting is outside when its real start is in no study window of its
   study day.
-  Open: the design, Domain
-- **LOOP-hours-real** (planned) The real hours are the measured sittings on the half-hour grid, a start before 05:00
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "the offer puts the real hours on the study days, counts what starts outside and the room a week holds"
+- **LOOP-hours-real** (holds) The real hours are the measured sittings on the half-hour grid, a start before 05:00
   counted with the night before, merged across gaps under an hour; each needs two sittings, at most three are kept,
   and there are none below 6 measured sittings.
-  Open: the design, Domain
-- **LOOP-hours-offer** (planned) When the real hours differ from the study time, Settings offers them on the plan's
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "the real hours of the owner: three stretches, the lone morning and evening sittings left out"
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "below six measured sittings there are no real hours, and at most the three fullest stretches are kept"
+- **LOOP-hours-offer** (holds) When the real hours differ from the study time, Settings offers them on the plan's
   study days; the offer fills the editor and Save stores one `plan.studyTime`.
-  Open: the design, Settings
-- **LOOP-hours-price** (planned) The offer says that no session moves, how many open sessions start outside the real
+  Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const RealHoursFillTheEditor"
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "nothing is offered when the windows are the real hours already, or too few sittings show any"
+- **LOOP-hours-price** (holds) The offer says that no session moves, how many open sessions start outside the real
   hours, and when a week of them holds less than the budget.
-  Open: the design, Settings
-- **LOOP-hours-progress** (planned) Progress shows the measured sittings by real time against the study windows, with
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "the offer puts the real hours on the study days, counts what starts outside and the room a week holds"
+  Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const RealHoursFillTheEditor"
+- **LOOP-hours-progress** (holds) Progress shows the measured sittings by real time against the study windows, with
   how many started outside.
-  Open: the design, Progress
+  Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const WhereYouStudy"
 
 ## «Лучшие часы»
 
-- **LOOP-best-shown-only** (planned) No placer reads the bands.
+- **LOOP-best-shown-only** (holds) No placer reads the bands.
   Why: the owner, 2026-12-14 (D8): "«Лучшие часы» are only shown until about 60 measured sessions."
-  Open: the design, Goals 6
-- **LOOP-best-bands** (planned) Each band gives its measured sittings, its ratio shrunk toward the course's pace,
+  Pin: `packages/plan-domain/src/insights/study-hours.ts` "/** «Лучшие часы»: only shown, never read by a placer. */"
+- **LOOP-best-bands** (holds) Each band gives its measured sittings, its ratio shrunk toward the course's pace,
   paused minutes per hour worked and the share left unfinished.
-  Open: the design, Domain
-- **LOOP-best-named** (planned) A band is named only from 60 measured sittings, when its 95 % interval against the
-  others, Bonferroni over three, excludes ×1 and its shrunk gap is at least ×1.15; before that the card says it is not
-  clear yet, with the count of about 60.
-  Open: the design, Domain
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "«Лучшие часы» name nothing below sixty measured sittings, however clear the bands look"
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "a slow course studied in the evening does not make the evening slow: each course's own pace is taken out"
+- **LOOP-best-named** (holds) A band is named as going best only from 60 measured sittings, when its 95 % interval
+  against the others, Bonferroni over three, lies wholly below ×1 and its shrunk gap is at least ×1.15; a slower band is
+  never named, and before 60 the card says it is not clear yet, with the count of about 60.
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "from sixty on a real gap is named, with its shrunk ratio against the others"
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "from sixty on noise alone names no band"
+  Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const BestHoursNamed"
+  Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const WhereYouStudy"
 
 ## Results apart
 
-- **LOOP-results-apart** (planned) Last week's result and a finished module's take one line above Ждут ответа and are
+- **LOOP-results-apart** (holds) Last week's result and a finished module's take one line above Ждут ответа and are
   not counted in it.
   Why: the motivation research, M2: "Ждут ответа holds what needs an answer."
-  Open: the design, Results
-- **LOOP-results-week** (planned) The week's result gives last week's done of planned hours and module goals met,
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
+- **LOOP-results-week** (holds) The week's result gives last week's done of planned hours and module goals met,
   with Итоги as an option, and closing it marks that week seen in this browser.
-  Open: the design, Results
-- **LOOP-results-module** (planned) A finished module's result leads with its sessions and hours, keeps Plan the
+  Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const Default"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const WeekResultClosedAsSeen"
+- **LOOP-results-module** (holds) A finished module's result leads with its sessions and hours, keeps Plan the
   reviews as its action, and closing it declines them.
-  Open: the design, Results
+  Pin: `modules/planner/src/features/plan-reviews/ui/ModuleResult.stories.tsx` "export const Default"
+  Pin: `modules/planner/src/features/plan-reviews/ui/ModuleResult.stories.tsx` "export const PlanAloneWithoutEveryTime"
