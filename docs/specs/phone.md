@@ -1,6 +1,6 @@
 # Phone rules
 
-Reviewed: 2026-12-14 at 347bcb5. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Intent
+Reviewed: 2026-12-14 at 31c0f2b. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Intent
 and open items: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`.
 
 The phone is another browser on the one server: these rules cover how it reaches the server and what the Plan page
@@ -17,41 +17,52 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
 
 ## Reach
 
-- **PH-reach-serve** (planned) The phone reaches the planner at the Mac's `ts.net` name over HTTPS, through
-  `tailscale serve` to the server on this Mac.
-  Open: `docs/phone.md`
-- **PH-no-funnel** (planned) `pnpm run phone:check` fails while Funnel is on for the Mac.
-  Open: `scripts/phone-check.ts`
+- **PH-reach-serve** (holds) `pnpm run phone:check` passes only while Tailscale runs with HTTPS certificates and Serve
+  sends the Mac's `ts.net` name to the port the planner listens on, at an address it listens on.
+  Pin: `scripts/phone-check.test.ts` "passes with Serve on 443 to the planner on loopback and Funnel off (PH-reach-serve, PH-loopback)"
+  Pin: `scripts/phone-check.test.ts` "fails when Serve sends to 127.0.0.1 and the planner listens on [::1] only, as `vite dev` does"
+  Pin: `scripts/phone-check.test.ts` "fails when Serve sends nothing to the port, or nothing listens on it"
+  Pin: `scripts/phone-check.test.ts` "fails while the tailnet has no HTTPS certificates"
+- **PH-no-funnel** (holds) `pnpm run phone:check` fails while Funnel is on for the Mac.
+  Pin: `scripts/phone-check.test.ts` "fails while Funnel is on, in the background or in a foreground session (PH-no-funnel)"
   Why: Funnel puts the planner, which has no sign-in, on the internet.
-- **PH-loopback** (planned) `pnpm run phone:check` warns while the server listens on an address other than loopback.
-  Open: `scripts/phone-check.ts`
+- **PH-loopback** (holds) `pnpm run phone:check` warns while the server listens on an address other than loopback.
+  Pin: `scripts/phone-check.test.ts` "warns, without failing, while the planner listens beyond loopback (PH-loopback)"
   Why: the built server listens on every interface unless `HOST` names one, which opens it to the Wi-Fi.
-- **PH-dev-host** (planned) The dev server answers a request for a `ts.net` host.
-  Open: `apps/web/vite.config.ts`
+- **PH-dev-host** (holds) The dev server answers a request for a `ts.net` host.
+  Pin: `apps/web/vite.config.ts` "server: { allowedHosts: ['.ts.net'] },"
 
 ## The home
 
-- **PH-home-first** (planned) At phone width the Plan page shows the home above the plan's heading, the countdown,
+- **PH-home-first** (holds) At phone width the Plan page shows the home above the plan's heading, the countdown,
   the notices and the toolbar, and does not show the side panel; from `md` up it shows the side panel and not the
   home.
-  Open: `PlannerPage.stories.tsx`
-- **PH-one-widget** (planned) The home and the side panel are one component, `NowNext`, in two layouts.
-  Open: `PlannerPage.tsx`
-- **PH-width-only** (planned) Which layout shows depends on the viewport's width alone, never on which client the page
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PhoneOpensOnNowAndToday: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const DesktopKeepsTheSidePanel: Story"
+- **PH-one-widget** (holds) The home and the side panel are one component, `NowNext`, in two layouts.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PhoneOpensOnNowAndToday: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const DesktopKeepsTheSidePanel: Story"
+- **PH-width-only** (holds) Which layout shows depends on the viewport's width alone, never on which client the page
   runs in.
-  Open: `PlannerPage.tsx`
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "mb-4 md:hidden print:hidden"
   Why: the web app does not learn whether it runs in a phone's browser, the desktop window or a laptop's tab.
-- **PH-now-actions** (planned) **Сейчас** offers **Начать в фокусе**, which opens Focus with the stopwatch started,
+- **PH-now-actions** (holds) **Сейчас** offers **Начать в фокусе**, which opens Focus with the stopwatch started,
   and, for an open session of today, **Выполнено**.
-  Open: `NowNext.stories.tsx`
-- **PH-tick** (planned) Every open session in **Сегодня** has a tick of its own, which asks how long the session
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeSessionNow: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeNothingToday: Story"
+- **PH-tick** (holds) Every open session in **Сегодня** has a tick of its own, which asks how long the session
   took, as **Выполнено** does.
-  Open: `NowNext.stories.tsx`
-- **PH-touch** (planned) Every control of the home is at least 44 × 44 px, and none is reached only by hover.
-  Open: `NowNext.stories.tsx`
-- **PH-safe-area** (planned) The page keeps its content inside the safe area on all four sides.
-  Open: `packages/ui/src/theme.css`
-- **PH-day-empty** (planned) **Сегодня** with no timed event today says «На сегодня ничего не запланировано».
-  Open: `NowNext.stories.tsx`
-- **PH-day-done** (planned) **Сегодня** whose sessions are all done or skipped, none missed, says «всё сделано».
-  Open: `NowNext.stories.tsx`
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeNextLaterToday: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const PanelTick: Story"
+- **PH-tick-contrast** (holds) A tick keeps a contrast of at least 3:1 against its card in both themes, whatever its
+  course's colour.
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TickKeepsItsContrast: Story"
+  Why: the owner's dark red course drew a ring of 1.4:1 on the dark card.
+- **PH-touch** (holds) Every control of the home is at least 44 × 44 px, and none is reached only by hover.
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "async function touchTargets(canvasElement: HTMLElement, width: number)"
+- **PH-safe-area** (holds) The page keeps its content inside the safe area on all four sides.
+  Pin: `packages/ui/src/theme.css` "padding-left: env(safe-area-inset-left, 0px);"
+- **PH-day-empty** (holds) **Сегодня** with no timed event today says «На сегодня ничего не запланировано».
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeNothingToday: Story"
+- **PH-day-done** (holds) **Сегодня** whose sessions are all done or skipped, none missed, says «всё сделано».
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeAllDone: Story"

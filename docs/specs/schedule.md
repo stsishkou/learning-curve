@@ -1,11 +1,12 @@
 # Schedule status rules
 
-Reviewed: 2026-12-04 at fc9a3e7. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
+Reviewed: 2026-12-14 at 31c0f2b. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
 open items: `.claude/skills/planner-scheduling/trajectory.md` and `features/event-creation.md`.
 
 How far a course, or the whole plan, is ahead of or behind where it should be, and when it will be finished. The
 Plan, the Timeline and Progress all use one vocabulary: three gaps, each counted in days, one pace, and a forecast. A
-deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). How re-balance aims at a deadline is in [rebalance.md](rebalance.md).
+deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). How re-balance aims at a deadline is in
+[rebalance.md](rebalance.md).
 
 ## Terms
 
@@ -97,17 +98,22 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
 
 ## Forecast
 
-- **SC-forecast-one-pool** (planned) A course's forecast date and its range take their pace from one pool: the course's
+- **SC-forecast-one-pool** (holds) A course's forecast date and its range take their pace from one pool: the course's
   own logged sessions once it has `MIN_LOGGED` (6) of them, otherwise every course's.
-  Open: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, Q7
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course's date and its range take one pace: its own from six logged, else every course's"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "logged times older than the horizon leave the date as they leave the range"
   Why: the owner, 14 Dec (D12, Q7): Progress showed **Прогноз 22 февр** above **50 % — к 1 мар** for one course.
-- **SC-forecast-plan** (planned) While the pool of every course together holds fewer than 6 logged sessions, a
+- **SC-forecast-plan** (holds) While the pool of every course together holds fewer than 6 logged sessions, a
   forecast's date is the plan's at ×1, labelled **по плану**, and it has no range.
-  Open: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, Q7
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "below six logged sessions in all, the date is the plan at ×1 and there is no range"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TooFewLogged: Story"
   Why: the owner, 14 Dec (D12): "**по плану** dates below 6 logged sessions".
-- **SC-forecast-named** (planned) Wherever a forecast date or range is shown, one that borrows every course's pace
+- **SC-forecast-named** (holds) Wherever a forecast date or range is shown, one that borrows every course's pace
   says **по темпу всех курсов** and one at ×1 says **по плану**; one at the course's own pace says nothing more.
-  Open: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, Where a forecast shows
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OnePaceForDateAndRange: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const MeasuredForecast: Story"
+  Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says which pace each forecast took: every course borrows, then by plan while too few are logged"
 - **SC-forecast-50-90** (holds) A range gives two days: the day by which half of the simulated futures are finished
   (50 %) and the day by which nine in ten are (90 %).
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a spread puts nine in ten of the futures later than half of them"
