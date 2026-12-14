@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-15 at f8c87d7. Source of truth:
+Reviewed: 2026-12-15 at 3e6326a. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
@@ -85,7 +85,7 @@ What these mean for every build:
 - **Today in ink** (14 Dec): an ink badge in the week's header, an ink circle in the month, ink in the list, mini month, year, timeline, runway, plan map, burn-up and Progress's current week. An all-day chip in the week wears its calendar's colour. The red tokens pass on their own: `--today-ink` 4.5:1 on every ground it sits on, white on `--today` 4.75:1 in light (LOOK-red-contrast).
 - **Letter keys switch** (14 Dec, D9): «Клавиши-буквы» in the app bar's settings and atop **Горячие клавиши** (`useLetterKeys`, `lc-letter-keys` in localStorage); while off no character shortcut runs on any page and their hints leave menus and the search. A typed character no shortcut has falls back to its physical key (AZERTY's 5).
 - **The phone's home** (14 Dec, W9 of v2): below `md` the Plan page opens on `NowNext` in its `home` layout, above the
-  heading and the toolbar, with 44 px controls and a link down to the calendar; the side panel's copy is hidden there.
+  heading and the toolbar, with 44 px controls (help marks and unfinished actions too) and a link down to the calendar; the side panel's copy is hidden there.
   In both layouts every open session of today has a tick that asks its time, and **Сейчас** has **Начать в фокусе**
   (it starts the stopwatch) and **Выполнено**. Design: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`.
 - **Time away is a layer** (9 Dec, stage 3 of `docs/time-away-calendar-research.md`). `awayDays` (`packages/plan-domain/src/core/away.ts`) lists the days away whatever calendars are shown: the days set apart for every calendar, and the all-day events of «Личное» and busy all-day events of any calendar, each time a repeat comes. A day that keeps study off is tinted a little in «Личное»'s colour (`shared/ui/away-layer.ts`): the week's header and column, the month's cell (with the hatch of a day off), the year's day with its names in the tip, the plan map's empty day, and a band across every lane of the timeline with a legend entry. TA-layer-every-view.
