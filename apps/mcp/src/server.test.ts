@@ -1,4 +1,6 @@
 import { solveLp } from '@lc/plan-data/highs'
+import { applyEdits, emptyEdits, isSession, type EventPatch } from '@lc/plan-domain'
+import { fixtureBase } from '@lc/plan-domain/fixtures'
 import { LOCAL_ACTOR, createPlanServices, type PlanServices } from '@lc/plan-service'
 import { createMemoryPorts, type MemoryPortsOptions } from '@lc/plan-service/testing'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -43,6 +45,19 @@ test('apply_update on a read-only host is refused with the reason', async () => 
   })
   expect(answer.isError).toBe(true)
   expect(JSON.stringify(answer.content)).toContain('The plan is read-only here')
+})
+
+test('get_accuracy names no pace for a course with nothing left to forecast (SC-forecast-finished)', async () => {
+  const every = fixtureBase.events.filter((e) => e.calendar === 'certs' && isSession(e))
+  const events = Object.fromEntries(every.map((e): [string, EventPatch] => [e.uid, { done: true, actual: 90 }]))
+  const client = await connected({ base: applyEdits(fixtureBase, { ...emptyEdits(), events }).plan })
+  const answer = await client.callTool({ name: 'get_accuracy', arguments: { calendar: 'certs' } })
+  const text = Array.isArray(answer.content)
+    ? answer.content.map((c: unknown) => (isRecord(c) && typeof c.text === 'string' ? c.text : '')).join('')
+    : ''
+  const report: unknown = JSON.parse(text)
+  const course: unknown = isRecord(report) && Array.isArray(report.courses) ? report.courses.at(0) : undefined
+  expect(course).toMatchObject({ calendar: 'certs', forecastFinish: null, forecastBasis: null, range: null })
 })
 
 test('get_notes reads the notes, of every session, of a calendar or of one session', async () => {

@@ -110,6 +110,29 @@ export const Open: Story = {
 }
 
 /**
+ * In the phone's home the list takes a finger: each chip, each action and the help mark is a 44 px target
+ * (PH-touch).
+ */
+export const ListOnAPhone: Story = {
+  args: { variant: 'list', touch: true },
+  globals: { viewport: { value: 'phone375', isRotated: false } },
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: m.unfinished_row() })).toBeVisible()
+    const shown = [...canvasElement.querySelectorAll<HTMLElement>('button')].filter((el) => el.getClientRects().length)
+    await expect(shown.length).toBeGreaterThan(4)
+    const small = shown
+      .map((el) => ({ el, box: el.getBoundingClientRect() }))
+      .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+      .map(({ el, box }) => `${el.getAttribute('aria-label') ?? el.textContent}: ${box.width}×${box.height}`)
+    await expect(small).toEqual([])
+  },
+}
+
+/**
  * A click opens the next sitting, or the latest when nothing is booked. Picked up, a chip carries its booked sitting
  * to the grid, or the rest of the session as long as `restMinutes` makes it.
  */

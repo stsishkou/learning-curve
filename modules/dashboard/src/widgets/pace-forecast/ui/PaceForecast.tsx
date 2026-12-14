@@ -12,10 +12,12 @@ import {
 } from '@lc/plan-domain'
 import {
   finishRange,
+  forecastAccuracy,
   forecastGap,
   paceForecast,
   scheduleStatus,
   type FinishRange,
+  type PaceBasis,
   type ScheduleStatus,
 } from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
@@ -51,6 +53,16 @@ function Verdict({ gap, target }: { gap: number; target: boolean }) {
     )
   }
   return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
+}
+
+/** Which pace a forecast took, under its date and range (SC-forecast-named); nothing for the course's own. */
+function Basis({ basis }: { basis: PaceBasis | null }) {
+  if (basis === 'course' || basis === null) return null
+  return (
+    <span className="block text-[12px] text-muted" data-basis={basis}>
+      {basis === 'all' ? m.dash_forecast_range_all() : m.dash_forecast_by_plan()}
+    </span>
+  )
 }
 
 /** A course's pace with the logged sessions it rests on; no pace until there are enough of them. */
@@ -152,7 +164,11 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   )
   if (now === null) return null
   const courses = courseProgress(plan)
-  const rows = courses.map((course) => ({ course, forecast: paceForecast(plan, now, course.calendar.id) }))
+  const rows = courses.map((course) => ({
+    course,
+    forecast: paceForecast(plan, now, course.calendar.id),
+    accuracy: forecastAccuracy(plan, now, course.calendar.id),
+  }))
   const logged = rows.reduce((sum, row) => sum + row.forecast.logged, 0)
   const unlogged = plan.events.filter(doneWithoutTime).length
   const statuses = new Map<string, ScheduleStatus>(
@@ -219,7 +235,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ course, forecast }) => {
+            {rows.map(({ course, forecast, accuracy }) => {
               const range = ranges.get(course.calendar.id)
               const target = statuses.get(course.calendar.id)?.target ?? null
               const gap = gapOf(course.calendar.id, forecast.finish)
@@ -237,7 +253,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                     </span>
                   </th>
                   <td className="py-2 pl-3">
-                    <Pace accuracy={course.accuracy} />
+                    <Pace accuracy={accuracy} />
                   </td>
                   <td className="py-2 pl-3">
                     {forecast.finish === null
@@ -264,9 +280,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                         {range && (
                           <span className="block text-[12px] text-muted">
                             {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
-                            {range.scope === 'all' && ` · ${m.dash_forecast_range_all()}`}
                           </span>
                         )}
+                        <Basis basis={forecast.basis} />
                         {target && (
                           <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
                             {target.kind === 'deadline'
@@ -305,6 +321,8 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                   ? m.gap_spare({ count: margin })
                   : m.gap_on_time(),
           })}
+          {towards?.forecast.basis === 'plan' && ` · ${m.dash_forecast_by_plan()}`}
+          {towards?.forecast.basis === 'all' && ` · ${m.dash_forecast_range_all()}`}
         </p>
       )}
     </Card>

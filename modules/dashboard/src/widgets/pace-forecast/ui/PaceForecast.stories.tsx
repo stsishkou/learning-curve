@@ -1,6 +1,15 @@
-import { fmtShort } from '@lc/i18n/format'
+import { fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { MIN_LOGGED, doneWithoutTime, isSession, parseLocal, ymd, type Plan } from '@lc/plan-domain'
+import {
+  DAY,
+  MIN_LOGGED,
+  doneWithoutTime,
+  isSession,
+  parseLocal,
+  ymd,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -131,14 +140,97 @@ export const SlowerThanPlanned: Story = { args: { plan: logged(1.5) } }
 /** Sessions took three quarters of their slot: the work runs out before the last planned day. */
 export const FasterThanPlanned: Story = { args: { plan: logged(0.75) } }
 
+/** The row of one course in the table, to read its cells. */
+const courseRow = (canvasElement: HTMLElement, plan: Plan, id: string) => {
+  const name = plan.calendars.find((c) => c.id === id)?.name ?? id
+  const row = within(canvasElement).getByRole('rowheader', { name }).closest('tr')
+  if (!row) throw new Error(`no row for ${id}`)
+  return within(row)
+}
+
 /**
- * A few sessions logged, all slow: too few to judge, so the course shows no pace and the forecast keeps to the
- * plan until six are logged.
+ * A few sessions logged, all slow: too few in all to judge, so no course shows a pace, every date is the plan's and
+ * says **по плану**, and no range is drawn (SC-forecast-plan).
  */
 export const TooFewLogged: Story = {
   args: { plan: logged(2, 3) },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(m.dash_pace_wait({ count: MIN_LOGGED }))).toBeVisible()
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getAllByText(m.dash_pace_wait({ count: MIN_LOGGED }))[0]).toBeVisible()
+    const rows = ['certs', 'hfllm', 'pypy'].map((id) => courseRow(canvasElement, args.plan, id))
+    await Promise.all(rows.map((row) => expect(row.getByText(m.dash_forecast_by_plan())).toBeVisible()))
+    await Promise.all(rows.map((row) => expect(row.queryByText(/50 %|50%/)).toBeNull()))
+  },
+}
+
+/**
+ * Six or more logged, all in the certificates at twice their plan: the LLM course has none of its own, so its date
+ * and its range both take every course's ×2, agree, and say so (SC-forecast-one-pool, SC-forecast-named).
+ */
+export const OnePaceForDateAndRange: Story = {
+  args: { plan: logged(2) },
+  play: async ({ canvasElement, args }) => {
+    const forecast = paceForecast(args.plan, fixtureNow, 'hfllm')
+    const range = finishRange(args.plan, fixtureNow, { calendar: 'hfllm' })
+    if (forecast.finish === null || !range) throw new Error('the LLM course has a forecast and a range')
+    await expect(forecast.basis).toBe('all')
+    const row = courseRow(canvasElement, args.plan, 'hfllm')
+    const date = fmtShort(forecast.finish)
+    await expect(row.getByText(asRead(m.dash_forecast_range({ likely: date, late: date })))).toBeVisible()
+    await expect(row.getByText(m.dash_forecast_range_all())).toBeVisible()
+    await expect(courseRow(canvasElement, args.plan, 'certs').queryByText(m.dash_forecast_range_all())).toBeNull()
+  },
+}
+
+const minutesOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / 60_000
+/** The first `count` sessions of a course; of the certificates, the done ones */
+const firstOf = (calendar: string, count: number) =>
+  fixturePlan.events
+    .filter((e) => e.calendar === calendar && isSession(e) && (calendar !== 'certs' || e.done))
+    .slice(0, count)
+    .map((e) => e.uid)
+const timed = new Set([...firstOf('certs', 3), ...firstOf('hfllm', MIN_LOGGED)])
+
+/**
+ * Three of the certificates' done sessions logged and six of the LLM course's: every course together has enough, but
+ * the certificates, whose deadline the page counts to, have too few of their own, so their forecast borrows.
+ */
+const borrowing: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (timed.has(e.uid) ? { ...e, done: true, actual: minutesOf(e) } : e)),
+}
+
+/** The line under the table names the pace the deadline's course borrows, as its row does (SC-forecast-named). */
+export const DeadlineLineNamesTheBorrowedPace: Story = {
+  args: { plan: borrowing },
+  play: async ({ canvasElement, args }) => {
+    await expect(paceForecast(args.plan, fixtureNow, 'certs').basis).toBe('all')
+    const tail = ` · ${m.dash_forecast_range_all()}`
+    const line = within(canvasElement).getByText((_, el) => el?.tagName === 'P' && el.textContent.endsWith(tail))
+    await expect(line).toBeVisible()
+  },
+}
+
+const slowLongAgo = logged(2)
+
+/**
+ * Every time logged at twice the plan, but all of it more than half a year ago: the pace, its count and the help read
+ * the same half year as the date, so no ×2 stands beside **по плану**, and the help asks for times again
+ * (SC-forecast-horizon). Without a deadline, so the help's advice is not the one about being late.
+ */
+export const OldTimesLeaveThePace: Story = {
+  args: {
+    plan: { ...slowLongAgo, events: slowLongAgo.events.filter((e) => e.kind !== 'milestone') },
+    now: fixtureNow + 200 * DAY,
+  },
+  beforeEach: withHelp,
+  play: async ({ canvasElement, args }) => {
+    const row = courseRow(canvasElement, args.plan, 'certs')
+    await expect(row.getByText(m.dash_forecast_by_plan())).toBeVisible()
+    await expect(row.queryByText(fmtRatio(2), { exact: false })).toBeNull()
+    await expect(row.getAllByRole('cell').at(0)).toHaveTextContent(/^—$/)
+    const note = within(await openHelp(canvasElement))
+    await expect(note.getByText(m.help_forecast_advice_wait({ count: MIN_LOGGED }))).toBeVisible()
   },
 }
 
@@ -147,7 +239,8 @@ export const PartlyLogged: Story = { args: { plan: logged(1.5, 8) } }
 
 /**
  * Logged times that vary: under each forecast a range says by when half and nine in ten of the simulated futures
- * are done. A course with too few logged sessions of its own draws from those of every course, and says so.
+ * are done. A course with too few logged sessions of its own draws from those of every course, and says so on a line
+ * of its own, which covers its date as well.
  */
 export const WithRange: Story = {
   args: { plan: loggedAt([1, 1.5, 0.75, 2, 1.25]) },
@@ -156,11 +249,13 @@ export const WithRange: Story = {
     const lines = fixturePlan.calendars.flatMap((calendar) => {
       const range = finishRange(args.plan, fixtureNow, { calendar: calendar.id })
       if (!range) return []
-      const text = m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })
-      return [asRead(range.scope === 'all' ? `${text} · ${m.dash_forecast_range_all()}` : text)]
+      return [asRead(m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) }))]
     })
     await expect(lines.length).toBeGreaterThan(1)
-    await Promise.all(lines.map((line) => expect(canvas.getByText(line)).toBeVisible()))
+    await Promise.all(lines.map((line) => expect(canvas.getAllByText(line)[0]).toBeVisible()))
+    const borrowed = fixturePlan.calendars.filter((c) => paceForecast(args.plan, fixtureNow, c.id).basis === 'all')
+    await expect(borrowed.length).toBeGreaterThan(0)
+    await expect(canvas.getAllByText(m.dash_forecast_range_all())).toHaveLength(borrowed.length)
   },
 }
 

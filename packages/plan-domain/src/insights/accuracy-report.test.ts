@@ -68,9 +68,22 @@ describe('accuracyReport', () => {
       hoursLeft: Math.round(forecast.remaining * 10) / 10,
       plannedFinish: forecast.planned === null ? null : ymd(forecast.planned),
       forecastFinish: forecast.finish === null ? null : ymd(forecast.finish),
+      forecastBasis: 'course',
       range: range && { likely: ymd(range.likely), late: ymd(range.late), scope: range.scope },
     })
     expect(range).not.toBeNull()
+  })
+
+  test('says which pace each forecast took: every course borrows, then by plan while too few are logged', () => {
+    expect(courseOf(planOf(MIN_LOGGED), 'hfllm')).toMatchObject({ forecastBasis: 'all' })
+    expect(courseOf(planOf(MIN_LOGGED - 1), 'certs')).toMatchObject({ forecastBasis: 'plan', range: null })
+  })
+
+  test('names no pace for a course with nothing left to forecast (SC-forecast-finished)', () => {
+    const every = base.events.filter((e) => e.calendar === 'certs' && isSession(e))
+    const events = Object.fromEntries(every.map((e): [string, EventPatch] => [e.uid, { done: true, actual: 90 }]))
+    const plan = applyEdits(base, { ...emptyEdits(), events }).plan
+    expect(courseOf(plan, 'certs')).toMatchObject({ forecastFinish: null, forecastBasis: null, range: null })
   })
 
   test('a brief carries the report, so a chat reads the same numbers as the tools', () => {
