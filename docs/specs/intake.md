@@ -1,0 +1,113 @@
+# Intake rules
+
+Reviewed: 2026-12-15 at e7f21ae. Prefix: IN. Why and how: `docs/course-intake-research.md`. Intent and open items:
+`docs/superpowers/specs/2026-12-14-v2-intake-design.md` and the planner-scheduling leaf `features/event-creation.md`.
+
+How New course fills its module list from a course's web page: which sites the server reads, how it fetches, what the
+form gets, how short lessons pack into sessions and how the learned pace sets their lengths. Where the sessions then
+go (days, start, budget) is `planCourse`'s placement, told in the planner-scheduling leaf `features/placement/`; the
+pace itself is `schedule.md` (SC-forecast-one-pool).
+
+## Terms
+
+- **provider**: a site on the list in `plan-domain/src/intake/providers.ts`, recorded with its terms.
+- **read**: the server fetching a course's pages and answering a draft, after a press of **Заполнить по ссылке**.
+- **draft**: what a read answers: the course's name, modules and lessons with their links and lengths, and where they
+  came from. It is never stored.
+- **lesson**: a line of the **Модули** text indented deeper than its first line; it belongs to the module above.
+- **stated length**: a module's own length, else the sum of its lessons when each has one.
+- **pace**: real hours per stated hour, offered from every course's pool of logged sessions.
+- **paced**: a session whose length is already at the pace, so a forecast takes it as it is.
+
+## Sites
+
+- **IN-sites-list** (planned) The server reads only an address whose host belongs to a provider, a site whose robots
+  and terms were both read and allow it; any other host is refused before anything is fetched.
+  Why: the owner, 14 Dec (D11): "Course pages are read only where robots and terms both allow".
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-sites-terms** (planned) A host whose terms forbid automated access (Coursera, edX, LinkedIn Learning,
+  Codecademy, freeCodeCamp, AWS Skill Builder) is refused with that reason; any other unknown host is refused as a
+  site whose terms are not known.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-robots** (planned) Before the first page of a host, its `robots.txt` is read, and a page whose path it
+  disallows for `learning-curve` (else `*`) is refused; the longest rule wins, `Allow` on a tie.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-robots-unreachable** (planned) A `robots.txt` answering 4xx allows every page; one answering 5xx or not at all
+  refuses the read.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-page-kind** (planned) A provider's address that is not a course page its reader knows (a Microsoft Learn
+  module, a Hugging Face page outside `/learn/`) is refused with the kind of address it takes.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+
+## Fetching
+
+- **IN-fetch-guard** (planned) The fetcher takes only `https:` on the default port without user info, and refuses at
+  connect time a host that resolves to a loopback, private, link-local, shared, multicast or unspecified address.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-fetch-limits** (planned) A fetch gives up after 10 s or 5 MB; a read fetches at most 8 pages and follows at most
+  5 redirects, each target checked as a new address.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-fetch-anonymous** (planned) A fetch sends the User-Agent `learning-curve/1.0 (…)` and no cookie, referrer or
+  other header that names the person.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-fetch-owner** (planned) Only the person who may edit the plan can make the server read.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+
+## The draft in the form
+
+- **IN-press** (planned) A read starts only on a press of **Заполнить по ссылке**, never while the link is typed, and
+  can be cancelled.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-nothing-stored** (planned) A read changes nothing in the plan; only **Добавить курс** stores the course.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-fill** (planned) A draft writes its modules and lessons into **Модули** as lines the parser reads, the course's
+  name into an empty **Название курса**, and each module's link into its empty **Ссылка**; a list with text is
+  replaced only after **Заменить**.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-source-line** (planned) After a read, one line says where the list came from and what it holds, and says when
+  the lengths are a shared total or missing.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-refusal-line** (planned) A refused or failed read says why in one sentence and what to do next, and leaves the
+  link and the list as they were.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-hours-fill** (planned) While a module lacks a length, **Часов на модуль** writes the hours typed into every
+  module line without one, as one change to the text; a rate the page states fills the field first, quoted.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-shared-total** (planned) A draft whose modules give no length but whose course gives a total shares the total
+  among the modules by their lessons, rounded to 5 minutes, and is marked shared.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+
+## Packing
+
+- **IN-pack-hour** (planned) Consecutive short lessons of one module pack into the fewest one-hour sessions that hold
+  them at the pace, spread as evenly as they fit.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pack-module** (planned) A session never holds lessons of two modules.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pack-long** (planned) A study lesson longer than an hour is one-hour sessions of its own; a lab is its two-hour
+  block; an exam, or a quiz over an hour, is one sitting of whole hours.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pack-unknown** (planned) A module with no stated length is one hour, as before, with all its lessons in it;
+  lessons without a length share what the stated length leaves.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pack-titles** (planned) A packed session is titled by its module, with `(i/n)` when the module has several, and
+  its description lists its lessons with their page lengths and links after the generated line.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+
+## Pace
+
+- **IN-pace-pool** (planned) New course offers the pace of every course's pool, the one a course without logged
+  sessions borrows, and ×1 **по плану** while that pool holds fewer than 6 sessions.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pace-shown** (planned) The form shows the pace with the count it came from, and the person may change it.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pace-lengths** (planned) Stated lengths are multiplied by the pace before packing.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pace-once** (planned) A session whose length came from a stated length at a pace other than ×1 is `paced`, so
+  the forecast does not multiply it by the pace again.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+
+## Agents
+
+- **IN-agent-preview** (planned) The MCP tool `read_course` answers the same draft as the form and stores nothing.
+  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`

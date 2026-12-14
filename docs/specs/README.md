@@ -26,6 +26,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [look.md](look.md) | LOOK | How course colours are drawn in each theme, how a session's outcome (done, skipped, missed) is drawn, and what red means |
 | [runway.md](runway.md) | RWY | The strip above the calendar from a course's first session to its deadline: what its names do when clicked, and its rows on a phone |
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
+| [intake.md](intake.md) | IN | New course from a course's web page: the sites read, robots, the fetcher's guards, the draft in the form, packing short lessons and the learned pace |
 
 Specs not written yet, in the order the work is likely to need them:
 
