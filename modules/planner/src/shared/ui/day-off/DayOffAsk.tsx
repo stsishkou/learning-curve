@@ -62,7 +62,8 @@ export function DayOffAsk({ ask, plan, after }: Props) {
   }, [ready, after])
   if (!under.length) return null
 
-  const option = (value: DayOffChoice, label: string, hint: ReactNode, disabled = false) => (
+  // The hint is the choice's description; what opens under it (the list of moves) is not read with it.
+  const option = (value: DayOffChoice, label: string, hint: ReactNode, disabled = false, more: ReactNode = null) => (
     <div>
       <label className={CHOICE}>
         <input
@@ -78,6 +79,7 @@ export function DayOffAsk({ ask, plan, after }: Props) {
       <div id={`${ids}-${value}-hint`} className="grid gap-0.5">
         {hint}
       </div>
+      {more}
     </div>
   )
 
@@ -127,23 +129,23 @@ export function DayOffAsk({ ask, plan, after }: Props) {
           </>
         )}
       </div>
-      {list && (
-        <details className="mt-1 min-w-0 pl-[1.6rem]">
-          <summary className="cursor-pointer text-[12.5px] text-muted hover:text-ink">
-            {m.day_off_ask_what_moves()}
-          </summary>
-          <div className="mt-1.5">
-            <PlanDiffList diff={list.diff} after={list.shown} before={after} labels={LABELS} notes={list.notes} />
-          </div>
-        </details>
-      )}
     </>
+  )
+  const moves = list && (
+    <details className="mt-1 min-w-0 pl-[1.6rem]">
+      <summary className="cursor-pointer text-[12.5px] text-muted hover:text-ink">{m.day_off_ask_what_moves()}</summary>
+      <div className="mt-1.5">
+        <PlanDiffList diff={list.diff} after={list.shown} before={after} labels={LABELS} notes={list.notes} />
+      </div>
+    </details>
   )
 
   return (
-    <fieldset className="grid min-w-0 gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
-      <legend className="sr-only">{m.days_off_sessions({ count: under.length })}</legend>
-      <p className="text-[13px] font-medium text-ink" role="status">
+    <fieldset
+      className="grid min-w-0 gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5"
+      aria-labelledby={`${ids}-count`}
+    >
+      <p id={`${ids}-count`} className="text-[13px] font-medium text-ink" role="status">
         {m.days_off_sessions({ count: under.length })}
       </p>
       {state &&
@@ -152,6 +154,7 @@ export function DayOffAsk({ ask, plan, after }: Props) {
           m.day_off_ask_rebalance(),
           rebalanceHint,
           state.kind === 'no-room' || state.kind === 'error',
+          moves,
         )}
       {slide.length > 0 &&
         option(

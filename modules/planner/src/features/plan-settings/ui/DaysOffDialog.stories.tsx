@@ -177,6 +177,30 @@ export const ReBalancesFromThatDayFirst: Story = {
   },
 }
 
+/**
+ * A screen reader hears the count once, as the name of the choices, and each choice's short hint: never the list of
+ * moves opened under it.
+ */
+export const TheAskIsReadOnce: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    const status = await body.findByRole('status')
+    const count = status.textContent
+    await expect(body.getAllByText(count)).toHaveLength(1)
+    await expect(body.getByRole('group', { name: count })).toBeVisible()
+    await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
+    const choice = await rebalanceChoice(canvasElement)
+    const described = (choice.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => canvasElement.ownerDocument.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    await expect(described).toContain(m.day_off_ask_moves({ count: 1 }).split(' ')[0] ?? '')
+    await expect(described).not.toContain(m.day_off_ask_what_moves())
+  },
+}
+
 /** While the re-balance is worked out the form says which course it is on, and Add waits for it. */
 export const WaitsWhileTheReBalanceIsWorkedOut: Story = {
   args: { plan: fixturePlan, rebalance: fn(async () => new Promise<RebalanceAnswer>(() => {})) },

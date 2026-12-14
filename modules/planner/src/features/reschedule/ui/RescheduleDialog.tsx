@@ -623,7 +623,6 @@ function reasonText(reason: RebalanceReason): string {
   }
 }
 
-/** Why a session left its slot, in the person's language. */
 /** What an option would bring, in a line: the end, what fits, and how heavy the weeks get. */
 const brings = ({ report }: RebalanceOption) =>
   [
