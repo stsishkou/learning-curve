@@ -1,6 +1,6 @@
 # Re-balance rules
 
-Reviewed: 2026-12-06 at 812412a. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
+Reviewed: 2026-12-14 at 4e22203. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md`.
 
 These rules cover re-balancing one course or several, from the request to the stored change, in the Reschedule
@@ -50,7 +50,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 
 ## Rhythm and the order of aims
 
-- **RB-order** (holds) Moving sessions keep their order. Only the end of a course can be left without room.
+- **RB-order** (holds) A course's moving sessions keep their order. Only the end of a course can be left without room.
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "keeps the order of the sessions through running sums, and the unplaced ones are the tail"
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "keeps the order, the room, the budget and the study hours"
 - **RB-rhythm** (holds) At a rhythm, each session lands on the study day the rhythm gives it whenever the room allows.
