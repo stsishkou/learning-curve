@@ -157,11 +157,47 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-ask-on-day-off** (planned) When a day off lands on open sessions, the person is offered a re-balance from that
   day, beside sliding the sessions and leaving them.
   Open: `docs/superpowers/specs/2026-11-29-time-off-design.md`, stage D
-- **RB-several-calendars** (question) A re-balance moves one calendar.
-  Options: (a) one calendar for each re-balance, as today; (b) several calendars at once, sharing one room, each with
-  its own priority or deadline
-- **RB-spread-windows** (question) Two sessions on one day go back to back in one window when that window holds both.
-  Options: (a) back to back in one window, as today; (b) one session in each window first
-- **RB-split-sittings** (question) A re-balance never changes a session's length: it neither splits, merges nor
-  resizes it.
-  Options: (a) lengths stay, as today; (b) a session may become linked sittings to fit windows shorter than it
+- **RB-named-courses** (planned) A re-balance moves only the moving sessions of the courses it names, one or
+  several, each course in order of start, and every other event of the plan stays where it is. It replaces
+  RB-one-calendar.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
+- **RB-several-calendars** (planned) Several courses re-balanced together share one room: the free slots, the day
+  room, the day limit, one lab a day and the weekly budget. Each keeps its own target, deadline, days off and order.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
+  Why: "re-balance moves several courses at once in one shared room, each with its own priority and deadline" (the
+  owner, 14 Dec, "as recommended").
+- **RB-aims-several** (planned) With several courses, the aims are met in this order, each one course by course in
+  order of priority:
+  1. the fewest sessions left out;
+  2. each course's own aim: the fewest late towards a deadline, the closest to the rhythm at a rhythm;
+  3. the least over the budget;
+  4. towards a deadline, the closest to the gentlest rhythm;
+  5. the lightest week;
+  6. the lightest day;
+  7. the most sessions staying on their own day;
+  8. the earliest days.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
+- **RB-room-by-priority** (planned) Each course's rhythm is laid out in the room the courses above it leave.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
+- **RB-floor-skipped** (planned) A level whose terms cannot go below 0 and whose best so far is already 0 is held at 0
+  without a solve.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
+- **RB-gain-each** (planned) With several courses, the dialog gives each course its own finish before and after, its
+  moves, and what is late or left out.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
+- **RB-spread-windows** (planned) A day's sessions take one study window each before any window takes two: among the
+  starts a session may take, the one that leaves the day's sessions in the most windows wins.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 14
+  Why: "a day's sessions go one per study window first" (the owner, 14 Dec, "as recommended").
+- **RB-split-sittings** (planned) A re-balance splits a session into sittings only when it would otherwise be left out
+  or late and it is longer than every free run of its course's study days before the deadline. Each sitting is at
+  most that longest run, and a lab is never split.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 15
+  Why: "re-balance may split a session into linked sittings, only as a last resort when no whole slot fits before
+  the deadline" (the owner, 14 Dec, "as recommended").
+- **RB-split-pace** (planned) The sittings of a split session take its place in the course's order and count as one
+  session in the rhythm.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 15
+- **RB-split-said** (planned) The report names each split session, its length and the longest run that forced the
+  split.
+  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 15
