@@ -472,6 +472,12 @@ const signedOut: CalendarSyncStatus = {
   signInError: null,
   choices: { calendars: {}, sendNew: true, saved: true, shown: [] },
   choosing: false,
+  reads: false,
+  accountCalendars: [],
+  readAt: null,
+  readError: null,
+  readFailed: [],
+  readGone: [],
 }
 const signedOutSource: CalendarSyncSource = {
   status: signedOut,

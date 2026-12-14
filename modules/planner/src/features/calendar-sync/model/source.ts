@@ -1,5 +1,5 @@
 import type { CalendarProvider } from '@lc/plan-domain'
-import type { CalendarChoice, InboxItem, SyncChoices } from '@lc/plan-domain/sync'
+import type { AccountCalendar, CalendarChoice, InboxItem, SyncChoices } from '@lc/plan-domain/sync'
 
 /** What the host says about keeping the plan in one calendar connection, one account of an app; nothing secret. */
 export interface CalendarSyncStatus {
@@ -35,12 +35,25 @@ export interface CalendarSyncStatus {
   choices: SyncChoices
   /** The choice waits to be saved: nothing is written to the account until then */
   choosing: boolean
+  /** The sign-in may read the account's own calendars; Google needs a second sign-in for it */
+  reads: boolean
+  /** The account's own calendars the connection can show, as last read: the default first */
+  accountCalendars: AccountCalendar[]
+  /** When the account's calendars were last read, UTC epoch ms; null before the first read */
+  readAt: number | null
+  /** What stopped the last read: a problem the dialog explains, or what failed */
+  readError: string | null
+  /** Shown calendars the last read could not read; their events read before are still shown */
+  readFailed: string[]
+  /** Shown calendars the last read found gone from the account */
+  readGone: string[]
 }
 
-/** What the owner chose for one connection. */
+/** What the owner chose for one connection: what it receives, and which of the account's calendars it shows. */
 export interface ChoicesDraft {
   calendars: Record<string, CalendarChoice>
   sendNew: boolean
+  shown: string[]
 }
 
 /**
@@ -52,6 +65,7 @@ export const SIGN_IN_ENDS = [
   'failed',
   'denied',
   'scope',
+  'no-read',
   'client',
   'one-directory',
   'secret-id',

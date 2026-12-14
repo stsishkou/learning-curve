@@ -78,6 +78,17 @@ function problemNote(
       }
     case 'denied':
       return { text: m.sync_denied({ app }) }
+    case 'no-read':
+      return {
+        text: (
+          <>
+            {m.sync_no_read({ app })}{' '}
+            <a className="font-medium text-focus hover:underline" href={readUrlOf(connectUrl)}>
+              {m.sync_from_allow()}
+            </a>
+          </>
+        ),
+      }
     case 'failed':
       return {
         text: signInError ? m.sync_connect_failed_said({ app, words: signInError }) : m.sync_connect_failed({ app }),
@@ -127,6 +138,43 @@ function problemNote(
       return { text: m.sync_failed({ reason: code }) }
   }
 }
+
+const readUrlOf = (connectUrl: string) => `${connectUrl}${connectUrl.includes('?') ? '&' : '?'}read=1`
+
+/**
+ * What the last read of the account's own calendars found wrong, one note each: the read that failed, which keeps the
+ * events read before, and each shown calendar the account no longer has. A problem a round meets too (a sign-in to
+ * renew, a client refused) is told once, by the round's note.
+ */
+function readNotes(status: CalendarSyncStatus, connectUrl: string): { key: string; text: ReactNode }[] {
+  const { readError, readAt, readGone, accountCalendars } = status
+  const app = appName(status.provider)
+  const account = connectionName(status)
+  const notes: { key: string; text: ReactNode }[] = []
+  if (readError === 'scope') {
+    notes.push({
+      key: 'read',
+      text: (
+        <>
+          {m.sync_read_scope({ app })}{' '}
+          <a className="font-medium text-focus hover:underline" href={readUrlOf(connectUrl)}>
+            {m.sync_from_allow()}
+          </a>
+        </>
+      ),
+    })
+  } else if (readError && !SHARED_WITH_ROUND.has(readError)) {
+    const reason = readError === 'offline' ? m.sync_read_offline() : readError
+    notes.push({ key: 'read', text: m.sync_read_failed({ account, reason, when: readAt ? moment(readAt) : '—' }) })
+  }
+  for (const id of readGone) {
+    const name = accountCalendars.find((c) => c.id === id)?.name ?? id
+    notes.push({ key: `gone-${id}`, text: m.sync_read_gone({ name, account }) })
+  }
+  return notes
+}
+
+const SHARED_WITH_ROUND = new Set(['reconnect', 'client', 'api-off', 'mailbox'])
 
 /**
  * One calendar connection: signs its account in with the person's own OAuth client and shows how its sync stands and
@@ -193,6 +241,7 @@ export function CalendarSyncDialog(props: Props) {
     code === 'call'
       ? { text: m.sync_failed({ reason: failure || error }) }
       : code && problemNote(code, status, connectUrl)
+  const reading = connected && status.writable && !choosing ? readNotes(status, connectUrl) : []
 
   return (
     <Modal
@@ -280,6 +329,8 @@ export function CalendarSyncDialog(props: Props) {
             first={choosing}
             saving={working}
             saveLabel={choosing ? m.sync_save_and_sync() : m.sync_save_choices()}
+            accountCalendars={status.readAt === null ? null : status.accountCalendars}
+            readUrl={status.reads ? null : readUrlOf(connectUrl)}
             onSave={(choices) => void saveChoices(choices)}
           />
         )}
@@ -300,6 +351,11 @@ export function CalendarSyncDialog(props: Props) {
             {note.text}
           </p>
         )}
+        {reading.map((read) => (
+          <p key={read.key} className={`mt-3 ${NOTE}`} role="alert">
+            {read.text}
+          </p>
+        ))}
       </form>
     </Modal>
   )
