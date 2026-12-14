@@ -122,7 +122,10 @@ function subjectOf(plan: Plan, change: PlanChange): string {
       return ''
     case 'goal.draft':
     case 'goal.decide': {
-      const uids = change.type === 'goal.draft' ? change.goals.map((g) => g.uid) : [...change.keep.map((g) => g.uid), ...change.drop]
+      const uids =
+        change.type === 'goal.draft'
+          ? change.goals.map((g) => g.uid)
+          : [...change.keep.map((g) => g.uid), ...change.drop]
       const [only, ...others] = uids
       return only && !others.length ? (plan.events.find((e) => e.uid === only)?.title ?? '') : ''
     }

@@ -42,7 +42,7 @@ test('apply_update on a read-only host is refused with the reason', async () => 
   expect(JSON.stringify(answer.content)).toContain('The plan is read-only here')
 })
 
-test('apply_update takes drafted goals and refuses to keep one: keeping is the person\'s answer', async () => {
+test("apply_update takes drafted goals and refuses to keep one: keeping is the person's answer", async () => {
   const services = createPlanServices(createMemoryPorts())
   const client = await connected({}, services)
   const uid = 'certs-016@learning-curve'

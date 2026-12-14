@@ -62,9 +62,9 @@ test('a patch never writes a draft, and a goal is one line of at most 300 charac
   expect(() => parseChange({ type: 'goal.draft', goals: [{ uid: first.uid, goal: 'x'.repeat(301) }] })).toThrow()
   expect(() => parseChange({ type: 'goal.draft', goals: [] })).toThrow()
   expect(() => parseChange({ type: 'goal.decide', keep: [], drop: [] })).toThrow(/at least one/)
-  expect(() =>
-    parseChange({ type: 'goal.decide', keep: [{ uid: first.uid, goal: 'a' }], drop: [first.uid] }),
-  ).toThrow(/not both/)
+  expect(() => parseChange({ type: 'goal.decide', keep: [{ uid: first.uid, goal: 'a' }], drop: [first.uid] })).toThrow(
+    /not both/,
+  )
 })
 
 test('a draft survives the edits file, on a generated session and on an added one', () => {
@@ -83,7 +83,8 @@ test('a draft survives the edits file, on a generated session and on an added on
   ])
   const added = withAdded.added.at(-1)?.uid ?? ''
   const edits = apply([draft([first.uid, 'one'], [added, 'two'])], withAdded)
-  const again = parseEdits(JSON.parse(JSON.stringify(edits)))
+  const stored = JSON.stringify(edits)
+  const again = parseEdits(JSON.parse(stored))
   expect(again).toEqual(edits)
   expect(eventOf(again, added)?.goalDraft).toBe('two')
   const answered = apply([{ type: 'goal.decide', keep: [{ uid: added, goal: 'two' }], drop: [] }], again)

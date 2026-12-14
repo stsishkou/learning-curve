@@ -159,9 +159,7 @@ test('the guide counts the open sessions of each course without a goal, and thos
     ),
   }
   expect(validPlan(plan), JSON.stringify(validPlan.errors)).toBe(true)
-  expect(planGuide(plan, fixtureNow)).toContain(
-    `, ${open.length - 1} not done without a goal (1 with a draft waiting)`,
-  )
+  expect(planGuide(plan, fixtureNow)).toContain(`, ${open.length - 1} not done without a goal (1 with a draft waiting)`)
   expect(planGuide(plan, fixtureNow)).toContain('## Goals of sessions')
 })
 

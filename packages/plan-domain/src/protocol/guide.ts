@@ -1,6 +1,6 @@
 import { MIN_LOGGED } from '../core/accuracy'
-import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { goalOf } from '../core/brief'
+import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { isSession, plannedHours } from '../core/progress'
 import { studyTimeOf } from '../core/study-time'
 import type { Plan, PlanEvent } from '../core/types'

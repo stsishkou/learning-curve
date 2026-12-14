@@ -792,7 +792,7 @@ const CHANGES: Schema[] = [
   ),
   change(
     'goal.draft',
-    "Drafts a goal for sessions that have none: each waits on its session until the person keeps, edits or drops it in the planner, and the description stays as it is until they keep it. Only for sessions; never write a drafted goal into a description yourself.",
+    'Drafts a goal for sessions that have none: each waits on its session until the person keeps, edits or drops it in the planner, and the description stays as it is until they keep it. Only for sessions; never write a drafted goal into a description yourself.',
     {
       goals: {
         type: 'array',
