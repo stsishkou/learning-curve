@@ -119,7 +119,7 @@ export const TOOLS = [
     name: 'rebalance_calendar',
     title: 'Re-balance a calendar',
     description:
-      "Works out new days and times for the sessions of one calendar from a day on, keeping the order of the course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\"; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. It can take several seconds.",
+      "Works out new days and times for the sessions of one calendar from a day on, or of several in one room (`also`), keeping the order of each course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. A day's sessions take a study window each before one window takes two. A session no free stretch before the deadline holds whole may be split into sittings, as a last resort; the report says so. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\", its `calendars` and any `splits`; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. With `also`, `report` is the whole and `courses` gives each course's own report. It can take several seconds.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -173,6 +173,27 @@ export const TOOLS = [
           default: false,
           description:
             'Leave the sessions that stand outside the study hours where they are. Left out, the person\'s hours win: when the plan keeps a study time (`meta.studyTime`) or this call names `hoursFrom`, `hoursTo` or `days`, every session outside them moves into them and says so in `causes` ("outside-hours"); while the hours are only a guess from where the sessions stand, such a session keeps its slot.',
+        },
+        also: {
+          type: 'array',
+          minItems: 1,
+          description:
+            'Further courses re-balanced together with `calendar` in one room, in order of priority after it: a course higher up gets its aim first, and the ones below take the room it leaves. Each course keeps its own target and deadline, and each calendar is named once.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['calendar', 'mode'],
+            properties: {
+              calendar: { type: 'string', description: 'The `id` of the calendar.' },
+              mode: { type: 'string', enum: ['rhythm', 'deadline'], description: 'As `mode` above, for this course.' },
+              perDay: { type: 'number', exclusiveMinimum: 0, description: 'As `perDay` above, for this course.' },
+              deadline: {
+                type: 'string',
+                pattern: DAY,
+                description: "As `deadline` above, for this course: its calendar's milestone when left out.",
+              },
+            },
+          },
         },
         options: {
           type: 'boolean',

@@ -112,7 +112,10 @@ function subjectOf(plan: Plan, change: PlanChange): string {
         .filter(Boolean)
         .join(', ')
     case 'events.move':
-      return change.calendar ? (plan.calendars.find((c) => c.id === change.calendar)?.name ?? '') : ''
+      return (change.calendars ?? (change.calendar ? [change.calendar] : []))
+        .map((id) => plan.calendars.find((c) => c.id === id)?.name ?? '')
+        .filter(Boolean)
+        .join(', ')
     case 'events.done': {
       const [only, ...others] = change.uids
       return only && !others.length ? (plan.events.find((e) => e.uid === only)?.title ?? '') : ''

@@ -515,7 +515,7 @@
   "shift_week_earlier": "−1 неделя",
   "shift_count": "Занятий будет перенесено: {count}",
   "reschedule": "Перепланировать",
-  "reschedule_hint": "Сдвиньте незавершённые занятия на дни или часы или перераспределите один календарь: больше занятий в день, чтобы закончить раньше, меньше, чтобы разгрузить недели, или равномерно до дедлайна. Завершённые занятия остаются на месте; любое изменение можно отменить в истории.",
+  "reschedule_hint": "Сдвиньте незавершённые занятия на дни или часы или перераспределите один курс или несколько: больше занятий в день, чтобы закончить раньше, меньше, чтобы разгрузить недели, или равномерно до дедлайна. Завершённые занятия остаются на месте; любое изменение можно отменить в истории.",
   "reschedule_mode": "Что сделать",
   "reschedule_move": "Сдвинуть",
   "reschedule_rebalance": "Перераспределить",
@@ -593,8 +593,67 @@
   "reschedule_reason_no_lab_block": "Для «{title}» нужны два свободных часа подряд, а в часах учёбы их нет.",
   "reschedule_reason_limit": "Некоторым занятиям нет места в пределах года: расширьте часы учёбы или разрешите превысить бюджет.",
   "reschedule_reason_not_proven": "Поиск остановлен по времени, поэтому может найтись расписание лучше.",
+  "reschedule_order": "Очерёдность",
+  "reschedule_order_hint": "Курс выше получает место первым. С дедлайном курс идёт равномерно до него. Без дедлайна — в своём темпе и заканчивает не позже, чем сейчас, или в ритме, выбранном для него. Новый дедлайн сохранится как дедлайн календаря.",
+  "reschedule_order_up": "Поднять «{name}»",
+  "reschedule_order_down": "Опустить «{name}»",
+  "reschedule_course_deadline": "Дедлайн «{name}»",
+  "reschedule_course_rhythm": "Ритм «{name}»",
+  "reschedule_course_keep": "Как сейчас, до {day}",
+  "reschedule_courses": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} курс",
+        "countPlural=few": "{count} курса",
+        "countPlural=many": "{count} курсов",
+        "countPlural=*": "{count} курса"
+      }
+    }
+  ],
+  "reschedule_gives_way": "Уступает место курсам выше.",
+  "reschedule_reason_split": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заход.",
+        "partsPlural=few": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода.",
+        "partsPlural=many": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заходов.",
+        "partsPlural=*": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода."
+      }
+    }
+  ],
+  "reschedule_reason_split_any": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заход.",
+        "partsPlural=few": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода.",
+        "partsPlural=many": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заходов.",
+        "partsPlural=*": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода."
+      }
+    }
+  ],
   "reschedule_working": "Подбираю лучшее расписание…",
-  "reschedule_need_calendar": "Для перераспределения выберите один календарь",
+  "reschedule_need_calendar": "Для перераспределения выберите хотя бы один календарь",
   "reschedule_failed": "Не удалось рассчитать: {reason}",
   "reschedule_apply": "Применить",
   "reschedule_show": "Показать в календаре",

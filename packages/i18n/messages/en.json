@@ -501,7 +501,7 @@
   "shift_week_earlier": "−1 week",
   "shift_count": "Sessions that will move: {count}",
   "reschedule": "Reschedule",
-  "reschedule_hint": "Move the open sessions by days or hours, or re-balance one calendar: more sessions a day to finish sooner, fewer to ease the weeks, or evenly up to its deadline. Done sessions stay; every change can be undone from the history.",
+  "reschedule_hint": "Move the open sessions by days or hours, or re-balance one course or several: more sessions a day to finish sooner, fewer to ease the weeks, or evenly up to its deadline. Done sessions stay; every change can be undone from the history.",
   "reschedule_mode": "What to do",
   "reschedule_move": "Move",
   "reschedule_rebalance": "Re-balance",
@@ -575,8 +575,61 @@
   "reschedule_reason_no_lab_block": "“{title}” needs two free hours in a row, and the study hours have none.",
   "reschedule_reason_limit": "Some sessions find no room within a year: widen the study hours or allow going over the budget.",
   "reschedule_reason_not_proven": "The search stopped at its time limit, so a better placement may exist.",
+  "reschedule_order": "Priority",
+  "reschedule_order_hint": "A course higher up gets its room first. With a deadline a course goes evenly towards it. Without one it keeps its own pace and ends no later than it does now, or goes at the rhythm picked for it. A new deadline is kept as the calendar's deadline.",
+  "reschedule_order_up": "Move “{name}” up",
+  "reschedule_order_down": "Move “{name}” down",
+  "reschedule_course_deadline": "Deadline of “{name}”",
+  "reschedule_course_rhythm": "Rhythm of “{name}”",
+  "reschedule_course_keep": "As now, done by {day}",
+  "reschedule_courses": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} course",
+        "countPlural=*": "{count} courses"
+      }
+    }
+  ],
+  "reschedule_gives_way": "Gives way to the courses above.",
+  "reschedule_reason_split": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "“{title}” takes {hours}, and before {deadline} no window holds more than {longest}: it goes in {parts} sitting.",
+        "partsPlural=*": "“{title}” takes {hours}, and before {deadline} no window holds more than {longest}: it goes in {parts} sittings."
+      }
+    }
+  ],
+  "reschedule_reason_split_any": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "“{title}” takes {hours}, and no window holds more than {longest}: it goes in {parts} sitting.",
+        "partsPlural=*": "“{title}” takes {hours}, and no window holds more than {longest}: it goes in {parts} sittings."
+      }
+    }
+  ],
   "reschedule_working": "Working out the best placement…",
-  "reschedule_need_calendar": "Re-balancing needs one calendar",
+  "reschedule_need_calendar": "Re-balancing needs at least one calendar",
   "reschedule_failed": "Could not work it out: {reason}",
   "reschedule_apply": "Apply",
   "reschedule_show": "Show on the calendar",

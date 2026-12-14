@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-08 at 117ec80. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-14 at 6de75a6. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are eight. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -17,7 +17,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 
 | Placer | Code | Used by | Study windows | Blocked days | Day limit | Weekly budget | Course order |
 |---|---|---|---|---|---|---|---|
-| Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes | yes | yes | yes | yes |
+| Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes, one window each first | yes, per course | yes | yes | yes, and courses in priority |
 | Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | **no** | yes, with an over-budget offer | **no** |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
@@ -25,6 +25,9 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app | to now | n/a | **no** | **no** | takes the next one |
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
+
+Only re-balance spreads a day's sessions over its windows and splits a session into sittings, as a last resort
+(14 Dec); the others place whole sessions where they first fit.
 
 Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 

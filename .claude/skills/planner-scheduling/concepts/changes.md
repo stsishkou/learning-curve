@@ -1,6 +1,6 @@
 # Changes and history
 
-Reviewed: 2026-12-06 at 8dba929. Source of truth: `CLAUDE.md`, the paragraphs on `PlanChange` and the update protocol; `packages/plan-domain/src/core/changes.ts`; `packages/plan-domain/src/core/history.ts`; `packages/plan-domain/src/protocol/`.
+Reviewed: 2026-12-14 at 6de75a6. Source of truth: `CLAUDE.md`, the paragraphs on `PlanChange` and the update protocol; `packages/plan-domain/src/core/changes.ts`; `packages/plan-domain/src/core/history.ts`; `packages/plan-domain/src/protocol/`.
 
 This leaf keeps only what scheduling work adds to the repository's rules on edits. To list the change kinds, read the `PlanChange` union in `changes.ts`.
 
@@ -15,7 +15,7 @@ This leaf keeps only what scheduling work adds to the repository's rules on edit
 - **Days off are changes of their own** (6 Dec): `day.save`, `day.remove` and `events.slide` are in `UPDATE_CHANGE_TYPES`, the schema and the guide; `day.save` with `slide: true` does both in one step, which is how a change that needs a second one stays one Undo: put the follow-up inside the change, not beside it, and a preview warns of each open session left on a day an update sets apart (`ruleWarnings` with the plan it started from). See [Time off](../features/time-off.md).
 
 - **One action of the person is one `PlanChange`,** one history step and one Undo.
-- **A re-balance is stored as one `events.move` with `reason: 'rebalance'`.** A deadline typed in the dialog is stored as its own step before the moves.
+- **A re-balance is stored as one `events.move` with `reason: 'rebalance'`.** A deadline typed in the dialog is stored as its own step before the moves. Since 14 Dec the move may carry `calendars`, every course of a re-balance of several (history names them all), and `splits`, sessions cut into sittings, applied as `event.split` inside the same step, with `moves` empty when a re-balance only splits: the follow-up rides inside the change, as `day.save` with `slide` does.
 - **A scoped edit of a repeat** (this one, the following ones, or all) is built by `modules/planner/src/features/edit-event/model/scoped-save.ts` and is still one change.
 - **Chat, MCP and `POST /api/plan-update` send an update,** a list of changes. The guide (`packages/plan-domain/src/protocol/guide.ts`) tells a model which change fits which case: time off, a late start, another time of day, more or fewer sessions a day.
 
