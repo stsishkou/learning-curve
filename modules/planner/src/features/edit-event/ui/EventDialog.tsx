@@ -48,16 +48,20 @@ import {
   Timer,
   Trash2,
 } from '@lc/ui'
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { ratioOf, reminderText, useKept } from '../../../shared/lib'
 import {
   AwaySwitchFields,
+  DayOffAsk,
   MarkdownText,
   PartMark,
+  planWithBusyDay,
   RepeatScopeDialog,
   SittingBar,
   sittingLabel,
+  useDayOffAsk,
+  type Rebalance,
 } from '../../../shared/ui'
 import { repeatText } from '../model/repeat-text'
 import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
@@ -140,6 +144,8 @@ interface Props {
   onTimeOff?: ((away: TimeOff) => void) | undefined
   /** The event's notes, drawn under its description; told whether the card is expanded */
   renderNotes?: ((card: { expanded: boolean }) => ReactNode) | undefined
+  /** Present where a course can be re-balanced: a new busy whole day over open sessions offers it first */
+  rebalance?: Rebalance | undefined
 }
 
 const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
@@ -168,6 +174,7 @@ export function EventDialog({
   reminders,
   onTimeOff,
   renderNotes,
+  rebalance,
 }: Props) {
   // A closing dialog fades out with what it showed, not with the empty form for a new event.
   const kept = useKept(
@@ -191,6 +198,16 @@ export function EventDialog({
   // A new event's form stays beside its draft, which shows the event on the page while it is filled in.
   const big = expanded && event !== null
   const formId = useId()
+  // The new event's fields as they stand: a busy whole day asks about the open sessions on its days.
+  const [typed, setTyped] = useState<NewEvent | null>(null)
+  const busyDay = useMemo(() => (draft && !event ? planWithBusyDay(plan, typed) : null), [plan, typed, draft, event])
+  const dayOff = useDayOffAsk(
+    canEdit ? rebalance : undefined,
+    plan,
+    busyDay,
+    typed?.start.slice(0, 10) ?? '',
+    kept.open && busyDay !== null,
+  )
   const inside = useRef<HTMLSpanElement>(null)
   // Expand goes away when the window narrows: the focus it had would leave the dialog, so Close takes it.
   useLayoutEffect(() => {
@@ -361,7 +378,7 @@ export function EventDialog({
       >
         {m.cancel()}
       </Button>
-      <Button primary type="submit" form={formId} disabled={busy}>
+      <Button primary type="submit" form={formId} disabled={busy || (busyDay !== null && dayOff.waiting)}>
         {m.save()}
       </Button>
     </>
@@ -605,12 +622,18 @@ export function EventDialog({
               {
                 type: 'event.add',
                 event: { ...values, ...(reminder === undefined || reminder === 'usual' ? {} : { reminder }) },
+                // One change, so one press of Undo takes back the day and what it moved together.
+                ...(busyDay && !values.rrule ? dayOff.follow : {}),
               },
               'close',
             )
           }
           onProblem={setError}
-          onValues={onDraftChange}
+          onValues={(values) => {
+            setTyped(values)
+            onDraftChange?.(values)
+          }}
+          ask={busyDay && <DayOffAsk ask={dayOff} plan={plan} after={busyDay} />}
         />
       )}
       {event && editing && (

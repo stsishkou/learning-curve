@@ -10,19 +10,22 @@ import {
   nowMinsk,
   parseLocal,
   PERSONAL_CALENDAR,
+  slideMoves,
   splitInHalves,
   toLocalString,
+  type NewEvent as NewPlanEvent,
   type Plan,
   type PlanChange,
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { RebalanceAnswer } from '@lc/plan-domain/rebalance'
 import { dateTimeField, findDateTimeField, modalScroller, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import { sittingLabel } from '../../../shared/ui'
+import { sittingLabel, type Rebalance } from '../../../shared/ui'
 import { EVENT_EXPANDED_KEY } from '../model/use-event-expanded'
 import { EventDialog } from './EventDialog'
 
@@ -1440,5 +1443,80 @@ export const TimeAwayHasItsSwitches: Story = {
       uid: dacha.uid,
       patch: { dayOff: true, study: false },
     })
+  },
+}
+
+/** A host whose re-balance slides the course's sessions past the days */
+const sliding: Rebalance = (plan, request) => {
+  const moves = slideMoves(plan, { from: request.from, calendars: [request.calendar] })
+  const answer: RebalanceAnswer = {
+    moves,
+    report: {
+      finish: '2027-01-20',
+      finishBefore: '2027-01-19',
+      deadline: null,
+      peakWeek: 11,
+      peakWeekBefore: 11,
+      peakDay: 2,
+      overWeeks: [],
+      moved: moves.length,
+      late: 0,
+      lateBefore: 0,
+      unplaced: 0,
+      provenBest: true,
+      reasons: [],
+      causes: {},
+    },
+  }
+  return Promise.resolve(answer)
+}
+const studyDay = upcoming.start.slice(0, 10)
+const busyDraft: NewPlanEvent = {
+  calendar: PERSONAL_CALENDAR,
+  title: 'Занято',
+  start: `${studyDay}T15:00`,
+  end: `${studyDay}T16:00`,
+  description: '',
+  availability: 'busy',
+}
+const sentWith = (args: { onChange: { mock: { lastCall?: [PlanChange, ...unknown[]] | undefined } } }) => {
+  const change = args.onChange.mock.lastCall?.[0]
+  if (change?.type !== 'event.add') throw new Error('not an event.add')
+  return change
+}
+
+/**
+ * A busy whole day typed by hand over open sessions asks what to do with them, as Days off does: re-balancing their
+ * courses from that day first, with its cost; Save sends the day and the moves as one change.
+ */
+export const ABusyWholeDayAsksFirstToReBalance: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await expect(await body.findByRole('radio', { name: m.day_off_ask_rebalance() })).toBeChecked()
+    await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change.event).toMatchObject({ allDay: true, availability: 'busy', start: `${studyDay}T00:00` })
+    await expect(change.moves?.map((move) => move.uid)).toContain(upcoming.uid)
+  },
+}
+
+/** Unticking "count as busy" makes the day a marker: the ask goes, and Save sends the event alone. */
+export const AFreeWholeDayAsksNothing: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await body.findByRole('radio', { name: m.day_off_ask_rebalance() })
+    await userEvent.click(body.getByLabelText(m.field_count_busy()))
+    await expect(body.queryByRole('radio', { name: m.day_off_ask_rebalance() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change).not.toHaveProperty('moves')
+    await expect(change).not.toHaveProperty('slide')
   },
 }

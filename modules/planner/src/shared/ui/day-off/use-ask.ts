@@ -1,5 +1,9 @@
 import {
+  applyChange,
+  applyEdits,
   blockedDays,
+  emptyEdits,
+  type NewEvent,
   sessionsNewlyBlocked,
   slideMoves,
   type Plan,
@@ -36,6 +40,19 @@ export interface DayOffAskState {
   follow: { slide?: true; moves?: SessionMove[] }
   /** The re-balance is the choice and is still worked out: the change waits */
   waiting: boolean
+}
+
+/**
+ * The plan with `event` added, when it is a busy whole day that a form asks about: null for anything else, or for one
+ * the plan would refuse.
+ */
+export function planWithBusyDay(plan: Plan, event: NewEvent | null): Plan | null {
+  if (!event?.allDay || event.availability !== 'busy' || event.rrule) return null
+  try {
+    return applyEdits(plan, applyChange(plan, emptyEdits(), { type: 'event.add', event })).plan
+  } catch {
+    return null
+  }
 }
 
 const ids = new WeakMap<Plan, number>()

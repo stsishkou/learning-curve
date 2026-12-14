@@ -21,7 +21,7 @@ import {
   type Reminder,
 } from '@lc/plan-domain'
 import { FIELD, INPUT } from '@lc/ui'
-import { useEffect, useId, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useState, type ReactNode, type SubmitEvent } from 'react'
 
 import { EVENT_REMINDERS, reminderText } from '../../../shared/lib'
 import { DateField, TimeField } from '../../../shared/ui'
@@ -122,6 +122,8 @@ interface Props {
    * form still keeps the event's reminder, for the calendars the plan is exported to
    */
   reminders?: { on: boolean; lead: number } | undefined
+  /** What a new busy whole day asks about the open sessions on its days: shown under the switch that makes it busy */
+  ask?: ReactNode | undefined
 }
 
 export function EventForm({
@@ -141,6 +143,7 @@ export function EventForm({
   reminder,
   reminders,
   onTimeOff,
+  ask,
 }: Props) {
   const ids = useId()
   const [title, setTitle] = useState(initial.title)
@@ -571,6 +574,7 @@ export function EventForm({
           <p id={`${ids}-busy-hint`} className="text-[12.5px] text-muted">
             {m.field_count_busy_hint()}
           </p>
+          {!free && !repeats && ask && <div className="mt-1.5">{ask}</div>}
         </div>
       )}
       <label className={FIELD}>

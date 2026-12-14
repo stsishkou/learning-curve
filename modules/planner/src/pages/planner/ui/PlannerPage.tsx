@@ -1071,6 +1071,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             : undefined
         }
         onBooked={unfinished.openBooked}
+        rebalance={canEdit ? rebalance : undefined}
         onOpen={(uid) => {
           const sitting = plan.events.find((e) => e.uid === uid)
           if (sitting) selectSitting(sitting)
