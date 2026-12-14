@@ -302,7 +302,7 @@ const paragraph = (text: string) => (_: string, element: Element | null) =>
   element?.tagName === 'P' && element.textContent === text
 
 /** The same days off bind the courses that run past them */
-const holidays = { kind: 'days-off', days: ['2026-12-31', '2027-01-01'] } as const
+const holidays: RebalanceReport['reasons'][number] = { kind: 'days-off', days: ['2026-12-31', '2027-01-01'] }
 /** Practical Python, at about 0.65 sessions a study day, kept at one in two days: it ends later by its pace alone */
 const slower = (): RebalanceResult => {
   const { courses = [], ...rest } = several()
