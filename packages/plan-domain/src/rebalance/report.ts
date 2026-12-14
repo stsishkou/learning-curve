@@ -138,9 +138,9 @@ export function reportOf(input: ReportInput): RebalanceReport {
   const lastWeek = weekOf(until)
   const roomWeeks = [...room.weeks]
     .filter(([week]) => week <= lastWeek)
-    .map(([week, { left }]) => ({
+    .map(([week, budgetRoom]) => ({
       week,
-      left: round(left),
+      left: round(budgetRoom.left),
       free: round(free.get(week) ?? 0),
       used: round(perWeek.get(week) ?? 0),
     }))
