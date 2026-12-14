@@ -79,20 +79,20 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 
 ## Packing
 
-- **IN-pack-hour** (planned) Consecutive short lessons of one module pack into the fewest one-hour sessions that hold
+- **IN-pack-hour** (holds) Consecutive short lessons of one module pack into the fewest one-hour sessions that hold
   them at the pace, spread as evenly as they fit.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-pack-module** (planned) A session never holds lessons of two modules.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-pack-long** (planned) A study lesson longer than an hour is one-hour sessions of its own; a lab is its two-hour
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "short lessons of a module pack into the fewest one-hour sessions, spread evenly (IN-pack-hour)"
+- **IN-pack-module** (holds) A session never holds lessons of two modules.
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a session never holds lessons of two modules (IN-pack-module)"
+- **IN-pack-long** (holds) A study lesson longer than an hour is one-hour sessions of its own; a lab is its two-hour
   block; an exam, or a quiz over an hour, is one sitting of whole hours.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-pack-unknown** (planned) A module with no stated length is one hour, as before, with all its lessons in it;
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a long lesson is hours of its own, a lab its block, an exam one sitting (IN-pack-long)"
+- **IN-pack-unknown** (holds) A module with no stated length is one hour, as before, with all its lessons in it;
   lessons without a length share what the stated length leaves.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-pack-titles** (planned) A packed session is titled by its module, with `(i/n)` when the module has several, and
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a module with no stated length is one hour with all its lessons; missing lengths share the rest (IN-pack-unknown)"
+- **IN-pack-titles** (holds) A packed session is titled by its module, with `(i/n)` when the module has several, and
   its description lists its lessons with their page lengths and links after the generated line.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a packed session is titled by its module and lists its lessons after the generated line (IN-pack-titles)"
 
 ## Pace
 
@@ -101,11 +101,12 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
   Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
 - **IN-pace-shown** (planned) The form shows the pace with the count it came from, and the person may change it.
   Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-pace-lengths** (planned) Stated lengths are multiplied by the pace before packing.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-pace-once** (planned) A session whose length came from a stated length at a pace other than ×1 is `paced`, so
+- **IN-pace-lengths** (holds) Stated lengths are multiplied by the pace before packing.
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "stated lengths take the pace before they pack, and those sessions are paced (IN-pace-lengths, IN-pace-once)"
+- **IN-pace-once** (holds) A session whose length came from a stated length at a pace other than ×1 is `paced`, so
   the forecast does not multiply it by the pace again.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a course planned at its pace keeps its planned finish in the forecast (IN-pace-once)"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a session course.add marks paced is stored paced, and only true is taken (IN-pace-once)"
 
 ## Agents
 

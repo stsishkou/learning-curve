@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest'
 
+import { paceForecast } from '../insights/forecast'
 import { previewUpdate } from '../protocol/update'
 import { sessionBrief } from './brief'
-import { markModuleLine, parseModules, planCourse, type CourseInput } from './course-plan'
+import { applyChange } from './changes'
+import { markModuleLine, moduleHours, parseModules, planCourse, statedMinutes, type CourseInput } from './course-plan'
 import { parseLocal } from './dates'
+import { applyEdits, emptyEdits } from './edits'
 import type { Plan, PlanEvent } from './types'
 
 const busy = (uid: string, start: string, end: string, more: Partial<PlanEvent> = {}): PlanEvent => ({
@@ -253,4 +256,167 @@ test('the change adds the course with no rule broken', () => {
   expect(preview.warnings).toEqual([])
   // Every plan has «Личное», the calendar of time away.
   expect(preview.calendars.map((c) => c.name)).toEqual(['Личное', 'Agents Course'])
+})
+
+const LANGGRAPH = [
+  'AI Agents in LangGraph',
+  '  Introduction — 6 мин https://academy.test/intro',
+  '  Build an Agent from Scratch — 13 мин',
+  '  LangGraph Components — 19 мин',
+  '  Agentic Search Tools — 6 мин',
+  '  Persistence and Streaming — 9 мин',
+  '  Human in the loop — 15 мин',
+  '  Essay Writer — 18 мин',
+  '  LangChain Resources — 2 мин',
+  '  Conclusion — 5 мин',
+  '  Тест: Quiz — 10 мин',
+].join('\n')
+
+const sessionsOf = (course: Partial<CourseInput>) => planCourse(planOf(), input(course), NOW).change.sessions
+
+test('a line indented under a module is its lesson, and a line may end in its link', () => {
+  const [module] = parseModules(LANGGRAPH)
+  expect(parseModules(LANGGRAPH)).toHaveLength(1)
+  expect(module?.minutes).toBeNull()
+  expect(module?.lessons).toHaveLength(10)
+  expect(module?.lessons?.[0]).toEqual({
+    title: 'Introduction',
+    minutes: 6,
+    kind: 'study',
+    link: 'https://academy.test/intro',
+  })
+  expect(module?.lessons?.at(-1)).toMatchObject({ title: 'Quiz', minutes: 10, kind: 'quiz' })
+  expect(statedMinutes(module ?? { title: '', minutes: null, kind: 'study' })).toBe(103)
+})
+
+test('a paste indented as a whole stays a list of modules, and a module may end in its link', () => {
+  const modules = parseModules('  Intro — 1h https://academy.test/intro\n  Tools — 30m')
+  expect(modules.map((module) => [module.title, module.minutes, module.link, module.lessons])).toEqual([
+    ['Intro', 60, 'https://academy.test/intro', undefined],
+    ['Tools', 30, undefined, undefined],
+  ])
+})
+
+test('short lessons of a module pack into the fewest one-hour sessions, spread evenly (IN-pack-hour)', () => {
+  const sessions = sessionsOf({ modules: parseModules(LANGGRAPH) })
+  expect(sessions.map((s) => [s.title, (parseLocal(s.end) - parseLocal(s.start)) / 3_600_000])).toEqual([
+    ['AI Agents in LangGraph (1/2)', 1],
+    ['AI Agents in LangGraph (2/2)', 1],
+  ])
+  // 103 minutes in two sessions: 53 and 50, not 60 and 43.
+  const [first] = sessions
+  expect(first?.description.split('\n')).toEqual([
+    'AI Agents in LangGraph (1 ч 43 мин), часть 1 из 2.',
+    'Introduction (6 мин) https://academy.test/intro',
+    'Build an Agent from Scratch (13 мин)',
+    'LangGraph Components (19 мин)',
+    'Agentic Search Tools (6 мин)',
+    'Persistence and Streaming (9 мин)',
+  ])
+})
+
+test('a session never holds lessons of two modules (IN-pack-module)', () => {
+  const text = ['Graphs', '  State — 10 мин', '  Edges — 10 мин', 'Tools', '  Calling — 10 мин'].join('\n')
+  expect(sessionsOf({ modules: parseModules(text) }).map((s) => s.title)).toEqual(['Graphs', 'Tools'])
+})
+
+test('a long lesson is hours of its own, a lab its block, an exam one sitting (IN-pack-long)', () => {
+  const text = [
+    'Agents',
+    '  Intro — 20 мин',
+    '  Deep dive — 1 ч 30 мин',
+    '  Recap — 20 мин',
+    '  Лаба: Build it — 30 мин',
+    '  Экзамен: Final — 1 ч 20 мин',
+    '  Wrap — 10 мин',
+  ].join('\n')
+  const sessions = sessionsOf({ modules: parseModules(text) })
+  expect(
+    sessions.map((s) => [s.title, s.kind ?? 'study', (parseLocal(s.end) - parseLocal(s.start)) / 3_600_000]),
+  ).toEqual([
+    ['Agents (1/5)', 'study', 1],
+    ['Agents (2/5)', 'study', 1],
+    ['Agents (3/5)', 'study', 1],
+    ['Agents (4/5)', 'study', 1],
+    ['Лаба 1: Build it', 'lab', 2],
+    ['Экзамен: Final', 'exam', 2],
+    ['Agents (5/5)', 'study', 1],
+  ])
+  expect(sessions[1]?.description).toContain('Deep dive (1 ч 30 мин), часть 1 из 2')
+})
+
+test('a module with no stated length is one hour with all its lessons; missing lengths share the rest (IN-pack-unknown)', () => {
+  const unknown = sessionsOf({ modules: parseModules('Setup\n  Install\n  Configure') })
+  expect(unknown.map((s) => [s.title, s.paced])).toEqual([['Setup', undefined]])
+  expect(unknown[0]?.description).toContain('Install\nConfigure')
+  const shared = parseModules('Chapter — 1 ч 40 мин\n  Intro — 20 мин\n  Body\n  Practice')
+  expect(sessionsOf({ modules: shared }).map((s) => s.title)).toEqual(['Chapter (1/2)', 'Chapter (2/2)'])
+})
+
+test('a packed session is titled by its module and lists its lessons after the generated line (IN-pack-titles)', () => {
+  const [session] = sessionsOf({
+    link: 'https://academy.test/course',
+    modules: parseModules('Graphs\n  State — 10 мин https://academy.test/state\n  Тест: Check — 5 мин').map((m) => ({
+      ...m,
+      goal: 'граф запускается',
+    })),
+  })
+  expect(session?.title).toBe('Graphs')
+  expect(session?.description).toBe(
+    [
+      'Course: https://academy.test/course',
+      'Graphs (15 мин).',
+      'State (10 мин) https://academy.test/state',
+      'Тест: Check (5 мин)',
+      'Done: граф запускается',
+    ].join('\n'),
+  )
+  expect(sessionBrief({ title: session?.title ?? '', description: session?.description ?? '' })).toMatchObject({
+    moduleMinutes: 15,
+    goal: 'граф запускается',
+    lines: ['State (10 мин) https://academy.test/state', 'Тест: Check (5 мин)'],
+  })
+})
+
+test('stated lengths take the pace before they pack, and those sessions are paced (IN-pace-lengths, IN-pace-once)', () => {
+  const modules = parseModules('Graphs\n  State — 40 мин\n  Edges — 30 мин\nNotes — 50 мин\nЛаба: Build — 30 мин\nOpen')
+  const plain = sessionsOf({ modules })
+  expect(plain.map((s) => [s.title, s.paced])).toEqual([
+    ['Graphs (1/2)', undefined],
+    ['Graphs (2/2)', undefined],
+    ['Notes', undefined],
+    ['Лаба 1: Build', undefined],
+    ['Open', undefined],
+  ])
+  const slow = sessionsOf({ modules, pace: 1.3 })
+  expect(slow.map((s) => [s.title, s.paced])).toEqual([
+    ['Graphs (1/2)', true],
+    ['Graphs (2/2)', true],
+    ['Notes (1/2)', true],
+    ['Notes (2/2)', true],
+    ['Лаба 1: Build', undefined],
+    ['Open', undefined],
+  ])
+  const quick = sessionsOf({ modules, pace: 0.8 })
+  expect(quick.map((s) => s.title)).toEqual(['Graphs', 'Notes', 'Лаба 1: Build', 'Open'])
+  expect(moduleHours(modules[0] ?? { title: '', minutes: null, kind: 'study' }, 0.8)).toBe(1)
+})
+
+const loggedAt = (uid: string, start: string): PlanEvent =>
+  busy(uid, start, start.replace('T10', 'T11'), { calendar: 'old', done: true, actual: 78 })
+
+test('a course planned at its pace keeps its planned finish in the forecast (IN-pace-once)', () => {
+  const course = planCourse(planOf(), input({ modules: parseModules('Notes — 50 мин\nMore — 50 мин'), pace: 1.3 }), NOW)
+  const logged = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-09'].map((day, i) =>
+    loggedAt(`old-${i}`, `${day}T10:00`),
+  )
+  const base = {
+    ...planOf(logged),
+    calendars: [...planOf().calendars, { id: 'old', name: 'Old', color: '#111111', isNew: false }],
+  }
+  const plan = applyEdits(base, applyChange(base, emptyEdits(), course.change, NOW)).plan
+  const id = plan.calendars.find((c) => c.name === 'Agents Course')?.id ?? ''
+  const forecast = paceForecast(plan, NOW, id)
+  expect(forecast.basis).toBe('all')
+  expect(forecast.needed).toBeCloseTo(forecast.remaining)
 })
