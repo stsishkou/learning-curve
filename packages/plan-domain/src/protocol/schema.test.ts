@@ -2,6 +2,7 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { expect, test } from 'vitest'
 
+import { isSession } from '../core/progress'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { compactPlan, planBrief, planGuide } from './guide'
 import { PLAN_SCHEMA, UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from './schema'
@@ -126,6 +127,42 @@ test('what the schema refuses the parser refuses too', () => {
     expect(validUpdate(update), JSON.stringify(update)).toBe(false)
     expect(() => parseUpdate(update), JSON.stringify(update)).toThrow()
   }
+})
+
+test('a goal is drafted by an update and kept only by the person: an update with goal.decide is refused', () => {
+  const uid = 'certs-001@learning-curve'
+  const drafted = { changes: [{ type: 'goal.draft', goals: [{ uid, goal: 'доступ есть' }] }] }
+  expect(validUpdate(drafted), JSON.stringify(validUpdate.errors)).toBe(true)
+  expect(previewUpdate(fixtureBase, parseUpdate(drafted).changes).problem).toBeNull()
+  const decided = { changes: [{ type: 'goal.decide', keep: [{ uid, goal: 'доступ есть' }], drop: [] }] }
+  expect(validUpdate(decided)).toBe(false)
+  expect(() => parseUpdate(decided)).toThrow("Change 1 (goal.decide): goal.decide is the person's answer")
+  const patched = { changes: [{ type: 'event.patch', uid, patch: { goalDraft: 'x' } }] }
+  expect(validUpdate(patched)).toBe(false)
+  expect(() => parseUpdate(patched)).toThrow(/never patched/)
+})
+
+test('the guide counts the open sessions of each course without a goal, and those with a draft waiting', () => {
+  const open = fixtureBase.events.filter((e) => e.calendar === 'hfllm' && isSession(e) && !e.done)
+  const [first, second] = open
+  if (!first || !second) throw new Error('The fixture plan has fewer than two open hfllm sessions')
+  const plan = {
+    ...fixtureBase,
+    events: fixtureBase.events.map((e) =>
+      e.calendar !== 'hfllm' || !isSession(e) || e.done
+        ? e
+        : e.uid === first.uid
+          ? { ...e, description: 'Done: модель загружена' }
+          : e.uid === second.uid
+            ? { ...e, description: '', goalDraft: 'черновик' }
+            : { ...e, description: '' },
+    ),
+  }
+  expect(validPlan(plan), JSON.stringify(validPlan.errors)).toBe(true)
+  expect(planGuide(plan, fixtureNow)).toContain(
+    `, ${open.length - 1} not done without a goal (1 with a draft waiting)`,
+  )
+  expect(planGuide(plan, fixtureNow)).toContain('## Goals of sessions')
 })
 
 test('the guide carries an example that continues a session', () => {

@@ -140,8 +140,8 @@ refuses the field (as it refuses the stopwatch's), only the two goal changes wri
   its `Done:` line (`withGoal`, the text as the person left it), each dropped one only loses the draft; every named
   session must have a draft. One change, one undo step.
 
-**`protocol/`**: both in `UPDATE_SCHEMA` and `UPDATE_CHANGE_TYPES`, `goalDraft` in `PLAN_SCHEMA`'s event, the two
-cases in `parseChange`, the guide's table and a section "Goals of sessions":
+**`protocol/`**: `goal.draft` in `UPDATE_SCHEMA` and `UPDATE_CHANGE_TYPES` (`goal.decide` in neither), `goalDraft`
+in `PLAN_SCHEMA`'s event, the two cases in `parseChange`, the guide's table and a section "Goals of sessions":
 
 > A session's goal is its `Done:` line. To give sessions that have none a goal, send `goal.draft` with one line per
 > session: how to tell that session is finished, drawn from its title, its module and its place in the module; never
@@ -149,8 +149,9 @@ cases in `parseChange`, the guide's table and a section "Goals of sessions":
 > tools refuse it. Never write a goal you drafted into a description yourself.
 
 The guide's calendar lines gain `N without a goal` per course, so an agent sees the gap without reading every
-description. `agentRefusal(changes)` in `protocol/` names the first change only the person may send
-(`goal.decide`), with its message; MCP `apply_update` and `POST /api/plan-update` call it and refuse.
+description. Both agent doors, MCP `apply_update` and `POST /api/plan-update`, read an update with `parseUpdate`, which
+already refuses a type outside `UPDATE_CHANGE_TYPES`; `PERSON_ONLY_CHANGES` in `schema.ts` gives `goal.decide` its own
+reason there. The planner saves through its server functions with `parseChange`, so the person's answer passes.
 
 **`insights/study-hours.ts`** (S6 and S7):
 
@@ -364,7 +365,7 @@ Each rule is written `planned` first and moves to `holds` with its pin as it lan
 | Call | Cost if wrong |
 |---|---|
 | A draft is plan data (`goalDraft` in `edits.json`) through the update protocol, not a store of proposals | A draft takes an undo step of its own; history grows by one step per draft batch. Moving drafts to a store later is a port and a migration of the field |
-| MCP `apply_update` and `/api/plan-update` refuse `goal.decide`; `event.patch` cannot write `goalDraft` | An agent cannot keep a goal even when the person tells it to in the chat; the person answers in the planner. Lifting it is one line in `agentRefusal` |
+| MCP `apply_update` and `/api/plan-update` refuse `goal.decide`; `event.patch` cannot write `goalDraft` | An agent cannot keep a goal even when the person tells it to in the chat; the person answers in the planner. Lifting it is one line in `UPDATE_CHANGE_TYPES` |
 | An agent may still write a `Done:` line through `event.patch` when the person agrees in the chat, as today | A careless agent can still skip the draft step; the guide forbids writing a drafted goal |
 | A module's goal goes into every session of the module, not only the last | Part 2 of 8 shows the module's finish line, not the part's; an agent's per-part drafts can refine it |
 | The real hours are one set for every study day; which days are study days does not change | A person who studies mornings on Monday and nights on Friday gets both windows on both days |

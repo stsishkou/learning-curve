@@ -42,6 +42,26 @@ test('apply_update on a read-only host is refused with the reason', async () => 
   expect(JSON.stringify(answer.content)).toContain('The plan is read-only here')
 })
 
+test('apply_update takes drafted goals and refuses to keep one: keeping is the person\'s answer', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const uid = 'certs-016@learning-curve'
+  const drafted = await client.callTool({
+    name: 'apply_update',
+    arguments: { changes: [{ type: 'goal.draft', goals: [{ uid, goal: 'агент развёрнут' }] }] },
+  })
+  expect(drafted.isError).toBeFalsy()
+  const kept = await client.callTool({
+    name: 'apply_update',
+    arguments: { changes: [{ type: 'goal.decide', keep: [{ uid, goal: 'агент развёрнут' }], drop: [] }] },
+  })
+  expect(kept.isError).toBe(true)
+  expect(JSON.stringify(kept.content)).toContain("goal.decide is the person's answer in the planner")
+  const plan = await services.plans.read(LOCAL_ACTOR)
+  const event = plan.ok ? plan.value.events.find((e) => e.uid === uid) : undefined
+  expect(event?.goalDraft).toBe('агент развёрнут')
+})
+
 test('get_notes reads the notes, of every session, of a calendar or of one session', async () => {
   const services = createPlanServices(createMemoryPorts())
   const appended = await services.notes.append(LOCAL_ACTOR, 'certs-016@learning-curve', 'next', 'start at §4', {

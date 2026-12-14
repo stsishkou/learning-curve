@@ -5,7 +5,7 @@ import { applyEdits, emptyEdits, isRecord } from '../core/edits'
 import { ruleWarnings, warningText, type RuleWarning } from '../core/rules'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
-import { UPDATE_CHANGE_TYPES, UPDATE_FORMAT } from './schema'
+import { PERSON_ONLY_CHANGES, UPDATE_CHANGE_TYPES, UPDATE_FORMAT } from './schema'
 
 /** Changes to a plan as a chat or a tool returns them: the document `UPDATE_SCHEMA` describes. */
 export interface PlanUpdate {
@@ -62,6 +62,8 @@ export function parseUpdate(input: unknown): PlanUpdate {
   const changes = raw.map((item, index) => {
     const type = isRecord(item) && typeof item.type === 'string' ? item.type : ''
     const where = `Change ${index + 1}${type ? ` (${type})` : ''}`
+    const personOnly = PERSON_ONLY_CHANGES[type]
+    if (personOnly) return fail(`${where}: ${personOnly}`)
     if (type && !ALLOWED.includes(type)) return fail(`${where}: an update cannot carry this type of change`)
     try {
       return parseChange(item)

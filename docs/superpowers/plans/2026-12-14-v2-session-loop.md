@@ -14,9 +14,10 @@ Branch `feat/v2-session-loop`, ports 3227 (web) and 6127 (Storybook). Each task 
 3. **Goal changes.** `PlanEvent.goalDraft`, `EventPatch.goalDraft`, `parsePatch` reads it, `event.patch` refuses it;
    `goal.draft` and `goal.decide` in `PlanChange`, `parseChange`, `applyChange`; tests in `changes.test.ts`
    (a draft leaves the description, decide writes the Done line in one step, a missing draft is refused, undo).
-4. **Protocol.** `UPDATE_SCHEMA`, `UPDATE_CHANGE_TYPES`, `PLAN_SCHEMA` (`goalDraft`), the guide's table, its "Goals
-   of sessions" section and the count per course, `agentRefusal`; `schema.test.ts` stays green, a test for the count
-   and the refusal. MCP `apply_update` and `/api/plan-update` call `agentRefusal`; `server.test.ts` pins it.
+4. **Protocol.** `goal.draft` in `UPDATE_SCHEMA` and `UPDATE_CHANGE_TYPES`, `PLAN_SCHEMA` (`goalDraft`), the guide's
+   table, its "Goals of sessions" section and the count per course; `parseUpdate`, which both agent doors use, refuses
+   `goal.decide` with its reason (`PERSON_ONLY_CHANGES`); `schema.test.ts` stays green, a test for the count and the
+   refusal; `server.test.ts` pins it at MCP.
 5. **New course goals.** `CourseModule.goal`/`link`, `courseBlocks` writes `Module:` and `Done:`; tests in
    `course-plan.test.ts`. The dialog's "Цели модулей" section kept by title; story with a `play` test.
 6. **SessionBrief UI.** `shared/ui/SessionBrief.tsx` (focus, card, line), stories with `play` tests for a full brief,
