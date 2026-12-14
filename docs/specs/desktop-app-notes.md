@@ -1,6 +1,6 @@
 # Desktop app rules: session notes
 
-Reviewed: 2026-12-14 at adb3055. Prefix: MAC. Why and how: `apps/apple/README.md`, "Session notes". Intent and open
+Reviewed: 2026-12-14 at f953910. Prefix: MAC. Why and how: `apps/apple/README.md`, "Session notes". Intent and open
 items: `docs/superpowers/specs/2026-12-09-session-notes-design.md` and `docs/superpowers/specs/2026-12-14-v2-mac-design.md`.
 
 These rules cover how the Mac app in `apps/apple` adds to a session's note: the panel, its link line, the shortcut and
