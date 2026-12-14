@@ -17,11 +17,12 @@
   --line: light-dark(#d4dbe5, #2c3547);
   --line-soft: light-dark(#e6ebf1, #242d3d);
   /* Red is for now, late and missed. As a fill it carries white text at 4.5:1 in light; as a mark it keeps 3:1 on
-     every surface. */
-  --today: light-dark(#d03e33, #ff6b5e);
+     every surface. Both reds keep ΔEOK 0.08 from every course colour as drawn: in dark, from where the mirror puts
+     deep reds (UI kit/Red). */
+  --today: light-dark(#d7352a, #ff7271);
   /* Text in the accent colours: the light fills are too light to read as text on a light surface. Red text keeps
-     4.5:1 on every surface and on the tints it sits on, up to a 25 % focus tint (the year's busiest day). */
-  --today-ink: light-dark(#ab261e, #ff8f80);
+     4.5:1 on every surface and on the tints it sits on: a warning's, a picked row's and a course's fill. */
+  --today-ink: light-dark(#ab261e, #ff7977);
   --focus: light-dark(#2f5bea, #7c9bff);
   --done: light-dark(#1f9d6b, #46c692);
   --done-ink: light-dark(#14704b, #46c692);

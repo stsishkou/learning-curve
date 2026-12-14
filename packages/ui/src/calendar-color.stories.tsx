@@ -4,28 +4,9 @@ import { expect } from 'storybook/test'
 import { calendarColor } from './calendar-color'
 import { Dot } from './dot'
 import { ProgressRing } from './progress-ring'
-import { contrast, deriveMark, painted, paintedRgb, schemeInUse, type Rgb } from './testing'
+import { CHECKED_COLOURS, contrast, deriveMark, painted, paintedRgb, schemeInUse, type Rgb } from './testing'
 
 const COLORS = ['#2F5BEA', '#C98A0B', '#14897A', '#7A5AC8', '#7D8796', '#C2456E']
-
-/** The owner's calendars on 14 Dec and the default palette of a new calendar. */
-const CHECKED = [
-  '#740f06',
-  '#C98A0B',
-  '#14897A',
-  '#7A5AC8',
-  '#7D8796',
-  '#C2456E',
-  '#66b8db',
-  '#0f8fc4',
-  '#5b8c2a',
-  '#d8473b',
-  '#b0562b',
-  '#3f51b5',
-  '#00897b',
-  '#9c27b0',
-  '#6b7280',
-]
 
 const meta = {
   title: 'UI kit/calendarColor',
@@ -67,7 +48,7 @@ function Marks() {
       className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 rounded-[10px] bg-surface p-3"
       data-surface
     >
-      {CHECKED.map((color) => (
+      {CHECKED_COLOURS.map((color) => (
         <li key={color} style={calendarColor(color)} className="flex items-center gap-2 text-[13px] tabular-nums">
           <i aria-hidden className="h-6 w-1.5 rounded-sm bg-cal" data-mark={color} />
           {color}

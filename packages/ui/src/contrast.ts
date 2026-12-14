@@ -53,7 +53,8 @@ const clip = (rgb: Rgb): Rgb => [
   Math.min(1, Math.max(0, rgb[1])),
   Math.min(1, Math.max(0, rgb[2])),
 ]
-const deltaEOK = (x: Rgb, y: Rgb) => {
+/** The distance of two colours in OKLab (ΔEOK): about 0.02 is the least a person tells apart side by side. */
+export const deltaEOK = (x: Rgb, y: Rgb) => {
   const [a, b] = [oklabOf(x), oklabOf(y)]
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 }

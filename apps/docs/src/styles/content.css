@@ -12,8 +12,8 @@
   --color-focus: var(--focus, light-dark(#2f5bea, #7c9bff));
   --color-done: var(--done, light-dark(#1f9d6b, #46c692));
   --color-done-ink: var(--done-ink, light-dark(#14704b, #46c692));
-  --color-today: var(--today, light-dark(#d03e33, #ff6b5e));
-  --color-today-ink: var(--today-ink, light-dark(#ab261e, #ff8f80));
+  --color-today: var(--today, light-dark(#d7352a, #ff7271));
+  --color-today-ink: var(--today-ink, light-dark(#ab261e, #ff7977));
   --shadow-card: var(--shadow, 0 1px 0 light-dark(rgb(23 32 51 / 0.06), transparent));
 }
 

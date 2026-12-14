@@ -1,6 +1,6 @@
 export { AppBar } from './app-bar'
 export { Button } from './button'
-export { calendarColor } from './calendar-color'
+export { CALENDAR_PALETTE, calendarColor } from './calendar-color'
 export {
   DateField,
   MonthPicker,

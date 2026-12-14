@@ -1,5 +1,6 @@
 import { userEvent, waitFor, within } from 'storybook/test'
 
+import { CALENDAR_PALETTE } from './calendar-color'
 import type { Rgb } from './contrast'
 
 /**
@@ -113,7 +114,19 @@ export async function typeDateTime(field: HTMLElement, value: string): Promise<v
   }
 }
 
-export { contrast, deriveMark, painted, type Rgb } from './contrast'
+export { contrast, deltaEOK, deriveMark, painted, type Rgb } from './contrast'
+
+/** The owner's calendars on 14 Dec and the palette a new calendar is offered: the colours the colour stories check. */
+export const CHECKED_COLOURS: readonly string[] = [
+  '#740f06',
+  '#C98A0B',
+  '#14897A',
+  '#7A5AC8',
+  '#7D8796',
+  '#C2456E',
+  '#66b8db',
+  ...CALENDAR_PALETTE,
+]
 
 let canvas: CanvasRenderingContext2D | null = null
 

@@ -164,22 +164,33 @@ surface and the page background `#edf1f6` / `#121722`). Bold is below 3:1.
 - Light Gemini is unchanged; dark Gemini becomes the light salmon `#ffa290` (the ruling).
 
 **Red's own contrast** (added on 14 Dec at the coordinator's request: four `PlannerPage` stories failed axe on v2
-once the real date fell in the fixtures' month). Text in `--today-ink` needs 4.5:1 on every ground it sits on (the page
-background, the surface, `--surface-2`, the 14 % red tint of a warning and a 25 % focus tint of a busy year day); text
-on a `--today` fill needs 4.5:1; `--today` as a mark needs 3:1. Before and after, grounds in that order:
+once the real date fell in the fixtures' month; revised after the review). Text in `--today-ink` needs 4.5:1 on every
+ground it sits on: the page background, the surface, `--surface-2`, the 14 % red tint of a warning, the 16 % focus
+tint of a picked row or a draft, and the 16 % fill of every course (a missed block's word sits on it). Text on a
+`--today` fill needs 4.5:1; `--today` as a mark needs 3:1. And both reds keep **ΔEOK 0.08** from every course colour
+as drawn, the owner's and the palette's, in both themes: four steps of the least difference a person sees side by
+side, so a missed ring is not read as a course and the now line not as a lane. Grounds in the order above (the course
+fills given as their worst):
 
-| Token | Before | Contrast | After | Contrast |
+| Token | v2 | First fix | After review | Contrast after review |
 |---|---|---|---|---|
-| light text `--today-ink` | `#b93026` | 5.27 / 5.98 / 5.57 / 4.95 / **4.14** | `#ab261e` | 6.12 / 6.94 / 6.46 / 5.68 / 4.80 |
-| light fill `--today`, its white text | `#d8473b` | **4.30** | `#d03e33` | 4.75 |
-| light mark `--today` | `#d8473b` | 3.79 / 4.30 / 4.01 | `#d03e33` | 4.19 / 4.75 / 4.43 |
-| dark text `--today-ink` | `#ff6b5e` | 6.42 / 5.76 / 5.29 / 4.76 / **3.65** | `#ff8f80` | 8.10 / 7.28 / 6.68 / 6.01 / 4.61 |
-| dark fill `--today`, its dark text | `#ff6b5e` | 5.76 | `#ff6b5e` | 5.76 |
-| dark mark `--today` | `#ff6b5e` | 6.42 / 5.76 / 5.29 | `#ff6b5e` | 6.42 / 5.76 / 5.29 |
+| light text `--today-ink` | `#b93026` | `#ab261e` | `#ab261e` | 6.12 / 6.94 / 6.46 / 5.64 / 5.51 / 5.06 |
+| light fill `--today`, its white text | `#d8473b` (**4.30**) | `#d03e33` | `#d7352a` | 4.74 |
+| light mark `--today` | `#d8473b` | `#d03e33` | `#d7352a` | 4.18 / 4.74 / 4.41 |
+| dark text `--today-ink` | `#ff6b5e` | `#ff8f80` | `#ff7977` | 7.05 / 6.33 / 5.80 / 5.14 / 4.81 / 4.58 |
+| dark fill `--today`, its dark text | `#ff6b5e` | `#ff6b5e` | `#ff7271` | 6.06 |
+| dark mark `--today` | `#ff6b5e` | `#ff6b5e` | `#ff7271` | 6.74 / 6.06 / 5.55 |
+
+The nearest course to a red, ΔEOK, after review: light terracotta `#b0562b` 0.085 from `--today`, Личное 0.088; dark
+Gemini's mirror `#ffa290` 0.087 from `--today-ink`, Личное 0.088, terracotta 0.089. The first fix had put dark
+`--today-ink` at 0.037 from Gemini's mirror (the review's finding), and the palette's third colour was `#d8473b`, red
+itself (0.023 from light `--today`): a new calendar is now offered plum `#783b6f` there, the colour farthest from every
+other course and from red (0.12). Stored colours are never changed, so a calendar already red stays red.
 
 The two failures axe found were today's white number on the red circle (4.30) and today's red bold number on a busy
 year day (4.01 on `#c7d3f9`). Both marks are ink now (LOOK-today-ink), and the tokens pass on their own, so no date
-can bring them back. Story `UI kit/Red`, `RedKeepsItsContrast`, in both themes.
+can bring them back. Busier focus tints (the year's busy days) carry no red text since. Stories `UI kit/Red`:
+`RedKeepsItsContrast` and `RedKeepsClearOfEveryCourse`, in both themes.
 
 ### 2. Kept, skipped, missed
 
@@ -333,5 +344,7 @@ New specs, written before the code, status `planned`:
 | A past buffer block counts as missed | `isSession` includes buffers, as **Ждут ответа** and the List's **Просрочено** already do | A buffer left unused shows «не отмечено»; ticking or skipping it answers |
 | The key switch lives in the app bar's settings and in **Горячие клавиши**, not in the plan's Settings | D9 says per device; the app bar holds this browser's switches | One more row in a short popover |
 | Key hints vanish from menus and search while the switch is off | A hint for a key that does nothing misleads | The person has to open **Горячие клавиши** to see what the keys would be |
-| Red tokens darker in light (`--today` `#d03e33`, `--today-ink` `#ab261e`) and the dark text lighter (`#ff8f80`) | White on red was 4.30:1 and red text 3.65–4.14:1 on a focus tint | Red reads a shade deeper in light and a shade pinker in dark; two values in `theme.css` |
+| Red tokens: light `--today` `#d7352a`, `--today-ink` `#ab261e`; dark `--today` `#ff7271`, `--today-ink` `#ff7977` | White on red was 4.30:1, and red must keep 4.5:1 on a course's fill and ΔEOK 0.08 from every course | Red reads a shade deeper in light and a little pinker in dark; four values in `theme.css` |
+| The palette's red `#d8473b` becomes plum `#783b6f` | A course in red is read as now, late or missed | A new calendar is offered plum where it was offered red; one value in `CALENDAR_PALETTE` |
+| ΔEOK 0.08 as "clear of red" | Four steps of the least visible difference; 0.10 cannot be met in dark with Gemini's mirror and Личное both near red | Raise it in `red.stories.tsx` and move the reds again |
 | No `--c-text` | No text is drawn in a course colour | Added when the first such text appears (V5's chips) |
