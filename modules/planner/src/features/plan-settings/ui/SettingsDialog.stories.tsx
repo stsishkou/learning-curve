@@ -1,6 +1,7 @@
 import { m } from '@lc/i18n/messages'
-import { studyTimeOf, type Plan } from '@lc/plan-domain'
-import { fixturePlan } from '@lc/plan-domain/fixtures'
+import { HOUR, parseLocal, studyTimeOf, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
+import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { studyHoursOffer } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -98,5 +99,73 @@ export const TimeAwayKindsAreSwitched: Story = {
     await expect(args.onApply).toHaveBeenCalledWith([
       { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } },
     ])
+  },
+}
+
+/** A done session the stopwatch measured from `began` */
+const measuredAt = (began: string, actual: number): PlanEvent => ({
+  uid: `measured-${began}@learning-curve`,
+  calendar: 'certs',
+  title: `Measured ${began}`,
+  start: began,
+  end: toLocalString(parseLocal(began) + HOUR),
+  description: '',
+  kind: 'study',
+  availability: 'busy',
+  done: true,
+  measured: true,
+  began,
+  actual,
+})
+const STARTS: [string, number][] = [
+  ['2026-11-16T09:40', 50],
+  ['2026-11-17T10:30', 60],
+  ['2026-11-18T11:05', 55],
+  ['2026-11-19T12:10', 60],
+  ['2026-11-20T13:00', 55],
+  ['2026-11-16T15:10', 50],
+  ['2026-11-17T16:00', 60],
+  ['2026-11-18T16:40', 70],
+  ['2026-11-19T23:05', 60],
+  ['2026-11-21T00:20', 70],
+  ['2026-11-18T01:00', 90],
+  ['2026-11-17T20:00', 45],
+]
+const measuredPlan: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, studyTime: [1, 2, 3, 4, 5].map((day) => ({ day, from: '11:00', to: '14:00' })) },
+  events: [...fixturePlan.events, ...STARTS.map(([began, actual]) => measuredAt(began, actual))],
+}
+
+/**
+ * Where the measured sessions really started: the real hours, offered on the study days. The offer fills the editor
+ * and says no session moves; Save stores them as one change.
+ */
+export const RealHoursFillTheEditor: Story = {
+  args: { plan: measuredPlan, now: fixtureNow },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    const hint = await body.findByRole('region', { name: m.study_hours_title() })
+    await expect(
+      within(hint).getByText(m.study_hours_real({ hours: '09:30–14:00, 15:00–18:00, 23:00–02:30' })),
+    ).toBeInTheDocument()
+    await userEvent.click(within(hint).getByRole('button', { name: m.study_hours_apply() }))
+    await expect(within(hint).getByRole('status')).toHaveTextContent(m.study_hours_filled())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const { proposal } = studyHoursOffer(measuredPlan, fixtureNow)
+    await expect(args.onApply).toHaveBeenCalledWith([{ type: 'plan.studyTime', windows: proposal }])
+  },
+}
+
+/** Below six measured sessions the hours are not shown yet, and the count says how far it is. */
+export const TooFewMeasured: Story = {
+  args: {
+    plan: { ...measuredPlan, events: [...fixturePlan.events, ...STARTS.slice(0, 3).map(([b, a]) => measuredAt(b, a))] },
+    now: fixtureNow,
+  },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await expect(await body.findByText(m.study_hours_too_few({ count: 3, need: 6 }))).toBeInTheDocument()
+    await expect(body.queryByRole('button', { name: m.study_hours_apply() })).toBeNull()
   },
 }

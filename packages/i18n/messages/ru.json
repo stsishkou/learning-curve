@@ -1956,5 +1956,62 @@
   "goal_drafts_dropping": "Не отмеченные ({count}) будут убраны.",
   "goal_drafts_drop_all": "Убрать все",
   "goal_drafts_keep": "Оставить {count}",
-  "goal_drafts_none": "Целей, ждущих ответа, нет."
+  "goal_drafts_none": "Целей, ждущих ответа, нет.",
+  "study_hours_title": "Где вы занимаетесь на деле",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "Вне учебного времени начато {outside} из {measured} измеренного занятия.",
+        "measuredPlural=few": "Вне учебного времени начато {outside} из {measured} измеренных занятий.",
+        "measuredPlural=many": "Вне учебного времени начато {outside} из {measured} измеренных занятий.",
+        "measuredPlural=*": "Вне учебного времени начато {outside} из {measured} измеренных занятий."
+      }
+    }
+  ],
+  "study_hours_real": "Реальные часы: {hours}.",
+  "study_hours_apply": "Поставить эти часы",
+  "study_hours_filled": "Часы в редакторе — сохраните, чтобы оставить.",
+  "study_hours_none_move": "Занятия не сдвинутся.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Занятия не сдвинутся; вне этих часов окажется {count} открытое — его можно перестроить в «Перепланировать».",
+        "countPlural=few": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать».",
+        "countPlural=many": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать».",
+        "countPlural=*": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать»."
+      }
+    }
+  ],
+  "study_hours_room": "В этих часах помещается {room} в неделю — меньше бюджета {budget}.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Пока измерено {count} занятие из {need} — по нему часы ещё не видны.",
+        "countPlural=few": "Пока измерено {count} занятия из {need} — по ним часы ещё не видны.",
+        "countPlural=many": "Пока измерено {count} занятий из {need} — по ним часы ещё не видны.",
+        "countPlural=*": "Пока измерено {count} занятия из {need} — по ним часы ещё не видны."
+      }
+    }
+  ]
 }

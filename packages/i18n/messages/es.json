@@ -1922,5 +1922,56 @@
   "goal_drafts_dropping": "Los no marcados ({count}) se quitarán.",
   "goal_drafts_drop_all": "Quitar todos",
   "goal_drafts_keep": "Conservar {count}",
-  "goal_drafts_none": "No hay objetivos esperando respuesta."
+  "goal_drafts_none": "No hay objetivos esperando respuesta.",
+  "study_hours_title": "Dónde estudias de verdad",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "{outside} de {measured} sesión medida empezó fuera de tu horario de estudio.",
+        "measuredPlural=*": "{outside} de {measured} sesiones medidas empezaron fuera de tu horario de estudio."
+      }
+    }
+  ],
+  "study_hours_real": "Horas reales: {hours}.",
+  "study_hours_apply": "Usar estas horas",
+  "study_hours_filled": "Las horas están en el editor: guarda para conservarlas.",
+  "study_hours_none_move": "Ninguna sesión se mueve.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ninguna sesión se mueve; {count} sesión abierta quedará fuera de estas horas, y Reprogramar puede moverla.",
+        "countPlural=*": "Ninguna sesión se mueve; {count} sesiones abiertas quedarán fuera de estas horas, y Reprogramar puede moverlas."
+      }
+    }
+  ],
+  "study_hours_room": "En estas horas caben {room} a la semana, menos que el presupuesto de {budget}.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Por ahora se ha medido {count} sesión de {need}: pocas para ver tus horas.",
+        "countPlural=*": "Por ahora se han medido {count} sesiones de {need}: pocas para ver tus horas."
+      }
+    }
+  ]
 }

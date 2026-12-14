@@ -1120,6 +1120,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       />
       <SettingsDialog
         plan={wholePlan}
+        now={now ?? undefined}
         open={dialogs.isOpen('settings')}
         onApply={canEdit ? session.changeAll : undefined}
         reminder={reminders.supported ? reminders : undefined}

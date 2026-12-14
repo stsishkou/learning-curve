@@ -1922,5 +1922,56 @@
   "goal_drafts_dropping": "The unchecked ones ({count}) will be dropped.",
   "goal_drafts_drop_all": "Drop all",
   "goal_drafts_keep": "Keep {count}",
-  "goal_drafts_none": "No goals are waiting for an answer."
+  "goal_drafts_none": "No goals are waiting for an answer.",
+  "study_hours_title": "Where you really study",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "{outside} of {measured} measured session started outside your study time.",
+        "measuredPlural=*": "{outside} of {measured} measured sessions started outside your study time."
+      }
+    }
+  ],
+  "study_hours_real": "Real hours: {hours}.",
+  "study_hours_apply": "Use these hours",
+  "study_hours_filled": "The hours are in the editor: save to keep them.",
+  "study_hours_none_move": "No session moves.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No session moves; {count} open session will start outside these hours, and Reschedule can move it.",
+        "countPlural=*": "No session moves; {count} open sessions will start outside these hours, and Reschedule can move them."
+      }
+    }
+  ],
+  "study_hours_room": "These hours hold {room} a week, less than the budget of {budget}.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "So far {count} session of {need} has been measured: too few to show your hours.",
+        "countPlural=*": "So far {count} sessions of {need} have been measured: too few to show your hours."
+      }
+    }
+  ]
 }
