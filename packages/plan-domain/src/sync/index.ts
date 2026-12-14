@@ -52,6 +52,8 @@ export {
   type SyncChoices,
 } from './choices'
 export {
+  GOOGLE_READ_SCOPES,
+  GOOGLE_READ_SIGN_IN_SCOPE,
   GOOGLE_SCOPE,
   GOOGLE_SIGN_IN_SCOPE,
   googleBody,

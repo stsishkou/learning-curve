@@ -11,6 +11,15 @@ export const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/calendar.app.create
 /** What the sign-in asks for: `GOOGLE_SCOPE`, and the account's address to name the connection by */
 export const GOOGLE_SIGN_IN_SCOPE = `openid email ${GOOGLE_SCOPE}`
 
+/** What reading the account's own calendars takes: their list, with names and colours, and their events */
+export const GOOGLE_READ_SCOPES = [
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
+] as const
+
+/** What the sign-in that also reads asks for: everything the first asks, and the read scopes */
+export const GOOGLE_READ_SIGN_IN_SCOPE = `${GOOGLE_SIGN_IN_SCOPE} ${GOOGLE_READ_SCOPES.join(' ')}`
+
 const BASE32HEX = '0123456789abcdefghijklmnopqrstuv'
 
 /**
