@@ -7,6 +7,7 @@ export {
   type RatioSummary,
   type TypicalAt,
 } from './accuracy'
+export { goalOf, sessionBrief, withGoal, type SessionBrief } from './brief'
 export type { BusyBlock } from './busy'
 export {
   markModuleLine,
