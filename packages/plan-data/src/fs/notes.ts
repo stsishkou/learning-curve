@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import type { UserId } from '@lc/plan-domain'
@@ -22,6 +22,21 @@ function readOr<T>(file: string, parse: (raw: unknown) => T[]): T[] {
   try {
     return parse(JSON.parse(readFileSync(file, 'utf8')))
   } catch {
+    return []
+  }
+}
+
+/**
+ * `readOr` before a write: a file that cannot be read is copied to `<file>.corrupt` first, since the write replaces it
+ * with what was read, which is nothing.
+ */
+function readToWrite<T>(file: string, parse: (raw: unknown) => T[]): T[] {
+  if (!existsSync(file)) return []
+  const raw = readFileSync(file, 'utf8')
+  try {
+    return parse(JSON.parse(raw))
+  } catch {
+    if (raw.trim()) copyFileSync(file, `${file}.corrupt`)
     return []
   }
 }
@@ -56,7 +71,7 @@ export function createFsNotes(dir: string): NotesStore {
   const exchange = (owner: UserId, key: string, expected: number, next: (notes: SessionNote[]) => SessionNote[]) => {
     const file = paths(owner)
     return holdLock(file.lock, (): Promise<Result<void, 'conflict'>> => {
-      const notes = readOr(file.notes, parseNotes)
+      const notes = readToWrite(file.notes, parseNotes)
       if ((notes.find((n) => n.key === key)?.revision ?? 0) !== expected) return Promise.resolve(fail('conflict'))
       storeNotes(file.notes, next(notes))
       return Promise.resolve(ok(undefined))
@@ -72,7 +87,7 @@ export function createFsNotes(dir: string): NotesStore {
     changeVersions: (owner, change) => {
       const file = paths(owner)
       return holdLock(file.lock, () => {
-        const versions: NoteVersion[] | null = change(readOr(file.versions, parseNoteVersions))
+        const versions: NoteVersion[] | null = change(readToWrite(file.versions, parseNoteVersions))
         // Most saves keep no version: the file, up to a few megabytes, is not written again for them.
         if (versions) store(file.versions, { version: NOTE_VERSIONS_VERSION, versions })
         return Promise.resolve()
