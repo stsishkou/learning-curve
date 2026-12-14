@@ -11,7 +11,7 @@ import {
   type SessionNote,
 } from '@lc/plan-domain/notes'
 import { Button, calendarColor, Dot, Download, Modal, RotateCcw, Trash2, Upload } from '@lc/ui'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { MarkdownText } from '../../../shared/ui'
 import { readIncoming } from '../lib/read-files'
@@ -35,7 +35,7 @@ interface Row {
 /** What an import would do, or did, and with which files; `choices` are the person's, a file's by its place */
 type Importing =
   | { step: 'preview'; files: IncomingFile[]; rows: ImportRow[]; choices: ImportAction[] }
-  | { step: 'done'; count: number }
+  | { step: 'done'; count: number; failed: number }
   | { step: 'failed'; reason: string }
 
 const STATUS: Record<ImportRow['status'], () => string> = {
@@ -90,7 +90,10 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
   const [importing, setImporting] = useState<Importing | null>(null)
   const [busy, setBusy] = useState(false)
   const [deleted, setDeleted] = useState<DeletedNote[]>([])
-  const [problem, setProblem] = useState<string | null>(null)
+  const [deletedFailed, setDeletedFailed] = useState<string | null>(null)
+  /** What the last restore or delete did, said where focus goes once its button is gone */
+  const [outcome, setOutcome] = useState<{ ok: true; said: string } | { ok: false; reason: string } | null>(null)
+  const said = useRef<HTMLParagraphElement>(null)
   const hintId = useId()
   const { courses, gone } = grouped(plan, notes.byKey)
   const { exportUrl, deleted: loadDeleted } = notes.source
@@ -99,9 +102,9 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
     if (!loadDeleted) return
     try {
       setDeleted(await loadDeleted())
-    } catch {
-      // The list is a convenience of the dialog; the notes themselves are shown without it.
-      setDeleted([])
+      setDeletedFailed(null)
+    } catch (err) {
+      setDeletedFailed(reasonOf(err))
     }
   }
 
@@ -135,7 +138,8 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
           return action && action !== previewed[i]?.action ? { ...file, action } : file
         }),
       )
-      setImporting({ step: 'done', count: rows.filter((r) => acts(r, r.action)).length })
+      const failed = rows.filter((r) => r.failed).length
+      setImporting({ step: 'done', count: rows.filter((r) => acts(r, r.action)).length - failed, failed })
     } catch (err) {
       setImporting({ step: 'failed', reason: reasonOf(err) })
     } finally {
@@ -143,25 +147,31 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
     }
   }
 
-  /** Runs a change of one note, then reads Deleted notes again; a failure is said, not thrown. */
-  async function change(work: () => Promise<unknown>) {
+  /**
+   * Runs a change of one note, then reads Deleted notes again. Its row goes away with it, so focus moves to the line
+   * that says what it did; a failure is said there, not thrown.
+   */
+  async function change(work: () => Promise<unknown>, done: string) {
     setBusy(true)
-    setProblem(null)
+    setOutcome(null)
     try {
       await work()
+      setOutcome({ ok: true, said: done })
       await reloadDeleted()
     } catch (err) {
-      setProblem(reasonOf(err))
+      setOutcome({ ok: false, reason: reasonOf(err) })
     } finally {
       setBusy(false)
+      said.current?.focus()
     }
   }
 
   const restore = (note: DeletedNote) => {
     const { restore: back } = notes
-    if (back) void change(() => back(note.version.key, note.version.revision))
+    if (back) void change(() => back(note.version.key, note.version.revision), m.notes_deleted_restored())
   }
-  const remove = (note: SessionNote) => void change(() => notes.save(note.key, '', note.revision))
+  const remove = (note: SessionNote) =>
+    void change(() => notes.save(note.key, '', note.revision), m.notes_deleted_removed())
 
   const close = () => {
     setImporting(null)
@@ -230,16 +240,22 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
               <ul className="grid gap-1.5 text-[13.5px]">
                 {importing.rows.map((r, i) => {
                   const title = r.key ? r.title : r.name
+                  const choice = importing.choices[i] ?? r.action
                   return (
                     // oxlint-disable-next-line react/no-array-index-key -- two files may share a name; a file is its place
-                    <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="min-w-0 font-medium break-words">{title}</span>
-                      <span className="text-muted">{STATUS[r.status]()}</span>
+                    <li key={i} className="sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-3 grid gap-1">
+                      <p className="min-w-0">
+                        <span className="font-medium break-words">{title}</span>{' '}
+                        <span className="text-muted">{STATUS[r.status]()}</span>
+                        {r.long && choice !== 'skip' && (
+                          <span className="block text-[12.5px] text-today-ink">{m.notes_import_long()}</span>
+                        )}
+                      </p>
                       {r.actions.length > 0 && (
                         <select
-                          className="ml-auto max-w-full rounded-md border border-line bg-surface px-2 py-1 text-[13px]"
+                          className="sm:justify-self-end justify-self-start rounded-md border border-line bg-surface px-2 py-1 text-[13px]"
                           aria-label={m.notes_import_action_label({ title })}
-                          value={importing.choices[i] ?? r.action}
+                          value={choice}
                           disabled={busy}
                           onChange={(e) => {
                             const { value } = e.target
@@ -272,7 +288,11 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
             </>
           )}
           {importing.step === 'done' && (
-            <p className="text-[13.5px]">{m.notes_import_done({ count: importing.count })}</p>
+            <p className={`text-[13.5px] ${importing.failed ? 'text-today-ink' : ''}`}>
+              {importing.failed
+                ? m.notes_import_partly({ count: importing.count, failed: importing.failed })
+                : m.notes_import_done({ count: importing.count })}
+            </p>
           )}
           {importing.step === 'failed' && (
             <p className="text-[13.5px] text-today-ink">{m.notes_import_failed({ reason: importing.reason })}</p>
@@ -280,9 +300,21 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
         </section>
       )}
 
-      {problem && (
-        <p className="mt-3.5 text-[13.5px] text-today-ink" role="alert">
-          {m.notes_history_failed({ reason: problem })}
+      <p
+        ref={said}
+        tabIndex={-1}
+        role="status"
+        className={`text-[13.5px] outline-none ${outcome ? 'mt-3.5' : ''} ${outcome && !outcome.ok ? 'text-today-ink' : ''}`}
+      >
+        {outcome && (outcome.ok ? outcome.said : m.notes_history_failed({ reason: outcome.reason }))}
+      </p>
+
+      {deletedFailed !== null && (
+        <p className="mt-3.5 flex flex-wrap items-center gap-2 text-[13.5px] text-today-ink" role="alert">
+          {m.notes_deleted_failed({ reason: deletedFailed })}
+          <Button className="px-2.5 py-1 text-[13px]" onClick={() => void reloadDeleted()}>
+            {m.notes_retry()}
+          </Button>
         </p>
       )}
 

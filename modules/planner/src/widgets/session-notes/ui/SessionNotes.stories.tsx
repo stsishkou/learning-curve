@@ -2,6 +2,7 @@ import { m } from '@lc/i18n/messages'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { notesByKey, type NoteVersion, type SessionNote } from '@lc/plan-domain/notes'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { NoteSaved } from '../model/source'
@@ -205,6 +206,7 @@ export const History: Story = {
   play: async ({ canvasElement, args }) => {
     const ui = within(canvasElement)
     await userEvent.click(ui.getByRole('button', { name: m.notes_history() }))
+    await expect(ui.getByRole('button', { name: m.notes_history() })).toHaveAttribute('aria-pressed', 'true')
     const list = await ui.findByRole('list', { name: m.notes_history_versions() })
     const rows = within(list).getAllByRole('button')
     await expect(rows).toHaveLength(2)
@@ -218,7 +220,56 @@ export const History: Story = {
     await expect(ui.getByText(/Сколько стоит минута/)).toBeVisible()
     await userEvent.click(ui.getByRole('button', { name: m.notes_restore_version() }))
     await expect(args.notes.restore).toHaveBeenCalledWith(SECOND, 1)
-    await expect(await ui.findByText(m.notes_restored())).toBeVisible()
+    // The button may be gone or disabled once the note is the version: focus goes to what the restore did.
+    await waitFor(() => expect(ui.getByText(m.notes_restored())).toHaveFocus())
+  },
+}
+
+/** A card whose note changes as a restore stores it, as the planner's does. */
+function LiveNotes(props: Omit<ComponentProps<typeof SessionNotes>, 'notes'>) {
+  const [current, setCurrent] = useState<SessionNote>({ ...mine, revision: 4 })
+  // Newest first, as the server answers them
+  const [kept, setKept] = useState<NoteVersion[]>([
+    {
+      ...note(SECOND, '## Сделано\n\n- 14:05 задеплоил\n', 3),
+      updated: '2026-12-14T11:32:40.000Z',
+      kept: '2026-12-14T11:50:00.000Z',
+    },
+    ...versions,
+  ])
+  const restore = async (key: string, revision: number) => {
+    const back = kept.find((v) => v.revision === revision)
+    const next = note(key, back?.markdown ?? '', current.revision + 10)
+    setKept((now) => [{ ...current, kept: '2026-12-14T12:00:00.000Z' }, ...now])
+    setCurrent(next)
+    return Promise.resolve(next)
+  }
+  const base = notesOf([earlier, current])
+  const notes: Notes = { ...base, restore, source: { ...base.source, versions: async () => Promise.resolve(kept) } }
+  return <SessionNotes {...props} notes={notes} />
+}
+
+/**
+ * After a restore the list is read again: it stays on screen meanwhile, the restored version stays picked, focus goes
+ * to what was done, and two versions written in one minute tell their seconds apart.
+ */
+export const HistoryKeepsItsPlace: Story = {
+  render: (args) => <LiveNotes plan={args.plan} event={args.event} expanded={args.expanded} />,
+  play: async ({ canvasElement }) => {
+    const ui = within(canvasElement)
+    await userEvent.click(ui.getByRole('button', { name: m.notes_history() }))
+    const list = await ui.findByRole('list', { name: m.notes_history_versions() })
+    await expect(list).toHaveTextContent('14:32:00')
+    await expect(list).toHaveTextContent('14:32:40')
+    const cleared = within(list).getByRole('button', { name: new RegExp(m.notes_version_cleared()) })
+    await userEvent.click(cleared)
+    await userEvent.click(ui.getByRole('button', { name: m.notes_restore_version() }))
+    await waitFor(() => expect(ui.getByText(m.notes_restored())).toHaveFocus())
+    await waitFor(() => expect(within(list).getAllByRole('button')).toHaveLength(4))
+    await expect(within(list).getByRole('button', { name: new RegExp(m.notes_version_cleared()) })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   },
 }
 
@@ -231,5 +282,6 @@ export const HistoryEmpty: Story = {
     await expect(await ui.findByText(m.notes_history_empty())).toBeVisible()
     await userEvent.click(ui.getByRole('button', { name: m.notes_history_close() }))
     await expect(ui.queryByText(m.notes_history_empty())).toBeNull()
+    await expect(ui.getByRole('button', { name: m.notes_history() })).toHaveFocus()
   },
 }

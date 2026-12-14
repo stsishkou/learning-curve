@@ -43,6 +43,7 @@ const choices: ImportRow[] = [
     status: 'new',
     actions: ['add', 'skip'],
     action: 'add',
+    long: true,
   },
 ]
 /** Two cleared notes: one of a session of the plan, one of a session that is gone */
@@ -66,7 +67,14 @@ const deleted: DeletedNote[] = [
   },
 ]
 
-function notesOf(stored: SessionNote[], canWrite = true, rows: ImportRow[] = preview): Notes {
+interface Fails {
+  /** Deleted notes cannot be read */
+  deleted?: boolean
+  /** What Import answers, when it differs from the preview */
+  applied?: ImportRow[]
+}
+
+function notesOf(stored: SessionNote[], canWrite = true, rows: ImportRow[] = preview, fails: Fails = {}): Notes {
   const restore = fn(async (key: string) => Promise.resolve(note(key, 'back')))
   const source: NotesSource = {
     notes: stored,
@@ -75,8 +83,8 @@ function notesOf(stored: SessionNote[], canWrite = true, rows: ImportRow[] = pre
     append: async (uid) => Promise.resolve(note(uid, '')),
     exportUrl: '/api/notes-export',
     previewImport: fn(async () => Promise.resolve(rows)),
-    applyImport: fn(async () => Promise.resolve(rows)),
-    deleted: fn(async () => Promise.resolve(deleted)),
+    applyImport: fn(async () => Promise.resolve(fails.applied ?? rows)),
+    deleted: fn(async () => (fails.deleted ? Promise.reject(new Error('offline')) : Promise.resolve(deleted))),
     restore,
   }
   return {
@@ -121,6 +129,7 @@ export const RemovedApart: Story = {
     await expect(gone).toHaveTextContent('занятие, которого больше нет')
     await userEvent.click(within(gone).getByRole('button', { name: m.notes_delete() }))
     await expect(args.notes.save).toHaveBeenCalledWith('gone@learning-curve', '', 1)
+    await waitFor(() => expect(within(canvasElement).getByText(m.notes_deleted_removed())).toHaveFocus())
   },
 }
 
@@ -155,6 +164,7 @@ export const ImportPreview: Story = {
     await userEvent.upload(ui.getByLabelText(m.notes_import()), files)
     const shown = await ui.findByRole('status', { name: m.notes_import_preview() })
     await expect(within(shown).getAllByRole('combobox')).toHaveLength(3)
+    await expect(shown).toHaveTextContent(m.notes_import_long())
     const apply = within(shown).getByRole('button', { name: m.notes_import_apply({ count: 3 }) })
     await waitFor(() => expect(apply).toBeVisible())
     await expect(args.notes.source.applyImport).not.toHaveBeenCalled()
@@ -207,6 +217,37 @@ export const DeletedNotes: Story = {
     await waitFor(() => expect(within(row).getByText(/Как передать секреты/)).toBeVisible())
     await userEvent.click(within(row).getByRole('button', { name: m.notes_restore() }))
     await expect(args.notes.restore).toHaveBeenCalledWith(THIRD, 2)
+    await waitFor(() => expect(ui.getByText(m.notes_deleted_restored())).toHaveFocus())
+  },
+}
+
+/** Deleted notes that cannot be read say so, and can be read again. */
+export const DeletedNotesFail: Story = {
+  args: { notes: notesOf(written, true, preview, { deleted: true }) },
+  play: async ({ canvasElement, args }) => {
+    const ui = within(canvasElement)
+    const alert = await ui.findByRole('alert')
+    await expect(alert).toHaveTextContent(m.notes_deleted_failed({ reason: 'offline' }))
+    await userEvent.click(within(alert).getByRole('button', { name: m.notes_retry() }))
+    await expect(args.notes.source.deleted).toHaveBeenCalledTimes(2)
+  },
+}
+
+/** A file whose note changed while it was written is said apart from the files that were written. */
+export const ImportPartly: Story = {
+  args: {
+    notes: notesOf(written, true, choices, {
+      applied: choices.map((r) => (r.key === FIRST ? { ...r, failed: true } : r)),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const ui = within(canvasElement)
+    const file = new File(['---\nuid: "x"\n---\n\ntext\n'], 'first.md', { type: 'text/markdown' })
+    await userEvent.upload(ui.getByLabelText(m.notes_import()), file)
+    const shown = await ui.findByRole('status', { name: m.notes_import_preview() })
+    await userEvent.click(within(shown).getByRole('button', { name: m.notes_import_apply({ count: 3 }) }))
+    const partly = await ui.findByText(m.notes_import_partly({ count: 2, failed: 1 }))
+    await waitFor(() => expect(partly).toBeVisible())
   },
 }
 

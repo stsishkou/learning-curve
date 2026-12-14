@@ -3,20 +3,32 @@ import { m } from '@lc/i18n/messages'
 import { hm, toMinsk } from '@lc/plan-domain'
 import { VERSION_DAYS, VERSION_GAP_MS, linesGone, type NoteVersion, type SessionNote } from '@lc/plan-domain/notes'
 import { Button, RotateCcw, X } from '@lc/ui'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { MarkdownText } from '../../../shared/ui'
 import type { Notes } from '../model/use-notes'
 
-/** When a text was written, in Minsk time: `14 дек, 14:32`. */
-export const writtenAt = (instant: string) => {
-  const t = toMinsk(Date.parse(instant))
-  return `${fmtShort(t)}, ${hm(t)}`
+/** When a text was written, in Minsk time: `14 дек, 14:32`, or `14 дек, 14:32:40` with its seconds. */
+export const writtenAt = (instant: string, seconds = false) => {
+  const at = Date.parse(instant)
+  const t = toMinsk(at)
+  // Minsk is a whole number of hours from UTC, so the seconds are the instant's own.
+  const ss = seconds ? `:${String(new Date(at).getUTCSeconds()).padStart(2, '0')}` : ''
+  return `${fmtShort(t)}, ${hm(t)}${ss}`
+}
+
+/** Each version's time: with seconds where another listed version was written in the same minute. */
+function timesOf(versions: readonly NoteVersion[]): string[] {
+  const minutes = versions.map((v) => writtenAt(v.updated))
+  return versions.map((v, i) =>
+    minutes.filter((minute) => minute === minutes[i]).length > 1 ? writtenAt(v.updated, true) : (minutes[i] ?? ''),
+  )
 }
 
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
-type Loading = { step: 'loading' } | { step: 'failed'; reason: string } | { step: 'ready'; versions: NoteVersion[] }
+/** Where reading the versions is; the versions last read stay listed while they are read again. */
+type Loading = { step: 'loading' } | { step: 'failed'; reason: string } | { step: 'ready' }
 
 interface Props {
   noteKey: string
@@ -32,7 +44,9 @@ interface Props {
  */
 export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
   const [loading, setLoading] = useState<Loading>({ step: 'loading' })
+  const [versions, setVersions] = useState<NoteVersion[] | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
+  const said = useRef<HTMLParagraphElement>(null)
   const [restoring, setRestoring] = useState(false)
   const [outcome, setOutcome] = useState<{ ok: true } | { ok: false; reason: string } | null>(null)
   const titleId = useId()
@@ -42,9 +56,11 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
     if (!load) return
     setLoading({ step: 'loading' })
     try {
-      const versions = await load(noteKey)
-      setLoading({ step: 'ready', versions })
-      setPicked(versions[0]?.revision ?? null)
+      const read = await load(noteKey)
+      setVersions(read)
+      setLoading({ step: 'ready' })
+      // The version picked stays picked while it is listed, so a restore does not move the selection.
+      setPicked((now) => (read.some((v) => v.revision === now) ? now : (read[0]?.revision ?? null)))
     } catch (err) {
       setLoading({ step: 'failed', reason: reasonOf(err) })
     }
@@ -59,8 +75,9 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [noteKey, revision])
 
-  const versions = loading.step === 'ready' ? loading.versions : []
-  const shown = versions.find((v) => v.revision === picked) ?? null
+  const listed = versions ?? []
+  const times = timesOf(listed)
+  const shown = listed.find((v) => v.revision === picked) ?? null
   const current = note?.markdown ?? ''
 
   async function restore(version: NoteVersion) {
@@ -74,6 +91,8 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
       setOutcome({ ok: false, reason: reasonOf(err) })
     } finally {
       setRestoring(false)
+      // The Restore button is disabled once the note is the version: focus goes to what the restore did.
+      said.current?.focus()
     }
   }
 
@@ -93,7 +112,7 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
       <p className="text-[12.5px] text-muted">
         {m.notes_history_hint({ minutes: VERSION_GAP_MS / 60_000, days: VERSION_DAYS })}
       </p>
-      {loading.step === 'loading' && (
+      {loading.step === 'loading' && versions === null && (
         <p className="text-[13px] text-muted" role="status">
           {m.notes_history_loading()}
         </p>
@@ -106,10 +125,10 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
           </Button>
         </p>
       )}
-      {loading.step === 'ready' && !versions.length && <p className="text-[13px]">{m.notes_history_empty()}</p>}
-      {versions.length > 0 && (
-        <ul className="grid gap-1" aria-label={m.notes_history_versions()}>
-          {versions.map((v) => {
+      {loading.step === 'ready' && !listed.length && <p className="text-[13px]">{m.notes_history_empty()}</p>}
+      {listed.length > 0 && (
+        <ul className="grid gap-1" aria-label={m.notes_history_versions()} aria-busy={loading.step === 'loading'}>
+          {listed.map((v, i) => {
             const gone = linesGone(v.markdown, current)
             const on = v.revision === picked
             return (
@@ -122,7 +141,7 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
                   }`}
                   onClick={() => setPicked(v.revision)}
                 >
-                  <span className="font-medium">{writtenAt(v.updated)}</span>
+                  <span className="font-medium">{times[i]}</span>
                   {v.cleared && <span className="text-today-ink">{m.notes_version_cleared()}</span>}
                   {gone > 0 && (
                     <span className="ml-auto text-[12.5px] text-muted">{m.notes_version_gone({ count: gone })}</span>
@@ -152,14 +171,14 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
           onClick={() => void restore(shown)}
         />
       )}
-      <p className="text-[13px]" role="status">
-        {outcome?.ok ? m.notes_restored() : ''}
+      <p
+        ref={said}
+        tabIndex={-1}
+        className={`text-[13px] outline-none ${outcome && !outcome.ok ? 'text-today-ink' : ''}`}
+        role="status"
+      >
+        {outcome && (outcome.ok ? m.notes_restored() : m.notes_history_failed({ reason: outcome.reason }))}
       </p>
-      {outcome && !outcome.ok && (
-        <p className="text-[13px] text-today-ink" role="alert">
-          {m.notes_history_failed({ reason: outcome.reason })}
-        </p>
-      )}
     </section>
   )
 }

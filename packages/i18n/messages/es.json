@@ -855,7 +855,7 @@
   "notes_dialog_title": "Notas de las sesiones",
   "notes_dialog_hint": "Todas las notas por curso. Exportar da un zip de archivos Markdown, una carpeta por curso, para Obsidian o cualquier app de Markdown.",
   "notes_dialog_empty": "Aún no hay notas. Abre una sesión y escribe la primera.",
-  "notes_removed_group": "Sesiones eliminadas",
+  "notes_removed_group": "Notas sin sesión",
   "notes_delete": "Borrar nota",
   "notes_open_session": "Abrir la sesión",
   "notes_export": "Exportar",
@@ -886,7 +886,21 @@
   "notes_history_failed": "No se pudo: {reason}",
   "notes_history_versions": "Versiones de la nota",
   "notes_version_cleared": "vaciada",
-  "notes_version_gone": "líneas que ya no están: {count}",
+  "notes_version_gone": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} línea que ya no está",
+        "countPlural=*": "{count} líneas que ya no están"
+      }
+    }
+  ],
   "notes_version_preview": "Versión: {time}",
   "notes_restore_version": "Restaurar esta versión",
   "notes_restored": "Restaurada. El texto anterior está en el historial.",
@@ -895,6 +909,11 @@
   "notes_deleted_when": "eliminada {date}",
   "notes_deleted_no_session": "La sesión ya no existe",
   "notes_restore": "Restaurar",
+  "notes_deleted_restored": "Nota restaurada.",
+  "notes_deleted_removed": "Nota eliminada; está en Notas eliminadas.",
+  "notes_deleted_failed": "No se pudieron cargar las notas eliminadas: {reason}",
+  "notes_import_partly": "Importadas: {count}. Sin escribir: {failed}: la nota cambió durante la importación, vuelve a elegir esos archivos.",
+  "notes_import_long": "más larga de lo que cabe en una nota: se cortará el final",
   "focus_on": "Enfocar: {title}",
   "missed": "perdida",
   "reviews_offer": "El módulo «{title}» está hecho. ¿Planificar tres repasos cortos para que no se olvide?",

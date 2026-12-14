@@ -57,6 +57,7 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
   const [mode, setMode] = useState<Mode>('view')
   const editing = mode === 'edit'
   const titleId = useId()
+  const historyId = useId()
   const key = noteKeyOf(event)
   const note = notes.byKey.get(key) ?? null
   const last = fromLastTime(plan, notes.byKey, event.uid)
@@ -76,6 +77,7 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
           </h3>
           {notes.source.versions && (
             <Button
+              id={historyId}
               className="ml-auto flex items-center gap-1.5 px-2.5 py-1 text-[13px]"
               aria-pressed={mode === 'history'}
               icon={<History size={14} aria-hidden />}
@@ -94,7 +96,16 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
           )}
         </div>
         {mode === 'history' ? (
-          <NoteHistory noteKey={key} note={note} notes={notes} onClose={() => setMode('view')} />
+          <NoteHistory
+            noteKey={key}
+            note={note}
+            notes={notes}
+            onClose={() => {
+              setMode('view')
+              // The panel and its close button go away: focus returns to the button that opened it.
+              document.getElementById(historyId)?.focus()
+            }}
+          />
         ) : editing ? (
           <NoteEditor
             noteKey={key}
