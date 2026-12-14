@@ -12,11 +12,13 @@ interface Props {
   value: readonly string[]
   /** One calendar or none: the chips work as radio buttons and there is no chip for all */
   single: boolean
+  /** A chip for all of them, which an empty `value` means; default: there is one unless `single` */
+  all?: boolean | undefined
   onChange: (ids: string[]) => void
 }
 
 /** The calendars a reschedule takes: all of them, several, or one when `single`. */
-export function CalendarPicker({ calendars, value, single, onChange }: Props) {
+export function CalendarPicker({ calendars, value, single, all = !single, onChange }: Props) {
   const ids = useId()
   const picked = new Set(value)
   const toggle = (id: string) =>
@@ -28,7 +30,7 @@ export function CalendarPicker({ calendars, value, single, onChange }: Props) {
         {m.calendars()}
       </span>
       <div className="flex flex-wrap gap-1.5">
-        {!single && (
+        {all && (
           <label className={CHIP} style={calendarColor('var(--focus)')}>
             <input type="checkbox" className="sr-only" checked={!value.length} onChange={() => onChange([])} />
             {m.shift_all()}

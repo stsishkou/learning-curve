@@ -143,6 +143,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   and the number of sittings; the sittings are stored in the same step as the moves.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a two-hour session no window before the deadline holds goes in two sittings of an hour, in its place"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "a re-balance's sittings are the same step: the first part keeps the uid, the others link to it"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SplitSaid:"
 - **RB-never-squeeze** (holds) What the free time of a day cannot hold in order is reported without room, never
   squeezed in.
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "refuses what free time cannot hold in order, never squeezing it in"
@@ -206,6 +207,17 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "rebalances run one at a time, and one still waiting when a newer one comes is dropped"
 - **RB-newest-answer** (holds) The dialog shows only the answer to its newest question.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const OlderAnswerNeverWins"
+- **RB-dialog-several** (holds) In Re-balance mode the dialog takes several courses. With two or more it lists them
+  in order of priority, the nearest deadline first and then the Calendars list, each with its deadline or the pace it
+  keeps without one; ↑ and ↓ move a course, and the order is the request. A deadline typed for a course is kept as its
+  calendar's.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralCoursesInOrder:"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const CourseOrderChangesTheRequest:"
+  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the order of the Calendars list"
+- **RB-gain-each** (holds) With several courses, the dialog says the whole in a line and gives each course a card:
+  its gain, whether it gives way to the courses above, its moves, and what is late or left out.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ACardPerCourse:"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralWithNothingToChange:"
 - **RB-busy-calendar** (holds) The person's calendar is read for busy time. When it does not answer, its busy time is
   left out. It is never written to.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "a calendar that does not answer leaves the busy time out, and none is read without an address"
@@ -215,6 +227,3 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-ask-on-day-off** (planned) When a day off lands on open sessions, the person is offered a re-balance from that
   day, beside sliding the sessions and leaving them.
   Open: `docs/superpowers/specs/2026-11-29-time-off-design.md`, stage D
-- **RB-gain-each** (planned) With several courses, the dialog gives each course its own finish before and after, its
-  moves, and what is late or left out.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16

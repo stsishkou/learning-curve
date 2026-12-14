@@ -137,20 +137,240 @@ export const MoveSeveralCalendars: Story = {
   },
 }
 
-/** A re-balance takes one course: with two picked it asks for one, and a chip then picks only that one. */
-export const RebalanceTakesOneCalendar: Story = {
+/** One day later, the first `count` open sessions of a course */
+const laterOf = (id: string, count: number): SessionMove[] =>
+  fixturePlan.events
+    .filter((e) => e.calendar === id && isSession(e) && !e.done && e.start >= FROM)
+    .slice(0, count)
+    .map((e) => ({
+      uid: e.uid,
+      start: toLocalString(parseLocal(e.start) + DAY),
+      end: toLocalString(parseLocal(e.end) + DAY),
+    }))
+
+const severalMoves = [...laterOf('certs', 2), ...laterOf('hfllm', 1)]
+/** Gemini Certs ends 34 days sooner, HF LLM gives way and ends later, Practical Python has nothing to change */
+const several = (): RebalanceResult => ({
+  moves: severalMoves,
+  report: report({ moved: 3, peakWeek: 11, peakWeekBefore: 12, finish: '2027-03-03', finishBefore: '2027-02-22' }),
+  courses: [
+    {
+      calendar: 'certs',
+      report: report({ moved: 2, finish: '2026-12-22', finishBefore: '2027-01-25', deadline: '2026-12-30' }),
+    },
+    { calendar: 'hfllm', report: report({ moved: 1, finish: '2027-03-03', finishBefore: '2027-02-17' }) },
+    { calendar: 'pypy', report: report({ moved: 0, finish: '2027-04-01', finishBefore: '2027-04-01' }) },
+  ],
+})
+
+/** Picks the calendars, then the Re-balance mode */
+async function rebalanceSeveral(canvasElement: HTMLElement, ids: string[]) {
+  const body = within(canvasElement.ownerDocument.body)
+  for (const id of ids) {
+    // oxlint-disable-next-line no-await-in-loop -- one chip after another, as a person picks them
+    await pick(canvasElement, id)
+  }
+  await userEvent.click(body.getByRole('button', { name: m.reschedule_rebalance() }))
+}
+
+/** The rows of the priority list, top first */
+const listed = (canvasElement: HTMLElement) => [
+  ...(within(canvasElement.ownerDocument.body)
+    .getByRole('heading', { name: m.reschedule_order() })
+    .closest('section')
+    ?.querySelectorAll('li') ?? []),
+]
+
+const certs = { calendar: 'certs', target: { mode: 'deadline' }, deadline: '2026-12-30' }
+const llm = { calendar: 'hfllm', target: { mode: 'rhythm', perDay: 1 } }
+const pypy = { calendar: 'pypy', target: { mode: 'rhythm', perDay: 0.5 } }
+
+/**
+ * Several courses in one room: a re-balance asks for at least one course and takes every course picked, the nearest
+ * deadline first, then the ones without a deadline in the order of the Calendars list, each keeping the pace it has
+ * now. There is no chip for all.
+ */
+export const SeveralCoursesInOrder: Story = {
+  args: { rebalance: fn(async () => several()) },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    await pick(canvasElement, 'hfllm')
-    await pick(canvasElement, 'pypy')
-    await userEvent.click(body.getByRole('button', { name: m.reschedule_rebalance() }))
-    await waitFor(() => expect(body.getByText(m.reschedule_need_calendar())).toBeVisible())
-    await expect(body.queryByRole('radio', { checked: true })).toBeNull()
-    await userEvent.click(body.getByRole('radio', { name: nameOf('pypy') }))
-    await expect(body.queryByText(m.reschedule_need_calendar())).toBeNull()
-    await waitFor(() =>
-      expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ calendar: 'pypy' })),
+    await userEvent.click(await body.findByRole('button', { name: m.reschedule_rebalance() }))
+    await expect(body.getByText(m.reschedule_need_calendar())).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_move() }))
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await expect(body.queryByRole('checkbox', { name: m.shift_all() })).toBeNull()
+    await expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible()
+    const rows = listed(canvasElement).map((row) => row.textContent)
+    await expect(rows.map((text) => ['certs', 'hfllm', 'pypy'].find((id) => text.includes(nameOf(id))))).toEqual([
+      'certs',
+      'hfllm',
+      'pypy',
+    ])
+    await expect(dateTimeField(document.body, m.reschedule_course_deadline({ name: nameOf('certs') }))).toHaveAttribute(
+      'data-value',
+      '2026-12-30',
     )
+    await expect(body.getByText(m.reschedule_course_pace({ rhythm: m.reschedule_rhythm_1() }))).toBeVisible()
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({ ...certs, from: FROM, also: [llm, pypy] }),
+      ),
+    )
+    const apply = body.getByRole('button', { name: m.reschedule_apply() })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await expect(args.onApply).toHaveBeenCalledWith([
+      {
+        type: 'events.move',
+        moves: severalMoves,
+        reason: 'rebalance',
+        calendar: 'certs',
+        calendars: ['certs', 'hfllm', 'pypy'],
+      },
+    ])
+  },
+}
+
+/**
+ * The order is the request: moving a course down asks again with the next one first. Focus stays on the button
+ * pressed, even at the end of the list where it no longer moves anything. A deadline typed for a course aims it at
+ * that day and is kept as its calendar's deadline, a step before the moves.
+ */
+export const CourseOrderChangesTheRequest: Story = {
+  args: { rebalance: fn(async () => several()) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    const up = body.getByRole('button', { name: m.reschedule_order_up({ name: nameOf('certs') }) })
+    await expect(up).toHaveAttribute('aria-disabled', 'true')
+    const down = body.getByRole('button', { name: m.reschedule_order_down({ name: nameOf('certs') }) })
+    await userEvent.click(down)
+    await expect(down).toHaveFocus()
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({ ...llm, also: [certs, pypy] }),
+      ),
+    )
+    await userEvent.click(down)
+    await userEvent.click(down)
+    await expect(down).toHaveFocus()
+    await expect(down).toHaveAttribute('aria-disabled', 'true')
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({ ...llm, also: [pypy, certs] }),
+      ),
+    )
+    await typeDateTime(
+      dateTimeField(document.body, m.reschedule_course_deadline({ name: nameOf('pypy') })),
+      '2027-03-01',
+    )
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({
+          also: [{ calendar: 'pypy', target: { mode: 'deadline' }, deadline: '2027-03-01' }, certs],
+        }),
+      ),
+    )
+    const apply = body.getByRole('button', { name: m.reschedule_apply() })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await expect(args.onApply).toHaveBeenCalledWith([
+      {
+        type: 'event.add',
+        event: {
+          calendar: 'pypy',
+          title: `Дедлайн: ${nameOf('pypy')}`,
+          start: '2027-03-01T00:00',
+          end: '2027-03-01T00:00',
+          description: '',
+          availability: 'free',
+          kind: 'milestone',
+        },
+      },
+      expect.objectContaining({ type: 'events.move', calendar: 'hfllm', calendars: ['certs', 'hfllm', 'pypy'] }),
+    ])
+  },
+}
+
+/** A paragraph whose whole text is `text` */
+const paragraph = (text: string) => (_: string, element: Element | null) =>
+  element?.tagName === 'P' && element.textContent === text
+
+/**
+ * The whole in a line, then a card per course in order: the course first in line ends sooner, the one below gives
+ * way and ends later, and the last has nothing to change.
+ */
+export const ACardPerCourse: Story = {
+  args: { rebalance: fn(async () => several()) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    const whole = `${m.reschedule_courses({ count: 3 })}: ${m.reschedule_moves({ count: 3 })}. ${m.reschedule_gain_peak({ hours: fmtHours(11), before: fmtHours(12) })}`
+    await expect(await body.findByText(paragraph(whole))).toBeVisible()
+    const same = m.reschedule_gain_peak_same({ hours: fmtHours(12) })
+    const sooner = `${m.reschedule_gain_sooner({ count: 34, day: fmtDay(day('2026-12-22')) })} ${same}`
+    await expect(body.getByText(paragraph(sooner))).toBeVisible()
+    const later = `${m.reschedule_gain_later({ count: 14, day: fmtDay(day('2027-03-03')) })} ${same} ${m.reschedule_gives_way()}`
+    await expect(body.getByText(paragraph(later))).toBeVisible()
+    await expect(body.getByText(paragraph(m.reschedule_gain_nothing()))).toBeVisible()
+  },
+}
+
+/** Nothing to change in any course: the whole says so, and there are no cards. */
+export const SeveralWithNothingToChange: Story = {
+  args: {
+    rebalance: fn(async (): Promise<RebalanceResult> => ({
+      moves: [],
+      report: report({ moved: 0, finish: '2027-02-22' }),
+      courses: [
+        { calendar: 'certs', report: report({ moved: 0, finish: '2027-02-22' }) },
+        { calendar: 'hfllm', report: report({ moved: 0, finish: '2027-02-22' }) },
+      ],
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'certs'])
+    await expect(await body.findByText(paragraph(m.reschedule_gain_nothing()))).toBeVisible()
+    await expect(body.queryByText(m.reschedule_courses({ count: 2 }), { exact: false })).toBeNull()
+    await expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeDisabled()
+  },
+}
+
+/** The Timeline or a day off opens the dialog on several courses at once, in the default order. */
+export const SeveralFromAPreset: Story = {
+  args: { rebalance: fn(async () => several()), preset: { calendar: 'hfllm', mode: 'rebalance', also: ['certs'] } },
+  play: async ({ args }) => {
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ ...certs, also: [llm] })),
+    )
+  },
+}
+
+/** On a phone the priority list wraps each row: the arrows stay 44 px targets and nothing scrolls sideways. */
+export const SeveralOnAPhone: Story = {
+  args: { rebalance: fn(async () => several()) },
+  parameters: {
+    viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '740px' }, type: 'mobile' } } },
+  },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await expect(window.innerWidth).toBeLessThan(400)
+    const name = nameOf('pypy')
+    const arrows = [m.reschedule_order_up({ name }), m.reschedule_order_down({ name })].map((label) =>
+      body.getByRole('button', { name: label }),
+    )
+    await expect(Math.min(...arrows.map((arrow) => arrow.offsetHeight))).toBeGreaterThanOrEqual(44)
+    await body.findByText(paragraph(m.reschedule_gain_nothing()))
+    // The dialog's body scrolls down, never sideways: every row wraps or truncates within it.
+    const scroller = canvasElement.ownerDocument.querySelector('dialog .overflow-y-auto')
+    await expect(scroller?.scrollWidth ?? Infinity).toBeLessThanOrEqual(scroller?.clientWidth ?? 0)
   },
 }
 
@@ -643,5 +863,48 @@ export const WithoutRebalance: StoryObj<typeof RescheduleDialog> = {
     const body = within(canvasElement.ownerDocument.body)
     await body.findByRole('button', { name: m.reschedule_hour_later() })
     await expect(body.queryByRole('button', { name: m.reschedule_rebalance() })).toBeNull()
+  },
+}
+
+/** The first open HF LLM session in two halves on two days */
+const halves = firstOpen && {
+  uid: firstOpen.uid,
+  parts: [0, 1].map((k) => {
+    const half = (parseLocal(firstOpen.end) - parseLocal(firstOpen.start)) / 2
+    const start = parseLocal(firstOpen.start) + k * (DAY + half)
+    return { start: toLocalString(start), end: toLocalString(start + half) }
+  }),
+}
+
+/** A session no window before the deadline holds whole goes in sittings: the report says why, Apply stores them. */
+export const SplitSaid: Story = {
+  args: {
+    rebalance: fn(async (): Promise<RebalanceResult> => ({
+      moves: [],
+      splits: halves ? [halves] : [],
+      report: report({
+        moved: 1,
+        deadline: '2026-12-25',
+        reasons: [{ kind: 'split', title: 'ADK: tools (2/3)', hours: 2, longest: 1, parts: 2, deadline: '2026-12-25' }],
+      }),
+    })),
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    const said = m.reschedule_reason_split({
+      title: 'ADK: tools (2/3)',
+      hours: fmtHours(2),
+      longest: fmtHours(1),
+      parts: 2,
+      deadline: fmtShort(day('2026-12-25')),
+    })
+    await expect(await body.findByText(said)).toBeVisible()
+    const apply = body.getByRole('button', { name: m.reschedule_apply() })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'events.move', moves: [], reason: 'rebalance', calendar: 'hfllm', splits: [halves] },
+    ])
   },
 }

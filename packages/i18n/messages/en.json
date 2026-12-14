@@ -575,6 +575,28 @@
   "reschedule_reason_no_lab_block": "“{title}” needs two free hours in a row, and the study hours have none.",
   "reschedule_reason_limit": "Some sessions find no room within a year: widen the study hours or allow going over the budget.",
   "reschedule_reason_not_proven": "The search stopped at its time limit, so a better placement may exist.",
+  "reschedule_order": "Priority",
+  "reschedule_order_hint": "A course higher up gets its room first. With a deadline a course goes evenly towards it; without one it keeps today's pace. A new deadline is kept as the calendar's deadline.",
+  "reschedule_order_up": "Move “{name}” up",
+  "reschedule_order_down": "Move “{name}” down",
+  "reschedule_course_deadline": "Deadline of “{name}”",
+  "reschedule_course_pace": "at today's pace: {rhythm}",
+  "reschedule_courses": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} course",
+        "countPlural=*": "{count} courses"
+      }
+    }
+  ],
+  "reschedule_gives_way": "Gives way to the courses above.",
   "reschedule_reason_split": [
     {
       "declarations": [
@@ -606,7 +628,7 @@
     }
   ],
   "reschedule_working": "Working out the best placement…",
-  "reschedule_need_calendar": "Re-balancing needs one calendar",
+  "reschedule_need_calendar": "Re-balancing needs at least one calendar",
   "reschedule_failed": "Could not work it out: {reason}",
   "reschedule_apply": "Apply",
   "reschedule_show": "Show on the calendar",
