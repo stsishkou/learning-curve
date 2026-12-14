@@ -13,7 +13,7 @@ import {
   moduleOverruns,
   moveOccurrence,
   moveRepeats,
-  nextFreeSlot,
+  nearestFreeSlot,
   nowMinsk,
   occurrences,
   offerChange,
@@ -72,7 +72,7 @@ import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/
 import { ModuleResult, useDismissedReviews } from '../../../features/plan-reviews'
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
-import { RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
+import { pullOffer, PullOfferBar, RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { useSeenWeeks, WeekResult, WeekReviewDialog } from '../../../features/week-review'
@@ -335,6 +335,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     return { from: search.reschedule, preset: linked ? rebalanceFrom(search.reschedule, linked.id) : undefined }
   })
   const [overdueHidden, setOverdueHidden] = useState(false)
+  // The take ahead whose offer was let go: the offer is for that step alone.
+  const [pullDismissed, setPullDismissed] = useState<string | null>(null)
   // The week the review dialog shows when it is opened for one other than the week on screen.
   const [reviewMonday, setReviewMonday] = useState<number | null>(null)
   const seenWeeks = useSeenWeeks()
@@ -470,6 +472,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       }),
     [plan, wholePlan.weekNotes, lastMonday],
   )
+  // A session taken ahead, from the Mac or any client: the rest of its course may want a re-balance (PL-pull-offer).
+  const pulled = useMemo(
+    () => (now === null || !canEdit || !rebalance ? null : pullOffer(wholePlan, session.history, now)),
+    [wholePlan, session.history, now, canEdit, rebalance],
+  )
   const sessionActions: SessionActions | undefined = canEdit
     ? {
         done: (uid) => setLogDone([uid]),
@@ -477,7 +484,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         unskip: (uid) => quiet.change({ type: 'event.patch', uid, patch: { done: false } }),
         move: (o) => {
           // The whole plan: a hidden calendar's sessions still take their slots.
-          const slot = nextFreeSlot(wholePlan, {
+          const slot = nearestFreeSlot(wholePlan, {
             from: nowMinsk(),
             length: o.e - o.s,
             preferHour: new Date(o.s).getUTCHours(),
@@ -485,13 +492,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             busy: taken.blocks,
             calendar: o.calendar,
           })
-          if (!slot) return false
+          if (!slot) return null
           quiet.change({
             type: 'event.patch',
             uid: o.uid,
             patch: { start: toLocalString(slot.s), end: toLocalString(slot.e) },
           })
-          return true
+          return slot
         },
       }
     : undefined
@@ -677,6 +684,25 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           },
         ]
       : []),
+    ...(pulled && pulled.key !== pullDismissed
+      ? [
+          {
+            key: 'pulled',
+            title: m.pull_offer_title({ title: pulled.title }),
+            bar: (
+              <PullOfferBar
+                offer={pulled}
+                course={wholePlan.calendars.find((c) => c.id === pulled.calendar)?.name ?? pulled.calendar}
+                onRebalance={() => {
+                  const from = ymd(today ?? weekStart)
+                  setReschedule({ from, preset: rebalanceFrom(from, pulled.calendar) })
+                }}
+                onDismiss={() => setPullDismissed(pulled.key)}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(canEdit && overdue.length > 0 && !overdueHidden
       ? [
           {
@@ -817,6 +843,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onToggle={runway.toggle}
             onSelect={select}
             onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
+            onFollow={canEdit ? (calendar) => quiet.change({ type: 'plan.countdown', calendar }) : undefined}
             onReschedule={
               canEdit
                 ? (calendar) => {

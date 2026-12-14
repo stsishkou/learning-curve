@@ -101,6 +101,8 @@
   "runway_expand": "Mostrar la pista del plazo",
   "runway_collapse": "Contraer a una línea",
   "runway_mark": "{kind} {number}: {title}, {date}",
+  "runway_stage_open": "Siguiente sesión de la etapa: {title}, {date}",
+  "runway_follow": "Mostrar el camino al plazo de {name}",
   "countdown_edit": "Configurar",
   "countdown_edit_hint": "Elegir el curso y el día límite hasta el que se cuentan los días",
   "countdown_title": "Cuenta atrás",
@@ -443,6 +445,24 @@
   "history_skipped": "Día omitido: {name}",
   "history_moved": "Movido: {name}",
   "history_pulled": "Adelantado: {name}",
+  "pull_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "¿Reequilibrar el resto de {course}, {count} sesión?",
+        "countPlural=*": "¿Reequilibrar el resto de {course}, {count} sesiones?"
+      }
+    }
+  ],
+  "pull_offer_title": "Adelantada: «{title}»",
+  "pull_offer_rebalance": "Reequilibrar…",
+  "pull_offer_rebalance_course": "Reequilibrar {course}…",
   "history_following": "Cambiado desde aquí: {name}",
   "history_following_stopped": "Ya no se repite: {name}",
   "redo": "Rehacer",
@@ -1170,6 +1190,7 @@
   "free_slot_inside": "Dentro del presupuesto: {when}",
   "free_slot_move": "Mover aquí",
   "free_slot_none": "No hay hueco libre dentro del presupuesto en las próximas cuatro semanas.",
+  "free_slot_longer": "La sesión dura más que el límite diario ({hours}): ningún día dentro del límite la admite.",
   "copy_link": "Copiar un enlace al evento",
   "add_to_google": "Añadir a Google Calendar",
   "dash_streak": "Racha de estudio",
@@ -1478,6 +1499,11 @@
   "skip_session_hint": "No hacerla: sale del trabajo pendiente y cuenta como perdida",
   "unskip_session": "No omitir",
   "move_next_free": "Mover al próximo hueco libre",
+  "moved_to": "Movida a {when}",
+  "moved_over_week": "+{hours} por encima de la semana",
+  "moved_longer_than_day": "La sesión dura más que el límite diario ({hours})",
+  "moved_over_day": "+{hours} por encima del día",
+  "move_next_none": "No hay hueco libre en las próximas cuatro semanas.",
   "session_actions": "Más para «{title}»",
   "history_session_skipped": "Omitida: {name}",
   "now_short": "ahora",

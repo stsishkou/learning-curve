@@ -101,6 +101,8 @@
   "runway_expand": "Show the deadline runway",
   "runway_collapse": "Collapse to one line",
   "runway_mark": "{kind} {number}: {title}, {date}",
+  "runway_stage_open": "Next session of the stage: {title}, {date}",
+  "runway_follow": "Show the way to the deadline of {name}",
   "countdown_edit": "Set up",
   "countdown_edit_hint": "Choose the course and the deadline day the days are counted to",
   "countdown_title": "Countdown",
@@ -443,6 +445,24 @@
   "history_skipped": "Day skipped: {name}",
   "history_moved": "Moved: {name}",
   "history_pulled": "Taken ahead: {name}",
+  "pull_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Re-balance the rest of {course}, {count} session?",
+        "countPlural=*": "Re-balance the rest of {course}, {count} sessions?"
+      }
+    }
+  ],
+  "pull_offer_title": "Taken ahead: “{title}”",
+  "pull_offer_rebalance": "Re-balance…",
+  "pull_offer_rebalance_course": "Re-balance {course}…",
   "history_following": "Changed from here on: {name}",
   "history_following_stopped": "Stopped repeating: {name}",
   "redo": "Redo",
@@ -1170,6 +1190,7 @@
   "free_slot_inside": "Inside the budget: {when}",
   "free_slot_move": "Move here",
   "free_slot_none": "There is no free time inside the budget in the next four weeks.",
+  "free_slot_longer": "The session is longer than the day limit ({hours}): no day within the limit holds it.",
   "copy_link": "Copy a link to the event",
   "add_to_google": "Add to Google Calendar",
   "dash_streak": "Study streak",
@@ -1478,6 +1499,11 @@
   "skip_session_hint": "Not doing it: it leaves the open work and counts as missed",
   "unskip_session": "Not skipped",
   "move_next_free": "Move to the next free slot",
+  "moved_to": "Moved to {when}",
+  "moved_over_week": "+{hours} over the week",
+  "moved_longer_than_day": "The session is longer than the day limit ({hours})",
+  "moved_over_day": "+{hours} over the day",
+  "move_next_none": "There is no free time in the next four weeks.",
   "session_actions": "More for {title}",
   "history_session_skipped": "Skipped: {name}",
   "now_short": "now",

@@ -9,6 +9,7 @@ import {
   deadlineOf,
   emptyHistory,
   emptyTrash,
+  entryOfUid,
   historyEdits,
   historyView,
   isSession,
@@ -55,12 +56,17 @@ const later = (local: string) => toLocalString(parseLocal(local) + weeks * 7 * D
 const plan: Plan = {
   ...fixturePlan,
   meta: { ...fixturePlan.meta, planEnd: addDays(fixturePlan.meta.planEnd, weeks * 7) },
-  events: fixturePlan.events.map((e) => ({
-    ...e,
-    start: later(e.start),
-    end: later(e.end),
-    ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
-  })),
+  events: fixturePlan.events.map((e) =>
+    // An event that shows a day set apart stays with `meta.days`: moved, every preview would put it back.
+    entryOfUid(e.uid) !== null
+      ? e
+      : {
+          ...e,
+          start: later(e.start),
+          end: later(e.end),
+          ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
+        },
+  ),
 }
 
 const hiddenCalendar = plan.calendars.find((c) => plan.events.some((e) => e.calendar === c.id))

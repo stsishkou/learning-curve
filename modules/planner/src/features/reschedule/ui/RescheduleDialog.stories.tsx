@@ -328,7 +328,8 @@ export const ARhythmPerCourse: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
-    await expect(body.getByText(m.reschedule_order_hint())).toBeVisible()
+    // The dialog grows in from the first frame after it opens: the picks can be over before that frame comes.
+    await waitFor(() => expect(body.getByText(m.reschedule_order_hint())).toBeVisible())
     const rhythm = body.getByRole('combobox', { name: rhythmOf('pypy') })
     await userEvent.selectOptions(rhythm, m.reschedule_rhythm_1())
     await waitFor(() =>
