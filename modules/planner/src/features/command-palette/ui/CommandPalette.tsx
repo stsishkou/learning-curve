@@ -1,7 +1,7 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, parseQuickEvent, type Plan, type PlanEvent, type QuickEvent } from '@lc/plan-domain'
-import { calendarColor, Dot, Kbd, Modal, Plus } from '@lc/ui'
+import { calendarColor, Dot, Kbd, keyHint, Modal, Plus, useLetterKeys } from '@lc/ui'
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { composing } from '../../../shared/lib'
@@ -51,6 +51,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const listId = useId()
+  const [letters] = useLetterKeys()
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (open) {
@@ -194,7 +195,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
               ) : (
                 <>
                   <span className="min-w-0 flex-1 truncate">{item.command.label}</span>
-                  {item.command.keys && <Kbd>{item.command.keys}</Kbd>}
+                  {keyHint(item.command.keys, letters) && <Kbd>{item.command.keys}</Kbd>}
                 </>
               )}
             </div>

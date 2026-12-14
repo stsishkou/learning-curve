@@ -2,6 +2,7 @@ import { m } from '@lc/i18n/messages'
 import {
   AppBar,
   CircleHelp,
+  Keyboard,
   Popover,
   ScreenButtons,
   Settings,
@@ -9,6 +10,7 @@ import {
   useFullscreen,
   useHelpMode,
   useIconsOnly,
+  useLetterKeys,
 } from '@lc/ui'
 import { getRouteApi, Link, useMatches, useNavigate, useSearch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -87,6 +89,7 @@ export function ShellBar() {
   const fullscreen = useFullscreen()
   const [iconsOnly, toggleIconsOnly] = useIconsOnly()
   const [help, toggleHelp] = useHelpMode()
+  const [letters, setLetters] = useLetterKeys()
   if (expanded || fullscreen.on) return null
   const expandHint = EXPAND_HINT[routeId]
   return (
@@ -143,6 +146,13 @@ export function ShellBar() {
               hint={m.icons_only_hint()}
               on={iconsOnly}
               flip={toggleIconsOnly}
+            />
+            <Switch
+              icon={<Keyboard size={16} />}
+              label={m.letter_keys()}
+              hint={m.letter_keys_hint()}
+              on={letters}
+              flip={() => setLetters(!letters)}
             />
             <Switch icon={<CircleHelp size={16} />} label={m.help_toggle()} on={help} flip={toggleHelp} />
           </div>

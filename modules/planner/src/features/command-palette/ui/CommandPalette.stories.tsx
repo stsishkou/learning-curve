@@ -1,8 +1,9 @@
 import { m } from '@lc/i18n/messages'
 import { isSession, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { setLetterKeys } from '@lc/ui'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fireEvent, fn, within } from 'storybook/test'
+import { expect, fireEvent, fn, waitFor, within } from 'storybook/test'
 
 import { CommandPalette } from './CommandPalette'
 
@@ -74,6 +75,23 @@ export const SearchingDoneAndSkipped: Story = {
     for (const option of [done, skipped]) {
       const title = option?.querySelector('.truncate')
       await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+    }
+  },
+}
+
+/** While the letter keys switch is off the search shows no single-character key; the arrow keeps its hint. */
+export const KeyHintsFollowTheSwitch: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByRole('combobox')
+    const hints = () =>
+      [...canvasElement.ownerDocument.querySelectorAll('[role="option"] kbd')].map((k) => k.textContent)
+    await expect(hints()).toEqual(['T', '→', 'W', 'M'])
+    setLetterKeys(false)
+    try {
+      await waitFor(() => expect(hints()).toEqual(['→']))
+    } finally {
+      setLetterKeys(true)
     }
   },
 }

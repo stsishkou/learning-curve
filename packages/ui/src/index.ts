@@ -26,6 +26,14 @@ export { Popover } from './popover'
 export { ProgressRing } from './progress-ring'
 export { ScreenButtons, type ScreenLabels } from './screen-buttons'
 export { Segmented } from './segmented'
-export { useShortcuts, type Shortcuts } from './shortcuts'
+export {
+  isCharacterKey,
+  keyHint,
+  LETTER_KEYS_STORE,
+  setLetterKeys,
+  useLetterKeys,
+  useShortcuts,
+  type Shortcuts,
+} from './shortcuts'
 export { stickyTop } from './sticky-top'
 export { Tooltips } from './tooltip'

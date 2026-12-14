@@ -1,5 +1,6 @@
+import { m } from '@lc/i18n/messages'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { ShortcutsDialog } from './ShortcutsDialog'
 
@@ -34,3 +35,26 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+/**
+ * The letter keys switch heads the list. Turned off, every character shortcut's row is grey and says «выкл.»; ⌘ K
+ * and the arrows are not touched. The switch is the browser's, so it is turned back on at the end.
+ */
+export const LetterKeysSwitchedOff: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const toggle = await body.findByRole('switch', { name: new RegExp(m.letter_keys()) })
+    await expect(toggle).toBeChecked()
+    await expect(body.queryAllByText(m.letter_keys_off())).toHaveLength(0)
+    await userEvent.click(toggle)
+    try {
+      await waitFor(() => expect(toggle).not.toBeChecked())
+      const off = canvasElement.ownerDocument.querySelectorAll('[data-off]')
+      await expect([...off].map((row) => row.querySelector('kbd')?.textContent)).toEqual(['T', 'W', 'M', 'L', 'N'])
+      await expect(body.getAllByText(m.letter_keys_off())).toHaveLength(5)
+    } finally {
+      await userEvent.click(toggle)
+    }
+    await waitFor(() => expect(toggle).toBeChecked())
+  },
+}
