@@ -167,11 +167,17 @@ enum Snapshots {
         for (name, reading, copied) in poses {
             let entry = NoteEntry(
                 session: session, browser: browser,
-                links: LinkSources(tab: { _, _ in reading }, clipboardHasLink: { copied }, clipboard: { nil }),
+                links: LinkSources(
+                    tab: { _, _ in
+                        // Still looking: the view's own task must not answer before the picture is taken.
+                        if name == "looking" { try? await Task.sleep(for: .seconds(60)) }
+                        return reading
+                    },
+                    clipboardHasLink: { copied }, clipboard: { nil }
+                ),
                 read: { view }, send: { _ in }
             )
             await entry.load()
-            // Still looking: the tab is not read yet.
             if name != "looking" { await entry.loadLink() }
             write(NoteEntryView(entry: entry, close: {}), to: directory.appending(path: "note-\(name).png"))
         }
