@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-14 at de6a4bd. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-14 at 6de75a6. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
