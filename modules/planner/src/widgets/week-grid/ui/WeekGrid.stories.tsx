@@ -1843,3 +1843,131 @@ export const AGroupHeldAtTheEdgeTurns: Story = {
     await expect(grouping.onMove).not.toHaveBeenCalled()
   },
 }
+
+/** A title that wraps in one hour's block, so the time line under it is cut. */
+const LONG_MISSED = 'Deploy an Agent with Agent Engine, memory and tools'
+const pastSessions = weekItems.filter((o) => isSession(o) && o.e <= fixtureNow)
+const [kept, passed, forgotten] = pastSessions.slice(-3)
+const outcomes = weekItems.map((o) =>
+  o === kept
+    ? { ...o, done: true, skipped: false }
+    : o === passed
+      ? { ...o, done: true, skipped: true }
+      : o === forgotten
+        ? { ...o, done: false, skipped: false, title: LONG_MISSED, e: o.s + HOUR_MS }
+        : o,
+)
+/** The course's colour as `--c` resolves on the card, read from a probe painted with it. */
+const courseColourOn = (card: HTMLElement) => {
+  const probe = document.createElement('i')
+  probe.className = 'bg-cal'
+  card.append(probe)
+  const colour = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  return colour
+}
+
+/** The colour of a card's time line, which is grey. */
+const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small') ?? card).color
+
+/**
+ * Done, skipped and missed told apart, none struck through and none faded by opacity. Done: a thin edge in the full
+ * course colour, a faint fill, a grey title and ✓. Skipped: a dashed edge and the word in grey, not red. Missed: the
+ * edge and fill as ahead, a red outline, and the red mark and «не отмечено» on the title line before an ink title, so
+ * a one-hour block whose title wraps still shows the word.
+ */
+export const KeptSkippedAndMissed: Story = {
+  args: { items: outcomes },
+  play: async ({ canvasElement }) => {
+    if (!kept || !passed || !forgotten) throw new Error('the week has fewer than three past sessions')
+    const [done, skipped, missed] = [kept, passed, forgotten].map((o) => cardFor(canvasElement, o))
+    if (!done || !skipped || !missed) return
+    for (const card of [done, skipped, missed]) {
+      const title = card.querySelector('b')
+      await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+      // The card rises in; once it has, nothing fades it.
+      await waitFor(() => expect(getComputedStyle(card).opacity).toBe('1'))
+      await expect(getComputedStyle(card).borderLeftColor).toBe(courseColourOn(card))
+    }
+
+    await expect(done).toHaveTextContent('✓')
+    await expect(getComputedStyle(done).borderLeftWidth).toBe('2px')
+
+    const word = within(skipped).getByText(m.skipped_mark())
+    await expect(getComputedStyle(word).color).toBe(time(skipped))
+    await expect(getComputedStyle(skipped).borderLeftStyle).toBe('dashed')
+
+    await expect(getComputedStyle(missed).borderLeftWidth).toBe('4px')
+    const title = missed.querySelector('b')
+    const ring = title?.querySelector<HTMLElement>('[data-missed]')
+    if (!title || !ring) throw new Error('no missed mark on the title line')
+    const said = within(ring).getByText(m.missed())
+    await expect(said.getBoundingClientRect().width).toBeGreaterThan(20)
+    const [inside, box] = [said.getBoundingClientRect(), missed.getBoundingClientRect()]
+    await expect(inside.bottom).toBeLessThanOrEqual(box.bottom)
+    await expect(inside.right).toBeLessThanOrEqual(box.right)
+    await expect(getComputedStyle(title).color).not.toBe(time(missed))
+    await expect(getComputedStyle(ring).color).not.toBe(time(missed))
+    const red = document.createElement('i')
+    red.className = 'bg-today'
+    missed.append(red)
+    const today = getComputedStyle(red).backgroundColor
+    red.remove()
+    await expect(getComputedStyle(missed).boxShadow).toContain(today)
+  },
+}
+
+/** Today's date sits in a filled ink badge: red is left to now, late and missed. */
+export const TodayIsInk: Story = {
+  play: async ({ canvasElement }) => {
+    const badge = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    await expect(badge).not.toBeNull()
+    const other = [...canvasElement.querySelectorAll<HTMLElement>('b.text-ink')].at(0)
+    await expect(other).toBeDefined()
+    await expect(badge && getComputedStyle(badge).backgroundColor).toBe(other && getComputedStyle(other).color)
+  },
+}
+
+const LONG_ALL_DAY = 'Теймур: день рождения, праздник у бабушки в деревне'
+
+/**
+ * An all-day event's chip wears its calendar's colour, a dot and a tint, as in the month: red is not today's. A long
+ * title is cut inside its own day, never running into the next.
+ */
+export const AnAllDayChipWearsItsCalendar: Story = {
+  args: {
+    items: occurrences(
+      {
+        ...fixturePlan,
+        events: [
+          ...fixturePlan.events,
+          extra({ allDay: true }),
+          extra({
+            uid: 'long@learning-curve',
+            title: LONG_ALL_DAY,
+            start: '2026-12-04T00:00',
+            end: '2026-12-05T00:00',
+            allDay: true,
+          }),
+        ],
+      },
+      fixtureWeek,
+      fixtureWeek + 7 * DAY,
+      new Set(),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const chips = [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column]) button')]
+    const long = chips.find((b) => b.textContent.includes(LONG_ALL_DAY))
+    const cell = long?.closest<HTMLElement>('[data-day]')
+    if (!long || !cell) throw new Error('no long all-day chip')
+    await expect(long.getBoundingClientRect().right).toBeLessThanOrEqual(cell.getBoundingClientRect().right + 0.5)
+    const chip = chips.find((b) => b.textContent.includes('Поездка'))
+    if (!chip) throw new Error('no all-day chip')
+    const dot = chip.querySelector<HTMLElement>('.bg-cal')
+    await expect(dot).not.toBeNull()
+    await expect(dot && getComputedStyle(dot).backgroundColor).toBe(courseColourOn(chip))
+    const ink = [...canvasElement.querySelectorAll<HTMLElement>('b')].find((b) => b.className.includes('text-ink'))
+    await expect(getComputedStyle(chip).color).toBe(ink && getComputedStyle(ink).color)
+  },
+}

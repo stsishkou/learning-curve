@@ -16,9 +16,13 @@
   --muted: light-dark(#5a6578, #9aa5b6);
   --line: light-dark(#d4dbe5, #2c3547);
   --line-soft: light-dark(#e6ebf1, #242d3d);
-  --today: light-dark(#d8473b, #ff6b5e);
-  /* Text in the accent colours: the light fills are too light to read as text on a light surface. */
-  --today-ink: light-dark(#b93026, #ff6b5e);
+  /* Red is for now, late and missed. As a fill it carries white text at 4.5:1 in light; as a mark it keeps 3:1 on
+     every surface. Both reds keep ΔEOK 0.08 from every course colour as drawn: in dark, from where the mirror puts
+     deep reds (UI kit/Red). */
+  --today: light-dark(#d7352a, #ff7271);
+  /* Text in the accent colours: the light fills are too light to read as text on a light surface. Red text keeps
+     4.5:1 on every surface and on the tints it sits on: a warning's, a picked row's and a course's fill. */
+  --today-ink: light-dark(#ab261e, #ff7977);
   --focus: light-dark(#2f5bea, #7c9bff);
   --done: light-dark(#1f9d6b, #46c692);
   --done-ink: light-dark(#14704b, #46c692);
@@ -32,6 +36,21 @@
   padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
+}
+
+/* A course colour is stored as picked and drawn derived per theme, on the element that carries it (calendarColor), so
+   its children inherit the result: a custom property that uses var() is resolved where it is declared, and on :root
+   --c-pick is empty. Every mark keeps 3:1 on the surface for any hue. In light a colour is no lighter than OKLCH
+   lightness 0.60. In dark one darker than 0.62 is mirrored above it, so two dark courses stay apart instead of meeting
+   at a floor. Oklab keeps hue and chroma as they are without the powerless hue oklch gives a grey. Without relative
+   colour the stored colour is drawn as it is; @supports is tested with a literal, since a custom property passes. */
+[style*='--c-pick'] {
+  --c: var(--c-pick);
+}
+@supports (color: oklab(from red l a b)) {
+  [style*='--c-pick'] {
+    --c: light-dark(oklab(from var(--c-pick) min(l, 0.6) a b), oklab(from var(--c-pick) max(l, 1.085 - 0.75 * l) a b));
+  }
 }
 
 @theme {
@@ -56,7 +75,8 @@
   --color-today: var(--today);
   --color-today-ink: var(--today-ink);
   --color-focus: var(--focus);
-  /* --c is the calendar color, set inline on the element that owns the event, chip or legend row */
+  /* --c is the calendar colour derived for the theme from --c-pick, set inline on the element that owns the event,
+     chip or legend row */
   --color-cal: var(--c);
   --color-done: var(--done);
   --color-done-ink: var(--done-ink);

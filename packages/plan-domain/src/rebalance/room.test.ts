@@ -159,6 +159,14 @@ describe('roomOf', () => {
     expect(tuesday(['07:00', '08:00'], ['13:00', '14:00'], ['20:00', '21:00'])).toMatchObject({ cap: 3, lab: false })
   })
 
+  test("a day's windows say which of them a session of another course holds", () => {
+    expect(tuesday(['07:00', '08:00'], ['12:00', '14:00'], ['20:00', '22:00'])?.windows).toEqual([
+      { open: parseLocal('2026-12-08T07:00'), close: parseLocal('2026-12-08T08:00'), held: false },
+      { open: parseLocal('2026-12-08T12:00'), close: parseLocal('2026-12-08T14:00'), held: true },
+      { open: parseLocal('2026-12-08T20:00'), close: parseLocal('2026-12-08T22:00'), held: false },
+    ])
+  })
+
   test('a session in the gap between two windows of its day is outside the study hours; one inside either is not', () => {
     const lunch = event('c', '2026-12-08T12:30', '2026-12-08T13:30')
     const gap = event('c', '2026-12-08T15:00', '2026-12-08T16:00')

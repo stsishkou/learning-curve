@@ -176,11 +176,11 @@ export const HomeNothingToday: Story = {
 }
 
 /** Late in the evening with every session of today ticked: **Сегодня** says so, and no row keeps a tick (PH-day-done). */
-const evening = today + 23 * HOUR
+const night = today + 23 * HOUR
 export const HomeAllDone: Story = {
   args: {
     ...home,
-    now: evening,
+    now: night,
     upcoming: upcoming.map((o) => (startOfDay(o.s) === today && isSession(o) ? { ...o, done: true } : o)),
   },
   globals: PHONE_390,
@@ -232,8 +232,8 @@ function contrast(one: string, other: string): number {
 }
 
 /**
- * The tick keeps 3:1 against the card whatever colour a course has: a dark red that vanishes on the dark card and a
- * pale blue that vanishes on the light one, in the theme the stand runs in (PH-touch).
+ * The tick's ring is a mark in its course's derived colour, so it keeps 3:1 against the card whatever colour the
+ * course has: a dark red that would vanish on the dark card and a pale blue on the light one (PH-tick-mark).
  */
 export const TickKeepsItsContrast: Story = {
   args: {
@@ -255,5 +255,39 @@ export const TickKeepsItsContrast: Story = {
       .map((ring) => contrast(getComputedStyle(ring).borderTopColor, surface))
       .filter((ratio) => ratio < 3)
     await expect(low).toEqual([])
+  },
+}
+
+const base = upcoming.find((o) => isSession(o) && startOfDay(o.s) === today)
+const at = (hour: number, title: string, done: boolean, skipped: boolean): Occurrence[] =>
+  base
+    ? [{ ...base, uid: `${title}@story`, title, s: today + hour * HOUR, e: today + (hour + 1) * HOUR, done, skipped }]
+    : []
+const evening = [...at(8, 'Kept', true, false), ...at(10, 'Passed', true, true), ...at(12, 'Forgotten', false, false)]
+
+/**
+ * Late in the day the list under Сегодня reads the outcomes apart: ✓ for done, the word for skipped in grey, a red
+ * ring and «не отмечено» for missed. Done and skipped titles are grey, none struck through.
+ */
+export const TodayKeptSkippedAndMissed: Story = {
+  args: { upcoming: evening, now: today + 23 * HOUR },
+  play: async ({ canvas }) => {
+    if (!base) throw new Error('no session today')
+    const row = (title: string) => {
+      const found = canvas.getByText(title).closest('button')
+      if (!found) throw new Error(`no row of ${title}`)
+      return found
+    }
+    for (const title of ['Kept', 'Passed', 'Forgotten']) {
+      await expect(getComputedStyle(canvas.getByText(title)).textDecorationLine).toBe('none')
+    }
+    await expect(row('Kept')).toHaveTextContent('✓')
+    const skipped = within(row('Passed')).getByText(m.skipped_mark())
+    const missed = row('Forgotten').querySelector<HTMLElement>('[data-missed]')
+    await expect(missed).toHaveTextContent(m.missed())
+    await expect(missed && getComputedStyle(missed).color).not.toBe(getComputedStyle(skipped).color)
+    await expect(getComputedStyle(canvas.getByText('Forgotten')).color).not.toBe(
+      getComputedStyle(canvas.getByText('Passed')).color,
+    )
   },
 }

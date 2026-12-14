@@ -136,7 +136,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
             )}
             {now !== null && elapsed > 0 && elapsed < weeks.length && (
               <g>
-                <line x1={x(elapsed)} x2={x(elapsed)} y1={PAD.above} y2={PAD.above + plotH} stroke="var(--today)" />
+                <line x1={x(elapsed)} x2={x(elapsed)} y1={PAD.above} y2={PAD.above + plotH} stroke="var(--ink)" />
                 <text x={x(elapsed) + 5} y={PAD.above + 10} className="fill-muted text-[11px]">
                   {m.dash_today()}
                 </text>

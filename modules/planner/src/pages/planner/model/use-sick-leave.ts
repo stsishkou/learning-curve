@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 const BACK_KEY = 'learning-curve:sick-back'
 
 /**
- * The sick leave that ended yesterday, until the person answers whether it goes on. "Still sick" adds today to it and
- * slides today's sessions; "back" is remembered in this browser for the day, so a reload does not ask again.
+ * The sick leave that ended yesterday, until the person answers whether it goes on. "Still sick" adds today to it;
+ * `onApply` asks what happens to today's open sessions before it stores the day. "Back" is remembered in this browser
+ * for the day, so a reload does not ask again.
  */
 export function useSickLeave(
   plan: Plan,
@@ -34,7 +35,7 @@ export function useSickLeave(
     setBusy(true)
     setError(null)
     try {
-      await onApply([{ type: 'day.save', ...extendedThrough(entry, day) }])
+      await onApply([{ type: 'day.save', entry: extendedThrough(entry, day).entry }])
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {

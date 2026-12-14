@@ -7,7 +7,7 @@ description: Use when designing or changing how a person acts on learning-curve'
 
 The approaches others take to each way a person acts on the planner's grids, the one this planner took, and the
 invariants every gesture keeps. The current rules live in `docs/specs/` (the selection's are
-`docs/specs/event-selection.md`, prefix SEL) and what exists, what is open and what cost a retry live in the calendar
+`docs/specs/event-selection.md`, prefix SEL, and the keys' `docs/specs/keys.md`, prefix KEY) and what exists, what is open and what cost a retry live in the calendar
 views leaf, `.claude/skills/planner-scheduling/features/calendar-views.md`. This skill cites them.
 
 ## Steps
@@ -62,11 +62,15 @@ views leaf, `.claude/skills/planner-scheduling/features/calendar-views.md`. This
    in and grows the day; a group does the same led by its first or last member (SEL-pull-leads) and stops whole where
    a one-day member would leave the drawn hours (SEL-stops-whole). Times are Minsk wall-clock values through
    `@lc/plan-domain`'s date helpers.
-9. **Read-only means no gesture.** Without editing (`canEdit` false, `PLAN_READONLY=1`) nothing drags, draws or picks
+9. **A character key is a shortcut only while «Клавиши-буквы» is on** (WCAG 2.1.4). A new page key goes through
+   `useShortcuts` (`packages/ui/src/shortcuts.ts`), which drops it while the switch is off and matches it in any
+   layout; its hint in a menu or the search goes through `keyHint` (KEY-switch-off, KEY-hints-follow, KEY-any-layout).
+   Keys on a focused event (`Alt` + arrows, `Delete`, `Shift Enter`) are not character shortcuts and stay.
+10. **Read-only means no gesture.** Without editing (`canEdit` false, `PLAN_READONLY=1`) nothing drags, draws or picks
    (SEL-read-only).
-10. **How to use it is written where it is used.** Every string in ru, en and es; a new gesture gets a row in the `?`
+11. **How to use it is written where it is used.** Every string in ru, en and es; a new gesture gets a row in the `?`
     shortcuts list, a line in the grid's help (`help_grid`), and, for a bar or a control, a `Hint` that shows in help
     mode (SEL-bar-tells-how).
-11. **Both engines.** The stories run in Chromium; the desktop window (`apps/desktop`) is WebKit. A new pointer or key
+12. **Both engines.** The stories run in Chromium; the desktop window (`apps/desktop`) is WebKit. A new pointer or key
     gesture is also tried in WebKit, as the leaf's lessons say (`.claude/skills/planner-scheduling/lessons.md`, The
     live app).

@@ -189,8 +189,11 @@ review step before it is kept (the leaf's Now, Timeline page).
 - Keys only on the focused session, exempt from 2.1.4 (Todoist, Superhuman, Gmail).
 - A "Move by…" menu or a form as the path without dragging (Atlassian, Project for the web).
 
-**Chosen here**: `Alt` + arrows and `Delete` on a focused event, a click opens the card. The off switch, keys on the
-session and the palette on every page are recommended (K1–K3), not built.
+**Chosen here**: `Alt` + arrows and `Delete` on a focused event, a click opens the card. The off switch is built (K1,
+14 Dec): «Клавиши-буквы» in the app bar's settings and atop **Горячие клавиши**, kept per browser, turns every
+character shortcut off on every page, and keys match by the typed character with the physical key as a fallback, so
+ЙЦУКЕН and AZERTY work (KEY-switch-off, KEY-per-device, KEY-any-layout). Keys on the session and the palette on every
+page (K2–K3) are recommended, not built.
 **Read**: `docs/rebalance-preview-research.md`, §3 (X12), K1–K4.
 
 ## A drag found and trusted

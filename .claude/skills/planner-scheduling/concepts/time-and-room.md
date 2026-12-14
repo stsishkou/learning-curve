@@ -1,6 +1,6 @@
 # Time and room
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth:
+Reviewed: 2026-12-14 at 6de75a6. Source of truth:
 
 - `packages/plan-domain/src/core/study-time.ts`, `packages/plan-domain/src/core/study-window.ts`, `packages/plan-domain/src/core/blocked-days.ts`, `packages/plan-domain/src/core/rules.ts`;
 - `docs/rebalancing.md`, sections "What moves" and "Step 1: room".
@@ -37,6 +37,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 - **Study time:** RB-windows-gap, RB-windows-night, RB-windows-order, RB-default-time and RB-study-day-of in `docs/specs/rebalance-room.md`. The terms "study window", "study day", "study day of a moment", "day off" and "free slot" are defined there. Use them in the same sense here.
 - **Outside re-balance, a session past midnight counts once, toward its study day:** `rules.test.ts` "a session past midnight counts toward the day it starts on, not toward both" and "after midnight, inside a study window that opened the evening before…"; `weekly-hours.test.ts` "a session counts toward the week of its study day…".
 - **A session never spans the gap between two windows.** For re-balance this is RB-one-window. For free slot it is pinned by `free-slot.test.ts`: "a day with several windows offers each…".
+- **A day's sessions take one window each first,** in re-balance (RB-spread-windows, ruling of 14 Dec): a window takes a second session only when the others are full, and a window another course holds never pushes a session out of a slot it keeps. Free slot offers each window but does not spread.
 
 ## Open
 

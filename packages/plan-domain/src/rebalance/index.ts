@@ -10,11 +10,14 @@ export {
 } from './lp'
 export { defaultStudyHours, studyTimeOf, windowsOn, WORK_DAYS } from '../core/study-time'
 export { gainOf, type RebalanceGain } from './gain'
-export { currentRhythm, nearestRhythm, parseRebalanceRequest } from './request'
+export { courseRequest, coursesOf, currentRhythm, nearestRhythm, parseRebalanceRequest } from './request'
 export {
   RHYTHMS,
+  type CourseReport,
   type MoveCause,
   type RebalanceAnswer,
+  type RebalanceCourse,
+  type SessionSplit,
   type RebalanceOption,
   type RebalanceOptionKind,
   type RebalanceReason,
@@ -27,4 +30,4 @@ export { MAX_SESSIONS, planRebalance } from './plan'
 export { rebalanceOptions, roomierRequests } from './options'
 export { rebalanceChange } from './change'
 export { movingSessions } from './request'
-export { roomOf, type Room, type RoomDay } from './room'
+export { roomFor, roomOf, type Room, type RoomDay } from './room'

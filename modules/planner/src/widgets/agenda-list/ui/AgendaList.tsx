@@ -8,6 +8,7 @@ import {
   groupKey,
   hm,
   isSession,
+  outcomeOf,
   type Occurrence,
   type Plan,
   type PlanChange,
@@ -20,7 +21,7 @@ import { Button, calendarColor, Check, Dot, Segmented, Trash2, X } from '@lc/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { eventKey, linkedGroups, useFillHeight, useJustDone } from '../../../shared/lib'
-import { DoneMark, PartMark } from '../../../shared/ui'
+import { DoneMark, MissedMark, PartMark } from '../../../shared/ui'
 
 type Filter = 'all' | 'open' | 'done' | 'overdue'
 
@@ -105,7 +106,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
         <h2
           key={`d-${d}`}
           ref={d === anchor ? todayRef : undefined}
-          className={`sticky top-[49px] z-1 flex items-baseline gap-2 bg-surface px-[18px] pt-3.5 pb-1.5 text-[13px]/[1.3] font-semibold ${d === today ? 'text-today-ink' : 'text-muted'}`}
+          className={`sticky top-[49px] z-1 flex items-baseline gap-2 bg-surface px-[18px] pt-3.5 pb-1.5 text-[13px]/[1.3] font-semibold ${d === today ? 'text-ink' : 'text-muted'}`}
         >
           {fmtDay(d)}
           {d === today ? ` — ${m.today()}` : ''}
@@ -119,6 +120,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
     }
     const real = realLength(o)
     const group = groups.get(groupKey(o))
+    const outcome = outcomeOf(o, now)
     rows.push(
       <div
         key={`${o.uid}-${o.s}`}
@@ -148,7 +150,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
             {o.allDay ? m.all_day() : `${hm(o.s)}–${hm(o.e)}`}
           </time>
           <span
-            className={`flex items-baseline gap-2 ${o.availability === 'free' || o.done ? 'text-muted' : ''} ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
+            className={`flex items-baseline gap-2 ${o.availability === 'free' || outcome === 'done' || outcome === 'skipped' ? 'text-muted' : ''}`}
           >
             <Dot className="size-[9px] -translate-y-px" />
             {o.title}
@@ -158,7 +160,14 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
                 count={group.sittings.length}
               />
             )}
-            {o.done && <DoneMark unlogged={doneWithoutTime(o)} skipped={o.skipped} fresh={justDone.has(eventKey(o))} />}
+            {(outcome === 'done' || outcome === 'skipped') && (
+              <DoneMark
+                unlogged={doneWithoutTime(o)}
+                skipped={outcome === 'skipped'}
+                fresh={justDone.has(eventKey(o))}
+              />
+            )}
+            {outcome === 'missed' && <MissedMark />}
             {real !== null && real !== o.e - o.s && (
               <small className="inline-block text-[12px] text-muted tabular-nums">
                 {m.grid_took({ time: fmtDuration(real) })} {fmtDirection(real / (o.e - o.s))}

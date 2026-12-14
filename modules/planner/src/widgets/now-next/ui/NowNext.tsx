@@ -1,11 +1,21 @@
 import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm, isSession, splitCounter, startOfDay, type Occurrence, type Plan, type PlanEvent } from '@lc/plan-domain'
+import {
+  hm,
+  isSession,
+  outcomeOf,
+  splitCounter,
+  startOfDay,
+  type Occurrence,
+  type Outcome,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark } from '../../../shared/ui'
+import { DoneMark, MissedMark } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -60,20 +70,11 @@ const SIZES: Record<'panel' | 'home', Sizes> = {
   },
 }
 
-type TodayState = 'done' | 'skipped' | 'now' | 'missed' | 'later'
-
 /** Only a session that is not done can be timed: a gym slot or a finished session has nothing to log. */
 const canFocus = (o: Occurrence) => isSession(o) && !o.done
 
 /** A session done or skipped before its time is up is behind you: the card goes on to the one still ahead. */
 const stillOpen = (o: Occurrence) => !o.done && !o.skipped
-
-function stateOf(o: Occurrence, now: number): TodayState {
-  if (o.skipped) return 'skipped'
-  if (o.done) return 'done'
-  if (o.s <= now && now < o.e) return 'now'
-  return o.e <= now ? 'missed' : 'later'
-}
 
 /**
  * The session in progress with the time left, or the next one with the time until it starts, and under it every
@@ -110,7 +111,7 @@ export function NowNext({
   // Ticking a session days ahead is taking it early: that stays in its menu, not under the thumb.
   const doneNow = actions && shown && isSession(shown) && startOfDay(shown.s) === today ? actions : undefined
 
-  function menuOf(o: Occurrence, state: TodayState): MenuItem[] {
+  function menuOf(o: Occurrence, state: Outcome): MenuItem[] {
     if (!actions || !isSession(o)) return []
     if (state === 'skipped') return [{ id: 'unskip', label: m.unskip_session(), run: () => actions.unskip(o.uid) }]
     if (state === 'done') return []
@@ -133,7 +134,10 @@ export function NowNext({
       <h2 className="flex items-center gap-2 text-[12px] font-semibold tracking-wide text-muted uppercase">
         {current && (
           // A few beats when the session starts, not for its whole length: blinking that goes on distracts.
-          <i className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]" />
+          <i
+            data-red="now"
+            className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]"
+          />
         )}
         {current ? m.now_label() : m.next_label()}
         <Hint title={m.help_next_title()} text={m.help_next()} />
@@ -201,10 +205,10 @@ export function NowNext({
           {todays.length === 0 && <p className="mt-1.5 text-[13px] text-muted">{m.today_none()}</p>}
           <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {todays.map((o) => {
-              const state = stateOf(o, now)
+              const state = outcomeOf(o, now)
               const menu = menuOf(o, state)
               const closed = state === 'done' || state === 'skipped'
-              const struck = `${closed ? 'text-muted line-through' : ''} ${state === 'skipped' ? 'decoration-today' : 'decoration-done'}`
+              const quiet = closed ? 'text-muted' : ''
               const tick = actions && isSession(o) && !closed ? actions : undefined
               // Parts of one long topic differ only in their counter, so it is kept whole and the topic is cut.
               const { topic, counter } = splitCounter(o.title)
@@ -223,15 +227,11 @@ export function NowNext({
                       data-tick
                       onClick={() => tick.done(o.uid)}
                     >
-                      {/* The course's hue, pulled toward the ink: a control keeps 3:1 on the card whatever colour was picked. */}
-                      <span
-                        aria-hidden
-                        className={`rounded-full border-2 border-[color-mix(in_oklab,var(--c)_60%,var(--ink))] ${size.tick}`}
-                      />
+                      <span aria-hidden className={`rounded-full border-2 border-cal ${size.tick}`} />
                     </button>
                   ) : (
                     <span aria-hidden className={`-ml-1.5 grid flex-none place-items-center ${size.control}`}>
-                      <Dot className={`size-2 ${closed ? 'opacity-45' : ''}`} />
+                      <Dot className="size-2" />
                     </span>
                   )}
                   <button
@@ -241,20 +241,22 @@ export function NowNext({
                     onClick={() => onSelect(o)}
                   >
                     <span className="flex min-w-0 flex-1 gap-1">
-                      <span className={`min-w-0 truncate ${struck}`}>{topic}</span>
-                      {counter && <span className={`flex-none ${struck}`}>{counter}</span>}
+                      <span className={`min-w-0 truncate ${quiet}`}>{topic}</span>
+                      {counter && <span className={`flex-none ${quiet}`}>{counter}</span>}
                     </span>
                     <span
-                      className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'missed' ? 'text-today-ink' : state === 'now' ? 'text-focus' : 'text-muted'}`}
+                      className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'now' ? 'text-focus' : 'text-muted'}`}
                     >
                       {state === 'done' && <DoneMark unlogged={false} className="inline-block" />}
-                      {state === 'missed'
-                        ? m.missed()
-                        : state === 'skipped'
-                          ? m.skipped_mark()
-                          : state === 'now'
-                            ? m.now_short()
-                            : hm(o.s)}
+                      {state === 'missed' ? (
+                        <MissedMark />
+                      ) : state === 'skipped' ? (
+                        m.skipped_mark()
+                      ) : state === 'now' ? (
+                        m.now_short()
+                      ) : (
+                        hm(o.s)
+                      )}
                     </span>
                   </button>
                   {!home && onFocus && canFocus(o) && (
@@ -276,7 +278,7 @@ export function NowNext({
             })}
           </ul>
           {noSlot && (
-            <p className="mt-2 text-[12.5px] text-today-ink" role="status">
+            <p className="mt-2 text-[12.5px] text-today-ink" role="status" data-red="late">
               {m.free_slot_none()}
             </p>
           )}

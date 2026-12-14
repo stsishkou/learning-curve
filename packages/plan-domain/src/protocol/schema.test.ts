@@ -71,6 +71,30 @@ test('the schema takes a done session whose goal was not met, as the parser does
   expect(parseUpdate(update).changes).toEqual(update.changes)
 })
 
+test('the schema takes a re-balance that only splits a session, as the parser does', () => {
+  const update = {
+    changes: [
+      {
+        type: 'events.move',
+        moves: [],
+        reason: 'rebalance',
+        calendar: 'certs',
+        splits: [
+          {
+            uid: 'certs-001@learning-curve',
+            parts: [
+              { start: '2026-11-25T12:30', end: '2026-11-25T13:30' },
+              { start: '2026-11-26T12:30', end: '2026-11-26T13:30' },
+            ],
+          },
+        ],
+      },
+    ],
+  }
+  expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+  expect(parseUpdate(update).changes).toEqual(update.changes)
+})
+
 test('what the schema refuses the parser refuses too', () => {
   const bad: unknown[] = [
     { changes: [{ type: 'trash.empty' }] },
@@ -111,6 +135,8 @@ test('what the schema refuses the parser refuses too', () => {
     { changes: [{ type: 'events.shift', from: '2026-11-25' }] },
     { changes: [{ type: 'events.shift', from: '2026-11-25', hours: 1, deadlines: true }] },
     { changes: [{ type: 'events.move', moves: [], reason: 'tidy' }] },
+    { changes: [{ type: 'events.move', moves: [] }] },
+    { changes: [{ type: 'events.move', moves: [], splits: [] }] },
     // The first planned length is the app's to keep.
     { changes: [{ type: 'event.patch', uid: 'certs-001@learning-curve', patch: { estimate: 60 } }] },
     // Stopwatch time comes only from the Focus page.
@@ -213,4 +239,55 @@ test('the brief carries the guide, the plan and the request', () => {
   expect(brief).toContain('## How to add a new course')
   expect(brief).toContain(itemAt(fixturePlan.events).uid)
   expect(brief).toContain('Add a course')
+})
+
+test('a day off and a busy whole day carry their slide or the moves of a re-balance, never both', () => {
+  const move = { uid: 'certs-001@learning-curve', start: '2026-12-21T19:00', end: '2026-12-21T20:00' }
+  const entry = { kind: 'off', from: '2026-12-14' }
+  const day = { calendar: 'personal', title: 'Busy', start: '2026-12-14T00:00', end: '2026-12-15T00:00', allDay: true }
+  const good: unknown[] = [
+    { changes: [{ type: 'day.save', entry, moves: [move] }] },
+    { changes: [{ type: 'event.add', event: day, slide: true }] },
+    { changes: [{ type: 'event.add', event: day, moves: [move] }] },
+    { changes: [{ type: 'event.patch', uid: 'personal-001@learning-curve', patch: { study: false }, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.detach',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          start: day.start,
+          end: day.end,
+          slide: true,
+        },
+      ],
+    },
+  ]
+  for (const update of good) {
+    expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+    expect(() => parseUpdate(update)).not.toThrow()
+  }
+  const bad: unknown[] = [
+    { changes: [{ type: 'day.save', entry, slide: true, moves: [move] }] },
+    { changes: [{ type: 'day.save', entry, slide: false, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.following',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          patch: null,
+          slide: true,
+          moves: [move],
+        },
+      ],
+    },
+    { changes: [{ type: 'event.add', event: day, moves: [] }] },
+    { changes: [{ type: 'day.save', entry, moves: [{ ...move, day: '2026-12-14' }] }] },
+  ]
+  for (const update of bad) {
+    expect(validUpdate(update), JSON.stringify(update)).toBe(false)
+    expect(() => parseUpdate(update), JSON.stringify(update)).toThrow()
+  }
+  expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves`/)
 })
