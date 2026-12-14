@@ -187,7 +187,7 @@ export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
 export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
-export { planWithDay, slideMoves, type SlideMove } from './slide'
+export { planWithDay, sessionsNewlyBlocked, slideMoves, type SlideMove } from './slide'
 export {
   AWAY_DEFAULTS,
   AWAY_KINDS,
@@ -240,6 +240,7 @@ export {
   type CourseProgress,
   type ReferenceClass,
 } from './progress'
+export { outcomeOf, type Outcome } from './outcome'
 export { doneMinutesOf, firstPlanOf, groupKey, groupState, isLinked, type GroupState } from './sitting-state'
 export {
   bookRest,

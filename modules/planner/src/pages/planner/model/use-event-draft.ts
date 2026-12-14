@@ -53,6 +53,12 @@ export function useEventDraft({ plan, hidden, now, first, days, canEdit }: Conte
         }
       : null,
     begin,
+    /** Opens the form filled in with `event`, as something outside the grid asked for it */
+    open: (event: NewEvent) => {
+      if (!canEdit) return
+      setShown(null)
+      setDraft(event)
+    },
     show: setShown,
     clear: () => {
       setDraft(null)

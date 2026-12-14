@@ -248,10 +248,10 @@ The changes you can use:
 | \`event.split\` | Splits the session \`uid\` into \`parts\` (\`start\`, \`end\`) that add up to its length; the first part keeps the uid |
 | \`session.continue\` | Adds another sitting of the session \`uid\` at \`start\`–\`end\`, linked to it; its latest done sitting is marked unfinished |
 | \`event.remove\` | Moves the event \`uid\` to the trash (restorable for 30 days) |
-| \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step; a move with a \`day\` moves that one occurrence of a repeat |
+| \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step; a move with a \`day\` moves that one occurrence of a repeat; a re-balance names its \`calendar\`, and \`calendars\` when it took several, and puts a session it splits into sittings in \`splits\` (\`uid\`, \`parts\` as in \`event.split\`), with \`moves\` empty when it only splits |
 | \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all; with \`deadlines: true\` their deadlines move by the same days |
 | \`events.slide\` | Moves the open sessions past the days without study from the day \`from\` on, in the \`calendars\` named or in all: each takes the next slot its course already studies in |
-| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
+| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them, or \`moves\` puts them in the slots a re-balance gave them, in the same step |
 | \`day.remove\` | Takes away the entry \`id\` |
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
@@ -337,8 +337,12 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   They keep sessions out of that time and never count as study. In a course's calendar, \`"kind": "personal"\` does
   the same.
 - **Time off** (a trip, sick leave, a day off): \`day.save\` with the days. Its preview warns of each open session
-  left on them. Ask the person whether to slide those sessions past the days (\`slide: true\` in the same \`day.save\`,
-  one step to undo), to re-balance a course, or to leave them.
+  left on them. Ask the person what happens to those sessions, offering first to re-balance their courses from that
+  day (store the \`day.save\`, then \`rebalance_calendar\` for each course from its first day, and apply its moves),
+  then to slide them past the days (\`slide: true\` in the same \`day.save\`, one step to undo), then to leave them.
+  The planner itself sends a re-balance with the days as \`moves\` in one \`day.save\`. The same \`slide\` or \`moves\`
+  ride on \`event.add\` of a busy whole day, and on \`event.patch\`, \`event.detach\` or \`event.following\` when they
+  move time away onto days with sessions or turn its \`study\` off.
 - **One course on pause** (the others go on): \`calendar.pause\` with the course's whole list of \`pauses\`, the
   ones in \`get_plan\` kept; \`slide: true\` moves its open sessions on those days past them. It is not time away.
 - **A late start**: \`events.shift\` from the first affected day, then check that nothing landed on a holiday or a
@@ -351,7 +355,10 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   the planner's Reschedule dialog or with the \`rebalance_calendar\` tool. Its result is an \`events.move\` with
   \`reason: "rebalance"\`, previewed and applied like any update. It keeps to the study days and hours, the days off,
   the budget and the day limit, and says why each session moved; called with \`options: true\` the tool also says
-  what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose.
+  what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose. Several
+  courses that share the time go in one call (\`also\`, in order of priority), and their moves are one step. A
+  session no free stretch before the deadline holds whole comes back in \`splits\` as sittings, and the report says
+  why: tell the person before applying it.
 - **A course is dropped**: \`event.remove\` for each session that is not done. Removing a calendar is left to the
   person.
 - **Renaming**: \`event.patch\` with \`title\`, keeping the naming pattern.

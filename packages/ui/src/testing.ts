@@ -1,5 +1,8 @@
 import { userEvent, waitFor, within } from 'storybook/test'
 
+import { CALENDAR_PALETTE } from './calendar-color'
+import type { Rgb } from './contrast'
+
 /**
  * Stands in for the browser's full screen in stories: a story's frame may not be allowed it, and a scripted press is
  * not the person's own. Entering and leaving are counted and announced the way the browser announces them. `restore`
@@ -110,3 +113,83 @@ export async function typeDateTime(field: HTMLElement, value: string): Promise<v
     await userEvent.keyboard(digits)
   }
 }
+
+export { contrast, deltaEOK, deriveMark, painted, type Rgb } from './contrast'
+
+/** The owner's calendars on 14 Dec and the palette a new calendar is offered: the colours the colour stories check. */
+export const CHECKED_COLOURS: readonly string[] = [
+  '#740f06',
+  '#C98A0B',
+  '#14897A',
+  '#7A5AC8',
+  '#7D8796',
+  '#C2456E',
+  '#66b8db',
+  ...CALENDAR_PALETTE,
+]
+
+let canvas: CanvasRenderingContext2D | null = null
+
+/** What the browser paints for a CSS colour on an sRGB canvas, 0 to 1 per channel. */
+export function paintedRgb(colour: string): Rgb {
+  canvas ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  if (!canvas) throw new Error('no 2D canvas')
+  canvas.clearRect(0, 0, 1, 1)
+  canvas.fillStyle = colour
+  canvas.fillRect(0, 0, 1, 1)
+  const [r = 0, g = 0, b = 0] = canvas.getImageData(0, 0, 1, 1).data
+  return [r / 255, g / 255, b / 255]
+}
+
+/** The theme the page is drawn in. */
+export const schemeInUse = (): 'light' | 'dark' =>
+  getComputedStyle(document.documentElement).colorScheme.includes('dark') ? 'dark' : 'light'
+
+/**
+ * A stored colour the derivation changes in the theme in use: a light blue is darkened in light, a deep red mirrored
+ * in dark. A page drawn with every calendar in it shows by `paintingStored` whether a mark skipped the derivation.
+ */
+export const changedInThisTheme = (): string => (schemeInUse() === 'dark' ? '#740f06' : '#66b8db')
+
+const PAINT = [
+  'color',
+  'backgroundColor',
+  'borderTopColor',
+  'borderRightColor',
+  'borderBottomColor',
+  'borderLeftColor',
+  'outlineColor',
+  'fill',
+  'stroke',
+] as const
+
+/** An element named by its tag and classes, for a failure message. */
+export const describeElement = (el: Element) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`
+
+/**
+ * The elements inside `root` that paint any of `colours` (CSS colours, custom properties allowed): in a colour, a
+ * border, an outline, a fill, a stroke, a shadow or a gradient.
+ */
+export function elementsPainting(root: Element, colours: readonly string[]): Element[] {
+  const computed = colours.map((colour) => {
+    const probe = document.createElement('i')
+    probe.style.color = colour
+    document.body.append(probe)
+    const value = getComputedStyle(probe).color
+    probe.remove()
+    return value
+  })
+  return [...root.querySelectorAll('*')].filter((el) => {
+    const style = getComputedStyle(el)
+    return computed.some(
+      (value) =>
+        PAINT.some((property) => style[property] === value) ||
+        style.boxShadow.includes(value) ||
+        style.backgroundImage.includes(value),
+    )
+  })
+}
+
+/** The elements inside `root` that paint `stored` as it is rather than the colour derived from it, described. */
+export const paintingStored = (root: Element, stored: string): string[] =>
+  elementsPainting(root, [stored]).map(describeElement)

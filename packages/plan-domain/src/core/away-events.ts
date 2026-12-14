@@ -1,5 +1,5 @@
 import { addDays, DAY, parseLocal, weekday, ymd } from './dates'
-import { blocksStudy, parseDayDraft, type AwayDefaults, type DayEntry, type DayKind } from './days'
+import { parseDayDraft, type DayEntry, type DayKind } from './days'
 import type { EventPatch } from './edits'
 import { PERSONAL_CALENDAR } from './kinds'
 import { intervalOf, untilOf, weeklyRule } from './recurrence'
@@ -25,9 +25,10 @@ export const DAY_KIND_TITLES: Readonly<Record<DayKind, string>> = {
 /**
  * The all-day event of «Личное» an entry for every calendar is shown as: its name, its days, busy unless it is a label,
  * and a weekly repeat on its first weekday for one that comes back. Every reader of events sees it; the entry stays
- * the one thing stored.
+ * the one thing stored. Busy or free is what other calendars see, so it follows the kind alone: the switches are the
+ * planner's, and travel beside it (the owner's ruling of 14 Dec).
  */
-export function entryEvent(entry: DayEntry, defaults?: AwayDefaults): PlanEvent {
+export function entryEvent(entry: DayEntry): PlanEvent {
   const first = parseLocal(`${entry.from}T00:00`)
   return {
     uid: awayUid(entry.id),
@@ -37,7 +38,7 @@ export function entryEvent(entry: DayEntry, defaults?: AwayDefaults): PlanEvent 
     end: `${addDays(entry.to ?? entry.from, 1)}T00:00`,
     description: '',
     kind: 'personal',
-    availability: blocksStudy(entry, defaults) ? 'busy' : 'free',
+    availability: entry.kind === 'note' ? 'free' : 'busy',
     allDay: true,
     ...(entry.repeat
       ? { rrule: weeklyRule([weekday(first)], { until: entry.repeat.until, interval: entry.repeat.weeks }) }

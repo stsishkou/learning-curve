@@ -347,7 +347,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       badge: ctx.integrations.waiting ? (
         String(ctx.integrations.waiting)
       ) : ctx.integrations.attention ? (
-        <span aria-hidden className="inline-block size-2 rounded-full bg-today" />
+        <span aria-hidden className="inline-block size-2 rounded-full bg-today" data-red="late" />
       ) : undefined,
       menu: 'always',
       run: () => ctx.open('integrations'),

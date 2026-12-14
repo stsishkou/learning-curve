@@ -98,4 +98,18 @@ describe('solveInOrder', () => {
     const { solve } = recording(answer('optimal', 0), answer('error'))
     expect(await solveInOrder(model, [X, Y], solve)).toEqual({ values: { x: 0, y: 4 }, provenBest: false, gap: 0 })
   })
+
+  test('holds a level already at its floor without a solve, bound all the same', async () => {
+    const { asked, solve } = recording(answer('optimal', 4))
+    const result = await solveInOrder(model, [X, Y], solve, { start: { x: 0, y: 4 } })
+    expect(asked.map((a) => a.model.objective)).toEqual([Y])
+    expect(asked[0]?.model.constraints.at(-1)).toEqual({ name: 'level_1', terms: X, op: '<=', rhs: 1e-6 })
+    expect(result).toEqual({ values: { x: 0, y: 4 }, provenBest: true, gap: 0 })
+  })
+
+  test('solves a level whose terms could go below 0, even at 0', async () => {
+    const { asked, solve } = recording(answer('optimal', 0))
+    await solveInOrder(model, [[{ v: 'x', c: -1 }]], solve, { start: { x: 0, y: 4 } })
+    expect(asked).toHaveLength(1)
+  })
 })

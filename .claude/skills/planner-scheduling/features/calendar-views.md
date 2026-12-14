@@ -1,11 +1,11 @@
 # Calendar views
 
-Reviewed: 2026-12-10 at 8a14713. Source of truth:
+Reviewed: 2026-12-14 at 44f21d5. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
-- **Designs:** `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
-- **Rules:** `docs/specs/event-selection.md` (SEL).
-- **Research:** `docs/multi-select-research.md`, `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
+- **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
+- **Rules:** `docs/specs/event-selection.md` (SEL), `docs/specs/look.md` (LOOK) and `docs/specs/keys.md` (KEY).
+- **Research:** `docs/visual-system-research.md`, `docs/multi-select-research.md`, `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
 
 ## Intent
 
@@ -34,6 +34,10 @@ Reviewed: 2026-12-10 at 8a14713. Source of truth:
 - **9 Dec, on a split part:** "I have a series event1-event2-event3, when hover all 3 events highlighted and connected, if event1-event2-1part-event2-2part-event3 splitted then they are not highlighted together anymore... internal split should still be the part of external group, but connection lines could be improved". The ruling, asked the same day: "labels are good idea 2a/2b". A part split into sittings stays in its topic's thread; this replaces the 6 Dec build, where a sitting's own session was the nearer tie.
 - **9 Dec, on selecting events:** "add ability to multiselect events for moving for now, later I would expect to have a delete action, but not for now … learn best approaches for implement great UI/UX for multiselect and moving multiple events as currently there is a feature for moving a single event". Why: "when I have 2 events in a row (for instance), or several events with some breaks between them, I would like to shift them to the weekend, to day before, or move some events forward, but another events from another day backward. So, need to have approach to select multiple simultaniously and working with selected group by one selection/deselection". And: "Recommendations are fine, need to keep somewhere helper for clear understanding how to use".
 - **10 Dec:** "During the scroll calendar week view, the all day line hidds under scrolled out area. Looks like it should be pinned on top". So the all-day row stays under the day names while the hours scroll.
+- **14 Dec, the v2 rulings on the look** (`docs/visual-system-research.md`, `docs/rebalance-preview-research.md`):
+  - D5: course colours are derived per theme, with dark mirrored, so every mark keeps 3:1 on the surface in both themes, «Личное» stays apart and two courses are still told apart.
+  - D6: kept, skipped and missed are told apart everywhere they are drawn; done fades instead of a strikethrough; missed is red and gets its own word, «не отмечено»; red is kept for now, late and missed only.
+  - D9: a switch turns the single-letter shortcuts off, stored per device (WCAG 2.1.4), and the keys work in any layout.
 
 What these mean for every build:
 
@@ -47,6 +51,7 @@ What these mean for every build:
    - The controls sit in one bar on the calendar.
    - The app bar is the same on every page.
 4. **One change is one Undo.** The undo bar leaves by itself and never covers the grid.
+5. **Colour says the course, shape says the outcome, red says act.** A mark keeps its course's derived colour in every state; done and skipped are quiet, missed is the one loud past state.
 
 ## Now
 
@@ -75,11 +80,17 @@ What these mean for every build:
   - a start and a finish set in one draft, with a review step before it is kept;
   - a weekly load row under the axis.
 - **Event dialog.** It opens beside the event and expands into a focused view (`features/edit-event/model/use-event-expanded.ts`).
+- **Course colours derived per theme** (14 Dec, D5): `calendarColor()` sets the stored colour as `--c-pick`; `theme.css` derives `--c` with relative colour syntax in oklab, at most OKLCH lightness 0.60 in light and `max(l, 1.085 − 0.75 l)` in dark. Every mark reads `--c`, the runway, plan map, labels and Progress's charts included. The contrast table is in the design; `packages/ui/src/contrast.ts` holds the same arithmetic for the stories.
+- **Outcomes** (14 Dec, D6): `outcomeOf` (`packages/plan-domain/src/core/outcome.ts`) says done, skipped, missed, now or ahead. The week draws done with a 2 px edge, a faint fill and ✓; skipped with a dashed edge and the word in grey; missed with a red ring (`shared/ui/MissedMark.tsx`) and «не отмечено» after the time. The month, the list, Сегодня, the card, the search and the reader follow; no title is struck through. A timeline lane draws skipped as a hollow grey mark.
+- **Today in ink** (14 Dec): an ink badge in the week's header, an ink circle in the month, ink in the list, mini month, year, timeline, runway, plan map, burn-up and Progress's current week. An all-day chip in the week wears its calendar's colour. The red tokens pass on their own: `--today-ink` 4.5:1 on every ground it sits on, white on `--today` 4.75:1 in light (LOOK-red-contrast).
+- **Letter keys switch** (14 Dec, D9): «Клавиши-буквы» in the app bar's settings and atop **Горячие клавиши** (`useLetterKeys`, `lc-letter-keys` in localStorage); while off no character shortcut runs on any page and their hints leave menus and the search. A typed character no shortcut has falls back to its physical key (AZERTY's 5).
 - **Time away is a layer** (9 Dec, stage 3 of `docs/time-away-calendar-research.md`). `awayDays` (`packages/plan-domain/src/core/away.ts`) lists the days away whatever calendars are shown: the days set apart for every calendar, and the all-day events of «Личное» and busy all-day events of any calendar, each time a repeat comes. A day that keeps study off is tinted a little in «Личное»'s colour (`shared/ui/away-layer.ts`): the week's header and column, the month's cell (with the hatch of a day off), the year's day with its names in the tip, the plan map's empty day, and a band across every lane of the timeline with a legend entry. TA-layer-every-view.
 
 ## Rules that hold
 
 - **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced.
+- **Course colours, outcomes and red:** `docs/specs/look.md`, LOOK-mark-contrast to LOOK-all-day-colour.
+- **Letter keys:** `docs/specs/keys.md`, KEY-switch-off to KEY-any-layout.
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
@@ -107,11 +118,13 @@ What these mean for every build:
 11. **Delete for the group.** The owner's "later", to the trash, as one undo step. An update of N changes is stored as N steps, so it needs a change kind that removes many, as `events.move` moves many; and `Delete` on a member acts on that event alone today (SEL-keys-move-group), so giving the key to the group is a ruling. Approaches: `.claude/skills/calendar-interaction/approaches.md`. Source: 9 Dec. Size M.
 12. **Select all** in a period or a calendar. Source: 9 Dec research. Size S.
 13. **A failed save empties the selection.** The selection follows the members to their new places; when the save fails they go back, the places it follows are gone and the bar closes. It could fall back to the places before the move. Source: 9 Dec, a WebKit check with every write blocked. Size S.
+14. **The derived colour in WebKit.** The desktop window is WebKit; `oklab(from …)` inside `light-dark()` was checked in Chromium by the stand and in the app by screenshots. Size S.
+15. **The rest of V1–V11** (`docs/visual-system-research.md`): text in a course colour (`--c-text`, V5's chips), the streak flame (W10) and the density items stay open. Size M.
 
 ## Trajectory
 
 - **Next:** the day-header menu wired to time off.
-- **Then:** finish the re-balance preview, whose first cut is on the grid (see Now); what is left is [Re-balance](placement/rebalance.md), Open 10, from `docs/rebalance-preview-research.md` (V1–V7).
+- **Then:** finish the re-balance preview, whose first cut is on the grid (see Now); what is left is [Re-balance](placement/rebalance.md), Open 8, from `docs/rebalance-preview-research.md` (V1–V7).
 
 ## Lessons
 
@@ -130,3 +143,6 @@ What these mean for every build:
 - **A preview drawn as new chips in the all-day row grows it** and moves the hours under the pointer; draw a held group over the cards it leaves, never as new chips.
 - **Steiger allows 20 feature slices,** so the selection lives in the planner page, not in a feature.
 - **Vitest browser `page.screenshot` cannot write files in this sandbox;** screenshots came from Playwright against a Storybook.
+- **A computed colour is not what is painted.** Chromium returns `oklab(...)` for a derived `--c`, and browsers clip an out-of-gamut colour rather than map it; the colour stories paint it on a canvas and read the pixel back, and `contrast.ts` checks both the mapped and the clipped value (14 Dec).
+- **Tailwind sorts `border-l-4` after `border-l-2`:** a look that changes the edge width cannot override the base class; the width moved from `EVENT` into each look (14 Dec).
+- **A past day's cell in the month is muted,** so a missed chip there needs `text-ink` of its own to keep its title in ink (14 Dec).

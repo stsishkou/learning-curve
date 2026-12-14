@@ -221,7 +221,7 @@ describe('changing the switches', () => {
     expect(edits.days?.trip).toMatchObject({ study: true })
     const shown = applyEdits(plan, edits).plan
     expect(shown.events.find((e) => e.uid === 'dacha')?.dayOff).toBe(true)
-    expect(shown.events.find((e) => e.uid === awayUid('trip'))).toMatchObject({ study: true, availability: 'free' })
+    expect(shown.events.find((e) => e.uid === awayUid('trip'))).toMatchObject({ study: true, availability: 'busy' })
     expect([...budgetDaysOff(shown)]).toEqual(['2026-12-16', '2026-12-19'])
   })
 })

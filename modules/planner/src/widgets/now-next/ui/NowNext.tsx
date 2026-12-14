@@ -1,11 +1,21 @@
 import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm, isSession, splitCounter, startOfDay, type Occurrence, type Plan, type PlanEvent } from '@lc/plan-domain'
+import {
+  hm,
+  isSession,
+  outcomeOf,
+  splitCounter,
+  startOfDay,
+  type Occurrence,
+  type Outcome,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { Button, calendarColor, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark, SessionBrief } from '../../../shared/ui'
+import { DoneMark, MissedMark, SessionBrief } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -22,20 +32,11 @@ interface Props {
   children?: ReactNode
 }
 
-type TodayState = 'done' | 'skipped' | 'now' | 'missed' | 'later'
-
 /** Only a session that is not done can be timed: a gym slot or a finished session has nothing to log. */
 const canFocus = (o: Occurrence) => isSession(o) && !o.done
 
 /** A session done or skipped before its time is up is behind you: the card goes on to the one still ahead. */
 const stillOpen = (o: Occurrence) => !o.done && !o.skipped
-
-function stateOf(o: Occurrence, now: number): TodayState {
-  if (o.skipped) return 'skipped'
-  if (o.done) return 'done'
-  if (o.s <= now && now < o.e) return 'now'
-  return o.e <= now ? 'missed' : 'later'
-}
 
 /**
  * The session in progress with the time left, or the next one with the time until it starts, and under it every
@@ -54,7 +55,7 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
   // Every event of the day, done and skipped ones too: the day reads as a whole, with what is left of it.
   const todays = upcoming.filter((o) => startOfDay(o.s) === today)
 
-  function menuOf(o: Occurrence, state: TodayState): MenuItem[] {
+  function menuOf(o: Occurrence, state: Outcome): MenuItem[] {
     if (!actions || !isSession(o)) return []
     if (state === 'skipped') return [{ id: 'unskip', label: m.unskip_session(), run: () => actions.unskip(o.uid) }]
     if (state === 'done') return []
@@ -70,7 +71,10 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
       <h2 className="flex items-center gap-2 text-[12px] font-semibold tracking-wide text-muted uppercase">
         {current && (
           // A few beats when the session starts, not for its whole length: blinking that goes on distracts.
-          <i className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]" />
+          <i
+            data-red="now"
+            className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]"
+          />
         )}
         {current ? m.now_label() : m.next_label()}
         <Hint title={m.help_next_title()} text={m.help_next()} />
@@ -125,10 +129,10 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
           </h3>
           <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {todays.map((o) => {
-              const state = stateOf(o, now)
+              const state = outcomeOf(o, now)
               const menu = menuOf(o, state)
               const closed = state === 'done' || state === 'skipped'
-              const struck = `${closed ? 'text-muted line-through' : ''} ${state === 'skipped' ? 'decoration-today' : 'decoration-done'}`
+              const quiet = closed ? 'text-muted' : ''
               // Parts of one long topic differ only in their counter, so it is kept whole and the topic is cut.
               const { topic, counter } = splitCounter(o.title)
               return (
@@ -143,22 +147,24 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
                     data-tip={o.title}
                     onClick={() => onSelect(o)}
                   >
-                    <Dot className={`size-2 flex-none -translate-y-px ${closed ? 'opacity-45' : ''}`} />
+                    <Dot className="size-2 flex-none -translate-y-px" />
                     <span className="flex min-w-0 flex-1 gap-1">
-                      <span className={`min-w-0 truncate ${struck}`}>{topic}</span>
-                      {counter && <span className={`flex-none ${struck}`}>{counter}</span>}
+                      <span className={`min-w-0 truncate ${quiet}`}>{topic}</span>
+                      {counter && <span className={`flex-none ${quiet}`}>{counter}</span>}
                     </span>
                     <span
-                      className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'missed' ? 'text-today-ink' : state === 'now' ? 'text-focus' : 'text-muted'}`}
+                      className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'now' ? 'text-focus' : 'text-muted'}`}
                     >
                       {state === 'done' && <DoneMark unlogged={false} className="inline-block" />}
-                      {state === 'missed'
-                        ? m.missed()
-                        : state === 'skipped'
-                          ? m.skipped_mark()
-                          : state === 'now'
-                            ? m.now_short()
-                            : hm(o.s)}
+                      {state === 'missed' ? (
+                        <MissedMark />
+                      ) : state === 'skipped' ? (
+                        m.skipped_mark()
+                      ) : state === 'now' ? (
+                        m.now_short()
+                      ) : (
+                        hm(o.s)
+                      )}
                     </span>
                   </button>
                   {onFocus && canFocus(o) && (
@@ -184,7 +190,7 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
             })}
           </ul>
           {noSlot && (
-            <p className="mt-2 text-[12.5px] text-today-ink" role="status">
+            <p className="mt-2 text-[12.5px] text-today-ink" role="status" data-red="late">
               {m.free_slot_none()}
             </p>
           )}

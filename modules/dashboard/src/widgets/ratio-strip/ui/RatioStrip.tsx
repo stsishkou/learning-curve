@@ -277,15 +277,17 @@ export function RatioStrip({ plan }: { plan: Plan }) {
                             opacity={0.18}
                           />
                         )}
-                        {row.marks.map((mark, i) => (
-                          <Glyph
-                            key={mark.event.uid}
-                            shape={shapeOf(mark.event.kind)}
-                            x={xs[i] ?? 0}
-                            y={mid + (slots[i] ?? 0) * STEP}
-                            fill={row.calendar.color}
-                          />
-                        ))}
+                        <g style={calendarColor(row.calendar.color)}>
+                          {row.marks.map((mark, i) => (
+                            <Glyph
+                              key={mark.event.uid}
+                              shape={shapeOf(mark.event.kind)}
+                              x={xs[i] ?? 0}
+                              y={mid + (slots[i] ?? 0) * STEP}
+                              fill="var(--c)"
+                            />
+                          ))}
+                        </g>
                         {typical && (
                           <path
                             d={`M${x(typical.ratio)},${mid - 6}l6,6l-6,6l-6,-6Z`}

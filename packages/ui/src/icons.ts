@@ -22,6 +22,7 @@ export {
   ChevronUp,
   ClipboardList,
   Coffee,
+  CircleAlert,
   CircleHelp,
   Clock,
   Copy,

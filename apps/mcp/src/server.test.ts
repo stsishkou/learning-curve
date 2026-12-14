@@ -1,3 +1,4 @@
+import { solveLp } from '@lc/plan-data/highs'
 import { LOCAL_ACTOR, createPlanServices, type PlanServices } from '@lc/plan-service'
 import { createMemoryPorts, type MemoryPortsOptions } from '@lc/plan-service/testing'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -5,6 +6,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { expect, test } from 'vitest'
 
 import { createMcpServer } from './server'
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 async function connected(
   options: MemoryPortsOptions = {},
@@ -78,6 +81,29 @@ test('get_notes reads the notes, of every session, of a calendar or of one sessi
   const one = await client.callTool({ name: 'get_notes', arguments: { uid: 'certs-016@learning-curve' } })
   expect(JSON.stringify(one.content)).toContain('## Next')
 })
+
+test('rebalance_calendar with further courses answers one update naming them all, and a report per course', async () => {
+  const client = await connected({ solve: solveLp, now: Date.parse('2027-01-04T05:00:00Z') })
+  const answer = await client.callTool({
+    name: 'rebalance_calendar',
+    arguments: {
+      calendar: 'hfllm',
+      from: '2027-01-04',
+      mode: 'rhythm',
+      perDay: 2,
+      also: [{ calendar: 'hfagents', mode: 'rhythm', perDay: 1 }],
+    },
+  })
+  expect(answer.isError).toBeFalsy()
+  const text = Array.isArray(answer.content)
+    ? answer.content.map((c: unknown) => (isRecord(c) && typeof c.text === 'string' ? c.text : '')).join('')
+    : ''
+  const body: unknown = JSON.parse(text)
+  expect(body).toMatchObject({
+    courses: [{ calendar: 'hfllm' }, { calendar: 'hfagents' }],
+    update: { changes: [{ type: 'events.move', calendar: 'hfllm', calendars: ['hfllm', 'hfagents'] }] },
+  })
+}, 60_000)
 
 test('add_to_note adds a line under its section, and no tool rewrites or clears a note', async () => {
   const services = createPlanServices(createMemoryPorts())

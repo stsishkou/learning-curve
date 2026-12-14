@@ -19,6 +19,7 @@ export function RuleWarningBar({ warnings, onDismiss }: Props) {
       className="mb-3 flex items-start gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]/[1.4] text-today-ink"
       role="status"
       data-rule-warning
+      data-red="late"
     >
       <TriangleAlert size={15} aria-hidden className="mt-0.5 flex-none" />
       <span className="min-w-0 flex-1">

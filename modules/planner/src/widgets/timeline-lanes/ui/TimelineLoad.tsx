@@ -71,6 +71,7 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
               {weekPx >= (over ? OVER_NUMBER_PX : NUMBER_PX) && (
                 <span
                   data-hours
+                  data-red={over ? 'late' : undefined}
                   className={`absolute inset-x-0 top-0.5 text-center text-[10.5px]/[14px] tabular-nums ${over ? 'font-semibold text-today-ink' : 'text-muted'}`}
                 >
                   {number(week.hours)}
@@ -78,6 +79,7 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
               )}
               <span className="absolute inset-x-px top-4 bottom-0">
                 <i
+                  data-red={over ? 'late' : undefined}
                   className={`absolute inset-x-0 bottom-0 rounded-t-sm ${over ? 'bg-today' : 'bg-muted/50'}`}
                   style={{ height: share(week.hours) }}
                 />
