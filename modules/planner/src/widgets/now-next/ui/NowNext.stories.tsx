@@ -205,3 +205,55 @@ export const PanelTick: Story = {
     await expect(args.onFocus).toHaveBeenCalledWith(first.uid)
   },
 }
+
+/** A CSS colour as sRGB channels, read back through a canvas so `color-mix()` and `light-dark()` resolve. */
+function rgbOf(color: string): [number, number, number] {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1
+  canvas.height = 1
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) throw new Error('no canvas')
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data
+  return [r, g, b]
+}
+
+const linear = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
+
+/** WCAG relative luminance of sRGB channels */
+function luminance([red, green, blue]: [number, number, number]): number {
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+}
+
+function contrast(one: string, other: string): number {
+  const [high = 0, low = 0] = [luminance(rgbOf(one)), luminance(rgbOf(other))].toSorted((x, y) => y - x)
+  return (high + 0.05) / (low + 0.05)
+}
+
+/**
+ * The tick keeps 3:1 against the card whatever colour a course has: a dark red that vanishes on the dark card and a
+ * pale blue that vanishes on the light one, in the theme the stand runs in (PH-touch).
+ */
+export const TickKeepsItsContrast: Story = {
+  args: {
+    ...home,
+    now: today + 9 * HOUR,
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c, i) => ({ ...c, color: i % 2 === 0 ? '#740f06' : '#66b8db' })),
+    },
+  },
+  globals: PHONE_390,
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>('[data-layout="home"]')
+    if (!card) throw new Error('no home card')
+    const surface = getComputedStyle(card).backgroundColor
+    const rings = [...card.querySelectorAll<HTMLElement>('[data-tick] > span')]
+    await expect(rings.length).toBeGreaterThan(0)
+    const low = rings
+      .map((ring) => contrast(getComputedStyle(ring).borderTopColor, surface))
+      .filter((ratio) => ratio < 3)
+    await expect(low).toEqual([])
+  },
+}

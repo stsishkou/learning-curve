@@ -217,13 +217,17 @@ export function NowNext({
                   {tick ? (
                     <button
                       type="button"
-                      className={`-ml-1.5 grid flex-none place-items-center rounded-full text-cal hover:bg-surface-2 ${size.control}`}
+                      className={`-ml-1.5 grid flex-none place-items-center rounded-full hover:bg-surface-2 ${size.control}`}
                       aria-label={m.tick_done({ title: o.title })}
                       data-tip={m.tick_done({ title: o.title })}
                       data-tick
                       onClick={() => tick.done(o.uid)}
                     >
-                      <span aria-hidden className={`rounded-full border-2 border-current ${size.tick}`} />
+                      {/* The course's hue, pulled toward the ink: a control keeps 3:1 on the card whatever colour was picked. */}
+                      <span
+                        aria-hidden
+                        className={`rounded-full border-2 border-[color-mix(in_oklab,var(--c)_60%,var(--ink))] ${size.tick}`}
+                      />
                     </button>
                   ) : (
                     <span aria-hidden className={`-ml-1.5 grid flex-none place-items-center ${size.control}`}>
