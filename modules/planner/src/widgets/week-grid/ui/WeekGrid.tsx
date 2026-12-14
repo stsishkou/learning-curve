@@ -1134,6 +1134,7 @@ export function WeekGrid({
                       <small
                         className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap tabular-nums ${long(d) ? 'bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] text-today-ink' : 'bg-surface-2'}`}
                         data-tip={long(d) ? dayOverLimit : m.study_that_day()}
+                        data-red={long(d) ? 'late' : undefined}
                       >
                         {long(d) ? <TriangleAlert size={11} aria-hidden /> : <GraduationCap size={11} aria-hidden />}
                         <span className="sr-only">{long(d) ? dayOverLimit : m.study_that_day()}: </span>
@@ -1359,6 +1360,7 @@ export function WeekGrid({
                           left: 4,
                           width: 'calc(100% - 8px)',
                         }}
+                        {...(outcome === 'missed' && { 'data-red': 'missed' })}
                         {...handlers(o, 'move')}
                       >
                         {pickedKeys.has(keyOf(o)) && <PickedMark />}
@@ -1412,6 +1414,7 @@ export function WeekGrid({
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
                       }}
                       {...(proposed?.has(o.uid) ? { 'data-proposed': true } : {})}
+                      {...(outcome === 'missed' && { 'data-red': 'missed' })}
                       {...handlers(o, 'move')}
                     >
                       {real !== null && real < e - s && (
@@ -1575,6 +1578,7 @@ export function WeekGrid({
                 )}
                 {now !== null && startOfDay(now) === d && (now - d) / HOUR >= minH && (now - d) / HOUR <= maxH && (
                   <div
+                    data-red="now"
                     className="absolute inset-x-0 z-2 h-0.5 bg-today before:absolute before:-top-[3px] before:-left-1 before:size-2 before:rounded-full before:bg-today before:content-[''] after:absolute after:-top-[3px] after:-left-1 after:size-2 after:rounded-full after:bg-today after:content-[''] motion-safe:after:animate-ping motion-safe:after:[animation-iteration-count:3]"
                     style={{ top: ((now - d) / HOUR - minH) * hourHeight }}
                   />

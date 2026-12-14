@@ -38,6 +38,8 @@ import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain
 import {
   changedInThisTheme,
   clearIconsOnly,
+  describeElement,
+  elementsPainting,
   fakeFullscreen,
   findDateTimeField,
   paintingStored,
@@ -1577,6 +1579,28 @@ export const NoMarkPaintsTheStoredColour: Story = {
       await userEvent.click(within(controls).getByRole('button', { name: view }))
       await waitFor(() => expect(canvasElement.querySelector('.bg-cal')).not.toBeNull())
       await expect(paintingStored(canvasElement, changedInThisTheme()), view).toEqual([])
+    }
+  },
+}
+
+/**
+ * Red means now, late and missed, and nothing else: in the week, the month, the list and the year, every element
+ * painted in either red is, or is inside, a mark that names its role in `data-red`. Today, done and skipped are never
+ * red.
+ */
+export const RedOnlyForNowLateAndMissed: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const controls = row(canvasElement, 'controls')
+    if (!controls) throw new Error('no controls row')
+    for (const view of [m.view_week(), m.view_month(), m.view_list(), m.view_year()]) {
+      await userEvent.click(within(controls).getByRole('button', { name: view }))
+      await waitFor(() => expect(canvasElement.querySelector('.bg-cal')).not.toBeNull())
+      const strays = elementsPainting(canvasElement, ['var(--today)', 'var(--today-ink)']).filter(
+        // An error or a warning is late's: it says something must be done.
+        (el) => !el.closest('[data-red="now"], [data-red="late"], [data-red="missed"], [role="alert"]'),
+      )
+      await expect(strays.map(describeElement), view).toEqual([])
     }
   },
 }

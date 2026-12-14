@@ -37,8 +37,11 @@ export function BudgetLine({ plan, weekItems, week }: Props) {
       </span>
       {/* Done, then planned of the budget: the second pair reads as the Insights card does. */}
       <span aria-hidden>
-        {fmtHours(done)} ✓ · <span className={total > budget ? 'text-today-ink' : ''}>{fmtHours(total)}</span> /{' '}
-        {fmtHours(budget)}
+        {fmtHours(done)} ✓ ·{' '}
+        <span className={total > budget ? 'text-today-ink' : ''} data-red={total > budget ? 'late' : undefined}>
+          {fmtHours(total)}
+        </span>{' '}
+        / {fmtHours(budget)}
       </span>
       <span className="sr-only">{words}</span>
     </p>

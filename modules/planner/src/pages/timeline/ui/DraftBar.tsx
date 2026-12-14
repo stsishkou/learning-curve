@@ -34,7 +34,12 @@ export function DraftBar(props: Props) {
       <p className="min-w-0 flex-1 basis-[220px] leading-[1.4]">
         <span className="font-semibold">{m.timeline_draft()}</span>
         <span className="text-muted tabular-nums"> · {m.timeline_draft_summary({ courses, sessions })}</span>
-        {warnings > 0 && <span className="text-today-ink"> · {m.timeline_warnings({ count: warnings })}</span>}
+        {warnings > 0 && (
+          <span className="text-today-ink" data-red="late">
+            {' '}
+            · {m.timeline_warnings({ count: warnings })}
+          </span>
+        )}
         {working && (
           <span className="block text-[12.5px] text-muted" role="status">
             {m.reschedule_working()}

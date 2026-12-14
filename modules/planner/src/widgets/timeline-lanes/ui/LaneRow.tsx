@@ -128,6 +128,7 @@ export function LaneRow(props: Props) {
               {' · '}
               <span
                 className={spare < 0 ? 'font-medium text-today-ink' : ''}
+                data-red={spare < 0 ? 'late' : undefined}
                 data-tip={lane.target ? targetText(lane.target) : undefined}
               >
                 {spareText(spare)}
@@ -195,6 +196,7 @@ export function LaneRow(props: Props) {
             )}
             {limit !== null && limit < end && (
               <div
+                data-red="late"
                 className={`${BAND} bg-[color-mix(in_srgb,var(--today)_40%,transparent)]`}
                 style={span(scale, Math.max(limit, start), end)}
               />
@@ -204,6 +206,7 @@ export function LaneRow(props: Props) {
                 key={session.uid}
                 data-state={session.state}
                 data-moved={moved.has(session.uid) || undefined}
+                data-red={session.state === 'missed' ? 'missed' : undefined}
                 className={`absolute top-1/2 size-2 -translate-1/2 rounded-full ${MARK[session.state]} ${moved.has(session.uid) ? 'outline-[1.5px] outline-offset-1 outline-focus outline-solid' : ''}`}
                 style={{ left: `${scale.at(dayMs(session.day) + DAY / 2)}%` }}
               />

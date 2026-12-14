@@ -261,7 +261,10 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
           )}
         </div>
         {behind(true) && (
-          <p className="flex flex-none flex-wrap items-baseline gap-x-3 text-[13px] whitespace-nowrap text-today-ink max-md:order-last max-md:basis-full max-md:pb-1.5">
+          <p
+            data-red="late"
+            className="flex flex-none flex-wrap items-baseline gap-x-3 text-[13px] whitespace-nowrap text-today-ink max-md:order-last max-md:basis-full max-md:pb-1.5"
+          >
             {behind(true)}
           </p>
         )}
@@ -310,7 +313,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
           )}
         </div>
         {behind(false) && (
-          <p className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">{behind(false)}</p>
+          <p data-red="late" className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
+            {behind(false)}
+          </p>
         )}
       </div>
       <div className="relative h-[92px]">

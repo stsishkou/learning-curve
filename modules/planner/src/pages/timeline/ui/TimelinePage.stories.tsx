@@ -34,6 +34,8 @@ import {
   changedInThisTheme,
   clearIconsOnly,
   dateTimeField,
+  describeElement,
+  elementsPainting,
   fakeFullscreen,
   paintingStored,
   typeDateTime,
@@ -925,5 +927,17 @@ export const NoMarkPaintsTheStoredColour: Story = {
   play: async ({ canvasElement }) => {
     await chart(canvasElement)
     await expect(paintingStored(canvasElement, changedInThisTheme())).toEqual([])
+  },
+}
+
+/** On the timeline too, every element painted red is a mark of now, late or missed (`data-red`). */
+export const RedOnlyForNowLateAndMissed: Story = {
+  play: async ({ canvasElement }) => {
+    await chart(canvasElement)
+    const strays = elementsPainting(canvasElement, ['var(--today)', 'var(--today-ink)']).filter(
+      // An error or a warning is late's: it says something must be done.
+      (el) => !el.closest('[data-red="now"], [data-red="late"], [data-red="missed"], [role="alert"]'),
+    )
+    await expect(strays.map(describeElement)).toEqual([])
   },
 }

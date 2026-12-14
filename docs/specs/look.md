@@ -50,8 +50,8 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
 
 ## Red
 
-- **LOOK-red-roles** (holds) Red marks only now (the now line and the **Сейчас** dot), late (a plan past its deadline, hours past the budget or the day limit, a day set off, an error or a warning) and missed.
-  Pin: `modules/planner/src/widgets/agenda-list/ui/AgendaList.stories.tsx` "export const ListKeptSkippedAndMissed"
+- **LOOK-red-roles** (holds) Red marks only now (the now line and the **Сейчас** dot), late (a plan past its deadline, hours past the budget or the day limit, a day set off, an error or a warning) and missed; on the week, month, list, year and timeline every red element is a mark that names its role in `data-red`, or an alert.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const RedOnlyForNowLateAndMissed"
 - **LOOK-red-contrast** (holds) Red text keeps 4.5:1 on the surfaces and on the tints it sits on (a warning's, a picked row's and a course's fill), text on a red fill keeps 4.5:1, and a red mark keeps 3:1 on every surface, in both themes.
   Pin: `packages/ui/src/red.stories.tsx` "export const RedKeepsItsContrast"
 - **LOOK-red-apart** (holds) Both reds stay ΔEOK 0.08 or more from every course colour of the owner's calendars and of a new calendar's palette as drawn, in both themes, and the palette offers no red.

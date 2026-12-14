@@ -14,7 +14,11 @@ interface Props {
  */
 export function MissedMark({ compact = false, className = '' }: Props) {
   return (
-    <span className={`inline-flex items-center gap-1 align-baseline text-today-ink ${className}`} data-missed>
+    <span
+      className={`inline-flex items-center gap-1 align-baseline text-today-ink ${className}`}
+      data-missed
+      data-red="missed"
+    >
       <CircleAlert aria-hidden strokeWidth={2.5} className="size-[1em] flex-none" />
       <span className={compact ? 'sr-only' : 'text-[0.85em] font-medium'}>{m.missed()}</span>
     </span>

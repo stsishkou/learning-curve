@@ -109,6 +109,7 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
             >
               <span className="flex items-end" style={{ height: BAR_HEIGHT }}>
                 <i
+                  data-red={week.hours > week.budget ? 'late' : undefined}
                   className={`block w-full rounded-sm ${week.hours > week.budget ? 'bg-today' : 'bg-muted/50 group-hover:bg-muted'}`}
                   style={{ height: Math.max(week.hours ? 2 : 0, (week.hours / peak) * BAR_HEIGHT) }}
                 />

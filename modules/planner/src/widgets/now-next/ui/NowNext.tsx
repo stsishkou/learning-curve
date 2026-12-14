@@ -71,7 +71,10 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
       <h2 className="flex items-center gap-2 text-[12px] font-semibold tracking-wide text-muted uppercase">
         {current && (
           // A few beats when the session starts, not for its whole length: blinking that goes on distracts.
-          <i className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]" />
+          <i
+            data-red="now"
+            className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]"
+          />
         )}
         {current ? m.now_label() : m.next_label()}
         <Hint title={m.help_next_title()} text={m.help_next()} />
@@ -182,7 +185,7 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
             })}
           </ul>
           {noSlot && (
-            <p className="mt-2 text-[12.5px] text-today-ink" role="status">
+            <p className="mt-2 text-[12.5px] text-today-ink" role="status" data-red="late">
               {m.free_slot_none()}
             </p>
           )}
