@@ -115,10 +115,18 @@ test('an event that is not study is not held to the day limit', () => {
   expect(sooner && toLocalString(sooner.s)).toBe('2026-12-07T13:00')
 })
 
-test('the nearest slot is the sooner one over the budget, with the hours it takes its week over', () => {
+test('the nearest slot is the sooner one over the budget, with the hours this move adds over it', () => {
+  // The week holds 13 h of 12 already: one more hour adds one, not the week's two.
   const slot = nearestFreeSlot(crowded, { from: monday, length: HOUR, preferHour: 14 })
   expect(slot && toLocalString(slot.s)).toBe('2026-12-07T13:00')
-  expect(slot?.over).toBe(2)
+  expect(slot?.over).toBe(1)
+})
+
+test('a move that takes a week from within its budget past it adds only the hours past the budget', () => {
+  const tight: Plan = { ...crowded, meta: { ...crowded.meta, weeklyBudgetHours: 12.5 } }
+  const slot = nearestFreeSlot(tight, { from: parseLocal('2026-12-14T08:00'), length: HOUR, preferHour: 14 })
+  expect(slot && ymd(mondayOf(slot.s))).toBe('2026-12-14')
+  expect(slot?.over).toBe(0.5)
 })
 
 test('the nearest slot inside the budget is over by nothing, and none is offered when no day has room', () => {

@@ -45,12 +45,15 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   and, when one comes in an earlier week, the sooner slot over it with the hours the week then holds.
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a new session goes past the full weeks to the time nearest its hour, and the sooner slot is named too"
 - **PL-next-nearest** (holds) A one-click move takes the nearest slot, the sooner one over the budget when there
-  is one, and knows how many hours it takes that week over; with no slot in four weeks nothing moves.
-  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot is the sooner one over the budget, with the hours it takes its week over"
+  is one, and knows the hours this move adds past that week's budget, never more than its own length; with no slot
+  in four weeks nothing moves.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot is the sooner one over the budget, with the hours this move adds over it"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a move that takes a week from within its budget past it adds only the hours past the budget"
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot inside the budget is over by nothing, and none is offered when no day has room"
   Why: the owner, 14 Dec (ruling 17): the nearest slot "even when the week goes over budget".
 - **PL-next-says-over** (holds) After a one-click move, the line under the list it was pressed in names the slot
-  and, when it takes its week over the budget, the hours over («+1 ч сверх недели»); with no slot it says so.
+  and, when it takes its week over the budget, the hours it adds past it («+1 ч сверх недели»); with no slot it says
+  so.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedOverTheBudget: Story"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedInsideTheBudgetThenNowhere: Story"
   Pin: `modules/planner/src/features/week-review/ui/WeekReviewDialog.stories.tsx` "export const MissedMovedOverTheBudget: Story"

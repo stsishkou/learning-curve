@@ -45,7 +45,7 @@ export interface FreeSlots {
   sooner: (FreeSlot & { weekHours: number }) | null
 }
 
-/** A slot with the hours it takes its week past the budget, 0 when it keeps the week within it */
+/** A slot with the hours this move adds past its week's budget, 0 when it keeps the week within it */
 export interface NearestSlot extends FreeSlot {
   over: number
 }
@@ -115,13 +115,17 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
 
 /**
  * The nearest free slot, whatever it does to the week's budget: the sooner one over it when there is one, else the
- * first inside it; with the hours it takes its week over the budget.
+ * first inside it; with the hours this move adds past the budget, never more than its own length.
  */
 export function nearestFreeSlot(plan: Plan, options: FreeSlotOptions): NearestSlot | null {
   const { inside, sooner } = freeSlots(plan, options)
   if (sooner) {
     const { s, e, weekHours } = sooner
-    return { s, e, over: Math.max(0, weekHours - weekBudget(plan, mondayOf(s))) }
+    const week = mondayOf(s)
+    const budget = weekBudget(plan, week)
+    const before = weeklyHours(plan)[ymd(week)] ?? 0
+    const added = Math.max(0, weekHours - budget) - Math.max(0, before - budget)
+    return { s, e, over: Math.min(options.length / HOUR, Math.max(0, added)) }
   }
   return inside && { ...inside, over: 0 }
 }
