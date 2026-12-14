@@ -30,8 +30,11 @@ export interface CourseAccuracy extends AccuracyNumbers {
   /** Days, YYYY-MM-DD: the last planned session, and when the rest runs out at the course's pace; null when none is left */
   plannedFinish: string | null
   forecastFinish: string | null
-  /** Which logged sessions the forecast's pace came from (`PaceBasis`): `plan` means ×1, too few logged in all */
-  forecastBasis: PaceBasis
+  /**
+   * Which logged sessions the forecast's pace came from (`PaceBasis`): `plan` means ×1, too few logged in all; null
+   * when nothing is left to forecast
+   */
+  forecastBasis: PaceBasis | null
   /** Days by which half and nine in ten of the simulated futures are done; null while nothing is logged to draw from */
   range: { likely: string; late: string; scope: FinishRange['scope'] } | null
 }

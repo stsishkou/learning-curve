@@ -157,7 +157,13 @@ export function DashboardPage({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <StudyStreak plan={plan} now={now} />
         <WeekOutcomes plan={plan} now={now} />
-        <BurnUp stats={stats} now={now} forecast={forecast?.finish ?? null} range={range} basis={forecast?.basis} />
+        <BurnUp
+          stats={stats}
+          now={now}
+          forecast={forecast?.finish ?? null}
+          range={range}
+          basis={forecast?.basis ?? undefined}
+        />
         <PaceForecast
           plan={plan}
           now={now}

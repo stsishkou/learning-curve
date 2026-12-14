@@ -21,8 +21,11 @@ export interface PaceForecast {
   planned: number | null
   /** Day the work runs out at this pace, wall-clock ms; null when nothing is left */
   finish: number | null
-  /** Which logged sessions the pace of the date came from, the same ones its range draws from (`forecastPools`) */
-  basis: PaceBasis
+  /**
+   * Which logged sessions the pace of the date came from, the same ones its range draws from (`forecastPools`); null
+   * when nothing is left to forecast (SC-forecast-finished)
+   */
+  basis: PaceBasis | null
 }
 
 /**
@@ -215,7 +218,7 @@ export function paceForecast(plan: Plan, now: number, calendar?: string): PaceFo
     missed: 0,
     planned: null,
     finish: null,
-    basis: pools.basis(new Set(open.map((e) => e.calendar))),
+    basis: open.length ? pools.basis(new Set(open.map((e) => e.calendar))) : null,
   }
   const last = open.at(-1)
   if (!last) return forecast

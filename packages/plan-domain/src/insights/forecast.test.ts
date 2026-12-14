@@ -216,6 +216,14 @@ describe('one pool for the date and the range (SC-forecast-one-pool, SC-forecast
     expect(forecast.needed).toBeCloseTo(forecast.remaining)
   })
 
+  test('a course with nothing open has no date, no range and no pace named (SC-forecast-finished)', () => {
+    const every = base.events.filter((e) => e.calendar === 'certs' && isSession(e))
+    const plan = planOf(took(every, [1.5]))
+    expect(paceForecast(plan, before, 'certs')).toMatchObject({ finish: null, planned: null, basis: null })
+    expect(finishRange(plan, before, { calendar: 'certs' })).toBeNull()
+    expect(paceForecast(plan, before, 'hfllm').basis).toBe('all')
+  })
+
   test('logged times older than the horizon leave the pace and its count as they leave the date (SC-forecast-horizon)', () => {
     const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
     const now = parseLocal('2026-12-20T00:00')

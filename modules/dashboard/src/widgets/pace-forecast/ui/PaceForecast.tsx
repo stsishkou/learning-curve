@@ -56,8 +56,8 @@ function Verdict({ gap, target }: { gap: number; target: boolean }) {
 }
 
 /** Which pace a forecast took, under its date and range (SC-forecast-named); nothing for the course's own. */
-function Basis({ basis }: { basis: PaceBasis }) {
-  if (basis === 'course') return null
+function Basis({ basis }: { basis: PaceBasis | null }) {
+  if (basis === 'course' || basis === null) return null
   return (
     <span className="block text-[12px] text-muted" data-basis={basis}>
       {basis === 'all' ? m.dash_forecast_range_all() : m.dash_forecast_by_plan()}

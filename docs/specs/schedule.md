@@ -114,6 +114,11 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const MeasuredForecast: Story"
   Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
   Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says which pace each forecast took: every course borrows, then by plan while too few are logged"
+- **SC-forecast-finished** (holds) A course with no open session has no forecast date, no range and no pace named.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course with nothing open has no date, no range and no pace named (SC-forecast-finished)"
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "names no pace for a course with nothing left to forecast (SC-forecast-finished)"
+  Pin: `apps/mcp/src/server.test.ts` "get_accuracy names no pace for a course with nothing left to forecast (SC-forecast-finished)"
+  Why: review of W9: a finished course reported `forecastBasis: 'course'` with no pace of its own.
 - **SC-forecast-horizon** (holds) A forecast reads only the sessions logged in the last 183 days: its pools, the pace
   shown beside it, that pace's count of logged sessions, and the help's call for more of them.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "logged times older than the horizon leave the pace and its count as they leave the date (SC-forecast-horizon)"
