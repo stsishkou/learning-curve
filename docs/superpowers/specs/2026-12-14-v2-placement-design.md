@@ -123,8 +123,9 @@ The Today card (`NowNext`) and the week review (`WeekReviewDialog`, Missed) keep
 - The moved line is muted text; «+1 ч сверх недели» is in ink, semibold, not red: it is a cost to know, not a fault
   (LOOK: red says act). The undo bar above the calendar takes it back, as for any change.
 - Hours are `fmtHours` («+1,5 ч»). The line is `role="status"`; a new move replaces it; a move of another row clears it.
-- `free_slot_none` loses «в пределах бюджета»: the one-click path no longer keeps to it. The card's own «нет» line
-  says the same now.
+- The one-click path says «нет» in a message of its own (`move_next_none`), without «в пределах бюджета», since it no
+  longer keeps to the budget. `free_slot_none` keeps those words: the card shows it beside the sooner slot over the
+  budget, and the next sitting looks inside the budget only.
 
 In the event card nothing is new but the day limit: «Раньше, сверх бюджета: …» and «В пределах бюджета: …» both skip
 a day at the limit.
@@ -137,8 +138,8 @@ page. It sits with the other notices above the calendar (`NoticeFold`).
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
-│ Взято вперёд: «Ch 3: Fine-tuning (1/4)». Перераспределить остальные 12 сессий         │
-│ «HF LLM»?                                         Перераспределить…   ✕              │
+│ Взято вперёд: «Ch 3: Fine-tuning (1/4)». Перераспределить остаток «Hugging Face: LLM  │
+│ Course», 12 занятий?                              Перераспределить…   ✕              │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -165,10 +166,11 @@ Open card, desktop:
 ```
 
 - **Stage names** («Ch 1–2») are buttons: a click opens the stage's first session, the earliest by its start, as a
-  checkpoint mark opens its event. Tip and name: «Первая сессия этапа: Ch 1: Intro (1/2), пн, 23 нояб.». «Резерв» is
+  checkpoint mark opens its event. Its name is the stage's name; tip and description: «Первое занятие этапа: Ch 1:
+  Intro (1/2), пн, 23 нояб.». «Резерв» is
   not a stage and stays text.
 - **Other deadlines** are buttons where the plan can be changed: a click makes the line follow that course
-  (`plan.countdown`, one undo step, as the countdown dialog stores it). Tip and name: «Показать путь к дедлайну
+  (`plan.countdown`, one undo step, as the countdown dialog stores it). Its name is what it shows; tip and description: «Показать путь к дедлайну
   «Gemini Certs»». Read-only, they stay text.
 - **Layers pass clicks:** the stage-name layers, the today mark and the dates row take no pointer
   (`pointer-events: none`); only the buttons in them do.
@@ -235,4 +237,5 @@ Into a new `docs/specs/runway.md` (prefix RWY): **RWY-layers-pass**, **RWY-stage
 | On a phone the dates go one row down instead of hiding the start date. | The open card is 12 px taller on a phone (92 → 104 px). |
 | The offer's code lives in `features/reschedule`, not a slice of its own: the planner's features layer is at Steiger's limit of 20 slices. | None to the person; a later split moves four files. |
 | A stage name and another deadline keep their visible text as their accessible name and say where they lead as a description (`aria-description`), as a picked event does. | A screen reader that ignores descriptions hears only the stage's name; axe refused a label that hides the visible text. |
+| The one-click «нет» is a message of its own; the card's and the next sitting's keep «в пределах бюджета». | Two near-identical strings to keep in three languages. |
 | The guide needs nothing: no deployable, store, port or protocol is added, and no chapter quotes the free slot's one click or the runway's labels. | A later chapter on placement tells these rulings from the specs, not from an untold line. |
