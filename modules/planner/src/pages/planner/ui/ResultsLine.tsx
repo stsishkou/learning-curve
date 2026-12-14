@@ -15,7 +15,7 @@ export function ResultsLine({ results }: Props) {
   return (
     <section
       aria-label={m.results_label()}
-      className="mb-3 grid gap-1.5 rounded-xl bg-[color-mix(in_srgb,var(--done)_8%,var(--surface))] px-3.5 py-2"
+      className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl bg-[color-mix(in_srgb,var(--done)_8%,var(--surface))] px-3.5 py-2"
     >
       {results.map(({ key, row }) => (
         <div key={key}>{row}</div>

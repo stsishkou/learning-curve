@@ -125,15 +125,17 @@ function DraftsForm({ open, plan, onApply, onClose }: Props) {
                         {e.title} <span className="text-muted tabular-nums">· {fmtDay(parseLocal(e.start))}</span>
                       </span>
                     </label>
-                    <input
-                      className={`${INPUT} ml-6.5 w-[calc(100%-1.625rem)] ${row.keep ? '' : 'text-muted line-through'}`}
-                      aria-label={m.goal_drafts_field({ title: e.title })}
-                      maxLength={300}
-                      autoComplete="off"
-                      disabled={busy}
-                      value={row.goal}
-                      onChange={(ev) => edit(e.uid, { goal: ev.target.value })}
-                    />
+                    <div className="pl-6.5">
+                      <input
+                        className={`${INPUT} ${row.keep ? '' : 'text-muted line-through'}`}
+                        aria-label={m.goal_drafts_field({ title: e.title })}
+                        maxLength={300}
+                        autoComplete="off"
+                        disabled={busy}
+                        value={row.goal}
+                        onChange={(ev) => edit(e.uid, { goal: ev.target.value })}
+                      />
+                    </div>
                   </li>
                 )
               })}

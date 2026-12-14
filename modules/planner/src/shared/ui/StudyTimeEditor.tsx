@@ -123,13 +123,13 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
               <span className={windows.length ? 'font-medium' : 'text-muted'}>{name}</span>
             </label>
             {windows.length ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
                 {windows.map((w, index) => {
                   const nextDay = endsNextDay(w)
                   const hint = `${ids}-${day}-${index}-next-day`
                   return (
                     // oxlint-disable-next-line react/no-array-index-key -- a window has no identity but its place: its hours change as they are typed
-                    <span key={index} className="flex items-center gap-2 text-muted">
+                    <span key={index} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
                       <TimeField
                         step={30}
                         required
