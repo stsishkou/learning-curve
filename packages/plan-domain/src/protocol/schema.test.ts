@@ -223,6 +223,19 @@ test('a day off and a busy whole day carry their slide or the moves of a re-bala
     { changes: [{ type: 'day.save', entry, moves: [move] }] },
     { changes: [{ type: 'event.add', event: day, slide: true }] },
     { changes: [{ type: 'event.add', event: day, moves: [move] }] },
+    { changes: [{ type: 'event.patch', uid: 'personal-001@learning-curve', patch: { study: false }, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.detach',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          start: day.start,
+          end: day.end,
+          slide: true,
+        },
+      ],
+    },
   ]
   for (const update of good) {
     expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
@@ -231,6 +244,18 @@ test('a day off and a busy whole day carry their slide or the moves of a re-bala
   const bad: unknown[] = [
     { changes: [{ type: 'day.save', entry, slide: true, moves: [move] }] },
     { changes: [{ type: 'day.save', entry, slide: false, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.following',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          patch: null,
+          slide: true,
+          moves: [move],
+        },
+      ],
+    },
     { changes: [{ type: 'event.add', event: day, moves: [] }] },
     { changes: [{ type: 'day.save', entry, moves: [{ ...move, day: '2026-12-14' }] }] },
   ]

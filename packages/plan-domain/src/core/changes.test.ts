@@ -1354,6 +1354,74 @@ describe('a new day off and what happens to the sessions on it, as one change', 
   })
 })
 
+const whole = (from: string, more: Partial<NewEvent> = {}): NewEvent =>
+  session({ calendar: 'personal', title: 'Busy', start: `${from}T00:00`, end: `${addDays(from, 1)}T00:00`, ...more })
+const roundTrip = (change: PlanChange) => expect(parseChange(structuredClone(change))).toEqual(change)
+const busyOn = (from: string, more: Partial<NewEvent> = {}) =>
+  apply([{ type: 'event.add', event: { ...whole(from, more), allDay: true } }])
+
+describe('a change that newly keeps study off days carries what happens to the sessions on them', () => {
+  const day = slid.start.slice(0, 10)
+  const week = addDays(day, 7)
+  const moves = [{ uid: slid.uid, start: `${week}T19:00`, end: toLocalString(parseLocal(`${week}T19:00`) + HOUR) }]
+  // A day no session is on, a week before the one with sessions: time away there lands on nothing.
+  const quiet = itemAt(
+    Array.from({ length: 60 }, (_, i) => addDays('2026-12-01', i)).filter(
+      (d) => d > day && !base.events.some((e) => isSession(e) && e.start.startsWith(d)),
+    ),
+  )
+  const onDay = { start: `${day}T00:00`, end: `${addDays(day, 1)}T00:00` }
+
+  test('a busy whole day dragged onto sessions takes the moves in the same step', () => {
+    const busy = busyOn(quiet)
+    const uid = added(busy).uid
+    const change: PlanChange = { type: 'event.patch', uid, patch: onDay, moves }
+    const after = planOf(apply([change], busy))
+    expect(find(after, uid)?.start).toBe(onDay.start)
+    expect(find(after, slid.uid)?.start).toBe(moves[0]?.start)
+    roundTrip(change)
+  })
+
+  test('a day set apart moved onto sessions slides them past it', () => {
+    const trip = apply([{ type: 'day.save', entry: { id: 'trip', kind: 'vacation', from: quiet } }])
+    const after = planOf(
+      apply([{ type: 'event.patch', uid: 'away-trip@learning-curve', patch: onDay, slide: true }], trip),
+    )
+    expect(blockedDays(after).has(day)).toBe(true)
+    expect(open(after, 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+  })
+
+  test('study turned off on a whole day, a repeat moved one day, and a kind kept off by default carry them too', () => {
+    const busy = busyOn(day)
+    const uid = added(busy).uid
+    const studyOn = apply([{ type: 'event.patch', uid, patch: { study: true } }], busy)
+    const turnedOff: PlanChange = { type: 'event.patch', uid, patch: { study: false }, moves }
+    expect(find(planOf(apply([turnedOff], studyOn)), slid.uid)?.start).toBe(moves[0]?.start)
+    const repeats = busyOn(quiet, { rrule: 'FREQ=WEEKLY;COUNT=2' })
+    const detach: PlanChange = { type: 'event.detach', uid: added(repeats).uid, day: quiet, ...onDay, moves }
+    expect(find(planOf(apply([detach], repeats)), slid.uid)?.start).toBe(moves[0]?.start)
+    const studying = apply([
+      { type: 'plan.away', kind: 'vacation', switches: { dayOff: true, study: true } },
+      { type: 'day.save', entry: { kind: 'vacation', from: day } },
+    ])
+    const usual: PlanChange = { type: 'plan.away', kind: 'vacation', switches: null, slide: true }
+    expect(open(planOf(apply([usual], studying)), 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+    for (const change of [turnedOff, detach, usual]) roundTrip(change)
+  })
+
+  test('a change that keeps no new day off takes neither', () => {
+    expect(() => apply([{ type: 'event.patch', uid: SESSION, patch: { title: 'Renamed' }, slide: true }])).toThrow(
+      /keeps study off/,
+    )
+    expect(() => apply([{ type: 'plan.away', kind: 'note', switches: { dayOff: true, study: true }, moves }])).toThrow(
+      /keeps study off/,
+    )
+    expect(() => parseChange({ type: 'event.patch', uid: SESSION, patch: onDay, slide: true, moves })).toThrow(
+      /slide or moves/,
+    )
+  })
+})
+
 describe('settings', () => {
   test('the weekly budget and the day limit go into the meta, and back out', () => {
     const set = apply([

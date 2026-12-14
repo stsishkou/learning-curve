@@ -323,8 +323,9 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   left on them. Ask the person what happens to those sessions, offering first to re-balance their courses from that
   day (store the \`day.save\`, then \`rebalance_calendar\` for each course from its first day, and apply its moves),
   then to slide them past the days (\`slide: true\` in the same \`day.save\`, one step to undo), then to leave them.
-  The planner itself sends a re-balance with the days as \`moves\` in one \`day.save\`. A busy whole day added with
-  \`event.add\` takes the same \`slide\` or \`moves\`.
+  The planner itself sends a re-balance with the days as \`moves\` in one \`day.save\`. The same \`slide\` or \`moves\`
+  ride on \`event.add\` of a busy whole day, and on \`event.patch\`, \`event.detach\` or \`event.following\` when they
+  move time away onto days with sessions or turn its \`study\` off.
 - **One course on pause** (the others go on): \`calendar.pause\` with the course's whole list of \`pauses\`, the
   ones in \`get_plan\` kept; \`slide: true\` moves its open sessions on those days past them. It is not time away.
 - **A late start**: \`events.shift\` from the first affected day, then check that nothing landed on a holiday or a
