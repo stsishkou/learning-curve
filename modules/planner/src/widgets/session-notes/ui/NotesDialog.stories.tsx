@@ -147,6 +147,23 @@ export const ImportPreviewsFirst: Story = {
   },
 }
 
+/** The preview of an import with a file of each kind, before Import: what each does, and the choice where there is one. */
+export const ImportPreview: Story = {
+  args: { notes: notesOf(written, true, choices) },
+  play: async ({ canvasElement, args }) => {
+    const ui = within(canvasElement)
+    const files = ['first.md', 'second.md', 'stray.md', 'third.md'].map(
+      (name) => new File(['---\nuid: "x"\n---\n\ntext\n'], name, { type: 'text/markdown' }),
+    )
+    await userEvent.upload(ui.getByLabelText(m.notes_import()), files)
+    const shown = await ui.findByRole('status', { name: m.notes_import_preview() })
+    await expect(within(shown).getAllByRole('combobox')).toHaveLength(3)
+    const apply = within(shown).getByRole('button', { name: m.notes_import_apply({ count: 3 }) })
+    await waitFor(() => expect(apply).toBeVisible())
+    await expect(args.notes.source.applyImport).not.toHaveBeenCalled()
+  },
+}
+
 /**
  * A file of a note unchanged since its export replaces it; one of a note that changed is added under a divider; each
  * can be switched to Replace, Add or Skip, and Import counts what is left.

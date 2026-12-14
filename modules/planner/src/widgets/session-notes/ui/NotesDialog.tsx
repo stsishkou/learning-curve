@@ -351,19 +351,16 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                 <li key={d.version.key} className="rounded-[10px] border border-line">
                   <details>
                     <summary className="cursor-pointer px-3 py-2 text-[14px]">
-                      <span
-                        className="inline-flex flex-wrap items-baseline gap-x-2"
-                        style={calendarColor(calendar?.color)}
-                      >
-                        {calendar && <Dot className="size-2 self-center" />}
+                      <span style={calendarColor(calendar?.color)}>
+                        {calendar && <Dot className="mr-1.5 inline-block size-2 align-middle" />}
                         <span className="font-medium">{session ? session.title : m.notes_deleted_no_session()}</span>
-                        {session && (
-                          <span className="text-[12.5px] text-muted">{fmtDay(parseLocal(session.start))}</span>
-                        )}
-                        <span className="text-[12.5px] text-muted">
-                          {m.notes_deleted_when({ date: fmtShort(toMinsk(Date.parse(d.version.kept))) })} ·{' '}
-                          {m.trash_days_left({ count: d.daysLeft })}
-                        </span>
+                      </span>{' '}
+                      {session && (
+                        <span className="text-[12.5px] text-muted">{fmtDay(parseLocal(session.start))} · </span>
+                      )}
+                      <span className="text-[12.5px] text-muted">
+                        {m.notes_deleted_when({ date: fmtShort(toMinsk(Date.parse(d.version.kept))) })} ·{' '}
+                        <span className="whitespace-nowrap">{m.trash_days_left({ count: d.daysLeft })}</span>
                       </span>
                     </summary>
                     <div className="grid gap-2 border-t border-line px-3 py-2.5">
