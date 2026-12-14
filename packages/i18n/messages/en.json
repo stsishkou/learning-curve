@@ -501,7 +501,7 @@
   "shift_week_earlier": "−1 week",
   "shift_count": "Sessions that will move: {count}",
   "reschedule": "Reschedule",
-  "reschedule_hint": "Move the open sessions by days or hours, or re-balance one calendar: more sessions a day to finish sooner, fewer to ease the weeks, or evenly up to its deadline. Done sessions stay; every change can be undone from the history.",
+  "reschedule_hint": "Move the open sessions by days or hours, or re-balance one course or several: more sessions a day to finish sooner, fewer to ease the weeks, or evenly up to its deadline. Done sessions stay; every change can be undone from the history.",
   "reschedule_mode": "What to do",
   "reschedule_move": "Move",
   "reschedule_rebalance": "Re-balance",

@@ -376,9 +376,21 @@ export const SeveralFromAPreset: Story = {
   },
 }
 
-/** On a phone the priority list wraps each row: the arrows stay 44 px targets and nothing scrolls sideways. */
+/**
+ * On a phone the priority list wraps each row: the arrows stay 44 px targets, a long course name is cut on its chip,
+ * and nothing scrolls sideways.
+ */
 export const SeveralOnAPhone: Story = {
-  args: { rebalance: fn(async () => several()) },
+  args: {
+    rebalance: fn(async () => several()),
+    // A course name as long as the owner's own, on a chip that is not picked
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c) =>
+        c.id === 'journey' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development' } : c,
+      ),
+    },
+  },
   parameters: {
     viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '740px' }, type: 'mobile' } } },
   },

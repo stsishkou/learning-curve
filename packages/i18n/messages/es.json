@@ -501,7 +501,7 @@
   "shift_week_earlier": "−1 semana",
   "shift_count": "Sesiones que se moverán: {count}",
   "reschedule": "Reprogramar",
-  "reschedule_hint": "Desplaza las sesiones pendientes por días u horas, o reequilibra un calendario: más sesiones al día para terminar antes, menos para aliviar las semanas, o de forma pareja hasta su fecha límite. Las sesiones hechas no se mueven; cualquier cambio se puede deshacer desde el historial.",
+  "reschedule_hint": "Desplaza las sesiones pendientes por días u horas, o reequilibra uno o varios cursos: más sesiones al día para terminar antes, menos para aliviar las semanas, o de forma pareja hasta su fecha límite. Las sesiones hechas no se mueven; cualquier cambio se puede deshacer desde el historial.",
   "reschedule_mode": "Qué hacer",
   "reschedule_move": "Mover",
   "reschedule_rebalance": "Reequilibrar",
