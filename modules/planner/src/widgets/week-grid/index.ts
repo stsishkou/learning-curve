@@ -1,1 +1,1 @@
-export { WeekGrid } from './ui/WeekGrid'
+export { WeekGrid, type ProposedSlot } from './ui/WeekGrid'

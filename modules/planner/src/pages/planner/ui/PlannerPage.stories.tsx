@@ -1806,3 +1806,83 @@ export const RedOnlyForNowLateAndMissed: Story = {
     }
   },
 }
+
+/** Reschedule open on the fixture's week, an hour later asked and shown on the calendar. */
+async function showAnHourLater(canvasElement: HTMLElement) {
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.click(await body.findByRole('button', { name: m.reschedule_hour_later() }))
+  await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+  await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+}
+
+/**
+ * A change shown from Reschedule stands beside the grid in place of the side panels, the dialog parked: choosing a
+ * row of a later week turns the calendar to it and lights its block, pointing at a block lights its row, **Изменить**
+ * opens the dialog again as it was, and **Отбросить** drops the change and the dialog.
+ */
+export const AShownChangeStandsBesideTheGrid: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }) },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await showAnHourLater(canvasElement)
+    const panel = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no panel')
+      return found
+    })
+    await expect(panel).toBeVisible()
+    await expect(canvasElement.querySelector('[data-panel="insights"]')).toBeNull()
+    const rows = [...panel.querySelectorAll<HTMLElement>('button[data-change-row]')]
+    const later = rows.at(-1)
+    if (!later) throw new Error('no rows')
+    const uid = later.dataset.changeRow ?? ''
+    await userEvent.click(later)
+    const block = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(`[data-proposed="${CSS.escape(uid)}"]`)
+      if (!found) throw new Error('the week did not turn')
+      return found
+    })
+    await expect(block).toHaveAttribute('data-lit')
+    const other = [...canvasElement.querySelectorAll<HTMLElement>('[data-proposed]')].find((b) => b !== block)
+    if (other) {
+      await userEvent.hover(other)
+      await waitFor(() =>
+        expect(panel.querySelector(`[data-change-row="${CSS.escape(other.dataset.proposed ?? '')}"]`)).toHaveAttribute(
+          'data-lit',
+        ),
+      )
+    }
+    await userEvent.click(within(panel).getByRole('button', { name: m.preview_edit() }))
+    const again = await body.findByRole('dialog')
+    await waitFor(() => expect(again).toBeVisible())
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview="panel"]')).not.toBeNull())
+    const shown = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+    if (!shown) throw new Error('no panel')
+    await userEvent.click(within(shown).getByRole('button', { name: m.timeline_discard() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+  },
+}
+
+/** On a phone the change is a sheet under the calendar; **Применить** stores it and the sheet goes. */
+export const AShownChangeOnAPhone: Story = {
+  globals: PHONE,
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }) },
+  play: async ({ canvasElement, args }) => {
+    await showAnHourLater(canvasElement)
+    const sheet = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="sheet"]')
+      if (!found) throw new Error('no sheet')
+      return found
+    })
+    await expect(sheet).toBeVisible()
+    await expect(canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')).not.toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await userEvent.click(within(sheet).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalled())
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+  },
+}

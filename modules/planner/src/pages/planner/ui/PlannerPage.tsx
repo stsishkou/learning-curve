@@ -76,9 +76,20 @@ import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
 import { connectionName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
-import { DayOffAskDialog, RepeatScopeDialog, askedChanges, dayKindName, type AskedChanges } from '../../../shared/ui'
+import {
+  DayOffAskDialog,
+  RepeatScopeDialog,
+  askedChanges,
+  changeGroups,
+  dayKindName,
+  type AskedChanges,
+  type ChangePrice,
+  type ChangeRow,
+  type ShownSource,
+} from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
+import { ChangePreview } from '../../../widgets/change-preview'
 import { MonthGrid } from '../../../widgets/month-grid'
 import { NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
@@ -97,6 +108,7 @@ import { usePlanSession, type PlannerPlan, type PlanSession } from '../model/use
 import { usePlannerView } from '../model/use-planner-view'
 import { useQuietChange } from '../model/use-quiet-change'
 import { useRunwayOpen } from '../model/use-runway-open'
+import { useShownChange } from '../model/use-shown-change'
 import { useSickLeave } from '../model/use-sick-leave'
 import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
 import { AwayElsewhereBar } from './AwayElsewhereBar'
@@ -105,7 +117,6 @@ import { NoticeFold } from './NoticeFold'
 import { OverdueBar } from './OverdueBar'
 import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
-import { ProposalBar } from './ProposalBar'
 import { RuleWarningBar } from './RuleWarningBar'
 import { SelectionBar } from './SelectionBar'
 import { SickBar } from './SickBar'
@@ -203,23 +214,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const notes = useNotes(notesSource)
   // A change shown on the calendar before it is stored: every view draws the plan as it would be, and nothing can be
   // edited until it is stored or dropped, so that no edit is made to sessions that are not where they look.
-  const [proposal, setProposal] = useState<PlanChange[] | null>(null)
-  const [storing, setStoring] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
-  const proposedPlan = useMemo(() => {
-    const preview = proposal ? previewUpdate(wholePlan, proposal) : null
-    return preview && !preview.problem ? preview : null
-  }, [wholePlan, proposal])
-  const proposed = useMemo(
-    () =>
-      proposedPlan
-        ? new Map(
-            proposedPlan.diff.changed
-              .filter(({ before, after }) => before.start !== after.start)
-              .map(({ before }) => [before.uid, { s: parseLocal(before.start), e: parseLocal(before.end) }]),
-          )
-        : undefined,
-    [proposedPlan],
-  )
+  const change = useShownChange(wholePlan)
+  const { preview: proposedPlan, proposed, shown } = change
   const canEdit = stored.canEdit && !proposedPlan
   // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
   const plan = useMemo(() => shownPlan(proposedPlan?.after ?? wholePlan), [proposedPlan, wholePlan])
@@ -235,11 +231,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const timeGrid = view === 'week' || view === 'day'
   // The side column takes the width a wide window has to spare: from 1800px two panels stand side by side.
   const bothPanels = side.next && side.insights
-  const sideColumn = bothPanels
-    ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_680px]'
-    : side.next || side.insights
-      ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
-      : ''
+  const sideColumn = shown
+    ? 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]'
+    : bothPanels
+      ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_680px]'
+      : side.next || side.insights
+        ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
+        : ''
   const kept = useCallback((o: Occurrence) => !(nav.hideDone && o.done), [nav.hideDone])
   const selection = useGridSelection({
     plan,
@@ -600,16 +598,39 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const pick = (e: PlanEvent | Occurrence) =>
     e.away !== undefined && canEdit ? openDaysOff('s' in e ? ymd(e.s) : e.start.slice(0, 10)) : select(e)
 
-  async function storeProposal() {
-    if (!proposal) return
-    setStoring({ busy: true, error: null })
-    try {
-      await session.changeAll(proposal)
-      setProposal(null)
-      setStoring({ busy: false, error: null })
-    } catch (err) {
-      setStoring({ busy: false, error: err instanceof Error ? err.message : String(err) })
+  // The form a shown change came from stays parked until the change is kept, dropped or taken back to be edited.
+  const endShown = () => {
+    if (shown?.source === 'reschedule') setReschedule(null)
+    change.drop()
+  }
+  async function storeShown() {
+    const source = shown?.source
+    if (await change.store(session.changeAll)) {
+      if (source === 'reschedule') setReschedule(null)
     }
+  }
+  // A change is shown from the week it starts in, on a grid that can show the week.
+  function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource) {
+    change.show(changes, price, source)
+    const first = changeGroups(previewUpdate(wholePlan, changes).diff).at(0)?.rows.at(0)
+    if (first) turnTo(parseLocal(first.event.start))
+  }
+  const turnTo = (at: number) => (view === 'week' || view === 'day' ? nav.goTo(at) : nav.showWeek(at))
+  // The block of a row chosen in the list: scrolled into view once its week is on screen.
+  const [chosen, setChosen] = useState<{ uid: string } | null>(null)
+  useEffect(() => {
+    if (!chosen) return undefined
+    const frame = requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-proposed="${CSS.escape(chosen.uid)}"]`)
+        ?.scrollIntoView({ block: 'center', inline: 'nearest' }),
+    )
+    return () => cancelAnimationFrame(frame)
+  }, [chosen, nav.grid.start])
+  const chooseRow = (row: ChangeRow) => {
+    change.setLit(row.uid)
+    turnTo(parseLocal(row.event.start))
+    setChosen({ uid: row.uid })
   }
 
   const sick = useSickLeave(wholePlan, today, canEdit ? changeAsking : undefined)
@@ -642,26 +663,6 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             title: m.sick_bar({ name: sickName }),
             bar: (
               <SickBar name={sickName} busy={sick.busy} error={sick.error} onStill={sick.still} onBack={sick.back} />
-            ),
-          },
-        ]
-      : []),
-    ...(proposed
-      ? [
-          {
-            key: 'proposal',
-            title: m.proposal_bar({ count: proposed.size }),
-            bar: (
-              <ProposalBar
-                count={proposed.size}
-                busy={storing.busy}
-                error={storing.error}
-                onApply={() => void storeProposal()}
-                onDiscard={() => {
-                  setProposal(null)
-                  setStoring({ busy: false, error: null })
-                }}
-              />
             ),
           },
         ]
@@ -930,6 +931,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onCreate={canEdit ? drafting.begin : undefined}
               draft={drafting.slot}
               proposed={proposed}
+              lit={change.lit}
+              onLight={proposed ? change.setLit : undefined}
+              dayMarks={change.dayMarks}
               onDayOff={canEdit ? openDaysOff : undefined}
               secondZone={secondZone}
               busy={busyShown}
@@ -985,7 +989,28 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             />
           )}
         </section>
-        {(side.next || side.insights) && (
+        {shown && proposedPlan && (
+          // Beside the grid and never over it: the calendar stays readable while the change is looked at.
+          <aside className="flex min-h-0 min-w-0 flex-col max-lg:hidden print:hidden">
+            <ChangePreview
+              variant="panel"
+              before={wholePlan}
+              preview={proposedPlan}
+              price={shown.price}
+              current={ymd(mondayOf(nav.grid.start))}
+              lit={change.lit}
+              onLight={change.setLit}
+              onChooseRow={chooseRow}
+              onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
+              storing={change.storing.busy}
+              error={change.storing.error}
+              onEdit={shown.source === 'reschedule' ? change.drop : undefined}
+              onDiscard={endShown}
+              onApply={() => void storeShown()}
+            />
+          </aside>
+        )}
+        {!shown && (side.next || side.insights) && (
           // On one column the day comes before the calendar; the list is long, so its insights go above it too.
           <aside className="flex min-h-0 min-w-0 flex-col gap-4 max-lg:contents 2xl:flex-row print:hidden">
             {side.next && (
@@ -1048,6 +1073,28 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           </aside>
         )}
       </div>
+      {shown && proposedPlan && (
+        <>
+          {/* Room under the calendar for the sheet, so that its last hours can be scrolled above it. */}
+          <div aria-hidden className="h-[260px] lg:hidden" />
+          <ChangePreview
+            variant="sheet"
+            before={wholePlan}
+            preview={proposedPlan}
+            price={shown.price}
+            current={ymd(mondayOf(nav.grid.start))}
+            lit={change.lit}
+            onLight={change.setLit}
+            onChooseRow={chooseRow}
+            onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
+            storing={change.storing.busy}
+            error={change.storing.error}
+            onEdit={shown.source === 'reschedule' ? change.drop : undefined}
+            onDiscard={endShown}
+            onApply={() => void storeShown()}
+          />
+        </>
+      )}
 
       <EventDialog
         plan={wholePlan}
@@ -1176,14 +1223,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         from={reschedule?.from ?? null}
         preset={reschedule?.preset}
         onApply={session.changeAll}
-        onShow={(changes) => {
-          setProposal(changes)
-          const first = previewUpdate(wholePlan, changes)
-            .diff.changed.map(({ after }) => after.start)
-            .toSorted()
-            .at(0)
-          if (first && (view === 'week' || view === 'day')) nav.goTo(parseLocal(first))
-        }}
+        onShow={(changes, price) => showChange(changes, price, 'reschedule')}
+        parked={shown?.source === 'reschedule'}
         rebalance={rebalance}
         onClose={() => {
           setReschedule(null)

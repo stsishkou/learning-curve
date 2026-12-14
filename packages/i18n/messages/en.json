@@ -633,7 +633,6 @@
   "reschedule_failed": "Could not work it out: {reason}",
   "reschedule_apply": "Apply",
   "reschedule_show": "Show on the calendar",
-  "proposal_bar": "Preview, nothing is stored yet. Sessions that move: {count}. A dashed outline is where one was.",
   "proposal_ghost": "→ {to}",
   "proposal_failed": "Not stored: {reason}",
   "preview_title": "Preview",

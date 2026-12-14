@@ -657,7 +657,6 @@
   "reschedule_failed": "Не удалось рассчитать: {reason}",
   "reschedule_apply": "Применить",
   "reschedule_show": "Показать в календаре",
-  "proposal_bar": "Предпросмотр, ничего не сохранено. Переносится занятий: {count}. Пунктир показывает, где занятие было.",
   "proposal_ghost": "→ {to}",
   "proposal_failed": "Не сохранено: {reason}",
   "preview_title": "Предпросмотр",

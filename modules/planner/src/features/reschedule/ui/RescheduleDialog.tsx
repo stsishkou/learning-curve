@@ -33,10 +33,12 @@ import {
   DateField,
   moveCauseText,
   PlanDiffList,
+  priceOfAnswer,
   RuleWarningList,
   StudyTimeEditor,
   studyTimeProblem,
   studyTimeText,
+  type ChangePrice,
 } from '../../../shared/ui'
 import { arrange, defaultOrder, keepsUp, moveCourse, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
@@ -53,10 +55,15 @@ interface Props {
   /** Stores the changes in order, all or none. Rejects with the reason when they cannot be stored: the dialog shows it */
   onApply: (changes: PlanChange[]) => Promise<void>
   /**
-   * Present where the calendar can show a change before it is stored: takes the changes the dialog would store,
-   * and the dialog closes
+   * Present where the calendar can show a change before it is stored: takes the changes the dialog would store and,
+   * for a re-balance, what it costs. The page parks the dialog while the change is shown
    */
-  onShow?: ((changes: PlanChange[]) => void) | undefined
+  onShow?: ((changes: PlanChange[], price: ChangePrice | null) => void) | undefined
+  /**
+   * Hidden while its change is shown on the calendar, keeping everything set in it, so that **Изменить** opens it
+   * again as it was
+   */
+  parked?: boolean | undefined
   /** Works out a re-balance of one calendar or several; without it the dialog only moves */
   rebalance?: Rebalance | undefined
   /** What the dialog opens with, as a drag on the timeline asked */
@@ -120,6 +127,7 @@ function RescheduleForm({
   onShow,
   rebalance,
   preset,
+  parked = false,
   onClose,
 }: Omit<Props, 'from'> & { from: string; open: boolean }) {
   const ids = useId()
@@ -358,7 +366,7 @@ function RescheduleForm({
 
   return (
     <Modal
-      open={open}
+      open={open && !parked}
       size="wide"
       title={m.reschedule()}
       closeLabel={m.close()}
@@ -372,10 +380,7 @@ function RescheduleForm({
             <Button
               type="button"
               disabled={busy || !ready}
-              onClick={() => {
-                onShow(changesNow())
-                onClose()
-              }}
+              onClick={() => onShow(changesNow(), rebalancing && result ? priceOfAnswer(result, lead) : null)}
             >
               {m.reschedule_show()}
             </Button>
@@ -385,7 +390,8 @@ function RescheduleForm({
           </Button>
         </>
       }
-      onClose={onClose}
+      // Parking closes the native dialog too, and its close event must not end the form.
+      onClose={parked ? () => undefined : onClose}
     >
       <form id={formId} className="grid gap-3" onSubmit={(e) => void submit(e)}>
         {/* Above the calendars: a re-balance takes one of them, a move takes several. */}

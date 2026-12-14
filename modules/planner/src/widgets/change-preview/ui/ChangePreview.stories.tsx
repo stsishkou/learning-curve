@@ -109,7 +109,7 @@ type Story = StoryObj<typeof meta>
 export const EveryMoveUnderItsWeek: Story = {
   play: async ({ canvasElement, args }) => {
     const panel = within(canvasElement)
-    await expect(canvasElement.querySelectorAll('[data-row]')).toHaveLength(count)
+    await expect(canvasElement.querySelectorAll('[data-change-row]')).toHaveLength(count)
     await expect(panel.getByText(m.reschedule_cause_day_off())).toBeVisible()
     await expect(panel.getByText(m.preview_pace())).toBeVisible()
     const full = canvasElement.querySelector(`[data-week="${week(2)}"] [data-binding]`)
@@ -125,7 +125,7 @@ export const EveryMoveUnderItsWeek: Story = {
 export const ARowLightsAndTurnsTheCalendar: Story = {
   play: async ({ canvasElement, args }) => {
     if (!second) throw new Error('the fixture has too few sessions')
-    const row = canvasElement.querySelector<HTMLElement>(`button[data-row="${second.uid}"]`)
+    const row = canvasElement.querySelector<HTMLElement>(`button[data-change-row="${second.uid}"]`)
     if (!row) throw new Error('no row')
     await userEvent.hover(row)
     await expect(args.onLight).toHaveBeenLastCalledWith(second.uid)
@@ -142,7 +142,7 @@ export const ARowLightsAndTurnsTheCalendar: Story = {
 export const LitFromTheGrid: Story = {
   args: { lit: second?.uid ?? null },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector(`[data-row="${second?.uid ?? ''}"]`)).toHaveAttribute('data-lit')
+    await expect(canvasElement.querySelector(`[data-change-row="${second?.uid ?? ''}"]`)).toHaveAttribute('data-lit')
   },
 }
 
@@ -177,9 +177,9 @@ export const OnAPhone: Story = {
     const sheet = canvasElement.ownerDocument.querySelector<HTMLElement>('[data-preview="sheet"]')
     if (!sheet) throw new Error('no sheet')
     const inside = within(sheet)
-    await expect(sheet.querySelectorAll('[data-row]')).toHaveLength(0)
+    await expect(sheet.querySelectorAll('[data-change-row]')).toHaveLength(0)
     await userEvent.click(inside.getByRole('button', { name: m.reschedule_list({ count }) }))
-    await expect(sheet.querySelectorAll('[data-row]')).toHaveLength(count)
+    await expect(sheet.querySelectorAll('[data-change-row]')).toHaveLength(count)
     await expect(sheet.scrollWidth).toBeLessThanOrEqual(sheet.clientWidth)
     await userEvent.click(inside.getByRole('button', { name: m.preview_week_next() }))
     await expect(args.onChooseWeek).toHaveBeenCalledWith(week(1))

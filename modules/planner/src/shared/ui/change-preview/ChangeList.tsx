@@ -57,7 +57,7 @@ export function ChangeList({ groups, before, after, causes, lit, onLight, onChoo
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!lit) return
-    const row = list.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(lit)}"]`)
+    const row = list.current?.querySelector<HTMLElement>(`[data-change-row="${CSS.escape(lit)}"]`)
     row?.scrollIntoView({ block: 'nearest' })
   }, [lit])
 
@@ -92,7 +92,7 @@ export function ChangeList({ groups, before, after, causes, lit, onLight, onChoo
                 </>
               )
               const style = calendarColor(colorOf(row.kind === 'removed' ? before : after, row.event.calendar))
-              const marks = { 'data-row': row.uid, ...(lit === row.uid ? { 'data-lit': true } : {}) }
+              const marks = { 'data-change-row': row.uid, ...(lit === row.uid ? { 'data-lit': true } : {}) }
               return (
                 <li key={row.uid} className="min-w-0" style={style}>
                   {onChoose ? (
