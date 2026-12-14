@@ -62,7 +62,7 @@ export function parseUpdate(input: unknown): PlanUpdate {
   const changes = raw.map((item, index) => {
     const type = isRecord(item) && typeof item.type === 'string' ? item.type : ''
     const where = `Change ${index + 1}${type ? ` (${type})` : ''}`
-    const personOnly = PERSON_ONLY_CHANGES[type]
+    const personOnly = Object.hasOwn(PERSON_ONLY_CHANGES, type) ? PERSON_ONLY_CHANGES[type] : undefined
     if (personOnly) return fail(`${where}: ${personOnly}`)
     if (type && !ALLOWED.includes(type)) return fail(`${where}: an update cannot carry this type of change`)
     try {

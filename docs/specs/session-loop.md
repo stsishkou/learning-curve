@@ -54,8 +54,9 @@ windows themselves are in `rebalance-room.md`.
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "an answer is refused for a session without a draft, and a draft for an event that is not a session"
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "undo takes an answer back to the drafts it answered"
 - **LOOP-goal-person-only** (holds) MCP `apply_update` and `POST /api/plan-update` refuse an update holding
-  `goal.decide`, and `event.patch` refuses `goalDraft`.
+  `goal.decide`, and `event.patch` refuses `goalDraft`; a change type is looked up as the table's own key only.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "a goal is drafted by an update and kept only by the person: an update with goal.decide is refused"
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "a change type that names a property of every object is unknown, not a crash"
   Pin: `apps/mcp/src/server.test.ts` "apply_update takes drafted goals and refuses to keep one: keeping is the person's answer"
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a patch never writes a draft, and a goal is one line of at most 300 characters"
 - **LOOP-goal-guide** (holds) The guide counts each course's sessions without a goal and tells an agent to send

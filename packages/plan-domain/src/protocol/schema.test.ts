@@ -168,6 +168,12 @@ test('a goal is drafted by an update and kept only by the person: an update with
   expect(() => parseUpdate(patched)).toThrow(/never patched/)
 })
 
+test('a change type that names a property of every object is unknown, not a crash', () => {
+  for (const type of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    expect(() => parseUpdate({ changes: [{ type }] })).toThrow(`Change 1 (${type}): an update cannot carry this type`)
+  }
+})
+
 test('the guide counts the open sessions of each course without a goal, and those with a draft waiting', () => {
   const open = fixtureBase.events.filter((e) => e.calendar === 'hfllm' && isSession(e) && !e.done)
   const [first, second] = open
