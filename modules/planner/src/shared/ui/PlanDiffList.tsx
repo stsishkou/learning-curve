@@ -85,7 +85,7 @@ function Group({ tone, sign, label, count, children }: GroupProps) {
         <b className={`mr-1.5 inline-block w-3 text-center ${tone}`}>{sign}</b>
         {label}
       </summary>
-      <ul className="mt-2 grid gap-1 text-[13px]">{children}</ul>
+      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1 text-[13px]">{children}</ul>
       {count > SHOWN && <p className="mt-1.5 text-[12.5px] text-muted">{m.and_more({ count: count - SHOWN })}</p>}
     </details>
   )

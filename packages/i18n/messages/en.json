@@ -1578,6 +1578,9 @@
   "history_day_limit": "Day limit: {hours}",
   "history_day_saved": "Days marked, {name}: {days}",
   "history_day_saved_slid": "Days marked, {name}: {days}; the sessions on them slid past",
+  "history_day_saved_rebalanced": "Days marked, {name}: {days}; the courses re-balanced from that day",
+  "history_added_slid": "Added: {name}; the sessions on those days slid past",
+  "history_added_rebalanced": "Added: {name}; the courses re-balanced from that day",
   "sick_bar": "{name} ended yesterday. Still sick today?",
   "sick_bar_still": "Still sick: add today",
   "sick_bar_back": "I'm back",
@@ -1630,10 +1633,62 @@
   "days_off_slide": "Slide them past these days",
   "days_off_slide_hint": "Moves {count} sessions, each to the next day its course studies on. The last one ends {after} instead of {before}.",
   "days_off_slide_late": "This carries past its deadline: {name}.",
-  "days_off_rebalance": "Re-balance {name} from that day…",
-  "days_off_rebalance_hint": "Stores the days, then opens Reschedule to fit the course before its deadline.",
   "days_off_leave": "Leave them where they are",
   "days_off_leave_hint": "Each gets a warning. Reschedule can move them later.",
+  "day_off_ask_rebalance": "Re-balance from that day",
+  "day_off_ask_rebalance_hint": "The courses go on at their pace from {day}; one that would miss its deadline goes faster. The budget and study hours are kept.",
+  "day_off_ask_working": "Working it out: {name} ({index} of {count})…",
+  "day_off_ask_moves": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Moves {count} session.",
+        "countPlural=*": "Moves {count} sessions."
+      }
+    }
+  ],
+  "day_off_ask_finish": "{name}: ends {after} instead of {before}.",
+  "day_off_ask_finish_same": "{name}: still ends {after}.",
+  "day_off_ask_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: {count} session after its deadline, {day}.",
+        "countPlural=*": "{name}: {count} sessions after its deadline, {day}."
+      }
+    }
+  ],
+  "day_off_ask_no_room": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No room found for {count} session. Pick another way.",
+        "countPlural=*": "No room found for {count} sessions. Pick another way."
+      }
+    }
+  ],
+  "day_off_ask_failed": "Could not work it out: {reason}",
+  "day_off_ask_what_moves": "What moves",
+  "day_off_ask_title": "These days will be kept free of study",
+  "day_off_ask_intro": "This change keeps study off days that have open sessions. Save it with what happens to them, or cancel it.",
   "days_off_error_order": "The last day must not be before the first.",
   "days_off_repeat": "Repeats",
   "days_off_repeat_none": "Does not repeat",

@@ -76,7 +76,7 @@ import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
 import { connectionName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
-import { RepeatScopeDialog, dayKindName } from '../../../shared/ui'
+import { DayOffAskDialog, RepeatScopeDialog, askedChanges, dayKindName, type AskedChanges } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { MonthGrid } from '../../../widgets/month-grid'
@@ -291,9 +291,27 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     () => taken.blocks.filter((b) => !b.allDay || !keptAway(wholePlan, b)),
     [taken.blocks, wholePlan],
   )
+  // A change made without a form that newly keeps study off days with open sessions waits for the ask; a drop opens
+  // it after the click that ends the drag, as the repeat prompt does.
+  const [dayOffAsked, setDayOffAsked] = useState<AskedChanges | null>(null)
+  const askFirst = (changes: PlanChange[]): boolean => {
+    const waiting = canEdit ? askedChanges(wholePlan, changes) : null
+    if (waiting) window.setTimeout(() => setDayOffAsked(waiting))
+    return waiting !== null
+  }
+  const changeAsking = (changes: PlanChange[]) => (askFirst(changes) ? Promise.resolve() : session.changeAll(changes))
+  // Kept over open sessions, a day of the connected calendar opens its form filled in, with the ask.
   const keepAway = (block: BusyBlock) => {
     const [offer] = awayOffers(wholePlan, [block])
-    if (offer) void session.changeAll([offerChange(offer)])
+    if (!offer) return
+    const change = offerChange(offer)
+    if (!askedChanges(wholePlan, [change])) void session.changeAll([change])
+    else if (change.type === 'event.add') drafting.open(change.event)
+    else if (change.type === 'day.save') {
+      const { kind, from, to, name } = change.entry
+      setDaysOffStart({ day: from, preset: { kind, to: to ?? from, name } })
+      dialogs.show('daysOff')
+    }
   }
   const [importingAway, setImportingAway] = useState(false)
   // A calendar that is connected but cannot be changed here has nothing to open.
@@ -337,7 +355,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     if (!selection.keys.has(eventKey(o))) selection.clear()
     if (o.done && isSession(o) && slot.e - slot.s !== o.e - o.s) setResized({ event: o, slot })
     else if (o.rrule) askScope({ o, slot })
-    else quiet.change(moveOccurrence(o, slot))
+    else {
+      const change = moveOccurrence(o, slot)
+      if (!askFirst([change])) quiet.change(change)
+    }
   }
   // A repeat moved or removed in a calendar waits for the answer: this one, this and the following, or all.
   const [scoped, setScoped] = useState<{ o: Occurrence; slot: { s: number; e: number } | null } | null>(null)
@@ -355,7 +376,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     setScoping(false)
     if (!scoped) return
     const { o, slot } = scoped
-    quiet.change(slot ? moveRepeats(o, slot, scope) : removeRepeats(o, ymd(o.s), scope))
+    const change = slot ? moveRepeats(o, slot, scope) : removeRepeats(o, ymd(o.s), scope)
+    if (!askFirst([change])) quiet.change(change)
   }
   // An event moved from its card to a day that is not on screen takes the calendar along.
   const follow = (day: number) => {
@@ -573,7 +595,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   const appsNotice = canEdit && fromApps.length > 0 && seenApps.unseen
   // What waits for an answer, in the order it is shown: folded into one line when there is more than one.
-  const [daysOffStart, setDaysOffStart] = useState<{ day: string; preset?: { kind: DayKind; to: string } } | null>(null)
+  const [daysOffStart, setDaysOffStart] = useState<{
+    day: string
+    preset?: { kind: DayKind; to: string; name?: string | undefined }
+  } | null>(null)
   const openDaysOff = (day: string) => {
     setDaysOffStart({ day })
     dialogs.show('daysOff')
@@ -594,7 +619,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     }
   }
 
-  const sick = useSickLeave(wholePlan, today, canEdit ? session.changeAll : undefined)
+  const sick = useSickLeave(wholePlan, today, canEdit ? changeAsking : undefined)
   const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
 
   const elsewhere = useAwayElsewhere(wholePlan, canEdit ? session.changeAll : undefined)
@@ -1062,7 +1087,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         draft={drafting.draft}
         edited={selected !== null && session.edited.has(selected.uid)}
         canEdit={canEdit}
-        onChange={session.change}
+        // A new busy whole day asks in its own form; a date, a repeat or a switch changed here asks on its way out.
+        onChange={(change) =>
+          change.type !== 'event.add' && askFirst([change]) ? Promise.resolve() : session.change(change)
+        }
         onClose={() => {
           drafting.clear()
           if (search.event) onSearchChange({ event: undefined })
@@ -1098,6 +1126,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             : undefined
         }
         onBooked={unfinished.openBooked}
+        rebalance={canEdit ? rebalance : undefined}
         onOpen={(uid) => {
           const sitting = plan.events.find((e) => e.uid === uid)
           if (sitting) selectSitting(sitting)
@@ -1137,7 +1166,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       <SettingsDialog
         plan={wholePlan}
         open={dialogs.isOpen('settings')}
-        onApply={canEdit ? session.changeAll : undefined}
+        onApply={canEdit ? changeAsking : undefined}
         reminder={reminders.supported ? reminders : undefined}
         onClose={() => dialogs.hide('settings')}
       />
@@ -1148,14 +1177,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         day={daysOffStart?.day}
         preset={daysOffStart?.preset}
         onApply={canEdit ? session.changeAll : undefined}
-        onRebalance={
-          rebalance
-            ? (from, calendar) => {
-                dialogs.hide('daysOff')
-                setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-              }
-            : undefined
-        }
+        rebalance={canEdit ? rebalance : undefined}
         onImport={
           canEdit
             ? () => {
@@ -1173,6 +1195,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={wholePlan}
         open={importingAway}
         onApply={canEdit ? session.changeAll : undefined}
+        rebalance={canEdit ? rebalance : undefined}
         onClose={() => setImportingAway(false)}
       />
       <RescheduleDialog
@@ -1208,6 +1231,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }}
       />
       <ResizedDoneDialog resized={resized} onChange={session.change} onClose={() => setResized(null)} />
+      <DayOffAskDialog
+        plan={wholePlan}
+        asked={dayOffAsked}
+        rebalance={canEdit ? rebalance : undefined}
+        onKeep={session.changeAll}
+        onClose={() => setDayOffAsked(null)}
+      />
       {scoped && (
         <RepeatScopeDialog
           what={scoping ? (scoped.slot ? 'change' : 'remove') : null}

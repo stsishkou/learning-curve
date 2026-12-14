@@ -2,8 +2,9 @@ import type { Plan } from '@lc/plan-domain'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { useEffect, useRef, useState } from 'react'
 
-/** `options`: the ways to get more from the re-balance are worked out too, which takes several times longer */
-export type Rebalance = (plan: Plan, request: RebalanceRequest, options?: boolean) => Promise<RebalanceAnswer>
+import type { Rebalance } from '../../../shared/ui'
+
+export type { Rebalance } from '../../../shared/ui'
 
 /** Waits this long after the last change of an input before asking: typing a time asks once, not per key. */
 const DEBOUNCE_MS = 300

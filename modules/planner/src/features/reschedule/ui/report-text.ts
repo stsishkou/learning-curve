@@ -1,7 +1,7 @@
 import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { parseLocal } from '@lc/plan-domain'
-import { gainOf, type MoveCause, type RebalanceReason, type RebalanceReport } from '@lc/plan-domain/rebalance'
+import { gainOf, type RebalanceReason, type RebalanceReport } from '@lc/plan-domain/rebalance'
 
 const dayOf = (ymd: string) => parseLocal(`${ymd}T00:00`)
 
@@ -68,25 +68,5 @@ export function reasonText(reason: RebalanceReason): string {
     }
     default:
       return reason satisfies never
-  }
-}
-
-/** Why a session left its slot, in the person's language. */
-export function causeText(cause: MoveCause): string {
-  switch (cause) {
-    case 'not-study-day':
-      return m.reschedule_cause_not_study_day()
-    case 'day-off':
-      return m.reschedule_cause_day_off()
-    case 'outside-hours':
-      return m.reschedule_cause_outside_hours()
-    case 'taken':
-      return m.reschedule_cause_taken()
-    case 'past':
-      return m.reschedule_cause_past()
-    case 'pace':
-      return m.reschedule_cause_pace()
-    default:
-      return cause satisfies never
   }
 }
