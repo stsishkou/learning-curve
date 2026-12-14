@@ -1,16 +1,17 @@
 import type { BusyBlock } from '../core/busy'
-import { parseLocal, weekday } from '../core/dates'
+import { parseLocal, weekday, ymd } from '../core/dates'
 import { isSession } from '../core/progress'
 import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
 import { weekBudget } from '../core/weekly-hours'
 import { solveInOrder, type OrderedSolution, type Solve } from './lp'
-import { buildCourses, courseModels, readDays } from './model'
+import { buildCourses, courseModels, readDays, type Joined } from './model'
 import { placeDay, type UsualStart } from './placement'
 import { reportOf, wholeOf } from './report'
 import { courseRequest, coursesOf, movingSessions } from './request'
 import { HALF_HOUR, roomFor, roomOf, type Room } from './room'
-import type { RebalanceRequest, RebalanceResult } from './types'
+import { linkedSittings, sittingsOf, type Split } from './split'
+import type { RebalanceRequest, RebalanceResult, SessionSplit } from './types'
 
 /** The most sessions one re-balance takes: beyond it the program stops being quick to solve */
 export const MAX_SESSIONS = 300
@@ -78,6 +79,69 @@ const lowered = (room: Room, short: Map<string, { hours: number; lab: boolean }>
   }),
 })
 
+/** One solve of a re-balance, every round of it: the room it ended with, the solution and each session's slot */
+interface Solved {
+  room: Room
+  solved: OrderedSolution
+  slots: (SessionMove | null)[]
+}
+
+/**
+ * Steps 2 and 3, again in a lower room while a day cannot hold what the program put there. `joined` sittings count
+ * with the session they are part of in the rhythm.
+ */
+async function solveRounds(
+  start: Room,
+  request: RebalanceRequest,
+  sessions: PlanEvent[],
+  usual: UsualStart,
+  solve: Solve,
+  joined?: Joined,
+): Promise<Solved> {
+  let room = start
+  let solved: OrderedSolution = { values: {}, provenBest: true, gap: 0 }
+  let slots: (SessionMove | null)[] = sessions.map(() => null)
+  for (let round = 1; round <= ROUNDS; round++) {
+    const courses = courseModels(room, request, sessions, joined)
+    const last = Math.max(...courses.map((c) => c.last))
+    const {
+      model,
+      levels,
+      start: from,
+    } = buildCourses({ ...room, days: room.days.filter((d) => d.index <= last) }, courses, request.overBudget)
+    // oxlint-disable-next-line no-await-in-loop -- each round solves the room the round before it lowered
+    solved = await solveInOrder(model, levels, solve, { start: from })
+    const result = place(room, sessions, readDays(solved.values, room, sessions).days, usual)
+    ;({ slots } = result)
+    if (!result.short.size) break
+    room = lowered(room, result.short)
+  }
+  return { room, solved, slots }
+}
+
+/**
+ * For each session, whether the answer leaves it out or late: after its own course's deadline. Sittings count with
+ * the session before them, so the counts are of sessions, as the person sees them.
+ */
+function standing(room: Room, request: RebalanceRequest, sessions: PlanEvent[], slots: (SessionMove | null)[]) {
+  const byDay = windowsByDay(request.windows)
+  const deadlines = new Map(coursesOf(request).map((c) => [c.calendar, roomFor(room, c.calendar).deadline]))
+  return sessions.map((e, i) => {
+    const slot = slots[i]
+    const deadline = deadlines.get(e.calendar) ?? null
+    if (!slot) return { out: true, late: false }
+    return { out: false, late: deadline !== null && ymd(studyDayOf(parseLocal(slot.start), byDay)) >= deadline }
+  })
+}
+
+/** Sessions left out and late, sittings counted with their session, to weigh an answer with sittings against one without */
+function tally(missed: { out: boolean; late: boolean }[], sessions: PlanEvent[], joined: Joined) {
+  const heads: number[] = []
+  for (const [i, e] of sessions.entries()) heads.push(joined.has(e.uid) ? (heads.at(-1) ?? i) : i)
+  const of = (key: 'out' | 'late') => new Set(missed.flatMap((m, i) => (m[key] ? [heads[i]] : []))).size
+  return { out: of('out'), late: of('late') }
+}
+
 /** The sessions of a request, course by course in order of priority, each course in order of start. */
 const sessionsOf = (plan: Plan, request: RebalanceRequest): PlanEvent[] =>
   coursesOf(request).flatMap((course) => movingSessions(plan, { calendar: course.calendar, from: request.from }))
@@ -101,32 +165,56 @@ export async function planRebalance(
   if (sessions.length > MAX_SESSIONS) {
     throw new Error(`A re-balance takes at most ${MAX_SESSIONS} sessions; this one has ${sessions.length}`)
   }
-  let room = roomOf(plan, request, sessions, now, busy)
-  let solved: OrderedSolution = { values: {}, provenBest: true, gap: 0 }
-  let slots: (SessionMove | null)[] = []
-  if (sessions.length) {
-    const usual = usualStarts(plan, request)
-    for (let round = 1; round <= ROUNDS; round++) {
-      const courses = courseModels(room, request, sessions)
-      const last = Math.max(...courses.map((c) => c.last))
-      const { model, levels, start } = buildCourses(
-        { ...room, days: room.days.filter((d) => d.index <= last) },
-        courses,
-        request.overBudget,
-      )
-      // oxlint-disable-next-line no-await-in-loop -- each round solves the room the round before it lowered
-      solved = await solveInOrder(model, levels, solve, { start })
-      const result = place(room, sessions, readDays(solved.values, room, sessions).days, usual)
-      ;({ slots } = result)
-      if (!result.short.size) break
-      room = lowered(room, result.short)
+  const room = roomOf(plan, request, sessions, now, busy)
+  if (!sessions.length) {
+    const solved = { values: {}, provenBest: true, gap: 0 }
+    return answerOf({ plan, request, room, sessions, slots: [], moves: [], solved })
+  }
+  const usual = usualStarts(plan, request)
+  const linked = linkedSittings(sessions)
+  const whole = await solveRounds(room, request, sessions, usual, solve, linked)
+  const missed = standing(whole.room, request, sessions, whole.slots)
+  const parted = sittingsOf(
+    room,
+    sessions,
+    missed.map((m) => m.out || m.late),
+  )
+  // Sittings are the last resort: kept only when they leave fewer sessions out, or as many and fewer late.
+  if (parted) {
+    const joined = new Set([...linked, ...parted.joined])
+    const split = await solveRounds(room, request, parted.sessions, usual, solve, joined)
+    const before = tally(missed, sessions, linked)
+    const after = tally(standing(split.room, request, parted.sessions, split.slots), parted.sessions, joined)
+    if (after.out < before.out || (after.out === before.out && after.late < before.late)) {
+      return answerOf({ plan, request, ...split, ...splitAnswer(parted.sessions, split.slots, parted.split), joined })
     }
   }
   const moves = sessions.flatMap((e, i) => {
-    const slot = slots[i]
+    const slot = whole.slots[i]
     return slot && (slot.start !== e.start || slot.end !== e.end) ? [slot] : []
   })
-  return answerOf({ plan, request, room, sessions, slots, moves, solved })
+  return answerOf({ plan, request, ...whole, sessions, moves, joined: linked })
+}
+
+/**
+ * The moves and splits of an answer with sittings: a split session is not a move, its sittings' slots are its parts.
+ * The sessions stay as sittings, so the report counts their hours where they are.
+ */
+function splitAnswer(sessions: PlanEvent[], placed: (SessionMove | null)[], split: Split[]) {
+  const sittings = new Set(split.flatMap((s) => s.sittings))
+  const slotOf = new Map(sessions.map((e, i) => [e.uid, placed[i] ?? null]))
+  const moves = sessions.flatMap((e, i) => {
+    const slot = placed[i]
+    return slot && !sittings.has(e.uid) && (slot.start !== e.start || slot.end !== e.end) ? [slot] : []
+  })
+  const splits: SessionSplit[] = split.map((s) => ({
+    uid: s.session.uid,
+    parts: s.sittings.flatMap((uid) => {
+      const slot = slotOf.get(uid)
+      return slot ? [{ start: slot.start, end: slot.end }] : []
+    }),
+  }))
+  return { sessions, slots: placed, moves, splits, split }
 }
 
 /** The report of a re-balance: of its one course, or of the whole and of each of several. */
@@ -138,8 +226,11 @@ function answerOf(input: {
   slots: (SessionMove | null)[]
   moves: SessionMove[]
   solved: OrderedSolution
+  splits?: SessionSplit[]
+  joined?: Joined
+  split?: Split[]
 }): RebalanceResult {
-  const { plan, request, room, sessions, slots, moves, solved } = input
+  const { plan, request, room, sessions, slots, moves, solved, joined } = input
   const { provenBest, gap } = solved
   const budget = (week: string) => weekBudget(plan, parseLocal(`${week}T00:00`))
   const shared = { sessions, slots }
@@ -159,13 +250,19 @@ function answerOf(input: {
         budget,
         dayLimit: plan.meta.dayLimit,
         shared,
+        joined,
+        split: input.split
+          ?.filter((s) => s.session.calendar === course.calendar)
+          .map((s) => ({ session: s.session, longest: s.longest, parts: s.sittings.length })),
       }),
     }
   })
+  const splits = input.splits?.length ? { splits: input.splits } : {}
   const [only] = reports
-  if (reports.length === 1 && only) return { moves, report: only.report }
+  if (reports.length === 1 && only) return { moves, report: only.report, ...splits }
   return {
     moves,
+    ...splits,
     report: wholeOf(
       reports.map((r) => r.report),
       sessions,

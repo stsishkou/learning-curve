@@ -124,6 +124,24 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "a window that holds a session of another course counts as taken"
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "two sessions a day over three windows take a window each, and asking again moves nothing"
   Why: "a day's sessions go one per study window first" (the owner, 14 Dec, "as recommended").
+- **RB-split-sittings** (holds) A re-balance splits a session into sittings only when the whole answer leaves it
+  out or late and it is longer than every free run of its course's study days before the deadline. Each sitting is
+  that longest run, the last the rest; a lab, a repeat or a session kept in its own slot outside the hours is never
+  split. The answer with sittings stands only when it leaves fewer sessions out, or as many and fewer late.
+  Pin: `packages/plan-domain/src/rebalance/split.test.ts` "a session late or left out and longer than every free run becomes sittings of that run, the rest last"
+  Pin: `packages/plan-domain/src/rebalance/split.test.ts` "never a session in time, a lab, a repeat, one kept outside the hours, or one a free run still holds"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a two-hour session no window before the deadline holds goes in two sittings of an hour, in its place"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "never a lab, and never a session a whole slot before the deadline still holds"
+  Why: "re-balance may split a session into linked sittings, only as a last resort when no whole slot fits before
+  the deadline" (the owner, 14 Dec, "as recommended").
+- **RB-split-pace** (holds) The sittings of a session take its place in the course's order and count as one
+  session in the rhythm, the ones a re-balance makes and the ones already in the plan alike.
+  Pin: `packages/plan-domain/src/rebalance/model.test.ts` "the sittings of a split session count as one session: the next sitting aims at the day of the one before"
+  Pin: `packages/plan-domain/src/rebalance/split.test.ts` "a sitting in the plan counts with the session just before it in its course, when it is part of that one"
+- **RB-split-said** (holds) The report names each split session, its length, the longest run that forced the split
+  and the number of sittings; the sittings are stored in the same step as the moves.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a two-hour session no window before the deadline holds goes in two sittings of an hour, in its place"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a re-balance's sittings are the same step: the first part keeps the uid, the others link to it"
 - **RB-never-squeeze** (holds) What the free time of a day cannot hold in order is reported without room, never
   squeezed in.
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "refuses what free time cannot hold in order, never squeezing it in"
@@ -199,15 +217,3 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-gain-each** (planned) With several courses, the dialog gives each course its own finish before and after, its
   moves, and what is late or left out.
   Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
-- **RB-split-sittings** (planned) A re-balance splits a session into sittings only when it would otherwise be left out
-  or late and it is longer than every free run of its course's study days before the deadline. Each sitting is at
-  most that longest run, and a lab is never split.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 15
-  Why: "re-balance may split a session into linked sittings, only as a last resort when no whole slot fits before
-  the deadline" (the owner, 14 Dec, "as recommended").
-- **RB-split-pace** (planned) The sittings of a split session take its place in the course's order and count as one
-  session in the rhythm.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 15
-- **RB-split-said** (planned) The report names each split session, its length and the longest run that forced the
-  split.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 15

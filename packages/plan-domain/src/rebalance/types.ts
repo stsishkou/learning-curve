@@ -56,6 +56,8 @@ export type RebalanceReason =
   | { kind: 'no-lab-block'; title: string }
   | { kind: 'limit' }
   | { kind: 'not-proven'; gap: number }
+  /** A session no free run before the deadline holds whole goes in `parts` sittings of at most `longest` hours */
+  | { kind: 'split'; title: string; hours: number; longest: number; parts: number; deadline: string | null }
 
 export interface RebalanceReport {
   /** Day of the last session after the re-balance, and before it */
@@ -92,6 +94,13 @@ export interface RebalanceResult {
   report: RebalanceReport
   /** With several courses, each one's report, in order of priority */
   courses?: CourseReport[] | undefined
+  /** Sessions split into sittings, as `event.split` splits them: the first part keeps the uid. Never in `moves` */
+  splits?: SessionSplit[] | undefined
+}
+
+export interface SessionSplit {
+  uid: string
+  parts: { start: string; end: string }[]
 }
 
 /**

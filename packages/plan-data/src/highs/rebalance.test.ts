@@ -24,6 +24,7 @@ import {
   movingSessions,
   rebalanceOptions,
   planRebalance,
+  rebalanceChange,
   roomOf,
   windowsOn,
   type RebalanceRequest,
@@ -725,6 +726,79 @@ describe('several courses in one room', () => {
     })
     expect(together.moves).toEqual(alone.moves)
     expect(together.courses?.[0]?.report).toEqual(alone.report)
+  })
+})
+
+/** A one-hour session of `c0` at noon, `day` days after 7 December */
+const lunch = (uid: string, day: number) => event('c0', uid, MONDAY + day * DAY + 12 * HOUR, HOUR)
+
+describe('sittings as a last resort', () => {
+  // Lunch breaks of an hour on weekdays; the only longer stretch is Saturday morning, on the deadline itself.
+  const windows = [
+    ...windowsOn(WORK_DAYS, { from: '12:00', to: '13:00' }),
+    ...windowsOn([6], { from: '10:00', to: '12:00' }),
+  ]
+  const asked: RebalanceRequest = {
+    calendar: 'c0',
+    from: '2026-12-07',
+    target: { mode: 'deadline' },
+    deadline: '2026-12-12',
+    overBudget: false,
+    windows,
+    intoHours: true,
+  }
+
+  test('a two-hour session no window before the deadline holds goes in two sittings of an hour, in its place', async () => {
+    const long = event('c0', 's2', MONDAY + 19 * HOUR, 2 * HOUR)
+    const plan = planOf([lunch('s1', 0), long, lunch('s3', 1)])
+    const result = await rebalance(plan, asked)
+    expect(result.splits).toEqual([
+      {
+        uid: 's2',
+        parts: [
+          { start: '2026-12-08T12:00', end: '2026-12-08T13:00' },
+          { start: '2026-12-09T12:00', end: '2026-12-09T13:00' },
+        ],
+      },
+    ])
+    expect(result.moves.map((m) => m.uid)).toEqual(['s3'])
+    expect(result.moves[0]?.start).toBe('2026-12-10T12:00')
+    expect(result.report).toMatchObject({ late: 0, unplaced: 0, moved: 2 })
+    expect(result.report.reasons).toContainEqual({
+      kind: 'split',
+      title: long.title,
+      hours: 2,
+      longest: 1,
+      parts: 2,
+      deadline: '2026-12-12',
+    })
+    expect(rebalanceChange(result, 'c0')).toMatchObject({ splits: result.splits, moves: result.moves })
+
+    const [first, second] = result.splits?.[0]?.parts ?? []
+    const after = withMoves(
+      {
+        ...plan,
+        events: [...plan.events, ...(second ? [{ ...long, ...second, uid: 's2-2', from: 's2' }] : [])],
+      },
+      [...result.moves, ...(first ? [{ uid: 's2', ...first }] : [])],
+    )
+    const again = await rebalance(after, asked)
+    expect(again.moves).toEqual([])
+    expect(again.splits).toBeUndefined()
+  })
+
+  test('never a lab, and never a session a whole slot before the deadline still holds', async () => {
+    const lab = event('c0', 's2', MONDAY + 19 * HOUR, 2 * HOUR, { kind: 'lab' })
+    const labs = await rebalance(planOf([lunch('s1', 0), lab]), asked)
+    expect(labs.splits).toBeUndefined()
+    expect(labs.moves).toContainEqual({ uid: 's2', start: '2026-12-12T10:00', end: '2026-12-12T12:00' })
+    expect(labs.report.late).toBe(1)
+
+    const wide = { ...asked, deadline: '2026-12-14' }
+    const long = event('c0', 's2', MONDAY + 19 * HOUR, 2 * HOUR)
+    const whole = await rebalance(planOf([lunch('s1', 0), long]), wide)
+    expect(whole.splits).toBeUndefined()
+    expect(whole.moves).toContainEqual({ uid: 's2', start: '2026-12-12T10:00', end: '2026-12-12T12:00' })
   })
 })
 

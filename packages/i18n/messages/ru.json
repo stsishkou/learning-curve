@@ -593,6 +593,40 @@
   "reschedule_reason_no_lab_block": "Для «{title}» нужны два свободных часа подряд, а в часах учёбы их нет.",
   "reschedule_reason_limit": "Некоторым занятиям нет места в пределах года: расширьте часы учёбы или разрешите превысить бюджет.",
   "reschedule_reason_not_proven": "Поиск остановлен по времени, поэтому может найтись расписание лучше.",
+  "reschedule_reason_split": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заход.",
+        "partsPlural=few": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода.",
+        "partsPlural=many": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заходов.",
+        "partsPlural=*": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода."
+      }
+    }
+  ],
+  "reschedule_reason_split_any": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заход.",
+        "partsPlural=few": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода.",
+        "partsPlural=many": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заходов.",
+        "partsPlural=*": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода."
+      }
+    }
+  ],
   "reschedule_working": "Подбираю лучшее расписание…",
   "reschedule_need_calendar": "Для перераспределения выберите один календарь",
   "reschedule_failed": "Не удалось рассчитать: {reason}",

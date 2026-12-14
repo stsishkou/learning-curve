@@ -575,6 +575,36 @@
   "reschedule_reason_no_lab_block": "“{title}” needs two free hours in a row, and the study hours have none.",
   "reschedule_reason_limit": "Some sessions find no room within a year: widen the study hours or allow going over the budget.",
   "reschedule_reason_not_proven": "The search stopped at its time limit, so a better placement may exist.",
+  "reschedule_reason_split": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "“{title}” takes {hours}, and before {deadline} no window holds more than {longest}: it goes in {parts} sitting.",
+        "partsPlural=*": "“{title}” takes {hours}, and before {deadline} no window holds more than {longest}: it goes in {parts} sittings."
+      }
+    }
+  ],
+  "reschedule_reason_split_any": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "“{title}” takes {hours}, and no window holds more than {longest}: it goes in {parts} sitting.",
+        "partsPlural=*": "“{title}” takes {hours}, and no window holds more than {longest}: it goes in {parts} sittings."
+      }
+    }
+  ],
   "reschedule_working": "Working out the best placement…",
   "reschedule_need_calendar": "Re-balancing needs one calendar",
   "reschedule_failed": "Could not work it out: {reason}",

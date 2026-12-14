@@ -111,6 +111,15 @@ describe('rhythmDays', () => {
   test('a session that finds no day leaves the rest of the course without one too', () => {
     expect(rhythmDays(plainRoom(5), hours(4), request(), 2)).toEqual([1, 3, 5, null])
   })
+
+  test('the sittings of a split session count as one session: the next sitting aims at the day of the one before', () => {
+    const [a, b, c] = hours(3)
+    const second = b && { ...b, uid: 's2#2' }
+    const parts = [a, b, second, c].flatMap((e) => e ?? [])
+    expect(rhythmDays(plainRoom(9), parts, request(), 2, 0, undefined, new Set(['s2#2']))).toEqual([1, 3, 3, 5])
+    const tight = plainRoom(9, (d) => ({ ...d, cap: 1 }))
+    expect(rhythmDays(tight, parts, request(), 2, 0, undefined, new Set(['s2#2']))).toEqual([1, 3, 4, 6])
+  })
 })
 
 describe('targetDays', () => {

@@ -616,6 +616,12 @@ function reasonText(reason: RebalanceReason): string {
       return m.reschedule_reason_limit()
     case 'not-proven':
       return m.reschedule_reason_not_proven()
+    case 'split': {
+      const said = { title: reason.title, hours: fmtHours(reason.hours), longest: fmtHours(reason.longest) }
+      return reason.deadline === null
+        ? m.reschedule_reason_split_any({ ...said, parts: reason.parts })
+        : m.reschedule_reason_split({ ...said, parts: reason.parts, deadline: fmtShort(dayOf(reason.deadline)) })
+    }
     default:
       return reason satisfies never
   }

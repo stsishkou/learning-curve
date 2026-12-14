@@ -17,6 +17,7 @@ export {
   type MoveCause,
   type RebalanceAnswer,
   type RebalanceCourse,
+  type SessionSplit,
   type RebalanceOption,
   type RebalanceOptionKind,
   type RebalanceReason,

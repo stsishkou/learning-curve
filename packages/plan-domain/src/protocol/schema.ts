@@ -658,6 +658,30 @@ const CHANGES: Schema[] = [
         items: { type: 'string' },
         description: 'The `id` of every calendar re-balanced together, in order of priority.',
       },
+      splits: {
+        type: 'array',
+        description:
+          'Sessions a re-balance puts in sittings, in the same step: each split as `event.split` splits it, the first part keeping the `uid`.',
+        items: {
+          type: 'object',
+          required: ['uid', 'parts'],
+          additionalProperties: false,
+          properties: {
+            uid: UID,
+            parts: {
+              type: 'array',
+              minItems: 2,
+              maxItems: SPLIT_PARTS_MAX,
+              items: {
+                type: 'object',
+                required: ['start', 'end'],
+                additionalProperties: false,
+                properties: { start: LOCAL_TIME, end: LOCAL_TIME },
+              },
+            },
+          },
+        },
+      },
     },
     ['moves'],
   ),

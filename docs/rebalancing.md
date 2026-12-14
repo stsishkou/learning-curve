@@ -462,9 +462,11 @@ RB-gentlest, RB-rhythm, RB-no-crunch and RB-stable.
 
 ## What it does not do
 
-- **Other calendars never move**, and nor does anything else outside the moving sessions. To make room in
-  another course, re-balance that course too.
-- **Lengths never change.** Sessions are not split or merged. Catch up's options work with lengths.
+- **Calendars it does not name never move**, and nor does anything else outside the moving sessions. To make room
+  in another course, name that course too.
+- **Lengths change only as a last resort.** A session is split into sittings only when no free run before the
+  deadline holds it whole and the answer without sittings leaves it out or late; sessions are never merged. Catch
+  up's options work with lengths.
 - **Reviews and finished sessions stay**, and so do sessions before the first day.
 - **2 seconds a level.** On this repository's plan, HF LLM (35 sessions) is proven best at every rhythm and towards
   every deadline tried, from 17 February to 31 May, each in 1.5 s or less in all. A larger or more crowded course

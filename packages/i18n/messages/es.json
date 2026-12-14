@@ -575,6 +575,36 @@
   "reschedule_reason_no_lab_block": "«{title}» necesita dos horas libres seguidas y las horas de estudio no las tienen.",
   "reschedule_reason_limit": "Algunas sesiones no encuentran sitio en un año: amplía las horas de estudio o permite pasar del presupuesto.",
   "reschedule_reason_not_proven": "La búsqueda se detuvo por tiempo, así que puede existir una distribución mejor.",
+  "reschedule_reason_split": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» dura {hours} y antes del {deadline} ninguna ventana admite más de {longest}: se hará en {parts} parte.",
+        "partsPlural=*": "«{title}» dura {hours} y antes del {deadline} ninguna ventana admite más de {longest}: se hará en {parts} partes."
+      }
+    }
+  ],
+  "reschedule_reason_split_any": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» dura {hours} y ninguna ventana admite más de {longest}: se hará en {parts} parte.",
+        "partsPlural=*": "«{title}» dura {hours} y ninguna ventana admite más de {longest}: se hará en {parts} partes."
+      }
+    }
+  ],
   "reschedule_working": "Buscando la mejor distribución…",
   "reschedule_need_calendar": "Para reequilibrar, elige un calendario",
   "reschedule_failed": "No se pudo calcular: {reason}",
