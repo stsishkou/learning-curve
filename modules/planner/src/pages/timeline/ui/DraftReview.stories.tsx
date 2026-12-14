@@ -15,7 +15,6 @@ const moving = fixturePlan.events.filter(
 const preview = previewUpdate(fixturePlan, [
   {
     type: 'events.move',
-    reason: 'drag',
     calendar: calendar ?? '',
     moves: moving.map((e) => ({
       uid: e.uid,

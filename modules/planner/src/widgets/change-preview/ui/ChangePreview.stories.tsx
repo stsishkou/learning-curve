@@ -156,7 +156,7 @@ export const StoringAndFailed: Story = {
 }
 
 /** A move has no price: the panel counts the events and still lists them all. */
-export const AMoveWithoutPrice: Story = {
+export const AMoveWithoutPrice: StoryObj<typeof ChangePreview> = {
   args: { price: null, onEdit: undefined },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText(m.preview_moves({ count }))).toBeVisible()
