@@ -54,6 +54,7 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "Sync now reads at most once a minute; the server cycle leaves alone a read under five minutes old"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "a save that shows calendars reads them at once; the list leaves out the copies the planner made there"
   Pin: `apps/web/src/server/reading.ts` "const EVERY_MS = 10 * 60_000"
+  Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "reads asked for at once share one read of the account"
 - **SYNC-from-kept** (holds) What a read found is kept in `account-calendars.json` beside `sync.json`, one part per
   connection, and the MCP server and a restarted web server use it as it is.
   Pin: `packages/plan-data/src/google/google-from.test.ts` "a shown calendar’s events are kept in the plan’s folder and drawn as another calendar, read-only"
@@ -71,6 +72,7 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
 - **SYNC-from-shown** (holds) The week, day and month views draw the events of other calendars that touch the
   stretch on screen, read-only, in their calendar's colour; they cannot be dragged, resized, picked or created over.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const OtherCalendars: Story"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const OtherCalendarsReachTheHours: Story"
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const OtherCalendars: Story"
 - **SYNC-from-card** (holds) An other calendar's event opens a read-only card that names its calendar and its
   connection.

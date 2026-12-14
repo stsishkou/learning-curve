@@ -21,7 +21,7 @@ Reviewed: 2026-12-15 at 227bd703. Source of truth:
   - busy or free.
 - **D1–D3 are fixed** (360e6dc): an all-day repeat's skipped days and last day are written as dates.
 - **D5 is fixed** (6 Dec): an event that changed between timed and whole-day in the app is never taken. `readRemote` answers `reset` and the plan's version is written back (`calendar-sync.test.ts`, `google.test.ts`); one repeat changed that way is ignored. `googleTime` sends the form it does not use as null, so the patch clears it.
-- **From the app is built** (15 Dec): a connection shows the account's own calendars beside the plan, read-only, read on the server every 10 minutes into `account-calendars.json`; Google needs a second sign-in for it (SYNC-from-*). Their busy events block placement and count toward no budget.
+- **From the app is built** (15 Dec): a connection shows the account's own calendars beside the plan, read-only, read on the server every 10 minutes into `account-calendars.json`; Google needs a second sign-in for it (rules: `docs/specs/calendar-sync-from.md`). Their busy events block placement and count toward no budget.
 - **The feed and a synced calendar open a session's title with its calendar's short name** (`titleOutside`), and a title read back loses it (`titleInside`), so what Google and Outlook hold did not change when titles became topics (625c918). See [Event shapes](../concepts/event-shapes.md).
 
 ## Rules that hold
