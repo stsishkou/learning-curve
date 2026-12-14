@@ -190,7 +190,7 @@ Open card, phone (375 px):
 
 - The today mark ends one row under the strip with «сегодня»; the start and deadline dates are one row below it, so
   the two never meet. The start date is no longer hidden there in the first days.
-- Keyboard: every new button is in the tab order after the marks of its stage; Enter and Space act.
+- Keyboard: a stage's name comes before its marks in the tab order, as it reads; Enter and Space act.
 
 ### The story Two Courses In Order
 

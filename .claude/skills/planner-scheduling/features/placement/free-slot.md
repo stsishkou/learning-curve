@@ -1,6 +1,6 @@
 # Free slot
 
-Reviewed: 2026-12-15 at 97f6569. Source of truth:
+Reviewed: 2026-12-15 at 837817e. Source of truth:
 
 - `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`, `nearestFreeSlot`) and its tests;
 - `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`;
@@ -21,6 +21,7 @@ Reviewed: 2026-12-15 at 97f6569. Source of truth:
 - **A session moved inside its own week is allowed** even when the week is over the budget, because the move adds nothing to it.
 - **No slot takes a study day past the day limit,** for either offer; a move inside its own study day adds nothing to it (ruling 17).
 - **The one-click move takes the nearest slot** (`nearestFreeSlot`): the sooner one even over the budget, else the one inside it. The line under the list says where it went and, when the week goes over, «+N ч сверх недели» (ruling 17).
+- **What the line says** (15 Dec, review of W6): the hours the move itself adds past the week's budget, never the week's whole overage; a session longer than the day limit goes to the nearest day with no other study, and the line says why and «+N ч сверх дня» (PL-next-longer). The card's search says why instead of «нет».
 - **The time of day is kept.** When the session's own hour is busy, the nearest free time to it is tried.
 - **A session still ahead is offered later times only.**
 - **It reads the plan's study windows** (61e2632). Without them it uses weekdays, 08:00–21:00.

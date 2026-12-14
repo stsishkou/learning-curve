@@ -1,6 +1,6 @@
 # Time and room
 
-Reviewed: 2026-12-15 at 97f6569. Source of truth:
+Reviewed: 2026-12-15 at 837817e. Source of truth:
 
 - `packages/plan-domain/src/core/study-time.ts`, `packages/plan-domain/src/core/study-window.ts`, `packages/plan-domain/src/core/blocked-days.ts`, `packages/plan-domain/src/core/rules.ts`;
 - `docs/rebalancing.md`, sections "What moves" and "Step 1: room".

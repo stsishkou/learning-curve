@@ -1,6 +1,6 @@
 # Runway rules
 
-Reviewed: 2026-12-15 at 97f6569. Prefix: RWY. Why and how: the design
+Reviewed: 2026-12-15 at 837817e. Prefix: RWY. Why and how: the design
 `docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/calendar-views.md`.
 

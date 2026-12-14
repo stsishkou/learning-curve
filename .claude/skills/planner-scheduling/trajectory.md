@@ -1,6 +1,6 @@
 # Trajectory
 
-Reviewed: 2026-12-15 at 97f6569.
+Reviewed: 2026-12-15 at 837817e.
 
 This is the plan across areas. Each leaf keeps its own trajectory; this file orders them against each other.
 

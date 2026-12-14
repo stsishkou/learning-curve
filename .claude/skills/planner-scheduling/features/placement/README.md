@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-15 at 97f6569. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-15 at 837817e. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are eight. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -24,7 +24,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |
-| Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app; the planner then offers a re-balance of the course | to now | n/a | **no** | **no** | takes the next one |
+| Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app; the planner then offers a re-balance of the course, which leaves the session under way in place | to now | n/a | **no** | **no** | takes the next one |
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 

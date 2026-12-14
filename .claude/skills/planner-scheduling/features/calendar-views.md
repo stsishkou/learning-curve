@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-15 at 97f6569. Source of truth:
+Reviewed: 2026-12-15 at 837817e. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/runway/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-placement-design.md` (the runway), `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
@@ -59,7 +59,7 @@ What these mean for every build:
 
 - **A change shown before it is stored** (6 Dec): `WeekGrid` takes `proposed`, the old slots by uid, and draws a dashed outline there and a ring on the session (`[data-ghost]`, `[data-proposed]`). See [Re-balance](placement/rebalance.md), Now.
 - **Selecting events** (9 Dec): Cmd/Ctrl/Shift-click, Shift+Enter, or a Shift-drag box over empty time picks events in the week, work week, day and month; a selection bar lies over the calendars line's filters, the week's budget staying beside it (`SelectionBar`), and a drag, Alt+arrows or the bar moves the group, one pick included, as one `events.move`, one undo step. The selection lives in the planner page (`pages/planner/model/use-event-selection.ts`, `use-grid-selection.ts`). Rules: `docs/specs/event-selection.md`.
-- **The runway answers clicks** (15 Dec, ruling 21): a stage's name opens its first session, another course's deadline under the open card makes the line follow it (`plan.countdown`), the layers over the strip take no pointer, and on a phone the dates sit a row under «сегодня». Rules: `docs/specs/runway.md`.
+- **The runway answers clicks** (15 Dec, ruling 21): a stage's name opens its next open session, another course's deadline under the open card makes the line follow it (`plan.countdown`), the layers over the strip take no pointer, and on a phone the dates sit a row under «сегодня» while «Запас» is the hatching alone. Rules: `docs/specs/runway.md`.
 - **Week, work week and day grid** (`WeekGrid`):
   - moving, resizing and creating events by drag;
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);
@@ -94,7 +94,7 @@ What these mean for every build:
 - **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced.
 - **Course colours, outcomes and red:** `docs/specs/look.md`, LOOK-mark-contrast to LOOK-all-day-colour.
 - **Letter keys:** `docs/specs/keys.md`, KEY-switch-off to KEY-any-layout.
-- **The runway's clicks and its phone rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-today-clear.
+- **The runway's clicks and its phone rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-reserve-phone.
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
