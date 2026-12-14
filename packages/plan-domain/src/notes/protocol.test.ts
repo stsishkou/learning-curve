@@ -43,6 +43,10 @@ test('an append names a session, a known section and some text', () => {
 
 test('files for import are names and texts', () => {
   expect(parseIncomingFiles([{ name: 'a.md', text: 'x' }])).toEqual([{ name: 'a.md', text: 'x' }])
+  expect(parseIncomingFiles([{ name: 'a.md', text: 'x', action: 'skip' }])).toEqual([
+    { name: 'a.md', text: 'x', action: 'skip' },
+  ])
+  expect(() => parseIncomingFiles([{ name: 'a.md', text: 'x', action: 'merge' }])).toThrow('action')
   expect(() => parseIncomingFiles({ name: 'a.md' })).toThrow('list')
   expect(() => parseIncomingFiles([{ name: 'a.md' }])).toThrow('text')
   expect(() => parseIncomingFiles([{ name: '', text: 'x' }])).toThrow('name')

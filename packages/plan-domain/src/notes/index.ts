@@ -4,7 +4,10 @@ export {
   noteFiles,
   noteSlug,
   parseNoteFile,
+  withImported,
+  type ImportAction,
   type ImportRow,
+  type ImportStatus,
   type IncomingFile,
   type NoteFile,
 } from './files'

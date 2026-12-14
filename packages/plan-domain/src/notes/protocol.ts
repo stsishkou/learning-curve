@@ -1,5 +1,5 @@
 import { isRecord } from '../core/edits'
-import type { IncomingFile } from './files'
+import type { ImportAction, IncomingFile } from './files'
 import { NOTE_MAX_LENGTH, parseNotes, type SessionNote } from './note'
 import { isNoteLocale, isNoteSection, type NoteLocale, type NoteSection } from './sections'
 
@@ -68,16 +68,21 @@ export function parseNoteAppend(input: unknown): NoteAppend {
   return { uid, section, text, ...(named ? { title: named } : {}), ...(locale ? { locale } : {}) }
 }
 
+const isImportAction = (value: unknown): value is ImportAction =>
+  value === 'add' || value === 'replace' || value === 'skip'
+
 export function parseIncomingFiles(input: unknown): IncomingFile[] {
   if (!Array.isArray(input)) throw new Error('files must be a list of { name, text }')
   if (input.length > files.count) throw new Error(`At most ${files.count} files at once`)
-  return input.map((entry: unknown) => {
-    const { name, text } = fields(entry)
+  return input.map((entry: unknown): IncomingFile => {
+    const { name, text, action } = fields(entry)
     if (typeof name !== 'string' || !name || name.length > files.name) throw new Error('Each file needs a name')
     if (typeof text !== 'string' || text.length > files.text) {
       throw new Error(`Each file needs its text, at most ${files.text} characters`)
     }
-    return { name, text }
+    if (action === undefined) return { name, text }
+    if (!isImportAction(action)) throw new Error('action must be add, replace or skip, or left out')
+    return { name, text, action }
   })
 }
 
