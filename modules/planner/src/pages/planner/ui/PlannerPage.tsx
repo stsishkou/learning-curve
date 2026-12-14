@@ -214,8 +214,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const notes = useNotes(notesSource)
   // A change shown on the calendar before it is stored: every view draws the plan as it would be, and nothing can be
   // edited until it is stored or dropped, so that no edit is made to sessions that are not where they look.
-  const change = useShownChange(wholePlan)
-  const { preview: proposedPlan, proposed, shown } = change
+  const shownChange = useShownChange(wholePlan)
+  const { preview: proposedPlan, proposed, shown } = shownChange
   const canEdit = stored.canEdit && !proposedPlan
   // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
   const plan = useMemo(() => shownPlan(proposedPlan?.after ?? wholePlan), [proposedPlan, wholePlan])
@@ -606,15 +606,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   }
   const endShown = () => {
     endForm(shown?.source)
-    change.drop()
+    shownChange.drop()
   }
   async function storeShown() {
     const source = shown?.source
-    if (await change.store(session.changeAll)) endForm(source)
+    if (await shownChange.store(session.changeAll)) endForm(source)
   }
   // A change is shown from the week it starts in, on a grid that can show the week.
   function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource) {
-    change.show(changes, price, source)
+    shownChange.show(changes, price, source)
     const first = changeGroups(previewUpdate(wholePlan, changes).diff).at(0)?.rows.at(0)
     if (first) turnTo(parseLocal(first.event.start))
   }
@@ -631,7 +631,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     return () => cancelAnimationFrame(frame)
   }, [chosen, nav.grid.start])
   const chooseRow = (row: ChangeRow) => {
-    change.setLit(row.uid)
+    shownChange.setLit(row.uid)
     turnTo(parseLocal(row.event.start))
     setChosen({ uid: row.uid })
   }
@@ -934,9 +934,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onCreate={canEdit ? drafting.begin : undefined}
               draft={drafting.slot}
               proposed={proposed}
-              lit={change.lit}
-              onLight={proposed ? change.setLit : undefined}
-              dayMarks={change.dayMarks}
+              lit={shownChange.lit}
+              onLight={proposed ? shownChange.setLit : undefined}
+              dayMarks={shownChange.dayMarks}
               onDayOff={canEdit ? openDaysOff : undefined}
               secondZone={secondZone}
               busy={busyShown}
@@ -1001,13 +1001,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               preview={proposedPlan}
               price={shown.price}
               current={ymd(mondayOf(nav.grid.start))}
-              lit={change.lit}
-              onLight={change.setLit}
+              lit={shownChange.lit}
+              onLight={shownChange.setLit}
               onChooseRow={chooseRow}
               onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
-              storing={change.storing.busy}
-              error={change.storing.error}
-              onEdit={change.drop}
+              storing={shownChange.storing.busy}
+              error={shownChange.storing.error}
+              onEdit={shownChange.drop}
               onDiscard={endShown}
               onApply={() => void storeShown()}
             />
@@ -1086,13 +1086,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             preview={proposedPlan}
             price={shown.price}
             current={ymd(mondayOf(nav.grid.start))}
-            lit={change.lit}
-            onLight={change.setLit}
+            lit={shownChange.lit}
+            onLight={shownChange.setLit}
             onChooseRow={chooseRow}
             onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
-            storing={change.storing.busy}
-            error={change.storing.error}
-            onEdit={change.drop}
+            storing={shownChange.storing.busy}
+            error={shownChange.storing.error}
+            onEdit={shownChange.drop}
             onDiscard={endShown}
             onApply={() => void storeShown()}
           />
