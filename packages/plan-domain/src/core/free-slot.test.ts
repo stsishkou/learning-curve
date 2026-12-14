@@ -109,7 +109,8 @@ test('a session moved inside its own study day adds nothing to it, so a day at t
 })
 
 test('an event that is not study is not held to the day limit', () => {
-  const personal = { uid: 'call', s: parseLocal('2026-12-07T07:00'), e: parseLocal('2026-12-07T08:00'), study: false }
+  // From another day, so no study day can count it as its own: Monday at its limit takes it only as not study.
+  const personal = { uid: 'call', s: parseLocal('2026-12-06T07:00'), e: parseLocal('2026-12-06T08:00'), study: false }
   const { sooner } = freeSlots(limited, { from: monday, length: HOUR, preferHour: 14, except: personal })
   expect(sooner && toLocalString(sooner.s)).toBe('2026-12-07T13:00')
 })
