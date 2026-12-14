@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
-import { notesByKey, type ImportRow, type SessionNote } from '@lc/plan-domain/notes'
+import { notesByKey, type DeletedNote, type ImportRow, type SessionNote } from '@lc/plan-domain/notes'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -10,7 +10,10 @@ import { NotesDialog } from './NotesDialog'
 
 const FIRST = 'certs-014@learning-curve'
 const SECOND = 'certs-016@learning-curve'
+const THIRD = 'certs-017@learning-curve'
+const first = itemAt(fixturePlan.events.filter((e) => e.uid === FIRST))
 const second = itemAt(fixturePlan.events.filter((e) => e.uid === SECOND))
+const third = itemAt(fixturePlan.events.filter((e) => e.uid === THIRD))
 const course = itemAt(fixturePlan.calendars.filter((c) => c.id === second.calendar))
 
 const note = (key: string, markdown: string): SessionNote => ({
@@ -25,26 +28,63 @@ const written = [
   note(SECOND, '## Главное\n\n- `adk deploy cloud_run` берёт сервис из `.env`\n'),
   note('gone@learning-curve', '## Сделано\n\n- занятие, которого больше нет\n'),
 ]
+const BOTH = { actions: ['add', 'replace', 'skip'] } satisfies Pick<ImportRow, 'actions'>
 const preview: ImportRow[] = [
-  { name: 'gemini-certs/second.md', key: SECOND, title: second.title, status: 'changed' },
-  { name: 'stray.md', key: null, title: '', status: 'unmatched' },
+  { name: 'gemini-certs/second.md', key: SECOND, title: second.title, status: 'diverged', ...BOTH, action: 'add' },
+  { name: 'stray.md', key: null, title: '', status: 'unmatched', actions: [], action: 'skip' },
+]
+const choices: ImportRow[] = [
+  { name: 'gemini-certs/first.md', key: FIRST, title: first.title, status: 'edited', ...BOTH, action: 'replace' },
+  ...preview,
+  {
+    name: 'gemini-certs/third.md',
+    key: THIRD,
+    title: third.title,
+    status: 'new',
+    actions: ['add', 'skip'],
+    action: 'add',
+  },
+]
+/** Two cleared notes: one of a session of the plan, one of a session that is gone */
+const deleted: DeletedNote[] = [
+  {
+    version: {
+      ...note(THIRD, '## Вопросы\n\n- Как передать секреты в Cloud Run?\n'),
+      revision: 2,
+      kept: '2026-12-14T09:00:00.000Z',
+      cleared: true,
+    },
+    daysLeft: 30,
+  },
+  {
+    version: {
+      ...note('lost@learning-curve', '## Сделано\n\n- старое занятие\n'),
+      kept: '2026-11-17T09:00:00.000Z',
+      cleared: true,
+    },
+    daysLeft: 3,
+  },
 ]
 
-function notesOf(stored: SessionNote[], canWrite = true): Notes {
+function notesOf(stored: SessionNote[], canWrite = true, rows: ImportRow[] = preview): Notes {
+  const restore = fn(async (key: string) => Promise.resolve(note(key, 'back')))
   const source: NotesSource = {
     notes: stored,
     canWrite,
     save: async (): Promise<NoteSaved> => Promise.resolve({ ok: true, note: null }),
     append: async (uid) => Promise.resolve(note(uid, '')),
     exportUrl: '/api/notes-export',
-    previewImport: fn(async () => Promise.resolve(preview)),
-    applyImport: fn(async () => Promise.resolve(preview)),
+    previewImport: fn(async () => Promise.resolve(rows)),
+    applyImport: fn(async () => Promise.resolve(rows)),
+    deleted: fn(async () => Promise.resolve(deleted)),
+    restore,
   }
   return {
     byKey: notesByKey(stored),
     canWrite,
     save: fn(async (): Promise<NoteSaved> => Promise.resolve({ ok: true, note: null })),
     append: async (uid) => Promise.resolve(note(uid, '')),
+    ...(canWrite ? { restore } : {}),
     source,
   }
 }
@@ -93,22 +133,76 @@ export const ImportPreviewsFirst: Story = {
     })
     await userEvent.upload(ui.getByLabelText(m.notes_import()), file)
     const shown = await ui.findByRole('status', { name: m.notes_import_preview() })
-    await expect(shown).toHaveTextContent(m.notes_import_changed())
+    await expect(shown).toHaveTextContent(m.notes_import_diverged())
     await expect(shown).toHaveTextContent(m.notes_import_unmatched())
+    await expect(shown).toHaveTextContent(m.notes_import_rule())
+    const choice = within(shown).getByRole('combobox', { name: m.notes_import_action_label({ title: second.title }) })
+    await expect(choice).toHaveValue('add')
     await expect(args.notes.source.applyImport).not.toHaveBeenCalled()
     await userEvent.click(within(shown).getByRole('button', { name: m.notes_import_apply({ count: 1 }) }))
-    await expect(args.notes.source.applyImport).toHaveBeenCalledWith([expect.objectContaining({ name: 'second.md' })])
+    await expect(args.notes.source.applyImport).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'second.md', action: 'add' }),
+    ])
     await expect(await ui.findByText(m.notes_import_done({ count: 1 }))).toBeInTheDocument()
   },
 }
 
-/** Read only: the notes and Export, no Import and no Delete. */
+/**
+ * A file of a note unchanged since its export replaces it; one of a note that changed is added under a divider; each
+ * can be switched to Replace, Add or Skip, and Import counts what is left.
+ */
+export const ImportChoosesPerFile: Story = {
+  args: { notes: notesOf(written, true, choices) },
+  play: async ({ canvasElement, args }) => {
+    const ui = within(canvasElement)
+    const files = ['first.md', 'second.md', 'stray.md', 'third.md'].map(
+      (name) => new File(['---\nuid: "x"\n---\n\ntext\n'], name, { type: 'text/markdown' }),
+    )
+    await userEvent.upload(ui.getByLabelText(m.notes_import()), files)
+    const shown = await ui.findByRole('status', { name: m.notes_import_preview() })
+    await expect(shown).toHaveTextContent(m.notes_import_edited())
+    const edited = within(shown).getByRole('combobox', { name: m.notes_import_action_label({ title: first.title }) })
+    await expect(edited).toHaveValue('replace')
+    await userEvent.selectOptions(edited, 'skip')
+    await expect(within(shown).getByRole('option', { name: m.notes_import_add_new() })).toBeInTheDocument()
+    await userEvent.click(within(shown).getByRole('button', { name: m.notes_import_apply({ count: 2 }) }))
+    await expect(args.notes.source.applyImport).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'first.md', action: 'skip' }),
+      expect.objectContaining({ name: 'second.md', action: 'add' }),
+      expect.objectContaining({ name: 'stray.md', action: 'skip' }),
+      expect.objectContaining({ name: 'third.md', action: 'add' }),
+    ])
+  },
+}
+
+/** A cleared note waits in Deleted notes with its days left, and Restore brings it back. */
+export const DeletedNotes: Story = {
+  play: async ({ canvasElement, args }) => {
+    const ui = within(canvasElement)
+    const bin = await ui.findByRole('region', { name: m.notes_deleted_group() })
+    await expect(bin).toHaveTextContent(third.title)
+    await expect(bin).toHaveTextContent(m.trash_days_left({ count: 30 }))
+    await expect(bin).toHaveTextContent(m.notes_deleted_no_session())
+    await expect(bin).toHaveTextContent(m.trash_days_left({ count: 3 }))
+    const row = within(bin).getByText(third.title).closest('li')
+    if (!row) throw new Error('No row for the deleted note')
+    await userEvent.click(within(row).getByText(third.title))
+    await waitFor(() => expect(within(row).getByText(/Как передать секреты/)).toBeVisible())
+    await userEvent.click(within(row).getByRole('button', { name: m.notes_restore() }))
+    await expect(args.notes.restore).toHaveBeenCalledWith(THIRD, 2)
+  },
+}
+
+/** Read only: the notes, Deleted notes and Export, no Import, no Delete and no Restore. */
 export const ReadOnly: Story = {
   args: { notes: notesOf(written, false) },
   play: async ({ canvasElement }) => {
     const ui = within(canvasElement)
+    const bin = await ui.findByRole('region', { name: m.notes_deleted_group() })
+    await waitFor(() => expect(bin).toBeVisible())
     await expect(ui.queryByLabelText(m.notes_import())).toBeNull()
     await expect(ui.queryByRole('button', { name: m.notes_delete() })).toBeNull()
+    await expect(ui.queryByRole('button', { name: m.notes_restore() })).toBeNull()
   },
 }
 

@@ -1,9 +1,17 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { parseLocal, type Plan, type PlanEvent } from '@lc/plan-domain'
-import { sessionOfKey, type ImportRow, type IncomingFile, type SessionNote } from '@lc/plan-domain/notes'
-import { Button, calendarColor, Dot, Download, Modal, Trash2, Upload } from '@lc/ui'
-import { useId, useState } from 'react'
+import { parseLocal, toMinsk, type Plan, type PlanEvent } from '@lc/plan-domain'
+import {
+  VERSION_DAYS,
+  sessionOfKey,
+  type DeletedNote,
+  type ImportAction,
+  type ImportRow,
+  type IncomingFile,
+  type SessionNote,
+} from '@lc/plan-domain/notes'
+import { Button, calendarColor, Dot, Download, Modal, RotateCcw, Trash2, Upload } from '@lc/ui'
+import { useEffect, useId, useState } from 'react'
 
 import { MarkdownText } from '../../../shared/ui'
 import { readIncoming } from '../lib/read-files'
@@ -24,18 +32,29 @@ interface Row {
   session: PlanEvent
 }
 
-/** What an import would do, or did, and with which files */
+/** What an import would do, or did, and with which files; `choices` are the person's, a file's by its place */
 type Importing =
-  | { step: 'preview'; files: IncomingFile[]; rows: ImportRow[] }
+  | { step: 'preview'; files: IncomingFile[]; rows: ImportRow[]; choices: ImportAction[] }
   | { step: 'done'; count: number }
   | { step: 'failed'; reason: string }
 
 const STATUS: Record<ImportRow['status'], () => string> = {
   new: m.notes_import_new,
-  changed: m.notes_import_changed,
+  edited: m.notes_import_edited,
+  diverged: m.notes_import_diverged,
   same: m.notes_import_same,
   unmatched: m.notes_import_unmatched,
 }
+
+const ACTION: Record<ImportAction, () => string> = {
+  add: m.notes_import_add,
+  replace: m.notes_import_replace,
+  skip: m.notes_import_skip,
+}
+
+const isAction = (value: string): value is ImportAction => value === 'add' || value === 'replace' || value === 'skip'
+
+const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 const BUTTON =
   'flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3.5 py-2 font-medium whitespace-nowrap shadow-card hover:bg-surface-2'
@@ -59,36 +78,84 @@ function grouped(plan: Plan, notes: ReadonlyMap<string, SessionNote>) {
   return { courses, gone: gone.toSorted((a, b) => b.updated.localeCompare(a.updated)) }
 }
 
+/** Does something: a row that offers a choice, and whose choice is not Skip. */
+const acts = (row: ImportRow, choice: ImportAction | undefined) => row.actions.length > 0 && choice !== 'skip'
+
 /**
  * The session notes in one place: read by course and session, open a session's card from its note, delete the notes
- * whose session is gone, export every note as Markdown files and import them back, seeing first what an import does.
+ * whose session is gone, restore a deleted note, export every note as Markdown files and import them back, seeing
+ * first what an import does with each file and choosing it per file.
  */
 export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
   const [importing, setImporting] = useState<Importing | null>(null)
   const [busy, setBusy] = useState(false)
+  const [deleted, setDeleted] = useState<DeletedNote[]>([])
   const hintId = useId()
   const { courses, gone } = grouped(plan, notes.byKey)
-  const { exportUrl } = notes.source
+  const { exportUrl, deleted: loadDeleted } = notes.source
+
+  async function reloadDeleted() {
+    if (!loadDeleted) return
+    try {
+      setDeleted(await loadDeleted())
+    } catch {
+      // The list is a convenience of the dialog; the notes themselves are shown without it.
+      setDeleted([])
+    }
+  }
+
+  useEffect(() => {
+    if (open) void reloadDeleted()
+    // Read each time the dialog opens; `reloadDeleted` reads only the source.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   async function pick(files: File[]) {
     setBusy(true)
     try {
       const incoming = await readIncoming(files)
-      setImporting({ step: 'preview', files: incoming, rows: await notes.source.previewImport(incoming) })
+      const rows = await notes.source.previewImport(incoming)
+      setImporting({ step: 'preview', files: incoming, rows, choices: rows.map((r) => r.action) })
     } catch (err) {
-      setImporting({ step: 'failed', reason: err instanceof Error ? err.message : String(err) })
+      setImporting({ step: 'failed', reason: reasonOf(err) })
     } finally {
       setBusy(false)
     }
   }
 
-  async function apply(files: IncomingFile[]) {
+  async function apply(files: IncomingFile[], choices: readonly ImportAction[]) {
     setBusy(true)
     try {
-      const rows = await notes.source.applyImport(files)
-      setImporting({ step: 'done', count: rows.filter((r) => r.status === 'new' || r.status === 'changed').length })
+      const rows = await notes.source.applyImport(
+        files.map((file, i) => {
+          const action = choices[i]
+          return action ? { ...file, action } : file
+        }),
+      )
+      setImporting({ step: 'done', count: rows.filter((r) => acts(r, r.action)).length })
     } catch (err) {
-      setImporting({ step: 'failed', reason: err instanceof Error ? err.message : String(err) })
+      setImporting({ step: 'failed', reason: reasonOf(err) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function restore(note: DeletedNote) {
+    if (!notes.restore) return
+    setBusy(true)
+    try {
+      await notes.restore(note.version.key, note.version.revision)
+      await reloadDeleted()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove(note: SessionNote) {
+    setBusy(true)
+    try {
+      await notes.save(note.key, '', note.revision)
+      await reloadDeleted()
     } finally {
       setBusy(false)
     }
@@ -98,8 +165,11 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
     setImporting(null)
     onClose()
   }
-  const taken =
-    importing?.step === 'preview' ? importing.rows.filter((r) => r.status === 'new' || r.status === 'changed') : []
+  const choose = (i: number, action: ImportAction) =>
+    setImporting((now) =>
+      now?.step === 'preview' ? { ...now, choices: now.choices.map((c, j) => (j === i ? action : c)) } : now,
+    )
+  const taken = importing?.step === 'preview' ? importing.rows.filter((r, i) => acts(r, importing.choices[i])) : []
 
   return (
     <Modal
@@ -155,21 +225,44 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
           {importing.step === 'preview' && (
             <>
               <h3 className="text-[13px] font-semibold">{m.notes_import_preview()}</h3>
-              <ul className="grid gap-1 text-[13.5px]">
-                {importing.rows.map((r) => (
-                  <li key={r.name} className="flex flex-wrap gap-x-2">
-                    <span className="min-w-0 font-medium">{r.key ? r.title : r.name}</span>
-                    <span className="text-muted">{STATUS[r.status]()}</span>
-                  </li>
-                ))}
+              <ul className="grid gap-1.5 text-[13.5px]">
+                {importing.rows.map((r, i) => {
+                  const title = r.key ? r.title : r.name
+                  return (
+                    // oxlint-disable-next-line react/no-array-index-key -- two files may share a name; a file is its place
+                    <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0 font-medium break-words">{title}</span>
+                      <span className="text-muted">{STATUS[r.status]()}</span>
+                      {r.actions.length > 0 && (
+                        <select
+                          className="ml-auto max-w-full rounded-md border border-line bg-surface px-2 py-1 text-[13px]"
+                          aria-label={m.notes_import_action_label({ title })}
+                          value={importing.choices[i] ?? r.action}
+                          disabled={busy}
+                          onChange={(e) => {
+                            const { value } = e.target
+                            if (isAction(value)) choose(i, value)
+                          }}
+                        >
+                          {r.actions.map((a) => (
+                            <option key={a} value={a}>
+                              {a === 'add' && r.status === 'new' ? m.notes_import_add_new() : ACTION[a]()}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
+              <p className="text-[12.5px] text-muted">{m.notes_import_rule()}</p>
               {taken.length ? (
                 <Button
                   primary
                   className="justify-self-start"
                   disabled={busy}
                   label={m.notes_import_apply({ count: taken.length })}
-                  onClick={() => void apply(importing.files)}
+                  onClick={() => void apply(importing.files, importing.choices)}
                 />
               ) : (
                 <p className="text-[13.5px] text-muted">{m.notes_import_nothing()}</p>
@@ -231,11 +324,60 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                     icon={<Trash2 size={14} aria-hidden />}
                     label={m.notes_delete()}
                     disabled={busy}
-                    onClick={() => void notes.save(note.key, '', note.revision)}
+                    onClick={() => void remove(note)}
                   />
                 )}
               </li>
             ))}
+          </ul>
+        </section>
+      )}
+
+      {deleted.length > 0 && (
+        <section className="mt-4" aria-label={m.notes_deleted_group()}>
+          <h3 className="text-[13px] font-semibold text-muted">{m.notes_deleted_group()}</h3>
+          <p className="text-[12.5px] text-muted">{m.notes_deleted_hint({ days: VERSION_DAYS })}</p>
+          <ul className="mt-1.5 grid gap-1.5">
+            {deleted.map((d) => {
+              const session = sessionOfKey(plan, d.version.key)
+              const calendar = session && plan.calendars.find((c) => c.id === session.calendar)
+              return (
+                <li key={d.version.key} className="rounded-[10px] border border-line">
+                  <details>
+                    <summary className="cursor-pointer px-3 py-2 text-[14px]">
+                      <span
+                        className="inline-flex flex-wrap items-baseline gap-x-2"
+                        style={calendarColor(calendar?.color)}
+                      >
+                        {calendar && <Dot className="size-2 self-center" />}
+                        <span className="font-medium">{session ? session.title : m.notes_deleted_no_session()}</span>
+                        {session && (
+                          <span className="text-[12.5px] text-muted">{fmtDay(parseLocal(session.start))}</span>
+                        )}
+                        <span className="text-[12.5px] text-muted">
+                          {m.notes_deleted_when({ date: fmtShort(toMinsk(Date.parse(d.version.kept))) })} ·{' '}
+                          {m.trash_days_left({ count: d.daysLeft })}
+                        </span>
+                      </span>
+                    </summary>
+                    <div className="grid gap-2 border-t border-line px-3 py-2.5">
+                      <MarkdownText className="text-[14px]/[1.55]" text={d.version.markdown} />
+                    </div>
+                  </details>
+                  {notes.restore && (
+                    <div className="px-3 pb-2.5">
+                      <Button
+                        className="flex items-center gap-1.5 px-2.5 py-1 text-[13px]"
+                        icon={<RotateCcw size={14} aria-hidden />}
+                        label={m.notes_restore()}
+                        disabled={busy}
+                        onClick={() => void restore(d)}
+                      />
+                    </div>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </section>
       )}
