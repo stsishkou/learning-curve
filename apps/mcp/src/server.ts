@@ -1,6 +1,6 @@
 import { nowMinsk, type Plan } from '@lc/plan-domain'
 import { accuracyReport } from '@lc/plan-domain/insights'
-import { sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
+import { parseNoteAppend, sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
 import {
   PLAN_SCHEMA,
   UPDATE_SCHEMA,
@@ -101,6 +101,11 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           if (typeof args.uid === 'string') return json(unwrap(await services.notes.session(actor, args.uid)))
           const rows = unwrap(await services.notes.list(actor)).notes.map((n) => noteRow(plan, n))
           return json(typeof args.calendar === 'string' ? rows.filter((r) => r.calendar === args.calendar) : rows)
+        }
+        case 'add_to_note': {
+          const line = parseNoteAppend(args)
+          const options = { title: line.title, locale: line.locale }
+          return json(unwrap(await services.notes.append(actor, line.uid, line.section, line.text, options)))
         }
         case 'preview_update': {
           const update = parseUpdate(args)

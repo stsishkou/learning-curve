@@ -31,6 +31,8 @@ final class AppSettings {
     var hotKey: Bool { didSet { store.set(hotKey, forKey: Key.hotKey) } }
     /// ⌃⌥N opens a line for the session's note from any app; off until the person turns it on
     var noteHotKey: Bool { didSet { store.set(noteHotKey, forKey: Key.noteHotKey) } }
+    /// The Mac does not idle-sleep on mains power, so the phone reaches the planner; on until the person turns it off
+    var awake: Bool { didSet { store.set(awake, forKey: Key.awake) } }
     /// The menu-bar item shows the time beside the face
     var showsTime: Bool { didSet { store.set(showsTime, forKey: Key.showsTime) } }
     /// The reminder mark is shown on the desktop
@@ -77,6 +79,7 @@ final class AppSettings {
         static let showsTime = "showsTime"
         static let hotKey = "hotKey"
         static let noteHotKey = "noteHotKey"
+        static let awake = "awakeOnPower"
         static let mode = "mode"
         static let rested = "rested"
         static let mark = "mark"
@@ -101,7 +104,7 @@ final class AppSettings {
             Key.aboveFullScreen: true, Key.sound: true, Key.floating: true, Key.magicClinger: true, Key.ahead: 7,
             Key.showsTime: true, Key.hotKey: true, Key.mark: true, Key.markSessions: true, Key.markBlocks: true,
             Key.markLead: 10, Key.markMovable: true, Key.markFidget: true, Key.markWander: true, Key.markLater: 10,
-            Key.markShift: true,
+            Key.markShift: true, Key.awake: true,
         ])
         address = store.string(forKey: Key.address) ?? ServerAddress.fallbackText
         face = store.string(forKey: Key.face).flatMap(FaceKind.init(rawValue:)) ?? .ring
@@ -116,6 +119,7 @@ final class AppSettings {
         showsTime = store.bool(forKey: Key.showsTime)
         hotKey = store.bool(forKey: Key.hotKey)
         noteHotKey = store.bool(forKey: Key.noteHotKey)
+        awake = store.bool(forKey: Key.awake)
         mode = store.string(forKey: Key.mode).flatMap(MenuMode.init(rawValue:)) ?? .today
         rested = store.string(forKey: Key.rested) ?? ""
         grouping = store.string(forKey: Key.grouping).flatMap(SessionGrouping.init(rawValue:)) ?? .day

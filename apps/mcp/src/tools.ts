@@ -1,3 +1,4 @@
+import { NOTE_LOCALES, NOTE_SECTIONS } from '@lc/plan-domain/notes'
 import { UPDATE_SCHEMA } from '@lc/plan-domain/protocol'
 
 const DAY = String.raw`^\d{4}-\d{2}-\d{2}$`
@@ -69,6 +70,34 @@ export const TOOLS = [
       },
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'add_to_note',
+    title: "Add a line to a session's note",
+    description:
+      "Adds one line to the person's note on a study session, under one of its sections, as the Mac menu-bar panel does: the server puts it at the end of that section, writing the heading when the note has none; a Done line starts with the time it was added, and a web address under Resources becomes a link, titled with `title`. Nothing else in the note changes, and no tool rewrites or clears a note: those are the person's. Add a line when the person asks you to note something or agrees to your offer, and say what you added. Answers the note as stored; refused where the plan is read-only.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['uid', 'section', 'text'],
+      properties: {
+        uid: { type: 'string', description: 'The session, by the `uid` of any of its sittings.' },
+        section: {
+          type: 'string',
+          enum: [...NOTE_SECTIONS],
+          description: 'done (Done), key (Key notes), questions (Questions), next (Next) or resources (Resources).',
+        },
+        text: { type: 'string', minLength: 1, description: 'The line: plain Markdown, best kept to one line.' },
+        title: { type: 'string', description: 'For a web address under resources: the title of the link.' },
+        locale: {
+          type: 'string',
+          enum: [...NOTE_LOCALES],
+          description:
+            "The language of the section's heading when the note has none yet; the note's own headings win. Default ru.",
+        },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
     name: 'preview_update',

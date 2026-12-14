@@ -145,7 +145,9 @@ never "restore" or rewrite a description you were not asked to change.
 
 The person's notes on their sessions (Markdown, with the sections Done, Key notes, Questions, Next and Resources)
 are kept apart from the plan: read them with the \`get_notes\` tool or \`GET /api/notes\`. They are no part of an
-update, and an update never changes them.
+update, and an update never changes them. You may add one line under a section with the \`add_to_note\` tool or
+\`POST /api/notes/append\`, when the person asks you to note something or agrees to your offer; never rewrite or
+clear a note, which is the person's own writing.
 
 Calendars now:
 
