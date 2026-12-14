@@ -230,6 +230,15 @@ test('a restore of a version that is not there is not found, and a read-only hos
   expect(failure(await readOnly.restore(LOCAL_ACTOR, 't2', 1))).toBe('forbidden')
 })
 
+test('each file of an import is decided against the note as the files before it left it', async () => {
+  const { notes } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'mine\n', 0)
+  const theirs = { name: 'a.md', text: '---\nuid: t2\n---\n\ntheirs\n' }
+  const rows = value(await notes.applyImport(LOCAL_ACTOR, [theirs, { ...theirs, name: 'b.md' }]))
+  expect(rows.map((r) => r.status)).toEqual(['diverged', 'same'])
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).toBe('mine\n\n---\n\ntheirs\n')
+})
+
 test('an import replaces only a note unchanged since its export, keeping what it replaced; else it adds', async () => {
   const { notes, wait } = timed()
   await notes.save(LOCAL_ACTOR, 't2', 'before\n', 0)

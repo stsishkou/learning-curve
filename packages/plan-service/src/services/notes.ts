@@ -249,12 +249,16 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
       const opened = await writable(actor)
       if (!opened.ok) return opened
       const { plan, owner } = opened.value
-      const rows = importRows(files, plan, await ports.notes.read(owner))
-      for (const [i, row] of rows.entries()) {
-        const file = files[i]
-        if (!file || row.key === null || row.action === 'skip') continue
+      const rows: ImportRow[] = []
+      for (const file of files) {
+        // Decided against the note as stored now, so two files of one note see each other's writes.
+        const notes = await ports.notes.read(owner)
+        const [row] = importRows([file], plan, notes)
+        if (!row) continue
+        rows.push(row)
+        if (row.key === null || row.action === 'skip') continue
         const body = parseNoteFile(file.text).body
-        const stored = notesByKey(await ports.notes.read(owner)).get(row.key) ?? null
+        const stored = notesByKey(notes).get(row.key) ?? null
         const written =
           row.action === 'replace'
             ? await put(owner, row.key, body.slice(0, NOTE_MAX_LENGTH), stored, 'force')

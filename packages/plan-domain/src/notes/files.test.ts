@@ -119,9 +119,9 @@ test('an export reads back as the same notes', () => {
 test('an import says which files are new, changed on one side or both, the same, or match no session', () => {
   const rows = importRows(
     [
+      { name: 'c.md', text: '---\nuid: "t2b"\nupdated: 2026-12-11T06:12:00.000Z\n---\n\nsitting\n' },
       { name: 'a.md', text: '---\nuid: "t2"\n---\n\nchanged\n' },
       { name: 'b.md', text: '---\nuid: "ru"\n---\n\nfresh\n' },
-      { name: 'c.md', text: '---\nuid: "t2b"\nupdated: 2026-12-11T06:12:00.000Z\n---\n\nsitting\n' },
       { name: 'd.md', text: 'no front matter' },
       { name: 'e.md', text: '---\nuid: "nobody"\ntitle: "Lost"\n---\nx' },
     ],
@@ -131,9 +131,9 @@ test('an import says which files are new, changed on one side or both, the same,
   const both = { actions: ['add', 'replace', 'skip'] }
   const none = { actions: [], action: 'skip' }
   expect(rows).toEqual([
+    { name: 'c.md', key: 't2', title: 'Tools (2/3)', status: 'edited', ...both, action: 'replace' },
     { name: 'a.md', key: 't2', title: 'Tools (2/3)', status: 'diverged', ...both, action: 'add' },
     { name: 'b.md', key: 'ru', title: 'Токенизаторы: BPE', status: 'new', actions: ['add', 'skip'], action: 'add' },
-    { name: 'c.md', key: 't2', title: 'Tools (2/3)', status: 'edited', ...both, action: 'replace' },
     { name: 'd.md', key: null, title: 'd.md', status: 'unmatched', ...none },
     { name: 'e.md', key: null, title: 'Lost', status: 'unmatched', ...none },
   ])
@@ -161,6 +161,14 @@ test('a file whose text the note already holds changes nothing, so a second impo
   const joined = withImported('## Done\n\n- mine\n', '- from the file\n')
   expect(importRows([file], plan, [note('t2', joined)])[0]?.status).toBe('same')
   expect(importRows([{ ...file, text: '---\nuid: t2\n---\n\n' }], plan, [note('t2', 'x')])[0]?.status).toBe('same')
+})
+
+test('the preview decides each file after the files before it, so two files of one text add it once', () => {
+  const theirs = { name: 'a.md', text: '---\nuid: t2\n---\n\ntheirs\n' }
+  const rows = importRows([theirs, { ...theirs, name: 'b.md' }], plan, [note('t2', 'mine\n')])
+  expect(rows.map((r) => r.status)).toEqual(['diverged', 'same'])
+  const fresh = { name: 'c.md', text: '---\nuid: ru\n---\n\nfresh\n' }
+  expect(importRows([fresh, { ...fresh, name: 'd.md' }], plan, []).map((r) => r.status)).toEqual(['new', 'same'])
 })
 
 test('a file added to a note goes after its text under a divider', () => {

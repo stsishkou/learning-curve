@@ -201,33 +201,50 @@ export function withImported(markdown: string, body: string): string {
 
 const ORDER: readonly ImportAction[] = ['add', 'replace', 'skip']
 
+/** What importing one file over the notes `stored` would do; see `importRows`. */
+function importRow(
+  { name, text, action: chosen }: IncomingFile,
+  plan: Plan,
+  stored: Map<string, SessionNote>,
+): ImportRow {
+  const file = parseNoteFile(text)
+  const event = file.uid === null ? undefined : plan.events.find((e) => e.uid === file.uid && isSession(e))
+  const key = event ? noteKeyOf(event) : file.uid !== null && stored.has(file.uid) ? file.uid : null
+  const row = (status: ImportStatus, title: string, offered: readonly ImportAction[], fallback: ImportAction) => {
+    const actions = ORDER.filter((a) => offered.includes(a))
+    return { name, key, title, status, actions, action: chosen && actions.includes(chosen) ? chosen : fallback }
+  }
+  if (key === null) return row('unmatched', file.title ?? name, [], 'skip')
+  const title = sessionOfKey(plan, key)?.title ?? file.title ?? name
+  const note = stored.get(key)
+  if (!file.body.trim()) return row('same', title, [], 'skip')
+  if (!note) return row('new', title, ['add', 'skip'], 'add')
+  const fits = withImported(note.markdown, file.body).length <= NOTE_MAX_LENGTH
+  const offered: ImportAction[] = fits ? ['add', 'replace', 'skip'] : ['replace', 'skip']
+  // Before `holds`: a file the person cut lines from still holds the note's remaining text, and the cut must win.
+  const unchanged = file.updated !== null && sameInstant(note.updated, file.updated)
+  if (unchanged && trimLines(note.markdown) !== trimLines(file.body)) return row('edited', title, offered, 'replace')
+  if (holds(note.markdown, file.body)) return row('same', title, [], 'skip')
+  return row('diverged', title, offered, fits ? 'add' : 'skip')
+}
+
 /**
  * What importing `files` would do: each file goes to the note of the session its `uid` names (a sitting's uid names
  * its session's), or to a stored note of that key; anything else matches nothing. A file replaces its note only when
  * the note's `updated` is the one the file carries, so nothing written since that export is lost; any other is added
- * under a divider. The choice a file carries wins when its row offers it.
+ * under a divider. The choice a file carries wins when its row offers it. Each file is decided over the notes as the
+ * files before it leave them.
  */
 export function importRows(files: readonly IncomingFile[], plan: Plan, notes: readonly SessionNote[]): ImportRow[] {
   const stored = notesByKey(notes)
-  return files.map(({ name, text, action: chosen }): ImportRow => {
-    const file = parseNoteFile(text)
-    const event = file.uid === null ? undefined : plan.events.find((e) => e.uid === file.uid && isSession(e))
-    const key = event ? noteKeyOf(event) : file.uid !== null && stored.has(file.uid) ? file.uid : null
-    const row = (status: ImportStatus, title: string, offered: readonly ImportAction[], fallback: ImportAction) => {
-      const actions = ORDER.filter((a) => offered.includes(a))
-      return { name, key, title, status, actions, action: chosen && actions.includes(chosen) ? chosen : fallback }
-    }
-    if (key === null) return row('unmatched', file.title ?? name, [], 'skip')
-    const title = sessionOfKey(plan, key)?.title ?? file.title ?? name
-    const note = stored.get(key)
-    if (!file.body.trim()) return row('same', title, [], 'skip')
-    if (!note) return row('new', title, ['add', 'skip'], 'add')
-    const fits = withImported(note.markdown, file.body).length <= NOTE_MAX_LENGTH
-    const offered: ImportAction[] = fits ? ['add', 'replace', 'skip'] : ['replace', 'skip']
-    // Before `holds`: a file the person cut lines from still holds the note's remaining text, and the cut must win.
-    const unchanged = file.updated !== null && sameInstant(note.updated, file.updated)
-    if (unchanged && trimLines(note.markdown) !== trimLines(file.body)) return row('edited', title, offered, 'replace')
-    if (holds(note.markdown, file.body)) return row('same', title, [], 'skip')
-    return row('diverged', title, offered, fits ? 'add' : 'skip')
+  return files.map((incoming) => {
+    const row = importRow(incoming, plan, stored)
+    if (row.key === null || row.action === 'skip') return row
+    const body = parseNoteFile(incoming.text).body
+    const before = stored.get(row.key)
+    const markdown = row.action === 'replace' ? body : withImported(before?.markdown ?? '', body)
+    // A written note no longer carries the `updated` of any export.
+    stored.set(row.key, { key: row.key, markdown, created: '', updated: '', revision: (before?.revision ?? 0) + 1 })
+    return row
   })
 }
