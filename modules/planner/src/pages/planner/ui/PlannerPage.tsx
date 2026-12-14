@@ -599,15 +599,18 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     e.away !== undefined && canEdit ? openDaysOff('s' in e ? ymd(e.s) : e.start.slice(0, 10)) : select(e)
 
   // The form a shown change came from stays parked until the change is kept, dropped or taken back to be edited.
+  const endForm = (source: ShownSource | undefined) => {
+    if (source === 'reschedule') setReschedule(null)
+    if (source === 'day-off-ask') setDayOffAsked(null)
+    if (source === 'days-off') dialogs.hide('daysOff')
+  }
   const endShown = () => {
-    if (shown?.source === 'reschedule') setReschedule(null)
+    endForm(shown?.source)
     change.drop()
   }
   async function storeShown() {
     const source = shown?.source
-    if (await change.store(session.changeAll)) {
-      if (source === 'reschedule') setReschedule(null)
-    }
+    if (await change.store(session.changeAll)) endForm(source)
   }
   // A change is shown from the week it starts in, on a grid that can show the week.
   function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource) {
@@ -1004,7 +1007,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
               storing={change.storing.busy}
               error={change.storing.error}
-              onEdit={shown.source === 'reschedule' ? change.drop : undefined}
+              onEdit={change.drop}
               onDiscard={endShown}
               onApply={() => void storeShown()}
             />
@@ -1089,7 +1092,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
             storing={change.storing.busy}
             error={change.storing.error}
-            onEdit={shown.source === 'reschedule' ? change.drop : undefined}
+            onEdit={change.drop}
             onDiscard={endShown}
             onApply={() => void storeShown()}
           />
@@ -1190,14 +1193,18 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         reminder={reminders.supported ? reminders : undefined}
         onClose={() => dialogs.hide('settings')}
       />
+      {/* Parked while their change is shown, the day-off forms keep working as the plan's own: nothing is edited
+          in them until they open again. */}
       <DaysOffDialog
         plan={wholePlan}
         now={now}
         open={dialogs.isOpen('daysOff')}
         day={daysOffStart?.day}
         preset={daysOffStart?.preset}
-        onApply={canEdit ? session.changeAll : undefined}
-        rebalance={canEdit ? rebalance : undefined}
+        onApply={stored.canEdit ? session.changeAll : undefined}
+        rebalance={stored.canEdit ? rebalance : undefined}
+        onShow={stored.canEdit ? (changes, price) => showChange(changes, price, 'days-off') : undefined}
+        parked={shown?.source === 'days-off'}
         onImport={
           canEdit
             ? () => {
@@ -1248,8 +1255,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       <DayOffAskDialog
         plan={wholePlan}
         asked={dayOffAsked}
-        rebalance={canEdit ? rebalance : undefined}
+        rebalance={stored.canEdit ? rebalance : undefined}
         onKeep={session.changeAll}
+        onShow={(changes, price) => showChange(changes, price, 'day-off-ask')}
+        parked={shown?.source === 'day-off-ask'}
         onClose={() => setDayOffAsked(null)}
       />
       {scoped && (

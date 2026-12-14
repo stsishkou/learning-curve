@@ -3,8 +3,10 @@ import { addDays, isSession, PERSONAL_CALENDAR, slideMoves, type PlanChange, typ
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { RebalanceAnswer } from '@lc/plan-domain/rebalance'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { ChangePrice } from '../change-preview/price'
 import { askedChanges } from './asked'
 import { DayOffAskDialog } from './DayOffAskDialog'
 import type { Rebalance } from './rebalance'
@@ -97,5 +99,46 @@ export const LeavesOrCancels: Story = {
     await userEvent.click(body.getByRole('button', { name: m.cancel() }))
     await expect(args.onClose).toHaveBeenCalled()
     await expect(args.onKeep).toHaveBeenCalledTimes(1)
+  },
+}
+
+const shownWith = fn((_changes: PlanChange[], _price: ChangePrice | null) => {})
+
+/**
+ * Where the calendar can show it, the worked-out re-balance has a **Показать в календаре**: the ask hands over the
+ * change with its moves and their price; parked, it keeps the answer chosen and does not close.
+ */
+export const ShowsTheReBalanceOnTheCalendar: Story = {
+  args: { onShow: shownWith, parked: false },
+  render: function Render(args) {
+    const [parked, setParked] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setParked(false)}>
+          {m.preview_edit()}
+        </button>
+        <DayOffAskDialog
+          {...args}
+          parked={parked}
+          onShow={(changes, price) => {
+            args.onShow?.(changes, price)
+            setParked(true)
+          }}
+        />
+      </>
+    )
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.click(await body.findByRole('button', { name: m.reschedule_show() }))
+    await expect(args.onShow).toHaveBeenCalled()
+    const [changes, price] = shownWith.mock.lastCall ?? []
+    await expect(changes?.map((change) => change.type)).toEqual(['event.patch'])
+    await expect(price?.courses.length).toBeGreaterThan(0)
+    await expect(price?.reports.length).toBe(price?.courses.length)
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(args.onClose).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.preview_edit() }))
+    await expect(await body.findByRole('radio', { name: m.day_off_ask_rebalance() })).toBeChecked()
   },
 }

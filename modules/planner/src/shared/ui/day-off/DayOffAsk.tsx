@@ -1,8 +1,10 @@
 import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { deadlineOf, diffPlans, parseLocal, type Plan } from '@lc/plan-domain'
+import { Button } from '@lc/ui'
 import { useId, useMemo, type ReactNode } from 'react'
 
+import { priceOfAround, type ChangePrice } from '../change-preview/price'
 import { moveCauseText } from '../move-cause'
 import { PlanDiffList } from '../PlanDiffList'
 import type { DayOffAskState, DayOffChoice } from './use-ask'
@@ -23,13 +25,24 @@ interface Props {
   /** The plan as it is, and with the change the form makes */
   plan: Plan
   after: Plan
+  /**
+   * Present where the calendar can show the change with what the choice moves before it is stored: called with the
+   * price of a re-balance, or null for a slide
+   */
+  onShow?: ((price: ChangePrice | null) => void) | undefined
+}
+
+/** What the chosen answer moves can be shown: a re-balance once it is worked out, or a slide that moves something. */
+export function showable(ask: DayOffAskState): boolean {
+  if (ask.choice === 'rebalance') return ask.rebalance?.kind === 'ready' && ask.rebalance.moves.length > 0
+  return ask.choice === 'slide' && ask.slide.length > 0
 }
 
 /**
  * What to do with the open sessions new days set apart land on: re-balance their courses from that day, with what it
  * costs; slide them past the days; or leave them. Nothing when the days land on none.
  */
-export function DayOffAsk({ ask, plan, after }: Props) {
+export function DayOffAsk({ ask, plan, after, onShow }: Props) {
   const ids = useId()
   const { under, slide, rebalance: state, choice } = ask
   const nameOf = (calendar: string) => plan.calendars.find((c) => c.id === calendar)?.name ?? calendar
@@ -176,6 +189,16 @@ export function DayOffAsk({ ask, plan, after }: Props) {
           </>,
         )}
       {option('leave', m.days_off_leave(), <p className={HINT}>{m.days_off_leave_hint()}</p>)}
+      {onShow && showable(ask) && (
+        <div className="pl-[1.6rem]">
+          <Button
+            type="button"
+            onClick={() => onShow(ask.choice === 'rebalance' && ready ? priceOfAround(ready) : null)}
+          >
+            {m.reschedule_show()}
+          </Button>
+        </div>
+      )}
     </fieldset>
   )
 }
