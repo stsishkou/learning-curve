@@ -67,9 +67,12 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   entry; any other change of it is refused with a pointer to `day.save`.
   Pin: `packages/plan-domain/src/core/away-events.test.ts` "patching its title and days saves the entry"
   Pin: `packages/plan-domain/src/core/away-events.test.ts` "it stays in «Личное» with its kind, and cannot be split, detached or taken from its repeats"
-- **TA-entry-names** (holds) The content's holidays carry names and keep their `holiday-<day>` ids, so an edit that took
-  one back still applies.
+- **TA-entry-names** (holds) The content's holidays and the labels it names carry names and keep their `holiday-<day>`
+  ids, so an edit that took one back still applies: 31 Dec 2026 is the label «Канун Нового года», 8 Mar 2027 the
+  holiday «Международный женский день».
   Pin: `packages/plan-content/src/schedule.test.ts` "the plan’s holidays are days set apart with their names, kept by the ids edits know them by"
+  Pin: `packages/plan-content/src/schedule.test.ts` "31 Dec is a working day with a name, and on 8 Mar, a holiday, no session is planned"
+  Why: the owner, 14 Dec: 31 Dec is "a working day in Belarus, one hour shorter"; 8 Mar 2027 is "an official day off".
 - **TA-entry-elsewhere** (holds) Time away kept in a course's calendar (a busy all-day event or a personal event that
   does not repeat) is offered a move to «Личное» and never moved unasked.
   Pin: `packages/plan-domain/src/core/away.test.ts` "a busy all-day event or a personal event of a course is offered"
