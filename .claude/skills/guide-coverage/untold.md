@@ -116,9 +116,14 @@ Features built after the guide's pinned commit that no chapter tells.
   store, `account-calendars.json` beside `sync.json`, written only by `plan-data/fs`; Google's second sign-in for the
   read scopes (`no-read` when refused); a 10-minute read on the web server (`apps/web/src/server/reading.ts`) that the
   MCP server, which never reads, relies on; `others.shown` for the owner only, and `otherBlocks`, untitled, for
-  re-balance. Chapter 18, `calendar-sync`, tells a connection that only receives the plan. Visual: the stories
-  `ShowsOwnCalendars`, `GoogleCannotReadYet`, `ReadFailed` of `Planner/Features/CalendarSyncDialog`,
-  `OtherCalendars` of `Planner/Widgets/WeekGrid` and `Planner/Page/PlannerPage`.
+  re-balance. After review (15 Dec): `SyncStateStore.forgetAccountRead` on sign-out, the file owner-only and ignored,
+  declined invitations left out with the fields asked for narrowed (the fakes now answer only those), a read cycle held
+  with its services (`apps/web/src/server/cycle.ts`, tested with `node --test`), a sign-in that answers once listed,
+  and a kept whole day named «Занято» unless its own name is ticked. Chapter 18, `calendar-sync`, tells a connection
+  that only receives the plan. Visual: the stories `ShowsOwnCalendars`, `GoogleCannotReadYet`, `ReadFailed`,
+  `LongCalendarNames` of `Planner/Features/CalendarSyncDialog`, `OtherCalendars` of `Planner/Widgets/WeekGrid` and
+  `Planner/Page/PlannerPage`, `KeepingAnOtherDayByItsName` and `TheFreeSlotGoesAroundOtherCalendarsAhead` of
+  `Planner/Page/PlannerPage`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.
 - **Colour that holds in both themes, one meaning for red, and a switch for the letter keys** (area: UI kit)

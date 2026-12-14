@@ -1,6 +1,6 @@
 # Calendar sync rules: from the app
 
-Reviewed: 2026-12-15 at 227bd703. Prefix: SYNC. Why and how: the guide's `calendar-sync` chapter and
+Reviewed: 2026-12-15 at 91c873c6. Prefix: SYNC. Why and how: the guide's `calendar-sync` chapter and
 `docs/architecture.md`. Intent and open items: `docs/superpowers/specs/2026-12-14-v2-connections-from-design.md` and
 `.claude/skills/planner-scheduling/features/sync-export.md`.
 
