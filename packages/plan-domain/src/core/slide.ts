@@ -89,3 +89,18 @@ export function planWithDay(plan: Plan, draft: DayDraft): Plan {
     ? { ...plan, meta: { ...plan.meta, days, holidays: daysOffForAll(days, plan.meta.away) } }
     : plan
 }
+
+/**
+ * The open sessions new time away lands on, by start: the single ones not done or skipped, on a day `after` keeps study off and
+ * `plan` does not. What the planner asks about when days are set apart; a day kept off before was asked about then.
+ */
+export function sessionsNewlyBlocked(plan: Plan, after: Plan): PlanEvent[] {
+  const before = blockedDays(plan)
+  const now = blockedDays(after)
+  return after.events
+    .filter((e) => {
+      const day = e.start.slice(0, 10)
+      return isSession(e) && !e.done && !e.rrule && now.has(day) && !before.has(day)
+    })
+    .toSorted((a, b) => a.start.localeCompare(b.start))
+}

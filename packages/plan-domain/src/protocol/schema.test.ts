@@ -240,3 +240,54 @@ test('the brief carries the guide, the plan and the request', () => {
   expect(brief).toContain(itemAt(fixturePlan.events).uid)
   expect(brief).toContain('Add a course')
 })
+
+test('a day off and a busy whole day carry their slide or the moves of a re-balance, never both', () => {
+  const move = { uid: 'certs-001@learning-curve', start: '2026-12-21T19:00', end: '2026-12-21T20:00' }
+  const entry = { kind: 'off', from: '2026-12-14' }
+  const day = { calendar: 'personal', title: 'Busy', start: '2026-12-14T00:00', end: '2026-12-15T00:00', allDay: true }
+  const good: unknown[] = [
+    { changes: [{ type: 'day.save', entry, moves: [move] }] },
+    { changes: [{ type: 'event.add', event: day, slide: true }] },
+    { changes: [{ type: 'event.add', event: day, moves: [move] }] },
+    { changes: [{ type: 'event.patch', uid: 'personal-001@learning-curve', patch: { study: false }, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.detach',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          start: day.start,
+          end: day.end,
+          slide: true,
+        },
+      ],
+    },
+  ]
+  for (const update of good) {
+    expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+    expect(() => parseUpdate(update)).not.toThrow()
+  }
+  const bad: unknown[] = [
+    { changes: [{ type: 'day.save', entry, slide: true, moves: [move] }] },
+    { changes: [{ type: 'day.save', entry, slide: false, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.following',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          patch: null,
+          slide: true,
+          moves: [move],
+        },
+      ],
+    },
+    { changes: [{ type: 'event.add', event: day, moves: [] }] },
+    { changes: [{ type: 'day.save', entry, moves: [{ ...move, day: '2026-12-14' }] }] },
+  ]
+  for (const update of bad) {
+    expect(validUpdate(update), JSON.stringify(update)).toBe(false)
+    expect(() => parseUpdate(update), JSON.stringify(update)).toThrow()
+  }
+  expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves`/)
+})

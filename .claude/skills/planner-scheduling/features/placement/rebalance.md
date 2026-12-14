@@ -60,7 +60,7 @@ Every rule with the prefix RB in `docs/specs/rebalance.md` and `docs/specs/rebal
 
 Ranked by what the owner has asked for, then by size:
 
-1. **Offer a re-balance from that day whenever a day off lands on sessions** (RB-ask-on-day-off, time-off stage D). Since 6 Dec the Days off form offers it only when the slide runs past a deadline (`DaysOffDialog.stories.tsx`, "Offers a re-balance when the slide is late"); the rule wants it beside Slide and Leave every time. `ReschedulePreset.also` (14 Dec) opens the dialog on every course a day off touches. Size S.
+1. **Done 14 Dec (v2, ruling 8): a re-balance from that day is offered first whenever new days off land on sessions** (RB-ask-on-day-off holds). Every place that sets days apart prices it through the host's re-balance before anything is stored and sends the moves with the days as one change. It asks one course at a time, each on the plan with the moves before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now.
 2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.
 3. **Show the room.** For each week, show the hours needed against the hours available, and which rule binds. This is the transparency the owner asked for on 1 Dec. Size M.
 4. **The timeline drops the reasons for each move.** Size S.

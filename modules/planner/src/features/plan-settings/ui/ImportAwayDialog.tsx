@@ -12,16 +12,26 @@ import {
   type PlanChange,
 } from '@lc/plan-domain'
 import { Button, FIELD, INPUT, Modal } from '@lc/ui'
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { awayKindName, ownSwitches } from '../../../shared/ui'
+import {
+  DayOffAsk,
+  askedChanges,
+  awayKindName,
+  ownSwitches,
+  useDayOffAsk,
+  withFollow,
+  type Rebalance,
+} from '../../../shared/ui'
 
 interface Props {
   plan: Plan
   open: boolean
   /** Present where the plan can be changed: stores the changes in order, rejecting with the reason */
   onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
+  /** Present where the host can re-balance */
+  rebalance?: Rebalance | undefined
   onClose: () => void
 }
 
@@ -40,12 +50,18 @@ export function ImportAwayDialog({ open, ...rest }: Props) {
   return kept.value && <ImportAway key={kept.generation} open={kept.open} {...rest} />
 }
 
-function ImportAway({ plan, open, onApply, onClose }: Props) {
+function ImportAway({ plan, open, onApply, rebalance, onClose }: Props) {
   const ids = useId()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const picked = (rows ?? []).filter((row) => row.picked)
+  // The days picked are asked about once, together, as Days off asks about one entry.
+  const asked = useMemo(
+    () => askedChanges(plan, (rows ?? []).filter((row) => row.picked).map(offerChange)),
+    [plan, rows],
+  )
+  const ask = useDayOffAsk(rebalance, plan, asked?.after ?? null, asked?.start ?? '', open && Boolean(onApply))
 
   async function read(file: File | undefined) {
     if (!file) return
@@ -71,7 +87,8 @@ function ImportAway({ plan, open, onApply, onClose }: Props) {
     if (!onApply || !picked.length) return
     setBusy(true)
     try {
-      await onApply(picked.map(offerChange))
+      const changes = picked.map(offerChange)
+      await onApply(asked ? withFollow(plan, changes, ask.follow, ask.slide) : changes)
       onClose()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
@@ -91,7 +108,12 @@ function ImportAway({ plan, open, onApply, onClose }: Props) {
           <Button type="button" onClick={onClose}>
             {m.cancel()}
           </Button>
-          <Button primary type="button" disabled={busy || !picked.length || !onApply} onClick={() => void store()}>
+          <Button
+            primary
+            type="button"
+            disabled={busy || !picked.length || !onApply || ask.waiting}
+            onClick={() => void store()}
+          >
             {m.away_import_store({ count: picked.length })}
           </Button>
         </>
@@ -172,6 +194,7 @@ function ImportAway({ plan, open, onApply, onClose }: Props) {
             })}
           </ul>
         )}
+        {asked && <DayOffAsk ask={ask} plan={plan} after={asked.after} />}
         {error && (
           <p className="text-[13px] text-today-ink" role="alert">
             {error}

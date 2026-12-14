@@ -530,7 +530,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
 
   // The events of the days set apart are drawn from the entries each time, never kept: a plan that has them already
   // gets them again as its entries now are.
-  const awayEvents = shared.map((entry) => entryEvent(entry, away))
+  const awayEvents = shared.map((entry) => entryEvent(entry))
   const events = [
     ...plan.events
       .filter((event) => event.away === undefined)
