@@ -269,9 +269,10 @@ A session's goal is its \`Done:\` line. The calendars above count the open sessi
 goal, send \`goal.draft\` with one line per session: how to tell that session is finished, drawn from its title, its
 module and its place in the module; never invent a URL. A session with \`goalDraft\` already has a draft waiting:
 leave it. The person keeps, edits or drops each draft in the planner; \`goal.decide\` is theirs alone and an update
-that carries it is refused. Never write a goal into a description yourself: an \`event.patch\` that adds, changes or
-removes a \`Done:\` line of a session already in the plan is refused. A new event you add keeps the description you
-give it.
+that carries it is refused. Never write a goal into a description yourself: a change that adds, changes or removes a
+\`Done:\` line of a session already in the plan is refused, by whatever path, and so is an \`event.patch\` with
+\`patch: null\`, which puts back the plan's own text. A new event you add keeps the description you give it, and so
+does a repeat of a series: a repeat is not a session.
 
 ${code({ type: 'goal.draft', goals: [{ uid, goal: 'конспект модуля готов, три вопроса к следующей части записаны' }] })}
 
