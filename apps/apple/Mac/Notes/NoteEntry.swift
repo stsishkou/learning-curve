@@ -16,12 +16,13 @@ final class NoteEntry {
     /// The note as the server holds it, shown as its Markdown text; empty before its first line
     private(set) var current = ""
     /// What the link line offers
-    private(set) var offer: LinkOffer = .none
+    private(set) var offer: LinkOffer
     /// The link line's link is in the note
     private(set) var linkAdded = false
     @ObservationIgnored private let read: () async throws -> SessionNoteView
     @ObservationIgnored private let send: (NoteAppend) async throws -> Void
     @ObservationIgnored private let links: LinkSources
+    @ObservationIgnored private let finder: LinkFinder
 
     init(
         session: FocusSession,
@@ -35,6 +36,11 @@ final class NoteEntry {
         self.links = links
         self.read = read
         self.send = send
+        finder = LinkFinder(
+            tab: browser.map { front in { ask in await links.tab(front.browser, ask) } },
+            clipboardHasLink: links.clipboardHasLink
+        )
+        offer = finder.first
     }
 
     /// Reads the note to show above the line; one that cannot be read shows nothing, and a line can still be sent.
@@ -44,18 +50,13 @@ final class NoteEntry {
 
     /// What the link line offers as the panel opens. macOS is not asked here: only Take the link asks.
     func loadLink() async {
-        await offerLink(asking: false)
+        offer = await finder.opening()
     }
 
     /// macOS asks the person, once per browser, whether this app may read the browser's tab.
     func takeLink() async {
-        await offerLink(asking: true)
-    }
-
-    private func offerLink(asking: Bool) async {
-        var reading: TabReading?
-        if let browser { reading = await links.tab(browser.browser, asking) }
-        offer = LinkOffer.pick(reading, clipboardHasLink: await links.clipboardHasLink())
+        offer = .looking
+        offer = await finder.taking()
     }
 
     private var line: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -68,7 +69,7 @@ final class NoteEntry {
     var canAddLink: Bool {
         switch offer {
         case .tab, .clipboard: !sending && !linkAdded
-        case .none, .ask, .refused: false
+        case .none, .looking, .ask, .refused: false
         }
     }
 
@@ -88,7 +89,7 @@ final class NoteEntry {
         switch offer {
         case .tab(let tab): link = (tab.url, tab.title)
         case .clipboard: link = links.clipboard().map { ($0, nil) }
-        case .none, .ask, .refused: link = nil
+        case .none, .looking, .ask, .refused: link = nil
         }
         guard let link else {
             problem = String(localized: "The clipboard holds no web address.")

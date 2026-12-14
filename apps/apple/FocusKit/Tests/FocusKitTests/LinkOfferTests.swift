@@ -30,6 +30,29 @@ import Testing
     }
 }
 
+@Suite struct LinkFinderTests {
+    private let tab = BrowserTab(url: "https://example.com/tab", title: "The tab")
+
+    @Test func openingThePanelNeverAsksOnlyTakeTheLinkDoes() async {
+        var asked: [Bool] = []
+        let finder = LinkFinder(tab: { ask in asked.append(ask); return .notAsked }, clipboardHasLink: { false })
+        #expect(await finder.opening() == .ask)
+        #expect(asked == [false])
+        _ = await finder.taking()
+        #expect(asked == [false, true])
+    }
+
+    @Test func theLineLooksForTheTabOnlyWhenABrowserWasInFront() async throws {
+        let tab = try #require(tab)
+        let browser = LinkFinder(tab: { _ in .tab(tab) }, clipboardHasLink: { true })
+        #expect(browser.first == .looking)
+        #expect(await browser.opening() == .tab(tab))
+        let none = LinkFinder(tab: nil, clipboardHasLink: { true })
+        #expect(none.first == .none)
+        #expect(await none.opening() == .clipboard(refused: false))
+    }
+}
+
 @Suite struct IntentLinkTests {
     private let given = URL(string: "https://example.com/given")
     private let copied = URL(string: "https://example.com/copied")
@@ -48,6 +71,12 @@ import Testing
     @Test func aGivenTitleWinsOverTheTabs() async {
         let picked = await IntentLink.pick(given: nil, title: "Mine", tab: { tab }, clipboard: { nil })
         #expect(picked?.title == "Mine")
+    }
+
+    @Test func aGivenTitleIsCutAsATabsIs() async {
+        let long = String(repeating: "x", count: 600)
+        let picked = await IntentLink.pick(given: given, title: long, tab: { nil }, clipboard: { nil })
+        #expect(picked?.title?.count == 201)
     }
 
     @Test func theTabIsNotAskedWhenALinkIsGivenNorTheClipboardReadWhenTheTabGaveOne() async {

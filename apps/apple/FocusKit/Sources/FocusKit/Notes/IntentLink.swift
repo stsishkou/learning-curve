@@ -11,6 +11,7 @@ public enum IntentLink {
         tab: () async -> BrowserTab?,
         clipboard: () -> URL?
     ) async -> PickedLink? {
+        let title = LinkTitle.cut(title)
         if let given { return PickedLink(url: given, title: title) }
         if let tab = await tab() { return PickedLink(url: tab.url, title: title ?? tab.title) }
         return clipboard().map { PickedLink(url: $0, title: title) }

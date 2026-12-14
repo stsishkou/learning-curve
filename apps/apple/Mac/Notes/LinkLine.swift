@@ -15,6 +15,14 @@ struct LinkLine: View {
                 switch entry.offer {
                 case .none:
                     EmptyView()
+                case .looking:
+                    row(icon: browserIcon) {
+                        Text("Looking for the tab…")
+                            .foregroundStyle(.secondary)
+                    } action: {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
                 case .tab(let tab):
                     row(icon: browserIcon) {
                         Text(verbatim: tab.title ?? tab.host)
@@ -39,9 +47,11 @@ struct LinkLine: View {
                             .foregroundStyle(.secondary)
                     } action: {
                         Button("Take the link", action: takeLink)
+                            .keyboardShortcut(Self.key, modifiers: .command)
+                            .help(Text(verbatim: "⌘L"))
                     }
                 case .clipboard(let refused):
-                    if refused { refusal }
+                    if refused { refusal(alone: false) }
                     row(icon: Image(systemName: "doc.on.clipboard")) {
                         Text("A link is on the clipboard")
                             .fontWeight(.medium)
@@ -49,7 +59,7 @@ struct LinkLine: View {
                         addButton
                     }
                 case .refused:
-                    refusal
+                    refusal(alone: true)
                 }
             }
             .padding(10)
@@ -87,13 +97,17 @@ struct LinkLine: View {
                 .foregroundStyle(.secondary)
         } else {
             Button("Add to Resources", systemImage: "plus", action: addLink)
-                .keyboardShortcut("l", modifiers: .command)
+                .keyboardShortcut(Self.key, modifiers: .command)
                 .disabled(!entry.canAddLink)
                 .help(Text(verbatim: "⌘L"))
         }
     }
 
-    private var refusal: some View {
+    /// The line's one action, whichever it is now: add the link, take it, or open the settings that allow it
+    static let key: KeyEquivalent = "l"
+
+    /// Beside a link to add, opening the settings takes ⇧⌘L; alone, it is the line's one action.
+    private func refusal(alone: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
             browserIcon
                 .resizable()
@@ -107,6 +121,8 @@ struct LinkLine: View {
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
                 Button("Open settings", action: openAutomation)
+                    .keyboardShortcut(Self.key, modifiers: alone ? .command : [.command, .shift])
+                    .help(Text(verbatim: alone ? "⌘L" : "⇧⌘L"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

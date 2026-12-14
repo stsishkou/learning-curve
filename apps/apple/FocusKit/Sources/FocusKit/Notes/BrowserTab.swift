@@ -9,8 +9,7 @@ public struct BrowserTab: Equatable, Sendable {
     public init?(url text: String?, title: String?) {
         guard let text, let url = ClipboardLink.parse(text) else { return nil }
         self.url = url
-        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        self.title = trimmed.isEmpty ? nil : trimmed
+        self.title = LinkTitle.cut(title)
     }
 
     /// `youtube.com` for `www.youtube.com`
@@ -19,9 +18,4 @@ public struct BrowserTab: Equatable, Sendable {
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 
-    /// What the panel shows before the link is added: `title — host`, or the host alone.
-    public var caption: String {
-        guard let title else { return host }
-        return "\(title) — \(host)"
-    }
 }

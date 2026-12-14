@@ -20,17 +20,17 @@ import Testing
         #expect(Browser(bundleID: "com.apple.finder") == nil)
     }
 
-    @Test func eachDialectAsksForItsOwnTermsAndGivesUpAfterThreeSeconds() {
+    @Test func eachDialectAsksForItsOwnTermsWithNoEventBeyondTheTwoReadsAndASecondEach() {
         let safari = Browser(bundleID: "com.apple.Safari")?.script ?? ""
         #expect(safari.contains(#"tell application id "com.apple.Safari""#))
-        #expect(safari.contains("current tab of front window"))
-        #expect(safari.contains("name of"))
-        #expect(safari.contains("with timeout of 3 seconds"))
+        #expect(safari.contains("{URL of current tab of front window, name of current tab of front window}"))
+        #expect(safari.contains("with timeout of 1 second"))
+        // A tab held in a variable first would cost a third event.
+        #expect(!safari.contains("set "))
         let edge = Browser(bundleID: "com.microsoft.edgemac")?.script ?? ""
         #expect(edge.contains(#"tell application id "com.microsoft.edgemac""#))
-        #expect(edge.contains("active tab of front window"))
-        #expect(edge.contains("title of"))
-        #expect(edge.contains("with timeout of 3 seconds"))
+        #expect(edge.contains("{URL of active tab of front window, title of active tab of front window}"))
+        #expect(edge.contains("with timeout of 1 second"))
     }
 
     @Test func aTabIsAWebPageWithAHost() {
@@ -48,8 +48,17 @@ import Testing
         let tab = BrowserTab(url: "https://www.youtube.com/watch?v=1", title: " Agents, explained ")
         #expect(tab?.title == "Agents, explained")
         #expect(tab?.host == "youtube.com")
-        #expect(tab?.caption == "Agents, explained — youtube.com")
-        #expect(BrowserTab(url: "https://example.com/a/b", title: nil)?.caption == "example.com")
+        #expect(BrowserTab(url: "https://example.com/a/b", title: nil)?.host == "example.com")
+    }
+
+    @Test func aLongTitleIsCutToTwoHundredCharactersSoTheServerTakesIt() {
+        let long = String(repeating: "Заголовок ", count: 70)
+        let title = BrowserTab(url: "https://example.com", title: long)?.title ?? ""
+        #expect(title.count == 201)
+        #expect(title.hasSuffix("…"))
+        #expect(LinkTitle.cut(String(repeating: "a", count: 200)) == String(repeating: "a", count: 200))
+        #expect(LinkTitle.cut("  ") == nil)
+        #expect(LinkTitle.cut(nil) == nil)
     }
 
     @Test func whatMacOSSaysAboutABrowserIsReadWithoutAsking() {

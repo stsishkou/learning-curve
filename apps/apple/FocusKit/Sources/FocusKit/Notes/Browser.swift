@@ -39,16 +39,14 @@ public struct Browser: Equatable, Sendable {
         "com.vivaldi.Vivaldi": .chromium,
     ]
 
-    /// Answers `{URL, title}` of the front window's tab. A browser that does not answer in three seconds is left: the
-    /// script runs while the panel waits.
+    /// Answers `{URL, title}` of the front window's tab: two reads, each given up after a second, and no event
+    /// besides them. `TabReader` gives up on the whole at its own deadline.
     public var script: String {
         let (tab, title) = dialect == .safari ? ("current tab", "name") : ("active tab", "title")
+        let shown = "\(tab) of front window"
         return """
-            with timeout of 3 seconds
-                tell application id "\(bundleID)"
-                    set shown to \(tab) of front window
-                    return {URL of shown, \(title) of shown}
-                end tell
+            with timeout of 1 second
+                tell application id "\(bundleID)" to return {URL of \(shown), \(title) of \(shown)}
             end timeout
             """
     }

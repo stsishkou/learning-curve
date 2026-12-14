@@ -2840,6 +2840,28 @@
         }
       }
     },
+    "Looking for the tab…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищу вкладку…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for the tab…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando la pestaña…"
+          }
+        }
+      }
+    },
     "Magic clinger": {
       "localizations": {
         "ru": {

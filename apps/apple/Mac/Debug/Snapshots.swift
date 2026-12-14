@@ -161,8 +161,8 @@ enum Snapshots {
         )
         let tab = BrowserTab(url: "https://google.github.io/adk-docs/tools/function-tools/", title: "Function tools - Agent Development Kit")
         let poses: [(String, TabReading, Bool)] = [
-            ("tab", tab.map(TabReading.tab) ?? .nothing, false), ("ask", .notAsked, false), ("refused", .refused, false),
-            ("refused-clipboard", .refused, true), ("clipboard", .nothing, true),
+            ("looking", .nothing, false), ("tab", tab.map(TabReading.tab) ?? .nothing, false), ("ask", .notAsked, false),
+            ("refused", .refused, false), ("refused-clipboard", .refused, true), ("clipboard", .nothing, true),
         ]
         for (name, reading, copied) in poses {
             let entry = NoteEntry(
@@ -171,7 +171,8 @@ enum Snapshots {
                 read: { view }, send: { _ in }
             )
             await entry.load()
-            await entry.loadLink()
+            // Still looking: the tab is not read yet.
+            if name != "looking" { await entry.loadLink() }
             write(NoteEntryView(entry: entry, close: {}), to: directory.appending(path: "note-\(name).png"))
         }
     }
