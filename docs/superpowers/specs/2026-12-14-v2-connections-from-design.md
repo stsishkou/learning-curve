@@ -328,3 +328,10 @@ Each with what it costs if it is wrong.
   Save. If wrong: none; it moves with the choice.
 - **What a read found is kept per plan** (`account-calendars.json` beside that plan's `sync.json`), as the sync state
   is. If wrong: none on this host, where one plan is kept in calendars.
+
+### After the review of 15 Dec
+
+- **An invitation blocks unless the owner declined it:** accepted, tentative and unanswered ones block, as Google and
+  Outlook draw them. The reads ask only for the owner's own answer (`attendees(self,responseStatus)`,
+  `responseStatus`), never the other attendees. If wrong: a meeting the owner has not answered keeps study off its time
+  until they answer it.

@@ -57,6 +57,8 @@ export interface GraphEvent {
   originalStart?: string | null | undefined
   /** The app's own properties, when the read asked for them */
   singleValueExtendedProperties?: GraphProperty[] | undefined
+  /** The account owner's answer to an invitation: `declined`, `accepted`, `organizer` and others */
+  responseStatus?: { response?: string | undefined } | null | undefined
 }
 
 /** What the app writes to an Outlook event: the fields it owns. */

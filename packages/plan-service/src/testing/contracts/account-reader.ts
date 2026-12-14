@@ -15,6 +15,8 @@ export interface SeededEvent {
   readonly cancelled?: boolean | undefined
   /** Repeats every week on its weekday, up to and including this day */
   readonly weeklyUntil?: string | undefined
+  /** An invitation from another person, with the owner's answer; none for an event the owner made */
+  readonly invitation?: 'accepted' | 'tentative' | 'declined' | 'unanswered' | undefined
 }
 
 /** A calendar put in an account for the suite. */
@@ -104,6 +106,24 @@ export function describeAccountReader(name: string, make: () => Promise<AccountW
       expect(await world.reader.events(id, at('2026-12-14'), at('2026-12-21'))).toEqual([
         { title: 'Lunch', s: at('2026-12-15T13:00'), e: at('2026-12-15T14:00'), free: true },
       ])
+    })
+
+    test('an invitation the owner declined does not come; one accepted, tentative or unanswered does', async () => {
+      const world = await make()
+      const [id = ''] = await world.seed([
+        {
+          name: 'Calendar',
+          main: true,
+          events: [
+            { title: 'Review', start: '2026-12-15T10:00', end: '2026-12-15T11:00', invitation: 'accepted' },
+            { title: 'Maybe', start: '2026-12-15T12:00', end: '2026-12-15T13:00', invitation: 'tentative' },
+            { title: 'Declined', start: '2026-12-15T14:00', end: '2026-12-15T15:00', invitation: 'declined' },
+            { title: 'Unanswered', start: '2026-12-15T16:00', end: '2026-12-15T17:00', invitation: 'unanswered' },
+          ],
+        },
+      ])
+      const read = await world.reader.events(id, at('2026-12-14'), at('2026-12-21'))
+      expect(read === 'missing' ? read : read.map((e) => e.title)).toEqual(['Review', 'Maybe', 'Unanswered'])
     })
 
     test('a weekly series comes as each of its repeats inside the stretch', async () => {

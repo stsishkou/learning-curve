@@ -18,6 +18,26 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const ANSWERS = {
+  accepted: 'accepted',
+  tentative: 'tentativelyAccepted',
+  declined: 'declined',
+  unanswered: 'notResponded',
+}
+
+/** Who an invitation from another person went to, each with an address and an answer. */
+function attendeesOf(answer: keyof typeof ANSWERS) {
+  return {
+    isOrganizer: false,
+    organizer: { emailAddress: { address: 'boss@example.com' } },
+    responseStatus: { response: ANSWERS[answer], time: '2026-12-10T09:00:00Z' },
+    attendees: [
+      { emailAddress: { address: 'colleague@example.com' }, status: { response: 'declined' } },
+      { emailAddress: { address: 'me@example.com' }, status: { response: ANSWERS[answer] } },
+    ],
+  }
+}
+
 /** A seeded event as the person would have made it in Outlook, on the plan's clock. */
 function itemOf(event: SeededEvent): Record<string, unknown> {
   const allDay = event.start.length === 10
@@ -30,6 +50,9 @@ function itemOf(event: SeededEvent): Record<string, unknown> {
     isAllDay: allDay,
     isCancelled: event.cancelled === true,
     showAs: event.free ? 'free' : 'busy',
+    ...(event.invitation
+      ? attendeesOf(event.invitation)
+      : { isOrganizer: true, responseStatus: { response: 'organizer', time: '0001-01-01T00:00:00Z' } }),
     ...(event.weeklyUntil
       ? {
           recurrence: {

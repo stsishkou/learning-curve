@@ -208,9 +208,13 @@ function eventOf(title: string, start: string | null, end: string | null, allDay
   return event
 }
 
-/** A Google event, one repeat of a series included, as an account event; null for a cancelled one. */
+/**
+ * A Google event, one repeat of a series included, as an account event; null for a cancelled one and for an invitation
+ * the owner declined, which Google keeps in the calendar.
+ */
 export function accountEventOfGoogle(item: GoogleEvent): AccountEvent | null {
   if (item.status === 'cancelled') return null
+  if (item.attendees?.some((a) => a.self === true && a.responseStatus === 'declined')) return null
   const allDay = Boolean(item.start?.date)
   return eventOf(item.summary ?? '', wallOf(item.start), wallOf(item.end), allDay, item.transparency === 'transparent')
 }
@@ -240,9 +244,12 @@ export function accountCalendarOfOutlook(calendar: GraphCalendar, owner: string 
   }
 }
 
-/** An event of Graph's calendar view, read on the plan's clock, as an account event; null for a cancelled one. */
+/**
+ * An event of Graph's calendar view, read on the plan's clock, as an account event; null for a cancelled one and for an
+ * invitation the owner declined but kept in the calendar.
+ */
 export function accountEventOfOutlook(item: GraphEvent): AccountEvent | null {
-  if (item.isCancelled === true) return null
+  if (item.isCancelled === true || item.responseStatus?.response === 'declined') return null
   const allDay = item.isAllDay === true
   return eventOf(
     item.subject ?? '',

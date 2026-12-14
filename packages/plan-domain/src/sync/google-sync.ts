@@ -86,6 +86,8 @@ export interface GoogleEvent {
   recurringEventId?: string
   originalStartTime?: GoogleTime
   extendedProperties?: { private?: Record<string, string> }
+  /** Who an invitation went to; `self` marks the account's owner, whose answer is `responseStatus` */
+  attendees?: { self?: boolean; responseStatus?: string }[]
 }
 
 /** What the app writes to a Google event: the fields it owns. */

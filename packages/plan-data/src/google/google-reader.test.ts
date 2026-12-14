@@ -19,6 +19,20 @@ afterEach(() => {
 
 const time = (wall: string) => (wall.length === 10 ? { date: wall } : { dateTime: `${wall}:00+03:00` })
 
+const ANSWERS = { accepted: 'accepted', tentative: 'tentative', declined: 'declined', unanswered: 'needsAction' }
+
+/** Who an invitation from another person went to, each with an address, the owner marked `self`. */
+function attendeesOf(answer: keyof typeof ANSWERS) {
+  return {
+    organizer: { email: 'boss@example.com' },
+    attendees: [
+      { email: 'boss@example.com', organizer: true, responseStatus: 'accepted' },
+      { email: 'colleague@example.com', responseStatus: 'declined' },
+      { email: 'me@example.com', self: true, responseStatus: ANSWERS[answer] },
+    ],
+  }
+}
+
 /** A seeded event as the person would have made it in Google, on the plan's clock (+03:00). */
 function itemOf(event: SeededEvent): Record<string, unknown> {
   return {
@@ -27,6 +41,7 @@ function itemOf(event: SeededEvent): Record<string, unknown> {
     end: time(event.end),
     ...(event.free ? { transparency: 'transparent' } : {}),
     ...(event.cancelled ? { status: 'cancelled' } : {}),
+    ...(event.invitation ? attendeesOf(event.invitation) : {}),
     ...(event.weeklyUntil ? { recurrence: [`RRULE:FREQ=WEEKLY;UNTIL=${event.weeklyUntil.replaceAll('-', '')}`] } : {}),
   }
 }

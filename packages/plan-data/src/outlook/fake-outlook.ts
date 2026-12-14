@@ -299,7 +299,14 @@ export class FakeOutlook {
       .filter((s) => s.calendar === calendar)
       .flatMap((s) => (s.item.type === 'seriesMaster' ? this.repeats(s.item, start, end) : [s.item]))
       .filter(touches)
-    return json(200, { value: items })
+    // Graph answers the fields `$select` names and the id, nothing else.
+    const select = query.get('$select')?.split(',')
+    const shown = select
+      ? items.map((item) =>
+          Object.fromEntries(Object.entries(item).filter(([key]) => key === 'id' || select.includes(key))),
+        )
+      : items
+    return json(200, { value: shown })
   }
 
   /** A repeat of a series, by its id `<series>_<day>`. */

@@ -8,8 +8,8 @@ const TIMEOUT = 20_000
 const TRIES = 5
 const PAGE = 100
 const FIELDS = 'id,changeKey,subject,start,end,isAllDay,isCancelled,type,seriesMasterId,originalStart'
-/** What showing an account calendar's events takes: no description, location or attendees */
-const SHOWN_FIELDS = 'id,subject,start,end,isAllDay,isCancelled,showAs,type'
+/** What showing an account calendar's events takes: no description, location or attendees, only the owner's answer */
+const SHOWN_FIELDS = 'id,subject,start,end,isAllDay,isCancelled,showAs,responseStatus'
 const CALENDAR_FIELDS = 'id,name,hexColor,isDefaultCalendar,owner'
 
 export class OutlookApiError extends Error {

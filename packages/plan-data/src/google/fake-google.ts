@@ -30,6 +30,41 @@ function written(before: Item, data: Item): Item {
 
 const failure = (status: number, reason: string) => json(status, { error: { code: status, errors: [{ reason }] } })
 
+/** A `fields` selector as a tree: each field named, with the fields named inside it, or null for the whole field. */
+type Fields = Map<string, Fields | null>
+
+/** Reads `items(id,start,attendees(self)),nextPageToken` from `at`; answers the tree and where it stopped. */
+function parseFields(text: string, at = 0): [Fields, number] {
+  const fields: Fields = new Map()
+  let name = ''
+  let i = at
+  for (; i < text.length; i += 1) {
+    const c = text[i]
+    if (c === '(') {
+      const [inner, end] = parseFields(text, i + 1)
+      fields.set(name.trim(), inner)
+      name = ''
+      i = end
+    } else if (c === ')') break
+    else if (c === ',') {
+      if (name.trim()) fields.set(name.trim(), null)
+      name = ''
+    } else name += c
+  }
+  if (name.trim()) fields.set(name.trim(), null)
+  return [fields, i]
+}
+
+/** What Google answers when asked for `fields` only: the rest of each object left out. */
+function picked(value: unknown, fields: Fields | null): unknown {
+  if (fields === null) return value
+  if (Array.isArray(value)) return value.map((v) => picked(v, fields))
+  if (!isRecord(value)) return value
+  return Object.fromEntries(
+    [...fields].filter(([key]) => key in value).map(([key, inner]) => [key, picked(value[key], inner)]),
+  )
+}
+
 const READ_SCOPES = [
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   'https://www.googleapis.com/auth/calendar.events.readonly',
@@ -294,7 +329,8 @@ export class FakeGoogle {
       .flatMap((s) => this.instances(s.item))
       .filter((item) => instantOf(item.start) < max && instantOf(item.end) > min)
       .toSorted((a, b) => instantOf(a.start) - instantOf(b.start))
-    return json(200, { items })
+    const fields = query.get('fields')
+    return json(200, fields ? picked({ items }, parseFields(fields)[0]) : { items })
   }
 
   private list(calendar: string, query: URLSearchParams) {

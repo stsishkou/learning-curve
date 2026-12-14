@@ -8,7 +8,7 @@ const msOf = (wall: string) => parseLocal(wall.length === 10 ? `${wall}T00:00` :
 
 /** Every occurrence of a seeded event: itself, or each week of its series. */
 function occurrences(event: SeededEvent): AccountEvent[] {
-  if (event.cancelled) return []
+  if (event.cancelled || event.invitation === 'declined') return []
   const allDay = event.start.length === 10
   const first: AccountEvent = { title: event.title, s: msOf(event.start), e: msOf(event.end) }
   if (allDay) first.allDay = true

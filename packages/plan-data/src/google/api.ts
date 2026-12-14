@@ -7,6 +7,8 @@ const TRIES = 5
 const PAGE = 250
 /** The most events Google gives on one page of a listing */
 const WIDE_PAGE = 2500
+/** What showing an account calendar's events takes: no description, location or other attendees' addresses */
+const SHOWN_FIELDS = 'items(id,status,summary,start,end,transparency,attendees(self,responseStatus)),nextPageToken'
 const SLOWED = new Set(['rateLimitExceeded', 'userRateLimitExceeded'])
 
 export class GoogleApiError extends Error {
@@ -165,6 +167,7 @@ export class GoogleCalendarApi {
           timeMax,
           maxResults: String(WIDE_PAGE),
           pageToken,
+          fields: SHOWN_FIELDS,
         },
         accept: [404, 410],
       })
