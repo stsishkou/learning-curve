@@ -38,12 +38,10 @@ pnpm run phone:check               # read-only: says what holds, exits 1 on a fa
 Open the printed `https://` address in Safari on the iPhone. A phone's width opens the Plan page on **Сейчас** and
 **Сегодня** (PH-home-first).
 
-The dev server works too: it answers a `*.ts.net` host (PH-dev-host). `pnpm run dev` listens on `localhost`, which is
-`[::1]` on macOS, while Serve sends to `127.0.0.1`; start it on that address instead:
-
-```bash
-pnpm --filter @lc/web exec vite dev --port 3000 --host 127.0.0.1
-```
+**The built server only, never `pnpm dev` behind Serve** (PH-built-only). Vite's dev server hands out raw workspace
+files through `/@fs/` to whoever reaches it: the plan, the edits and `packages/plan-data/data/local.json`, which holds
+the Google and Outlook refresh tokens. It answers `localhost` alone (PH-dev-closed), so a phone sent to it gets
+`403 Blocked request`, and `phone:check` fails while the port it checks is the dev server.
 
 ## What `phone:check` says
 
@@ -53,12 +51,14 @@ pnpm --filter @lc/web exec vite dev --port 3000 --host 127.0.0.1
 | `fail PH-reach-serve no Tailscale CLI answered` | Tailscale is not installed, or its CLI is not on the path or in `/Applications/Tailscale.app` | install it, sign in |
 | `fail PH-reach-serve the tailnet has no HTTPS certificates` | step 2 is not done | turn them on in the admin console |
 | `fail PH-reach-serve Serve sends nothing to :3000` | Serve is off, or sends to another port | `tailscale serve --bg 3000` |
-| `fail PH-reach-serve … listens on [::1] only` | Serve sends to `127.0.0.1`, the server is on `[::1]` | start it with `HOST=127.0.0.1` or `--host 127.0.0.1` |
+| `fail PH-reach-serve … listens on [::1] only` | Serve sends to `127.0.0.1`, the server is on `[::1]` | start it with `HOST=127.0.0.1` |
+| `fail PH-built-only :3000 is the Vite dev server` | `pnpm dev` runs on the port, and would hand out the workspace's files | stop it; `pnpm run build`, then `HOST=127.0.0.1 pnpm start` |
 | `fail PH-no-funnel Funnel is on` | the planner is on the internet | `tailscale funnel --https=443 off`, then check again |
 | `warn PH-loopback the planner listens on *:3000` | the Wi-Fi reaches the planner directly, without HTTPS | restart it with `HOST=127.0.0.1` |
 
 `PORT=<port> pnpm run phone:check` checks another port. The check reads `tailscale status --json`,
-`tailscale serve status --json` and `lsof`; it changes nothing.
+`tailscale serve status --json` and `lsof`, and asks the port for `/@vite/client`, which only the dev server serves; it
+changes nothing.
 
 ## What stays on the Mac
 

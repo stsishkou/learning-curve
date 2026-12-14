@@ -119,9 +119,10 @@ Features built after the guide's pinned commit that no chapter tells.
 - **The planner on the phone** (area: The phone)
   Source: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/phone.md`, `docs/specs/phone.md`,
   `docs/phone-reach-research.md` §5; commits `9f75f1c`, `ef4ff61`, `d68fc87`, `e4ee7fb`, `31c0f2b`, `f8c87d7`. A new way to run
-  the app: Tailscale Serve gives the Mac's planner an `https://…ts.net` name only the owner's devices open, the dev
-  server allows that host, the built server is started on loopback (`HOST=127.0.0.1`), and `pnpm run phone:check`
-  reads Tailscale and `lsof` without changing them, its verdicts a pure function. In the app, one `NowNext` in two
+  the app: Tailscale Serve gives the Mac's planner an `https://…ts.net` name only the owner's devices open, the built
+  server only, started on loopback (`HOST=127.0.0.1`), because the dev server hands out raw files through `/@fs/`
+  (PH-built-only), and `pnpm run phone:check` reads Tailscale and `lsof` without changing them, its verdicts a pure
+  function. In the app, one `NowNext` in two
   layouts chosen by the width alone (PH-width-only): the home a phone opens on, with 44 px controls, a tick per open
   session and **Начать в фокусе** that starts the stopwatch; the tick's ring a mark in the course's derived colour. Belongs after chapter 27, `container`, as the other way to reach the planner. Visual: a topology of phone,
   tailnet, Serve and server; the stories `HomeSessionNow`, `HomeAllDone` of `Planner/Widgets/NowNext` and

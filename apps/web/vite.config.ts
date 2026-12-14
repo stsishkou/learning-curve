@@ -10,9 +10,23 @@ const config = defineConfig({
   resolve: { tsconfigPaths: true },
   // HiGHS stays a package on disk, in the server build too: its loader finds highs.wasm next to itself.
   ssr: { external: ['highs'] },
-  // The phone reaches the dev server through Tailscale Serve, which keeps the `*.ts.net` name in the Host header that
-  // Vite otherwise refuses (PH-dev-host, docs/phone.md). Only a device in the tailnet reaches that name.
-  server: { allowedHosts: ['.ts.net'] },
+  // The dev server hands out workspace files through /@fs/ to whoever reaches it, so it answers localhost only and the
+  // phone reaches the built server (PH-dev-closed, docs/phone.md). Setting `deny` replaces Vite's defaults, kept here.
+  // The plan data beside plan.json holds the calendar apps' refresh tokens (`local.json`); plan.json itself stays
+  // readable because the server imports it as the bundled plan.
+  server: {
+    fs: {
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        '**/.git/**',
+        '**/plan-data/data/!(plan.json)',
+        '**/plan-data/data/*/**',
+        '**/.claude/**',
+      ],
+    },
+  },
   plugins: [
     // Recompiles the messages when a translation changes, so dev picks it up without a restart.
     paraglideVitePlugin({

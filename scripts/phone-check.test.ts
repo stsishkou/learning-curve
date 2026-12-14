@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { verdicts, type Facts, type Verdict } from './phone-check.ts'
@@ -15,6 +17,7 @@ const facts = (over: Partial<Facts> = {}): Facts => ({
   status: running,
   serve: served('http://127.0.0.1:3000'),
   listeners: ['127.0.0.1'],
+  devServer: false,
   ...over,
 })
 
@@ -73,5 +76,29 @@ describe('phone:check', () => {
   it('fails while the tailnet has no HTTPS certificates', () => {
     const found = verdicts(facts({ status: { BackendState: 'Running', CertDomains: null } }))
     assert.match(failed(found)[0]?.text ?? '', /HTTPS certificates/)
+  })
+
+  it('fails while the planner on the port is the Vite dev server, behind Serve or not (PH-built-only)', () => {
+    const found = verdicts(facts({ devServer: true }))
+    assert.deepEqual(of(found, 'PH-built-only'), ['fail'])
+    assert.match(failed(found)[0]?.text ?? '', /dev server.*\/@fs\//)
+    assert.deepEqual(of(verdicts(facts()), 'PH-built-only'), ['ok'])
+  })
+
+  it('says nothing of the dev server while nothing listens on the port', () => {
+    assert.deepEqual(of(verdicts(facts({ listeners: [], devServer: false })), 'PH-built-only'), [])
+  })
+})
+
+describe('the dev server behind Tailscale', () => {
+  const config = readFileSync(join(import.meta.dirname, '..', 'apps', 'web', 'vite.config.ts'), 'utf8')
+
+  it('admits no tailnet host and keeps the plan data and .claude out of /@fs/ (PH-dev-closed)', () => {
+    assert.doesNotMatch(config, /allowedHosts/)
+    assert.doesNotMatch(config, /ts\.net/)
+    assert.match(config, /'\*\*\/plan-data\/data\/!\(plan\.json\)'/)
+    assert.match(config, /'\*\*\/plan-data\/data\/\*\/\*\*'/)
+    assert.match(config, /'\*\*\/\.claude\/\*\*'/)
+    assert.match(config, /'\*\*\/\.git\/\*\*'/)
   })
 })

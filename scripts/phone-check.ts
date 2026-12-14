@@ -1,7 +1,7 @@
 /**
  * `pnpm run phone:check`: whether the phone reaches this Mac's planner through Tailscale Serve, and nothing wider does
  * (docs/phone.md, docs/specs/phone.md). Read-only: it reads `tailscale status`, `tailscale serve status` and `lsof`,
- * and changes nothing. `PORT` names the server's port, 3000 by default.
+ * asks the port for Vite's client script, and changes nothing. `PORT` names the server's port, 3000 by default.
  */
 import { spawnSync } from 'node:child_process'
 
@@ -13,6 +13,8 @@ export interface Facts {
   serve: unknown
   /** The addresses a process listens on at `port`, as lsof prints them: `127.0.0.1`, `[::1]`, `*` */
   listeners: string[]
+  /** Vite's client script answers on `port`: the dev server, not the built one */
+  devServer: boolean
 }
 
 export type Level = 'ok' | 'warn' | 'fail'
@@ -83,7 +85,7 @@ function accepts(listeners: string[], host: string): boolean {
 const address = (served: string) => `https://${served.replace(/:443$/, '')}`
 
 /** What holds and what does not, from what was read. Pure, so the rules are tested without Tailscale. */
-export function verdicts({ port, status, serve, listeners }: Facts): Verdict[] {
+export function verdicts({ port, status, serve, listeners, devServer }: Facts): Verdict[] {
   const out: Verdict[] = []
   const say = (level: Level, rule: string, text: string) => out.push({ level, rule, text })
 
@@ -97,6 +99,14 @@ export function verdicts({ port, status, serve, listeners }: Facts): Verdict[] {
         `the planner listens on ${wide.join(', ')}:${port}, which the Wi-Fi reaches too: start it with HOST=127.0.0.1`,
       )
     else say('ok', 'PH-loopback', `the planner listens on ${listeners.join(', ')}:${port} only`)
+    if (devServer)
+      say(
+        'fail',
+        'PH-built-only',
+        `:${port} is the Vite dev server, which hands out raw workspace files through /@fs/, calendar tokens ` +
+          'included: serve the built server only (pnpm run build, then HOST=127.0.0.1 pnpm start)',
+      )
+    else say('ok', 'PH-built-only', `:${port} is not the Vite dev server`)
   }
 
   if (!isRecord(status)) {
@@ -156,7 +166,17 @@ function readJson(command: string, args: string[]): unknown {
   }
 }
 
-function read(port: number): Facts {
+/** Whether Vite's client script answers on the port: only the dev server serves it. */
+async function isDevServer(port: number): Promise<boolean> {
+  try {
+    const response = await fetch(`http://localhost:${port}/@vite/client`, { signal: AbortSignal.timeout(2000) })
+    return response.ok && (response.headers.get('content-type') ?? '').includes('javascript')
+  } catch {
+    return false
+  }
+}
+
+async function read(port: number): Promise<Facts> {
   const cli = CLIS.find((command) => spawnSync(command, ['version'], { encoding: 'utf8' }).status === 0)
   const lsof = spawnSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fn'], { encoding: 'utf8' })
   const listeners = (lsof.stdout ?? '')
@@ -168,11 +188,12 @@ function read(port: number): Facts {
     status: cli ? readJson(cli, ['status', '--json']) : null,
     serve: cli ? readJson(cli, ['serve', 'status', '--json']) : null,
     listeners: [...new Set(listeners)],
+    devServer: listeners.length > 0 && (await isDevServer(port)),
   }
 }
 
 if (import.meta.main) {
-  const found = verdicts(read(Number(process.env['PORT'] ?? 3000)))
+  const found = verdicts(await read(Number(process.env['PORT'] ?? 3000)))
   for (const { level, rule, text } of found) console.log(`${level.padEnd(4)}  ${rule.padEnd(14)}  ${text}`)
   process.exitCode = found.some((verdict) => verdict.level === 'fail') ? 1 : 0
 }

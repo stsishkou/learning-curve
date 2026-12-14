@@ -29,8 +29,13 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
 - **PH-loopback** (holds) `pnpm run phone:check` warns while the server listens on an address other than loopback.
   Pin: `scripts/phone-check.test.ts` "warns, without failing, while the planner listens beyond loopback (PH-loopback)"
   Why: the built server listens on every interface unless `HOST` names one, which opens it to the Wi-Fi.
-- **PH-dev-host** (holds) The dev server answers a request for a `ts.net` host.
-  Pin: `apps/web/vite.config.ts` "server: { allowedHosts: ['.ts.net'] },"
+- **PH-built-only** (holds) `pnpm run phone:check` fails while the port it checks is the Vite dev server.
+  Pin: `scripts/phone-check.test.ts` "fails while the planner on the port is the Vite dev server, behind Serve or not (PH-built-only)"
+  Why: the dev server hands out raw workspace files through `/@fs/`, the calendar apps' refresh tokens among them.
+- **PH-dev-closed** (holds) The dev server answers no host but `localhost` and IP addresses, and its `/@fs/` refuses
+  the plan data beside `plan.json` and `.claude`.
+  Pin: `scripts/phone-check.test.ts` "admits no tailnet host and keeps the plan data and .claude out of /@fs/ (PH-dev-closed)"
+  Why: `plan.json` stays readable because the server imports it as the bundled plan.
 
 ## The home
 

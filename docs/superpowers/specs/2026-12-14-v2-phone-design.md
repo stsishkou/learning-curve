@@ -83,7 +83,8 @@ Declined until the Mac's uptime fails (P7).
 
 Two facts the doc rests on, read in the code: the built server (`pnpm start`, Nitro's node server through `srvx`)
 listens on every interface unless `HOST` (or `NITRO_HOST`) names one; the dev server (`vite dev`) answers only
-`localhost` and IP hosts unless `server.allowedHosts` names more.
+`localhost` and IP hosts unless `server.allowedHosts` names more, and hands out raw workspace files through `/@fs/` to
+any host it answers. So the phone reaches the built server only (call 11).
 
 **The phone home.** (A) **A responsive order of the Plan page (picked)**: S; the page renders `NowNext` a second time
 at its top, shown below `md`, and hides the side panel's below `md`. Both are the same component with a `layout`
@@ -265,7 +266,7 @@ The help note of the card says the rule: «Темп появляется, ког
 
 - `docs/specs/schedule.md` (SC), a Forecast group: SC-forecast-one-pool, SC-forecast-plan, SC-forecast-named,
   SC-forecast-50-90 (holds, D12), SC-queue-order and SC-forecast-worked-hours (planned, D12).
-- A new `docs/specs/phone.md` (prefix PH): PH-reach-serve, PH-loopback, PH-no-funnel, PH-dev-host; PH-home-first,
+- A new `docs/specs/phone.md` (prefix PH): PH-reach-serve, PH-loopback, PH-no-funnel, PH-built-only, PH-dev-closed; PH-home-first,
   PH-one-widget, PH-width-only, PH-now-actions, PH-tick, PH-tick-mark, PH-touch, PH-safe-area, PH-day-empty,
   PH-day-done.
 
@@ -277,7 +278,7 @@ The help note of the card says the rule: «Темп появляется, ког
 - `modules/planner/src/widgets/now-next`: `layout`, the tick, **Выполнено**, the empty and done lines.
 - `modules/planner/src/pages/planner/ui/PlannerPage.tsx`: the home at the top below `md`; the side panel hidden there.
 - `packages/ui/src/theme.css`: the left and right insets. `apps/stand/.storybook/preview.tsx`: 375 and 390 viewports.
-- `apps/web/vite.config.ts`: `allowedHosts`. `scripts/phone-check.ts` and its test; `pnpm run phone:check`.
+- `apps/web/vite.config.ts`: `server.fs.deny`. `scripts/phone-check.ts` and its test; `pnpm run phone:check`.
 - `docs/phone.md`, `docs/architecture.md` (clients), `docs/deployment.md` (a link), the guide's coverage and untold.
 
 ## Left to the builder
@@ -310,8 +311,13 @@ Each with its cost if wrong.
    phone shows tomorrow's first in **Дальше** but not tomorrow's list.
 10. **No week line and no running stopwatch in the phone home** (non-goals). Cost: the week's hours are a scroll
     away in Insights; the running time is one tap away in Focus.
-11. **`allowedHosts: ['.ts.net']`** for the dev server, not the one exact name. Cost: another tailnet's machine name
-    is allowed too, but only a device inside this tailnet reaches the Mac through Serve.
+11. **The phone reaches the built server only** (the conductor's ruling after review; it replaces "the dev server
+    allows `*.ts.net`"). The review fetched `/@fs/…/plan.json` through a `ts.net` Host: the dev server hands out any
+    workspace file, `data/local.json` with the calendar refresh tokens included. So the dev server admits no tailnet
+    host, `phone:check` fails on a port where `/@vite/client` answers (PH-built-only), and `server.fs.deny` keeps the
+    plan data beside `plan.json` and `.claude` out of `/@fs/` even on localhost (PH-dev-closed). `plan.json` stays
+    readable: the server imports it as the bundled plan, and the full `plan-data/data/**` deny broke every page.
+    Cost: trying a change on the phone needs `pnpm run build` and a restart, not a reload.
 12. **`HOST=127.0.0.1` is the doc's advice, not a default in code.** Cost: a built server started without it still
     listens on every interface; `phone:check` warns.
 13. **50 % and 90 % stay** (D12) as a rule; the queue order and hours worked are `planned` rules, not code.
