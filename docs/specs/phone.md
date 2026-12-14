@@ -1,6 +1,6 @@
 # Phone rules
 
-Reviewed: 2026-12-15 at f8c87d7. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Course colours: `look.md` (LOOK). Intent
+Reviewed: 2026-12-15 at 10e142c. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Course colours: `look.md` (LOOK). Intent
 and open items: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`.
 
 The phone is another browser on the one server: these rules cover how it reaches the server and what the Plan page

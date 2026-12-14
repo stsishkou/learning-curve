@@ -129,7 +129,8 @@ Features built after the guide's pinned commit that no chapter tells.
   `PhoneOpensOnNowAndToday` of `Planner/Page/PlannerPage`; a terminal of `phone:check`.
 - **One pace for a course's date and its range** (area: Plan rules)
   Source: `docs/superpowers/specs/2026-12-14-v2-phone-design.md` (Q7), `docs/specs/schedule.md` (Forecast); commits
-  `bdd168c`, `4ab32a7`. `forecastPools` gives the date and the Monte Carlo range one pool per course, its own from six
-  logged sessions, else every course's, and **по плану** at ×1 below six in all; every forecast says which pace it
-  took (`PaceBasis`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
+  `bdd168c`, `4ab32a7`, `6e3e352`, `9761c65`. `forecastPools` gives the date and the Monte Carlo range one pool per
+  course, its own from six logged sessions, else every course's, and **по плану** at ×1 below six in all; every
+  forecast says which pace it took (`PaceBasis`), none once nothing is left, and the pace shown beside it reads the
+  same 183 days (`forecastAccuracy`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
   `TooFewLogged` and `OnePaceForDateAndRange` of `Dashboard/Widgets/PaceForecast`.
