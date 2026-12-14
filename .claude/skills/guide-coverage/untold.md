@@ -95,3 +95,9 @@ Features built after the guide's pinned commit that no chapter tells.
   `ChoosingCalendars`, `ConnectedWithChoices`, `UntickAsksFirst` of `Planner/Features/CalendarSyncDialog`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.
+- **Colour that holds in both themes, one meaning for red, and a switch for the letter keys** (area: UI kit)
+  Source: `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/specs/look.md`, `docs/specs/keys.md`; commits
+  `4641dd3`, `9f66395`, `e4b9a55`, `3c26b5e`, `44f21d5`. Course colours derived per theme with relative colour syntax
+  (the chapter `tokens-and-themes` shows them as stored); done, skipped and missed drawn apart; today in ink; the red
+  tokens at 4.5:1; «Клавиши-буквы» in `useShortcuts`. Stories `EveryMarkKeepsThreeToOne` of `UI kit/calendarColor`,
+  `KeptSkippedAndMissed` of `Planner/Widgets/WeekGrid`, `LetterKeysOff` of `UI kit/Shortcuts`.
