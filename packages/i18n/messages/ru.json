@@ -1174,14 +1174,46 @@
   "free_slot_none": "В ближайшие четыре недели свободного времени в пределах бюджета нет.",
   "copy_link": "Скопировать ссылку на событие",
   "add_to_google": "Добавить в Google Календарь",
-  "dash_streak": "Серия занятий",
-  "dash_streak_hint": "Сколько учебных дней подряд сделано хотя бы одно занятие. День без занятий серию не прерывает.",
-  "dash_streak_best": "лучшая серия: {days}",
+  "dash_streak": "Серия недель",
+  "dash_streak_hint": "Недели подряд, в которых сделана хотя бы половина плана.",
+  "dash_weeks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} неделя",
+        "countPlural=few": "{count} недели",
+        "countPlural=many": "{count} недель",
+        "countPlural=*": "{count} недели"
+      }
+    }
+  ],
+  "help_streak_title": "Как считается серия",
+  "help_streak": "Неделя идёт в серию, когда сделана хотя бы половина её плана и хотя бы одно занятие. Больше половины бюджета недели не нужно, а праздники и выходные бюджет уменьшают. Неделя без занятий серию не прерывает. Если неделя вышла короче, серию сохраняет запасная неделя — одна на 8 недель. Текущая неделя добавится, как только наберёт свою половину.",
+  "streak_best": "лучшая: {weeks}",
+  "streak_this_week": "Эта неделя: {done} из {bar} для серии",
+  "streak_this_week_met": "Эта неделя в серии: сделано {done}",
+  "streak_this_week_empty": "На этой неделе занятий нет — серию она не прерывает",
+  "streak_spare_ready": "Запасная неделя есть — одна на 8 недель",
+  "streak_spare_used": "Запасная неделя ушла на {dates}, снова будет с {back}",
+  "streak_week": "{dates}: сделано {done}, для серии {bar} — {state}",
+  "streak_week_empty": "{dates}: занятий не было",
+  "streak_state_met": "в серии",
+  "streak_state_spare": "серию сохранила запасная неделя",
+  "streak_state_short": "не засчитана",
+  "streak_state_open": "идёт",
   "streak_done": "{date}: сделано {done} из {planned}",
-  "streak_missed": "{date}: пропущено {planned}",
+  "streak_missed": "{date}: сделано 0 из {planned}",
   "streak_ahead": "{date}: запланировано {planned}",
   "streak_legend_done": "сделано",
-  "streak_legend_missed": "пропущено",
+  "streak_legend_missed": "не сделано",
+  "streak_legend_week": "неделя в серии",
+  "streak_legend_spare": "запасная",
   "streak_legend_ahead": "впереди",
   "hide_done": "Скрыть сделанное",
   "hide_done_hint": "Скрыть сделанные занятия в календаре",
