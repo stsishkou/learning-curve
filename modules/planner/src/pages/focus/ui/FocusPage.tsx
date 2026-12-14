@@ -14,6 +14,7 @@ import {
   parseLocal,
   referenceClass,
   restMinutes,
+  sessionBrief,
   startOfDay,
   type Plan,
   type PlanChange,
@@ -51,7 +52,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { BusySource } from '../../../features/busy-overlay'
 import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
-import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
+import { ScreenButtons, SessionBrief, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
   FinishNotePrompt,
@@ -107,7 +108,6 @@ interface Props {
 }
 
 const MINUTE = 60_000
-const URL_PATTERN = /https?:\/\/\S+/
 
 const two = (value: number) => String(value).padStart(2, '0')
 /** A day and an hour, as the Unfinished row and the event dialog write when a sitting is */
@@ -309,17 +309,11 @@ export function FocusPage(props: Props) {
     ...(toggleExpanded && { e: toggleExpanded }),
     ...(fullscreen.supported && { 'shift+f': fullscreen.toggle }),
   })
-  const courseUrl = session?.description.match(URL_PATTERN)?.[0]
-  const courseLink = courseUrl && (
-    <a
-      className="flex items-center gap-1.5 text-[13.5px] text-focus hover:underline"
-      href={courseUrl}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {m.open_course()} <ExternalLink size={14} aria-hidden />
-    </a>
-  )
+  const brief = session ? sessionBrief(session) : null
+  const briefLinks = [
+    ...(brief?.moduleUrl ? [{ href: brief.moduleUrl, label: m.open_module() }] : []),
+    ...(brief?.courseUrl ? [{ href: brief.courseUrl, label: m.open_course() }] : []),
+  ]
   // Collapse and Exit full screen: the app's bar has Expand and Full screen, and the wide layout leaves it out.
   const screenRow = wide ? toggleExpanded : undefined
   // In Expand the link goes up beside the screen buttons, to leave the height to the watch.
@@ -677,9 +671,23 @@ export function FocusPage(props: Props) {
         >
           {screenRow ? (
             <div
-              className={`flex flex-wrap items-center gap-2 ${linkOnTop && courseUrl ? 'justify-between' : 'justify-end'}`}
+              className={`flex flex-wrap items-center gap-2 ${linkOnTop && briefLinks.length ? 'justify-between' : 'justify-end'}`}
             >
-              {linkOnTop && courseLink}
+              {linkOnTop && briefLinks.length > 0 && (
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {briefLinks.map(({ href, label }) => (
+                    <a
+                      key={href}
+                      className="flex items-center gap-1.5 text-[13.5px] text-focus hover:underline"
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {label} <ExternalLink size={14} aria-hidden />
+                    </a>
+                  ))}
+                </span>
+              )}
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {tools}
                 <ScreenButtons
@@ -720,11 +728,16 @@ export function FocusPage(props: Props) {
                       </p>
                     </div>
                   )}
-                  {last && (
-                    <div className="mx-auto mt-3 max-w-[520px] text-left">
-                      <LastTimeNote last={last} />
-                    </div>
-                  )}
+                  <div className="mx-auto mt-3 grid max-w-[520px] justify-items-stretch gap-2.5 text-left empty:hidden">
+                    <SessionBrief
+                      key={session.uid}
+                      event={session}
+                      density="focus"
+                      links={!linkOnTop}
+                      onDecide={canEdit ? onChange : undefined}
+                    />
+                    {last && <LastTimeNote last={last} />}
+                  </div>
                 </div>
 
                 <div
@@ -901,7 +914,6 @@ export function FocusPage(props: Props) {
                 {notes?.canWrite && watch.timed === session.uid && (
                   <TimedNoteLine key={session.uid} notes={notes} uid={session.uid} />
                 )}
-                {!linkOnTop && courseLink}
               </>
             ) : (
               <p className="text-[15px] text-muted">{m.focus_empty()}</p>

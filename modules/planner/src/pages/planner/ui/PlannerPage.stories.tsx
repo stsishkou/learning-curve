@@ -26,6 +26,7 @@ import {
   startOfDay,
   startOfMonth,
   toLocalString,
+  toMinsk,
   trashOf,
   travel,
   trimHistory,
@@ -38,7 +39,7 @@ import {
   type PlanHistory,
   type PlanView,
 } from '@lc/plan-domain'
-import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import {
   changedInThisTheme,
   clearIconsOnly,
@@ -231,6 +232,50 @@ export const PhoneKeepsThePageScroll: Story = {
     await waitFor(() => expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight))
     const body = region(canvasElement, 'body')
     await expect(body && getComputedStyle(body).minHeight).toBe('0px')
+  },
+}
+
+const PHONE_375 = { viewport: { value: 'phone375', isRotated: false } }
+
+/**
+ * A phone opens on now and today: the home stands above the plan's heading, the countdown and the toolbar, and the
+ * side panel's copy of it is not shown (PH-home-first, PH-one-widget).
+ */
+export const PhoneOpensOnNowAndToday: Story = {
+  globals: PHONE_375,
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(375)
+    const home = await waitFor(() => {
+      const card = region(canvasElement, 'home')?.querySelector<HTMLElement>('[data-layout="home"]')
+      if (!card) throw new Error('no home')
+      return card
+    })
+    // The plan's own heading: the first one outside the home.
+    const heading = [...canvasElement.querySelectorAll<HTMLElement>('h2')].find((h) => !home.contains(h))
+    const controls = canvasElement.querySelector<HTMLElement>('[data-row="controls"]')
+    if (!heading || !controls) throw new Error('no heading or toolbar')
+    await expect(home).toBeVisible()
+    await expect(home.getBoundingClientRect().top).toBeLessThan(heading.getBoundingClientRect().top)
+    await expect(home.getBoundingClientRect().bottom).toBeLessThanOrEqual(controls.getBoundingClientRect().top)
+    await expect(home.getBoundingClientRect().top).toBeLessThan(window.innerHeight / 3)
+    await expect(canvasElement.querySelector('[data-panel="next"]')).not.toBeVisible()
+    await expect(within(home).getByRole('link', { name: m.to_calendar() })).toHaveAttribute('href', '#plan-calendar')
+    await expect(canvasElement.querySelector('#plan-calendar')).not.toBeNull()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** From `md` up nothing moves: the side panel shows now and today, and the home is not shown. */
+export const DesktopKeepsTheSidePanel: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const next = await waitFor(() => {
+      const panel = canvasElement.querySelector<HTMLElement>('[data-panel="next"] [data-layout="panel"]')
+      if (!panel) throw new Error('no side panel')
+      return panel
+    })
+    await expect(next).toBeVisible()
+    await expect(region(canvasElement, 'home')).not.toBeVisible()
   },
 }
 
@@ -944,19 +989,81 @@ export const OneBarOnTheGrid: Story = {
   },
 }
 
-/** Several things waiting for an answer take one line until it is opened; one alone is shown as it is. */
+/**
+ * The page reads the real clock. A story whose notices depend on the day sets it to a wall-clock time in Minsk, so
+ * last week and the overdue sessions are the fixture's whatever day the stand runs on.
+ */
+const clockAt = (minsk: number) => () => {
+  // Not a spy: the test runner reads Date.now to stamp each call a spy records.
+  const real = Date.now.bind(Date)
+  const offset = minsk - toMinsk(real())
+  Date.now = () => real() + offset
+  return () => {
+    Date.now = real
+  }
+}
+/** A fortnight past the fixture's now: sessions stand overdue and last week has its result. */
+const FORTNIGHT_ON = fixtureNow + 13 * DAY
+
+/**
+ * Several things waiting for an answer take one line until it is opened; one alone is shown as it is. Last week's
+ * result stands above them, apart and not counted.
+ */
 export const NoticesFoldIntoOneLine: Story = {
   globals: DESKTOP,
+  beforeEach: clockAt(FORTNIGHT_ON),
   play: async ({ canvasElement }) => {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
     const fold = await within(notices).findByRole('button', { expanded: false })
     await expect(fold).toHaveTextContent(m.unlogged_bar({ count: unlogged.length }))
     await expect(within(notices).queryByRole('button', { name: m.unlogged_fill() })).toBeNull()
-    await expect(notices.getBoundingClientRect().height).toBeLessThanOrEqual(56)
+    await expect(fold.getBoundingClientRect().height).toBeLessThanOrEqual(44)
+    const results = within(notices).getByRole('region', { name: m.results_label() })
+    await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
+    await expect(results.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await expect(fold).not.toHaveTextContent(m.week_result_review())
     await userEvent.click(fold)
     await expect(fold).toHaveAttribute('aria-expanded', 'true')
     await expect(within(notices).getByRole('button', { name: m.unlogged_fill() })).toBeVisible()
+  },
+}
+
+/**
+ * Progress links to Settings with `?open=settings`. Closing it takes the parameter off, as Catch-up does, so a reload
+ * or a step back does not open it again.
+ */
+export const SettingsFromALinkClosesForGood: Story = {
+  args: { url: urlAt({ week: ymd(fixtureWeek), open: 'settings' }) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = await body.findByRole('dialog', { name: m.settings() })
+    await userEvent.click(within(dialog).getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(body.queryByRole('dialog', { name: m.settings() })).toBeNull())
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith({ open: undefined })
+  },
+}
+
+const SEEN_WEEKS = 'learning-curve:week-results-seen'
+
+/** Closing last week's result means seen: it stays closed in this browser, and Ждут ответа is as it was. */
+export const WeekResultClosedAsSeen: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    const restore = clockAt(FORTNIGHT_ON)()
+    localStorage.removeItem(SEEN_WEEKS)
+    return () => {
+      restore()
+      localStorage.removeItem(SEEN_WEEKS)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const results = await within(notices).findByRole('region', { name: m.results_label() })
+    await userEvent.click(within(results).getByRole('button', { name: m.week_result_seen() }))
+    await expect(within(notices).queryByRole('button', { name: m.week_result_review() })).toBeNull()
+    await expect(localStorage.getItem(SEEN_WEEKS)).toBe(JSON.stringify([ymd(mondayOf(FORTNIGHT_ON) - 7 * DAY)]))
   },
 }
 
@@ -1109,11 +1216,12 @@ export const AsksAboutASickLeaveThatEnded: Story = {
     plan: {
       view: {
         ...viewOf('owner', []),
-        plan: {
-          ...fixturePlan,
-          events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))),
-          meta: { ...fixturePlan.meta, days: [{ id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' }] },
-        },
+        // Through `planWithDay`, as the plan is read: the leave's days are in `holidays` too, so yesterday's sessions
+        // are not taken for days the extension newly keeps study off.
+        plan: planWithDay(
+          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))) },
+          { id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' },
+        ),
       },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),

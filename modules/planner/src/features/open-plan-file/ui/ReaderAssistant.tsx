@@ -120,7 +120,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
   const read = useMemo(() => {
     if (!answer.trim()) return null
     try {
-      const update = parseUpdate(answer)
+      const update = parseUpdate(answer, plan)
       const order = update.changes.map((_, index) => index).filter((index) => !left.has(index))
       const kept = update.changes.filter((_, index) => !left.has(index))
       return { update, kept, order, preview: previewUpdate(plan, kept), invalid: '' }

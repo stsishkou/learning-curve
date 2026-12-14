@@ -1,7 +1,13 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, shownPlan, startOfDay, weekBudget, ymd, type Plan } from '@lc/plan-domain'
-import { finishRange, paceForecast, planStats, type WeekStats } from '@lc/plan-domain/insights'
+import {
+  finishRange,
+  paceForecast,
+  planStats,
+  type PaceForecast as Forecast,
+  type WeekStats,
+} from '@lc/plan-domain/insights'
 import {
   PAGE_TITLE,
   PAGE_WIDTH,
@@ -23,6 +29,7 @@ import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
 import { RatioStrip } from '../../../widgets/ratio-strip'
 import { StatTiles } from '../../../widgets/stat-tiles'
+import { StudyHours } from '../../../widgets/study-hours'
 import { StudyStreak } from '../../../widgets/study-streak'
 import { WeekOutcomes } from '../../../widgets/week-outcomes'
 import { WeeklyLoad } from '../../../widgets/weekly-load'
@@ -42,6 +49,8 @@ interface Props {
   onCatchUp?: (() => void) | undefined
   /** Present when the host can open Reschedule from a day, `YYYY-MM-DD`, with the calendar to re-balance */
   onReschedule?: ((target: { from: string; calendar?: string | undefined }) => void) | undefined
+  /** Present when the host can open the planner's Settings, where the study time is set */
+  onStudyTime?: (() => void) | undefined
 }
 
 // The negative margins take the bar to the edges of the page padding, as the page header does.
@@ -68,13 +77,14 @@ export function DashboardPage({
   onFillTimes,
   onCatchUp,
   onReschedule,
+  onStudyTime,
 }: Props) {
   const clock = useNow()
   const now = fixed ?? clock
   // Calendars hidden from the list in the planner are out of the charts too.
   const plan = useMemo(() => shownPlan(wholePlan), [wholePlan])
   const stats = useMemo(() => planStats(plan, now ?? 0), [plan, now])
-  const finish = useMemo<number | null>(() => (now === null ? null : paceForecast(plan, now).finish), [plan, now])
+  const forecast = useMemo<Forecast | null>(() => (now === null ? null : paceForecast(plan, now)), [plan, now])
   const rows = useMemo(() => tableRows(stats.weeks), [stats])
   const range = useMemo(() => (now === null ? null : finishRange(plan, now)), [plan, now])
   const [byLabel, setByLabel] = useByLabel()
@@ -151,7 +161,13 @@ export function DashboardPage({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <StudyStreak plan={plan} now={now} />
         <WeekOutcomes plan={plan} now={now} />
-        <BurnUp stats={stats} now={now} forecast={finish} range={range} />
+        <BurnUp
+          stats={stats}
+          now={now}
+          forecast={forecast?.finish ?? null}
+          range={range}
+          basis={forecast?.basis ?? undefined}
+        />
         <PaceForecast
           plan={plan}
           now={now}
@@ -177,6 +193,9 @@ export function DashboardPage({
         />
         <CourseBars plan={plan} now={now} byLabel={labelled && byLabel} />
       </div>
+
+      {/* The study windows hold every course, hidden or not: the card counts what Settings offers from. */}
+      <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />
 
       <ModuleOverruns plan={plan} />
 

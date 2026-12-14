@@ -31,6 +31,7 @@ import { useKept } from '../../../shared/lib'
 import { DateField, RuleWarningList, TimeField } from '../../../shared/ui'
 import { markLines, type MarkedLines } from '../model/mark-lines'
 import { freeColor } from '../model/palette'
+import { ModuleGoals, type ModuleAim } from './ModuleGoals'
 
 interface Props {
   /** The whole plan, hidden calendars included: their sessions are still planned, so the course keeps clear of them */
@@ -99,6 +100,7 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
   const [another, setAnother] = useState('')
   const [link, setLink] = useState('')
   const [text, setText] = useState('')
+  const [aims, setAims] = useState<Readonly<Record<string, ModuleAim>>>({})
   const modulesField = useRef<HTMLTextAreaElement>(null)
   // Where the caret goes back once a mark has changed the text
   const marked = useRef<MarkedLines | null>(null)
@@ -110,7 +112,11 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const modules = useMemo<CourseModule[]>(() => parseModules(text), [text])
+  const listed = useMemo<CourseModule[]>(() => parseModules(text), [text])
+  const modules = useMemo<CourseModule[]>(
+    () => listed.map((module) => ({ ...module, ...aims[module.title] })),
+    [listed, aims],
+  )
   const taken = plan.calendars.some((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase())
   const input = useMemo<CourseInput>(() => {
     const extra = cleanLabel(another)
@@ -349,6 +355,14 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
                 .join(' · ')}
           </p>
         </div>
+
+        {listed.length > 0 && (
+          <ModuleGoals
+            modules={listed}
+            aims={aims}
+            onChange={(title, aim) => setAims((sofar) => ({ ...sofar, [title]: aim }))}
+          />
+        )}
 
         <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-4">
           <DateField

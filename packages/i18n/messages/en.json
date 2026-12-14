@@ -464,9 +464,13 @@
   "dash_deadline": "To the deadline",
   "dash_days": "{count} d",
   "dash_forecast_vs_target": "forecast vs target: {verdict}",
+  "dash_forecast_vs_target_plan": "forecast as planned: {verdict}",
+  "dash_forecast_vs_target_all": "forecast at every course's pace: {verdict}",
   "dash_burnup": "Hours added up",
   "dash_burnup_hint": "The plan climbs to the total; the green line is what is done so far.",
   "dash_burnup_range": "50–90% range",
+  "dash_burnup_forecast_all": "Forecast at every course's pace",
+  "dash_burnup_forecast_plan": "Forecast as planned",
   "dash_planned": "Planned",
   "dash_done": "Done",
   "dash_today": "today",
@@ -792,9 +796,10 @@
   "dash_forecast_plan": "Planned",
   "dash_forecast_real": "Forecast",
   "dash_forecast_range": "50% by {likely} · 90% by {late}",
-  "dash_forecast_range_all": "from every course",
+  "dash_forecast_range_all": "at every course's pace",
+  "dash_forecast_by_plan": "as planned",
   "dash_forecast_left_value": "{planned} → {needed}",
-  "dash_forecast_none": "Log the time you spent in a session's card and the forecast will appear here.",
+  "dash_forecast_none": "Log the time you spent in a session's card and a forecast at your pace will appear here. Until then the dates are as planned.",
   "dash_forecast_done": "done",
   "dash_forecast_deadline": "Deadline of {name}, {date}: {verdict}",
   "history_spent": "Time logged: {name}",
@@ -997,7 +1002,6 @@
   "notes_import_long": "longer than a note holds: the end will be cut",
   "focus_on": "Focus on: {title}",
   "missed": "not marked",
-  "reviews_offer": "The module “{title}” is done. Plan three short reviews so it stays in memory?",
   "reviews_plan": "Plan the reviews",
   "reviews_decline": "Not for this module",
   "reviews_more": [
@@ -1111,7 +1115,7 @@
   "help_history_title": "Undo and history",
   "help_history": "Every change is a step you can take back and redo: the arrows here, Ctrl/⌘ Z and Ctrl/⌘ Shift Z. The History window (key H) returns the plan to any point; the last 100 steps are kept.",
   "help_next_title": "Now and next",
-  "help_next": "The session going on now, or the next one with a countdown. Start in focus opens a page with a stopwatch: Finish marks the session done and logs the time it really took.\nToday lists every event of the day with its state. A session not done yet has its own focus button, and ⋮ marks it done (asking the time it took), skips it, or moves it to the next free slot. A skipped session is no longer open work but counts as missed.",
+  "help_next": "The session going on now, or the next one with a countdown. Start in focus opens a page with a stopwatch and starts it: Finish marks the session done and logs the time it really took. Mark done marks a session of today done, asking the time it took.\nToday lists every event of the day with its state. The circle on the left marks a session not done yet as done, also asking the time; a session has its own focus button, and ⋮ skips it or moves it to the next free slot. A skipped session is no longer open work but counts as missed.",
   "help_budget_title": "Week: budget and goals",
   "help_budget": "The hours of study planned for this week against the plan's budget; the gym and the Saturday buffer do not count. Below are the goals the schedule implies: they tick themselves as sessions are done.\nWeek review sums the week up and offers ways to catch up.",
   "help_courses_title": "Courses: progress",
@@ -1128,16 +1132,16 @@
   "help_burnup": "Two lines of hours added up: what the plan expects by each day and what is really done. Your line above the planned one means you are ahead, below it means behind. The dashed part continues your real pace to the end of the plan. The band by the dashed line runs from the day half of the simulated futures are done to the day nine in ten are.",
   "help_forecast_title": "Where the forecast comes from",
   "help_forecast_read": "How to read it",
-  "help_forecast_legend_pace": "Pace ×1.2: an hour of the plan takes you 1 h 12 min. It appears once {count} sessions of the course have a logged time; until then the forecast follows the plan.",
+  "help_forecast_legend_pace": "Pace ×1.2: an hour of the plan takes you 1 h 12 min. It appears once {count} sessions of the course have a logged time; until then the course's date and range take every course's pace, and while fewer than {count} are logged in all courses together, the forecast follows the plan. Only sessions of the last six months count.",
   "help_forecast_legend_left": "Left 27 → 28 h: the planned hours that are left, and what they take at your pace.",
   "help_forecast_legend_dates": "Planned is the day of the last session; Forecast is the day the work really ends. ▲ earlier, ▼ later, ✓ the same day.",
-  "help_forecast_legend_range": "50% by · 90% by: of 1,000 simulated futures, half end by the first day and nine in ten by the second. “From every course” means the course has too few logged sessions of its own.",
+  "help_forecast_legend_range": "50% by · 90% by: of 1,000 simulated futures, half end by the first day and nine in ten by the second. “At every course's pace” means the course has too few logged sessions of its own, so its date and range are counted from every course; “as planned” means too little is logged yet to count.",
   "help_forecast_expect": "What to expect",
   "help_forecast_expect_text": "A session that runs a little long still ends the course on the same day while that day’s study hours have room. Only work a day cannot hold moves on: to the next study days, past days off, within the weekly budget. The fewer sessions are logged, the wider the range.",
   "help_forecast_advice": "What to do now",
   "help_forecast_advice_fill": "Done sessions without a time: {count}. Log it: the pace counts only logged sessions.",
   "help_forecast_advice_late": "“{name}” is forecast past its deadline. Re-balance it to see what being on time takes.",
-  "help_forecast_advice_wait": "Too little is logged, so the forecast repeats the plan. Log the time of {count} sessions of a course.",
+  "help_forecast_advice_wait": "Too little is logged, so the forecast repeats the plan. Log the time of {count} sessions.",
   "help_forecast_advice_ok": "Nothing to change: no course is forecast past its deadline.",
   "help_weekly_title": "Load by week",
   "help_weekly": "A bar is the hours of one week and its colors are the courses. The line is the weekly budget: anything above it is overload. Hover a bar for the numbers; the same data is in the table under the chart.",
@@ -1493,6 +1497,10 @@
     }
   ],
   "today_title": "Today",
+  "today_none": "Nothing planned for today.",
+  "today_all_done": "all done",
+  "tick_done": "Mark done: {title}",
+  "to_calendar": "To the calendar ↓",
   "skipped_mark": "skipped",
   "skip_session": "Skip",
   "skip_session_hint": "Not doing it: it leaves the open work and counts as missed",
@@ -1546,8 +1554,6 @@
   "review_save": "Keep the review",
   "review_update": "Update the review",
   "review_saved": "Kept with this week's numbers",
-  "last_week_unreviewed": "Last week ({dates}) is not reviewed yet",
-  "last_week_review": "Review it",
   "history_week_reviewed": "Week reviewed: {week}",
   "dash_outcomes": "Weeks: plan against what happened",
   "dash_outcomes_hint": "Hours of each week: planned, done and the time it really took. A reviewed week shows the numbers kept with its review.",
@@ -1993,5 +1999,178 @@
   "sync_mode_of": "How {name} is kept",
   "integrations_choose": "Choose the calendars to send",
   "integrations_add_account": "Add another {app} account",
-  "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup."
+  "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup.",
+  "history_goal_drafted": "Goal drafted: {name}",
+  "history_goals_drafted": "Goals drafted: {count}",
+  "history_goals_decided": "Goals answered: {kept} kept, {dropped} dropped",
+  "course_goals": "Module goals",
+  "course_goals_hint": "How do you tell a module is finished? The goal goes into every session of the module as its “Done: …” line. Leave any empty: an agent can draft one later.",
+  "course_goal_done": "Done when",
+  "course_goal_link": "Link",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Without a goal: {count} module of {total}.",
+        "countPlural=*": "Without a goal: {count} modules of {total}."
+      }
+    }
+  ],
+  "brief_title": "About the session",
+  "brief_done_when": "Done when",
+  "brief_goal_line": "Goal: {goal}",
+  "brief_draft_title": "A goal from an agent, waiting for your answer",
+  "brief_edit_goal": "Edit goal",
+  "brief_keep": "Keep",
+  "brief_drop": "Drop",
+  "brief_part": "part {index} of {count}",
+  "brief_module_length": "module {time}",
+  "open_module": "Open module",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Goals from an agent: {count} session of “{name}” waits for your answer",
+        "countPlural=*": "Goals from an agent: {count} sessions of “{name}” wait for your answer"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Goals from an agent: {count} session waits for your answer",
+        "countPlural=*": "Goals from an agent: {count} sessions wait for your answer"
+      }
+    }
+  ],
+  "goal_drafts_review": "Review",
+  "goal_drafts_title": "Goals from an agent",
+  "goal_drafts_hint": "Keep, edit or drop each one. A kept goal goes into the session's description as its “Done: …” line. The answer is one step you can undo.",
+  "goal_drafts_field": "Goal: {title}",
+  "goal_drafts_dropping": "The unchecked ones ({count}) will be dropped.",
+  "goal_drafts_drop_all": "Drop all",
+  "goal_drafts_keep": "Keep {count}",
+  "goal_drafts_none": "No goals are waiting for an answer.",
+  "study_hours_title": "Where you really study",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "{outside} of {measured} measured session started outside your study time.",
+        "measuredPlural=*": "{outside} of {measured} measured sessions started outside your study time."
+      }
+    }
+  ],
+  "study_hours_real": "Real hours: {hours}.",
+  "study_hours_apply": "Use these hours",
+  "study_hours_filled": "The hours are in the editor: save to keep them.",
+  "study_hours_none_move": "No session moves.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No session moves; {count} open session will start outside these hours, and Reschedule can move it.",
+        "countPlural=*": "No session moves; {count} open sessions will start outside these hours, and Reschedule can move them."
+      }
+    }
+  ],
+  "study_hours_week": "Study time: {before} → {after} a week.",
+  "study_hours_below_budget": "That is less than the budget of {budget}.",
+  "study_hours_night": "Some of these hours are at night, after midnight: sessions may go there too.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "So far {count} session of {need} has been measured: too few to show your hours.",
+        "countPlural=*": "So far {count} sessions of {need} have been measured: too few to show your hours."
+      }
+    }
+  ],
+  "dash_hours_title": "Where and when you study",
+  "dash_hours_hint": "When you really started your sessions, by the stopwatch, on a strip from 05:00 to 05:00.",
+  "dash_hours_legend_window": "study time",
+  "dash_hours_legend_inside": "session in study time",
+  "dash_hours_legend_outside": "session outside it",
+  "dash_hours_none": "No measured sessions yet: the stopwatch in Focus records when you really study.",
+  "dash_hours_windows": "Study time: {windows}.",
+  "dash_hours_windows_guess": "Study time as the plan guesses it: {windows}.",
+  "dash_hours_set": "Set the study time",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "in study time",
+  "dash_hours_outside_place": "outside study time",
+  "dash_hours_list": "Measured sessions in order ({count})",
+  "dash_best_title": "Best hours: shown only, the plan is not built on them",
+  "dash_best_morning": "before 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "evening and night",
+  "dash_best_part": "Part of the day",
+  "dash_best_sittings": "Sessions",
+  "dash_best_ratio": "Usually",
+  "dash_best_paused": "Paused per hour",
+  "dash_best_unfinished": "Unfinished",
+  "dash_best_unclear": "Not clear yet · {count} of ~{need} measured.",
+  "dash_best_named": "Goes best: {band} · {ratio} against {others} (n {count})",
+  "dash_best_no_gap": "No difference between the parts of the day shows (n {count}).",
+  "results_label": "Results",
+  "week_result": "Last week ({dates}): {done} of {planned}",
+  "week_result_goals": "goals {met} of {total}",
+  "week_result_review": "Review",
+  "week_result_seen": "Seen",
+  "module_result": "Module “{title}” finished: {sessions}, {time}",
+  "module_result_bare": "Module “{title}” finished",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session",
+        "countPlural=*": "{count} sessions"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} against {planned} planned",
+  "module_result_planned": "{planned} planned",
+  "module_result_reviews": "reviews: {dates}"
 }

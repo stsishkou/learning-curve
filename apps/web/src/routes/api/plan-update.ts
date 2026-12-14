@@ -19,16 +19,16 @@ export const Route = createFileRoute('/api/plan-update')({
     handlers: {
       POST: async ({ request }) => {
         const dry = new URL(request.url).searchParams.has('dry')
-        let changes: PlanChange[]
-        try {
-          changes = parseUpdate(await request.text()).changes
-        } catch (err) {
-          return unreadable(err)
-        }
         const actor = actorOf()
         // The stored outcome is told against the plan as it was, as the preview is.
         const before = await services.plans.read(actor)
         if (!before.ok) return failed(before.error)
+        let changes: PlanChange[]
+        try {
+          changes = parseUpdate(await request.text(), before.value).changes
+        } catch (err) {
+          return unreadable(err)
+        }
         const preview = await services.plans.preview(actor, changes)
         if (!preview.ok) return failed(preview.error)
         const report = reportPreview(preview.value)

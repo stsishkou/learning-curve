@@ -1,4 +1,6 @@
 import { solveLp } from '@lc/plan-data/highs'
+import { applyEdits, emptyEdits, isSession, type EventPatch } from '@lc/plan-domain'
+import { fixtureBase } from '@lc/plan-domain/fixtures'
 import { LOCAL_ACTOR, createPlanServices, type PlanServices } from '@lc/plan-service'
 import { createMemoryPorts, type MemoryPortsOptions } from '@lc/plan-service/testing'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -43,6 +45,59 @@ test('apply_update on a read-only host is refused with the reason', async () => 
   })
   expect(answer.isError).toBe(true)
   expect(JSON.stringify(answer.content)).toContain('The plan is read-only here')
+})
+
+test("apply_update takes drafted goals and refuses to keep one: keeping is the person's answer", async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const uid = 'certs-016@learning-curve'
+  const drafted = await client.callTool({
+    name: 'apply_update',
+    arguments: { changes: [{ type: 'goal.draft', goals: [{ uid, goal: 'агент развёрнут' }] }] },
+  })
+  expect(drafted.isError).toBeFalsy()
+  const kept = await client.callTool({
+    name: 'apply_update',
+    arguments: { changes: [{ type: 'goal.decide', keep: [{ uid, goal: 'агент развёрнут' }], drop: [] }] },
+  })
+  expect(kept.isError).toBe(true)
+  expect(JSON.stringify(kept.content)).toContain("goal.decide is the person's answer in the planner")
+  const plan = await services.plans.read(LOCAL_ACTOR)
+  const event = plan.ok ? plan.value.events.find((e) => e.uid === uid) : undefined
+  expect(event?.goalDraft).toBe('агент развёрнут')
+})
+
+test('preview_update and apply_update refuse a goal written into a description: the goal is drafted', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const uid = 'certs-016@learning-curve'
+  const before = await services.plans.read(LOCAL_ACTOR)
+  const description = before.ok ? (before.value.events.find((e) => e.uid === uid)?.description ?? '') : ''
+  const changes = [
+    { type: 'goal.draft', goals: [{ uid, goal: 'агент развёрнут' }] },
+    { type: 'event.patch', uid, patch: { description: `${description}\nDone: агент развёрнут` } },
+  ]
+  for (const name of ['preview_update', 'apply_update']) {
+    const answer = await client.callTool({ name, arguments: { changes } })
+    expect(answer.isError, name).toBe(true)
+    expect(JSON.stringify(answer.content), name).toContain('Change 2 (event.patch)')
+    expect(JSON.stringify(answer.content), name).toContain('send goal.draft')
+  }
+  const after = await services.plans.read(LOCAL_ACTOR)
+  expect(after.ok && after.value.events.find((e) => e.uid === uid)?.goalDraft).toBeFalsy()
+})
+
+test('get_accuracy names no pace for a course with nothing left to forecast (SC-forecast-finished)', async () => {
+  const every = fixtureBase.events.filter((e) => e.calendar === 'certs' && isSession(e))
+  const events = Object.fromEntries(every.map((e): [string, EventPatch] => [e.uid, { done: true, actual: 90 }]))
+  const client = await connected({ base: applyEdits(fixtureBase, { ...emptyEdits(), events }).plan })
+  const answer = await client.callTool({ name: 'get_accuracy', arguments: { calendar: 'certs' } })
+  const text = Array.isArray(answer.content)
+    ? answer.content.map((c: unknown) => (isRecord(c) && typeof c.text === 'string' ? c.text : '')).join('')
+    : ''
+  const report: unknown = JSON.parse(text)
+  const course: unknown = isRecord(report) && Array.isArray(report.courses) ? report.courses.at(0) : undefined
+  expect(course).toMatchObject({ calendar: 'certs', forecastFinish: null, forecastBasis: null, range: null })
 })
 
 test('get_notes reads the notes, of every session, of a calendar or of one session', async () => {

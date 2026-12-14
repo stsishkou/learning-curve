@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { isSession, type PlanFileInfo } from '@lc/plan-domain'
+import { goalOf, isSession, type PlanFileInfo } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
@@ -173,6 +173,35 @@ export const AiChat: Story = {
 }
 
 const unfinished = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done))
+const withGoal = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done && goalOf(e)))
+
+/**
+ * A chat that writes a session's goal into its description is refused with the reason, as the MCP tools and
+ * `/api/plan-update` refuse it: the goal is drafted with `goal.draft` and the person answers it.
+ */
+export const AiChatGoalIsDrafted: Story = {
+  args: { now: fixtureNow, onApply: fn(async () => {}) },
+  play: async ({ args, canvasElement }) => {
+    const dialog = within(canvasElement.ownerDocument.body)
+    const tabs = itemAt(await dialog.findAllByRole('group'))
+    const buttons = within(tabs).getAllByRole('button')
+    await userEvent.click(itemAt(buttons, buttons.length - 1))
+    const update = {
+      changes: [
+        { type: 'goal.draft', goals: [{ uid: withGoal.uid, goal: 'конспект готов' }] },
+        {
+          type: 'event.patch',
+          uid: withGoal.uid,
+          patch: { description: `${withGoal.description}\nDone: конспект готов` },
+        },
+      ],
+    }
+    await userEvent.click(itemAt(dialog.getAllByRole('textbox'), 1))
+    await userEvent.paste(JSON.stringify(update))
+    await expect(await dialog.findByText(/Change 2 \(event\.patch\).*send goal\.draft/)).toBeInTheDocument()
+    await expect(args.onApply).not.toHaveBeenCalled()
+  },
+}
 
 /** An update that only marks a session done is a change too: it is listed with what it does to the session. */
 export const AiChatProgress: Story = {

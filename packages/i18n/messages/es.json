@@ -464,9 +464,13 @@
   "dash_deadline": "Hasta la fecha límite",
   "dash_days": "{count} d",
   "dash_forecast_vs_target": "pronóstico frente a la meta: {verdict}",
+  "dash_forecast_vs_target_plan": "previsión según el plan: {verdict}",
+  "dash_forecast_vs_target_all": "pronóstico al ritmo de todos los cursos: {verdict}",
   "dash_burnup": "Horas acumuladas",
   "dash_burnup_hint": "El plan sube hasta el total; la línea verde es lo hecho hasta ahora.",
   "dash_burnup_range": "rango 50–90 %",
+  "dash_burnup_forecast_all": "Previsión al ritmo de todos los cursos",
+  "dash_burnup_forecast_plan": "Previsión según el plan",
   "dash_planned": "Planificado",
   "dash_done": "Hecho",
   "dash_today": "hoy",
@@ -792,9 +796,10 @@
   "dash_forecast_plan": "Previsto",
   "dash_forecast_real": "Previsión",
   "dash_forecast_range": "50 % antes del {likely} · 90 % antes del {late}",
-  "dash_forecast_range_all": "con todos los cursos",
+  "dash_forecast_range_all": "al ritmo de todos los cursos",
+  "dash_forecast_by_plan": "según el plan",
   "dash_forecast_left_value": "{planned} → {needed}",
-  "dash_forecast_none": "Registra el tiempo real en la tarjeta de una sesión y aquí aparecerá la previsión.",
+  "dash_forecast_none": "Registra el tiempo real en la tarjeta de una sesión y aquí aparecerá la previsión a tu ritmo. Hasta entonces, las fechas son según el plan.",
   "dash_forecast_done": "hecho",
   "dash_forecast_deadline": "Fecha límite de {name}, {date}: {verdict}",
   "history_spent": "Tiempo registrado: {name}",
@@ -997,7 +1002,6 @@
   "notes_import_long": "más larga de lo que cabe en una nota: se cortará el final",
   "focus_on": "Enfocar: {title}",
   "missed": "sin marcar",
-  "reviews_offer": "El módulo «{title}» está hecho. ¿Planificar tres repasos cortos para que no se olvide?",
   "reviews_plan": "Planificar los repasos",
   "reviews_decline": "No para este módulo",
   "reviews_more": [
@@ -1111,7 +1115,7 @@
   "help_history_title": "Deshacer e historial",
   "help_history": "Cada cambio es un paso que se puede deshacer y rehacer: las flechas de aquí, Ctrl/⌘ Z y Ctrl/⌘ Mayús Z. La ventana Historial (tecla H) devuelve el plan a cualquier punto; se guardan los últimos 100 pasos.",
   "help_next_title": "Ahora y después",
-  "help_next": "La sesión en curso o la siguiente, con cuenta atrás. Empezar en enfoque abre una página con cronómetro: Terminar marca la sesión como hecha y anota el tiempo que llevó de verdad.\nHoy lista todos los eventos del día con su estado. Una sesión sin terminar tiene su propio botón de enfoque, y ⋮ la marca hecha (preguntando cuánto llevó), la omite o la mueve al próximo hueco libre. Una sesión omitida ya no es trabajo pendiente, pero cuenta como perdida.",
+  "help_next": "La sesión en curso o la siguiente, con cuenta atrás. Empezar en enfoque abre una página con cronómetro y lo pone en marcha: Terminar marca la sesión como hecha y anota el tiempo que llevó de verdad. Marcar hecho marca como hecha una sesión de hoy, preguntando cuánto llevó.\nHoy lista todos los eventos del día con su estado. El círculo de la izquierda marca como hecha una sesión sin terminar, también preguntando el tiempo; cada sesión tiene su botón de enfoque, y ⋮ la omite o la mueve al próximo hueco libre. Una sesión omitida ya no es trabajo pendiente, pero cuenta como perdida.",
   "help_budget_title": "Semana: presupuesto y objetivos",
   "help_budget": "Las horas de estudio de esta semana frente al presupuesto del plan; el gimnasio y la reserva del sábado no cuentan. Debajo, los objetivos que salen del horario: se marcan solos al terminar las sesiones.\nResumen de la semana hace balance y propone cómo recuperar lo perdido.",
   "help_courses_title": "Cursos: progreso",
@@ -1128,16 +1132,16 @@
   "help_burnup": "Dos líneas de horas acumuladas: lo que el plan espera cada día y lo realmente hecho. Tu línea por encima de la planificada significa que vas por delante; por debajo, con retraso. El tramo discontinuo prolonga tu ritmo real hasta el final del plan. La franja junto al tramo discontinuo va del día en que acaba la mitad de los futuros simulados al día en que acaban nueve de cada diez.",
   "help_forecast_title": "De dónde sale la previsión",
   "help_forecast_read": "Cómo leerlo",
-  "help_forecast_legend_pace": "Ritmo ×1,2: una hora del plan te lleva 1 h 12 min. Aparece cuando {count} sesiones del curso tienen tiempo registrado; hasta entonces la previsión sigue el plan.",
+  "help_forecast_legend_pace": "Ritmo ×1,2: una hora del plan te lleva 1 h 12 min. Aparece cuando {count} sesiones del curso tienen tiempo registrado; hasta entonces la fecha y el rango del curso toman el ritmo de todos los cursos, y mientras haya menos de {count} registradas entre todos los cursos, la previsión sigue el plan. Solo cuentan las sesiones de los últimos seis meses.",
   "help_forecast_legend_left": "Queda 27 → 28 h: las horas del plan que quedan y lo que llevan a tu ritmo.",
   "help_forecast_legend_dates": "Plan es el día de la última sesión; Previsión es el día en que el trabajo termina de verdad. ▲ antes, ▼ después, ✓ el mismo día.",
-  "help_forecast_legend_range": "50% para · 90% para: de 1000 futuros simulados, la mitad termina para el primer día y nueve de cada diez para el segundo. «De todos los cursos» significa que el curso tiene pocas sesiones propias registradas.",
+  "help_forecast_legend_range": "50% para · 90% para: de 1000 futuros simulados, la mitad termina para el primer día y nueve de cada diez para el segundo. «Al ritmo de todos los cursos» significa que el curso tiene pocas sesiones propias registradas, así que su fecha y su rango se calculan con todos los cursos; «según el plan», que aún hay muy poco registrado para calcular.",
   "help_forecast_expect": "Qué esperar",
   "help_forecast_expect_text": "Una sesión que se alarga un poco no mueve el final del curso mientras las horas de estudio de ese día tengan sitio. Solo pasa adelante lo que no cabe en el día: a los siguientes días de estudio, saltando los días libres, dentro del presupuesto semanal. Cuantas menos sesiones registradas, más ancho el intervalo.",
   "help_forecast_advice": "Qué hacer ahora",
   "help_forecast_advice_fill": "Sesiones hechas sin tiempo: {count}. Regístralo: el ritmo solo cuenta las sesiones con tiempo.",
   "help_forecast_advice_late": "«{name}» se prevé más allá de su fecha límite. Reequilíbralo para ver qué hace falta para llegar a tiempo.",
-  "help_forecast_advice_wait": "Hay muy poco registrado, así que la previsión repite el plan. Registra el tiempo de {count} sesiones de un curso.",
+  "help_forecast_advice_wait": "Hay muy poco registrado, así que la previsión repite el plan. Registra el tiempo de {count} sesiones.",
   "help_forecast_advice_ok": "Nada que cambiar: ningún curso se prevé más allá de su fecha límite.",
   "help_weekly_title": "Carga por semana",
   "help_weekly": "Una barra son las horas de una semana y sus colores, los cursos. La línea es el presupuesto semanal: lo que queda por encima es sobrecarga. Pasa el cursor por una barra para ver las cifras; los mismos datos están en la tabla bajo el gráfico.",
@@ -1493,6 +1497,10 @@
     }
   ],
   "today_title": "Hoy",
+  "today_none": "Nada planeado para hoy.",
+  "today_all_done": "todo hecho",
+  "tick_done": "Marcar hecho: {title}",
+  "to_calendar": "Al calendario ↓",
   "skipped_mark": "omitida",
   "skip_session": "Omitir",
   "skip_session_hint": "No hacerla: sale del trabajo pendiente y cuenta como perdida",
@@ -1546,8 +1554,6 @@
   "review_save": "Guardar el resumen",
   "review_update": "Actualizar el resumen",
   "review_saved": "Guardado con las cifras de la semana",
-  "last_week_unreviewed": "La semana pasada ({dates}) aún no tiene resumen",
-  "last_week_review": "Revisarla",
   "history_week_reviewed": "Semana revisada: {week}",
   "dash_outcomes": "Semanas: el plan frente a lo que pasó",
   "dash_outcomes_hint": "Horas de cada semana: planificadas, hechas y el tiempo real. Una semana revisada muestra las cifras guardadas con su resumen.",
@@ -1993,5 +1999,178 @@
   "sync_mode_of": "Cómo se guarda {name}",
   "integrations_choose": "Elige los calendarios que se envían",
   "integrations_add_account": "Añadir otra cuenta de {app}",
-  "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración."
+  "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración.",
+  "history_goal_drafted": "Objetivo propuesto: {name}",
+  "history_goals_drafted": "Objetivos propuestos: {count}",
+  "history_goals_decided": "Objetivos respondidos: {kept} conservados, {dropped} quitados",
+  "course_goals": "Objetivos de los módulos",
+  "course_goals_hint": "¿Cómo sabes que un módulo está terminado? El objetivo entra en cada sesión del módulo como su línea «Done: …». Puedes dejar vacíos: un agente puede proponerlos después.",
+  "course_goal_done": "Listo cuando",
+  "course_goal_link": "Enlace",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Sin objetivo: {count} módulo de {total}.",
+        "countPlural=*": "Sin objetivo: {count} módulos de {total}."
+      }
+    }
+  ],
+  "brief_title": "Sobre la sesión",
+  "brief_done_when": "Listo cuando",
+  "brief_goal_line": "Objetivo: {goal}",
+  "brief_draft_title": "Un objetivo de un agente, espera tu respuesta",
+  "brief_edit_goal": "Editar objetivo",
+  "brief_keep": "Conservar",
+  "brief_drop": "Quitar",
+  "brief_part": "parte {index} de {count}",
+  "brief_module_length": "módulo {time}",
+  "open_module": "Abrir módulo",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Objetivos de un agente: {count} sesión de «{name}» espera tu respuesta",
+        "countPlural=*": "Objetivos de un agente: {count} sesiones de «{name}» esperan tu respuesta"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Objetivos de un agente: {count} sesión espera tu respuesta",
+        "countPlural=*": "Objetivos de un agente: {count} sesiones esperan tu respuesta"
+      }
+    }
+  ],
+  "goal_drafts_review": "Revisar",
+  "goal_drafts_title": "Objetivos de un agente",
+  "goal_drafts_hint": "Conserva, corrige o quita cada uno. Un objetivo conservado entra en la descripción de la sesión como su línea «Done: …». La respuesta es un paso que puedes deshacer.",
+  "goal_drafts_field": "Objetivo: {title}",
+  "goal_drafts_dropping": "Los no marcados ({count}) se quitarán.",
+  "goal_drafts_drop_all": "Quitar todos",
+  "goal_drafts_keep": "Conservar {count}",
+  "goal_drafts_none": "No hay objetivos esperando respuesta.",
+  "study_hours_title": "Dónde estudias de verdad",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "{outside} de {measured} sesión medida empezó fuera de tu horario de estudio.",
+        "measuredPlural=*": "{outside} de {measured} sesiones medidas empezaron fuera de tu horario de estudio."
+      }
+    }
+  ],
+  "study_hours_real": "Horas reales: {hours}.",
+  "study_hours_apply": "Usar estas horas",
+  "study_hours_filled": "Las horas están en el editor: guarda para conservarlas.",
+  "study_hours_none_move": "Ninguna sesión se mueve.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ninguna sesión se mueve; {count} sesión abierta quedará fuera de estas horas, y Reprogramar puede moverla.",
+        "countPlural=*": "Ninguna sesión se mueve; {count} sesiones abiertas quedarán fuera de estas horas, y Reprogramar puede moverlas."
+      }
+    }
+  ],
+  "study_hours_week": "Tiempo de estudio: {before} → {after} a la semana.",
+  "study_hours_below_budget": "Es menos que el presupuesto de {budget}.",
+  "study_hours_night": "Parte de estas horas son de noche, pasada la medianoche: las sesiones también pueden ir ahí.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Por ahora se ha medido {count} sesión de {need}: pocas para ver tus horas.",
+        "countPlural=*": "Por ahora se han medido {count} sesiones de {need}: pocas para ver tus horas."
+      }
+    }
+  ],
+  "dash_hours_title": "Dónde y cuándo estudias",
+  "dash_hours_hint": "Cuándo empezaste de verdad tus sesiones, según el cronómetro, en una franja de 05:00 a 05:00.",
+  "dash_hours_legend_window": "horario de estudio",
+  "dash_hours_legend_inside": "sesión en horario de estudio",
+  "dash_hours_legend_outside": "sesión fuera de él",
+  "dash_hours_none": "Aún no hay sesiones medidas: el cronómetro de Enfoque registra cuándo estudias de verdad.",
+  "dash_hours_windows": "Horario de estudio: {windows}.",
+  "dash_hours_windows_guess": "Horario de estudio según lo deduce el plan: {windows}.",
+  "dash_hours_set": "Ajustar el horario de estudio",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "en horario de estudio",
+  "dash_hours_outside_place": "fuera del horario de estudio",
+  "dash_hours_list": "Sesiones medidas por orden ({count})",
+  "dash_best_title": "Mejores horas: solo se muestran, el plan no se basa en ellas",
+  "dash_best_morning": "antes de las 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "tarde y noche",
+  "dash_best_part": "Parte del día",
+  "dash_best_sittings": "Sesiones",
+  "dash_best_ratio": "Lo habitual",
+  "dash_best_paused": "Pausa por hora",
+  "dash_best_unfinished": "Sin terminar",
+  "dash_best_unclear": "Aún no está claro · {count} de ~{need} medidas.",
+  "dash_best_named": "Va mejor: {band} · {ratio} frente a {others} (n {count})",
+  "dash_best_no_gap": "No se ve diferencia entre las partes del día (n {count}).",
+  "results_label": "Resultados",
+  "week_result": "La semana pasada ({dates}): {done} de {planned}",
+  "week_result_goals": "objetivos {met} de {total}",
+  "week_result_review": "Resumen",
+  "week_result_seen": "Visto",
+  "module_result": "Módulo «{title}» terminado: {sessions}, {time}",
+  "module_result_bare": "Módulo «{title}» terminado",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} sesión",
+        "countPlural=*": "{count} sesiones"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} frente a {planned} previstas",
+  "module_result_planned": "{planned} previstas",
+  "module_result_reviews": "repasos: {dates}"
 }

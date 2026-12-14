@@ -15,3 +15,9 @@ test('a sign-in comes back to a connection, the first of an app or another', () 
   expect(parsePlannerSearch({ link: 'feed' }).link).toBeUndefined()
   expect(parsePlannerSearch({ link: 'outlook-<b>' }).link).toBeUndefined()
 })
+
+test('another page opens Catch up or Settings on arrival, and nothing else', () => {
+  expect(parsePlannerSearch({ open: 'settings' }).open).toBe('settings')
+  expect(parsePlannerSearch({ open: 'catchUp' }).open).toBe('catchUp')
+  expect(parsePlannerSearch({ open: 'trash' }).open).toBeUndefined()
+})
