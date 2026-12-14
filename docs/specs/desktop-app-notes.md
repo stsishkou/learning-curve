@@ -67,7 +67,7 @@ the App Intents. The rest of the app is in `desktop-app.md`, whose terms these r
   with the tab's title. The panel then closes, unless a line is typed: that line stays.
   Pin: `apps/apple/Mac/Notes/NoteEntry.swift` "case .tab(let tab): link = (tab.url, tab.title)"
   Pin: `apps/apple/Mac/Notes/LinkLine.swift` ".keyboardShortcut("l", modifiers: .command)"
-  Pin: `apps/apple/Mac/Notes/NoteEntryView.swift` "LinkLine(entry: entry) { if !entry.typing { close() } }"
+  Pin: `apps/apple/Mac/Notes/NoteEntryView.swift` "if !entry.typing { close() }"
 
 ## Shortcuts
 

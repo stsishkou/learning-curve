@@ -21,7 +21,7 @@ struct NoteEntryView: View {
                 }
                 .frame(maxHeight: 160)
             }
-            LinkLine(entry: entry) { if !entry.typing { close() } }
+            LinkLine(entry: entry, added: linkAdded)
             Picker("Section", selection: $entry.section) {
                 ForEach(NoteSection.allCases, id: \.self) { Text($0.name) }
             }
@@ -49,6 +49,11 @@ struct NoteEntryView: View {
         .onAppear { typing = true }
         .task { await entry.load() }
         .task { await entry.loadLink() }
+    }
+
+    /// A typed line stays: the panel closes only when nothing else waits in it.
+    private func linkAdded() {
+        if !entry.typing { close() }
     }
 
     private func add() {

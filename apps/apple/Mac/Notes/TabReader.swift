@@ -12,18 +12,21 @@ enum TabReader {
         return run(browser.script)
     }
 
-    /// Off the main actor: while macOS asks, the answer waits for the person.
+    /// On a thread of its own: while macOS asks, the answer waits for the person, and a thread of Swift's pool would
+    /// be held for that long.
     private static func permission(_ bundleID: String, ask: Bool) async -> Automation {
-        await Task.detached {
-            let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
-            // Asked about the event the script sends: macOS then answers for it, and asks the person when it may.
-            let status = withExtendedLifetime(target) {
-                target.aeDesc.map {
-                    AEDeterminePermissionToAutomateTarget($0, AEEventClass(kAECoreSuite), AEEventID(kAEGetData), ask)
+        await withCheckedContinuation { answer in
+            Thread.detachNewThread {
+                let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
+                // Asked about the event the script sends: macOS then answers for it, and asks the person when it may.
+                let status = withExtendedLifetime(target) {
+                    target.aeDesc.map {
+                        AEDeterminePermissionToAutomateTarget($0, AEEventClass(kAECoreSuite), AEEventID(kAEGetData), ask)
+                    }
                 }
+                answer.resume(returning: status.map(Automation.init(status:)) ?? .unavailable)
             }
-            return status.map(Automation.init(status:)) ?? .unavailable
-        }.value
+        }
     }
 
     /// `NSAppleScript` belongs to the main thread; the script itself gives up after three seconds.

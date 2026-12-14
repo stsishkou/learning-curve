@@ -29,7 +29,6 @@ struct LinkLine: View {
                     } action: {
                         addButton
                     }
-                    .accessibilityElement(children: .combine)
                     .help(Text("From the front tab of \(entry.browser?.name ?? "")"))
                 case .ask:
                     row(icon: browserIcon) {
@@ -39,7 +38,7 @@ struct LinkLine: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } action: {
-                        Button("Take the link") { Task { await entry.takeLink() } }
+                        Button("Take the link", action: takeLink)
                     }
                 case .clipboard(let refused):
                     if refused { refusal }
@@ -73,6 +72,7 @@ struct LinkLine: View {
                 .frame(width: 22, height: 22)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2, content: words)
+                .accessibilityElement(children: .combine)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             action()
@@ -86,9 +86,7 @@ struct LinkLine: View {
             Label("Added to Resources", systemImage: "checkmark")
                 .foregroundStyle(.secondary)
         } else {
-            Button("Add to Resources", systemImage: "plus") {
-                Task { if await entry.addLink() { added() } }
-            }
+            Button("Add to Resources", systemImage: "plus", action: addLink)
             .keyboardShortcut("l", modifiers: .command)
             .disabled(!entry.canAddLink)
             .help(Text(verbatim: "⌘L"))
@@ -112,6 +110,14 @@ struct LinkLine: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func takeLink() {
+        Task { await entry.takeLink() }
+    }
+
+    private func addLink() {
+        Task { if await entry.addLink() { added() } }
     }
 
     private func openAutomation() {
