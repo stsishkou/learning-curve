@@ -104,7 +104,7 @@ type Story = StoryObj<typeof meta>
 /**
  * The panel lists every event the change moves under its week, with no cap; a cause other than pace stands under its
  * row and pace is said once. Each week of the change has its hours against its budget and its room, and a full week
- * the change skipped says the budget binds it.
+ * the change skipped says the budget binds it. Its buttons wrap inside it.
  */
 export const EveryMoveUnderItsWeek: Story = {
   play: async ({ canvasElement, args }) => {
@@ -116,6 +116,10 @@ export const EveryMoveUnderItsWeek: Story = {
     await expect(full).toHaveTextContent(m.preview_binding_budget())
     await expect(canvasElement.querySelector(`[data-week="${week(0)}"]`)).toHaveAttribute('aria-current', 'date')
     await expect(panel.getByRole('heading', { name: m.preview_title() })).toHaveFocus()
+    // The three buttons stay inside the panel in the side column's width: they wrap rather than stick out.
+    const edge = canvasElement.querySelector('[data-preview="panel"]')?.getBoundingClientRect().right ?? 0
+    for (const name of [m.preview_edit(), m.timeline_discard(), m.reschedule_apply()])
+      await expect(panel.getByRole('button', { name }).getBoundingClientRect().right).toBeLessThanOrEqual(edge)
     await userEvent.click(panel.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalled()
   },

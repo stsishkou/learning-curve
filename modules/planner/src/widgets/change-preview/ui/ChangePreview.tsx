@@ -151,7 +151,7 @@ export function ChangePreview(props: Props) {
     />
   )
   const buttons = (
-    <div className="flex gap-2 *:flex-1 max-lg:*:min-h-11">
+    <div className="flex flex-wrap gap-2 *:flex-auto max-lg:*:min-h-11">
       {onEdit && (
         <Button type="button" onClick={onEdit}>
           {m.preview_edit()}
