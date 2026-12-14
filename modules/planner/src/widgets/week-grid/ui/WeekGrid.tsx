@@ -238,6 +238,10 @@ const LIT = 'z-4 ring-[3px] ring-focus shadow-[0_6px_18px_rgb(10_16_30/0.28)]'
 const STAGGER_MS = 40
 const MAX_STAGGER_MS = 400
 const GHOST_LIT = 'border-solid border-focus bg-[color-mix(in_srgb,var(--focus)_9%,transparent)] text-ink'
+// The lit ghost drawn again above the moved blocks: when the change shifts a chain of sessions, each old slot holds the
+// next session's new block, which hides the ghost. It takes no pointer, so pointing never lands on it and flickers.
+const GHOST_OVER =
+  'pointer-events-none absolute inset-x-1 z-4 overflow-hidden rounded-lg border-[1.5px] border-solid border-focus bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] px-[7px] py-[3px] text-[11.5px]/[1.3] text-ink shadow-[0_6px_18px_rgb(10_16_30/0.22)]'
 /** How long the pointer rests on a card before its thread is drawn, ms */
 const POINT_AFTER = 120
 const FADED = 'opacity-35'
@@ -1679,7 +1683,23 @@ export function WeekGrid({
                   const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
                   if (!event) return []
                   const why = was.cause && was.cause !== 'pace' ? moveCauseText(was.cause) : null
-                  return (
+                  const place = {
+                    ...calendarColor(colorOf(event.calendar)),
+                    top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
+                    height: Math.max(22, ((Math.min(was.e, d + DAY) - was.s) / HOUR) * hourHeight - 3),
+                  }
+                  const says = (
+                    <>
+                      <span className="block truncate">{event.title}</span>
+                      <span className="block truncate tabular-nums">
+                        {m.proposal_ghost({
+                          to: `${fmtShort(parseLocal(event.start))} ${hm(parseLocal(event.start))}`,
+                        })}
+                      </span>
+                      {why && <span className="block truncate italic">{why}</span>}
+                    </>
+                  )
+                  const ghost = (
                     <div
                       key={`was-${uid}`}
                       data-ghost={uid}
@@ -1688,21 +1708,18 @@ export function WeekGrid({
                       className={`absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted ${lit === uid ? GHOST_LIT : 'border-dashed border-cal'} ${onLight ? '' : 'pointer-events-none'}`}
                       onPointerEnter={onLight && (() => onLight(uid))}
                       onPointerLeave={onLight && (() => onLight(null))}
-                      style={{
-                        ...calendarColor(colorOf(event.calendar)),
-                        top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
-                        height: Math.max(22, ((Math.min(was.e, d + DAY) - was.s) / HOUR) * hourHeight - 3),
-                      }}
+                      style={place}
                     >
-                      <span className="block truncate">{event.title}</span>
-                      <span className="block truncate tabular-nums">
-                        {m.proposal_ghost({
-                          to: `${fmtShort(parseLocal(event.start))} ${hm(parseLocal(event.start))}`,
-                        })}
-                      </span>
-                      {why && <span className="block truncate italic">{why}</span>}
+                      {says}
                     </div>
                   )
+                  if (lit !== uid) return [ghost]
+                  return [
+                    ghost,
+                    <div key={`over-${uid}`} data-ghost-over={uid} aria-hidden className={GHOST_OVER} style={place}>
+                      {says}
+                    </div>,
+                  ]
                 })}
                 {[...(arrived?.slots ?? [])].flatMap(([uid, was]) => {
                   const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined

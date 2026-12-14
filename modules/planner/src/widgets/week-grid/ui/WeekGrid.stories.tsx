@@ -1241,6 +1241,36 @@ export const ALitMoveIsJoinedToItsGhost: Story = {
   },
 }
 
+const chainItems = occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
+const taker = itemAt(chainItems.filter((o) => isSession(o) && !o.allDay && o.uid !== proposedOpen.uid))
+
+/**
+ * A change that shifts a chain of sessions puts the next one's block on each old slot. The lit ghost is drawn again
+ * above that block, so where the lit session was stays in sight; the copy takes no pointer.
+ */
+export const ALitGhostStandsOverTheBlockOnItsSlot: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map([
+      [proposedOpen.uid, { s: taker.s, e: taker.e }],
+      [taker.uid, { s: taker.s - 2 * HOUR_LATER, e: taker.e - 2 * HOUR_LATER }],
+    ]),
+    lit: proposedOpen.uid,
+    onLight: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const over = canvasElement.querySelector<HTMLElement>(`[data-ghost-over="${proposedOpen.uid}"]`)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${taker.uid}"]`)
+    if (!over || !block) throw new Error('no lifted ghost or no block on its slot')
+    await expect(over).toBeVisible()
+    await expect(over).toHaveTextContent(proposedOpen.title)
+    await expect(Number(getComputedStyle(over).zIndex)).toBeGreaterThan(Number(getComputedStyle(block).zIndex))
+    await expect(getComputedStyle(over).pointerEvents).toBe('none')
+    await expect(canvasElement.querySelectorAll('[data-ghost-over]')).toHaveLength(1)
+  },
+}
+
 /** With nothing lit there is no line, and a ghost of a session moved for pace says only where it went. */
 export const NothingLitNoLine: Story = {
   args: {

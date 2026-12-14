@@ -45,8 +45,10 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "every event of a change is a row, grouped by the week of its new slot, a removed one by its old"
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const EveryMoveUnderItsWeek"
 - **PV-row-to-grid** (holds) Choosing a row turns the calendar to the week of its new slot and lights its block and
-  ghost; pointing at or focusing a row lights them.
+  ghost; pointing at or focusing a row lights them. The lit ghost is drawn above a moved block that stands on its old
+  slot.
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const ARowLightsAndTurnsTheCalendar"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitGhostStandsOverTheBlockOnItsSlot"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
 - **PV-grid-to-row** (holds) Pointing at or focusing a moved block or its ghost lights its row and scrolls the list to
   it.
