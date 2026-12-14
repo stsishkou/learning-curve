@@ -59,8 +59,7 @@ const shapeOf = (kind: EventKind): Shape => SHAPES[kind] ?? 'circle'
 
 /** A mark of the kind's shape, ringed in the surface color so stacked marks stay apart. */
 function Glyph({ shape, x, y, fill }: { shape: Shape; x: number; y: number; fill: string }) {
-  // A style, not the attribute: a course's derived colour is a var(), which an SVG attribute does not read.
-  const ring = { style: { fill }, stroke: 'var(--surface)', strokeWidth: 2 }
+  const ring = { fill, stroke: 'var(--surface)', strokeWidth: 2 }
   if (shape === 'triangle') {
     return (
       <path {...ring} d={`M${x},${y - R * 1.25}L${x + R * 1.15},${y + R * 0.85}L${x - R * 1.15},${y + R * 0.85}Z`} />
