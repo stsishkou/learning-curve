@@ -60,8 +60,10 @@ the week review, the next sitting of a session) and what follows a take ahead. R
 
 - **PL-pull-offer** (holds) While the step at the history's cursor is a take ahead stored today and its course has
   open sessions after now, the planner offers to re-balance them; it never re-balances by itself, the offer opens
-  the re-balance preview of that course, and Apply stores one step.
+  the re-balance preview of that course, the session taken ahead stays (RB-under-way-stays), its count is what the
+  re-balance takes, and Apply stores one step.
   Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "a take ahead at the cursor, stored today, offers its course with the open sessions after now"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "its count is what the re-balance from today takes: a session missed this morning, not the one under way"
   Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "no offer once another change follows it, after it is undone, or on another day"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterTakeAhead: Story"
   Why: the owner, 14 Dec (ruling 19): "offer a re-balance of the rest of that course, never automatic".

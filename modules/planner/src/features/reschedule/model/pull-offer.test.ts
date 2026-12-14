@@ -7,12 +7,14 @@ import {
   isSession,
   parseLocal,
   recordChange,
+  ymd,
   type HistoryView,
   type Plan,
   type PlanChange,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
+import { movingSessions } from '@lc/plan-domain/rebalance'
 import { describe, expect, test } from 'vitest'
 
 import { pullOffer } from './pull-offer'
@@ -53,6 +55,24 @@ describe('pullOffer', () => {
         parseLocal(e.start) > fixtureNow,
     )
     expect(offer).toMatchObject({ calendar: later.calendar, title: later.title, count: after.length })
+  })
+
+  test('its count is what the re-balance from today takes: a session missed this morning, not the one under way', () => {
+    const now = fixtureNow + 7 * 60_000
+    const missed: Plan['events'][number] = {
+      ...later,
+      uid: 'missed-this-morning',
+      start: `${ymd(now)}T08:00`,
+      end: `${ymd(now)}T09:00`,
+    }
+    const plan: Plan = { ...fixturePlan, events: [...fixturePlan.events, missed] }
+    const step = pullStep(plan, later.uid, now)
+    if (!step) throw new Error('no take ahead')
+    const after = applyEdits(plan, applyChange(plan, emptyEdits(), step)).plan
+    const moving = movingSessions(after, { calendar: later.calendar, from: ymd(now) }, now).map((e) => e.uid)
+    expect(moving).toContain('missed-this-morning')
+    expect(moving).not.toContain(later.uid)
+    expect(pullOffer(after, historyOf(plan, [step], instant), now)?.count).toBe(moving.length)
   })
 
   test('no offer once another change follows it, after it is undone, or on another day', () => {
