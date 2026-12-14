@@ -13,7 +13,7 @@ import {
   useLetterKeys,
 } from '@lc/ui'
 import { getRouteApi, Link, useMatches, useNavigate, useSearch } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { DocsButton } from './DocsButton'
 import { LanguageSwitcher } from './LanguageSwitcher'
@@ -54,8 +54,16 @@ function Switch({
   on: boolean
   flip: () => void
 }) {
+  const hintId = useId()
   return (
-    <button type="button" className={ROW} aria-pressed={on} data-tip={hint} onClick={flip}>
+    <button
+      type="button"
+      className={ROW}
+      aria-pressed={on}
+      aria-describedby={hint ? hintId : undefined}
+      data-tip={hint}
+      onClick={flip}
+    >
       <span aria-hidden className={`grid w-4 place-items-center ${on ? 'text-focus' : 'text-muted'}`}>
         {icon}
       </span>
@@ -63,6 +71,12 @@ function Switch({
       <span aria-hidden className="w-4 text-focus">
         {on ? '✓' : ''}
       </span>
+      {/* The tooltip shows only to a pointer; a screen reader hears the hint as the switch's description. */}
+      {hint && (
+        <span id={hintId} className="sr-only">
+          {hint}
+        </span>
+      )}
     </button>
   )
 }
