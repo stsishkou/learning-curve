@@ -1,6 +1,6 @@
 # Event shapes
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth:
+Reviewed: 2026-12-14 at de6a4bd. Source of truth:
 
 - `packages/plan-domain/src/core/types.ts` and `packages/plan-domain/src/core/kinds.ts`;
 - `packages/plan-domain/src/core/sittings.ts` and `packages/plan-domain/src/core/recurrence.ts`;
@@ -20,7 +20,8 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
   - A lab keeps its own scheduling rules: re-balance needs 2 free hours in a row for it, inside one window.
   - A quiz or an exam only marks the session; it moves and splits like any other (ruling of 30 Nov, 9fd01147).
 - **Sittings.** One session can be spread over linked sittings, made by `session.continue` and `event.split`.
-  - It counts once in the pace.
+  - Re-balance makes them too, as a last resort, when no free run before the deadline holds a session whole (RB-split-sittings, 14 Dec); the split rides in its `events.move` as `splits`, one undo step.
+  - It counts once in the pace, in re-balance too (RB-split-pace).
   - It is drawn as one bar, with a thread between the sittings in the week and the month.
 - **Personal event** (`kind: 'personal'`). It is busy or free and is never a session of a course. An all-day event added in the form is personal.
   - **«Личное» is the system calendar** (`system: true`, `isSystemCalendar`, 9 Dec): every plan has it; it cannot be removed or hidden, in the plan or the filter, and may be renamed and recoloured. Nothing in it is study. Rules: `docs/specs/time-away.md`, from TA-system-every-plan.
@@ -32,7 +33,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 ## Rules that hold
 
-- **Lengths are the plan's estimate.** A resized or split session keeps the length it was first planned with (59118eb). Placers do not change lengths.
+- **Lengths are the plan's estimate.** A resized or split session keeps the length it was first planned with (59118eb). Placers do not change lengths; re-balance's sittings split one, and their lengths add up to it.
 - **A session's own sittings never warn as overlaps** in its dialog (cb5217f).
 - **No view cuts a title.** What is stored is what is shown; only `titleOutside` adds the course, and it leaves alone a title that names a course itself (`course-title.test.ts`).
 - **Saving a calendar takes its own course off its sessions' titles,** exactly that lead and nothing else (`changes.test.ts`, "calendar.save takes the course off…"). This is how a plan with old titles is brought over.
@@ -45,7 +46,7 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 
 ## Trajectory
 
-- **A session split into sittings to fit short windows,** such as two 1 h lunch breaks for a 2 h session. Today no placer changes a session's shape. See [Re-balance](../features/placement/rebalance.md), Open.
+- **Sittings in the other placers.** Re-balance splits a session to fit short windows (14 Dec); free slot, New course and catch-up place whole sessions only. See [Placers](../features/placement/README.md).
 
 ## Lessons
 
