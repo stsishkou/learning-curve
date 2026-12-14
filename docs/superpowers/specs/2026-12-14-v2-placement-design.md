@@ -132,9 +132,10 @@ a day at the limit.
 
 ### Ruling 19: the offer after Take ahead
 
-Shown when all hold: the plan can be changed and re-balanced here; the step at the history's cursor is a
-`session.pull` stored today (Minsk); its session's course has open sessions after now; it was not dismissed on this
-page. It sits with the other notices above the calendar (`NoticeFold`).
+Shown when all hold: the plan can be changed and re-balanced here; the latest `session.pull` before the history's
+cursor was stored today (Minsk) and no re-balance of its course follows it; a re-balance of that course from today has
+sessions to take; it was not dismissed on this page. Steps elsewhere, or on the session taken ahead (finished, done,
+noted), leave it standing. It sits with the other notices above the calendar (`NoticeFold`).
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
@@ -146,7 +147,7 @@ page. It sits with the other notices above the calendar (`NoticeFold`).
 - «Перераспределить…» opens Перепланировать in Re-balance mode on that course from today, with its deadline as the
   finish while it is ahead (`rebalanceFrom`, the path of the runway's «Перепланировать» and W1's day-off offer). The
   dialog shows the preview and its price (moves, the finish before and after, the heaviest week); Apply stores one
-  `events.move`, one undo step, and the notice goes, since the step at the cursor is no longer the pull.
+  `events.move`, one undo step, and the notice goes, since a re-balance of its course now follows the pull.
 - ✕ hides it for that step. Undo of the pull also takes it away.
 - Phone (375 px): the text takes the first line(s), the button and ✕ the last, as the other notices.
 - Folded with the others under «N уведомлений» when there are several (`NoticeFold`), with its title «Взято вперёд:
@@ -230,7 +231,7 @@ Into a new `docs/specs/runway.md` (prefix RWY): **RWY-layers-pass**, **RWY-stage
 | The line after a move names the slot even within the budget. | One more line in the card; it goes on the next move. |
 | «+1 ч сверх недели» is ink, not red. | Over budget reads as information, not a fault; one class to make it red. |
 | The offer after Take ahead is a notice in the planner, not on the Mac. | A take ahead on the Mac shows the offer only when the planner is next open that day; a Mac line would need Swift and a WIN-link change. Recorded as placers Open. |
-| The offer lives while the pull is the step at the history's cursor and was stored today. | A pull followed by any other change (even a rename) loses its offer; the runway's «Перепланировать» stays. |
+| The offer stands for the latest take ahead of today until it is undone or its course is re-balanced; later steps elsewhere or on that session do not end it (the reviewer's ruling, 15 Dec). | An offer can stand all day after the person has moved on; ✕ lets it go. |
 | ✕ on the offer lasts for the page, not across reloads. | It comes back after a reload the same day while the pull is still the last step. |
 | A stage's "first session" is its earliest by start, done or not. | For a course half done, the click opens a done session; the next open one is one change of the filter. |
 | A click on another deadline stores `plan.countdown` (an undo step), not a view-only switch. | The choice stays after a reload and the Focus page's countdown follows it too; Undo or the countdown dialog sets it back. |

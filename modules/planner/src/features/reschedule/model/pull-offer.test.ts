@@ -1,4 +1,5 @@
 import {
+  DAY,
   applyChange,
   applyEdits,
   emptyEdits,
@@ -7,6 +8,7 @@ import {
   isSession,
   parseLocal,
   recordChange,
+  toLocalString,
   ymd,
   type HistoryView,
   type Plan,
@@ -75,9 +77,56 @@ describe('pullOffer', () => {
     expect(pullOffer(after, historyOf(plan, [step], instant), now)?.count).toBe(moving.length)
   })
 
-  test('no offer once another change follows it, after it is undone, or on another day', () => {
+  test('it outlives later steps: the session taken ahead finished and noted, and a change elsewhere', () => {
+    const finish: PlanChange = {
+      type: 'session.finish',
+      uid: later.uid,
+      actual: 50,
+      began: `${ymd(fixtureNow)}T12:40`,
+      paused: 0,
+    }
+    const done: PlanChange = { type: 'event.patch', uid: later.uid, patch: { done: true } }
     const rename: PlanChange = { type: 'plan.rename', title: 'Other' }
-    expect(pullOffer(fixturePlan, historyOf(fixturePlan, [pull, rename], instant), fixtureNow)).toBeNull()
+    const offer = pullOffer(fixturePlan, historyOf(fixturePlan, [pull, finish, done, rename], instant), fixtureNow)
+    expect(offer).toMatchObject({ calendar: later.calendar, title: later.title })
+  })
+
+  test('the latest take ahead of today is the one offered', () => {
+    const next = fixturePlan.events
+      .filter(
+        (e) =>
+          e.calendar !== later.calendar && isSession(e) && !e.done && parseLocal(e.start) > fixtureNow + 86_400_000,
+      )
+      .toSorted((a, b) => a.start.localeCompare(b.start))
+      .at(0)
+    if (!next) throw new Error('no session of another course')
+    const second = pullStep(fixturePlan, next.uid, fixtureNow)
+    if (!second) throw new Error('no second take ahead')
+    const offer = pullOffer(fixturePlan, historyOf(fixturePlan, [pull, second], instant), fixtureNow)
+    expect(offer?.calendar).toBe(next.calendar)
+  })
+
+  test('no offer once its course is re-balanced, after it is undone, or on another day', () => {
+    const last = fixturePlan.events
+      .filter((e) => e.calendar === later.calendar && isSession(e) && e.start > later.start)
+      .at(-1)
+    if (!last) throw new Error('no later session of the course')
+    const moves = [
+      {
+        uid: last.uid,
+        start: toLocalString(parseLocal(last.start) + DAY),
+        end: toLocalString(parseLocal(last.end) + DAY),
+      },
+    ]
+    const rebalanced: PlanChange = { type: 'events.move', moves, reason: 'rebalance', calendar: later.calendar }
+    expect(pullOffer(fixturePlan, historyOf(fixturePlan, [pull, rebalanced], instant), fixtureNow)).toBeNull()
+    const several: PlanChange = {
+      type: 'events.move',
+      moves,
+      reason: 'rebalance',
+      calendars: ['hfllm', later.calendar],
+    }
+    expect(pullOffer(fixturePlan, historyOf(fixturePlan, [pull, several], instant), fixtureNow)).toBeNull()
     const undone = historyOf(fixturePlan, [pull], instant)
     expect(pullOffer(fixturePlan, { ...undone, cursor: 0 }, fixtureNow)).toBeNull()
     expect(pullOffer(fixturePlan, historyOf(fixturePlan, [pull], instant - 86_400_000), fixtureNow)).toBeNull()

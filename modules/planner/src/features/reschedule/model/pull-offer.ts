@@ -1,4 +1,4 @@
-import { toMinsk, ymd, type HistoryView, type Plan } from '@lc/plan-domain'
+import { toMinsk, ymd, type HistoryView, type Plan, type PlanChange } from '@lc/plan-domain'
 import { movingSessions } from '@lc/plan-domain/rebalance'
 
 /** A take ahead the planner offers to follow with a re-balance of the rest of its course (PL-pull-offer). */
@@ -13,18 +13,28 @@ export interface PullOffer {
   count: number
 }
 
+/** Whether a stored change re-balanced the course `calendar` */
+const rebalances = (change: PlanChange, calendar: string) =>
+  change.type === 'events.move' &&
+  change.reason === 'rebalance' &&
+  (change.calendar === calendar || change.calendars?.includes(calendar) === true)
+
 /**
- * The offer to re-balance a course after one of its sessions was taken ahead: while the step at the history's
- * cursor is that take ahead, stored today (Minsk), and a re-balance of the course from today has sessions to take;
- * `now` is Minsk wall-clock ms. Null otherwise: another change, an undo or the next day ends it.
+ * The offer to re-balance a course after one of its sessions was taken ahead: for the latest take ahead stored today
+ * (Minsk) and not undone, until a re-balance of its course follows it, while that re-balance from today has sessions
+ * to take. Later steps elsewhere, or on the session taken ahead (finished, done, noted), leave it standing. `now` is
+ * Minsk wall-clock ms.
  */
 export function pullOffer(plan: Plan, history: HistoryView, now: number): PullOffer | null {
-  const step = history.steps[history.cursor - 1]
+  const done = history.steps.slice(0, history.cursor)
+  const at = done.findLastIndex((step) => step.change.type === 'session.pull')
+  const step = done[at]
   if (step?.change.type !== 'session.pull') return null
   if (ymd(toMinsk(Date.parse(step.at))) !== ymd(now)) return null
   const { uid } = step.change
   const session = plan.events.find((e) => e.uid === uid)
   if (!session) return null
+  if (done.slice(at + 1).some((later) => rebalances(later.change, session.calendar))) return null
   const count = movingSessions(plan, { calendar: session.calendar, from: ymd(now) }, now).filter(
     (e) => e.uid !== uid,
   ).length

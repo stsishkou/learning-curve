@@ -58,12 +58,16 @@ the week review, the next sitting of a session) and what follows a take ahead. R
 
 ## After a take ahead
 
-- **PL-pull-offer** (holds) While the step at the history's cursor is a take ahead stored today and its course has
-  open sessions after now, the planner offers to re-balance them; it never re-balances by itself, the offer opens
-  the re-balance preview of that course, the session taken ahead stays (RB-under-way-stays), its count is what the
-  re-balance takes, and Apply stores one step.
+- **PL-pull-offer** (holds) For the latest take ahead stored today and not undone, until a re-balance of its course
+  follows it, the planner offers to re-balance the course from today; steps elsewhere or on the session taken ahead
+  (finished, done, noted) leave the offer standing. It never re-balances by itself: the offer opens the re-balance
+  preview of that course, the session taken ahead stays (RB-under-way-stays), its count is what the re-balance takes,
+  and Apply stores one step.
   Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "a take ahead at the cursor, stored today, offers its course with the open sessions after now"
   Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "its count is what the re-balance from today takes: a session missed this morning, not the one under way"
-  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "no offer once another change follows it, after it is undone, or on another day"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "it outlives later steps: the session taken ahead finished and noted, and a change elsewhere"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "the latest take ahead of today is the one offered"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "no offer once its course is re-balanced, after it is undone, or on another day"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterTakeAhead: Story"
-  Why: the owner, 14 Dec (ruling 19): "offer a re-balance of the rest of that course, never automatic".
+  Why: the owner, 14 Dec (ruling 19): "offer a re-balance of the rest of that course, never automatic". How long it
+  stands: the review of W6, 15 Dec.
