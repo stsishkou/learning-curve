@@ -640,10 +640,16 @@ waiting for you are in the untracked `data/sync.json`. `Disconnect` signs out an
 connecting again picks them up. The app chooses the calendars' colours. Nothing is synced where the plan cannot be
 edited (`PLAN_READONLY=1`).
 
+Under `From the app`, a connection can also show the account's own calendars beside the plan, read-only. Their busy
+events block placement (re-balance, a free slot, the MCP tool) and never count toward the budget, and neither the AI
+chat nor the MCP server sees their titles. The web server reads them every ten minutes into the untracked
+`data/account-calendars.json`; nothing is shown where the plan is read-only. Outlook reads with the sign-in it syncs
+with; Google asks for a second sign-in that may read.
+
 ### Google Calendar
 
-The app sees only the calendars it made (scope `calendar.app.created`, no access to your address or other
-calendars). About ten minutes:
+The app sees only the calendars it made (scope `calendar.app.created`) and your address, which names the connection;
+it reads your other calendars only once you allow it under `From the app`. About ten minutes:
 
 1. [Turn on the Google Calendar API](https://console.cloud.google.com/flows/enableapi?apiid=calendar-json.googleapis.com);
    Google offers to make a project for it.
@@ -655,6 +661,8 @@ calendars). About ten minutes:
    then asks to connect again, and nothing is lost meanwhile.
 3. Under [Data access](https://console.cloud.google.com/auth/scopes), `Add or remove scopes`, paste
    `https://www.googleapis.com/auth/calendar.app.created` under `Manually add scopes`, add it to the table and save.
+   To show your own calendars under `From the app`, add `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+   and `https://www.googleapis.com/auth/calendar.events.readonly` the same way.
 4. Under [Clients](https://console.cloud.google.com/auth/clients), `Create client` of type **Web application**, with
    the address you open the planner at plus `/api/google/callback` (`http://localhost:3000/api/google/callback` for
    `pnpm run dev`) as its authorized redirect URI. Download the JSON Google offers: the secret is shown only then.

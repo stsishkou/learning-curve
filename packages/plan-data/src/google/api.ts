@@ -1,10 +1,14 @@
 // Node-only: the few Google Calendar API calls the sync makes, over `fetch`.
-import type { GoogleBody, GoogleEvent } from '@lc/plan-domain/sync'
+import type { GoogleBody, GoogleEvent, GoogleListEntry } from '@lc/plan-domain/sync'
 
 const API = 'https://www.googleapis.com/calendar/v3'
 const TIMEOUT = 20_000
 const TRIES = 5
 const PAGE = 250
+/** The most events Google gives on one page of a listing */
+const WIDE_PAGE = 2500
+/** What showing an account calendar's events takes: no description, location or other attendees' addresses */
+const SHOWN_FIELDS = 'items(id,status,summary,start,end,transparency,attendees(self,responseStatus)),nextPageToken'
 const SLOWED = new Set(['rateLimitExceeded', 'userRateLimitExceeded'])
 
 export class GoogleApiError extends Error {
@@ -20,6 +24,7 @@ export class GoogleApiError extends Error {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isEvent = (value: unknown): value is GoogleEvent => isRecord(value) && typeof value.id === 'string'
+const isEntry = (value: unknown): value is GoogleListEntry => isRecord(value) && typeof value.id === 'string'
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
 /** Google's word for what went wrong: the older `errors[].reason`, or the reason of the newer error details. */
@@ -127,6 +132,51 @@ export class GoogleCalendarApi {
     const found = [...items, ...(Array.isArray(page.items) ? page.items.filter(isEvent) : [])]
     const next = text(page.nextPageToken)
     return next ? this.page(calendar, syncToken, next, found) : { items: found, syncToken: text(page.nextSyncToken) }
+  }
+
+  /** Every calendar in the account's list, its own and the ones shared with it. Needs the calendar-list scope. */
+  async listCalendars(): Promise<GoogleListEntry[]> {
+    const entries: GoogleListEntry[] = []
+    let pageToken: string | undefined
+    do {
+      // oxlint-disable-next-line no-await-in-loop -- each page names the next one
+      const { data } = await this.send('GET', '/users/me/calendarList', {
+        query: { maxResults: String(PAGE), pageToken },
+      })
+      const page = isRecord(data) ? data : {}
+      if (Array.isArray(page.items)) entries.push(...page.items.filter(isEntry))
+      pageToken = text(page.nextPageToken) || undefined
+    } while (pageToken)
+    return entries
+  }
+
+  /**
+   * Every event of a calendar that touches the stretch from `timeMin` to `timeMax` (RFC 3339), each repeat of a
+   * series on its own; `missing` when the calendar is gone. Needs a scope that reads its events.
+   */
+  async listWindow(calendar: string, timeMin: string, timeMax: string): Promise<GoogleEvent[] | 'missing'> {
+    const items: GoogleEvent[] = []
+    let pageToken: string | undefined
+    do {
+      // oxlint-disable-next-line no-await-in-loop -- each page names the next one
+      const { status, data } = await this.send('GET', `/calendars/${encodeURIComponent(calendar)}/events`, {
+        query: {
+          singleEvents: 'true',
+          orderBy: 'startTime',
+          timeMin,
+          timeMax,
+          maxResults: String(WIDE_PAGE),
+          pageToken,
+          fields: SHOWN_FIELDS,
+        },
+        accept: [404, 410],
+      })
+      if (status === 404 || status === 410) return 'missing'
+      const page = isRecord(data) ? data : {}
+      if (Array.isArray(page.items)) items.push(...page.items.filter(isEvent))
+      pageToken = text(page.nextPageToken) || undefined
+    } while (pageToken)
+    return items
   }
 
   async getEvent(calendar: string, id: string): Promise<GoogleEvent | null> {

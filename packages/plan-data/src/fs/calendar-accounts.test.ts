@@ -13,8 +13,16 @@ import { createFsSyncState } from './sync-state'
 const TOKEN = 'https://app.example/token'
 const CALLBACK = 'http://localhost:3000/api/outlook/callback'
 
-const grant = (account: string, n: number) =>
-  Response.json({ access_token: `access-${account}`, refresh_token: `refresh-${account}-${n}`, expires_in: 3599 })
+/** `<account>+read` signs that account in with the reading scope granted too. */
+function grant(code: string, n: number) {
+  const account = code.replace(/\+read$/, '')
+  return Response.json({
+    access_token: `access-${account}`,
+    refresh_token: `refresh-${account}-${n}`,
+    expires_in: 3599,
+    scope: code.endsWith('+read') ? 'calendars read' : 'calendars',
+  })
+}
 
 /**
  * An app whose token endpoint hands out `access-<account>` for the code `code-<account>` and turns each refresh token
@@ -43,8 +51,13 @@ const connector = (provider: CalendarProvider): CalendarConnector => ({
     page: {},
     scopeOnToken: false,
     granted: () => true,
+    readScope: 'calendars read',
+    reads: (scope) => scope.split(' ').includes('read'),
   },
   adapter: () => {
+    throw new Error('No calendars in this test')
+  },
+  reader: () => {
     throw new Error('No calendars in this test')
   },
   problemOf: () => null,
@@ -79,7 +92,7 @@ const TODAY = {
 /** Signs `account` in from a sign-in started for `connection`, or for a new account when null. */
 async function signInAs(account: string, connection: string | null = null) {
   const { signIn } = accounts()
-  const address = new URL(await signIn.connectAddress('outlook', CALLBACK, connection))
+  const address = new URL(await signIn.connectAddress('outlook', CALLBACK, connection, false))
   return signIn.finishConnect('outlook', `code-${account}`, address.searchParams.get('state') ?? '')
 }
 
@@ -95,18 +108,24 @@ test("today's files load as the connection `outlook`, which keeps syncing everyt
   }
   writeFileSync(join(dir, 'sync.json'), JSON.stringify({ feed: { revisions: {} }, outlook: sync }))
   const { signIn, tokens } = accounts()
-  expect(await signIn.connections()).toEqual([{ id: 'outlook', provider: 'outlook', account: null, connectedAt: 5 }])
+  expect(await signIn.connections()).toEqual([
+    { id: 'outlook', provider: 'outlook', account: null, connectedAt: 5, reads: false },
+  ])
   const part = await createFsSyncState(dir, {}).calendarSync(DEFAULT_PLAN, 'outlook')
   expect(part).toMatchObject({ calendars: sync.calendars, lastRound: 9, error: 'offline' })
   expect(choicesOf(part)).toEqual(LEGACY_CHOICES)
 
   expect(await tokens.token(LOCAL_OWNER, 'outlook', false)).toBe('access-me')
-  expect(await signIn.connections()).toEqual([{ id: 'outlook', provider: 'outlook', account: 'me', connectedAt: 5 }])
+  expect(await signIn.connections()).toEqual([
+    { id: 'outlook', provider: 'outlook', account: 'me', connectedAt: 5, reads: false },
+  ])
   const { refreshToken: _moved, connectedAt: _since, ...client } = TODAY.outlook
   expect(JSON.parse(readFileSync(local(), 'utf8'))).toEqual({
     busyFeed: TODAY.busyFeed,
     outlook: client,
-    connections: { outlook: { provider: 'outlook', account: 'me', refreshToken: 'refresh-me-2', connectedAt: 5 } },
+    connections: {
+      outlook: { provider: 'outlook', account: 'me', refreshToken: 'refresh-me-2', connectedAt: 5, scope: 'calendars' },
+    },
   })
 })
 
@@ -139,8 +158,9 @@ test('a sign-in started for a connection comes back to it, unless another known 
   const me = await signInAs('me')
   expect(me.id).toBe('outlook')
   const { signIn } = accounts()
-  const state = new URL(await signIn.connectAddress('outlook', CALLBACK, 'outlook')).searchParams.get('state') ?? ''
-  expect(await signIn.pending('outlook', state)).toEqual({ connection: 'outlook' })
+  const state =
+    new URL(await signIn.connectAddress('outlook', CALLBACK, 'outlook', false)).searchParams.get('state') ?? ''
+  expect(await signIn.pending('outlook', state)).toEqual({ connection: 'outlook', reads: false })
   expect(await signIn.pending('outlook', 'never-started')).toBeNull()
   expect(await signIn.pending('google', state)).toBeNull()
   // An address the app does not tell keeps the connection, and its address.
@@ -149,4 +169,30 @@ test('a sign-in started for a connection comes back to it, unless another known 
   expect(other.id).not.toBe('outlook')
   const all = await accounts().signIn.connections()
   expect(all.map((c) => c.account)).toEqual(['me', 'other'])
+})
+
+test('a sign-in that reads asks for the reading scope and keeps what was granted; that connection asks again', async () => {
+  writeFileSync(local(), JSON.stringify({ google: { clientId: 'id', clientSecret: 'secret' } }))
+  const { signIn } = accounts()
+  const plain = await signIn.finishConnect(
+    'google',
+    'code-me',
+    new URL(await signIn.connectAddress('google', CALLBACK, null, false)).searchParams.get('state') ?? '',
+  )
+  expect(plain).toMatchObject({ id: 'google', reads: false })
+
+  const asking = new URL(await signIn.connectAddress('google', CALLBACK, 'google', true))
+  expect(asking.searchParams.get('scope')).toBe('calendars read')
+  const state = asking.searchParams.get('state') ?? ''
+  expect(await signIn.pending('google', state)).toEqual({ connection: 'google', reads: true })
+  // The person allowed reading on the app's page: the same account, now with the scope that reads.
+  const reading = await signIn.finishConnect('google', 'code-me+read', state)
+  expect(reading).toMatchObject({ id: 'google', reads: true })
+  expect(JSON.parse(readFileSync(local(), 'utf8'))).toMatchObject({
+    connections: { google: { scope: 'calendars read' } },
+  })
+
+  // Signing in again for any reason asks for reading too, so it is never lost.
+  const again = new URL(await signIn.connectAddress('google', CALLBACK, 'google', false))
+  expect(again.searchParams.get('scope')).toBe('calendars read')
 })

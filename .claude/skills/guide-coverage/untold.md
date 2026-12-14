@@ -108,6 +108,22 @@ Features built after the guide's pinned commit that no chapter tells.
   connection has a choice (Two-way, One-way, Send new plan calendars here) that is no `PlanChange`, and a history step
   names its connection. Visual: the stories `SeveralAccounts` of `Planner/Features/IntegrationsDialog` and
   `ChoosingCalendars`, `ConnectedWithChoices`, `UntickAsksFirst` of `Planner/Features/CalendarSyncDialog`.
+- **The person's own calendars beside the plan** (area: Planner)
+  Source: `docs/superpowers/specs/2026-12-14-v2-connections-from-design.md`,
+  `docs/superpowers/plans/2026-12-14-v2-connections-from.md`, `docs/specs/calendar-sync-from.md`; commits `54eb1bbd`,
+  `6c64e932`, `0fd43401`, `9a0ade1e`, `62644ea6`, `215be8c8`, `51f7c950`, `227bd703`. A new port, `AccountReader`
+  (`CalendarConnector.reader`), with a contract suite run by memory, Google and Outlook against their fakes; a new
+  store, `account-calendars.json` beside `sync.json`, written only by `plan-data/fs`; Google's second sign-in for the
+  read scopes (`no-read` when refused); a 10-minute read on the web server (`apps/web/src/server/reading.ts`) that the
+  MCP server, which never reads, relies on; `others.shown` for the owner only, and `otherBlocks`, untitled, for
+  re-balance. After review (15 Dec): `SyncStateStore.forgetAccountRead` on sign-out, the file owner-only and ignored,
+  declined invitations left out with the fields asked for narrowed (the fakes now answer only those), a read cycle held
+  with its services (`apps/web/src/server/cycle.ts`, tested with `node --test`), a sign-in that answers once listed,
+  and a kept whole day named «Занято» unless its own name is ticked. Chapter 18, `calendar-sync`, tells a connection
+  that only receives the plan. Visual: the stories `ShowsOwnCalendars`, `GoogleCannotReadYet`, `ReadFailed`,
+  `LongCalendarNames` of `Planner/Features/CalendarSyncDialog`, `OtherCalendars` of `Planner/Widgets/WeekGrid` and
+  `Planner/Page/PlannerPage`, `KeepingAnOtherDayByItsName` and `TheFreeSlotGoesAroundOtherCalendarsAhead` of
+  `Planner/Page/PlannerPage`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.
 - **Colour that holds in both themes, one meaning for red, and a switch for the letter keys** (area: UI kit)

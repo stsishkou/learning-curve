@@ -11,6 +11,7 @@ import {
   acceptCalendarProposals,
   disconnectCalendarFn,
   getCalendarStatuses,
+  getOtherCalendars,
   rejectCalendarProposals,
   saveCalendarChoicesFn,
   saveCalendarClientFn,
@@ -132,6 +133,16 @@ function PlannerRoute() {
               }
             : undefined,
         },
+        // The owner's own calendars: where the plan is read-only, nobody else sees them.
+        others:
+          view.access === 'owner'
+            ? {
+                load: async (from, to) => {
+                  const found = await getOtherCalendars({ data: { from, to } })
+                  return { calendars: [...found.calendars], events: [...found.events] }
+                },
+              }
+            : undefined,
         sync: calendars
           .filter((status) => status.writable)
           .map((status) => {

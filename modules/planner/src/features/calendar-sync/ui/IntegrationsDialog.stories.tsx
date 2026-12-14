@@ -23,6 +23,12 @@ const google: CalendarSyncStatus = {
   signInError: null,
   choices: LEGACY_CHOICES,
   choosing: false,
+  reads: false,
+  accountCalendars: [],
+  readAt: null,
+  readError: null,
+  readFailed: [],
+  readGone: [],
 }
 const outlook: CalendarSyncStatus = {
   ...google,
@@ -145,5 +151,25 @@ export const SeveralAccounts: Story = {
     await expect(body.queryByText(m.integrations_add_account({ app: m.sync_app_google() }))).toBeNull()
     await userEvent.click(body.getByRole('button', { name: m.integrations_add_account({ app: m.sync_app_outlook() }) }))
     await expect(args.onAdd).toHaveBeenCalledWith('outlook')
+  },
+}
+
+/** A connection that shows its account's own calendars in the planner says how many, after how it syncs. */
+export const ShowsCalendars: Story = {
+  args: {
+    apps: [
+      {
+        ...google,
+        reads: true,
+        choices: { ...LEGACY_CHOICES, shown: ['me@gmail.example'] },
+        accountCalendars: [{ id: 'me@gmail.example', name: 'me@gmail.example', color: '#039be5', main: true }],
+        readAt: Date.UTC(2026, 11, 15, 6, 40),
+      },
+      outlook,
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText(new RegExp(m.integrations_shown({ count: 1 })))).toBeVisible())
   },
 }

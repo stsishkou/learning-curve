@@ -28,6 +28,7 @@ export {
   type Countdown,
 } from './deadlines'
 export {
+  FREE_SLOT_DAYS,
   freeSlots,
   nearestFreeSlot,
   nextFreeSlot,

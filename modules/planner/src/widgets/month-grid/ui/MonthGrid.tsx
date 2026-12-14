@@ -35,7 +35,18 @@ import {
 } from 'react'
 
 import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
-import { AWAY_OFF, awayStyle, DayMarks, DoneMark, MissedMark, PickedMark, useAwayDays } from '../../../shared/ui'
+import {
+  AWAY_OFF,
+  awayStyle,
+  DayMarks,
+  DoneMark,
+  MissedMark,
+  otherStyle,
+  otherTitle,
+  PickedMark,
+  useAwayDays,
+  type OtherLayer,
+} from '../../../shared/ui'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -120,6 +131,11 @@ interface Props {
   onClearPicks?: (() => void) | undefined
   /** Present where the picks move together: a drag of a pick, one pick included, calls this with the days, not `onMove` */
   onMoveGroup?: ((shift: GroupShift) => void) | undefined
+  /**
+   * The account calendars shown beside the plan: each day lists their events after the plan's, with a ring in their
+   * calendar's colour, counted in "more" when they do not fit; a click opens the read-only card
+   */
+  others?: OtherLayer | undefined
 }
 
 /** The hatch of a day without study, as the week grid draws it */
@@ -142,6 +158,7 @@ export function MonthGrid({
   onPick,
   onClearPicks,
   onMoveGroup,
+  others,
 }: Props) {
   const turn = useEdgeTurn()
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -295,6 +312,10 @@ export function MonthGrid({
     return merged.filter((r) => r.preview || room-- > 0)
   }
   const shownOf = (day: number, list: Occurrence[]) => rowsOf(day, list).filter((row) => !row.preview).length
+  // The other calendars' events come after the plan's, in the rows the plan's leave.
+  const othersAll = (day: number) => others?.events.filter((o) => o.s < day + DAY && o.e > day) ?? []
+  const othersOf = (day: number) =>
+    othersAll(day).slice(0, Math.max(0, SHOWN - rowsOf(day, byDay.get(day) ?? []).length))
 
   const threadAt = drag ? undefined : [pointed, focused].flatMap((k) => items.filter((o) => eventKey(o) === k)).at(0)
   // A session of one sitting that is no part of a topic has nothing to join: the month is not faded for it.
@@ -456,13 +477,33 @@ export function MonthGrid({
                     </button>
                   )
                 })}
-                {list.length > shownOf(d, list) && (
+                {othersOf(d).map((o) => (
+                  <button
+                    key={`${o.calendar}-${o.s}-${o.title}`}
+                    type="button"
+                    data-other={o.calendar}
+                    className={`${CHIP} hover:bg-surface-2 ${o.free ? 'text-muted' : ''}`}
+                    style={otherStyle(others?.colorOf(o.calendar) ?? '')}
+                    onClick={() => others?.onOpen(o)}
+                  >
+                    <i
+                      aria-hidden
+                      className={`size-2 flex-none rounded-full border-2 border-(--other) ${o.free ? 'border-dashed' : ''}`}
+                    />
+                    <span className="min-w-0 truncate">
+                      {!o.allDay && <span className="text-muted tabular-nums">{hm(o.s)} </span>}
+                      {otherTitle(o, m.others_untitled())}
+                      <span className="sr-only">, {others?.nameOf(o.calendar)}</span>
+                    </span>
+                  </button>
+                ))}
+                {list.length + othersAll(d).length > shownOf(d, list) + othersOf(d).length && (
                   <button
                     type="button"
                     className="px-1 text-left text-[11.5px] text-muted hover:text-ink"
                     onClick={() => onPickDay(d)}
                   >
-                    {m.and_more({ count: list.length - shownOf(d, list) })}
+                    {m.and_more({ count: list.length + othersAll(d).length - shownOf(d, list) - othersOf(d).length })}
                   </button>
                 )}
               </div>

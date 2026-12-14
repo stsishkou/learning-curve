@@ -13,6 +13,7 @@ import {
   moduleOverruns,
   moveOccurrence,
   moveRepeats,
+  FREE_SLOT_DAYS,
   nearestFreeSlot,
   nowMinsk,
   occurrences,
@@ -42,11 +43,21 @@ import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
+import { blocksOf, type OtherEvent } from '@lc/plan-domain/sync'
 import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
-import { BusyFeedDialog, useBusy, type BusySource } from '../../../features/busy-overlay'
+import {
+  BusyFeedDialog,
+  OtherChips,
+  OtherEventCard,
+  useBusy,
+  useHiddenOthers,
+  useOthers,
+  type BusySource,
+  type OthersSource,
+} from '../../../features/busy-overlay'
 import {
   attentionOf,
   CalendarReviewBar,
@@ -77,7 +88,14 @@ import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { useSeenWeeks, WeekResult, WeekReviewDialog } from '../../../features/week-review'
 import { connectionName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
-import { DayOffAskDialog, RepeatScopeDialog, askedChanges, dayKindName, type AskedChanges } from '../../../shared/ui'
+import {
+  DayOffAskDialog,
+  OTHER_GREY,
+  RepeatScopeDialog,
+  askedChanges,
+  dayKindName,
+  type AskedChanges,
+} from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { MonthGrid } from '../../../widgets/month-grid'
@@ -130,6 +148,11 @@ export interface PlannerAbilities {
   library?: PlanLibrary | undefined
   /** Present when the host can read the person's own calendar: its busy time is drawn behind the plan */
   busy?: BusySource | undefined
+  /**
+   * Present where the owner can show account calendars beside the plan: their events are drawn read-only and study is
+   * placed around their busy time. Absent where the plan is read-only
+   */
+  others?: OthersSource | undefined
   /** The calendar apps the host can keep the plan in and read edits made there back from; absent where it cannot */
   sync?: readonly CalendarSyncSource[] | undefined
   /** Present when the host can work out a re-balance of a calendar: the Reschedule dialog then offers it */
@@ -168,6 +191,7 @@ export interface PlannerPageProps {
 }
 
 const NO_CALENDARS: ReadonlySet<string> = new Set()
+const otherKeyOf = (o: OtherEvent) => `${o.calendar}|${o.s}|${o.e}|${o.title}`
 const NO_APPS: readonly CalendarSyncSource[] = []
 
 /**
@@ -198,7 +222,7 @@ const CALENDAR_ID = 'plan-calendar'
  */
 export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPageProps) {
   const { search, onSearchChange } = url
-  const { library, busy, sync, rebalance, focus: onFocus, notes: notesSource } = abilities ?? {}
+  const { library, busy, others: othersSource, sync, rebalance, focus: onFocus, notes: notesSource } = abilities ?? {}
   const { renderActions, renderExport, commands } = slots ?? {}
   const now = useNow()
   const mod = useModKey()
@@ -291,12 +315,50 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   // What the calendar shows: a week, or the weeks of the month grid.
   const shownFrom = view === 'month' ? nav.monthGridStart : weekStart
-  const taken = useBusy(busy, shownFrom, shownFrom + (view === 'month' ? nav.monthWeeks : 1) * 7 * DAY)
+  const shownTo = shownFrom + (view === 'month' ? nav.monthWeeks : 1) * 7 * DAY
+  const taken = useBusy(busy, shownFrom, shownTo)
+  // A server read changes some connection's read time: the other calendars are read again then.
+  const readKey = apps.statuses.map((status) => `${status.connection}:${status.readAt ?? ''}`).join(' ')
+  const others = useOthers(othersSource, shownFrom, shownTo, readKey)
+  // The placers look ahead from today whatever is on screen: what they go around is read for their own stretch.
+  const placeFrom = startOfDay(now ?? nowMinsk())
+  const placing = useOthers(othersSource, placeFrom, placeFrom + (FREE_SLOT_DAYS + 1) * DAY, readKey)
+  const hiddenOthers = useHiddenOthers()
+  const [openOther, setOpenOther] = useState<OtherEvent | null>(null)
   // A whole busy day of a connected calendar is drawn until it is kept as time away; then «Личное» shows it.
   const busyShown = useMemo(
     () => taken.blocks.filter((b) => !b.allDay || !keptAway(wholePlan, b)),
     [taken.blocks, wholePlan],
   )
+  // The same for a whole day of an other calendar; one hidden from the grids still takes its time.
+  const othersShown = useMemo(
+    () =>
+      others.events.filter(
+        (o) =>
+          !hiddenOthers.hidden.has(o.calendar) &&
+          (!o.allDay ||
+            o.free ||
+            // One kept under its kind's name cannot be told from another kept so that day; the day is away either way.
+            ![o.title, ''].some((title) => keptAway(wholePlan, { title, s: o.s, e: o.e, allDay: true }))),
+      ),
+    [others.events, hiddenOthers.hidden, wholePlan],
+  )
+  const otherLayer = useMemo(() => {
+    const byKey = new Map(others.calendars.map((c) => [c.key, c]))
+    return {
+      events: othersShown,
+      colorOf: (key: string) => byKey.get(key)?.color ?? OTHER_GREY,
+      nameOf: (key: string) => byKey.get(key)?.name ?? '',
+      onOpen: setOpenOther,
+    }
+  }, [others.calendars, othersShown])
+  // What every placer on this page goes around: the busy calendar's time and the other calendars' busy events.
+  const occupied = useMemo(() => {
+    // An event read for the screen and for the placers counts once.
+    const keys = new Set(others.events.map(otherKeyOf))
+    const ahead = placing.events.filter((o) => !keys.has(otherKeyOf(o)))
+    return [...taken.blocks, ...blocksOf([...others.events, ...ahead], true)].toSorted((a, b) => a.s - b.s)
+  }, [taken.blocks, others.events, placing.events])
   // A change made without a form that newly keeps study off days with open sessions waits for the ask; a drop opens
   // it after the click that ends the drag, as the repeat prompt does.
   const [dayOffAsked, setDayOffAsked] = useState<AskedChanges | null>(null)
@@ -489,7 +551,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             length: o.e - o.s,
             preferHour: new Date(o.s).getUTCHours(),
             except: { uid: o.uid, s: o.s, e: o.e, study: o.calendar !== 'personal' },
-            busy: taken.blocks,
+            busy: occupied,
             calendar: o.calendar,
           })
           if (!slot) return null
@@ -507,7 +569,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     plan,
     hidden,
     wholePlan,
-    busy: taken.blocks,
+    busy: occupied,
     change: session.change,
     focus: onFocus,
     select: selectSitting,
@@ -989,6 +1051,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           onShowAll={hidden.size ? showAll : undefined}
           onManage={canEdit ? () => dialogs.show('calendars') : undefined}
         />
+        <OtherChips calendars={others.calendars} hidden={hiddenOthers.hidden} onToggle={hiddenOthers.toggle} />
       </PlannerToolbar>
       {/* There from the start, whether or not anything is picked: a region added with its text is not always read. */}
       <p role="status" className="sr-only">
@@ -1023,6 +1086,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               secondZone={secondZone}
               busy={busyShown}
               onKeepAway={canEdit ? keepAway : undefined}
+              others={othersSource ? otherLayer : undefined}
               selectedKey={selectedKey}
               picked={selection.members}
               onPick={selection.on ? selection.pick : undefined}
@@ -1051,6 +1115,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onPick={selection.on ? selection.pick : undefined}
               onClearPicks={selection.on ? selection.clear : undefined}
               onMoveGroup={selection.on ? selection.moveBy : undefined}
+              others={othersSource ? otherLayer : undefined}
             />
           )}
           {view === 'year' && (
@@ -1152,7 +1217,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           drafting.show(draft)
           followSoon(startOfDay(parseLocal(draft.start)))
         }}
-        busy={taken.blocks}
+        busy={occupied}
         anchor={dialogAnchor}
         reminders={reminders.supported ? reminders : undefined}
         onTimeOff={
@@ -1361,6 +1426,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         now={now}
         onChoose={setZone}
         onClose={() => dialogs.hide('zone')}
+      />
+      <OtherEventCard
+        event={openOther}
+        calendar={others.calendars.find((c) => c.key === openOther?.calendar) ?? null}
+        onKeepAway={canEdit ? keepAway : undefined}
+        onClose={() => setOpenOther(null)}
       />
       <BusyFeedDialog
         open={dialogs.isOpen('busy')}
