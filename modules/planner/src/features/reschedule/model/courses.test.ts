@@ -2,7 +2,7 @@ import { fixturePlan } from '@lc/plan-domain/fixtures'
 import { WORK_DAYS, windowsOn } from '@lc/plan-domain/rebalance'
 import { describe, expect, test } from 'vitest'
 
-import { arrange, defaultOrder, moveCourse, severalRequest } from './courses'
+import { arrange, defaultOrder, keepsItsPace, moveCourse, severalRequest } from './courses'
 
 const FROM = '2026-12-07'
 const windows = windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' })
@@ -81,5 +81,12 @@ describe('severalRequest', () => {
       also: [{ calendar: 'hfllm', target: { mode: 'rhythm', perDay: 1 } }],
     })
     expect(request?.deadline).toBeUndefined()
+  })
+})
+
+describe('keepsItsPace', () => {
+  test('a course whose pace is an offered rhythm keeps it; one between two is moved to the nearer and does not', () => {
+    expect(keepsItsPace(fixturePlan, 'hfllm', FROM)).toBe(true)
+    expect(keepsItsPace(fixturePlan, 'pypy', FROM)).toBe(false)
   })
 })

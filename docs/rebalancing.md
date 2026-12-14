@@ -454,7 +454,9 @@ course's moves and `calendars`, every course named, beside `calendar`, the first
 listed in order of priority: the nearest deadline first, then the ones without one in the order of the Calendars
 list. ↑ and ↓ move a course, and the order is the request. Each row has its deadline field; a course without a
 deadline keeps the offered rhythm nearest to the one it has now, and the row says which. The answer is the whole in a
-line, then a card per course, saying when a course gives way to the ones above and ends later. The MCP tool takes
+line, what binds every course said once under it, then a card per course. A course on its own pace that ends later
+is said to give way to the ones above; one kept at the offered rhythm nearest to its pace is not, since that alone
+moves its finish (Practical Python, at 0.65 a study day kept at one in two, ends 27 days later by it). The MCP tool takes
 `also` as `[{ calendar, mode, perDay?, deadline? }]` and answers `courses` beside the update.
 
 **Time.** On a copy of this repository's plan on 14 December 2026, from 08:00, with the 12 h budget and the study

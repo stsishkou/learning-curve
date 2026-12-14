@@ -215,7 +215,9 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const CourseOrderChangesTheRequest:"
   Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the order of the Calendars list"
 - **RB-gain-each** (holds) With several courses, the dialog says the whole in a line and gives each course a card:
-  its gain, whether it gives way to the courses above, its moves, and what is late or left out.
+  its gain, its moves, and what is late or left out. A reason that binds every course is said once, under the whole.
+  A course below another that keeps the pace it has now and ends later is said to give way; one kept at the offered
+  rhythm nearest to its pace is not, since that pace alone moves its finish.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ACardPerCourse:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralWithNothingToChange:"
 - **RB-busy-calendar** (holds) The person's calendar is read for busy time. When it does not answer, its busy time is

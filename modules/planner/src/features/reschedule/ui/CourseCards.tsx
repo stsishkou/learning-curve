@@ -11,7 +11,12 @@ interface Props {
   result: RebalanceAnswer | null
   working: boolean
   error: string
+  /** The courses that keep the pace they have now: only for those does a later finish mean they give way */
+  steady: ReadonlySet<string>
 }
+
+type Reason = RebalanceReport['reasons'][number]
+const keyOf = (reason: Reason) => JSON.stringify(reason)
 
 const DIM = (working: boolean) => (working ? 'opacity-60' : '')
 
@@ -26,21 +31,29 @@ function wholeText(report: RebalanceReport, courses: number): string {
   return `${m.reschedule_courses({ count: courses })}: ${m.reschedule_moves({ count: report.moved })}. ${peak}`
 }
 
+interface CardProps {
+  report: RebalanceReport
+  /** Below another course, and keeping its pace: a later finish is the room it leaves to the courses above */
+  yields: boolean
+  /** Reasons the whole says once */
+  said: ReadonlySet<string>
+  working: boolean
+}
+
 /** What one course gets: its gain, whether it gives way to the courses above, what moves and what finds no room. */
-function CourseCard({ report, below, working }: { report: RebalanceReport; below: boolean; working: boolean }) {
+function CourseCard({ report, yields, said, working }: CardProps) {
   const gain = gainOf(report)
   const parts = [
     m.reschedule_moves({ count: report.moved }),
     m.reschedule_unplaced({ count: report.unplaced }),
     report.late ? m.reschedule_late({ count: report.late }) : null,
   ].filter((part) => part !== null)
-  // The search's time limit is said once for the whole, not on every card.
-  const reasons = report.reasons.filter((r) => r.kind !== 'not-proven')
+  const reasons = report.reasons.filter((r) => r.kind !== 'not-proven' && !said.has(keyOf(r)))
   return (
     <div className={`grid gap-1 ${DIM(working)}`}>
       <p className="text-[13.5px]/[1.45] text-ink">
         {gainText(report)}
-        {below && gain.kind === 'change' && gain.days !== null && gain.days > 0 && ` ${m.reschedule_gives_way()}`}
+        {yields && gain.kind === 'change' && gain.days !== null && gain.days > 0 && ` ${m.reschedule_gives_way()}`}
       </p>
       {gain.kind !== 'nothing' && <p className="text-[13px] text-muted">{parts.join(' · ')}</p>}
       {reasons.length > 0 && (
@@ -58,7 +71,7 @@ function CourseCard({ report, below, working }: { report: RebalanceReport; below
  * A re-balance of several courses: the whole in a line, then a card per course in order of priority. While a newer
  * answer is worked out the last one stays, dimmed; with nothing to change there are no cards.
  */
-export function CourseCards({ plan, result, working, error }: Props) {
+export function CourseCards({ plan, result, working, error, steady }: Props) {
   if (error) {
     return (
       <p className="text-[13px] text-today-ink" role="alert">
@@ -78,6 +91,11 @@ export function CourseCards({ plan, result, working, error }: Props) {
   const courses = result.courses ?? []
   const nothing = gainOf(result.report).kind === 'nothing'
   const unproven = result.report.reasons.some((r) => r.kind === 'not-proven')
+  // What binds every course alike (the search's time limit, the same days off) is said once, under the whole.
+  const shared = result.report.reasons.filter(
+    (r) => r.kind !== 'not-proven' && courses.every(({ report }) => report.reasons.some((o) => keyOf(o) === keyOf(r))),
+  )
+  const said = new Set(shared.map(keyOf))
   return (
     <div className="grid gap-2" role="status" aria-busy={working}>
       <p className={`text-[14.5px]/[1.45] font-medium text-ink ${DIM(working)}`}>
@@ -85,6 +103,13 @@ export function CourseCards({ plan, result, working, error }: Props) {
       </p>
       {working && <p className="text-[13px] text-muted">{m.reschedule_working()}</p>}
       {unproven && <p className="text-[13px] text-muted">{m.reschedule_reason_not_proven()}</p>}
+      {!nothing && shared.length > 0 && (
+        <ul className={`grid list-disc gap-0.5 pl-5 text-[13px]/[1.45] text-muted ${DIM(working)}`}>
+          {shared.map((reason) => (
+            <li key={keyOf(reason)}>{reasonText(reason)}</li>
+          ))}
+        </ul>
+      )}
       {!nothing && (
         <ol className="grid gap-1.5">
           {courses.map(({ calendar, report }, i) => {
@@ -100,7 +125,7 @@ export function CourseCards({ plan, result, working, error }: Props) {
                   <Dot className="size-2.5" />
                   <span className="truncate">{course?.name ?? calendar}</span>
                 </span>
-                <CourseCard report={report} below={i > 0} working={working} />
+                <CourseCard report={report} yields={i > 0 && steady.has(calendar)} said={said} working={working} />
               </li>
             )
           })}

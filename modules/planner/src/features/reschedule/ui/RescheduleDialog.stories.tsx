@@ -195,7 +195,8 @@ export const SeveralCoursesInOrder: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: m.reschedule_rebalance() }))
-    await expect(body.getByText(m.reschedule_need_calendar())).toBeVisible()
+    // The dialog grows in: its content is visible once that is over.
+    await waitFor(() => expect(body.getByText(m.reschedule_need_calendar())).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: m.reschedule_move() }))
     await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
     await expect(body.queryByRole('checkbox', { name: m.shift_all() })).toBeNull()
@@ -300,12 +301,31 @@ export const CourseOrderChangesTheRequest: Story = {
 const paragraph = (text: string) => (_: string, element: Element | null) =>
   element?.tagName === 'P' && element.textContent === text
 
+/** The same days off bind every course */
+const holidays = { kind: 'days-off', days: ['2026-12-31', '2027-01-01'] } as const
+/** Practical Python, at about 0.65 sessions a study day, kept at one in two days: it ends later by its pace alone */
+const slower = (): RebalanceResult => {
+  const { courses = [], ...rest } = several()
+  return {
+    ...rest,
+    report: { ...rest.report, reasons: [holidays] },
+    courses: courses.map(({ calendar, report: own }) => ({
+      calendar,
+      report: {
+        ...(calendar === 'pypy' ? report({ moved: 2, finish: '2027-04-05', finishBefore: '2027-03-09' }) : own),
+        reasons: [holidays],
+      },
+    })),
+  }
+}
+
 /**
- * The whole in a line, then a card per course in order: the course first in line ends sooner, the one below gives
- * way and ends later, and the last has nothing to change.
+ * The whole in a line, then a card per course in order: the course first in line ends sooner, the one below on its
+ * own pace gives way and ends later. A course ends later by its pace alone when that pace is the offered rhythm
+ * nearest to its own: it is not said to give way. What binds every course is said once, under the whole.
  */
 export const ACardPerCourse: Story = {
-  args: { rebalance: fn(async () => several()) },
+  args: { rebalance: fn(async () => slower()) },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
@@ -316,7 +336,12 @@ export const ACardPerCourse: Story = {
     await expect(body.getByText(paragraph(sooner))).toBeVisible()
     const later = `${m.reschedule_gain_later({ count: 14, day: fmtDay(day('2027-03-03')) })} ${same} ${m.reschedule_gives_way()}`
     await expect(body.getByText(paragraph(later))).toBeVisible()
-    await expect(body.getByText(paragraph(m.reschedule_gain_nothing()))).toBeVisible()
+    const paced = `${m.reschedule_gain_later({ count: 27, day: fmtDay(day('2027-04-05')) })} ${same}`
+    await expect(body.getByText(paragraph(paced))).toBeVisible()
+    const daysOff = m.reschedule_reason_days_off({
+      days: ['2026-12-31', '2027-01-01'].map((d) => fmtShort(day(d))).join(', '),
+    })
+    await expect(body.getAllByText(daysOff)).toHaveLength(1)
   },
 }
 

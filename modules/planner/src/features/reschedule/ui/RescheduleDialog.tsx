@@ -37,7 +37,7 @@ import {
   studyTimeProblem,
   studyTimeText,
 } from '../../../shared/ui'
-import { arrange, defaultOrder, moveCourse, severalRequest } from '../model/courses'
+import { arrange, defaultOrder, keepsItsPace, moveCourse, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
@@ -157,6 +157,7 @@ function RescheduleForm({
   const [calendar = ''] = calendars.length === 1 ? calendars : []
   const several = rebalancing && calendars.length > 1
   const courseDeadline = (id: string) => deadlines[id] ?? deadlineOf(plan, id) ?? ''
+  const steady = new Set(order.filter((id) => !(courseDeadline(id) > from) && keepsItsPace(plan, id, from)))
   // A deadline on or before the first day cannot be aimed at: it is kept, but not sent.
   const due = deadline > from ? deadline : ''
   const lastDay = calendar ? (movingSessions(plan, { calendar, from }).at(-1)?.start.slice(0, 10) ?? '') : ''
@@ -501,7 +502,7 @@ function RescheduleForm({
                 onDeadline={(id, value) => setDeadlines({ ...deadlines, [id]: value })}
               />
               {room}
-              {request && <CourseCards plan={plan} {...outcome} />}
+              {request && <CourseCards plan={plan} {...outcome} steady={steady} />}
               {request && result && !outcome.working && (
                 <Options
                   answer={comparing ? more.result : null}

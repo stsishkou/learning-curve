@@ -44,6 +44,15 @@ export function moveCourse(order: readonly string[], id: string, step: -1 | 1): 
 export const paceOf = (plan: Plan, calendar: string, from: string) =>
   nearestRhythm(currentRhythm(plan, calendar, from) ?? 1)
 
+/**
+ * Whether `paceOf` is the pace the course has now, within a tenth. A course moved to the nearer offered rhythm ends
+ * later or sooner by that alone, so a later finish says nothing about the courses above it.
+ */
+export function keepsItsPace(plan: Plan, calendar: string, from: string): boolean {
+  const now = currentRhythm(plan, calendar, from)
+  return now !== null && Math.abs(paceOf(plan, calendar, from) / now - 1) <= 0.1
+}
+
 interface SeveralInput {
   /** The courses in order of priority */
   order: readonly string[]
