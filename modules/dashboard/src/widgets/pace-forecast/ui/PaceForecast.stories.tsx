@@ -1,6 +1,15 @@
 import { fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, MIN_LOGGED, doneWithoutTime, isSession, parseLocal, ymd, type Plan } from '@lc/plan-domain'
+import {
+  DAY,
+  MIN_LOGGED,
+  doneWithoutTime,
+  isSession,
+  parseLocal,
+  ymd,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -170,6 +179,35 @@ export const OnePaceForDateAndRange: Story = {
     await expect(row.getByText(asRead(m.dash_forecast_range({ likely: date, late: date })))).toBeVisible()
     await expect(row.getByText(m.dash_forecast_range_all())).toBeVisible()
     await expect(courseRow(canvasElement, args.plan, 'certs').queryByText(m.dash_forecast_range_all())).toBeNull()
+  },
+}
+
+const minutesOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / 60_000
+/** The first `count` sessions of a course; of the certificates, the done ones */
+const firstOf = (calendar: string, count: number) =>
+  fixturePlan.events
+    .filter((e) => e.calendar === calendar && isSession(e) && (calendar !== 'certs' || e.done))
+    .slice(0, count)
+    .map((e) => e.uid)
+const timed = new Set([...firstOf('certs', 3), ...firstOf('hfllm', MIN_LOGGED)])
+
+/**
+ * Three of the certificates' done sessions logged and six of the LLM course's: every course together has enough, but
+ * the certificates, whose deadline the page counts to, have too few of their own, so their forecast borrows.
+ */
+const borrowing: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (timed.has(e.uid) ? { ...e, done: true, actual: minutesOf(e) } : e)),
+}
+
+/** The line under the table names the pace the deadline's course borrows, as its row does (SC-forecast-named). */
+export const DeadlineLineNamesTheBorrowedPace: Story = {
+  args: { plan: borrowing },
+  play: async ({ canvasElement, args }) => {
+    await expect(paceForecast(args.plan, fixtureNow, 'certs').basis).toBe('all')
+    const tail = ` · ${m.dash_forecast_range_all()}`
+    const line = within(canvasElement).getByText((_, el) => el?.tagName === 'P' && el.textContent.endsWith(tail))
+    await expect(line).toBeVisible()
   },
 }
 

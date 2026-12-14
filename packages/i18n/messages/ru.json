@@ -479,6 +479,7 @@
   "dash_days": "{count} дн.",
   "dash_forecast_vs_target": "прогноз к цели: {verdict}",
   "dash_forecast_vs_target_plan": "прогноз по плану: {verdict}",
+  "dash_forecast_vs_target_all": "прогноз по темпу всех курсов: {verdict}",
   "dash_burnup": "Часы нарастающим итогом",
   "dash_burnup_hint": "План растёт до общего числа часов; зелёная линия — сколько уже выполнено.",
   "dash_burnup_range": "диапазон 50–90 %",

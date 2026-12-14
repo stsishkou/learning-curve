@@ -465,6 +465,7 @@
   "dash_days": "{count} d",
   "dash_forecast_vs_target": "forecast vs target: {verdict}",
   "dash_forecast_vs_target_plan": "forecast as planned: {verdict}",
+  "dash_forecast_vs_target_all": "forecast at every course's pace: {verdict}",
   "dash_burnup": "Hours added up",
   "dash_burnup_hint": "The plan climbs to the total; the green line is what is done so far.",
   "dash_burnup_range": "50–90% range",

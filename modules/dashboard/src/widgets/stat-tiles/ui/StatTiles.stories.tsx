@@ -1,8 +1,8 @@
 import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, isSession, parseLocal, startOfDay, type Plan } from '@lc/plan-domain'
+import { DAY, MIN_LOGGED, isSession, parseLocal, startOfDay, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { planStats } from '@lc/plan-domain/insights'
+import { paceForecast, planStats } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -49,6 +49,34 @@ export const MeasuredForecast: Story = {
     await expect(
       within(canvasElement).getByText(m.dash_forecast_vs_target({ verdict: m.gap_spare({ count: 6 }) })),
     ).toBeVisible()
+  },
+}
+
+const minutesOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / 60_000
+/** The first `count` sessions of a course; of the certificates, the done ones */
+const firstOf = (calendar: string, count: number) =>
+  fixturePlan.events
+    .filter((e) => e.calendar === calendar && isSession(e) && (calendar !== 'certs' || e.done))
+    .slice(0, count)
+    .map((e) => e.uid)
+const timed = new Set([...firstOf('certs', 3), ...firstOf('hfllm', MIN_LOGGED)])
+
+/**
+ * Three of the certificates' done sessions logged and six of the LLM course's: every course together has enough, but
+ * the certificates, whose deadline the page counts to, have too few of their own, so their forecast borrows.
+ */
+const borrowing: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (timed.has(e.uid) ? { ...e, done: true, actual: minutesOf(e) } : e)),
+}
+
+/** The deadline's course borrows every course's pace: the note says so (SC-forecast-named). */
+export const ForecastAtEveryCoursesPace: Story = {
+  args: { plan: borrowing, stats: planStats(borrowing, fixtureNow) },
+  play: async ({ canvasElement, args }) => {
+    await expect(paceForecast(args.plan, fixtureNow, 'certs').basis).toBe('all')
+    const label = m.dash_forecast_vs_target_all({ verdict: '' }).trim()
+    await expect(within(canvasElement).getByText(label, { exact: false })).toBeVisible()
   },
 }
 

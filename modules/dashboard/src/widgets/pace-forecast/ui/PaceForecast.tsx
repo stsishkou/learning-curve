@@ -322,6 +322,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                   : m.gap_on_time(),
           })}
           {towards?.forecast.basis === 'plan' && ` · ${m.dash_forecast_by_plan()}`}
+          {towards?.forecast.basis === 'all' && ` · ${m.dash_forecast_range_all()}`}
         </p>
       )}
     </Card>

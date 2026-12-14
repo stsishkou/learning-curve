@@ -113,6 +113,8 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OnePaceForDateAndRange: Story"
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const MeasuredForecast: Story"
   Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const DeadlineLineNamesTheBorrowedPace: Story"
   Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says which pace each forecast took: every course borrows, then by plan while too few are logged"
 - **SC-forecast-finished** (holds) A course with no open session has no forecast date, no range and no pace named.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course with nothing open has no date, no range and no pace named (SC-forecast-finished)"
