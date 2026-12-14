@@ -94,7 +94,7 @@ export function Hint({ title, text, children, className = '', touch = false }: H
     <>
       <button
         type="button"
-        className={`lc-hint-mark ${touch ? 'group -mx-[11px] inline-grid size-11 flex-none place-items-center' : `${CIRCLE} motion-safe:hover:scale-110`} ${className}`}
+        className={`lc-hint-mark ${touch ? 'group/hint -mx-[11px] inline-grid size-11 flex-none place-items-center' : `${CIRCLE} motion-safe:hover:scale-110`} ${className}`}
         style={{ anchorName: anchor }}
         aria-label={title}
         data-tip={title}
@@ -103,7 +103,7 @@ export function Hint({ title, text, children, className = '', touch = false }: H
         onClick={(e) => e.stopPropagation()}
       >
         {touch ? (
-          <span className={`${CIRCLE} motion-safe:group-hover:scale-110`}>
+          <span className={`${CIRCLE} motion-safe:group-hover/hint:scale-110`}>
             <CircleHelp size={14} aria-hidden />
           </span>
         ) : (
