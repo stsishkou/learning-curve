@@ -111,8 +111,9 @@ windows themselves are in `rebalance-room.md`.
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "the offer puts the real hours on the study days, counts what starts outside and the room a week holds"
   Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const RealHoursFillTheEditor"
 - **LOOP-hours-progress** (holds) Progress shows the measured sittings by real time against the study windows, with
-  how many started outside.
+  how many started outside, counting every course, hidden or not, as Settings does.
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const WhereYouStudy"
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const StudyHoursCountHiddenCourses"
 - **LOOP-hours-link** (holds) Progress opens Settings with `?open=settings`; closing Settings takes the parameter
   off, so a reload or a step back does not open it again.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SettingsFromALinkClosesForGood"

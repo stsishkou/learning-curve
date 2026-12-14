@@ -182,7 +182,8 @@ export function DashboardPage({
         <CourseBars plan={plan} now={now} byLabel={labelled && byLabel} />
       </div>
 
-      <StudyHours plan={plan} now={now} onStudyTime={onStudyTime} />
+      {/* The study windows hold every course, hidden or not: the card counts what Settings offers from. */}
+      <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />
 
       <ModuleOverruns plan={plan} />
 
