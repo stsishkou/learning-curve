@@ -8,10 +8,10 @@ import { newestOnly } from '../queue'
 import { ok, type Result } from '../result'
 import { placeOf } from './place'
 
-/** Re-balances one calendar of the plan in view around the busy time of its owner's own calendar. */
+/** Re-balances one calendar of the plan in view, or several in one room, around the busy time of its owner's own calendar. */
 export interface RebalanceService {
   /**
-   * Works out where the sessions of `request.calendar` would go; nothing is stored, so a reader may ask too, and the
+   * Works out where the sessions of `request.calendar` (and of `request.also`) would go; nothing is stored, so a reader may ask too, and the
    * dialog applies the moves as an ordinary change. One request at a time: a solve takes the server's thread. A
    * request still waiting when a newer one comes is dropped and rejects with `Superseded`, since the dialog keeps
    * only the newest answer. Answers `signed-out` or `not-found` as the plan's own reads do.

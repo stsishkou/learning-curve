@@ -27,6 +27,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "takes the courses after the first in order of priority, each with its own target and deadline"
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a course on pause takes none of those days; the other course studies on them"
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "the order holds inside each course and never between two"
+  Pin: `apps/mcp/src/server.test.ts` "rebalance_calendar with further courses answers one update naming them all, and a report per course"
   Why: "re-balance moves several courses at once in one shared room, each with its own priority and deadline" (the
   owner, 14 Dec, "as recommended").
 - **RB-what-stays** (holds) Reviews, done sessions and sessions before the first day never move.

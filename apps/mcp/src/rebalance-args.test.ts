@@ -97,6 +97,24 @@ describe('requestFromTool', () => {
     expect(requestFromTool({ ...asked, hoursFrom: '15:00', keepOutside: true }, plan).intoHours).toBeUndefined()
   })
 
+  test('further courses come in `also`, in order of priority, each with its own mode, rhythm and deadline', () => {
+    const plan = buildPlan(DEFAULT_CONFIG, '2026-11-22')
+    const asked = { calendar: 'hfllm', from: '2027-01-04', mode: 'rhythm', perDay: 1 }
+    const also = [
+      { calendar: 'hfagents', mode: 'rhythm', perDay: 0.5 },
+      { calendar: 'pypy', mode: 'deadline', deadline: '2027-06-01' },
+    ]
+    expect(requestFromTool({ ...asked, also }, plan).also).toEqual([
+      { calendar: 'hfagents', target: { mode: 'rhythm', perDay: 0.5 } },
+      { calendar: 'pypy', target: { mode: 'deadline' }, deadline: '2027-06-01' },
+    ])
+    expect(requestFromTool(asked, plan).also).toBeUndefined()
+    expect(() => requestFromTool({ ...asked, also: [{ calendar: 'hfllm', mode: 'rhythm', perDay: 1 }] }, plan)).toThrow(
+      'Each course can be named once',
+    )
+    expect(() => requestFromTool({ ...asked, also: 'hfagents' }, plan)).toThrow('also must list courses')
+  })
+
   test('the deadline mode without a deadline anywhere is refused', () => {
     const plan = planOf(course(5, () => 0.5))
     expect(() => requestFromTool({ calendar: 'c0', from: '2026-12-07', mode: 'deadline' }, plan)).toThrow(

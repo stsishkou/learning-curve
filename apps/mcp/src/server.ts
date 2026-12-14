@@ -121,6 +121,7 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json({
             update: change ? { changes: [change] } : null,
             report: result.report,
+            ...(result.courses ? { courses: result.courses } : {}),
             ...(result.options ? { options: result.options } : {}),
           })
         }

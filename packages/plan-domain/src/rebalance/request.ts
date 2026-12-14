@@ -24,13 +24,19 @@ function target(value: unknown): RebalanceTarget {
   throw new Error('The rhythm must be one of 1/3, 1/2, 1, 3/2, 2, 3 sessions a day')
 }
 
-/** A course of a request checked against the plan: known, its target offered, its deadline after the first day. */
-function courseOf(value: unknown, plan: Plan, from: string): RebalanceCourse {
-  if (!isRecord(value)) throw new Error('A course must be an object')
-  const { calendar, deadline } = value
+/** A calendar of the plan, by its id. */
+function known(calendar: unknown, plan: Plan): string {
   if (typeof calendar !== 'string' || !plan.calendars.some((c) => c.id === calendar)) {
     throw new Error(`Unknown calendar "${String(calendar)}"`)
   }
+  return calendar
+}
+
+/** A course of a request checked against the plan: known, its target offered, its deadline after the first day. */
+function courseOf(value: unknown, plan: Plan, from: string): RebalanceCourse {
+  if (!isRecord(value)) throw new Error('A course must be an object')
+  const { deadline } = value
+  const calendar = known(value.calendar, plan)
   if (deadline !== undefined && (typeof deadline !== 'string' || !isDay(deadline))) {
     throw new Error('deadline must look like 2026-11-23')
   }
@@ -47,6 +53,7 @@ function courseOf(value: unknown, plan: Plan, from: string): RebalanceCourse {
 export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequest {
   if (!isRecord(value)) throw new Error('The request must be an object')
   const { from, overBudget, also } = value
+  known(value.calendar, plan)
   if (typeof from !== 'string' || !isDay(from)) throw new Error('from must look like 2026-11-23')
   const first = courseOf(value, plan, from)
   if (also !== undefined && !Array.isArray(also)) throw new Error('also must list courses')
