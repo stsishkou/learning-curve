@@ -15,7 +15,7 @@ test('a brief takes the course and module links, the goal and the free lines in 
     goal: 'доступ есть.',
     lines: ['Войти в Google Skills.', 'Пролистать модули.'],
     part: null,
-    length: null,
+    moduleMinutes: null,
   })
 })
 
@@ -40,10 +40,10 @@ test('the generated line of New course gives the part and the module length and 
     goal: null,
     lines: [],
     part: { index: 2, count: 8 },
-    length: '7 ч 15 мин',
+    moduleMinutes: 435,
   })
   const single = brief('Course: https://x.test/c\nAccelerate Agent Development with Antigravity (1 ч).')
-  expect(single.length).toBe('1 ч')
+  expect(single.moduleMinutes).toBe(60)
   expect(single.part).toBeNull()
   expect(single.lines).toEqual([])
 })
@@ -66,9 +66,16 @@ test('a text without links or a goal has only free lines, and an empty one has n
     goal: null,
     lines: ['Резерв на случай отставания.'],
     part: null,
-    length: null,
+    moduleMinutes: null,
   })
-  expect(brief('  \n')).toEqual({ courseUrl: null, moduleUrl: null, goal: null, lines: [], part: null, length: null })
+  expect(brief('  \n')).toEqual({
+    courseUrl: null,
+    moduleUrl: null,
+    goal: null,
+    lines: [],
+    part: null,
+    moduleMinutes: null,
+  })
 })
 
 test('the first Done line is the goal; a later one stays a free line', () => {

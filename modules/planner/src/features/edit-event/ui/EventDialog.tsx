@@ -16,6 +16,7 @@ import {
   overlapping,
   parseLocal,
   removeRepeats,
+  sessionBrief,
   splitInHalves,
   toLocalString,
   type BusyBlock,
@@ -56,6 +57,7 @@ import {
   MarkdownText,
   PartMark,
   RepeatScopeDialog,
+  SessionBrief,
   SittingBar,
   sittingLabel,
 } from '../../../shared/ui'
@@ -324,7 +326,20 @@ export function EventDialog({
     series && event?.seriesDay
       ? m.repeat_moved_note({ name: series.title, date: fmtDay(parseLocal(`${event.seriesDay}T00:00`)) })
       : ''
-  const courseUrl = event?.description.match(URL_PATTERN)?.[0]
+  const brief = event ? sessionBrief(event) : null
+  // A text that is not a session's brief may still name a page: its first address opens as the course.
+  const courseUrl = brief?.courseUrl ?? event?.description.match(URL_PATTERN)?.[0]
+  const material = brief?.moduleUrl
+    ? { href: brief.moduleUrl, label: m.open_module() }
+    : courseUrl
+      ? { href: courseUrl, label: m.open_course() }
+      : null
+  // While the brief says what the session is for, the raw text it was read from waits behind a disclosure.
+  const briefShown =
+    event !== null &&
+    isSession(event) &&
+    brief !== null &&
+    (brief.goal !== null || brief.lines.length > 0 || event.goalDraft !== undefined)
   const halves = event ? splitInHalves(event) : null
   // A sitting may lie in its session's own slot, as one continued right after the session stopped: not a clash.
   const own = event ? groupKey(event) : null
@@ -527,14 +542,14 @@ export function EventDialog({
                   <CalendarPlus size={16} aria-hidden />
                 </a>
               )}
-              {courseUrl && (
+              {material && (
                 <a
                   className="flex items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3.5 py-2 font-medium shadow-card transition-colors duration-150 hover:bg-surface-2"
-                  href={courseUrl}
+                  href={material.href}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {m.open_course()} <ExternalLink size={14} aria-hidden />
+                  {material.label} <ExternalLink size={14} aria-hidden />
                 </a>
               )}
             </span>
@@ -695,14 +710,32 @@ export function EventDialog({
               />
             </div>
           )}
-          {event.description && (
-            <div
-              data-description
-              className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
-            >
-              <MarkdownText text={event.description} />
+          {isSession(event) && (
+            <div className={`mt-3.5 empty:hidden ${big ? 'max-w-[75ch]' : ''}`}>
+              <SessionBrief key={event.uid} event={event} density="card" onDecide={canEdit ? onChange : undefined} />
             </div>
           )}
+          {event.description &&
+            (briefShown ? (
+              <details className="group mt-2.5 text-[13px] text-muted">
+                <summary className="w-fit cursor-pointer rounded-md py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                  {m.field_description()}
+                </summary>
+                <div
+                  data-description
+                  className={`mt-1.5 rounded-[10px] bg-surface-2 px-3.5 py-3 text-ink ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
+                >
+                  <MarkdownText text={event.description} />
+                </div>
+              </details>
+            ) : (
+              <div
+                data-description
+                className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
+              >
+                <MarkdownText text={event.description} />
+              </div>
+            ))}
           {renderNotes?.({ expanded: big })}
           {canEdit && (
             <EventNudge

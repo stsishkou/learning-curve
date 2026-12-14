@@ -1340,3 +1340,48 @@ export const AfterTheLastPartEscSkips: Story = {
     await expect(args.notes?.append).not.toHaveBeenCalled()
   },
 }
+
+const briefed: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.uid === open.uid
+      ? {
+          ...e,
+          description:
+            'Course: https://huggingface.co/learn/llm-course\nModule: https://huggingface.co/learn/llm-course/chapter2/1\nPipeline изнутри.\nDone: модель загружена и сохранена.',
+        }
+      : e,
+  ),
+}
+
+/** The session's brief sits under its title: the goal, its lines, and Open module before Open course. */
+export const BriefUnderTheTitle: Story = {
+  args: { plan: briefed, session: open.uid },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const brief = await canvas.findByRole('region', { name: m.brief_title() })
+    await expect(within(brief).getByText('модель загружена и сохранена.')).toBeVisible()
+    const links = within(brief)
+      .getAllByRole('link')
+      .map((a) => a.textContent.trim())
+    await expect(links).toEqual([m.open_module(), m.open_course()])
+    // The links are the brief's: no second Open course under the stopwatch.
+    await expect(canvas.getAllByRole('link', { name: m.open_course() })).toHaveLength(1)
+  },
+}
+
+/** An agent's draft is answered in Focus as in the card: Drop sends one goal.decide that drops it. */
+export const DraftDroppedInFocus: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => (e.uid === open.uid ? { ...e, goalDraft: 'доступ есть' } : e)),
+    },
+    session: open.uid,
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: m.brief_drop() }))
+    await expect(args.onChange).toHaveBeenCalledWith({ type: 'goal.decide', keep: [], drop: [open.uid] })
+  },
+}

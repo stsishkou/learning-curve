@@ -1875,5 +1875,14 @@
         "countPlural=*": "Without a goal: {count} modules of {total}."
       }
     }
-  ]
+  ],
+  "brief_title": "About the session",
+  "brief_done_when": "Done when",
+  "brief_goal_line": "Goal: {goal}",
+  "brief_draft_title": "A goal from an agent, waiting for your answer",
+  "brief_keep": "Keep",
+  "brief_drop": "Drop",
+  "brief_part": "part {index} of {count}",
+  "brief_module_length": "module {time}",
+  "open_module": "Open module"
 }

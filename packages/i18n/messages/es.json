@@ -1875,5 +1875,14 @@
         "countPlural=*": "Sin objetivo: {count} módulos de {total}."
       }
     }
-  ]
+  ],
+  "brief_title": "Sobre la sesión",
+  "brief_done_when": "Listo cuando",
+  "brief_goal_line": "Objetivo: {goal}",
+  "brief_draft_title": "Un objetivo de un agente, espera tu respuesta",
+  "brief_keep": "Conservar",
+  "brief_drop": "Quitar",
+  "brief_part": "parte {index} de {count}",
+  "brief_module_length": "módulo {time}",
+  "open_module": "Abrir módulo"
 }

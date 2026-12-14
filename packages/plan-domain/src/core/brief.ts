@@ -11,8 +11,8 @@ export interface SessionBrief {
   lines: string[]
   /** Which part of its module the session is */
   part: { index: number; count: number } | null
-  /** The module's whole length as the generated line gives it, `7 ч 15 мин` */
-  length: string | null
+  /** The module's whole length in minutes, as the generated line gives it (`7 ч 15 мин`) */
+  moduleMinutes: number | null
 }
 
 const COURSE = /^(?:course|курс):\s*(https?:\/\/\S+)\s*$/i
@@ -24,6 +24,9 @@ const LINK_LINE = /^(?:[^\s:]+:\s*)?(https?:\/\/\S+)$/
 const GENERATED = /^.+ \((\d+ ч(?: \d+ мин)?|\d+ мин)\)(?:, часть (\d+) из (\d+))?\.$/
 const COUNTER = / \((\d+)\/(\d+)\)$/
 
+const minutesOf = (length: string) =>
+  Number(/(\d+) ч/.exec(length)?.[1] ?? 0) * 60 + Number(/(\d+) мин/.exec(length)?.[1] ?? 0)
+
 const unbracketed = (text: string) => text.replace(/^\((.*)\)$/, '$1').trim()
 
 /**
@@ -32,7 +35,14 @@ const unbracketed = (text: string) => text.replace(/^\((.*)\)$/, '$1').trim()
  * generated line, else from the title's counter.
  */
 export function sessionBrief(event: Pick<PlanEvent, 'title' | 'description'>): SessionBrief {
-  const brief: SessionBrief = { courseUrl: null, moduleUrl: null, goal: null, lines: [], part: null, length: null }
+  const brief: SessionBrief = {
+    courseUrl: null,
+    moduleUrl: null,
+    goal: null,
+    lines: [],
+    part: null,
+    moduleMinutes: null,
+  }
   let module: string | null = null
   for (const raw of event.description.split(/\r?\n/)) {
     const line = raw.trim()
@@ -56,8 +66,8 @@ export function sessionBrief(event: Pick<PlanEvent, 'title' | 'description'>): S
       continue
     }
     const generated = GENERATED.exec(line)
-    if (generated?.[1] && brief.length === null) {
-      brief.length = generated[1]
+    if (generated?.[1] && brief.moduleMinutes === null) {
+      brief.moduleMinutes = minutesOf(generated[1])
       if (generated[2] && generated[3]) brief.part = { index: Number(generated[2]), count: Number(generated[3]) }
       continue
     }

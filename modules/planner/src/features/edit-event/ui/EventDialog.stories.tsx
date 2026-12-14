@@ -876,7 +876,8 @@ const linkedLines = Array.from({ length: 60 }, (_, i) =>
 export const FocusClearsStickyRows: Story = {
   beforeEach: storeExpanded('1'),
   globals: DESKTOP,
-  args: { event: { ...upcoming, description: linkedLines } },
+  // Not a session: a session's brief would fold the long text under Описание.
+  args: { event: { ...upcoming, kind: 'personal', description: linkedLines } },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
@@ -1439,6 +1440,44 @@ export const TimeAwayHasItsSwitches: Story = {
       type: 'event.patch',
       uid: dacha.uid,
       patch: { dayOff: true, study: false },
+    })
+  },
+}
+
+const BRIEFED =
+  'Course: https://huggingface.co/learn/llm-course\nModule: https://huggingface.co/learn/llm-course/chapter2/1\nPipeline изнутри: токенизатор, модель, постобработка.\nDone: модель загружена, сохранена и перезагружена с диска.'
+
+/**
+ * A session's brief stands above its description, which folds under Описание while the brief says what the session
+ * is for; the card's button opens the module.
+ */
+export const BriefFoldsTheDescription: Story = {
+  args: { event: { ...upcoming, description: BRIEFED } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const brief = await body.findByRole('region', { name: m.brief_title() })
+    await expect(within(brief).getByText('модель загружена, сохранена и перезагружена с диска.')).toBeInTheDocument()
+    await expect(body.getByRole('link', { name: m.open_module() })).toHaveAttribute(
+      'href',
+      'https://huggingface.co/learn/llm-course/chapter2/1',
+    )
+    await expect(body.queryByRole('link', { name: m.open_course() })).toBeNull()
+    const folded = body.getByText(m.field_description()).closest('details')
+    await expect(folded).not.toHaveAttribute('open')
+  },
+}
+
+/** A drafted goal is answered in the card: Keep sends one goal.decide with the text as it stands. */
+export const DraftAnsweredInTheCard: Story = {
+  args: { event: { ...upcoming, goalDraft: 'Сертификат открыт, модули сверены' } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText(m.brief_draft_title())).toBeInTheDocument()
+    await userEvent.click(body.getByRole('button', { name: m.brief_keep() }))
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'goal.decide',
+      keep: [{ uid: upcoming.uid, goal: 'Сертификат открыт, модули сверены' }],
+      drop: [],
     })
   },
 }
