@@ -466,3 +466,30 @@ export const TodayClearOfTheStartOnAPhone: Story = {
     await expect(apart).toBe(true)
   },
 }
+
+const OWNER_NAME = 'Certified Partner Specialist: Gemini Agent Development'
+/** The owner's plan: the certificates' sessions carry no stage name, so the course's long name is the only stage. */
+const oneLongStage: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) => (c.id === 'certs' ? { id: c.id, name: OWNER_NAME, color: c.color } : c)),
+  events: fixturePlan.events.map((e) =>
+    e.calendar === 'certs' && e.title.includes(' — ') ? { ...e, title: e.title.slice(e.title.indexOf(' — ') + 3) } : e,
+  ),
+}
+
+/** At 375 px a long stage name and «Запас» never meet: the reserve's hatching says it there, and the name is cut. */
+export const ReserveClearOfALongStageOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { plan: oneLongStage },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole('region', { name: m.runway_label({ name: OWNER_NAME }) })
+    const stage = within(card).getByRole('button', { name: new RegExp(OWNER_NAME.slice(0, 20)) })
+    const reserve = within(card).getByText(m.reserve())
+    const a = stage.getBoundingClientRect()
+    const b = reserve.getBoundingClientRect()
+    const meet = b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    await expect(meet).toBe(false)
+    await expect(a.right).toBeLessThanOrEqual(card.getBoundingClientRect().right)
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+  },
+}

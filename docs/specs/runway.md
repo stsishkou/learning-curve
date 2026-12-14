@@ -37,3 +37,7 @@ open card and its closed line. How its colours and today's ink are drawn is in `
 - **RWY-today-clear** (holds) Below 768 px the dates sit one row under «сегодня», so the two never overlap.
   Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const TodayClearOfTheStartOnAPhone: Story"
   Why: the owner, 14 Dec (ruling 21): "«сегодня» moves clear of the start date on a phone".
+- **RWY-reserve-phone** (holds) Below 768 px the reserve is said by its hatching alone and a long stage name is cut
+  at the card's edge, so the name and «Запас» never meet.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const ReserveClearOfALongStageOnAPhone: Story"
+  Why: the review of W6, 15 Dec: the owner's course name ran over «Запас» on a phone.

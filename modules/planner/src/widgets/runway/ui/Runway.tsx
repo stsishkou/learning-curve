@@ -84,8 +84,11 @@ function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
   // The layer spans the strip and lies over the stages before it: only what is in it takes the pointer.
   return (
     <div className="pointer-events-none absolute inset-x-0 top-3 flex">
-      <span style={{ width: at }} />
-      <div className="flex-none text-[12.5px] font-semibold whitespace-nowrap">{children}</div>
+      <span className="flex-none" style={{ width: at }} />
+      {/* On a phone a long name is cut at the card's edge rather than run past it. */}
+      <div className="flex-none text-[12.5px] font-semibold whitespace-nowrap max-md:min-w-0 max-md:shrink">
+        {children}
+      </div>
     </div>
   )
 }
@@ -368,7 +371,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
             <SegmentLabel at={x(startOfDay(g.start))}>
               <button
                 type="button"
-                className="pointer-events-auto rounded-sm text-left hover:underline"
+                className="pointer-events-auto max-w-full truncate rounded-sm text-left hover:underline"
                 // The name is what it shows; where it leads is said after it (ARIA 1.3, as a picked event says it is picked).
                 {...{ 'aria-description': stageName(g.next) }}
                 data-tip={stageName(g.next)}
@@ -406,7 +409,8 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
         ))}
         {lastEnd < end && (
           <SegmentLabel at={x(lastEnd)}>
-            {m.reserve()}
+            {/* On a phone the hatching says it: the word would run into a long stage name before it. */}
+            <span className="max-md:sr-only">{m.reserve()}</span>
             <small className={SEGMENT_DATES}>
               {fmtShort(lastEnd)} – {fmtShort(deadline)}
             </small>
