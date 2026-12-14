@@ -42,7 +42,7 @@ import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
-import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
+import { Hint, motionDuration, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
@@ -94,7 +94,7 @@ import { MonthGrid } from '../../../widgets/month-grid'
 import { NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
 import { NotesDialog, SessionNotes, useNotes, type NotesSource } from '../../../widgets/session-notes'
-import { WeekGrid } from '../../../widgets/week-grid'
+import { WeekGrid, type Landing } from '../../../widgets/week-grid'
 import { YearGrid } from '../../../widgets/year-grid'
 import { buildActions, type DialogName } from '../model/build-actions'
 import { toCommands, toMenuItem, toMenuItems, toShortcutRows, toShortcuts } from '../model/planner-actions'
@@ -608,9 +608,28 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     endForm(shown?.source)
     shownChange.drop()
   }
+  // A re-plan just stored lands in the week on screen: from the preview its old slots fade out, from its form its
+  // sessions travel in from them.
+  const [landing, setLanding] = useState<Landing | null>(null)
+  useEffect(() => {
+    if (!landing) return undefined
+    const timer = setTimeout(() => setLanding(null), motionDuration('glow') + 200)
+    return () => clearTimeout(timer)
+  }, [landing])
+  const land = (left: ReadonlyMap<string, { s: number; e: number }>, travel: boolean) =>
+    setLanding(left.size ? { slots: left, travel, id: Date.now() } : null)
   async function storeShown() {
     const source = shown?.source
-    if (await shownChange.store(session.changeAll)) endForm(source)
+    const left = proposed
+    if (await shownChange.store(session.changeAll, () => left && land(left, false))) endForm(source)
+  }
+  async function changeAllLanding(changes: PlanChange[]) {
+    const before = previewUpdate(wholePlan, changes).diff.changed.filter((c) => c.before.start !== c.after.start)
+    await session.changeAll(changes)
+    land(
+      new Map(before.map((c) => [c.before.uid, { s: parseLocal(c.before.start), e: parseLocal(c.before.end) }])),
+      true,
+    )
   }
   // A change is shown from the week it starts in, on a grid that can show the week.
   function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource) {
@@ -937,6 +956,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               lit={shownChange.lit}
               onLight={proposed ? shownChange.setLit : undefined}
               dayMarks={shownChange.dayMarks}
+              landing={landing}
               onDayOff={canEdit ? openDaysOff : undefined}
               secondZone={secondZone}
               busy={busyShown}
@@ -1201,7 +1221,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         open={dialogs.isOpen('daysOff')}
         day={daysOffStart?.day}
         preset={daysOffStart?.preset}
-        onApply={stored.canEdit ? session.changeAll : undefined}
+        onApply={stored.canEdit ? changeAllLanding : undefined}
         rebalance={stored.canEdit ? rebalance : undefined}
         onShow={stored.canEdit ? (changes, price) => showChange(changes, price, 'days-off') : undefined}
         parked={shown?.source === 'days-off'}
@@ -1229,7 +1249,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={wholePlan}
         from={reschedule?.from ?? null}
         preset={reschedule?.preset}
-        onApply={session.changeAll}
+        onApply={changeAllLanding}
         onShow={(changes, price) => showChange(changes, price, 'reschedule')}
         parked={shown?.source === 'reschedule'}
         rebalance={rebalance}
@@ -1256,7 +1276,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={wholePlan}
         asked={dayOffAsked}
         rebalance={stored.canEdit ? rebalance : undefined}
-        onKeep={session.changeAll}
+        onKeep={changeAllLanding}
         onShow={(changes, price) => showChange(changes, price, 'day-off-ask')}
         parked={shown?.source === 'day-off-ask'}
         onClose={() => setDayOffAsked(null)}

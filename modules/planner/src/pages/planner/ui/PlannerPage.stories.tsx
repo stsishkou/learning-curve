@@ -1826,14 +1826,14 @@ export const AShownChangeStandsBesideTheGrid: Story = {
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body)
     await showAnHourLater(canvasElement)
-    const panel = await waitFor(() => {
+    const side = await waitFor(() => {
       const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
-      if (!found) throw new Error('no panel')
+      if (!found) throw new Error('no side')
       return found
     })
-    await expect(panel).toBeVisible()
+    await expect(side).toBeVisible()
     await expect(canvasElement.querySelector('[data-panel="insights"]')).toBeNull()
-    const rows = [...panel.querySelectorAll<HTMLElement>('button[data-change-row]')]
+    const rows = [...side.querySelectorAll<HTMLElement>('button[data-change-row]')]
     const later = rows.at(-1)
     if (!later) throw new Error('no rows')
     const uid = later.dataset.changeRow ?? ''
@@ -1844,22 +1844,22 @@ export const AShownChangeStandsBesideTheGrid: Story = {
       return found
     })
     await expect(block).toHaveAttribute('data-lit')
-    const other = [...canvasElement.querySelectorAll<HTMLElement>('[data-proposed]')].find((b) => b !== block)
-    if (other) {
-      await userEvent.hover(other)
+    const another = [...canvasElement.querySelectorAll<HTMLElement>('[data-proposed]')].find((b) => b !== block)
+    if (another) {
+      await userEvent.hover(another)
       await waitFor(() =>
-        expect(panel.querySelector(`[data-change-row="${CSS.escape(other.dataset.proposed ?? '')}"]`)).toHaveAttribute(
+        expect(side.querySelector(`[data-change-row="${CSS.escape(another.dataset.proposed ?? '')}"]`)).toHaveAttribute(
           'data-lit',
         ),
       )
     }
-    await userEvent.click(within(panel).getByRole('button', { name: m.preview_edit() }))
+    await userEvent.click(within(side).getByRole('button', { name: m.preview_edit() }))
     const again = await body.findByRole('dialog')
     await waitFor(() => expect(again).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
     await waitFor(() => expect(canvasElement.querySelector('[data-preview="panel"]')).not.toBeNull())
     const shown = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
-    if (!shown) throw new Error('no panel')
+    if (!shown) throw new Error('no side')
     await userEvent.click(within(shown).getByRole('button', { name: m.timeline_discard() }))
     await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
@@ -1884,5 +1884,7 @@ export const AShownChangeOnAPhone: Story = {
     await userEvent.click(within(sheet).getByRole('button', { name: m.reschedule_apply() }))
     await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalled())
     await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    // The old slots in the week on screen fade out where the sessions were.
+    await expect(canvasElement.querySelector('[data-afterglow]')).not.toBeNull()
   },
 }

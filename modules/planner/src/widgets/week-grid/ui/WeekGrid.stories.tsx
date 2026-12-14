@@ -1254,6 +1254,48 @@ export const NothingLitNoLine: Story = {
   },
 }
 
+/**
+ * A re-plan just stored from its preview: the old slot fades out in the colour of its course and the session loses
+ * its ring, both over the glow token; nothing travels.
+ */
+export const ALandingFadesTheOldSlot: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    landing: { slots: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]), travel: false, id: 1 },
+  },
+  play: async ({ canvasElement }) => {
+    const left = canvasElement.querySelector<HTMLElement>(`[data-afterglow="${proposedOpen.uid}"]`)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-landed="${proposedOpen.uid}"]`)
+    if (!left || !block) throw new Error('no landing')
+    await expect(left).toHaveClass('lc-afterglow')
+    await expect(getComputedStyle(left).animationName).toBe('lc-afterglow')
+    await expect(block).toHaveClass('lc-landed')
+    await expect(block.getAnimations().some((a) => a instanceof CSSAnimation && a.animationName === 'lc-landed')).toBe(
+      true,
+    )
+  },
+}
+
+/**
+ * A re-plan stored from its form without a preview: the session travels from its old slot to its new one; under
+ * reduced motion it does not travel.
+ */
+export const ALandingFromTheFormTravels: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    landing: { slots: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]), travel: true, id: 2 },
+  },
+  play: async ({ canvasElement }) => {
+    const block = canvasElement.querySelector<HTMLElement>(`[data-landed="${proposedOpen.uid}"]`)
+    if (!block) throw new Error('no landing')
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const travel = block.getAnimations().filter((a) => !(a instanceof CSSAnimation))
+    await expect(travel.length).toBe(reduced ? 0 : 1)
+  },
+}
+
 const markedDay = ymd(fixtureWeek + DAY)
 const pausedDay = ymd(fixtureWeek + 2 * DAY)
 const withDays: Plan = {

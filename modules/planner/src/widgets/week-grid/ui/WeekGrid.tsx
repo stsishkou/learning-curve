@@ -28,7 +28,17 @@ import {
   ymd,
 } from '@lc/plan-domain'
 import type { MoveCause } from '@lc/plan-domain/rebalance'
-import { Coffee, calendarColor, Dot, GraduationCap, Repeat, Timer, TriangleAlert } from '@lc/ui'
+import {
+  Coffee,
+  calendarColor,
+  Dot,
+  GraduationCap,
+  motionDuration,
+  motionEasing,
+  Repeat,
+  Timer,
+  TriangleAlert,
+} from '@lc/ui'
 import {
   useEffect,
   useLayoutEffect,
@@ -116,6 +126,8 @@ interface Props {
   onLight?: ((uid: string | null) => void) | undefined
   /** Words under a day's header while a change is shown, by `YYYY-MM-DD`: the day limit, a day off, a deadline */
   dayMarks?: ReadonlyMap<string, readonly string[]> | undefined
+  /** A re-plan just stored: its old slots fade out, its sessions lose their ring and, when asked, travel in */
+  landing?: Landing | null | undefined
   /** Present where days can be set apart: called with the day whose header asked, `YYYY-MM-DD` */
   onDayOff?: ((day: string) => void) | undefined
   /** A second clock in the hour column: `label` names it, `shift` is what it is ahead of the plan's clock, in ms */
@@ -222,6 +234,9 @@ const TOUCH_QUIET = 'select-none [-webkit-touch-callout:none]'
 const SISTER = 'ring-2 ring-(--c)'
 // The moved session lit with its row and its ghost: above its neighbours, its ring thicker than a selection's.
 const LIT = 'z-4 ring-[3px] ring-focus shadow-[0_6px_18px_rgb(10_16_30/0.28)]'
+// Sessions of a landing set off one after another, in the order of the change, never more than this late.
+const STAGGER_MS = 40
+const MAX_STAGGER_MS = 400
 const GHOST_LIT = 'border-solid border-focus bg-[color-mix(in_srgb,var(--focus)_9%,transparent)] text-ink'
 /** How long the pointer rests on a card before its thread is drawn, ms */
 const POINT_AFTER = 120
@@ -420,6 +435,52 @@ function useLitLine(body: RefObject<HTMLElement | null>, lit: string | null, mov
   return line
 }
 
+/**
+ * Sends each session of a landing that travels from its old slot to its new one in the week on screen, staggered;
+ * one that came from another week rises in instead. Nothing travels under reduced motion: the token is 0 there.
+ */
+function useLandingTravel(body: RefObject<HTMLElement | null>, arrived: Landing | null, minH: number, scale: number) {
+  useLayoutEffect(() => {
+    const root = body.current
+    const duration = motionDuration('travel')
+    if (!root || !arrived?.travel || duration <= 0) return
+    const easing = motionEasing('move')
+    let index = 0
+    for (const [uid, was] of arrived.slots) {
+      const block = root.querySelector<HTMLElement>(`[data-landed="${CSS.escape(uid)}"]`)
+      if (!block) continue
+      const delay = Math.min(index * STAGGER_MS, MAX_STAGGER_MS)
+      index += 1
+      const from = root.querySelector<HTMLElement>(`[data-column][data-day="${ymd(startOfDay(was.s))}"]`)
+      const to = block.closest<HTMLElement>('[data-column]')
+      if (!from || !to) {
+        block.animate(
+          [
+            { opacity: 0, translate: '0 4px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          {
+            duration,
+            easing,
+            delay,
+            fill: 'backwards',
+          },
+        )
+        continue
+      }
+      const dx = from.getBoundingClientRect().left - to.getBoundingClientRect().left
+      const dy = ((was.s - startOfDay(was.s)) / HOUR - minH) * scale + 1 - block.offsetTop
+      block.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], {
+        duration,
+        easing,
+        delay,
+        fill: 'backwards',
+      })
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a landing travels once, when it arrives
+  }, [arrived?.id])
+}
+
 function useHoursRoom(
   box: RefObject<HTMLElement | null>,
   scroller: RefObject<HTMLElement | null>,
@@ -443,6 +504,16 @@ function useHoursRoom(
     return () => observer.disconnect()
   }, [box, scroller, hours])
   return room
+}
+
+/**
+ * A re-plan just stored: where each session it moved was, wall-clock ms, and whether the sessions travel from there
+ * (when it was stored from its form, without being shown first). `id` tells one landing from the next.
+ */
+export interface Landing {
+  slots: ReadonlyMap<string, { s: number; e: number }>
+  travel: boolean
+  id: number
 }
 
 /** A moved session's old slot, wall-clock ms, and why the re-balance moved it when it said */
@@ -470,6 +541,7 @@ export function WeekGrid({
   lit = null,
   onLight,
   dayMarks,
+  landing: arrived = null,
   onDayOff,
   secondZone = null,
   busy = NO_BUSY,
@@ -614,6 +686,7 @@ export function WeekGrid({
   const header = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const line = useLitLine(body, lit, [items, weekStart, hourHeight, proposed])
+  useLandingTravel(body, arrived, minH, hourHeight)
   const edge = useEdgePull({
     scroller,
     header,
@@ -1492,7 +1565,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && proposed?.has(o.uid) ? LIT : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && proposed?.has(o.uid) ? LIT : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''} ${arrived?.slots.has(o.uid) ? 'lc-landed' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -1506,6 +1579,7 @@ export function WeekGrid({
                       }}
                       {...(proposed?.has(o.uid) ? { 'data-proposed': o.uid } : {})}
                       {...(lit === o.uid && proposed?.has(o.uid) ? { 'data-lit': true } : {})}
+                      {...(arrived?.slots.has(o.uid) ? { 'data-landed': o.uid } : {})}
                       {...(outcome === 'missed' && { 'data-red': 'missed' })}
                       {...handlers(o, 'move')}
                     >
@@ -1627,6 +1701,25 @@ export function WeekGrid({
                         })}
                       </span>
                       {why && <span className="block truncate italic">{why}</span>}
+                    </div>
+                  )
+                })}
+                {[...(arrived?.slots ?? [])].flatMap(([uid, was]) => {
+                  const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
+                  if (!event) return []
+                  return (
+                    <div
+                      key={`left-${uid}-${arrived?.id ?? 0}`}
+                      data-afterglow={uid}
+                      aria-hidden
+                      className="lc-afterglow pointer-events-none absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted"
+                      style={{
+                        ...calendarColor(colorOf(event.calendar)),
+                        top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
+                        height: Math.max(22, ((Math.min(was.e, d + DAY) - was.s) / HOUR) * hourHeight - 3),
+                      }}
+                    >
+                      <span className="block truncate">{event.title}</span>
                     </div>
                   )
                 })}

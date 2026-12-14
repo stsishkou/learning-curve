@@ -167,6 +167,25 @@
   }
 }
 
+/* A re-plan just stored, in the week on screen: each old slot fades out and each moved session loses its ring, so
+   the eye can follow what moved. Neither moves anything, so reduced motion keeps both. */
+@keyframes lc-afterglow {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lc-landed {
+  from {
+    box-shadow: 0 0 0 2px var(--focus);
+  }
+}
+.lc-afterglow {
+  animation: lc-afterglow var(--lc-dur-glow) var(--lc-ease-leave) forwards;
+}
+.lc-landed {
+  animation: lc-landed var(--lc-dur-glow) var(--lc-ease-leave);
+}
+
 /* An event just marked done: its check springs in and the card glows once in the colour of done. Without motion
    both stay in their final state: the check in place, the glow gone. */
 @keyframes lc-pop {

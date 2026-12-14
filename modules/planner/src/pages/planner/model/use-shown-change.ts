@@ -71,12 +71,16 @@ export function useShownChange(wholePlan: Plan) {
     setLit(null)
     setStoring({ busy: false, error: null })
   }
-  /** Stores the shown change; true when it was stored, false when it failed and stays shown with the reason */
-  async function store(changeAll: (changes: PlanChange[]) => Promise<void>): Promise<boolean> {
+  /**
+   * Stores the shown change; true when it was stored, false when it failed and stays shown with the reason.
+   * `stored` runs in the same update that drops it, so that nothing is drawn between the two.
+   */
+  async function store(changeAll: (changes: PlanChange[]) => Promise<void>, stored?: () => void): Promise<boolean> {
     if (!shown) return false
     setStoring({ busy: true, error: null })
     try {
       await changeAll(shown.changes)
+      stored?.()
       drop()
       return true
     } catch (err) {
