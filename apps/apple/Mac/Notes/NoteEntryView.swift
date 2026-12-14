@@ -53,7 +53,7 @@ struct NoteEntryView: View {
 
     /// A typed line stays: the panel closes only when nothing else waits in it.
     private func linkAdded() {
-        if !entry.typing { close() }
+        if !entry.hasLine { close() }
     }
 
     private func add() {

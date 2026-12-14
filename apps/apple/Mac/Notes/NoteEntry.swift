@@ -63,7 +63,7 @@ final class NoteEntry {
     var canAdd: Bool { !sending && !line.isEmpty }
 
     /// A line is typed: adding the link keeps the panel open for it.
-    var typing: Bool { !line.isEmpty }
+    var hasLine: Bool { !line.isEmpty }
 
     var canAddLink: Bool {
         switch offer {

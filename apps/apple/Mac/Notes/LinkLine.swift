@@ -87,9 +87,9 @@ struct LinkLine: View {
                 .foregroundStyle(.secondary)
         } else {
             Button("Add to Resources", systemImage: "plus", action: addLink)
-            .keyboardShortcut("l", modifiers: .command)
-            .disabled(!entry.canAddLink)
-            .help(Text(verbatim: "⌘L"))
+                .keyboardShortcut("l", modifiers: .command)
+                .disabled(!entry.canAddLink)
+                .help(Text(verbatim: "⌘L"))
         }
     }
 
