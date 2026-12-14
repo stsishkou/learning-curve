@@ -141,6 +141,14 @@ test('Sync now reads at most once a minute; the server cycle leaves alone a read
   expect(listed).toHaveBeenCalledTimes(3)
 })
 
+test('reads asked for at once share one read of the account', async () => {
+  const { show, calendars, clock, listed, ids } = await reading()
+  await show([ids.main])
+  clock.now += 5 * MINUTE
+  await Promise.all([calendars.readAll(actor), calendars.readAll(actor), calendars.sync(actor, 'outlook')])
+  expect(listed).toHaveBeenCalledTimes(2)
+})
+
 test('a read that fails keeps the events read before, still shown, and says what failed', async () => {
   const { show, calendars, others, account, clock, ids } = await reading()
   await show([ids.main, ids.birthdays])

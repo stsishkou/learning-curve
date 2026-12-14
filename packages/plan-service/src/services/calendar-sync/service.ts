@@ -375,9 +375,9 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
     const connection = await connectionOf(id)
     if (!connection?.reads || connection.connectedAt === null) return
     const key = `${place.value.id}/${id}`
+    const { readAt } = await ports.syncState.accountRead(place.value.id, id)
     const running = reading.get(key)
     if (running) return running
-    const { readAt } = await ports.syncState.accountRead(place.value.id, id)
     if (readAt !== undefined && ports.clock.now() - readAt < fresh) return
     const read = (async () => {
       try {
