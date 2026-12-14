@@ -446,6 +446,11 @@ const NEW_SESSION_PROPERTIES: Schema = {
     description:
       'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. Leave out unless the person asked for one: the event then takes their usual lead.',
   },
+  paced: {
+    type: 'boolean',
+    description:
+      "true when the session's length is already the person's real pace: the page's length times the pace `read_course` offered, which the person accepted. Forecasts then take it as it is. Leave out for a length as the course states it.",
+  },
   rrule: {
     ...RRULE,
     description: `${String(RRULE.description)} \`start\` must fall on one of the named days. Only for a habit or a standing appointment (gym, a weekly call): a course session is never a repeat, because a repeat cannot be marked done. Give each session its own event.`,

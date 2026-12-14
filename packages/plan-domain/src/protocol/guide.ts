@@ -280,7 +280,9 @@ ${code({ type: 'goal.draft', goals: [{ uid, goal: 'конспект модуля
 1. Find out, from the person or a page they gave: the course's name and URL, its modules with their URLs, and how
    many hours each takes. Do not invent modules.
 2. Choose a short name (two or three words, the \`short\` of \`course.add\`) and a color.
-3. Split each module into sessions of 1 hour; a lab or an exam is one block of 2 hours.
+3. Split each module into sessions of 1 hour; a lab or an exam is one block of 2 hours. Short lessons of one module
+   share a session of an hour; never put two modules in one session. Where the person accepted the pace
+   \`read_course\` offered, the hours are the page's times that pace, and each such session carries \`"paced": true\`.
 4. Put the sessions on free slots in order, inside the weekly budget, skipping holidays and days that are taken.
    Start after the sessions the plan already has for those hours, or on the date the person named.
 5. Answer with **one** \`course.add\` change that carries every session:

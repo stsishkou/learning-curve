@@ -612,6 +612,16 @@ describe('adding events', () => {
     expect(parseChange({ ...EXAMPLES['course.add'], short: ' New ' })).toMatchObject({ short: 'New' })
   })
 
+  test('a session course.add marks paced is stored paced, and only true is taken (IN-pace-once)', () => {
+    const plan = planOf(apply([{ ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: true }] }]))
+    expect(plan.events.find((e) => e.title === courseSession.title)?.paced).toBe(true)
+    const parsed = parseChange({ ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: true }] })
+    expect(parsed.type === 'course.add' && parsed.sessions[0]?.paced).toBe(true)
+    expect(() => parseChange({ ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: 1 }] })).toThrow(
+      /paced/,
+    )
+  })
+
   test('calendar.save takes the course off the titles of its sessions, and off nothing else', () => {
     const course = apply([
       {
