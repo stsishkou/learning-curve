@@ -15,7 +15,7 @@ import { Button, calendarColor, Dot, Hint, Menu, Timer, type MenuItem } from '@l
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark, MissedMark } from '../../../shared/ui'
+import { DoneMark, MissedMark, MoveResult, type MoveOutcome } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -45,7 +45,7 @@ const stillOpen = (o: Occurrence) => !o.done && !o.skipped
  * With `actions`, a menu on each open session marks it done, skips it or moves it.
  */
 export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, children }: Props) {
-  const [noSlot, setNoSlot] = useState(false)
+  const [moved, setMoved] = useState<MoveOutcome>(null)
   if (now === null) return null
   const today = startOfDay(now)
   const current = upcoming.find((o) => stillOpen(o) && o.s <= now && now < o.e)
@@ -62,7 +62,7 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
     return [
       { id: 'done', label: m.mark_done(), run: () => actions.done(o.uid) },
       { id: 'skip', label: m.skip_session(), run: () => actions.skip(o.uid) },
-      { id: 'move', label: m.move_next_free(), run: () => setNoSlot(!actions.move(o)) },
+      { id: 'move', label: m.move_next_free(), run: () => setMoved(actions.move(o) ?? 'none') },
     ]
   }
 
@@ -184,11 +184,7 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
               )
             })}
           </ul>
-          {noSlot && (
-            <p className="mt-2 text-[12.5px] text-today-ink" role="status" data-red="late">
-              {m.free_slot_none()}
-            </p>
-          )}
+          <MoveResult outcome={moved} />
         </>
       )}
       {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}

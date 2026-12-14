@@ -13,7 +13,7 @@ import {
   mondayOf,
   moveOccurrence,
   moveRepeats,
-  nextFreeSlot,
+  nearestFreeSlot,
   nowMinsk,
   occurrences,
   offerChange,
@@ -449,7 +449,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         unskip: (uid) => quiet.change({ type: 'event.patch', uid, patch: { done: false } }),
         move: (o) => {
           // The whole plan: a hidden calendar's sessions still take their slots.
-          const slot = nextFreeSlot(wholePlan, {
+          const slot = nearestFreeSlot(wholePlan, {
             from: nowMinsk(),
             length: o.e - o.s,
             preferHour: new Date(o.s).getUTCHours(),
@@ -457,13 +457,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             busy: taken.blocks,
             calendar: o.calendar,
           })
-          if (!slot) return false
+          if (!slot) return null
           quiet.change({
             type: 'event.patch',
             uid: o.uid,
             patch: { start: toLocalString(slot.s), end: toLocalString(slot.e) },
           })
-          return true
+          return slot
         },
       }
     : undefined
