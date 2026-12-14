@@ -12,6 +12,8 @@ public enum DayHint: Hashable, Sendable {
     /// At this pace the work runs out so many days before the plan ends, or after it
     case early(days: Int)
     case late(days: Int)
+    /// Too little is logged for a pace: the plan at ×1 runs over by the missed sessions carried on
+    case lateAsPlanned(days: Int)
 
     /// The few hints worth a line, the most pressing first
     public static func of(_ progress: StudyProgress) -> [DayHint] {
@@ -31,7 +33,9 @@ public enum DayHint: Hashable, Sendable {
         }
         if let planned = progress.planned.flatMap(MinskDay.number), let finish = progress.finish.flatMap(MinskDay.number) {
             if finish < planned { hints.append(.early(days: planned - finish)) }
-            if finish > planned { hints.append(.late(days: finish - planned)) }
+            if finish > planned {
+                hints.append(progress.pace == nil ? .lateAsPlanned(days: finish - planned) : .late(days: finish - planned))
+            }
         }
         return Array(hints.prefix(3))
     }

@@ -38,6 +38,22 @@ export const WithRange: Story = {
   },
 }
 
+/** A forecast with too little logged to measure is the plan's, and the legend says so (SC-forecast-named). */
+export const ForecastAsPlanned: Story = {
+  args: { forecast: parseLocal('2027-04-06T00:00'), basis: 'plan' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(m.dash_burnup_forecast_plan())).toBeVisible()
+  },
+}
+
+/** A forecast that borrows every course's pace names it in the legend. */
+export const ForecastAtEveryCoursesPace: Story = {
+  args: { ...withRange, range: { ...withRange.range, scope: 'all' }, basis: 'all' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(m.dash_burnup_forecast_all())).toBeVisible()
+  },
+}
+
 /** On a phone the legend wraps under the title instead of pushing the page wider than the screen. */
 export const WithRangeOnAPhone: Story = {
   args: withRange,

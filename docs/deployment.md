@@ -19,6 +19,7 @@ or a hosted service. Which host to pick and what each costs: [deployment-researc
 | The planner (`apps/web`) | one container, its data on one volume | this guide |
 | The guide and the component stand (`apps/docs`, `apps/stand`) | GitHub Pages, static | `.github/workflows/docs.yml`, on every push to `main` |
 | The MCP server (`apps/mcp`) | your machine, started by the assistant | `pnpm run mcp`; it edits the local data, not a deployed planner's |
+| The planner on the phone | this Mac, reached over Tailscale Serve; no container, no public address | [phone.md](phone.md) |
 
 | File | What it does |
 |---|---|

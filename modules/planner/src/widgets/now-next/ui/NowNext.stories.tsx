@@ -3,7 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { DAY, HOUR, hm, isSession, occurrences, startOfDay, type Occurrence } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { MovedTo } from '../../../shared/lib'
 import { NowNext } from './NowNext'
@@ -14,7 +14,14 @@ const upcoming = occurrences(fixturePlan, today, today + 21 * DAY, new Set()).fi
 const meta = {
   title: 'Planner/Widgets/NowNext',
   component: NowNext,
-  args: { plan: fixturePlan, upcoming, now: fixtureNow, onSelect: fn(), onFocus: fn() },
+  args: {
+    plan: fixturePlan,
+    upcoming,
+    now: fixtureNow,
+    onSelect: fn(),
+    onFocus: fn(),
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => null) },
+  },
   argTypes: { plan: { control: false }, upcoming: { control: false } },
 } satisfies Meta<typeof NowNext>
 
@@ -85,6 +92,193 @@ export const LongTopicsKeepTheirPart: Story = {
   },
 }
 
+/** The timed events from the day of `now` on, as the page passes them. */
+const from = (now: number): Occurrence[] =>
+  occurrences(fixturePlan, startOfDay(now), startOfDay(now) + 21 * DAY, new Set()).filter((o) => !o.allDay)
+
+const PHONE_375 = { viewport: { value: 'phone375', isRotated: false } }
+const PHONE_390 = { viewport: { value: 'phone390', isRotated: false } }
+const home: { layout: 'home'; calendarId: string } = { layout: 'home', calendarId: 'plan-calendar' }
+/** A tick's accessible name, whatever the session */
+const isTick = (name: string) => name.startsWith(m.tick_done({ title: '' }))
+
+/** Every control a thumb can reach in the card is at least 44 × 44 px (PH-touch), at the phone's width. */
+async function touchTargets(canvasElement: HTMLElement, width: number) {
+  await expect(window.innerWidth).toBe(width)
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+  const card = canvasElement.querySelector<HTMLElement>('[data-layout="home"]')
+  if (!card) throw new Error('no home card')
+  const shown = [...card.querySelectorAll<HTMLElement>('button, a')].filter((el) => el.getClientRects().length > 0)
+  await expect(shown.length).toBeGreaterThan(2)
+  const small = shown
+    .map((el) => ({ el, box: el.getBoundingClientRect() }))
+    .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+    .map(({ el, box }) => `${el.getAttribute('aria-label') ?? el.textContent}: ${box.width}×${box.height}`)
+  await expect(small).toEqual([])
+}
+
+/**
+ * The home a phone opens on, a session going on: **Начать в фокусе** starts the stopwatch as Focus opens, and
+ * **Выполнено** asks for its time (PH-now-actions). Every open session of today has a tick (PH-tick).
+ */
+export const HomeSessionNow: Story = {
+  args: home,
+  globals: PHONE_375,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    if (!running) throw new Error('no session at the fixed now')
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent(m.now_label())
+    await userEvent.click(canvas.getByRole('button', { name: m.focus_start_this() }))
+    await expect(args.onFocus).toHaveBeenCalledWith(running.uid, true)
+    await userEvent.click(canvas.getByRole('button', { name: m.mark_done() }))
+    await expect(args.actions?.done).toHaveBeenCalledWith(running.uid)
+    const open = upcoming.filter((o) => startOfDay(o.s) === today && isSession(o) && !o.done && !o.skipped)
+    await expect(canvas.getAllByRole('button', { name: isTick })).toHaveLength(open.length)
+    await expect(canvas.getByRole('link', { name: m.to_calendar() })).toHaveAttribute('href', '#plan-calendar')
+    await touchTargets(canvasElement, 375)
+  },
+}
+
+/**
+ * Help mode on at 375 px: the mark beside **Сейчас** is a 44 px target like every other control of the home, around
+ * the same 22 px circle as elsewhere (PH-touch).
+ */
+export const HomeWithHelpOn: Story = {
+  args: home,
+  globals: PHONE_375,
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const mark = within(canvasElement).getByRole('button', { name: m.help_next_title() })
+    await expect(mark).toBeVisible()
+    await expect(mark.firstElementChild?.getBoundingClientRect().width).toBe(22)
+    await touchTargets(canvasElement, 375)
+  },
+}
+
+/** Nine in the morning at 390 px: **Дальше** counts down to the first session, and the row's tick asks for its time. */
+export const HomeNextLaterToday: Story = {
+  args: { ...home, now: today + 9 * HOUR },
+  globals: PHONE_390,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent(m.next_label())
+    const first = upcoming.find((o) => startOfDay(o.s) === today && isSession(o) && !o.done)
+    if (!first) throw new Error('no session today')
+    await userEvent.click(canvas.getByRole('button', { name: m.tick_done({ title: first.title }) }))
+    await expect(args.actions?.done).toHaveBeenCalledWith(first.uid)
+    await touchTargets(canvasElement, 390)
+  },
+}
+
+/** The first day of the fixture with no timed event while one comes later. */
+const quiet = Array.from({ length: 14 }, (_, i) => today + i * DAY).find(
+  (day) => !from(day).some((o) => startOfDay(o.s) === day) && from(day).length > 0,
+)
+const quietNow = (quiet ?? today) + 10 * HOUR
+
+/**
+ * A day with nothing on it: **Дальше** names the next session's day, offers no **Выполнено** for a day ahead, and
+ * **Сегодня** says the day is empty (PH-day-empty).
+ */
+export const HomeNothingToday: Story = {
+  args: { ...home, now: quietNow, upcoming: from(quietNow) },
+  globals: PHONE_375,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(quiet).toBeDefined()
+    await expect(canvas.getByText(m.today_none())).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: m.mark_done() })).toBeNull()
+    await expect(canvas.getByRole('button', { name: m.focus_start_this() })).toBeVisible()
+    await touchTargets(canvasElement, 375)
+  },
+}
+
+/** Late in the evening with every session of today ticked: **Сегодня** says so, and no row keeps a tick (PH-day-done). */
+const night = today + 23 * HOUR
+export const HomeAllDone: Story = {
+  args: {
+    ...home,
+    now: night,
+    upcoming: upcoming.map((o) => (startOfDay(o.s) === today && isSession(o) ? { ...o, done: true } : o)),
+  },
+  globals: PHONE_390,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(m.today_all_done())).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: isTick })).toBeNull()
+    await touchTargets(canvasElement, 390)
+  },
+}
+
+/** In the side panel the same rows keep a pointer's size, with the tick in front and the focus button behind. */
+export const PanelTick: Story = {
+  args: { now: today + 9 * HOUR },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const first = upcoming.find((o) => startOfDay(o.s) === today && isSession(o) && !o.done)
+    if (!first) throw new Error('no session today')
+    await userEvent.click(canvas.getByRole('button', { name: m.tick_done({ title: first.title }) }))
+    await expect(args.actions?.done).toHaveBeenCalledWith(first.uid)
+    await userEvent.click(canvas.getByRole('button', { name: m.focus_on({ title: first.title }) }))
+    await expect(args.onFocus).toHaveBeenCalledWith(first.uid)
+  },
+}
+
+/** A CSS colour as sRGB channels, read back through a canvas so `color-mix()` and `light-dark()` resolve. */
+function rgbOf(color: string): [number, number, number] {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1
+  canvas.height = 1
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) throw new Error('no canvas')
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data
+  return [r, g, b]
+}
+
+const linear = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
+
+/** WCAG relative luminance of sRGB channels */
+function luminance([red, green, blue]: [number, number, number]): number {
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+}
+
+function contrast(one: string, other: string): number {
+  const [high = 0, low = 0] = [luminance(rgbOf(one)), luminance(rgbOf(other))].toSorted((x, y) => y - x)
+  return (high + 0.05) / (low + 0.05)
+}
+
+/**
+ * The tick's ring is a mark in its course's derived colour, so it keeps 3:1 against the card whatever colour the
+ * course has: a dark red that would vanish on the dark card and a pale blue on the light one (PH-tick-mark).
+ */
+export const TickKeepsItsContrast: Story = {
+  args: {
+    ...home,
+    now: today + 9 * HOUR,
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c, i) => ({ ...c, color: i % 2 === 0 ? '#740f06' : '#66b8db' })),
+    },
+  },
+  globals: PHONE_390,
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>('[data-layout="home"]')
+    if (!card) throw new Error('no home card')
+    const surface = getComputedStyle(card).backgroundColor
+    const rings = [...card.querySelectorAll<HTMLElement>('[data-tick] > span')]
+    await expect(rings.length).toBeGreaterThan(0)
+    const low = rings
+      .map((ring) => contrast(getComputedStyle(ring).borderTopColor, surface))
+      .filter((ratio) => ratio < 3)
+    await expect(low).toEqual([])
+  },
+}
+
 const base = upcoming.find((o) => isSession(o) && startOfDay(o.s) === today)
 const at = (hour: number, title: string, done: boolean, skipped: boolean): Occurrence[] =>
   base
@@ -146,6 +340,29 @@ export const MovedOverTheBudget: Story = {
     )
     await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
     await expect(line).not.toHaveAttribute('data-red')
+  },
+}
+
+/**
+ * On the phone's home the same move says the same line, at the home's reading size, and every control stays a
+ * thumb's size (PH-one-widget, PH-touch, PL-next-says-over).
+ */
+export const MovedFromTheHome: Story = {
+  args: {
+    ...home,
+    upcoming: evening,
+    now: today + 23 * HOUR,
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => thursday) },
+  },
+  globals: PHONE_375,
+  play: async ({ args, canvas, canvasElement }) => {
+    await sessionMenu(canvasElement, 'Forgotten')
+    await expect(args.actions?.move).toHaveBeenCalledTimes(1)
+    const line = canvas.getByRole('status')
+    await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
+    await expect(Number.parseFloat(getComputedStyle(line).fontSize)).toBeGreaterThanOrEqual(14)
+    await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByRole('menu')).toBeNull())
+    await touchTargets(canvasElement, 375)
   },
 }
 

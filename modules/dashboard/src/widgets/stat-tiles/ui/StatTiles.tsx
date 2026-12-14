@@ -34,11 +34,19 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
   const deadline = target?.day ? parseLocal(`${target.day}T00:00`) : null
   const daysLeft = now === null || deadline === null ? null : Math.ceil((deadline - startOfDay(now)) / DAY)
   // The forecast of the course the days count to, not of the whole plan: Прогноз к цели of that course.
-  const finish = now === null || !target ? null : paceForecast(plan, now, target.calendar).finish
+  const forecast = now === null || !target ? null : paceForecast(plan, now, target.calendar)
+  const finish = forecast?.finish ?? null
   const gap =
     now === null || !target || finish === null
       ? null
       : forecastGap(scheduleStatus(plan, now, target.calendar), ymd(finish))
+  // A date the course's own logged time does not back says so (SC-forecast-named).
+  const vsTarget =
+    forecast?.basis === 'plan'
+      ? m.dash_forecast_vs_target_plan
+      : forecast?.basis === 'all'
+        ? m.dash_forecast_vs_target_all
+        : m.dash_forecast_vs_target
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -89,7 +97,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         to={CARD_ID.forecast}
         note={
           gap !== null && deadline !== null
-            ? m.dash_forecast_vs_target({
+            ? vsTarget({
                 verdict:
                   gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time(),
               })

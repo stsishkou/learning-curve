@@ -57,6 +57,7 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   so.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedOverTheBudget: Story"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedInsideTheBudgetThenNowhere: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedFromTheHome: Story"
   Pin: `modules/planner/src/features/week-review/ui/WeekReviewDialog.stories.tsx` "export const MissedMovedOverTheBudget: Story"
   Why: the owner, 14 Dec (ruling 17): "and says so where the person acts".
 - **PL-next-longer** (holds) A study session longer than the day limit fits no day within it: the one-click move

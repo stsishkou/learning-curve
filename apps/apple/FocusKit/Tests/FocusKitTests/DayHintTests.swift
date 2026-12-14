@@ -35,8 +35,13 @@ import Testing
         #expect(DayHint.of(progress(pulledDays: 4)) == [.roomInDay(days: 4, of: 14)])
         #expect(DayHint.of(progress(pace: 0.84)) == [.quicker(percent: 84)])
         #expect(DayHint.of(progress(pace: 1.2)) == [.slower(percent: 120)])
-        #expect(DayHint.of(progress(planned: "2027-03-12", finish: "2027-02-26")) == [.early(days: 14)])
-        #expect(DayHint.of(progress(planned: "2027-03-12", finish: "2027-03-15")) == [.late(days: 3)])
+        #expect(DayHint.of(progress(pace: 1, planned: "2027-03-12", finish: "2027-02-26")) == [.early(days: 14)])
+        #expect(DayHint.of(progress(pace: 1, planned: "2027-03-12", finish: "2027-03-15")) == [.late(days: 3)])
+    }
+
+    /// Without a pace the forecast is the plan at ×1: days over are the missed sessions carried on, not a pace
+    @Test func daysOverWithoutAPaceAreTheMissedSessions() {
+        #expect(DayHint.of(progress(planned: "2027-03-12", finish: "2027-03-15")) == [.lateAsPlanned(days: 3)])
     }
 
     @Test func noMoreThanThreeAreGivenTheMostPressingFirst() {
