@@ -1285,8 +1285,8 @@ export const NothingLitNoLine: Story = {
 }
 
 /**
- * A re-plan just stored from its preview: the old slot fades out in the colour of its course and the session loses
- * its ring, both over the glow token; nothing travels.
+ * A re-plan just stored from its preview: the old slot fades out in the colour of its course, still saying where its
+ * session went, and the session loses its ring, both over the glow token; nothing travels.
  */
 export const ALandingFadesTheOldSlot: Story = {
   args: {
@@ -1299,6 +1299,7 @@ export const ALandingFadesTheOldSlot: Story = {
     const block = canvasElement.querySelector<HTMLElement>(`[data-landed="${proposedOpen.uid}"]`)
     if (!left || !block) throw new Error('no landing')
     await expect(left).toHaveClass('lc-afterglow')
+    await expect(left).toHaveTextContent('→')
     await expect(getComputedStyle(left).animationName).toBe('lc-afterglow')
     await expect(block).toHaveClass('lc-landed')
     await expect(block.getAnimations().some((a) => a instanceof CSSAnimation && a.animationName === 'lc-landed')).toBe(

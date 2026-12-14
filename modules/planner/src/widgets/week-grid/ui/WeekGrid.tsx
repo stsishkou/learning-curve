@@ -1543,6 +1543,11 @@ export function WeekGrid({
                       }}
                     >
                       <span className="block truncate">{event.title}</span>
+                      <span className="block truncate tabular-nums">
+                        {m.proposal_ghost({
+                          to: `${fmtShort(parseLocal(event.start))} ${hm(parseLocal(event.start))}`,
+                        })}
+                      </span>
                     </div>
                   )
                 })}
