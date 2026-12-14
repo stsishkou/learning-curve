@@ -1558,11 +1558,53 @@
   "day_off_ask_rebalance": "Redistribuir desde ese día",
   "day_off_ask_rebalance_hint": "Los cursos siguen a su ritmo desde el {day}; el que no llegaría a su fecha límite va más rápido. Se respetan el presupuesto y las horas de estudio.",
   "day_off_ask_working": "Calculando: {name} ({index} de {count})…",
-  "day_off_ask_moves": "Mueve {count} sesiones.",
+  "day_off_ask_moves": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Mueve {count} sesión.",
+        "countPlural=*": "Mueve {count} sesiones."
+      }
+    }
+  ],
   "day_off_ask_finish": "{name}: termina el {after} en lugar del {before}.",
   "day_off_ask_finish_same": "{name}: sigue terminando el {after}.",
-  "day_off_ask_late": "{name}: {count} sesiones después de su fecha límite, el {day}.",
-  "day_off_ask_no_room": "No hay sitio para {count} sesiones. Elige otra opción.",
+  "day_off_ask_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: {count} sesión después de su fecha límite, el {day}.",
+        "countPlural=*": "{name}: {count} sesiones después de su fecha límite, el {day}."
+      }
+    }
+  ],
+  "day_off_ask_no_room": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "No hay sitio para {count} sesión. Elige otra opción.",
+        "countPlural=*": "No hay sitio para {count} sesiones. Elige otra opción."
+      }
+    }
+  ],
   "day_off_ask_failed": "No se pudo calcular: {reason}",
   "day_off_ask_what_moves": "Qué se mueve",
   "days_off_error_order": "El último día no puede ser anterior al primero.",

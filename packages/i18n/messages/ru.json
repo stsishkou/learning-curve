@@ -1564,11 +1564,59 @@
   "day_off_ask_rebalance": "Перераспределить с этого дня",
   "day_off_ask_rebalance_hint": "Курсы продолжат в своём темпе с {day}, а не успевающие к дедлайну — быстрее. Бюджет и учебные часы соблюдаются.",
   "day_off_ask_working": "Считаю: {name} ({index} из {count})…",
-  "day_off_ask_moves": "Переносит занятий: {count}.",
+  "day_off_ask_moves": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Переносит {count} занятие.",
+        "countPlural=few": "Переносит {count} занятия.",
+        "countPlural=many": "Переносит {count} занятий.",
+        "countPlural=*": "Переносит {count} занятия."
+      }
+    }
+  ],
   "day_off_ask_finish": "{name}: конец {after} вместо {before}.",
   "day_off_ask_finish_same": "{name}: конец, как и был, {after}.",
-  "day_off_ask_late": "{name}: занятий после дедлайна {day}: {count}.",
-  "day_off_ask_no_room": "Для занятий не нашлось места: {count}. Выберите другой вариант.",
+  "day_off_ask_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: {count} занятие после дедлайна {day}.",
+        "countPlural=few": "{name}: {count} занятия после дедлайна {day}.",
+        "countPlural=many": "{name}: {count} занятий после дедлайна {day}.",
+        "countPlural=*": "{name}: {count} занятия после дедлайна {day}."
+      }
+    }
+  ],
+  "day_off_ask_no_room": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Не нашлось места для {count} занятия. Выберите другой вариант.",
+        "countPlural=few": "Не нашлось места для {count} занятий. Выберите другой вариант.",
+        "countPlural=many": "Не нашлось места для {count} занятий. Выберите другой вариант.",
+        "countPlural=*": "Не нашлось места для {count} занятия. Выберите другой вариант."
+      }
+    }
+  ],
   "day_off_ask_failed": "Не удалось посчитать: {reason}",
   "day_off_ask_what_moves": "Что переедет",
   "days_off_error_order": "Последний день не может быть раньше первого.",
