@@ -424,13 +424,6 @@ export const OtherDeadlinesReadOnly: Story = {
 export const TodayClearOfTheStartOnAPhone: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },
   args: { now: parseLocal(itemAt(certsSessions, 0).start) + 2 * DAY },
-  decorators: [
-    (Story) => (
-      <div className="w-[375px] px-4">
-        <Story />
-      </div>
-    ),
-  ],
   play: async ({ canvasElement }) => {
     const card = within(runwayOf(canvasElement))
     const today = card.getByText(m.today())

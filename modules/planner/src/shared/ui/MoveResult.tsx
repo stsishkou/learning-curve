@@ -26,7 +26,9 @@ export function MoveResult({ outcome }: { outcome: MoveOutcome }) {
               {outcome.over > 0 && (
                 <>
                   {' · '}
-                  <b className="font-semibold text-ink">{m.moved_over_week({ hours: fmtHours(outcome.over) })}</b>
+                  <b className="font-semibold whitespace-nowrap text-ink">
+                    {m.moved_over_week({ hours: fmtHours(outcome.over) })}
+                  </b>
                 </>
               )}
             </>
