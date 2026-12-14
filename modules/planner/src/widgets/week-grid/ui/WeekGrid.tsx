@@ -471,12 +471,23 @@ export function WeekGrid({
     minH = overnight ? 0 : Math.min(minH, new Date(o.s).getUTCHours())
     maxH = overnight ? 24 : Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
   }
-  // The person's own events are part of the days they plan around: the hours reach them as they reach the plan's.
+  // The person's busy time is part of the days they plan around: the hours reach it as they reach the plan's. One
+  // that crosses midnight reaches only its start on its first day and its end on its last, an hour of each at least,
+  // so a night flight does not open the whole week from midnight to midnight.
+  const weekEnd = weekStart + dayCount * DAY
   for (const o of otherTimed) {
-    if (o.e <= weekStart || o.s >= weekStart + dayCount * DAY) continue
+    if (o.free || o.e <= weekStart || o.s >= weekEnd) continue
+    const startH = new Date(o.s).getUTCHours()
+    const endH = Math.ceil((o.e - startOfDay(o.e - 1)) / HOUR)
     const overnight = spansDays(o.s, o.e)
-    minH = overnight ? 0 : Math.min(minH, new Date(o.s).getUTCHours())
-    maxH = overnight ? 24 : Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
+    if (!overnight || startOfDay(o.s) >= weekStart) {
+      minH = Math.min(minH, startH)
+      maxH = Math.max(maxH, overnight ? startH + 1 : endH)
+    }
+    if (overnight && startOfDay(o.e - 1) < weekEnd) {
+      minH = Math.min(minH, endH - 1)
+      maxH = Math.max(maxH, endH)
+    }
   }
   const firstBusyHour = minH
   const [drag, setDrag] = useState<Drag | null>(null)

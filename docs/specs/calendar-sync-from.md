@@ -78,8 +78,11 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
 - **SYNC-from-shown** (holds) The week, day and month views draw the events of other calendars that touch the
   stretch on screen, read-only, in their calendar's colour; they cannot be dragged, resized, picked or created over.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const OtherCalendars: Story"
-  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const OtherCalendarsReachTheHours: Story"
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const OtherCalendars: Story"
+- **SYNC-from-hours** (holds) The hours of the week and day views reach a busy event of an other calendar; one that
+  crosses midnight they reach only by its start on its first day and its end on its last, and a free one not at all.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const OtherCalendarsReachTheHours: Story"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const OtherCalendarsReachOnlyTheirEnds: Story"
 - **SYNC-from-card** (holds) An other calendar's event opens a read-only card that names its calendar and its
   connection.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OtherCalendars: Story"

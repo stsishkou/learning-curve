@@ -340,3 +340,7 @@ Each with what it costs if it is wrong.
   connected calendars see it. A day kept so cannot be told from another kept as «Занято» that day, so either one stops
   the event drawing. If wrong: a person who keeps many such days by name ticks each time; a second outside whole day on
   a day already kept as «Занято» stops drawing and is not offered for keeping.
+- **An other event across midnight stretches the hours by its start on its first day and its end on its last,** an
+  hour of each at least; the rest is cut at the grid's edge, and a free one stretches nothing. Clipping each day's part
+  alone would still open 00–24 for a night flight. If wrong: the middle of a night flight is cut off the grid; its card
+  still opens from either end.

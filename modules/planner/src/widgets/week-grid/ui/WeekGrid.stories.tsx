@@ -304,6 +304,42 @@ export const OtherCalendarsReachTheHours: Story = {
   },
 }
 
+/**
+ * A night flight reaches the hours only by its start on its first day and its end on its last, so the week does not
+ * open from midnight to midnight for it; a free event at night reaches nothing.
+ */
+export const OtherCalendarsReachOnlyTheirEnds: Story = {
+  args: {
+    others: {
+      ...otherLayer(fn()),
+      events: [
+        {
+          title: 'Рейс',
+          s: fixtureWeek + 2 * DAY + 22 * HOUR_MS,
+          e: fixtureWeek + 3 * DAY + 6 * HOUR_MS,
+          calendar: 'outlook/main',
+        },
+        {
+          title: 'Будильник',
+          s: fixtureWeek + 2 * HOUR_MS,
+          e: fixtureWeek + 3 * HOUR_MS,
+          free: true,
+          calendar: 'outlook/main',
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const grid = within(canvasElement)
+    const flight = m.others_event({ title: 'Рейс', time: '22:00–06:00', calendar: 'Calendar' })
+    // Its evening on Wednesday and its morning on Thursday.
+    await expect(grid.getAllByRole('button', { name: flight })).toHaveLength(2)
+    await expect(grid.getByText('06:00')).toBeInTheDocument()
+    await expect(grid.queryByText('01:00')).toBeNull()
+    await expect(grid.queryByText('03:00')).toBeNull()
+  },
+}
+
 /** Minutes logged for two finished sessions of the fixture week: one ended early, one ran over. */
 const LOGGED: Record<string, number> = { 'certs-011@learning-curve': 40, 'certs-014@learning-curve': 90 }
 const loggedPlan: Plan = {
