@@ -440,14 +440,33 @@ function useLitLine(body: RefObject<HTMLElement | null>, lit: string | null, mov
 }
 
 /**
- * Sends each session of a landing that travels from its old slot to its new one in the week on screen, staggered;
- * one that came from another week rises in instead. Nothing travels under reduced motion: the token is 0 there.
+ * A session of a landing stands where it went: the plan on screen has it out of its old slot. The page sets the
+ * landing as soon as the change is stored, which can be a render before the new plan reaches the grid.
  */
-function useLandingTravel(body: RefObject<HTMLElement | null>, arrived: Landing | null, minH: number, scale: number) {
+function landedHere(arrived: Landing | null, o: Pick<Occurrence, 'uid' | 's'>): boolean {
+  const was = arrived?.slots.get(o.uid)
+  return was !== undefined && was.s !== o.s
+}
+
+/**
+ * Sends each session of a landing that travels from its old slot to its new one in the week on screen, staggered;
+ * one that came from another week rises in instead. Nothing travels under reduced motion: the token is 0 there. It
+ * waits for the render in which the landed blocks stand in their new slots, and travels once per landing.
+ */
+function useLandingTravel(
+  body: RefObject<HTMLElement | null>,
+  arrived: Landing | null,
+  items: readonly unknown[],
+  minH: number,
+  scale: number,
+) {
+  const travelled = useRef<number | null>(null)
   useLayoutEffect(() => {
     const root = body.current
     const duration = motionDuration('travel')
-    if (!root || !arrived?.travel || duration <= 0) return
+    if (!root || !arrived?.travel || duration <= 0 || travelled.current === arrived.id) return
+    if (!root.querySelector('[data-landed]')) return
+    travelled.current = arrived.id
     const easing = motionEasing('move')
     let index = 0
     for (const [uid, was] of arrived.slots) {
@@ -481,8 +500,8 @@ function useLandingTravel(body: RefObject<HTMLElement | null>, arrived: Landing 
         fill: 'backwards',
       })
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a landing travels once, when it arrives
-  }, [arrived?.id])
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a landing travels once, when its blocks are in place
+  }, [arrived?.id, items])
 }
 
 function useHoursRoom(
@@ -690,7 +709,7 @@ export function WeekGrid({
   const header = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const line = useLitLine(body, lit, [items, weekStart, hourHeight, proposed])
-  useLandingTravel(body, arrived, minH, hourHeight)
+  useLandingTravel(body, arrived, items, minH, hourHeight)
   const edge = useEdgePull({
     scroller,
     header,
@@ -1589,7 +1608,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && proposed?.has(o.uid) ? LIT : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''} ${arrived?.slots.has(o.uid) ? 'lc-landed' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && proposed?.has(o.uid) ? LIT : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''} ${landedHere(arrived, o) ? 'lc-landed' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -1603,7 +1622,7 @@ export function WeekGrid({
                       }}
                       {...(proposed?.has(o.uid) ? { 'data-proposed': o.uid } : {})}
                       {...(lit === o.uid && proposed?.has(o.uid) ? { 'data-lit': true } : {})}
-                      {...(arrived?.slots.has(o.uid) ? { 'data-landed': o.uid } : {})}
+                      {...(landedHere(arrived, o) ? { 'data-landed': o.uid } : {})}
                       {...(outcome === 'missed' && { 'data-red': 'missed' })}
                       {...handlers(o, 'move')}
                     >

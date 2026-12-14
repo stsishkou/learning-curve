@@ -81,5 +81,7 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnOldSlotFadesUnderTheBlockOnIt"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
 - **PV-travel** (holds) A change stored from its form without being shown moves the blocks of the week on screen from
-  their old slots to their new ones, staggered in course order; with reduced motion nothing travels.
+  their old slots to their new ones, staggered in course order, once the stored plan is on screen; with reduced motion
+  nothing travels. A landed block does not rise in again when its ring ends.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFromTheFormTravels"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingWaitsForTheStoredPlan"

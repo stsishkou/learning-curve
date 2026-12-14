@@ -182,8 +182,12 @@
 .lc-afterglow {
   animation: lc-afterglow var(--lc-dur-glow) var(--lc-ease-leave) forwards;
 }
+/* lc-rise stays in the list, spent: were it to leave and come back when the ring ends, a block that has landed would
+   rise in a second time. */
 .lc-landed {
-  animation: lc-landed var(--lc-dur-glow) var(--lc-ease-leave);
+  animation:
+    lc-rise 0s,
+    lc-landed var(--lc-dur-glow) var(--lc-ease-leave);
 }
 
 /* An event just marked done: its check springs in and the card glows once in the colour of done. Without motion

@@ -1352,6 +1352,59 @@ export const ALandingFromTheFormTravels: Story = {
   },
 }
 
+/** The page's order of things: the landing is set, then the stored plan arrives, then the landing ends. */
+function LandingInSteps(args: ComponentProps<typeof WeekGrid>) {
+  const [step, setStep] = useState<'stored' | 'arrived' | 'ended'>('stored')
+  const plan = step === 'stored' ? fixturePlan : afterProposal
+  return (
+    <>
+      <button
+        type="button"
+        data-step
+        aria-label={m.next_period()}
+        onClick={() => setStep(step === 'stored' ? 'arrived' : 'ended')}
+      />
+      <WeekGrid
+        {...args}
+        plan={plan}
+        items={occurrences(plan, fixtureWeek, fixtureWeek + 7 * DAY, new Set())}
+        landing={
+          step === 'ended'
+            ? null
+            : { slots: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]), travel: true, id: 4 }
+        }
+      />
+    </>
+  )
+}
+
+/**
+ * A landing set a render before the stored plan reaches the grid waits for it: nothing is ringed at the old slot, and
+ * the session travels once it stands in its new one. When the landing ends, the block does not rise in again.
+ */
+export const ALandingWaitsForTheStoredPlan: Story = {
+  render: (args) => <LandingInSteps {...args} />,
+  play: async ({ canvasElement }) => {
+    const step = canvasElement.querySelector<HTMLElement>('[data-step]')
+    if (!step) throw new Error('no step')
+    await expect(canvasElement.querySelector('[data-landed]')).toBeNull()
+    await userEvent.click(step)
+    const block = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(`[data-landed="${proposedOpen.uid}"]`)
+      if (!found) throw new Error('not landed')
+      return found
+    })
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    await expect(block.getAnimations().filter((a) => !(a instanceof CSSAnimation)).length).toBe(reduced ? 0 : 1)
+    // The page ends a landing after the glow, long after a rise would have run.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await userEvent.click(step)
+    await waitFor(() => expect(block).not.toHaveClass('lc-landed'))
+    const rising = block.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === 'lc-rise')
+    await expect(rising).toHaveLength(0)
+  },
+}
+
 const markedDay = ymd(fixtureWeek + DAY)
 const pausedDay = ymd(fixtureWeek + 2 * DAY)
 const withDays: Plan = {
