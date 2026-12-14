@@ -4,7 +4,7 @@ import { parseLocal, type Plan, type PlanChange, type PlanEvent } from '@lc/plan
 import { Button, Dot, INPUT, Modal, calendarColor } from '@lc/ui'
 import { useId, useState } from 'react'
 
-import { useKept } from '../../../shared/lib'
+import { useKept } from '../../../../shared/lib'
 import { draftedSessions } from '../model/drafted'
 
 type GoalDecide = Extract<PlanChange, { type: 'goal.decide' }>

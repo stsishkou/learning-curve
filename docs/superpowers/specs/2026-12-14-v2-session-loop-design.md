@@ -230,7 +230,7 @@ Now/Next, under the session's time:
   [ Начать в Фокусе ]
 ```
 
-### Goal drafts (`features/manage-calendars`)
+### Goal drafts (`features/goals/drafts`)
 
 In **Ждут ответа**, a duty, while any session holds a draft:
 
@@ -383,7 +383,7 @@ Each rule is written `planned` first and moves to `holds` with its pin as it lan
 | No warm-up recall (**Вспомнить**) | The research's recall step waits for S5 |
 | `get_accuracy` does not report the study hours yet | A chat cannot quote the measured hours; the planner and Progress show them |
 | No count of sessions without a goal in the planner's UI (the guide has it for agents) | The person learns of the gap from the brief's missing goal, not from a number |
-| The drafts' bar and dialog live in `features/manage-calendars`, beside New course's module goals, not a slice of their own | A twenty-first feature slice broke Steiger's threshold of 20; finding the drafts means knowing they sit with the course dialogs |
+| The drafts' bar and dialog live in `features/goals/drafts`, a slice group of its own, not beside New course in `features/manage-calendars` (review, 15 Dec: Steiger counts its twenty slices per group) | The next goal feature goes into `features/goals` too; a group of one slice is a folder more to open |
 | Progress reads the plan without hidden calendars, as every other chart there; Settings reads the whole plan | A hidden course's sittings count in Settings' offer but not on the Progress strip, so the two counts can differ |
 | A band's ratio is real ÷ planned per measured sitting, each session's own length; Focus's "обычно" pools the linked sittings of a session (`paceSessions`) | On the owner's plan the bands read ×0.8 while Focus says ×1.06 for the same course: two honest numbers over different units |
 | A sitting's span on the strip and in the real hours is its start plus worked minutes and paused ones up to 30; a longer total is a break and the sitting ends with its work (review, 15 Dec) | The stopwatch keeps only the total, so a sitting with a long break and short pauses loses the short ones too, and work done after a break is drawn before it |

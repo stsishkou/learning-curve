@@ -72,8 +72,8 @@ windows themselves are in `rebalance-room.md`.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide counts the open sessions of each course without a goal, and those with a draft waiting"
 - **LOOP-goal-drafts-waiting** (holds) While drafts wait, Ждут ответа says how many, and its dialog lists them by
   course, each editable and checked to keep, and sends one `goal.decide`.
-  Pin: `modules/planner/src/features/manage-calendars/ui/GoalDraftsDialog.stories.tsx` "export const KeepEditedDropUnchecked"
-  Pin: `modules/planner/src/features/manage-calendars/ui/GoalDraftsDialog.stories.tsx` "export const Bar"
+  Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const KeepEditedDropUnchecked"
+  Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const Bar"
 - **LOOP-goal-brief-draft** (holds) The brief of a session with a draft shows it with Keep, Edit and Drop to a
   person who can edit.
   Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const DraftKeepEditDrop"

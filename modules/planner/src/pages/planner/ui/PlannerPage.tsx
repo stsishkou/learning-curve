@@ -63,17 +63,11 @@ import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
 import { EventDialog } from '../../../features/edit-event'
 import { CalendarFilter, LabelFilter, useHiddenCalendars } from '../../../features/filter-calendars'
+import { GoalDraftsBar, GoalDraftsDialog, draftedSessions, draftsText } from '../../../features/goals/drafts'
 import { describeStep, HistoryDialog } from '../../../features/history'
 import { ShortcutsDialog } from '../../../features/keyboard-shortcuts'
 import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from '../../../features/log-done'
-import {
-  CalendarsDialog,
-  NewCourseDialog,
-  GoalDraftsBar,
-  GoalDraftsDialog,
-  draftedSessions,
-  draftsText,
-} from '../../../features/manage-calendars'
+import { CalendarsDialog, NewCourseDialog } from '../../../features/manage-calendars'
 import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/open-plan-file'
 import { ModuleResult, useDismissedReviews } from '../../../features/plan-reviews'
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
