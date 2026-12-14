@@ -76,6 +76,12 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `modules/planner/src/pages/planner/ui/AwayElsewhereBar.stories.tsx` "OffersAMoveToPersonal"
   Why: the owner, 9 Dec, via the research §6.1 stage 4: "never moved silently".
 
+## Sessions on new time away
+
+- **TA-ask-event** (planned) A busy whole day added in the event form over open sessions asks what to do with them as
+  Days off does (RB-ask-on-day-off), and the event and the chosen moves are one change.
+  Open: `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`, ruling 8
+
 ## The switches
 
 - **TA-switch-defaults** (holds) Each kind of time away has two switches, "counts as a day off" and "study may happen
@@ -100,11 +106,17 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 
 ## Out to calendar apps
 
-- **TA-export-category** (holds) Time away goes out to a calendar file, Google and Outlook as busy or free with its
-  kind as a category (Outlook's categories, a file's `CATEGORIES`), never as out of office; a session gets none.
+- **TA-export-category** (holds) Time away goes out to a calendar file, Google and Outlook with its kind as a category
+  (Outlook's categories, a file's `CATEGORIES`), the Russian title of its kind, never as out of office; a session gets
+  none.
   Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "a calendar file gives it a category and the planner’s own properties; a session gets neither"
   Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "Outlook gets a category, busy or free only, and the switches in one property of its own"
-  Why: the owner, 9 Dec (research §7): busy or free plus a category outward, never out of office.
+  Why: the owner, 9 Dec (research §7): a category outward, never out of office; 14 Dec: the categories stay Russian
+  and are never renamed.
+- **TA-export-busy** (holds) A day set apart goes out busy and a label free, whatever its two switches say; an event of
+  time away goes out as its own busy or free.
+  Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "an entry goes out busy and a label free, whatever its switches say; the planner still reads them"
+  Why: the owner, 14 Dec: "The planner's switches … never change what another calendar sees."
 - **TA-export-private** (holds) The switches go out only where the app keeps them for us: `X-LC-*` properties of a
   file, Google's private extended properties, one Outlook extended property.
   Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "Google keeps the kind and the switches in private properties"
