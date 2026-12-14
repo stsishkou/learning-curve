@@ -151,9 +151,11 @@ rhythm, what Finish logs and taking a session ahead. They are pinned by the test
   passed.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func aBreakAlwaysCountsDown"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func pastTheBlockTheRingShowsTheStopwatch"
-- **MAC-row-time** (planned) The small time in the timed session's row is the floating timer's time: MAC-time-shown
+- **MAC-row-time** (holds) The small time in the timed session's row is the floating timer's time: MAC-time-shown
   and MAC-break-time set it.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "The row's time (ruling 20)"
+  Pin: `apps/apple/Mac/Sessions/SessionRow.swift` "model.focus.reading()?.shownTime(for: settings.face, counting: settings.counting)"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func theWayCanBeSetForEveryFace"
+  Why: the owner's ruling of 2026-12-14 (v2 ruling 20), option (b): the row and the timer never disagree.
 - **MAC-tint** (holds) At work, the floating timer takes the session's calendar colour unless Settings picks another.
   Green is kept for a break and orange for a block that ran out, so neither can be picked.
   Pin: `apps/apple/Mac/Settings/TimerTint.swift` "Green and orange are not offered"
