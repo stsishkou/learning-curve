@@ -1,12 +1,12 @@
 import { parseUserId, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
-import { NOTE_MAX_LENGTH } from '@lc/plan-domain/notes'
+import { NOTE_MAX_LENGTH, type IncomingFile } from '@lc/plan-domain/notes'
 import { expect, test } from 'vitest'
 
 import { DEFAULT_PLAN, LOCAL_ACTOR, type Actor } from '../actor'
 import { failureMessage, type PlanFailure } from '../failure'
 import type { PlanPorts } from '../ports'
-import type { Result } from '../result'
+import { fail, type Result } from '../result'
 import { createMemoryPorts, type MemoryPortsOptions } from '../testing'
 import { createPlanServices } from './create'
 
@@ -117,6 +117,11 @@ test('someone reading a public plan sees no notes and may not write one', async 
   expect(failure(await notes.save(reader, 't2', 'x', 1))).toBe('forbidden')
   expect(failure(await notes.append(reader, 't2', 'done', 'x'))).toBe('forbidden')
   expect(value(await notes.session(reader, 't2')).note).toBeNull()
+  await notes.save(ownerActor, 't2', '', 1)
+  expect(value(await notes.versions(reader, 't2'))).toEqual([])
+  expect(value(await notes.deleted(reader))).toEqual([])
+  expect(value(await notes.deleted(ownerActor))).toHaveLength(1)
+  expect(failure(await notes.restore(reader, 't2', 1))).toBe('forbidden')
 })
 
 test('the owner on a read-only host reads their notes and cannot change them', async () => {
@@ -140,12 +145,144 @@ test('notes go out as Markdown files and come back by uid', async () => {
     { name: 'c.md', text: 'nothing' },
   ]
   const preview = value(await notes.previewImport(LOCAL_ACTOR, incoming))
-  expect(preview.map((row) => row.status)).toEqual(['changed', 'new', 'unmatched'])
+  expect(preview.map((row) => row.status)).toEqual(['diverged', 'new', 'unmatched'])
   expect(value(await notes.list(LOCAL_ACTOR)).notes.map((n) => n.markdown)).toEqual(['before\n'])
   value(await notes.applyImport(LOCAL_ACTOR, incoming))
   const after = value(await notes.list(LOCAL_ACTOR)).notes.toSorted((a, b) => a.key.localeCompare(b.key))
   expect(after.map((n) => [n.key, n.markdown, n.revision])).toEqual([
     ['t1', 'new one\n', 1],
-    ['t2', 'after\n', 2],
+    ['t2', 'before\n\n---\n\nafter\n', 2],
   ])
+})
+
+/** Services over a clock that `wait` moves on. */
+function timed() {
+  let at = NOW
+  const memory = createMemoryPorts({ base, now: NOW })
+  const ports: PlanPorts = { ...memory, clock: { now: () => at } }
+  return {
+    notes: createPlanServices(ports).notes,
+    wait: (ms: number) => {
+      at += ms
+    },
+  }
+}
+const MINUTE = 60_000
+const texts = (versions: readonly { markdown: string }[]) => versions.map((v) => v.markdown)
+
+test('a save keeps the text it replaces as a version, at most every 5 minutes', async () => {
+  const { notes, wait } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'one', 0)
+  await notes.save(LOCAL_ACTOR, 't2', 'two', 1)
+  wait(MINUTE)
+  await notes.save(LOCAL_ACTOR, 't2', 'three', 2)
+  wait(5 * MINUTE)
+  await notes.append(LOCAL_ACTOR, 't2b', 'done', 'four')
+  expect(texts(value(await notes.versions(LOCAL_ACTOR, 't2')))).toEqual(['three', 'one'])
+})
+
+test('a blank save puts the note in Deleted notes for 30 days, and a note written again goes on from it', async () => {
+  const { notes, wait } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'one', 0)
+  await notes.save(LOCAL_ACTOR, 't2', 'two', 1)
+  await notes.save(LOCAL_ACTOR, 't2', '', 2)
+  wait(MINUTE)
+  const [deleted] = value(await notes.deleted(LOCAL_ACTOR))
+  expect(deleted).toMatchObject({ version: { key: 't2', markdown: 'two', cleared: true, revision: 2 }, daysLeft: 30 })
+  const again = value(await notes.save(LOCAL_ACTOR, 't2', 'fresh', 0))
+  expect(again?.revision).toBe(3)
+  expect(value(await notes.deleted(LOCAL_ACTOR))).toEqual([])
+  expect(texts(value(await notes.versions(LOCAL_ACTOR, 't2')))).toEqual(['two', 'one'])
+})
+
+test('a restore makes a version the note, and keeps what it replaced, so another restore undoes it', async () => {
+  const { notes, wait } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'one', 0)
+  await notes.save(LOCAL_ACTOR, 't2', 'two', 1)
+  const [one] = value(await notes.versions(LOCAL_ACTOR, 't2'))
+  if (!one) throw new Error('No version of one')
+  wait(MINUTE)
+  const restored = value(await notes.restore(LOCAL_ACTOR, 't2', one.revision))
+  expect(restored).toMatchObject({ markdown: 'one', revision: 3, created: STAMP })
+  const [two] = value(await notes.versions(LOCAL_ACTOR, 't2'))
+  expect(two?.markdown).toBe('two')
+  if (!two) throw new Error('No version of two')
+  expect(value(await notes.restore(LOCAL_ACTOR, 't2', two.revision)).markdown).toBe('two')
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.revision).toBe(4)
+})
+
+test('a deleted note restores from its cleared version and leaves Deleted notes', async () => {
+  const { notes } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'kept', 0)
+  await notes.save(LOCAL_ACTOR, 't2', '', 1)
+  const [deleted] = value(await notes.deleted(LOCAL_ACTOR))
+  if (!deleted) throw new Error('Nothing deleted')
+  const back = value(await notes.restore(LOCAL_ACTOR, 't2', deleted.version.revision))
+  expect(back).toMatchObject({ markdown: 'kept', revision: 2 })
+  expect(value(await notes.deleted(LOCAL_ACTOR))).toEqual([])
+})
+
+test('a restore of a version that is not there is not found, and a read-only host may not restore', async () => {
+  const { notes } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'one', 0)
+  expect(failure(await notes.restore(LOCAL_ACTOR, 't2', 99))).toBe('not-found')
+  const readOnly = setup({}, { writable: () => false, publicPlan: null }).notes
+  expect(failure(await readOnly.restore(LOCAL_ACTOR, 't2', 1))).toBe('forbidden')
+})
+
+test('each file of an import is decided against the note as the files before it left it', async () => {
+  const { notes } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'mine\n', 0)
+  const theirs = { name: 'a.md', text: '---\nuid: t2\n---\n\ntheirs\n' }
+  const rows = value(await notes.applyImport(LOCAL_ACTOR, [theirs, { ...theirs, name: 'b.md' }]))
+  expect(rows.map((r) => r.status)).toEqual(['diverged', 'same'])
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).toBe('mine\n\n---\n\ntheirs\n')
+})
+
+test('a file whose note moved while it was written is marked failed, and the files after it are still written', async () => {
+  const memory = createMemoryPorts({ base, now: NOW })
+  const store = memory.notes
+  const notes = createPlanServices({
+    ...memory,
+    clock: { now: () => NOW },
+    notes: {
+      ...store,
+      write: (owner, note, expected) =>
+        note.key === 't1' ? Promise.resolve(fail('conflict')) : store.write(owner, note, expected),
+    },
+  }).notes
+  const files = [
+    { name: 'a.md', text: '---\nuid: t1\n---\n\nmine\n' },
+    { name: 'b.md', text: '---\nuid: t2\n---\n\nfresh\n' },
+  ]
+  const rows = value(await notes.applyImport(LOCAL_ACTOR, files))
+  expect(rows.map((r) => [r.name, r.failed ?? false])).toEqual([
+    ['a.md', true],
+    ['b.md', false],
+  ])
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).toBe('fresh\n')
+})
+
+test('an import replaces only a note unchanged since its export, keeping what it replaced; else it adds', async () => {
+  const { notes, wait } = timed()
+  await notes.save(LOCAL_ACTOR, 't2', 'before\n', 0)
+  const [file] = value(await notes.exportFiles(LOCAL_ACTOR))
+  if (!file) throw new Error('No file')
+  const edited = { name: 'a.md', text: file.text.replace('before', 'edited outside') }
+  expect(value(await notes.previewImport(LOCAL_ACTOR, [edited]))[0]).toMatchObject({
+    status: 'edited',
+    action: 'replace',
+  })
+  wait(MINUTE)
+  await notes.applyImport(LOCAL_ACTOR, [edited])
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).toBe('edited outside\n')
+  expect(texts(value(await notes.versions(LOCAL_ACTOR, 't2')))).toEqual(['before\n'])
+  const rows = value(await notes.applyImport(LOCAL_ACTOR, [{ ...edited, text: file.text.replace('before', 'other') }]))
+  expect(rows[0]).toMatchObject({ status: 'diverged', action: 'add' })
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).toBe('edited outside\n\n---\n\nother\n')
+  const again = value(await notes.applyImport(LOCAL_ACTOR, [{ ...edited, text: file.text.replace('before', 'other') }]))
+  expect(again[0]?.status).toBe('same')
+  const skipped: IncomingFile = { name: 'b.md', text: '---\nuid: t2\n---\n\nnot this\n', action: 'skip' }
+  await notes.applyImport(LOCAL_ACTOR, [skipped])
+  expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).not.toContain('not this')
 })

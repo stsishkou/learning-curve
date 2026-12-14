@@ -8,7 +8,7 @@ enum NoteIntentError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .noSession: "No session is timed or due now."
-        case .noLink: "The clipboard holds no web address."
+        case .noLink: "Neither the front tab nor the clipboard holds a web address."
         }
     }
 }
