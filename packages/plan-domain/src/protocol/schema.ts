@@ -472,7 +472,7 @@ const FOLLOW: Schema = {
     type: 'array',
     minItems: 1,
     description:
-      'The new slots of the open sessions on those days, worked out by a re-balance of their courses from the first day on the plan with these days, stored in the same step of the history. Only when the person agreed to it. Not with `slide`.',
+      'The new slots of the open sessions on those days, worked out by a re-balance of their courses from the first day on the plan with these days, stored in the same step of the history. Each is an open single session, moved once, to a day its course still studies on. Only when the person agreed to it. Not with `slide`.',
     items: {
       type: 'object',
       required: ['uid', 'start', 'end'],

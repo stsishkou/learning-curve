@@ -1,5 +1,6 @@
 import { eventSwitches } from './away'
 import { awayUid, entryOfUid, patchedEntry } from './away-events'
+import { blockedDays } from './blocked-days'
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
 import {
@@ -306,6 +307,23 @@ function parseFollow(input: Record<string, unknown>): { slide?: true; moves?: Se
 
 const fail = (message: string): never => {
   throw new PlanChangeError(message)
+}
+
+/**
+ * Fails unless each move is an open single session, moved once, to a day its course still studies on in `plan`:
+ * the moves ride on a change that sets days apart, and must not undo it or move what is not theirs.
+ */
+function refuseMoves(plan: Plan, moves: SessionMove[]): void {
+  const seen = new Set<string>()
+  for (const { uid, start } of moves) {
+    const event = plan.events.find((e) => e.uid === uid)
+    if (!event || !isSession(event) || event.done || event.rrule) fail(`"${uid}" is not an open session to move`)
+    else if (seen.has(uid)) fail(`"${uid}" is moved twice: a session moves once`)
+    else if (blockedDays(plan, event.calendar).has(start.slice(0, 10))) {
+      fail(`"${uid}" cannot move to ${start.slice(0, 10)}, a day without study`)
+    }
+    seen.add(uid)
+  }
 }
 
 function parseNewSession(raw: unknown): NewSession {
@@ -757,6 +775,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     { slide, moves }: { slide?: true | undefined; moves?: SessionMove[] | undefined },
   ): PlanEdits => {
     if (slide && moves) fail(SLIDE_OR_MOVES)
+    if (moves) refuseMoves(applyEdits(base, saved).plan, moves)
     return (moves ?? (slide ? slideMoves(applyEdits(base, saved).plan, { from }) : [])).reduce(
       (sofar, { uid, start, end }) =>
         applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),

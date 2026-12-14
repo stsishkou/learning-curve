@@ -1320,6 +1320,32 @@ describe('a new day off and what happens to the sessions on it, as one change', 
     expect(() => parseChange({ type: 'event.add', event: wholeBusy, moves: [] })).toThrow(/moves/)
   })
 
+  test('moves are for open single sessions, each once, never onto a day kept off', () => {
+    const slot = moves[0]?.start ?? ''
+    const to = (uid: string, start = slot) => ({ uid, start, end: toLocalString(parseLocal(start) + HOUR) })
+    const save =
+      (...list: ReturnType<typeof to>[]) =>
+      () =>
+        apply([{ type: 'day.save', entry, moves: list }])
+    const marked = apply([{ type: 'events.done', uids: [SESSION], done: true }])
+    const deadline = itemAt(base.events.filter((e) => e.kind === 'milestone'))
+    const trip = apply([{ type: 'day.save', entry: { id: 'trip', kind: 'vacation', from: addDays(day, 40) } }])
+    const repeats = apply([{ type: 'event.add', event: session({ rrule: 'FREQ=WEEKLY;COUNT=3' }) }])
+    const repeating = itemAt(repeats.added).uid
+    expect(() => apply([{ type: 'day.save', entry, moves: [to(SESSION)] }], marked)).toThrow(/open session/)
+    expect(save(to(deadline.uid))).toThrow(/open session/)
+    expect(() => apply([{ type: 'day.save', entry, moves: [to('away-trip@learning-curve')] }], trip)).toThrow(
+      /open session/,
+    )
+    expect(() => apply([{ type: 'day.save', entry, moves: [to(repeating)] }], repeats)).toThrow(/open session/)
+    expect(save(to('nobody@learning-curve'))).toThrow(/open session/)
+    expect(save(to(slid.uid), to(slid.uid))).toThrow(/once/)
+    expect(save(to(slid.uid, `${day}T10:00`))).toThrow(/without study/)
+    expect(() => apply([{ type: 'event.add', event: wholeBusy, moves: [to(slid.uid, `${day}T10:00`)] }])).toThrow(
+      /without study/,
+    )
+  })
+
   test('only time away that keeps study off may take a slide or moves when it is added', () => {
     expect(() => apply([{ type: 'event.add', event: busyDay, slide: true }])).toThrow(/whole day/)
     expect(() => apply([{ type: 'event.add', event: { ...wholeBusy, availability: 'free' }, moves }])).toThrow(
