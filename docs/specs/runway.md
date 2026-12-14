@@ -20,10 +20,12 @@ open card and its closed line. How its colours and today's ink are drawn is in `
   today mark and the dates row let them through to what lies under them.
   Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const LabelsUnderLayersTakeClicks: Story"
   Why: the owner, 14 Dec (ruling 21): "runway labels are clickable".
-- **RWY-stage-opens** (holds) A stage's name is a button that opens the stage's first session, the earliest by its
-  start.
-  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const StageNameOpensItsFirstSession: Story"
-  Why: the owner, 14 Dec (ruling 21): "runway labels are clickable".
+- **RWY-stage-opens** (holds) A stage's name is a button that opens the stage's next session: its first open one by
+  start, or its first when all are done. Its tip says «Следующее занятие этапа».
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const StageNameOpensItsNextSession: Story"
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const StageNameOfADoneStageOpensItsFirst: Story"
+  Why: the owner, 14 Dec (ruling 21): "runway labels are clickable"; the next open session, not a done one: the
+  review of W6, 15 Dec.
 - **RWY-deadline-follows** (holds) Where the plan can be changed, an entry of the other deadlines is a button that
   makes the line follow that course, stored as `plan.countdown`; read-only, it stays text.
   Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const AnotherDeadlineSwitchesTheLine: Story"

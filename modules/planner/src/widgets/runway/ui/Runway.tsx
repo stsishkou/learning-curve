@@ -24,7 +24,7 @@ interface Props {
   plan: Plan
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
   now: number | null
-  /** Called with the lab, quiz or exam whose mark was clicked, or the first session of a stage whose name was */
+  /** Called with the lab, quiz or exam whose mark was clicked, or the next session of a stage whose name was */
   onSelect: (e: PlanEvent) => void
   /** Present where the plan can be changed: opens the settings of the countdown */
   onConfigure?: (() => void) | undefined
@@ -42,8 +42,8 @@ interface Group {
   name: string
   start: number
   end: number
-  /** The stage's earliest session, which its name opens */
-  first: PlanEvent
+  /** What the stage's name opens: its first open session, else its first */
+  next: PlanEvent
   checkpoints: PlanEvent[]
 }
 
@@ -90,9 +90,13 @@ function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
   )
 }
 
-/** What a stage's name opens: its first session and that session's day */
-const stageName = (first: PlanEvent) =>
-  m.runway_stage_open({ title: first.title, date: fmtDay(parseLocal(first.start)) })
+/** What a stage's name opens: its next session and that session's day */
+const stageName = (next: PlanEvent) => m.runway_stage_open({ title: next.title, date: fmtDay(parseLocal(next.start)) })
+
+/** Whether `e` comes before the stage's `next`: an open session before a done one, then the earlier */
+const opensBefore = (e: PlanEvent, next: PlanEvent) =>
+  isSession(e) &&
+  (!isSession(next) || (!e.done && next.done === true) || (!e.done === !next.done && e.start < next.start))
 
 /** One of the other deadlines: the dot, the course, the day and how far it is */
 const deadlineAhead = (name: string | undefined, at: number, left: number) => (
@@ -153,9 +157,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
     const cut = e.title.indexOf(' — ')
     const name = cut === -1 ? courseShort(calendar) : e.title.slice(0, cut)
     let g = groups.find((it) => it.name === name)
-    if (!g) groups.push((g = { name, start: parseLocal(e.start), end: parseLocal(e.end), first: e, checkpoints: [] }))
+    if (!g) groups.push((g = { name, start: parseLocal(e.start), end: parseLocal(e.end), next: e, checkpoints: [] }))
     g.end = Math.max(g.end, parseLocal(e.end))
-    if (isSession(e) && (!isSession(g.first) || e.start < g.first.start)) g.first = e
+    if (opensBefore(e, g.next)) g.next = e
     if (isCheckpoint(e)) g.checkpoints.push(e)
   }
   const lastEnd = groups.length ? Math.max(...groups.map((g) => startOfDay(g.end) + DAY)) : start
@@ -366,9 +370,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
                 type="button"
                 className="pointer-events-auto rounded-sm text-left hover:underline"
                 // The name is what it shows; where it leads is said after it (ARIA 1.3, as a picked event says it is picked).
-                {...{ 'aria-description': stageName(g.first) }}
-                data-tip={stageName(g.first)}
-                onClick={() => onSelect(g.first)}
+                {...{ 'aria-description': stageName(g.next) }}
+                data-tip={stageName(g.next)}
+                onClick={() => onSelect(g.next)}
               >
                 {g.name}
                 <small className={SEGMENT_DATES}>

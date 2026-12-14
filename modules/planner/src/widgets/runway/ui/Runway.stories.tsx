@@ -345,32 +345,63 @@ export const LineBehindOnTheNarrowestPhone: Story = {
   },
 }
 
-/** The stages of the certificates' course in the order they start, each with its earliest session. */
+/** The stages of the certificates' course in the order they start. */
 const certsSessions = fixturePlan.events
   .filter((e) => e.calendar === 'certs' && isSession(e))
   .toSorted((a, b) => a.start.localeCompare(b.start))
 const stageOf = (e: PlanEvent) => e.title.slice(0, Math.max(0, e.title.indexOf(' — '))) || certsName
-const firstOfStage = (stage: string) => certsSessions.find((e) => stageOf(e) === stage)
 const stages = [...new Set(certsSessions.map(stageOf))]
+/** What a stage's name opens in `plan`: its first open session, else its first */
+const nextOfStage = (plan: Plan, stage: string) => {
+  const own = plan.events
+    .filter((e) => e.calendar === 'certs' && isSession(e) && stageOf(e) === stage)
+    .toSorted((a, b) => a.start.localeCompare(b.start))
+  return own.find((e) => !e.done) ?? own[0]
+}
 /** The button whose description is `text`: the stage names and the other deadlines are named by what they show. */
 const described = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll<HTMLButtonElement>('button[aria-description]')].find(
     (b) => b.getAttribute('aria-description') === text,
   ) ?? null
 const stageOpen = (e: PlanEvent) => m.runway_stage_open({ title: e.title, date: fmtDay(parseLocal(e.start)) })
+const lastStage = stages.at(-1) ?? ''
+const lastStageSessions = certsSessions.filter((e) => stageOf(e) === lastStage)
+/** The last stage with its first session done, and with all of them done */
+const withDone = (count: number): Plan => {
+  const done = new Set(lastStageSessions.slice(0, count).map((e) => e.uid))
+  return { ...fixturePlan, events: fixturePlan.events.map((e) => (done.has(e.uid) ? { ...e, done: true } : e)) }
+}
+const opensFrom = async (canvasElement: HTMLElement, plan: Plan, onSelect: unknown) => {
+  const next = nextOfStage(plan, lastStage)
+  if (!next) throw new Error('no stage in the fixture')
+  const button = described(runwayOf(canvasElement), stageOpen(next))
+  if (!button) throw new Error('no button on the stage name')
+  await expect(button).toHaveTextContent(lastStage)
+  await userEvent.click(button)
+  await expect(onSelect).toHaveBeenCalledWith(next)
+  return next
+}
 
-/** A stage's name opens the stage's first session, as a checkpoint's mark opens its event (RWY-stage-opens). */
-export const StageNameOpensItsFirstSession: Story = {
+/**
+ * A stage's name opens the stage's next open session, as a checkpoint's mark opens its event: with its first one
+ * done, the second (RWY-stage-opens).
+ */
+export const StageNameOpensItsNextSession: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { plan: withDone(1) },
   play: async ({ args, canvasElement }) => {
-    const last = stages.at(-1)
-    const first = last === undefined ? undefined : firstOfStage(last)
-    if (!first) throw new Error('no stage in the fixture')
-    const button = described(runwayOf(canvasElement), stageOpen(first))
-    if (!button) throw new Error('no button on the stage name')
-    await expect(button).toHaveTextContent(stageOf(first))
-    await userEvent.click(button)
-    await expect(args.onSelect).toHaveBeenCalledWith(first)
+    const next = await opensFrom(canvasElement, args.plan, args.onSelect)
+    await expect(next.uid).toBe(lastStageSessions[1]?.uid)
+  },
+}
+
+/** A stage whose sessions are all done opens its first one. */
+export const StageNameOfADoneStageOpensItsFirst: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { plan: withDone(lastStageSessions.length) },
+  play: async ({ args, canvasElement }) => {
+    const next = await opensFrom(canvasElement, args.plan, args.onSelect)
+    await expect(next.uid).toBe(lastStageSessions[0]?.uid)
   },
 }
 
@@ -383,8 +414,8 @@ export const LabelsUnderLayersTakeClicks: Story = {
   play: async ({ canvasElement }) => {
     const card = runwayOf(canvasElement)
     const names = stages.flatMap((stage) => {
-      const first = firstOfStage(stage)
-      return first ? [stageOpen(first)] : []
+      const next = nextOfStage(fixturePlan, stage)
+      return next ? [stageOpen(next)] : []
     })
     const shown = [...card.querySelectorAll('button[aria-description]')].map((b) => b.getAttribute('aria-description'))
     await expect(shown).toEqual(names)

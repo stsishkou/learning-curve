@@ -166,9 +166,9 @@ Open card, desktop:
 Другие дедлайны  ● Gemini Certs  ср, 13 янв · через 29 дн    ● HF Agents …
 ```
 
-- **Stage names** («Ch 1–2») are buttons: a click opens the stage's first session, the earliest by its start, as a
-  checkpoint mark opens its event. Its name is the stage's name; tip and description: «Первое занятие этапа: Ch 1:
-  Intro (1/2), пн, 23 нояб.». «Резерв» is
+- **Stage names** («Ch 1–2») are buttons: a click opens the stage's next session, its first open one by start or its
+  first when all are done, as a checkpoint mark opens its event. Its name is the stage's name; tip and description:
+  «Следующее занятие этапа: Ch 2: Models (1/2), чт, 26 нояб.». «Резерв» is
   not a stage and stays text.
 - **Other deadlines** are buttons where the plan can be changed: a click makes the line follow that course
   (`plan.countdown`, one undo step, as the countdown dialog stores it). Its name is what it shows; tip and description: «Показать путь к дедлайну
@@ -233,7 +233,7 @@ Into a new `docs/specs/runway.md` (prefix RWY): **RWY-layers-pass**, **RWY-stage
 | The offer after Take ahead is a notice in the planner, not on the Mac. | A take ahead on the Mac shows the offer only when the planner is next open that day; a Mac line would need Swift and a WIN-link change. Recorded as placers Open. |
 | The offer stands for the latest take ahead of today until it is undone or its course is re-balanced; later steps elsewhere or on that session do not end it (the reviewer's ruling, 15 Dec). | An offer can stand all day after the person has moved on; ✕ lets it go. |
 | ✕ on the offer lasts for the page, not across reloads. | It comes back after a reload the same day while the pull is still the last step. |
-| A stage's "first session" is its earliest by start, done or not. | For a course half done, the click opens a done session; the next open one is one change of the filter. |
+| A stage's name opens its first open session, or its first when all are done (the reviewer's ruling, 15 Dec). | A stage half done opens where the person is, not where it began. |
 | A click on another deadline stores `plan.countdown` (an undo step), not a view-only switch. | The choice stays after a reload and the Focus page's countdown follows it too; Undo or the countdown dialog sets it back. |
 | On a phone the dates go one row down instead of hiding the start date. | The open card is 12 px taller on a phone (92 → 104 px). |
 | The offer's code lives in `features/reschedule`, not a slice of its own: the planner's features layer is at Steiger's limit of 20 slices. | None to the person; a later split moves four files. |
