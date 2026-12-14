@@ -16,6 +16,7 @@ import {
   paceForecast,
   scheduleStatus,
   type FinishRange,
+  type PaceBasis,
   type ScheduleStatus,
 } from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
@@ -51,6 +52,16 @@ function Verdict({ gap, target }: { gap: number; target: boolean }) {
     )
   }
   return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
+}
+
+/** Which pace a forecast took, under its date and range (SC-forecast-named); nothing for the course's own. */
+function Basis({ basis }: { basis: PaceBasis }) {
+  if (basis === 'course') return null
+  return (
+    <span className="block text-[12px] text-muted" data-basis={basis}>
+      {basis === 'all' ? m.dash_forecast_range_all() : m.dash_forecast_by_plan()}
+    </span>
+  )
 }
 
 /** A course's pace with the logged sessions it rests on; no pace until there are enough of them. */
@@ -264,9 +275,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                         {range && (
                           <span className="block text-[12px] text-muted">
                             {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
-                            {range.scope === 'all' && ` · ${m.dash_forecast_range_all()}`}
                           </span>
                         )}
+                        <Basis basis={forecast.basis} />
                         {target && (
                           <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
                             {target.kind === 'deadline'
@@ -305,6 +316,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                   ? m.gap_spare({ count: margin })
                   : m.gap_on_time(),
           })}
+          {towards?.forecast.basis === 'plan' && ` · ${m.dash_forecast_by_plan()}`}
         </p>
       )}
     </Card>

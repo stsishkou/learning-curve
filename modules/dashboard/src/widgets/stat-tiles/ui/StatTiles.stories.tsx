@@ -23,11 +23,29 @@ type Story = StoryObj<typeof meta>
 
 /**
  * The fixture's Wednesday, 2 December: 28 days to the certificates' deadline on 30 December. Their forecast, with
- * nothing logged, is their plan's last day, 23 December: six days before 29 December, the last allowed day.
+ * nothing logged, is their plan's last day, 23 December: six days before 29 December, the last allowed day. Nothing
+ * logged backs that date, so the note says it is the plan's.
  */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(m.dash_days({ count: 28 }))).toBeVisible()
+    await expect(
+      within(canvasElement).getByText(m.dash_forecast_vs_target_plan({ verdict: m.gap_spare({ count: 6 }) })),
+    ).toBeVisible()
+  },
+}
+
+/** Every done session logged at its plan: the forecast is measured, and the note says only "прогноз к цели". */
+const logged: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.done && isSession(e) ? { ...e, actual: (parseLocal(e.end) - parseLocal(e.start)) / 60_000 } : e,
+  ),
+}
+
+export const MeasuredForecast: Story = {
+  args: { plan: logged, stats: planStats(logged, fixtureNow) },
+  play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText(m.dash_forecast_vs_target({ verdict: m.gap_spare({ count: 6 }) })),
     ).toBeVisible()

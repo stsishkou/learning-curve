@@ -131,14 +131,45 @@ export const SlowerThanPlanned: Story = { args: { plan: logged(1.5) } }
 /** Sessions took three quarters of their slot: the work runs out before the last planned day. */
 export const FasterThanPlanned: Story = { args: { plan: logged(0.75) } }
 
+/** The row of one course in the table, to read its cells. */
+const courseRow = (canvasElement: HTMLElement, plan: Plan, id: string) => {
+  const name = plan.calendars.find((c) => c.id === id)?.name ?? id
+  const row = within(canvasElement).getByRole('rowheader', { name }).closest('tr')
+  if (!row) throw new Error(`no row for ${id}`)
+  return within(row)
+}
+
 /**
- * A few sessions logged, all slow: too few to judge, so the course shows no pace and the forecast keeps to the
- * plan until six are logged.
+ * A few sessions logged, all slow: too few in all to judge, so no course shows a pace, every date is the plan's and
+ * says **по плану**, and no range is drawn (SC-forecast-plan).
  */
 export const TooFewLogged: Story = {
   args: { plan: logged(2, 3) },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(m.dash_pace_wait({ count: MIN_LOGGED }))).toBeVisible()
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getAllByText(m.dash_pace_wait({ count: MIN_LOGGED }))[0]).toBeVisible()
+    const rows = ['certs', 'hfllm', 'pypy'].map((id) => courseRow(canvasElement, args.plan, id))
+    await Promise.all(rows.map((row) => expect(row.getByText(m.dash_forecast_by_plan())).toBeVisible()))
+    await Promise.all(rows.map((row) => expect(row.queryByText(/50 %|50%/)).toBeNull()))
+  },
+}
+
+/**
+ * Six or more logged, all in the certificates at twice their plan: the LLM course has none of its own, so its date
+ * and its range both take every course's ×2, agree, and say so (SC-forecast-one-pool, SC-forecast-named).
+ */
+export const OnePaceForDateAndRange: Story = {
+  args: { plan: logged(2) },
+  play: async ({ canvasElement, args }) => {
+    const forecast = paceForecast(args.plan, fixtureNow, 'hfllm')
+    const range = finishRange(args.plan, fixtureNow, { calendar: 'hfllm' })
+    if (forecast.finish === null || !range) throw new Error('the LLM course has a forecast and a range')
+    await expect(forecast.basis).toBe('all')
+    const row = courseRow(canvasElement, args.plan, 'hfllm')
+    const date = fmtShort(forecast.finish)
+    await expect(row.getByText(asRead(m.dash_forecast_range({ likely: date, late: date })))).toBeVisible()
+    await expect(row.getByText(m.dash_forecast_range_all())).toBeVisible()
+    await expect(courseRow(canvasElement, args.plan, 'certs').queryByText(m.dash_forecast_range_all())).toBeNull()
   },
 }
 
@@ -147,7 +178,8 @@ export const PartlyLogged: Story = { args: { plan: logged(1.5, 8) } }
 
 /**
  * Logged times that vary: under each forecast a range says by when half and nine in ten of the simulated futures
- * are done. A course with too few logged sessions of its own draws from those of every course, and says so.
+ * are done. A course with too few logged sessions of its own draws from those of every course, and says so on a line
+ * of its own, which covers its date as well.
  */
 export const WithRange: Story = {
   args: { plan: loggedAt([1, 1.5, 0.75, 2, 1.25]) },
@@ -156,11 +188,13 @@ export const WithRange: Story = {
     const lines = fixturePlan.calendars.flatMap((calendar) => {
       const range = finishRange(args.plan, fixtureNow, { calendar: calendar.id })
       if (!range) return []
-      const text = m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })
-      return [asRead(range.scope === 'all' ? `${text} · ${m.dash_forecast_range_all()}` : text)]
+      return [asRead(m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) }))]
     })
     await expect(lines.length).toBeGreaterThan(1)
-    await Promise.all(lines.map((line) => expect(canvas.getByText(line)).toBeVisible()))
+    await Promise.all(lines.map((line) => expect(canvas.getAllByText(line)[0]).toBeVisible()))
+    const borrowed = fixturePlan.calendars.filter((c) => paceForecast(args.plan, fixtureNow, c.id).basis === 'all')
+    await expect(borrowed.length).toBeGreaterThan(0)
+    await expect(canvas.getAllByText(m.dash_forecast_range_all())).toHaveLength(borrowed.length)
   },
 }
 
