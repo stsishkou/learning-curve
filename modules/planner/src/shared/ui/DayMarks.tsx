@@ -32,7 +32,12 @@ export function DayMarks({ plan, day, onOpen, className = '' }: Props) {
     }
   })
   const body = lines.map((line) => (
-    <span key={line.id} data-day-mark className={`block truncate ${line.off ? 'text-today-ink' : 'text-muted'}`}>
+    <span
+      key={line.id}
+      data-day-mark
+      data-red={line.off ? 'late' : undefined}
+      className={`block truncate ${line.off ? 'text-today-ink' : 'text-muted'}`}
+    >
       {line.text}
     </span>
   ))

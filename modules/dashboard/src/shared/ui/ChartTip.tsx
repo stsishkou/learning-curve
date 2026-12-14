@@ -1,8 +1,11 @@
+import { calendarColor } from '@lc/ui'
+
 export interface Tip {
   /** Where the tooltip points, px from the left of the chart */
   x: number
   title: string
-  rows: { color?: string; label: string; value: string }[]
+  /** `course` says `color` is a calendar's stored colour, drawn derived for the theme */
+  rows: { color?: string; course?: boolean; label: string; value: string }[]
 }
 
 /** The readout that follows the pointer over a chart; everything it says is also in the data table. */
@@ -18,7 +21,13 @@ export function ChartTip({ tip, width }: { tip: Tip | null; width: number }) {
       {tip.rows.map((row) => (
         // In a narrow chart the label goes under its value rather than splitting it.
         <div key={row.label} className="flex flex-wrap items-center gap-x-2">
-          {row.color && <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: row.color }} />}
+          {row.color && (
+            <span
+              aria-hidden
+              className={`h-0.5 w-3 rounded-full ${row.course ? 'bg-cal' : ''}`}
+              style={row.course ? calendarColor(row.color) : { background: row.color }}
+            />
+          )}
           <b className="font-semibold whitespace-nowrap tabular-nums">{row.value}</b>
           <span className="text-muted">{row.label}</span>
         </div>

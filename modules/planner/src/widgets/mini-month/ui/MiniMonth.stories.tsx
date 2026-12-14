@@ -34,3 +34,24 @@ export const Default: Story = {
 
 /** The day view marks its one day. */
 export const OneDay: Story = { args: { shown: { start: fixtureWeek + 2 * DAY, days: 1 } } }
+
+/**
+ * Today's number sits in a filled ink circle, as in the month, so it is found at a glance: red is left to now, late
+ * and missed.
+ */
+export const TodayIsInk: Story = {
+  play: async ({ canvasElement }) => {
+    const today = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    const plain = [...canvasElement.querySelectorAll<HTMLElement>('button[aria-label]')].find(
+      (b) => b !== today && b.className.includes('rounded-md') && !b.className.includes('text-muted'),
+    )
+    if (!today || !plain) throw new Error('no today or no plain day')
+    const circle = [...today.querySelectorAll<HTMLElement>('*')].find(
+      (el) => getComputedStyle(el).backgroundColor === getComputedStyle(plain).color,
+    )
+    if (!circle) throw new Error('today has no ink circle')
+    await expect(circle).toHaveTextContent(today.textContent)
+    await expect(getComputedStyle(circle).borderRadius).not.toBe('0px')
+    await expect(getComputedStyle(circle).color).not.toBe(getComputedStyle(plain).color)
+  },
+}

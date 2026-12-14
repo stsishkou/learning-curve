@@ -67,7 +67,7 @@ export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
             ))}
         {todayAt !== null && todayAt >= 0 && todayAt <= 100 && (
           <span
-            className="absolute z-10 -translate-x-1/2 rounded bg-surface px-1 font-semibold whitespace-nowrap text-today-ink"
+            className="absolute z-10 -translate-x-1/2 rounded bg-surface px-1 font-semibold whitespace-nowrap text-ink"
             style={{ left: `${todayAt}%` }}
           >
             {m.today()}

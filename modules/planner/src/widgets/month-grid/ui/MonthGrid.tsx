@@ -4,16 +4,19 @@ import {
   countsToBudget,
   DAY,
   daysOf,
+  doneWithoutTime,
   durationHours,
   groupKey,
   hm,
   isSession,
+  outcomeOf,
   splitCounter,
   startOfDay,
   startOfMonth,
   ymd,
   type GroupShift,
   type Occurrence,
+  type Outcome,
   type Plan,
   type PlanEvent,
   type SessionGroup,
@@ -32,7 +35,7 @@ import {
 } from 'react'
 
 import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
-import { AWAY_OFF, awayStyle, DayMarks, PickedMark, useAwayDays } from '../../../shared/ui'
+import { AWAY_OFF, awayStyle, DayMarks, DoneMark, MissedMark, PickedMark, useAwayDays } from '../../../shared/ui'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -342,8 +345,9 @@ export function MonthGrid({
                 <button
                   type="button"
                   className={`grid size-7 place-items-center rounded-full text-[13px] font-semibold tabular-nums hover:bg-surface-2 ${
-                    d === today ? 'bg-today text-surface hover:bg-today' : outside ? 'text-muted' : ''
+                    d === today ? 'bg-ink text-surface hover:bg-ink' : outside ? 'text-muted' : ''
                   }`}
+                  aria-current={d === today ? 'date' : undefined}
                   aria-label={m.open_week_of({ date: fmtDay(d) })}
                   onClick={() => onPickDay(d)}
                 >
@@ -372,6 +376,7 @@ export function MonthGrid({
                       </div>
                     )
                   const state = threadState(o)
+                  const outcome = outcomeOf(o, now)
                   const joins = chains.has(o.uid)
                   const isPicked = pickedKeys.has(eventKey(o))
                   return (
@@ -381,7 +386,7 @@ export function MonthGrid({
                       data-thread={state}
                       {...(isPicked && { 'data-picked': '', 'aria-description': m.event_selected() })}
                       type="button"
-                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
+                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${outcome === 'done' || outcome === 'skipped' ? 'text-muted' : outcome === 'missed' ? 'text-ink' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
                       style={calendarColor(colorOf(o.calendar))}
                       onPointerDown={(e) => {
                         // Only the chip on the event's first day carries it: the others open it.
@@ -441,7 +446,13 @@ export function MonthGrid({
                       })}
                     >
                       {isPicked && <PickedMark />}
-                      <ChipBody o={o} group={group} continued={startOfDay(o.s) !== d} picked={isPicked} />
+                      <ChipBody
+                        o={o}
+                        group={group}
+                        outcome={outcome}
+                        continued={startOfDay(o.s) !== d}
+                        picked={isPicked}
+                      />
                     </button>
                   )
                 })}
@@ -483,7 +494,7 @@ export function MonthGrid({
               width: drag.width,
             }}
           >
-            <ChipBody o={drag.o} group={groups.get(groupKey(drag.o))} />
+            <ChipBody o={drag.o} group={groups.get(groupKey(drag.o))} outcome={outcomeOf(drag.o, now)} />
           </div>
         )}
       </div>
@@ -494,6 +505,7 @@ export function MonthGrid({
 function ChipBody({
   o,
   group,
+  outcome = 'ahead',
   continued = false,
   picked = false,
 }: {
@@ -501,6 +513,8 @@ function ChipBody({
   group: SessionGroup | undefined
   /** On a later day of an event that began before it: the time belongs to the first day */
   continued?: boolean
+  /** What became of it by now; a preview or a dragged chip shows none */
+  outcome?: Outcome | undefined
   /** The ✓ sits in the corner: the title makes room for it */
   picked?: boolean
 }) {
@@ -508,11 +522,21 @@ function ChipBody({
   const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
   return (
     <>
-      <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''} ${picked ? 'ml-3.5' : ''}`} />
+      {outcome === 'skipped' ? (
+        <>
+          <i
+            aria-hidden
+            className={`size-[7px] flex-none rounded-full border-[1.5px] border-cal ${picked ? 'ml-3.5' : ''}`}
+          />
+          <span className="sr-only">{m.skipped_mark()}</span>
+        </>
+      ) : (
+        <Dot className={`size-[7px] ${picked ? 'ml-3.5' : ''}`} />
+      )}
+      {outcome === 'done' && <DoneMark unlogged={doneWithoutTime(o)} className="flex-none text-[11px]" />}
+      {outcome === 'missed' && <MissedMark compact className="flex-none text-[11px]" />}
       {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
-      <span
-        className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
-      >
+      <span className="min-w-0 truncate">
         {topic}
         {counter && <span className="sr-only"> {counter}</span>}
       </span>

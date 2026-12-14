@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { DAY, HOUR, occurrences, startOfDay } from '@lc/plan-domain'
+import { DAY, HOUR, isSession, occurrences, startOfDay, type Occurrence } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
@@ -80,5 +80,39 @@ export const LongTopicsKeepTheirPart: Story = {
       await expect(at.width).toBeGreaterThan(0)
       await expect(at.right).toBeLessThanOrEqual(row.right)
     }
+  },
+}
+
+const base = upcoming.find((o) => isSession(o) && startOfDay(o.s) === today)
+const at = (hour: number, title: string, done: boolean, skipped: boolean): Occurrence[] =>
+  base
+    ? [{ ...base, uid: `${title}@story`, title, s: today + hour * HOUR, e: today + (hour + 1) * HOUR, done, skipped }]
+    : []
+const evening = [...at(8, 'Kept', true, false), ...at(10, 'Passed', true, true), ...at(12, 'Forgotten', false, false)]
+
+/**
+ * Late in the day the list under Сегодня reads the outcomes apart: ✓ for done, the word for skipped in grey, a red
+ * ring and «не отмечено» for missed. Done and skipped titles are grey, none struck through.
+ */
+export const TodayKeptSkippedAndMissed: Story = {
+  args: { upcoming: evening, now: today + 23 * HOUR },
+  play: async ({ canvas }) => {
+    if (!base) throw new Error('no session today')
+    const row = (title: string) => {
+      const found = canvas.getByText(title).closest('button')
+      if (!found) throw new Error(`no row of ${title}`)
+      return found
+    }
+    for (const title of ['Kept', 'Passed', 'Forgotten']) {
+      await expect(getComputedStyle(canvas.getByText(title)).textDecorationLine).toBe('none')
+    }
+    await expect(row('Kept')).toHaveTextContent('✓')
+    const skipped = within(row('Passed')).getByText(m.skipped_mark())
+    const missed = row('Forgotten').querySelector<HTMLElement>('[data-missed]')
+    await expect(missed).toHaveTextContent(m.missed())
+    await expect(missed && getComputedStyle(missed).color).not.toBe(getComputedStyle(skipped).color)
+    await expect(getComputedStyle(canvas.getByText('Forgotten')).color).not.toBe(
+      getComputedStyle(canvas.getByText('Passed')).color,
+    )
   },
 }
