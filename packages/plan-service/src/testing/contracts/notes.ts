@@ -1,5 +1,5 @@
 import { parseUserId, type UserId } from '@lc/plan-domain'
-import type { SessionNote } from '@lc/plan-domain/notes'
+import type { NoteVersion, SessionNote } from '@lc/plan-domain/notes'
 import { describe, expect, test } from 'vitest'
 
 import type { NotesStore } from '../../ports'
@@ -12,6 +12,8 @@ const first: SessionNote = {
   updated: '2026-12-09T15:42:00.000Z',
   revision: 1,
 }
+
+const version: NoteVersion = { ...first, kept: '2026-12-09T16:00:00.000Z' }
 
 /**
  * The promises every `NotesStore` keeps, as a Vitest suite. An adapter's tests call it with a `make` that builds a
@@ -62,6 +64,32 @@ export function describeNotesStore(name: string, make: () => Promise<{ store: No
       const { store, owner } = await make()
       await store.write(owner, first, 0)
       expect(await store.read(stranger)).toEqual([])
+    })
+
+    test('there are no versions at first, and a change of them sees what is stored and reads back', async () => {
+      const { store, owner } = await make()
+      expect(await store.versions(owner)).toEqual([])
+      await store.changeVersions(owner, (stored) => [...stored, version])
+      const seen: NoteVersion[][] = []
+      await store.changeVersions(owner, (stored) => {
+        seen.push(stored)
+        return [...stored, { ...version, kept: '2026-12-09T17:00:00.000Z', cleared: true }]
+      })
+      expect(seen).toEqual([[version]])
+      expect(await store.versions(owner)).toEqual([
+        version,
+        { ...version, kept: '2026-12-09T17:00:00.000Z', cleared: true },
+      ])
+    })
+
+    test('versions read are the reader’s own, and another owner has none', async () => {
+      const { store, owner } = await make()
+      await store.changeVersions(owner, () => [version])
+      const [read] = await store.versions(owner)
+      if (read) read.markdown = 'scribbled'
+      const [again] = await store.versions(owner)
+      expect(again?.markdown).toBe(version.markdown)
+      expect(await store.versions(stranger)).toEqual([])
     })
   })
 }

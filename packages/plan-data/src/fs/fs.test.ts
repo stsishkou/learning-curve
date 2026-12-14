@@ -109,6 +109,44 @@ test.each([
   expect(JSON.parse(readFileSync(join(dir, 'notes.json'), 'utf8'))).toEqual({ version: 1, notes: [note] })
 })
 
+test('versions live in a file of their own, a broken one reads as none, and no lock is left', async () => {
+  const dir = seededDir()
+  writeFileSync(join(dir, 'note-versions.json'), '{"versions": [')
+  const { notes } = portsIn(dir)
+  expect(await notes.versions(LOCAL_OWNER)).toEqual([])
+  const version = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+    kept: '2026-12-09T15:10:00.000Z',
+  }
+  await notes.changeVersions(LOCAL_OWNER, () => [version])
+  expect(JSON.parse(readFileSync(join(dir, 'note-versions.json'), 'utf8'))).toEqual({ version: 1, versions: [version] })
+  expect(await portsIn(dir).notes.read(LOCAL_OWNER)).toEqual([])
+  expect(existsSync(join(dir, 'notes.lock'))).toBe(false)
+})
+
+test('a write of the notes waits while another process holds their lock', async () => {
+  const dir = seededDir()
+  const { notes } = portsIn(dir)
+  writeFileSync(join(dir, 'notes.lock'), JSON.stringify({ pid: process.ppid, time: Date.now(), id: 'other' }))
+  const note = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+  }
+  const writing = notes.write(LOCAL_OWNER, note, 0)
+  await later(400)
+  expect(await portsIn(dir).notes.read(LOCAL_OWNER)).toEqual([])
+  rmSync(join(dir, 'notes.lock'))
+  expect(await writing).toEqual({ ok: true, value: undefined })
+  expect(await notes.read(LOCAL_OWNER)).toEqual([note])
+})
+
 test('another person’s notes are kept in their own folder', async () => {
   const dir = seededDir()
   const someone = parseUserId('someone')

@@ -13,7 +13,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
-import type { SessionNote } from '@lc/plan-domain/notes'
+import type { NoteVersion, SessionNote } from '@lc/plan-domain/notes'
 import type { Solve } from '@lc/plan-domain/rebalance'
 import { parseCalendarSync, type CalendarSync } from '@lc/plan-domain/sync'
 
@@ -107,6 +107,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
     notes.set(who, mine)
     return mine
   }
+  const noteVersions = new Map<UserId, NoteVersion[]>()
   const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
   const fixed = options.busyFeed?.fixed ?? false
@@ -197,6 +198,11 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         if ((mine.get(key)?.revision ?? 0) !== expected) return Promise.resolve(fail('conflict'))
         mine.delete(key)
         return Promise.resolve(ok(undefined))
+      },
+      versions: (who) => Promise.resolve(structuredClone(noteVersions.get(who) ?? [])),
+      changeVersions: (who, change) => {
+        noteVersions.set(who, structuredClone(change(structuredClone(noteVersions.get(who) ?? []))))
+        return Promise.resolve()
       },
     },
     focusFeed: {
