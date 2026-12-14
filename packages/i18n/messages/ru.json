@@ -457,6 +457,26 @@
   "history_skipped": "Пропущен день: {name}",
   "history_moved": "Перенесено: {name}",
   "history_pulled": "Взято вперёд: {name}",
+  "pull_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Перераспределить остаток «{course}», {count} занятие?",
+        "countPlural=few": "Перераспределить остаток «{course}», {count} занятия?",
+        "countPlural=many": "Перераспределить остаток «{course}», {count} занятий?",
+        "countPlural=*": "Перераспределить остаток «{course}», {count} занятия?"
+      }
+    }
+  ],
+  "pull_offer_title": "Взято вперёд: «{title}»",
+  "pull_offer_rebalance": "Перераспределить…",
+  "pull_offer_rebalance_course": "Перераспределить «{course}»…",
   "history_following": "Изменено с этого дня: {name}",
   "history_following_stopped": "Больше не повторяется: {name}",
   "redo": "Вернуть",

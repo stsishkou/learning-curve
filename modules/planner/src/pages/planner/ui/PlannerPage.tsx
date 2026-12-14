@@ -71,7 +71,7 @@ import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/
 import { ReviewBar, useDismissedReviews } from '../../../features/plan-reviews'
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
-import { RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
+import { pullOffer, PullOfferBar, RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { LastWeekBar, WeekReviewDialog } from '../../../features/week-review'
@@ -311,6 +311,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     return { from: search.reschedule, preset: linked ? rebalanceFrom(search.reschedule, linked.id) : undefined }
   })
   const [overdueHidden, setOverdueHidden] = useState(false)
+  // The take ahead whose offer was let go: the offer is for that step alone.
+  const [pullDismissed, setPullDismissed] = useState<string | null>(null)
   // The week the review dialog shows when it is opened for one other than the week on screen.
   const [reviewMonday, setReviewMonday] = useState<number | null>(null)
   const [lastWeekHidden, setLastWeekHidden] = useState(false)
@@ -441,6 +443,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         return isSession(e) && start >= lastMonday && start < lastMonday + 7 * DAY
       }),
     [plan, wholePlan.weekNotes, lastMonday],
+  )
+  // A session taken ahead, from the Mac or any client: the rest of its course may want a re-balance (PL-pull-offer).
+  const pulled = useMemo(
+    () => (now === null || !canEdit || !rebalance ? null : pullOffer(wholePlan, session.history, now)),
+    [wholePlan, session.history, now, canEdit, rebalance],
   )
   const sessionActions: SessionActions | undefined = canEdit
     ? {
@@ -636,6 +643,25 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   setProposal(null)
                   setStoring({ busy: false, error: null })
                 }}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(pulled && pulled.key !== pullDismissed
+      ? [
+          {
+            key: 'pulled',
+            title: m.pull_offer_title({ title: pulled.title }),
+            bar: (
+              <PullOfferBar
+                offer={pulled}
+                course={wholePlan.calendars.find((c) => c.id === pulled.calendar)?.name ?? pulled.calendar}
+                onRebalance={() => {
+                  const from = ymd(today ?? weekStart)
+                  setReschedule({ from, preset: rebalanceFrom(from, pulled.calendar) })
+                }}
+                onDismiss={() => setPullDismissed(pulled.key)}
               />
             ),
           },

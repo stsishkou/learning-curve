@@ -443,6 +443,24 @@
   "history_skipped": "Día omitido: {name}",
   "history_moved": "Movido: {name}",
   "history_pulled": "Adelantado: {name}",
+  "pull_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "¿Reequilibrar el resto de {course}, {count} sesión?",
+        "countPlural=*": "¿Reequilibrar el resto de {course}, {count} sesiones?"
+      }
+    }
+  ],
+  "pull_offer_title": "Adelantada: «{title}»",
+  "pull_offer_rebalance": "Reequilibrar…",
+  "pull_offer_rebalance_course": "Reequilibrar {course}…",
   "history_following": "Cambiado desde aquí: {name}",
   "history_following_stopped": "Ya no se repite: {name}",
   "redo": "Rehacer",

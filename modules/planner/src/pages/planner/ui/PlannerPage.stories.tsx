@@ -4,6 +4,7 @@ import {
   applyChange,
   applyEdits,
   DAY,
+  HOUR,
   doneWithoutTime,
   editedUids,
   emptyHistory,
@@ -35,6 +36,8 @@ import {
   type PlanView,
 } from '@lc/plan-domain'
 import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import { pullStep } from '@lc/plan-domain/focus'
+import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import {
   changedInThisTheme,
   clearIconsOnly,
@@ -59,11 +62,17 @@ import { PlannerPage, type PlannerUrl } from './PlannerPage'
  * Stands in for the app: keeps the URL state in memory and stores changes with the same reducer the server uses,
  * so everything on the page works and nothing is saved.
  */
-function Host(props: ComponentProps<typeof PlannerPage>) {
+function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { seed?: PlanChange[] }) {
   const { plan: hostPlan, url } = props
   const base = hostPlan.view.plan
   const [search, setSearch] = useState(url.search)
-  const [history, setHistory] = useState(emptyHistory)
+  // Changes stored before the page opened, as another client (the Mac app) may have made them.
+  const [history, setHistory] = useState(() =>
+    seed.reduce((steps, change) => {
+      const before = historyEdits(steps)
+      return recordChange(steps, applyEdits(base, before).plan, change, applyChange(base, before, change))
+    }, emptyHistory()),
+  )
   // Read and written at once, as a server's store is: a change the reducer refuses is refused, and nothing is kept.
   const held = useRef(history)
   const keep = (next: PlanHistory) => {
@@ -1602,5 +1611,56 @@ export const RedOnlyForNowLateAndMissed: Story = {
       )
       await expect(strays.map(describeElement), view).toEqual([])
     }
+  },
+}
+
+/** A course with three sessions from the day after tomorrow on, whatever day the stand is opened. */
+const takenAt = nowMinsk()
+const aheadAt = (days: number, hour: number) => toLocalString(startOfDay(takenAt) + days * DAY + hour * HOUR)
+const withAhead: Plan = {
+  ...fixturePlan,
+  events: [
+    ...fixturePlan.events,
+    ...[2, 3, 4].map((days, i) => ({
+      uid: `ahead-${i + 1}@story`,
+      calendar: 'hfllm',
+      title: `Ahead (${i + 1}/3)`,
+      start: aheadAt(days, 11),
+      end: aheadAt(days, 12),
+      description: '',
+      kind: 'study' as const,
+      availability: 'busy' as const,
+    })),
+  ],
+}
+const takenAhead = pullStep(withAhead, 'ahead-1@story', takenAt)
+const neverAnswers = fn(async (_plan: Plan, _request: RebalanceRequest) => new Promise<RebalanceAnswer>(() => {}))
+
+/**
+ * The Mac app took «Ahead (1/3)» ahead: the planner offers, above the calendar, to re-balance the rest of its course.
+ * It moves nothing by itself; its button opens Перепланировать in Re-balance mode on that course, whose preview asks
+ * the solver (PL-pull-offer).
+ */
+export const OfferAfterTakeAhead: Story = {
+  args: {
+    plan: { ...meta.args.plan, view: { ...viewOf('owner', fixtureEdited), plan: withAhead } },
+    abilities: { rebalance: neverAnswers },
+  },
+  render: (args) => <Host {...args} seed={takenAhead ? [takenAhead] : []} />,
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const title = m.pull_offer_title({ title: 'Ahead (1/3)' })
+    const course = fixturePlan.calendars.find((c) => c.id === 'hfllm')?.name ?? ''
+    await waitFor(() => expect(canvasElement.textContent).toContain(title))
+    const fold = [...canvasElement.querySelectorAll<HTMLButtonElement>('button[aria-expanded="false"]')].find((b) =>
+      b.textContent?.includes(title),
+    )
+    if (fold) await userEvent.click(fold)
+    await expect(args.plan.change).not.toHaveBeenCalled()
+    await userEvent.click(await page.findByRole('button', { name: m.pull_offer_rebalance_course({ course }) }))
+    await page.findByRole('dialog')
+    await waitFor(() =>
+      expect(neverAnswers).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ calendar: 'hfllm' })),
+    )
   },
 }

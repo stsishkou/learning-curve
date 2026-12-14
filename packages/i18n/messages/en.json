@@ -443,6 +443,24 @@
   "history_skipped": "Day skipped: {name}",
   "history_moved": "Moved: {name}",
   "history_pulled": "Taken ahead: {name}",
+  "pull_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Re-balance the rest of {course}, {count} session?",
+        "countPlural=*": "Re-balance the rest of {course}, {count} sessions?"
+      }
+    }
+  ],
+  "pull_offer_title": "Taken ahead: “{title}”",
+  "pull_offer_rebalance": "Re-balance…",
+  "pull_offer_rebalance_course": "Re-balance {course}…",
   "history_following": "Changed from here on: {name}",
   "history_following_stopped": "Stopped repeating: {name}",
   "redo": "Redo",
