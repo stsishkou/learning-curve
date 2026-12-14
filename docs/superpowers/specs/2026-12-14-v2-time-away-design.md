@@ -294,9 +294,7 @@ Each with what it costs if it is wrong.
 10. **Chat and MCP stay two steps** (`day.save`, then `rebalance_calendar` per course): the guide offers re-balancing
     first and the protocol accepts `moves`, but the MCP server has no tool that prices a re-balance on a plan not
     stored. If wrong: a tool that takes a draft plan, in another workstream.
-11. **Not asked:** "Still sick: add today" keeps its one press that slides; a busy whole day dragged or given other days,
-    one kept from the connected calendar, days imported from a file, and a repeating busy whole day. Recorded as Open
-    in the time-off leaf. If wrong: each is one more caller of the shared ask.
+11. **Superseded by 16 to 22 after the review:** the places first left unasked now ask.
 12. **The ask lives in `shared/ui/day-off`** (the form, its hook and the per-course pass), and the `Rebalance` type moved
     there from `features/reschedule`, which re-exports it: two features use it, and `shared/lib` is at Steiger's
     limit of 15 modules. If wrong: a move of four files.
@@ -307,3 +305,27 @@ Each with what it costs if it is wrong.
 15. **The shared list of changes keeps to its column** (`PlanDiffList`): a long title truncates and a slot wraps under
     it instead of widening the dialog. Reschedule and the chat's preview get the same on a phone. If wrong: three
     class names.
+
+After the review of the branch (14 Dec), ruling 8 read as "every place that sets days apart asks":
+
+16. **One ask dialog for changes made without a form** (`DayOffAskDialog`): a drop on the grid, a repeat moved, the
+    «Можно учиться» switch, a kind's default in Settings and «Ещё болею» open it; Cancel keeps nothing, so a dragged
+    day goes back. It opens after the click that ends a drag, as the repeat prompt does. If wrong: the ask could sit in
+    a toast under the grid instead; one component.
+17. **The protocol grew instead of a batch change:** `event.patch`, `event.detach`, `event.following` and `plan.away`
+    take `slide` or `moves` when they newly keep study off a day, with the slide from the first such day; a change that
+    keeps none is refused them. One change stays one step without a new kind of change. If wrong: a `changes.batch`
+    kind and a history step over several changes, a larger change.
+18. **A group move never asks** (`events.move` uses `moves` for the group itself). Rare for whole days; the sessions
+    under such a day can still be re-balanced from Reschedule. If wrong: a `follow` field on `events.move`.
+19. **A day kept from the connected calendar opens its form only over open sessions**; over none it is kept at once,
+    as before, to keep the one-press path. If wrong: one condition in `keepAway`.
+20. **Import puts the choice on the last change that can carry it**, and sends a slide as its moves, worked out from the
+    first day, because a slide on the last change alone would start at its own day. History then names that step
+    "re-balanced". If wrong: a slide on every day's change, several steps.
+21. **«Ещё болею» over no open session stores the day at once, without `slide`** (there is nothing to slide). If wrong:
+    `slide: true` back on the bare change.
+22. **The count names the choices and is the status, once**; the radio's description is its short hint, and the list
+    of moves sits outside it. **Plurals** for the moves, the late and the no-room lines in ru, en and es.
+23. **Moves are checked in the domain:** each is an open single session, moved once, onto a day its course studies on;
+    `slide: false` beside `moves` is refused as the schema refuses it.

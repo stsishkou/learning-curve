@@ -82,15 +82,45 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 ## Sessions on new time away
 
 - **TA-ask-event** (holds) A busy whole day added in the event form over open sessions asks what to do with them as
-  Days off does (RB-ask-on-day-off), and the event and the chosen moves are one change.
+  Days off does (RB-ask-on-day-off), on every day of it when it repeats, and the event and the chosen moves are one
+  change.
   Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const ABusyWholeDayAsksFirstToReBalance"
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const ARepeatingBusyDayAsksAboutEachOfItsDays"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "a busy whole day added by hand takes its slide or its moves in the same change"
   Why: the owner, 14 Dec (v2, ruling 8), and the index's gap "A busy all-day event typed by hand in the event form does
   not ask".
-- **TA-ask-new-days** (holds) Only days a change newly keeps study off ask: a day already set apart, a label and a day
-  where study may happen ask nothing, so renaming an entry asks nothing.
+- **TA-ask-without-form** (holds) A change made without a form that newly keeps study off days with open sessions is
+  stored only after the same ask: a busy whole day or a day set apart dragged, resized or re-dated (the ask opens on
+  the drop), a repeat moved, «Можно учиться» turned off, a kind's default changed in Settings, «Ещё болею»; Cancel
+  keeps nothing, and the change and the chosen moves are one step.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ADayMovedOntoSessionsAsks"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StudyTurnedOffAsks"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AKindKeptOffInSettingsAsks"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StillSickAsks"
+  Pin: `modules/planner/src/shared/ui/day-off/DayOffAskDialog.stories.tsx` "export const LeavesOrCancels"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "study turned off on a whole day, a repeat moved one day, and a kind kept off by default carry them too"
+  Why: the owner, 14 Dec (v2, ruling 8): the planner asks whenever a new day off lands on open sessions.
+- **TA-ask-kept-day** (holds) A whole day of the connected calendar kept over open sessions opens its form filled in,
+  with the ask; over none it is kept at once.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const KeepingADayOverSessionsOpensItsForm"
+- **TA-ask-import** (holds) Days imported from a file ask once over all the days picked, and the moves ride on the last
+  change that can carry them.
+  Pin: `modules/planner/src/features/plan-settings/ui/ImportAwayDialog.stories.tsx` "export const AsksOnceOverAllTheDays"
+  Pin: `modules/planner/src/shared/ui/day-off/asked.test.ts` "what was chosen rides on one change: as it is alone, as moves on the last that can carry it among several"
+- **TA-ask-moves** (holds) The moves that ride on such a change are open single sessions, each moved once, onto a day
+  its course still studies on; a change that keeps no new day off takes none.
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "moves are for open single sessions, each once, never onto a day kept off"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a change that keeps no new day off takes neither"
+- **TA-ask-new-days** (holds) Only days a change newly keeps study off ask, and only about the open sessions on them,
+  a skipped one being settled: a day already set apart, a label and a day where study may happen ask nothing, so
+  renaming an entry asks nothing.
   Pin: `packages/plan-domain/src/core/slide.test.ts` "a day already kept off, a label, a free day and a day open to study land on nothing new"
+  Pin: `packages/plan-domain/src/core/slide.test.ts` "a skipped session is settled: a new day off does not land on it"
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ANameOnlyChangeAsksNothing"
+- **TA-ask-fresh** (holds) The ask is worked out again whenever the days or the days counted as days off change, and
+  a choice holds only for the days it was made on.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ADayOffSwitchAsksAgain"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OtherDaysAskAfresh"
 
 ## The switches
 
