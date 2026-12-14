@@ -1,8 +1,9 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, hm, type BusyBlock } from '@lc/plan-domain'
+import { AWAY_CATEGORIES, DAY, hm, type BusyBlock } from '@lc/plan-domain'
 import type { OtherCalendar, OtherEvent } from '@lc/plan-domain/sync'
 import { Button, Modal } from '@lc/ui'
+import { useId, useState } from 'react'
 
 import { appName } from '../../../shared/lib'
 import { OTHER_GREY, otherStyle, otherTitle } from '../../../shared/ui'
@@ -32,10 +33,16 @@ export function otherWhen(event: OtherEvent): string {
 /**
  * The card of an event of an other calendar: read-only, since it lives in the person's own app. It says where it comes
  * from and what it does to the plan. A busy whole day can be kept as time away from study where the plan can be
- * changed, as the busy calendar's whole days can.
+ * changed, as the busy calendar's whole days can: under its kind's name, or under its own when the person ticks that,
+ * told first who then sees the name.
  */
-export function OtherEventCard({ event, calendar, anchor, onKeepAway, onClose }: Props) {
-  if (!event) return null
+export function OtherEventCard({ event, ...rest }: Props) {
+  return event ? <OpenCard key={`${event.calendar}|${event.s}|${event.title}`} event={event} {...rest} /> : null
+}
+
+function OpenCard({ event, calendar, anchor, onKeepAway, onClose }: Props & { event: OtherEvent }) {
+  const [named, setNamed] = useState(false)
+  const noteId = useId()
   const app = calendar ? appName(calendar.provider) : ''
   const title = otherTitle(event, m.others_untitled())
   const keep = onKeepAway && event.allDay && !event.free ? onKeepAway : undefined
@@ -52,7 +59,7 @@ export function OtherEventCard({ event, calendar, anchor, onKeepAway, onClose }:
             primary
             type="button"
             onClick={() => {
-              keep({ title: event.title, s: event.s, e: event.e, allDay: true })
+              keep({ title: named ? event.title : '', s: event.s, e: event.e, allDay: true })
               onClose()
             }}
           >
@@ -71,6 +78,25 @@ export function OtherEventCard({ event, calendar, anchor, onKeepAway, onClose }:
         )}
         <p className="text-[13px] text-pretty text-muted">{m.others_note({ app })}</p>
         {event.free && <p className="text-[13px] text-pretty text-muted">{m.others_free()}</p>}
+        {keep && event.title && (
+          <div className="grid gap-0.5">
+            <label className="flex items-start gap-2 text-[13.5px] max-md:min-h-11">
+              <input
+                type="checkbox"
+                className="mt-[3px] flex-none"
+                checked={named}
+                aria-describedby={noteId}
+                onChange={(e) => setNamed(e.target.checked)}
+              />
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {m.others_keep_named({ title: event.title, kind: AWAY_CATEGORIES.busy })}
+              </span>
+            </label>
+            <p id={noteId} className="pl-6 text-[12.5px] text-pretty text-muted">
+              {m.others_keep_named_note()}
+            </p>
+          </div>
+        )}
       </div>
     </Modal>
   )

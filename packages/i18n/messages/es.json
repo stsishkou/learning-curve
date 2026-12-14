@@ -2003,6 +2003,8 @@
   "others_event": "{title}, {time}, {calendar}",
   "others_untitled": "Sin título",
   "others_keep_away": "Guardar como tiempo fuera del estudio",
+  "others_keep_named": "Llamarlo «{title}», no «{kind}»",
+  "others_keep_named_note": "Entonces el nombre entra en el plan: lo ven el chat de IA, MCP, la suscripción al calendario y los calendarios conectados.",
   "others_whole_days": "{from} – {to}, todo el día",
   "history_goal_drafted": "Objetivo propuesto: {name}",
   "history_goals_drafted": "Objetivos propuestos: {count}",

@@ -2003,6 +2003,8 @@
   "others_event": "{title}, {time}, {calendar}",
   "others_untitled": "Untitled",
   "others_keep_away": "Keep as time away from study",
+  "others_keep_named": "Name it “{title}”, not “{kind}”",
+  "others_keep_named_note": "The name then joins the plan: the AI chat, MCP, the calendar feed and connected calendars see it.",
   "others_whole_days": "{from} – {to}, all day",
   "history_goal_drafted": "Goal drafted: {name}",
   "history_goals_drafted": "Goals drafted: {count}",

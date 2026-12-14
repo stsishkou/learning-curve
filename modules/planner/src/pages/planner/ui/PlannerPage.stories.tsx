@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import {
   addDays,
   applyChange,
+  AWAY_CATEGORIES,
   applyEdits,
   DAY,
   doneWithoutTime,
@@ -602,6 +603,17 @@ const othersOf = () => ({
   })),
 })
 
+/** The owner's plan, keeping what is changed in `changeAll` */
+const keepingIn = (changeAll: (changes: readonly PlanChange[]) => Promise<void>) => ({
+  view: viewOf('owner', fixtureEdited),
+  change: fn(async () => {}),
+  changeAll,
+  travel: fn(async () => {}),
+  trimHistory: fn(async () => {}),
+})
+const keptOther = fn(async (_changes: readonly PlanChange[]) => {})
+const keptOtherNamed = fn(async (_changes: readonly PlanChange[]) => {})
+
 /**
  * The account calendars the owner shows beside the plan: their events on the grid, read-only, a chip each after the
  * plan's under "Other calendars". A click opens the card that says where the event comes from and what it does; a
@@ -610,8 +622,12 @@ const othersOf = () => ({
  */
 export const OtherCalendars: Story = {
   beforeEach: storeHiddenOthers(null),
-  args: { abilities: { others: othersOf() }, url: urlAt({ week: ymd(fixtureWeek), view: 'week' }) },
-  play: async ({ args, canvasElement }) => {
+  args: {
+    plan: keepingIn(keptOther),
+    abilities: { others: othersOf() },
+    url: urlAt({ week: ymd(fixtureWeek), view: 'week' }),
+  },
+  play: async ({ canvasElement }) => {
     const page = within(canvasElement)
     const group = await page.findByRole('group', { name: m.others_title() })
     const chip = within(group).getByRole('button', { name: 'Calendar' })
@@ -628,11 +644,46 @@ export const OtherCalendars: Story = {
     const conference = m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' })
     await userEvent.click(page.getByRole('button', { name: conference }))
     const whole = await within(document.body).findByRole('dialog', { name: 'Конференция' })
+    // The day is kept under its kind's name unless the person asks for the calendar's.
+    const named = within(whole).getByRole('checkbox', {
+      name: m.others_keep_named({ title: 'Конференция', kind: AWAY_CATEGORIES.busy }),
+    })
+    await expect(named).not.toBeChecked()
+    await expect(named).toHaveAccessibleDescription(m.others_keep_named_note())
     await userEvent.click(within(whole).getByRole('button', { name: m.others_keep_away() }))
-    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalled())
+    const [kept] = await keptWith(keptOther)
+    await expect(kept).toMatchObject({ type: 'event.add', event: { title: AWAY_CATEGORIES.busy, allDay: true } })
     await userEvent.click(chip)
     await expect(chip).toHaveAttribute('aria-pressed', 'false')
     await expect(page.queryByRole('button', { name: standup })).toBeNull()
+  },
+}
+
+/**
+ * Keeping an other calendar's whole day by its own name takes a tick, which says first that the name then joins the
+ * plan, where the AI chat, MCP, the feed and connected calendars see it.
+ */
+export const KeepingAnOtherDayByItsName: Story = {
+  beforeEach: storeHiddenOthers(null),
+  args: {
+    plan: keepingIn(keptOtherNamed),
+    abilities: { others: othersOf() },
+    url: urlAt({ week: ymd(fixtureWeek), view: 'week' }),
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const conference = m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' })
+    await userEvent.click(await page.findByRole('button', { name: conference }))
+    const whole = await within(document.body).findByRole('dialog', { name: 'Конференция' })
+    await waitFor(() => expect(within(whole).getByText(m.others_keep_named_note())).toBeVisible())
+    await userEvent.click(
+      within(whole).getByRole('checkbox', {
+        name: m.others_keep_named({ title: 'Конференция', kind: AWAY_CATEGORIES.busy }),
+      }),
+    )
+    await userEvent.click(within(whole).getByRole('button', { name: m.others_keep_away() }))
+    const [kept] = await keptWith(keptOtherNamed)
+    await expect(kept).toMatchObject({ type: 'event.add', event: { title: 'Конференция', allDay: true } })
   },
 }
 

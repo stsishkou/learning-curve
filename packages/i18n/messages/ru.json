@@ -2043,6 +2043,8 @@
   "others_event": "{title}, {time}, {calendar}",
   "others_untitled": "Без названия",
   "others_keep_away": "Сохранить как время вне учёбы",
+  "others_keep_named": "Назвать «{title}», а не «{kind}»",
+  "others_keep_named_note": "Тогда название войдёт в план: его увидят ИИ-чат, MCP, подписка на календарь и подключённые календари.",
   "others_whole_days": "{from} – {to}, весь день",
   "history_goal_drafted": "Предложена цель: {name}",
   "history_goals_drafted": "Предложено целей: {count}",

@@ -331,7 +331,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       others.events.filter(
         (o) =>
           !hiddenOthers.hidden.has(o.calendar) &&
-          (!o.allDay || o.free || !keptAway(wholePlan, { title: o.title, s: o.s, e: o.e, allDay: true })),
+          (!o.allDay ||
+            o.free ||
+            // One kept under its kind's name cannot be told from another kept so that day; the day is away either way.
+            ![o.title, ''].some((title) => keptAway(wholePlan, { title, s: o.s, e: o.e, allDay: true }))),
       ),
     [others.events, hiddenOthers.hidden, wholePlan],
   )

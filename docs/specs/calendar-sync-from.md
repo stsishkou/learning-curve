@@ -82,6 +82,12 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
 - **SYNC-from-card** (holds) An other calendar's event opens a read-only card that names its calendar and its
   connection.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OtherCalendars: Story"
+- **SYNC-from-keep-name** (holds) A busy whole day kept as time away from its card takes its kind's name; it takes its
+  own only when the person ticks that, under a line that says the AI chat, MCP, the feed and connected calendars then
+  see it.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OtherCalendars: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const KeepingAnOtherDayByItsName: Story"
+  Pin: `packages/plan-domain/src/core/away-import.test.ts` "is kept under its kind’s name, as other time away is, and is then no longer offered"
 - **SYNC-from-hidden-blocks** (holds) The calendar row lists each other calendar under "Other calendars"; hiding one
   leaves it out of the grids and keeps it in placement.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AHiddenOtherCalendarStillTakesItsTime: Story"

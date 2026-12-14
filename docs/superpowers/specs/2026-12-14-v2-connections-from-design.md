@@ -335,3 +335,8 @@ Each with what it costs if it is wrong.
   Outlook draw them. The reads ask only for the owner's own answer (`attendees(self,responseStatus)`,
   `responseStatus`), never the other attendees. If wrong: a meeting the owner has not answered keeps study off its time
   until they answer it.
+- **A whole day kept from an other calendar is named «Занято», its kind's name, unless the person ticks its own** (the
+  reviewer's ruling). The tick says first that the name then joins the plan, where the AI chat, MCP, the feed and
+  connected calendars see it. A day kept so cannot be told from another kept as «Занято» that day, so either one stops
+  the event drawing. If wrong: a person who keeps many such days by name ticks each time; a second outside whole day on
+  a day already kept as «Занято» stops drawing and is not offered for keeping.
