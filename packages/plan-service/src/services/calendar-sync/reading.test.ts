@@ -7,6 +7,7 @@ import type { CalendarConnection, PlanPorts } from '../../ports'
 import type { Result } from '../../result'
 import { createMemoryAccount, createMemoryPorts } from '../../testing'
 import { createPlanServices } from '../create'
+import { otherBlocks } from '../others'
 
 const actor = LOCAL_ACTOR
 const MINUTE = 60_000
@@ -176,8 +177,24 @@ test('the other calendars are the owner’s alone: none where the plan is read-o
 
   const owner = await reading()
   await owner.show([owner.ids.main])
-  value(await owner.calendars.disconnect(actor, 'outlook'))
+  const signedOut = value(await owner.calendars.disconnect(actor, 'outlook'))
   expect(value(await owner.others.shown(actor, STRETCH.from, STRETCH.to))).toEqual({ calendars: [], events: [] })
+  expect(await otherBlocks(owner.ports, DEFAULT_PLAN, STRETCH.from, STRETCH.to)).toEqual([])
+  // The choice stays for a reconnect.
+  expect(signedOut.choices.shown).toEqual([owner.ids.main])
+})
+
+test('showing calendars and reading them is no change of the plan: its edits, history and revision stay', async () => {
+  const { show, calendars, ports, clock, ids } = await reading()
+  const before = await ports.plans.get(DEFAULT_PLAN)
+  const revision = await ports.plans.revision(DEFAULT_PLAN)
+  await show([ids.main])
+  clock.now += 5 * MINUTE
+  await calendars.readAll(actor)
+  const after = await ports.plans.get(DEFAULT_PLAN)
+  expect(after?.edits).toEqual(before?.edits)
+  expect(after?.history).toEqual(before?.history)
+  expect(await ports.plans.revision(DEFAULT_PLAN)).toEqual(revision)
 })
 
 test('a sign-in asked to read that came back without reading ends no-read, the connection kept', async () => {

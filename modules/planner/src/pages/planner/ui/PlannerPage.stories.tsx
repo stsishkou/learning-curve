@@ -510,6 +510,13 @@ export const IntegrationWaitsOnTheMenu: Story = {
   },
 }
 
+const HIDDEN_OTHERS_KEY = 'lc-hidden-others'
+const storeHiddenOthers = (value: string | null) => () => {
+  if (value === null) localStorage.removeItem(HIDDEN_OTHERS_KEY)
+  else localStorage.setItem(HIDDEN_OTHERS_KEY, value)
+  return () => localStorage.removeItem(HIDDEN_OTHERS_KEY)
+}
+
 /** An Outlook calendar the owner shows beside the plan, with a standup on Monday and a whole day on Friday */
 const OTHER_CALENDAR: OtherCalendar = {
   key: 'outlook/AAMk-main',
@@ -547,6 +554,7 @@ const othersOf = () => ({
  * time.
  */
 export const OtherCalendars: Story = {
+  beforeEach: storeHiddenOthers(null),
   args: { abilities: { others: othersOf() }, url: urlAt({ week: ymd(fixtureWeek), view: 'week' }) },
   play: async ({ args, canvasElement }) => {
     const page = within(canvasElement)
@@ -557,6 +565,8 @@ export const OtherCalendars: Story = {
     await userEvent.click(await page.findByRole('button', { name: standup }))
     const card = await within(document.body).findByRole('dialog', { name: 'Стендап' })
     await waitFor(() => expect(within(card).getByText(m.others_note({ app: 'Outlook' }))).toBeVisible())
+    const origin = m.others_of({ name: 'Calendar', app: 'Outlook', account: 'me@work.example' })
+    await expect(within(card).getByText(origin)).toBeVisible()
     await expect(within(card).queryByRole('button', { name: m.others_keep_away() })).toBeNull()
     await userEvent.click(within(card).getByRole('button', { name: m.close() }))
     const conference = m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' })
@@ -567,6 +577,35 @@ export const OtherCalendars: Story = {
     await userEvent.click(chip)
     await expect(chip).toHaveAttribute('aria-pressed', 'false')
     await expect(page.queryByRole('button', { name: standup })).toBeNull()
+  },
+}
+
+/** A session of the fixture week with an event of the other calendar at the same time */
+const clashing = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set()).find(
+  (o) => isSession(o) && !o.allDay && !o.done,
+)
+const othersClashing = () => ({
+  load: fn(async () => ({
+    calendars: [OTHER_CALENDAR],
+    events: clashing ? [{ title: 'Созвон', s: clashing.s, e: clashing.e, calendar: OTHER_CALENDAR.key }] : [],
+  })),
+})
+
+/**
+ * A calendar hidden from the grid still takes its time: its event is not drawn, and the dialog of a session at the
+ * same time names it among what is at the same time, as it does the busy calendar's time.
+ */
+export const AHiddenOtherCalendarStillTakesItsTime: Story = {
+  beforeEach: storeHiddenOthers(JSON.stringify([OTHER_CALENDAR.key])),
+  args: {
+    abilities: { others: othersClashing() },
+    url: urlAt({ week: ymd(fixtureWeek), view: 'week', event: clashing?.uid }),
+  },
+  play: async ({ args, canvasElement }) => {
+    await waitFor(() => expect(args.abilities?.others?.load).toHaveBeenCalled())
+    const dialog = await within(document.body).findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByText(new RegExp(`${m.overlaps_with()} Созвон`))).toBeVisible())
+    await expect(canvasElement.querySelector('[data-other]')).toBeNull()
   },
 }
 

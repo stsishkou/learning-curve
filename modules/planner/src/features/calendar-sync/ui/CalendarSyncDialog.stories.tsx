@@ -431,3 +431,17 @@ export const ReadFailed: Story = {
     ])
   },
 }
+
+/** Google took back the right to read, as when the person removed it in their account: the note offers it again. */
+export const ReadingTakenBack: Story = {
+  args: { status: { ...connected, reads: true, readAt: Date.parse('2026-12-15T07:00:00Z'), readError: 'scope' } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const alert = await waitFor(() => body.getByRole('alert'))
+    await expect(alert).toHaveTextContent(m.sync_read_scope({ app: 'Google' }))
+    await expect(within(alert).getByRole('link', { name: m.sync_from_allow() })).toHaveAttribute(
+      'href',
+      '#connect?read=1',
+    )
+  },
+}

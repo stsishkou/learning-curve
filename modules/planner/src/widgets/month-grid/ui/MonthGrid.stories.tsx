@@ -1,6 +1,9 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  countsToBudget,
   DAY,
+  durationHours,
   mondayOf,
   occurrences,
   parseLocal,
@@ -73,6 +76,13 @@ export const OtherCalendars: Story = {
     await expect(shown.length).toBeGreaterThan(0)
     await expect(shown.length).toBeLessThan(4)
     await expect(cell).toHaveTextContent(new RegExp(m.and_more({ count: 9 }).replace('9', '\\d+')))
+    // The day's study hours are the plan's alone.
+    const study = args.items
+      .filter((o) => startOfDay(o.s) === otherDay && countsToBudget(o))
+      .reduce((sum, o) => sum + durationHours(o), 0)
+    const hours = cell.querySelector(`[data-tip="${m.study_that_day()}"]`)
+    if (study > 0) await expect(hours).toHaveTextContent(fmtHours(study))
+    else await expect(hours).toBeNull()
     const [first] = shown
     if (!(first instanceof HTMLElement)) throw new Error('No event of an other calendar')
     await userEvent.click(first)
