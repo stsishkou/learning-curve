@@ -1,5 +1,5 @@
 import { parseLocal } from '@lc/plan-domain'
-import { LEGACY_CHOICES, parseCalendarSync } from '@lc/plan-domain/sync'
+import { LEGACY_CHOICES, parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
 import { expect, test, vi } from 'vitest'
 
 import { DEFAULT_PLAN, LOCAL_ACTOR } from '../../actor'
@@ -185,7 +185,12 @@ test('the other calendars are the owner’s alone: none where the plan is read-o
 
   const owner = await reading()
   await owner.show([owner.ids.main])
+  const kept = await owner.ports.syncState.accountRead(DEFAULT_PLAN, 'outlook')
+  expect(kept.calendars).not.toEqual([])
   const signedOut = value(await owner.calendars.disconnect(actor, 'outlook'))
+  // Nothing read from the account stays on disk once it is signed out: names, titles and times go.
+  expect(await owner.ports.syncState.accountRead(DEFAULT_PLAN, 'outlook')).toEqual(parseAccountRead(null))
+  expect(signedOut.accountCalendars).toEqual([])
   expect(value(await owner.others.shown(actor, STRETCH.from, STRETCH.to))).toEqual({ calendars: [], events: [] })
   expect(await otherBlocks(owner.ports, DEFAULT_PLAN, STRETCH.from, STRETCH.to)).toEqual([])
   // The choice stays for a reconnect.

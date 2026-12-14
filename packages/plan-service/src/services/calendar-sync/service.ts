@@ -545,6 +545,9 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       const connection = await connectionOf(id)
       if (!connection) return fail(NOT_FOUND)
       if (connection.connectedAt !== null) await ports.calendarSignIn.disconnect(id)
+      // A read that started before the sign-out would put back what it read.
+      await quietly(reading.get(`${place.value.id}/${id}`) ?? Promise.resolve())
+      await ports.syncState.forgetAccountRead(place.value.id, id)
       return statusNow(place.value, id)
     },
   }

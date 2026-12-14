@@ -59,6 +59,11 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
   connection, and the MCP server and a restarted web server use it as it is.
   Pin: `packages/plan-data/src/google/google-from.test.ts` "a shown calendar’s events are kept in the plan’s folder and drawn as another calendar, read-only"
   Pin: `packages/plan-domain/src/sync/accounts.test.ts` "a read kept in a file comes back whole, and anything else reads as no read"
+- **SYNC-from-private** (holds) `account-calendars.json` is readable by its owner only and never committed, for every
+  plan, and signing a connection out drops its part.
+  Pin: `packages/plan-data/src/fs/fs.test.ts` "what the account calendars held is readable by its owner only, also for another plan, and leaves no part once forgotten"
+  Pin: `packages/plan-service/src/testing/contracts/sync-state.ts` "a forgotten account read reads back empty, and leaves the other connections and the sync state"
+  Pin: `.gitignore` "packages/plan-data/data/account-calendars.json"
 - **SYNC-from-failed-keeps** (holds) A shown calendar that cannot be read keeps the events of its last read, and the
   connection's status names the problem and the calendars that failed.
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "a read that fails keeps the events read before, still shown, and says what failed"
@@ -83,7 +88,8 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
 - **SYNC-from-read-only** (holds) Where the plan is read-only, no other calendar is shown.
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "the other calendars are the owner’s alone: none where the plan is read-only, none once signed out"
   Pin: `packages/plan-service/src/services/others.test.ts` "a re-balance places around the shown calendars, the owner’s only; a reader’s does not learn of them"
-- **SYNC-from-disconnect** (holds) A connection that is signed out shows no other calendar and blocks no time.
+- **SYNC-from-disconnect** (holds) A connection that is signed out shows no other calendar, blocks no time and keeps
+  nothing it read.
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "the other calendars are the owner’s alone: none where the plan is read-only, none once signed out"
 
 ## Placement, the budget and agents

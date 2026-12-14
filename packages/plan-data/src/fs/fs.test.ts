@@ -16,7 +16,7 @@ import { setTimeout as later } from 'node:timers/promises'
 
 import { emptyEdits, parsePlanId, parseUserId } from '@lc/plan-domain'
 import { EMPTY_FOCUS } from '@lc/plan-domain/focus'
-import { parseCalendarSync } from '@lc/plan-domain/sync'
+import { parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
 import { CalendarAuthError, DEFAULT_PLAN, LOCAL_OWNER } from '@lc/plan-service'
 import {
   describeFocusStore,
@@ -277,6 +277,27 @@ test('local.json is readable by its owner only, also when it was not before', as
   chmodSync(join(dir, 'local.json'), 0o644)
   await settings.setBusyFeed(LOCAL_OWNER, 'https://x/b.ics')
   expect(statSync(join(dir, 'local.json')).mode & 0o777).toBe(0o600)
+})
+
+test('what the account calendars held is readable by its owner only, also for another plan, and leaves no part once forgotten', async () => {
+  const dir = seededDir()
+  const { syncState } = portsIn(dir)
+  const other = parsePlanId('other')
+  const read = { ...parseAccountRead(null), readAt: 5 }
+  await syncState.saveAccountRead(DEFAULT_PLAN, 'outlook', read)
+  await syncState.saveAccountRead(other, 'google', read)
+  const file = join(dir, 'account-calendars.json')
+  const otherFile = join(dir, 'plans', 'other', 'account-calendars.json')
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+  expect(statSync(otherFile).mode & 0o777).toBe(0o600)
+  chmodSync(file, 0o644)
+  await syncState.saveAccountRead(DEFAULT_PLAN, 'google', read)
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+  await syncState.forgetAccountRead(DEFAULT_PLAN, 'outlook')
+  const left = readFileSync(file, 'utf8')
+  expect(left).toContain('"google"')
+  expect(left).not.toContain('"outlook"')
+  expect(statSync(file).mode & 0o777).toBe(0o600)
 })
 
 test('an address set by the host wins and is fixed', async () => {

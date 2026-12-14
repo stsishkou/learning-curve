@@ -319,7 +319,7 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/notes.lock` | `plan-data/fs` | no; there while a write of the notes runs, in any process |
 | `packages/plan-data/data/*.json.corrupt` | `plan-data/fs` | no; a notes or versions file that could not be read, kept before a write replaced it |
 | `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state and choices, per connection |
-| `packages/plan-data/data/account-calendars.json` | `plan-data/fs` | no; the last read of each connection's shown calendars |
+| `packages/plan-data/data/account-calendars.json` | `plan-data/fs` | no; the last read of each connection's shown calendars, owner-only (0600), dropped on sign-out |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |
 | `packages/plan-data/data/library/` | `plan-data/fs` | no; plan files with versions |

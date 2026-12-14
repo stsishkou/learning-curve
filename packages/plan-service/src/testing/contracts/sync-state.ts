@@ -74,6 +74,19 @@ export function describeSyncStateStore(
       expect(await store.accountRead(plan, 'outlook')).toEqual(readOf('Standup'))
     })
 
+    test('a forgotten account read reads back empty, and leaves the other connections and the sync state', async () => {
+      const { store, plan } = await make()
+      await store.saveCalendarSync(plan, 'outlook', syncOf('Study'))
+      await store.saveAccountRead(plan, 'outlook', readOf('Standup'))
+      await store.saveAccountRead(plan, 'google', readOf('Review'))
+      await store.forgetAccountRead(plan, 'outlook')
+      expect(await store.accountRead(plan, 'outlook')).toEqual(parseAccountRead(null))
+      expect(await store.accountRead(plan, 'google')).toEqual(readOf('Review'))
+      expect(await store.calendarSync(plan, 'outlook')).toEqual(syncOf('Study'))
+      await store.forgetAccountRead(plan, 'never-read')
+      expect(await store.accountRead(plan, 'google')).toEqual(readOf('Review'))
+    })
+
     test('an account read saved is not kept by reference', async () => {
       const { store, plan } = await make()
       const read = readOf('Standup')

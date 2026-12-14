@@ -37,6 +37,11 @@ export interface SyncStateStore {
    */
   readonly saveAccountRead: (plan: PlanId, connection: string, read: AccountRead) => Promise<void>
   /**
+   * Drops what was kept of `connection`'s own calendars, so nothing read from an account outlives its sign-in. Leaves
+   * every other connection's read. Called only where the store can be written.
+   */
+  readonly forgetAccountRead: (plan: PlanId, connection: string) => Promise<void>
+  /**
    * Runs `work` while no other holder works on the plan's calendar sync, in this process or in any other over the
    * same store, and answers what `work` answers. The lock is released when `work` settles, resolved or rejected; a
    * holder of another plan never waits for it. A round reads the state, talks to an app and saves the state inside

@@ -185,6 +185,10 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         reads.set(`${plan}/${connection}`, structuredClone(read))
         return Promise.resolve()
       },
+      forgetAccountRead: (plan, connection) => {
+        reads.delete(`${plan}/${connection}`)
+        return Promise.resolve()
+      },
       exclusive: (plan, work) => {
         const before = syncTails.get(plan) ?? Promise.resolve()
         const next = (async () => {
