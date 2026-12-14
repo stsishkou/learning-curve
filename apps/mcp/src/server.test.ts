@@ -25,6 +25,7 @@ test('the same tools as before', async () => {
     'get_plan',
     'get_accuracy',
     'get_notes',
+    'add_to_note',
     'preview_update',
     'apply_update',
     'rebalance_calendar',
@@ -56,4 +57,40 @@ test('get_notes reads the notes, of every session, of a calendar or of one sessi
   expect(JSON.stringify(other.content)).not.toContain('start at §4')
   const one = await client.callTool({ name: 'get_notes', arguments: { uid: 'certs-016@learning-curve' } })
   expect(JSON.stringify(one.content)).toContain('## Next')
+})
+
+test('add_to_note adds a line under its section, and no tool rewrites or clears a note', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const added = await client.callTool({
+    name: 'add_to_note',
+    arguments: { uid: 'certs-016@learning-curve', section: 'questions', text: 'How are secrets passed?', locale: 'en' },
+  })
+  expect(added.isError).toBeFalsy()
+  expect(JSON.stringify(added.content)).toContain('## Questions')
+  const again = await client.callTool({
+    name: 'add_to_note',
+    arguments: { uid: 'certs-016@learning-curve', section: 'questions', text: 'And the region?' },
+  })
+  const view = await services.notes.session(LOCAL_ACTOR, 'certs-016@learning-curve')
+  expect(view.ok && view.value.note?.markdown).toBe('## Questions\n\n- How are secrets passed?\n- And the region?\n')
+  expect(again.isError).toBeFalsy()
+  const { tools } = await client.listTools()
+  const writers = tools.filter((t) => t.annotations?.readOnlyHint === false).map((t) => t.name)
+  expect(writers).toEqual(['add_to_note', 'apply_update'])
+  const bad = await client.callTool({
+    name: 'add_to_note',
+    arguments: { uid: 'certs-016@learning-curve', section: 'all', text: 'x' },
+  })
+  expect(bad.isError).toBe(true)
+})
+
+test('add_to_note on a read-only host is refused with the reason', async () => {
+  const client = await connected({ writable: false })
+  const answer = await client.callTool({
+    name: 'add_to_note',
+    arguments: { uid: 'certs-016@learning-curve', section: 'done', text: 'x' },
+  })
+  expect(answer.isError).toBe(true)
+  expect(JSON.stringify(answer.content)).toContain('The plan is read-only here')
 })
