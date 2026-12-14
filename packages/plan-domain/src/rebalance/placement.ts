@@ -15,7 +15,9 @@ const lengthOf = (e: PlanEvent) => parseLocal(e.end) - parseLocal(e.start)
  *
  * Each session starts after the one before it ends, and takes whole half hours of the day's free slots. A choice is
  * taken only when the sessions after it still fit, each at its earliest start, so an early session's slot never
- * shuts out the rest of the day. A session that finds no room is returned as failed, never squeezed in.
+ * shuts out the rest of the day. Among those, the one that leaves the day's sessions in the most study windows wins,
+ * the order above breaking ties: a window takes a second session only when the others are full. A session that
+ * finds no room is returned as failed, never squeezed in.
  */
 export function placeDay(
   day: RoomDay,
@@ -59,8 +61,45 @@ export function placeDay(
     return true
   }
 
+  const spans = day.windows ?? []
+  const windowOf = (start: number) => spans.findIndex((w) => start >= w.open && start < w.close)
+  const held = new Set(spans.flatMap((w, i) => (w.held ? [i] : [])))
+
+  /**
+   * How many windows the day's sessions use when the sessions from `k` on follow `end`, each taking the first window
+   * no session holds yet where the rest still fits after it, else its earliest start; null when they do not fit.
+   */
+  const windowsUsed = (k: number, end: number, taken: Set<number>, used: Set<number>): number | null => {
+    const left = new Set(taken)
+    const using = new Set(used)
+    let previous = end
+    for (const [j, e] of sessions.slice(k).entries()) {
+      const length = lengthOf(e)
+      const outside = outsideOf(e)
+      if (outside && outside.start >= previous) {
+        previous = outside.end
+        continue
+      }
+      const open = day.slots.filter((s) => s >= previous && fits(s, length, left))
+      const after = (s: number) => {
+        const rest = new Set(left)
+        for (const cell of cells(s, length)) rest.delete(cell)
+        return rest
+      }
+      const fresh = open.find((s) => !using.has(windowOf(s)) && restFits(k + j + 1, s + length, after(s)))
+      const start = fresh ?? open[0]
+      if (start === undefined) return null
+      for (const cell of cells(start, length)) left.delete(cell)
+      using.add(windowOf(start))
+      previous = start + length
+    }
+    using.delete(-1)
+    return using.size
+  }
+
   const placed: SessionMove[] = []
   const failed: PlanEvent[] = []
+  const used = new Set(held)
   let previousEnd = Number.NEGATIVE_INFINITY
   for (const [k, e] of sessions.entries()) {
     const length = lengthOf(e)
@@ -83,11 +122,22 @@ export function placeDay(
       for (const cell of cells(c.start, length)) taken.delete(cell)
       return taken
     }
-    const chosen = candidates.find((c) => restFits(k + 1, c.start + length, leaving(c))) ?? candidates[0]
+    const fitting = candidates.filter((c) => restFits(k + 1, c.start + length, leaving(c)))
+    const spread = (c: { start: number; inside: boolean }) =>
+      windowsUsed(k + 1, c.start + length, leaving(c), c.inside ? new Set([...used, windowOf(c.start)]) : used) ?? 0
+    const widest =
+      spans.length > 1 && fitting.length > 1
+        ? fitting.reduce<{ c: (typeof fitting)[number]; n: number } | null>((best, c) => {
+            const n = spread(c)
+            return best === null || n > best.n ? { c, n } : best
+          }, null)?.c
+        : fitting[0]
+    const chosen = widest ?? candidates[0]
     if (!chosen) {
       failed.push(e)
       continue
     }
+    if (chosen.inside) used.add(windowOf(chosen.start))
     if (chosen.inside) for (const cell of cells(chosen.start, length)) free.delete(cell)
     placed.push({ uid: e.uid, start: toLocalString(chosen.start), end: toLocalString(chosen.start + length) })
     previousEnd = chosen.start + length

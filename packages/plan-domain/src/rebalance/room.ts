@@ -3,6 +3,7 @@ import type { BusyBlock } from '../core/busy'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { countsToBudget, durationHours, occurrences } from '../core/occurrences'
+import { isSession } from '../core/progress'
 import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
@@ -29,6 +30,11 @@ export interface RoomDay {
   lab: boolean
   /** The plan's day limit, not the free time, is what `cap` stops at */
   limited: boolean
+  /**
+   * The day's study windows, wall-clock ms; `held` when a session that stays, of any course, lies in the window.
+   * Absent, the day is taken as one window.
+   */
+  windows?: { open: number; close: number; held: boolean }[] | undefined
 }
 
 export interface Room {
@@ -94,6 +100,7 @@ export function roomOf(
     if (block.allDay) for (let d = startOfDay(block.s); d < block.e; d += DAY) away.add(ymd(d))
   }
   const others = occurrences(plan, from, end, NO_CALENDARS).filter((o) => !moving.has(o.uid))
+  const staying = others.filter((o) => !o.allDay && isSession(o))
   const blocking = [...others.filter((o) => !o.allDay && o.availability !== 'free'), ...busy.filter((b) => !b.allDay)]
   const fixedByWeek = weeklyHours({ ...plan, events: plan.events.filter((e) => !moving.has(e.uid)) })
   const limit = plan.meta.dayLimit
@@ -130,6 +137,11 @@ export function roomOf(
         if (s >= now && !today.some((b) => b.s < s + HALF_HOUR && s < b.e)) slots.push(s)
       }
     }
+    const held = spans.map(({ open, close }) => ({
+      open: d + open,
+      close: d + close,
+      held: staying.some((o) => o.s < d + close && d + open < o.e),
+    }))
     const free = slots.length / 2
     const allowed = limit === undefined ? free : Math.max(0, Math.floor((limit - (studied.get(day) ?? 0)) * 2) / 2)
     days.push({
@@ -140,6 +152,7 @@ export function roomOf(
       cap: Math.min(free, allowed),
       lab: hasRun(slots, 4) && allowed >= 2,
       limited: allowed < free,
+      windows: held,
     })
   }
 

@@ -39,6 +39,78 @@ const ownOf = (...events: PlanEvent[]): Room['own'] =>
     ]),
   )
 
+/** 7 December with the free half hours of each window, `held` where a session that stays lies in the window */
+const clock = (time: string) => parseLocal(`2026-12-07T${time}`)
+
+function windowsDay(...spans: { from: string; to: string; held?: boolean; busy?: [string, string] }[]): RoomDay {
+  const at = clock
+  const slots: number[] = []
+  for (const { from, to, busy } of spans) {
+    for (let t = at(from); t < at(to); t += HALF_HOUR) {
+      if (!busy || t + HALF_HOUR <= at(busy[0]) || t >= at(busy[1])) slots.push(t)
+    }
+  }
+  return {
+    ...day('00:00', '00:00'),
+    slots,
+    cap: slots.length / 2,
+    windows: spans.map(({ from, to, held = false }) => ({ open: at(from), close: at(to), held })),
+  }
+}
+
+const MONDAY = 1
+const at = (time: string) => parseLocal(`2026-12-07T${time}`) - parseLocal('2026-12-07T00:00')
+
+describe('placeDay over several windows', () => {
+  test('two sessions of a day take a window each before one takes two', () => {
+    const first = session(1, '2026-12-08T20:00', '2026-12-08T21:00')
+    const second = session(2, '2026-12-08T21:00', '2026-12-08T22:00')
+    const room = windowsDay(
+      { from: '07:00', to: '08:00' },
+      { from: '12:30', to: '13:30' },
+      { from: '20:00', to: '22:00' },
+    )
+    const { placed } = placeDay(room, [first, second], new Map([[MONDAY, at('20:00')]]), ownOf(first, second))
+    expect(placed.map((p) => p.start)).toEqual(['2026-12-07T12:30', '2026-12-07T20:00'])
+  })
+
+  test('a day of one window keeps its sessions back to back', () => {
+    const first = session(1, '2026-12-08T20:00', '2026-12-08T21:00')
+    const second = session(2, '2026-12-08T21:00', '2026-12-08T22:00')
+    const room = windowsDay({ from: '20:00', to: '22:00' })
+    const { placed } = placeDay(room, [first, second], new Map([[MONDAY, at('20:00')]]), ownOf(first, second))
+    expect(placed.map((p) => p.start)).toEqual(['2026-12-07T20:00', '2026-12-07T21:00'])
+  })
+
+  test('a session whose day stays moves inside it when that puts the day in more windows', () => {
+    const first = session(1, '2026-12-07T20:00', '2026-12-07T21:00')
+    const second = session(2, '2026-12-07T21:00', '2026-12-07T22:00')
+    const room = windowsDay({ from: '07:00', to: '08:00' }, { from: '20:00', to: '22:00' })
+    const { placed } = placeDay(room, [first, second], new Map(), ownOf(first, second))
+    expect(placed.map((p) => p.start)).toEqual(['2026-12-07T07:00', '2026-12-07T21:00'])
+    const again = placeDay(room, [first, second], new Map(), ownOf(first, second))
+    expect(again.placed).toEqual(placed)
+  })
+
+  test('a window that holds a session of another course counts as taken', () => {
+    const only = session(1, '2026-12-08T08:00', '2026-12-08T09:00')
+    const room = windowsDay(
+      { from: '07:00', to: '09:00', held: true, busy: ['07:00', '08:00'] },
+      { from: '12:30', to: '13:30' },
+    )
+    const { placed } = placeDay(room, [only], new Map([[MONDAY, at('08:00')]]), ownOf(only))
+    expect(placed.map((p) => p.start)).toEqual(['2026-12-07T12:30'])
+  })
+
+  test('three sessions over two windows use both, two back to back in one of them', () => {
+    const sessions = [1, 2, 3].map((n) => session(n, '2026-12-08T20:00', '2026-12-08T21:00'))
+    const room = windowsDay({ from: '07:00', to: '08:00' }, { from: '20:00', to: '22:00' })
+    const { placed, failed } = placeDay(room, sessions, new Map([[MONDAY, at('20:00')]]), new Map())
+    expect(failed).toEqual([])
+    expect(placed.map((p) => p.start)).toEqual(['2026-12-07T07:00', '2026-12-07T20:00', '2026-12-07T21:00'])
+  })
+})
+
 describe('placeDay', () => {
   test('keeps a session in its own slot when the rest of the day still fits after it', () => {
     const first = session(1, '2026-12-07T11:00', '2026-12-07T12:00')

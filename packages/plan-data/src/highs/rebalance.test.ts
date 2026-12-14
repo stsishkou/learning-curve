@@ -529,6 +529,40 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
     ])
   })
 
+  test('two sessions a day over three windows take a window each, and asking again moves nothing', async () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09']
+    const sessions = days.flatMap((day, i) => [
+      event('c0', `c0-0${2 * i}`, parseLocal(`${day}T20:00`), HOUR),
+      event('c0', `c0-0${2 * i + 1}`, parseLocal(`${day}T21:00`), HOUR),
+    ])
+    const plan = planOf(sessions)
+    const windows = WORK_DAYS.flatMap((day) => [
+      { day, from: '07:00', to: '08:00' },
+      { day, from: '12:30', to: '13:30' },
+      { day, from: '20:00', to: '22:00' },
+    ])
+    const request = { ...rhythmRequest('c0', '2026-12-07', 2), windows }
+    const result = await rebalance(plan, request)
+    expectValid(plan, request, result, BEFORE_IT, [])
+    const after = withMoves(plan, result.moves)
+    expect(after.events.map((e) => e.start)).toEqual(days.flatMap((day) => [`${day}T12:30`, `${day}T21:00`]))
+    const again = await rebalance(after, request)
+    expect(again.moves).toEqual([])
+  })
+
+  test('a session joining a day whose window holds another course goes to a free window', async () => {
+    const mine = event('c0', 'c0-000', parseLocal('2026-12-08T08:00'), HOUR)
+    const theirs = event('c1', 'c1-000', parseLocal('2026-12-08T07:00'), HOUR)
+    const plan = planOf([mine, theirs])
+    const windows = WORK_DAYS.flatMap((day) => [
+      { day, from: '07:00', to: '09:00' },
+      { day, from: '12:30', to: '13:30' },
+    ])
+    const request = { ...rhythmRequest('c0', '2026-12-07', 1), windows }
+    const result = await rebalance(plan, request)
+    expect(result.moves).toEqual([{ uid: 'c0-000', start: '2026-12-08T12:30', end: '2026-12-08T13:30' }])
+  })
+
   test('a window past midnight takes sessions after midnight, and a session at 23:00 that changes day keeps 23:00', async () => {
     const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']
     const sessions = days.map((day, i) => event('c0', `c0-00${i}`, parseLocal(`${day}T23:00`), HOUR))

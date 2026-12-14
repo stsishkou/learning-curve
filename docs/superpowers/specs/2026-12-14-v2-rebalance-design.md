@@ -97,16 +97,15 @@ Step 2 counts hours and does not change.
 
 `RoomDay` gains `windows`: the day's study windows as wall-clock spans, each with `held`, true when a session that
 stays (any calendar, not moving) lies in it. `placeDay` keeps its candidates in today's order (own slot, usual
-start, after the previous session, nearest), adds the first free start of every window as a candidate after the
-usual start, and then picks, among the candidates after which the rest of the day still fits, the one that leaves the
-day's sessions in **the most windows**. The rest of the day is completed greedily for the count: each later session
+start, after the previous session, every free slot by nearness), and then picks, among the candidates after which the
+rest of the day still fits, the one that leaves the day's sessions in **the most windows**. The rest of the day is completed greedily for the count: each later session
 takes the first unheld window that holds it and still lets the rest fit, else its earliest start. Ties go to the
 candidate order, so with one window, or one session, nothing changes.
 
 ```
 Windows 07:00–08:00, 12:30–13:30, 20:00–22:00, usual start 20:00, two sessions on the day:
   before   20:00–21:00, 21:00–22:00
-  after    07:00–08:00, 20:00–21:00      (the first leaves the evening to the second)
+  after    12:30–13:30, 20:00–21:00      (the first leaves the evening to the second, nearest window first)
 ```
 
 A session whose day stays keeps its slot unless moving inside its day puts the day's sessions in more windows

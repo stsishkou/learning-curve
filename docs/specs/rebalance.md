@@ -81,11 +81,20 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 
 - **RB-keep-slot** (holds) A session whose day stays keeps its slot when the rest of the day still fits after it.
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "keeps a session in its own slot when the rest of the day still fits after it"
+  Yields to: RB-spread-windows
 - **RB-usual-start** (holds) A session that cannot keep its slot looks for a start in this order:
   1. the calendar's usual start on that weekday, in any window;
   2. the slot after the day's previous session;
   3. the nearest free slot.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a day of several windows takes a session at the usual start, the next in a later window"
+  Yields to: RB-spread-windows
+- **RB-spread-windows** (holds) A day's sessions take one study window each before any window takes two: among the
+  starts a session may take, the one that leaves the day's sessions in the most windows wins. A window holds a session
+  when a session of any course lies in it.
+  Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "two sessions of a day take a window each before one takes two"
+  Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "a window that holds a session of another course counts as taken"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "two sessions a day over three windows take a window each, and asking again moves nothing"
+  Why: "a day's sessions go one per study window first" (the owner, 14 Dec, "as recommended").
 - **RB-never-squeeze** (holds) What the free time of a day cannot hold in order is reported without room, never
   squeezed in.
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "refuses what free time cannot hold in order, never squeezing it in"
@@ -185,10 +194,6 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-gain-each** (planned) With several courses, the dialog gives each course its own finish before and after, its
   moves, and what is late or left out.
   Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
-- **RB-spread-windows** (planned) A day's sessions take one study window each before any window takes two: among the
-  starts a session may take, the one that leaves the day's sessions in the most windows wins.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 14
-  Why: "a day's sessions go one per study window first" (the owner, 14 Dec, "as recommended").
 - **RB-split-sittings** (planned) A re-balance splits a session into sittings only when it would otherwise be left out
   or late and it is longer than every free run of its course's study days before the deadline. Each sitting is at
   most that longest run, and a lab is never split.
