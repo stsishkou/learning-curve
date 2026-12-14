@@ -38,3 +38,12 @@ test('a day already kept off, a label, a free day and a day open to study land o
   expect(sessionsNewlyBlocked(fixturePlan, withEvent({ ...busyDay, availability: 'free' }))).toEqual([])
   expect(sessionsNewlyBlocked(fixturePlan, withEvent({ ...busyDay, study: true }))).toEqual([])
 })
+
+test('a skipped session is settled: a new day off does not land on it', () => {
+  const skipped: Plan = {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => (e.uid === open.uid ? { ...e, done: true, skipped: true } : e)),
+  }
+  const off = planWithDay(skipped, { kind: 'off', from: day })
+  expect(sessionsNewlyBlocked(skipped, off).map((e) => e.uid)).not.toContain(open.uid)
+})
