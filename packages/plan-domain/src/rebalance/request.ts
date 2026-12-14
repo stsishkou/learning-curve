@@ -134,9 +134,14 @@ function windowsOf(value: Record<string, unknown>, plan: Plan): StudyWindow[] {
 
 /**
  * The sessions a re-balance moves: the calendar's open sessions from the first day on, in their order. Reviews stay:
- * their spacing after a finished module must not follow the course.
+ * their spacing after a finished module must not follow the course. With `now`, a session under way stays too: it is
+ * being studied, as one just taken ahead is, and its slot holds while the rest of the day is still room.
  */
-export const movingSessions = (plan: Plan, request: Pick<RebalanceRequest, 'calendar' | 'from'>): PlanEvent[] =>
+export const movingSessions = (
+  plan: Plan,
+  request: Pick<RebalanceRequest, 'calendar' | 'from'>,
+  now?: number,
+): PlanEvent[] =>
   plan.events
     .filter(
       (e) =>
@@ -144,7 +149,8 @@ export const movingSessions = (plan: Plan, request: Pick<RebalanceRequest, 'cale
         isSession(e) &&
         !e.done &&
         e.kind !== 'review' &&
-        e.start.slice(0, 10) >= request.from,
+        e.start.slice(0, 10) >= request.from &&
+        !(now !== undefined && parseLocal(e.start) <= now && now < parseLocal(e.end)),
     )
     .toSorted((a, b) => a.start.localeCompare(b.start))
 

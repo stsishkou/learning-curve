@@ -15,7 +15,7 @@ import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } f
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark, MissedMark, SessionBrief } from '../../../shared/ui'
+import { DoneMark, MissedMark, MoveResult, SessionBrief, type MoveOutcome } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -48,6 +48,8 @@ interface Sizes {
   /** The tick's ring inside its target */
   tick: string
   menu: string
+  /** The line a one-click move leaves under the list */
+  note: string
 }
 
 /** Sizes per layout: the home is for a thumb, the panel for a pointer (PH-touch). */
@@ -59,6 +61,7 @@ const SIZES: Record<'panel' | 'home', Sizes> = {
     control: 'size-7',
     tick: 'size-4',
     menu: 'size-7! rounded-md! border-0! bg-transparent! text-[15px]! shadow-none!',
+    note: 'text-[12.5px]',
   },
   home: {
     title: 'text-[16px]/[1.35]',
@@ -67,6 +70,7 @@ const SIZES: Record<'panel' | 'home', Sizes> = {
     control: 'size-11',
     tick: 'size-[22px]',
     menu: 'size-11! rounded-lg! border-0! bg-transparent! text-[17px]! shadow-none!',
+    note: 'text-[14px]/[1.4]',
   },
 }
 
@@ -95,7 +99,7 @@ export function NowNext({
   layout = 'panel',
   calendarId,
 }: Props) {
-  const [noSlot, setNoSlot] = useState(false)
+  const [moved, setMoved] = useState<MoveOutcome>(null)
   if (now === null) return null
   const home = layout === 'home'
   const size = SIZES[layout]
@@ -121,7 +125,7 @@ export function NowNext({
         ? [{ id: 'focus', label: m.focus_start_this(), run: () => onFocus(o.uid, true), className: touch }]
         : []),
       { id: 'skip', label: m.skip_session(), run: () => actions.skip(o.uid), className: touch },
-      { id: 'move', label: m.move_next_free(), run: () => setNoSlot(!actions.move(o)), className: touch },
+      { id: 'move', label: m.move_next_free(), run: () => setMoved(actions.move(o) ?? 'none'), className: touch },
     ]
   }
 
@@ -282,11 +286,7 @@ export function NowNext({
               )
             })}
           </ul>
-          {noSlot && (
-            <p className="mt-2 text-[12.5px] text-today-ink" role="status" data-red="late">
-              {m.free_slot_none()}
-            </p>
-          )}
+          <MoveResult outcome={moved} size={size.note} />
         </>
       )}
       {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}

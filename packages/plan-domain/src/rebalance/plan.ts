@@ -142,9 +142,9 @@ function tally(missed: { out: boolean; late: boolean }[], sessions: PlanEvent[],
   return { out: of('out'), late: of('late') }
 }
 
-/** The sessions of a request, course by course in order of priority, each course in order of start. */
-const sessionsOf = (plan: Plan, request: RebalanceRequest): PlanEvent[] =>
-  coursesOf(request).flatMap((course) => movingSessions(plan, { calendar: course.calendar, from: request.from }))
+/** The sessions of a request, course by course in order of priority, each course in order of start; none under way. */
+const sessionsOf = (plan: Plan, request: RebalanceRequest, now: number): PlanEvent[] =>
+  coursesOf(request).flatMap((course) => movingSessions(plan, { calendar: course.calendar, from: request.from }, now))
 
 /**
  * Re-balances the courses of a request in one room: room (step 1), which session on which day as an integer program
@@ -161,7 +161,7 @@ export async function planRebalance(
   busy: BusyBlock[],
   solve: Solve,
 ): Promise<RebalanceResult> {
-  const sessions = sessionsOf(plan, request)
+  const sessions = sessionsOf(plan, request, now)
   if (sessions.length > MAX_SESSIONS) {
     throw new Error(`A re-balance takes at most ${MAX_SESSIONS} sessions; this one has ${sessions.length}`)
   }

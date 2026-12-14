@@ -109,6 +109,8 @@
   "runway_expand": "Показать шкалу дедлайна",
   "runway_collapse": "Свернуть в строку",
   "runway_mark": "{kind} {number}: {title}, {date}",
+  "runway_stage_open": "Следующее занятие этапа: {title}, {date}",
+  "runway_follow": "Показать путь к дедлайну «{name}»",
   "countdown_edit": "Настроить",
   "countdown_edit_hint": "Выбрать курс и день дедлайна, до которого считаются дни",
   "countdown_title": "Обратный отсчёт",
@@ -457,6 +459,26 @@
   "history_skipped": "Пропущен день: {name}",
   "history_moved": "Перенесено: {name}",
   "history_pulled": "Взято вперёд: {name}",
+  "pull_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Перераспределить остаток «{course}», {count} занятие?",
+        "countPlural=few": "Перераспределить остаток «{course}», {count} занятия?",
+        "countPlural=many": "Перераспределить остаток «{course}», {count} занятий?",
+        "countPlural=*": "Перераспределить остаток «{course}», {count} занятия?"
+      }
+    }
+  ],
+  "pull_offer_title": "Взято вперёд: «{title}»",
+  "pull_offer_rebalance": "Перераспределить…",
+  "pull_offer_rebalance_course": "Перераспределить «{course}»…",
   "history_following": "Изменено с этого дня: {name}",
   "history_following_stopped": "Больше не повторяется: {name}",
   "redo": "Вернуть",
@@ -1172,6 +1194,7 @@
   "free_slot_inside": "В пределах бюджета: {when}",
   "free_slot_move": "Перенести сюда",
   "free_slot_none": "В ближайшие четыре недели свободного времени в пределах бюджета нет.",
+  "free_slot_longer": "Занятие длиннее дневного лимита ({hours}): в пределах лимита ему нет места.",
   "copy_link": "Скопировать ссылку на событие",
   "add_to_google": "Добавить в Google Календарь",
   "dash_streak": "Серия занятий",
@@ -1486,6 +1509,11 @@
   "skip_session_hint": "Не делать: занятие уходит из незавершённых и считается пропущенным",
   "unskip_session": "Не пропускать",
   "move_next_free": "Перенести в ближайшее свободное время",
+  "moved_to": "Перенесено на {when}",
+  "moved_over_week": "+{hours} сверх недели",
+  "moved_longer_than_day": "Занятие длиннее дневного лимита ({hours})",
+  "moved_over_day": "+{hours} сверх дня",
+  "move_next_none": "В ближайшие четыре недели свободного времени нет.",
   "session_actions": "Ещё для «{title}»",
   "history_session_skipped": "Пропущено: {name}",
   "now_short": "сейчас",

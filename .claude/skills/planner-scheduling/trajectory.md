@@ -1,6 +1,6 @@
 # Trajectory
 
-Reviewed: 2026-12-15 at 3e6326a.
+Reviewed: 2026-12-15 at 56d1b93.
 
 This is the plan across areas. Each leaf keeps its own trajectory; this file orders them against each other.
 
@@ -17,7 +17,7 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 
 1. **Sync D4, D6 and D7** ([sync](features/sync-export.md)); D5, the one that could corrupt data, is fixed. Size S each.
 2. **The rest of time off** ([time off](features/time-off.md)): the days in the update protocol, a pause read by every placer, the streak. The list of days, repeating entries, "Still sick?", one undo step for an entry and its slide, its dialog, the slide on save, the protocol, the pause in every placer, the day marks and the budget are built (6 Dec). Size M.
-3. **One room for every placer.** Free slot gets the day limit and course order; New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
+3. **One room for every placer.** Free slot gets course order (the day limit it reads since ruling 17); New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
 4. **The rest of the time field** ([calendar views](features/calendar-views.md), Open item 1): the end's list with durations. Size S.
 
 ## Soon
@@ -38,7 +38,8 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
   catch-up still never do.
 - **Explain and coach:** the room shown per week, and what-ifs compared side by side.
 - **Public holidays from a source;** sync and export of days off; overrides for single repeats.
-- **The 7-day carousel,** if the owner still wants it.
+
+The 7-day carousel is off the list: the owner ruled against it on 14 Dec (ruling 22).
 
 ## Harvest mark
 

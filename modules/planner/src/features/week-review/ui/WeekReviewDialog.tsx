@@ -19,6 +19,7 @@ import { ArrowRight, Button, calendarColor, Dot, INPUT, Menu, Modal } from '@lc/
 import { useId, useState, type ReactNode } from 'react'
 
 import { useKept, type SessionActions } from '../../../shared/lib'
+import { MoveResult, type MoveOutcome } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -188,7 +189,7 @@ function Missed({
   sessions: PlanEvent[]
   actions: SessionActions | undefined
 }) {
-  const [noSlot, setNoSlot] = useState(false)
+  const [moved, setMoved] = useState<MoveOutcome>(null)
   return (
     <>
       <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-0.5">
@@ -217,7 +218,7 @@ function Missed({
                     label: m.move_next_free(),
                     run: () => {
                       const slot = { uid: e.uid, calendar: e.calendar, s: parseLocal(e.start), e: parseLocal(e.end) }
-                      setNoSlot(!actions.move(slot))
+                      setMoved(actions.move(slot) ?? 'none')
                     },
                   },
                 ]}
@@ -226,11 +227,7 @@ function Missed({
           </li>
         ))}
       </ul>
-      {noSlot && (
-        <p className="mt-1 text-[12.5px] text-today-ink" role="status">
-          {m.free_slot_none()}
-        </p>
-      )}
+      <MoveResult outcome={moved} />
     </>
   )
 }
