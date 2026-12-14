@@ -257,8 +257,10 @@ Two details for the Tailscale route, read in the docs and the code:
 
 - Serve's example proxies `tailscale serve 3000` to `http://127.0.0.1:3000` (d, [Serve][ts-serve]). The dev server
   listens on `[::1]` only today. Point Serve at `http://localhost:3000`, or make the server listen on both (k).
-- Vite's dev server answers only known hosts (d, [Vite][vite-server]). Serving the dev server needs
+- Vite's dev server answers only known hosts (d, [Vite][vite-server]). Serving the dev server would need
   `server.allowedHosts: ['.ts.net']`; a built server (`pnpm --filter @lc/web start`) does not have this check (k).
+  Ruled after review: the phone reaches the built server only, since the dev server hands out raw workspace files
+  through `/@fs/` (`docs/specs/phone.md`, PH-built-only).
 
 **The Mac's uptime.** A server on the Mac can push only while the Mac is awake and online. macOS has "Prevent automatic
 sleeping on power adapter when the display is off" and "Wake for network access" (s, [Apple][a-sleep]). If those prove
@@ -381,8 +383,8 @@ its risk, its size, what it gives against the rivals, and the decision only the 
 ### P1. Reach over the tailnet
 
 `tailscale serve` on the Mac gives `https://<mac>.<tailnet>.ts.net`, open only to the owner's devices. The phone's
-Tailscale app connects on demand off the home Wi-Fi. Nothing in the app changes, except Vite's `allowedHosts` for the
-dev server.
+Tailscale app connects on demand off the home Wi-Fi. Nothing in the app changes; the phone reaches the built server,
+never the dev server.
 
 | | |
 |---|---|

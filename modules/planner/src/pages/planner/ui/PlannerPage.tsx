@@ -188,6 +188,9 @@ function takenLabel(steps: HistoryStep[], statuses: readonly CalendarSyncStatus[
     : m.sync_took_one({ app, what: describeStep(first) })
 }
 
+/** Where the phone's home links to: the calendar's controls */
+const CALENDAR_ID = 'plan-calendar'
+
 /**
  * The whole planner: the toolbar, the calendar in one of its views, the side panel and every dialog. It loads and
  * saves nothing itself. The host passes the plan and the URL state in and receives each edit as one `PlanChange`
@@ -745,6 +748,20 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       : []),
   ]
 
+  const unfinishedIn = (touch: boolean) =>
+    timeGrid &&
+    unfinished.groups.length > 0 && (
+      <UnfinishedRow
+        variant="list"
+        touch={touch}
+        plan={wholePlan}
+        groups={unfinished.groups}
+        onSelect={selectSitting}
+        onCarry={setCarried}
+        actions={canEdit ? unfinished.actions : undefined}
+      />
+    )
+
   return (
     <div
       className={`px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12 lg:flex lg:h-[calc(100dvh-var(--lc-sticky-top,0px))] lg:flex-col lg:pb-4 print:h-auto ${expanded ? '' : PAGE_WIDTH}`}
@@ -763,6 +780,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           }
           onClose={session.closeFile}
         />
+      )}
+
+      {!expanded && (
+        // A phone opens on now and today (PH-home-first): the width alone decides, never the client (PH-width-only).
+        <div data-region="home" className="mb-4 md:hidden print:hidden">
+          <NowNext
+            layout="home"
+            calendarId={CALENDAR_ID}
+            plan={plan}
+            upcoming={upcoming}
+            now={now}
+            onSelect={select}
+            onFocus={onFocus}
+            actions={sessionActions}
+          >
+            {unfinishedIn(true)}
+          </NowNext>
+        </div>
       )}
 
       {!expanded && (
@@ -885,6 +920,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         )}
       </div>
 
+      <span id={CALENDAR_ID} aria-hidden />
       <PlannerToolbar
         nav={nav}
         mod={mod}
@@ -1018,7 +1054,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               <div
                 data-panel="next"
                 // Under Insights it keeps at most half of the column; beside it, or alone, the whole height.
-                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
+                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${expanded ? '' : 'max-md:hidden'} ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
               >
                 <NowNext
                   plan={plan}
@@ -1028,16 +1064,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onFocus={onFocus}
                   actions={sessionActions}
                 >
-                  {timeGrid && unfinished.groups.length > 0 && (
-                    <UnfinishedRow
-                      variant="list"
-                      plan={wholePlan}
-                      groups={unfinished.groups}
-                      onSelect={selectSitting}
-                      onCarry={setCarried}
-                      actions={canEdit ? unfinished.actions : undefined}
-                    />
-                  )}
+                  {unfinishedIn(false)}
                 </NowNext>
               </div>
             )}

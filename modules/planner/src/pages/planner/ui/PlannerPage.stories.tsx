@@ -235,6 +235,50 @@ export const PhoneKeepsThePageScroll: Story = {
   },
 }
 
+const PHONE_375 = { viewport: { value: 'phone375', isRotated: false } }
+
+/**
+ * A phone opens on now and today: the home stands above the plan's heading, the countdown and the toolbar, and the
+ * side panel's copy of it is not shown (PH-home-first, PH-one-widget).
+ */
+export const PhoneOpensOnNowAndToday: Story = {
+  globals: PHONE_375,
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(375)
+    const home = await waitFor(() => {
+      const card = region(canvasElement, 'home')?.querySelector<HTMLElement>('[data-layout="home"]')
+      if (!card) throw new Error('no home')
+      return card
+    })
+    // The plan's own heading: the first one outside the home.
+    const heading = [...canvasElement.querySelectorAll<HTMLElement>('h2')].find((h) => !home.contains(h))
+    const controls = canvasElement.querySelector<HTMLElement>('[data-row="controls"]')
+    if (!heading || !controls) throw new Error('no heading or toolbar')
+    await expect(home).toBeVisible()
+    await expect(home.getBoundingClientRect().top).toBeLessThan(heading.getBoundingClientRect().top)
+    await expect(home.getBoundingClientRect().bottom).toBeLessThanOrEqual(controls.getBoundingClientRect().top)
+    await expect(home.getBoundingClientRect().top).toBeLessThan(window.innerHeight / 3)
+    await expect(canvasElement.querySelector('[data-panel="next"]')).not.toBeVisible()
+    await expect(within(home).getByRole('link', { name: m.to_calendar() })).toHaveAttribute('href', '#plan-calendar')
+    await expect(canvasElement.querySelector('#plan-calendar')).not.toBeNull()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** From `md` up nothing moves: the side panel shows now and today, and the home is not shown. */
+export const DesktopKeepsTheSidePanel: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const next = await waitFor(() => {
+      const panel = canvasElement.querySelector<HTMLElement>('[data-panel="next"] [data-layout="panel"]')
+      if (!panel) throw new Error('no side panel')
+      return panel
+    })
+    await expect(next).toBeVisible()
+    await expect(region(canvasElement, 'home')).not.toBeVisible()
+  },
+}
+
 /** Where storage throws, as in some private windows, the runway is the line and the page still renders. */
 export const RunwayWithoutStorage: Story = {
   beforeEach: () => {
@@ -1172,11 +1216,12 @@ export const AsksAboutASickLeaveThatEnded: Story = {
     plan: {
       view: {
         ...viewOf('owner', []),
-        plan: {
-          ...fixturePlan,
-          events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))),
-          meta: { ...fixturePlan.meta, days: [{ id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' }] },
-        },
+        // Through `planWithDay`, as the plan is read: the leave's days are in `holidays` too, so yesterday's sessions
+        // are not taken for days the extension newly keeps study off.
+        plan: planWithDay(
+          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))) },
+          { id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' },
+        ),
       },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),

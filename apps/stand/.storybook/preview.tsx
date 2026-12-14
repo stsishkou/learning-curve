@@ -5,6 +5,7 @@ import { Fragment, useSyncExternalStore, type PropsWithChildren } from 'react'
 import { GLOBALS_UPDATED, SET_GLOBALS } from 'storybook/internal/core-events'
 import { addons } from 'storybook/preview-api'
 import { themes } from 'storybook/theming'
+import { MINIMAL_VIEWPORTS } from 'storybook/viewport'
 
 import { ComponentPage } from '../src/docs/page'
 import { applyGlobals, askPage, getLocale, getTheme, subscribe } from '../src/globals'
@@ -89,6 +90,14 @@ const preview: Preview = {
     controls: { expanded: true },
     // An accessibility violation fails the story's test (`pnpm run stand:test`), not only the panel.
     a11y: { test: 'error' },
+    // The two phone widths a phone layout is checked at: an iPhone SE or mini, and a current iPhone.
+    viewport: {
+      options: {
+        ...MINIMAL_VIEWPORTS,
+        phone375: { name: 'Phone 375', styles: { width: '375px', height: '812px' }, type: 'mobile' },
+        phone390: { name: 'Phone 390', styles: { width: '390px', height: '844px' }, type: 'mobile' },
+      },
+    },
     docs: { container: ThemedDocs, page: ComponentPage },
     options: {
       storySort: {

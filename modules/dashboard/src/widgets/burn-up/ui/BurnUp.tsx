@@ -1,7 +1,7 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY } from '@lc/plan-domain'
-import type { FinishRange, PlanStats } from '@lc/plan-domain/insights'
+import type { FinishRange, PaceBasis, PlanStats } from '@lc/plan-domain/insights'
 import { Hint } from '@lc/ui'
 import { useRef, useState, type PointerEvent } from 'react'
 
@@ -22,10 +22,18 @@ interface Props {
   forecast?: number | null
   /** `finishRange` of the plan: a band from the day half of the simulated futures are done to nine in ten */
   range?: FinishRange | null
+  /** Which pace the dashed line took (`paceForecast`): its legend says so unless it is each course's own */
+  basis?: PaceBasis | undefined
+}
+
+const FORECAST_LABEL: Record<PaceBasis, () => string> = {
+  course: m.dash_forecast_real,
+  all: m.dash_burnup_forecast_all,
+  plan: m.dash_burnup_forecast_plan,
 }
 
 /** Hours over time, added up: the plan as a line to the total, and what is done so far climbing toward it. */
-export function BurnUp({ stats, now, forecast = null, range = null }: Props) {
+export function BurnUp({ stats, now, forecast = null, range = null, basis = 'course' }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -95,7 +103,7 @@ export function BurnUp({ stats, now, forecast = null, range = null }: Props) {
         <span className="flex min-w-0 flex-wrap gap-x-3.5 gap-y-1">
           <LegendKey shape="line" color="var(--muted)" label={m.dash_planned()} />
           <LegendKey shape="line" color="var(--done)" label={m.dash_done()} />
-          {forecastAt !== null && <LegendKey shape="line" color="var(--focus)" label={m.dash_forecast_real()} />}
+          {forecastAt !== null && <LegendKey shape="line" color="var(--focus)" label={FORECAST_LABEL[basis]()} />}
           {band !== null && <LegendKey color={BAND} label={m.dash_burnup_range()} />}
         </span>
       }
