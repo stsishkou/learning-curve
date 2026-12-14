@@ -126,14 +126,16 @@ function DraftsForm({ open, plan, onApply, onClose }: Props) {
                       </span>
                     </label>
                     <div className="pl-6.5">
-                      <input
-                        className={`${INPUT} ${row.keep ? '' : 'text-muted line-through'}`}
+                      <textarea
+                        className={`${INPUT} field-sizing-content max-h-[8lh] min-h-[1lh] resize-none text-[14px]/[1.45] ${row.keep ? '' : 'text-muted line-through'}`}
                         aria-label={m.goal_drafts_field({ title: e.title })}
+                        rows={1}
                         maxLength={300}
                         autoComplete="off"
                         disabled={busy}
                         value={row.goal}
-                        onChange={(ev) => edit(e.uid, { goal: ev.target.value })}
+                        // A goal is one line: a break typed or pasted becomes a space.
+                        onChange={(ev) => edit(e.uid, { goal: ev.target.value.replaceAll(/[ \t]*\r?\n[ \t]*/g, ' ') })}
                       />
                     </div>
                   </li>

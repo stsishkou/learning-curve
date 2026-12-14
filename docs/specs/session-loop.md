@@ -71,9 +71,11 @@ windows themselves are in `rebalance-room.md`.
   drafts, never to keep one.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide counts the open sessions of each course without a goal, and those with a draft waiting"
 - **LOOP-goal-drafts-waiting** (holds) While drafts wait, Ждут ответа says how many, and its dialog lists them by
-  course, each editable and checked to keep, and sends one `goal.decide`.
+  course, each editable and checked to keep, and sends one `goal.decide`; each draft's field wraps and grows with
+  its text, so a phone shows it whole, and a line break in it becomes a space.
   Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const KeepEditedDropUnchecked"
   Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const Bar"
+  Pin: `modules/planner/src/features/goals/drafts/ui/GoalDraftsDialog.stories.tsx` "export const PhoneShowsTheWholeDraft"
 - **LOOP-goal-brief-draft** (holds) The brief of a session with a draft shows it with Keep, Edit and Drop to a
   person who can edit.
   Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const DraftKeepEditDrop"
