@@ -117,6 +117,10 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return m.history_course({ name: subject, count: change.sessions.length })
     case 'events.add':
       return subject ? m.history_added({ name: subject }) : m.history_added_many({ count: change.events.length })
+    case 'goal.draft':
+      return subject ? m.history_goal_drafted({ name: subject }) : m.history_goals_drafted({ count: change.goals.length })
+    case 'goal.decide':
+      return m.history_goals_decided({ kept: change.keep.length, dropped: change.drop.length })
     case 'event.patch':
       break
   }

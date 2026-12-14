@@ -55,6 +55,7 @@ export {
   splitInHalves,
   splitProblem,
   SPLIT_PARTS_MAX,
+  type GoalLine,
   type NewEvent,
   type NewSession,
   type PlanChange,

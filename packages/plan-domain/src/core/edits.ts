@@ -52,7 +52,15 @@ export type EventPatch = Partial<
 > & {
   /** The event's own reminder; `usual` takes it back to the lead kept for every event */
   reminder?: Reminder | 'usual'
+  /** A goal drafted for the session; `null` takes it off */
+  goalDraft?: string | null
 }
+
+/** What only the goal changes write: a patch never may. */
+export const GOAL_FIELDS = ['goalDraft'] as const
+
+/** The longest goal, drafted or kept: one line that says how to tell the session is finished. */
+export const GOAL_MAX = 300
 
 /** What the stopwatch records with a time it measured. Only `session.finish` writes it; a patch never may. */
 export const STOPWATCH_FIELDS = ['measured', 'began', 'paused'] as const
@@ -250,6 +258,10 @@ export function parsePatch(value: unknown): EventPatch | null {
     if (value.reminder !== 'usual' && !isReminder(value.reminder)) return null
     patch.reminder = value.reminder
   }
+  if (value.goalDraft !== undefined) {
+    if (value.goalDraft !== null && (typeof value.goalDraft !== 'string' || !value.goalDraft.trim())) return null
+    patch.goalDraft = value.goalDraft
+  }
   if (value.skip !== undefined) {
     if (!Array.isArray(value.skip)) return null
     const days = value.skip.filter((day): day is string => typeof day === 'string' && DATE.test(day))
@@ -313,6 +325,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.done && patch.unfinished) event.unfinished = true
   if (patch.done && patch.skipped) event.skipped = true
   if (patch.estimate) event.estimate = patch.estimate
+  if (typeof patch.goalDraft === 'string') event.goalDraft = patch.goalDraft
   if (patch.from) event.from = patch.from
   if (patch.series && patch.seriesDay) {
     event.series = patch.series
@@ -537,10 +550,12 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
       .map((event) => {
         const patch = edits.events[event.uid]
         if (!patch || patchProblem(event, patch)) return event
-        const { reminder, ...fields } = patch
+        const { reminder, goalDraft, ...fields } = patch
         const next = { ...event, ...fields }
         if (reminder === 'usual') delete next.reminder
         else if (reminder !== undefined) next.reminder = reminder
+        if (goalDraft === null) delete next.goalDraft
+        else if (goalDraft !== undefined) next.goalDraft = goalDraft
         delete next.from
         delete next.series
         delete next.seriesDay

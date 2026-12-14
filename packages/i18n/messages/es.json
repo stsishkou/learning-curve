@@ -1853,5 +1853,8 @@
   "sync_mode_of": "Cómo se guarda {name}",
   "integrations_choose": "Elige los calendarios que se envían",
   "integrations_add_account": "Añadir otra cuenta de {app}",
-  "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración."
+  "google_step_scope_email": "El inicio de sesión también pide tu dirección (openid, email) para nombrar la conexión; no necesitan configuración.",
+  "history_goal_drafted": "Objetivo propuesto: {name}",
+  "history_goals_drafted": "Objetivos propuestos: {count}",
+  "history_goals_decided": "Objetivos respondidos: {kept} conservados, {dropped} quitados"
 }

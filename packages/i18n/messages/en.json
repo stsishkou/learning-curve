@@ -1853,5 +1853,8 @@
   "sync_mode_of": "How {name} is kept",
   "integrations_choose": "Choose the calendars to send",
   "integrations_add_account": "Add another {app} account",
-  "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup."
+  "google_step_scope_email": "The sign-in also asks for your address (openid, email) to name the connection; they need no setup.",
+  "history_goal_drafted": "Goal drafted: {name}",
+  "history_goals_drafted": "Goals drafted: {count}",
+  "history_goals_decided": "Goals answered: {kept} kept, {dropped} dropped"
 }

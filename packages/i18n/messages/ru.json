@@ -1881,5 +1881,8 @@
   "sync_mode_of": "Как хранится {name}",
   "integrations_choose": "Выберите календари для отправки",
   "integrations_add_account": "Добавить ещё один аккаунт {app}",
-  "google_step_scope_email": "Вход также спрашивает ваш адрес (openid, email), чтобы назвать подключение; их настраивать не нужно."
+  "google_step_scope_email": "Вход также спрашивает ваш адрес (openid, email), чтобы назвать подключение; их настраивать не нужно.",
+  "history_goal_drafted": "Предложена цель: {name}",
+  "history_goals_drafted": "Предложено целей: {count}",
+  "history_goals_decided": "Ответ на цели: оставлено {kept}, убрано {dropped}"
 }

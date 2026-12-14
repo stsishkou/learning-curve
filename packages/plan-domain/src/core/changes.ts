@@ -1,4 +1,5 @@
 import { awayUid, entryOfUid, patchedEntry } from './away-events'
+import { withGoal } from './brief'
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
 import {
@@ -19,6 +20,8 @@ import {
 import {
   BUDGET_RANGE,
   DAY_LIMIT_RANGE,
+  GOAL_FIELDS,
+  GOAL_MAX,
   HEX_COLOR,
   LOCAL_TIME,
   ORIGIN_FIELDS,
@@ -92,6 +95,12 @@ export interface NewEvent {
 
 /** A session of a course that is being added: its calendar is the course itself. */
 export type NewSession = Omit<NewEvent, 'calendar'>
+
+/** A goal for one session: one line that says how to tell the session is finished. */
+export interface GoalLine {
+  uid: string
+  goal: string
+}
 
 /** One change a person makes to the plan in the viewer. The same value is applied in the browser and stored by the server. */
 /** What one repeat may have of its own once it leaves its series */
@@ -238,6 +247,16 @@ export type PlanChange =
   | { type: 'day.remove'; id: string }
   /** Adds the review sessions of one finished module, as one step */
   | { type: 'reviews.plan'; reviews: NewEvent[] }
+  /**
+   * Drafted goals, by an agent first: each session keeps its description and holds the draft until the person answers
+   * it with `goal.decide`
+   */
+  | { type: 'goal.draft'; goals: GoalLine[] }
+  /**
+   * The person's answer to drafted goals, as one step: each kept one, as the person left it, becomes the session's
+   * `Done:` line; each dropped one goes
+   */
+  | { type: 'goal.decide'; keep: GoalLine[]; drop: string[] }
   /** Adds a course as one step: a new calendar with that name and color, and its sessions in it */
   | {
       type: 'course.add'
@@ -345,6 +364,20 @@ function parseMany<T>(value: unknown, name: string, parse: (raw: unknown) => T):
   return value.map(parse)
 }
 
+/** Goals for sessions from untrusted input: one line each, of 1 to `GOAL_MAX` characters. */
+function goalLines(value: unknown, name: string): GoalLine[] {
+  if (!Array.isArray(value) || !value.length) return fail(`${name} must list sessions and their goals`)
+  if (value.length > MANY_MAX) return fail(`${name} lists more than ${MANY_MAX} goals`)
+  return value.map((item: unknown): GoalLine => {
+    if (!isRecord(item) || typeof item.uid !== 'string' || !item.uid) return fail(`Each of ${name} needs a uid`)
+    const goal = typeof item.goal === 'string' ? item.goal.replaceAll(/\s+/g, ' ').trim() : ''
+    if (!goal || goal.length > GOAL_MAX) {
+      return fail(`The goal of "${item.uid}" must be one line of 1 to ${GOAL_MAX} characters`)
+    }
+    return { uid: item.uid, goal }
+  })
+}
+
 /** Reads a change from untrusted input. Throws `PlanChangeError` when it is malformed. */
 export function parseChange(input: unknown): PlanChange {
   if (!isRecord(input) || typeof input.type !== 'string') return fail('A change needs a type')
@@ -368,6 +401,9 @@ export function parseChange(input: unknown): PlanChange {
       }
       if (isRecord(raw) && ORIGIN_FIELDS.some((key) => raw[key] !== undefined)) {
         return fail(`${ORIGIN_FIELDS.join(' and ')} are kept by the app, never sent`)
+      }
+      if (isRecord(raw) && GOAL_FIELDS.some((key) => raw[key] !== undefined)) {
+        return fail('A drafted goal is written by goal.draft and answered by goal.decide, never patched')
       }
       const patch = parsePatch(raw)
       return patch
@@ -634,6 +670,16 @@ export function parseChange(input: unknown): PlanChange {
       }
       return { type: 'events.done', uids, done, actual }
     }
+    case 'goal.draft':
+      return { type: 'goal.draft', goals: goalLines(input.goals, 'goals') }
+    case 'goal.decide': {
+      const none = input.keep === undefined || (Array.isArray(input.keep) && !input.keep.length)
+      const keep = none ? [] : goalLines(input.keep, 'keep')
+      const drop = idList('drop') ?? []
+      if (!keep.length && !drop.length) return fail('goal.decide keeps or drops at least one drafted goal')
+      if (keep.some(({ uid }) => drop.includes(uid))) return fail('A drafted goal is kept or dropped, not both')
+      return { type: 'goal.decide', keep, drop }
+    }
     case 'session.finish': {
       const { actual, began, paused } =
         parsePatch({ actual: input.actual, began: input.began, paused: input.paused }) ?? {}
@@ -768,7 +814,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         if (patch.kind !== undefined && (!isKindChoice(patch.kind) || !takesKind(current, patch.kind))) {
           fail(PATCH_PROBLEMS.kind)
         }
-        const { rrule, skip, reminder, ...fields } = patch
+        const { rrule, skip, reminder, goalDraft, ...fields } = patch
         // Only an event that repeats can change its days or skip one.
         const repeat = current.rrule ? { ...(rrule ? { rrule } : {}), ...(skip ? { skip } : {}) } : {}
         const kept = fields.actual === undefined ? current : withoutRecord(current)
@@ -779,6 +825,8 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         }
         if (reminder === 'usual') delete merged.reminder
         else if (reminder !== undefined) merged.reminder = reminder
+        if (goalDraft === null) delete merged.goalDraft
+        else if (goalDraft !== undefined) merged.goalDraft = goalDraft
         if (!merged.skip?.length) delete merged.skip
         if (!merged.done) {
           delete merged.done
@@ -804,6 +852,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         if (merged[key] === original[key]) delete merged[key]
       }
       if (merged.reminder === (original.reminder ?? 'usual')) delete merged.reminder
+      if (merged.goalDraft === (original.goalDraft ?? null)) delete merged.goalDraft
       if (!(merged.done ?? original.done)) forgetFinish(merged)
       // An opened plan file carries its marks in the event itself: taking one back is a change to keep.
       if (!merged.unfinished === !original.unfinished) delete merged.unfinished
@@ -1196,6 +1245,32 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
           const patch: EventPatch = actual === undefined ? { done: change.done } : { done: true, actual }
           return applyChange(base, sofar, { type: 'event.patch', uid, patch }, now)
         }, next)
+    }
+    case 'goal.draft': {
+      const { events } = applyEdits(base, next).plan
+      return change.goals.reduce((sofar, { uid, goal }) => {
+        const event = events.find((e) => e.uid === uid) ?? fail(`Unknown event "${uid}"`)
+        if (!isSession(event)) fail(`"${event.title}" is not a session: only a session takes a goal`)
+        return applyChange(base, sofar, { type: 'event.patch', uid, patch: { goalDraft: goal } }, now)
+      }, next)
+    }
+    case 'goal.decide': {
+      const { events } = applyEdits(base, next).plan
+      const drafted = (uid: string): PlanEvent => {
+        const event = events.find((e) => e.uid === uid) ?? fail(`Unknown event "${uid}"`)
+        return event.goalDraft === undefined ? fail(`"${event.title}" has no drafted goal to answer`) : event
+      }
+      const patches: { uid: string; patch: EventPatch }[] = [
+        ...change.keep.map(({ uid, goal }) => ({
+          uid,
+          patch: { description: withGoal(drafted(uid).description, goal), goalDraft: null },
+        })),
+        ...change.drop.map((uid) => ({ uid: drafted(uid).uid, patch: { goalDraft: null } })),
+      ]
+      return patches.reduce(
+        (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
+        next,
+      )
     }
     case 'session.finish': {
       const { uid, actual, began, paused } = change

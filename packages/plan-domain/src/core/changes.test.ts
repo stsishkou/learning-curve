@@ -169,6 +169,8 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   },
   'day.remove': { type: 'day.remove', id: 'day-trip' },
   'events.slide': { type: 'events.slide', from: '2026-11-24', calendars: ['certs'] },
+  'goal.draft': { type: 'goal.draft', goals: [{ uid: SESSION, goal: 'доступ есть, модули сверены' }] },
+  'goal.decide': { type: 'goal.decide', keep: [{ uid: SESSION, goal: 'доступ есть' }], drop: [] },
 }
 
 const refuseStudyTime = (value: unknown) => () => parseChange({ type: 'plan.studyTime', windows: value })
@@ -185,6 +187,7 @@ describe('every kind of change', () => {
     'label.hide': [EXAMPLES['calendar.labels']],
     'day.remove': [EXAMPLES['day.save']],
     'events.slide': [SLIDE_DAY],
+    'goal.decide': [EXAMPLES['goal.draft']],
   }
   test.each(Object.values(EXAMPLES))('$type applies to the generated plan', (change) => {
     expect(() => apply([...(before[change.type] ?? []), change])).not.toThrow()
