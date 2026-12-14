@@ -289,7 +289,7 @@ const SLIDE_OR_MOVES = 'Send slide or moves, not both'
 function parseFollow(input: Record<string, unknown>): { slide?: true; moves?: SessionMove[] } {
   const { slide, moves } = input
   if (slide !== undefined && typeof slide !== 'boolean') return fail('slide is true or false')
-  if (slide && moves !== undefined) return fail(SLIDE_OR_MOVES)
+  if (slide !== undefined && moves !== undefined) return fail(SLIDE_OR_MOVES)
   if (moves === undefined) return slide ? { slide: true } : {}
   if (!Array.isArray(moves) || !moves.length) return fail('moves must be a list of sessions and their slots')
   return {

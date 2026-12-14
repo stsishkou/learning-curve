@@ -230,6 +230,7 @@ test('a day off and a busy whole day carry their slide or the moves of a re-bala
   }
   const bad: unknown[] = [
     { changes: [{ type: 'day.save', entry, slide: true, moves: [move] }] },
+    { changes: [{ type: 'day.save', entry, slide: false, moves: [move] }] },
     { changes: [{ type: 'event.add', event: day, moves: [] }] },
     { changes: [{ type: 'day.save', entry, moves: [{ ...move, day: '2026-12-14' }] }] },
   ]
