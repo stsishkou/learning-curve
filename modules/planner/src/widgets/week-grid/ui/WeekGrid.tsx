@@ -184,7 +184,7 @@ const HEAD = 'border-b border-line text-muted'
 // The hour column stays in place while the days scroll sideways on a narrow screen.
 const PINNED = 'sticky left-0 z-4 bg-surface'
 const EVENT =
-  'absolute motion-safe:animate-[lc-rise_180ms_ease-out] overflow-hidden rounded-lg border-cal py-[5px] pr-[7px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
+  'absolute lc-rise overflow-hidden rounded-lg border-cal py-[5px] pr-[7px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
 const WEEKEND = 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]'
 const isWeekend = (d: number) => new Date(d).getUTCDay() % 6 === 0
 const EVENT_BUSY =

@@ -48,7 +48,7 @@ const TURN_ZONE = 32
 const DRAG_THRESHOLD = 5
 const CHIP = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none'
 // A chip that lands in a day, after a drop or as the preview of one, rises into it as the week's cards do.
-const RISE = 'motion-safe:animate-[lc-rise_180ms_ease-out]'
+const RISE = 'lc-rise'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
 const SISTER = 'ring-2 ring-(--c)'
 const FADED = 'opacity-35'
