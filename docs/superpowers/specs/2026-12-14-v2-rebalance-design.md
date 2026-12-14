@@ -268,6 +268,9 @@ Into `docs/specs/rebalance.md`, `planned` first, then `holds` with pins:
 | Sittings are cut at the longest run, the rest last (2.5 h in 1 h windows: 1 + 1 + 0.5). | Unequal sittings; equal parts are a one-line change. |
 | Options for several courses come only when asked, never by themselves. | One click more when a course is late. |
 | A level at its floor is skipped. | None to the answer; a test pins that the skipped level is bound. |
+| Built: a course without a deadline keeps the offered rhythm nearest its pace. On the owner's plan Practical Python (0.65 a study day) is kept at one in two and ends 27 days later in a re-balance of all four. | A course slows that the person did not ask about; its card says so and a typed deadline holds it. A rhythm per row, or aiming at the current finish, fixes it (re-balance leaf, Open 2). |
+| Built: only a course below another that keeps its own pace is said to give way when it ends later. | A course that did give way while also moved to a nearer rhythm is not said to; its card still says the finish. |
+| Built: a reason that more than one course meets is said once, under the whole line. | The card no longer names which of the courses a shared days-off list bound. |
 
 ## Left to the builder
 
