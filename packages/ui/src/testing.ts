@@ -1,5 +1,7 @@
 import { userEvent, waitFor, within } from 'storybook/test'
 
+import type { Rgb } from './contrast'
+
 /**
  * Stands in for the browser's full screen in stories: a story's frame may not be allowed it, and a scripted press is
  * not the person's own. Entering and leaving are counted and announced the way the browser announces them. `restore`
@@ -110,3 +112,22 @@ export async function typeDateTime(field: HTMLElement, value: string): Promise<v
     await userEvent.keyboard(digits)
   }
 }
+
+export { contrast, deriveMark, painted, type Rgb } from './contrast'
+
+let canvas: CanvasRenderingContext2D | null = null
+
+/** What the browser paints for a CSS colour on an sRGB canvas, 0 to 1 per channel. */
+export function paintedRgb(colour: string): Rgb {
+  canvas ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  if (!canvas) throw new Error('no 2D canvas')
+  canvas.clearRect(0, 0, 1, 1)
+  canvas.fillStyle = colour
+  canvas.fillRect(0, 0, 1, 1)
+  const [r = 0, g = 0, b = 0] = canvas.getImageData(0, 0, 1, 1).data
+  return [r / 255, g / 255, b / 255]
+}
+
+/** The theme the page is drawn in. */
+export const schemeInUse = (): 'light' | 'dark' =>
+  getComputedStyle(document.documentElement).colorScheme.includes('dark') ? 'dark' : 'light'

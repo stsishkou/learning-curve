@@ -120,11 +120,11 @@ moment of the key press, so every page that registers shortcuts obeys without a 
 ```css
 /* packages/ui/src/theme.css */
 [style*='--c-pick'] { --c: var(--c-pick); }
-@supports (color: oklch(from red l c h)) {
+@supports (color: oklab(from red l a b)) {
   [style*='--c-pick'] {
     --c: light-dark(
-      oklch(from var(--c-pick) min(l, 0.6) c h),
-      oklch(from var(--c-pick) max(l, 1.085 - 0.75 * l) c h)
+      oklab(from var(--c-pick) min(l, 0.6) a b),
+      oklab(from var(--c-pick) max(l, 1.085 - 0.75 * l) a b)
     );
   }
 }
