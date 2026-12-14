@@ -140,7 +140,7 @@ export function NowNext({
           />
         )}
         {current ? m.now_label() : m.next_label()}
-        <Hint title={m.help_next_title()} text={m.help_next()} />
+        <Hint title={m.help_next_title()} text={m.help_next()} touch={home} />
         {shown && (
           <em className="ml-auto font-medium tracking-normal normal-case not-italic tabular-nums">
             {current

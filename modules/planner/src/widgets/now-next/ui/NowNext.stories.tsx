@@ -137,6 +137,25 @@ export const HomeSessionNow: Story = {
   },
 }
 
+/**
+ * Help mode on at 375 px: the mark beside **Сейчас** is a 44 px target like every other control of the home, around
+ * the same 22 px circle as elsewhere (PH-touch).
+ */
+export const HomeWithHelpOn: Story = {
+  args: home,
+  globals: PHONE_375,
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const mark = within(canvasElement).getByRole('button', { name: m.help_next_title() })
+    await expect(mark).toBeVisible()
+    await expect(mark.firstElementChild?.getBoundingClientRect().width).toBe(22)
+    await touchTargets(canvasElement, 375)
+  },
+}
+
 /** Nine in the morning at 390 px: **Дальше** counts down to the first session, and the row's tick asks for its time. */
 export const HomeNextLaterToday: Story = {
   args: { ...home, now: today + 9 * HOUR },

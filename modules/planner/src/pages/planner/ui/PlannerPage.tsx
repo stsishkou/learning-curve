@@ -762,16 +762,19 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       : []),
   ]
 
-  const unfinishedInNext = timeGrid && unfinished.groups.length > 0 && (
-    <UnfinishedRow
-      variant="list"
-      plan={wholePlan}
-      groups={unfinished.groups}
-      onSelect={selectSitting}
-      onCarry={setCarried}
-      actions={canEdit ? unfinished.actions : undefined}
-    />
-  )
+  const unfinishedIn = (touch: boolean) =>
+    timeGrid &&
+    unfinished.groups.length > 0 && (
+      <UnfinishedRow
+        variant="list"
+        touch={touch}
+        plan={wholePlan}
+        groups={unfinished.groups}
+        onSelect={selectSitting}
+        onCarry={setCarried}
+        actions={canEdit ? unfinished.actions : undefined}
+      />
+    )
 
   return (
     <div
@@ -806,7 +809,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onFocus={onFocus}
             actions={sessionActions}
           >
-            {unfinishedInNext}
+            {unfinishedIn(true)}
           </NowNext>
         </div>
       )}
@@ -1035,7 +1038,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onFocus={onFocus}
                   actions={sessionActions}
                 >
-                  {unfinishedInNext}
+                  {unfinishedIn(false)}
                 </NowNext>
               </div>
             )}

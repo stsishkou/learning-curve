@@ -63,8 +63,11 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   against the card in both themes whatever colour the course has (LOOK-mark-contrast).
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TickKeepsItsContrast: Story"
   Why: drawn in the stored colour, the owner's dark red course gave a ring of 1.4:1 on the dark card.
-- **PH-touch** (holds) Every control of the home is at least 44 × 44 px, and none is reached only by hover.
+- **PH-touch** (holds) Every control of the home is at least 44 × 44 px, help marks and the unfinished sessions'
+  actions included, and none is reached only by hover.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "async function touchTargets(canvasElement: HTMLElement, width: number)"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeWithHelpOn: Story"
+  Pin: `modules/planner/src/features/backlog/ui/UnfinishedRow.stories.tsx` "export const ListOnAPhone: Story"
 - **PH-safe-area** (holds) The page keeps its content inside the safe area on all four sides.
   Pin: `packages/ui/src/theme.css` "padding-left: env(safe-area-inset-left, 0px);"
 - **PH-day-empty** (holds) **Сегодня** with no timed event today says «На сегодня ничего не запланировано».
