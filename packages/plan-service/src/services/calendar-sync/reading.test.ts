@@ -222,6 +222,20 @@ test('the other calendars are the owner’s alone: none where the plan is read-o
   await readOnly.calendars.readAll(actor)
   expect(readOnly.listed).not.toHaveBeenCalled()
   expect(value(await readOnly.others.shown(actor, STRETCH.from, STRETCH.to))).toEqual({ calendars: [], events: [] })
+  // A read the owner's server kept is no reader's to see: neither the calendars' names nor what failed.
+  await readOnly.ports.syncState.saveAccountRead(DEFAULT_PLAN, 'outlook', {
+    ...parseAccountRead(null),
+    calendars: [{ id: readOnly.ids.main, name: 'Calendar', color: '#0078d4', main: true }],
+    readAt: readOnly.clock.now,
+    error: 'offline',
+    failed: [readOnly.ids.main],
+  })
+  for (const status of [
+    value(await readOnly.calendars.status(actor, 'outlook')),
+    ...value(await readOnly.calendars.statuses(actor)),
+  ]) {
+    expect(status).toMatchObject({ accountCalendars: [], readError: null, readFailed: [], readGone: [] })
+  }
 
   const owner = await reading()
   await owner.show([owner.ids.main])

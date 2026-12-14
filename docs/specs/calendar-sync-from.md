@@ -92,7 +92,8 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
 - **SYNC-from-hidden-blocks** (holds) The calendar row lists each other calendar under "Other calendars"; hiding one
   leaves it out of the grids and keeps it in placement.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AHiddenOtherCalendarStillTakesItsTime: Story"
-- **SYNC-from-read-only** (holds) Where the plan is read-only, no other calendar is shown.
+- **SYNC-from-read-only** (holds) Where the plan is read-only, no other calendar is shown, and a connection's status
+  names none of the account's calendars and says nothing of its reads.
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "the other calendars are the owner’s alone: none where the plan is read-only, none once signed out"
   Pin: `packages/plan-service/src/services/others.test.ts` "a re-balance places around the shown calendars, the owner’s only; a reader’s does not learn of them"
 - **SYNC-from-disconnect** (holds) A connection that is signed out shows no other calendar, blocks no time and keeps

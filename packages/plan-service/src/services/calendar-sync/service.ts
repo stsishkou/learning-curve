@@ -2,6 +2,7 @@ import { CALENDAR_PROVIDERS, providerOfConnection, type CalendarProvider, type P
 import {
   choicesOf,
   ownCalendars,
+  parseAccountRead,
   type AccountCalendar,
   type CalendarChoice,
   type CalendarSync,
@@ -260,7 +261,8 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
   async function statusOf(place: PlanPlace, connection: CalendarConnection): Promise<CalendarStatus> {
     const { id, provider, account, connectedAt } = connection
     const sync = await ports.syncState.calendarSync(place.id, id)
-    const read = await ports.syncState.accountRead(place.id, id)
+    // The account's own calendars are the owner's alone: a reader learns neither their names nor what failed.
+    const read = place.access === 'owner' ? await ports.syncState.accountRead(place.id, id) : parseAccountRead(null)
     const choices = choicesOf(sync)
     return {
       connection: id,
