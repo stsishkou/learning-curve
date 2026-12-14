@@ -604,6 +604,7 @@ export function EventDialog({
           key={draft.start}
           id={formId}
           initial={draft}
+          allDay={draft.allDay}
           calendars={offered}
           isNew
           kind="study"

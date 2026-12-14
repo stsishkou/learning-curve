@@ -46,7 +46,7 @@ interface Props {
   /** The day the form opens with, `YYYY-MM-DD`; today without it */
   day?: string | undefined
   /** What the form opens as when it was asked for a kind of time away: the kind and the last day of a range */
-  preset?: { kind: DayKind; to?: string | undefined } | undefined
+  preset?: { kind: DayKind; to?: string | undefined; name?: string | undefined } | undefined
   onClose: () => void
 }
 
@@ -127,7 +127,7 @@ function DaysOff({ plan, open, now, day, preset, onApply, rebalance, onImport, o
   const [kind, setKind] = useState<DayKind>(preset?.kind ?? 'off')
   const [from, setFrom] = useState(day ?? today)
   const [to, setTo] = useState(preset?.to && preset.to > (day ?? today) ? preset.to : '')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(preset?.name ?? '')
   // 0 is an entry that comes once.
   const [weeks, setWeeks] = useState(0)
   const [until, setUntil] = useState('')
