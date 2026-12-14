@@ -1,0 +1,72 @@
+# Change preview rules
+
+Reviewed: 2026-12-15 at 51d4dcf. Prefix: PV. Why and how: `docs/rebalance-preview-research.md` (V1, V2, V3, V5, V7)
+and the design `docs/superpowers/specs/2026-12-14-v2-edge-design.md`. Intent and open items:
+`.claude/skills/planner-scheduling/features/placement/rebalance.md` and
+`.claude/skills/planner-scheduling/features/calendar-views.md`.
+
+How a re-plan is looked at on the calendar before it is stored: where the preview stands, the list and the grid linked
+to each other, the weeks with their room, the reasons on the grid, and how Apply is seen. What a re-balance computes is
+in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](look.md).
+
+## Terms
+
+- **shown change**: the changes a form would store, drawn on the calendar and not stored.
+- **form**: the dialog a shown change comes from: Reschedule, the Days off form, or the ask after a change made
+  without a form.
+- **preview**: the panel or the sheet that stands beside the grid while a change is shown.
+- **ghost**: the dashed outline at a moved session's old slot. **block**: the session at its new slot.
+- **lit**: the session whose ghost, block and row are emphasised together.
+- **week of the change**: a week an event of the change leaves or lands in, or a week between the first and the last
+  of them that the solver found full.
+- **room**: the hours a week can still take after the change: the budget left, or the free hours of its study windows
+  when the solver says fewer.
+- **binding**: what used a week's room up: the budget, the day limit, days off or the study hours.
+- **week on screen**: the days the Week, Work week or Day grid shows.
+
+## Where it stands
+
+- **PV-beside** (planned) While a change is shown, the preview stands in the side column from 1024 px wide and in a
+  sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit.
+  Open: the design, step 8 of `docs/superpowers/plans/2026-12-14-v2-edge.md`
+- **PV-back-keeps** (planned) **Изменить** reopens the form the change came from with every field as it was left.
+  Open: the design, step 8
+- **PV-shows-storable** (planned) A form offers **Показать в календаре** only while its own **Применить** is open, and
+  the preview's **Применить** stores the same changes.
+  Open: the design, steps 8 and 9
+
+## The list and the grid
+
+- **PV-complete** (planned) The list holds every event the change adds, removes or moves, grouped by week in order of
+  the new slot (a removed event by its old), with no cap.
+  Open: the design, step 5
+- **PV-row-to-grid** (planned) Choosing a row turns the calendar to the week of its new slot and lights its block and
+  ghost; pointing at or focusing a row lights them.
+  Open: the design, step 8
+- **PV-grid-to-row** (planned) Pointing at or focusing a moved block or its ghost lights its row and scrolls the list to
+  it.
+  Open: the design, step 8
+- **PV-ghost-cause** (planned) A ghost names where its session goes and, when the cause is not pace, why it left; pace
+  is said once in the price.
+  Open: the design, step 7
+
+## Weeks and reasons
+
+- **PV-weeks** (planned) The preview has one row per week of the change: the moves out and in, the hours before and
+  after against the week's budget, and the room left.
+  Open: the design, steps 3 and 5
+- **PV-binding** (planned) A week whose room the change used up names one binding, the first of: the budget, the day
+  limit, days off, the study hours; a full week the change skipped is listed with the budget.
+  Open: the design, step 3
+- **PV-day-marks** (planned) In the week on screen, a day's header names the day limit, a day off or a deadline that
+  binds the shown change.
+  Open: the design, step 7
+
+## Apply
+
+- **PV-apply-follow** (planned) After **Применить**, the ghosts of the week on screen fade out and its moved blocks land
+  with a ring that fades; nothing outside the week on screen animates.
+  Open: the design, step 12
+- **PV-travel** (planned) A change stored from its form without being shown moves the blocks of the week on screen from
+  their old slots to their new ones, staggered in course order; with reduced motion nothing travels.
+  Open: the design, step 12

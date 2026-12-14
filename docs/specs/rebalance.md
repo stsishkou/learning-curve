@@ -243,6 +243,9 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ACardPerCourse:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralWithNothingToChange:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralGainingNothing:"
+- **RB-preview-on-grid** (planned) A re-balance can be shown on the calendar before it is stored, with each course's
+  finish before and after, its weeks and their room, and the reasons where they bind ([change-preview.md](change-preview.md)).
+  Open: `docs/superpowers/specs/2026-12-14-v2-edge-design.md`
 - **RB-busy-calendar** (holds) The person's calendar is read for busy time. When it does not answer, its busy time is
   left out. It is never written to.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "a calendar that does not answer leaves the busy time out, and none is read without an address"

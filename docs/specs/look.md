@@ -60,3 +60,9 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const TodayIsInk"
 - **LOOK-all-day-colour** (holds) An all-day event in the week takes its calendar's colour.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnAllDayChipWearsItsCalendar"
+
+## Motion
+
+- **LOOK-motion-tokens** (planned) Durations and easings of the calendar's motion come from the motion tokens in
+  `theme.css`, and reduced motion changes the tokens: no travel, opacity only.
+  Open: `docs/superpowers/specs/2026-12-14-v2-edge-design.md`, step 11 of its plan

@@ -21,6 +21,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [event-selection.md](event-selection.md) | SEL | Selecting several events in the week, day and month grids and moving them together: picking, ending, moving, the bar and its help |
 | [calendar-sync.md](calendar-sync.md) | SYNC | Keeping the plan in Google Calendar or Outlook: the calendars on either side, the connections and what each receives, how a sign-in ends, and what the dialogs say |
 | [look.md](look.md) | LOOK | How course colours are drawn in each theme, how a session's outcome (done, skipped, missed) is drawn, and what red means |
+| [change-preview.md](change-preview.md) | PV | A re-plan looked at on the calendar before it is stored: where the preview stands, the list linked to the grid, the weeks with their room, reasons on the grid, and Apply |
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
 
 Specs not written yet, in the order the work is likely to need them:
