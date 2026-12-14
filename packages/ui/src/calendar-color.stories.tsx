@@ -4,7 +4,17 @@ import { expect } from 'storybook/test'
 import { calendarColor } from './calendar-color'
 import { Dot } from './dot'
 import { ProgressRing } from './progress-ring'
-import { CHECKED_COLOURS, contrast, deriveMark, painted, paintedRgb, schemeInUse, type Rgb } from './testing'
+import {
+  changedInThisTheme,
+  CHECKED_COLOURS,
+  contrast,
+  deriveMark,
+  painted,
+  paintedRgb,
+  paintingStored,
+  schemeInUse,
+  type Rgb,
+} from './testing'
 
 const COLORS = ['#2F5BEA', '#C98A0B', '#14897A', '#7A5AC8', '#7D8796', '#C2456E']
 
@@ -96,5 +106,26 @@ export const TheDerivedColourPerTheme: StoryObj = {
       const { mapped, clipped } = painted(deriveMark(stored, theme))
       await expect(close(drawn, mapped) || close(drawn, clipped), `${stored} in ${theme}`).toBe(true)
     }
+  },
+}
+
+/**
+ * The check the pages use for LOOK-no-raw-colour finds a stored colour painted as it is, and passes the same colour
+ * drawn through `calendarColor`.
+ */
+export const AStoredColourPaintedAsItIsIsFound: StoryObj = {
+  render: () => {
+    const color = changedInThisTheme()
+    return (
+      <p className="flex gap-2">
+        <i className="block size-4 rounded-full" style={{ background: color }} data-raw />
+        <i className="block size-4 rounded-full bg-cal" style={calendarColor(color)} />
+      </p>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const found = paintingStored(canvasElement, changedInThisTheme())
+    await expect(found).toHaveLength(1)
+    await expect(canvasElement.querySelector('[data-raw]')).not.toBeNull()
   },
 }

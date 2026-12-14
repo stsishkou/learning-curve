@@ -35,7 +35,14 @@ import {
   type PlanView,
 } from '@lc/plan-domain'
 import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
-import { clearIconsOnly, fakeFullscreen, findDateTimeField, typeDateTime } from '@lc/ui/testing'
+import {
+  changedInThisTheme,
+  clearIconsOnly,
+  fakeFullscreen,
+  findDateTimeField,
+  paintingStored,
+  typeDateTime,
+} from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useRef, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
@@ -1548,5 +1555,28 @@ export const MonthPicksAndMoves: Story = {
     await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() }))
     await expect(args.plan.change).toHaveBeenCalledWith(pairMoved(1))
     await waitFor(() => expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 })))
+  },
+}
+
+/**
+ * No mark paints a calendar's stored colour as it is: every calendar is given a colour the theme in use changes, and
+ * the week, the month, the list and the year are searched for it.
+ */
+export const NoMarkPaintsTheStoredColour: Story = {
+  globals: DESKTOP,
+  render: (args) => {
+    const color = changedInThisTheme()
+    const shown = args.plan.view.plan
+    const plan = { ...shown, calendars: shown.calendars.map((c) => ({ ...c, color })) }
+    return <Host {...args} plan={{ ...args.plan, view: { ...args.plan.view, plan } }} />
+  },
+  play: async ({ canvasElement }) => {
+    const controls = row(canvasElement, 'controls')
+    if (!controls) throw new Error('no controls row')
+    for (const view of [m.view_week(), m.view_month(), m.view_list(), m.view_year()]) {
+      await userEvent.click(within(controls).getByRole('button', { name: view }))
+      await waitFor(() => expect(canvasElement.querySelector('.bg-cal')).not.toBeNull())
+      await expect(paintingStored(canvasElement, changedInThisTheme()), view).toEqual([])
+    }
   },
 }

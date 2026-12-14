@@ -144,3 +144,52 @@ export function paintedRgb(colour: string): Rgb {
 /** The theme the page is drawn in. */
 export const schemeInUse = (): 'light' | 'dark' =>
   getComputedStyle(document.documentElement).colorScheme.includes('dark') ? 'dark' : 'light'
+
+/**
+ * A stored colour the derivation changes in the theme in use: a light blue is darkened in light, a deep red mirrored
+ * in dark. A page drawn with every calendar in it shows by `paintingStored` whether a mark skipped the derivation.
+ */
+export const changedInThisTheme = (): string => (schemeInUse() === 'dark' ? '#740f06' : '#66b8db')
+
+const PAINT = [
+  'color',
+  'backgroundColor',
+  'borderTopColor',
+  'borderRightColor',
+  'borderBottomColor',
+  'borderLeftColor',
+  'outlineColor',
+  'fill',
+  'stroke',
+] as const
+
+/** An element named by its tag and classes, for a failure message. */
+export const describeElement = (el: Element) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`
+
+/**
+ * The elements inside `root` that paint any of `colours` (CSS colours, custom properties allowed): in a colour, a
+ * border, an outline, a fill, a stroke, a shadow or a gradient.
+ */
+export function elementsPainting(root: Element, colours: readonly string[]): Element[] {
+  const computed = colours.map((colour) => {
+    const probe = document.createElement('i')
+    probe.style.color = colour
+    document.body.append(probe)
+    const value = getComputedStyle(probe).color
+    probe.remove()
+    return value
+  })
+  return [...root.querySelectorAll('*')].filter((el) => {
+    const style = getComputedStyle(el)
+    return computed.some(
+      (value) =>
+        PAINT.some((property) => style[property] === value) ||
+        style.boxShadow.includes(value) ||
+        style.backgroundImage.includes(value),
+    )
+  })
+}
+
+/** The elements inside `root` that paint `stored` as it is rather than the colour derived from it, described. */
+export const paintingStored = (root: Element, stored: string): string[] =>
+  elementsPainting(root, [stored]).map(describeElement)

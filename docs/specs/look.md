@@ -27,7 +27,7 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
 - **LOOK-stored-kept** (holds) Deriving a colour never changes the stored colour: the plan, the files, the feed, synced calendars and the colour inputs keep it as picked.
   Pin: `packages/ui/src/calendar-color.stories.tsx` "export const TheDerivedColourPerTheme"
 - **LOOK-no-raw-colour** (holds) Every mark reads the derived colour through `calendarColor()`; no mark draws a stored colour from a style of its own.
-  Pin: `packages/ui/src/theme.css` "[style*='--c-pick'] {"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoMarkPaintsTheStoredColour"
 
 ## Outcomes
 

@@ -30,7 +30,14 @@ import { calendarLanes, lanesRange } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
 import { AppBar } from '@lc/ui'
-import { clearIconsOnly, dateTimeField, fakeFullscreen, typeDateTime } from '@lc/ui/testing'
+import {
+  changedInThisTheme,
+  clearIconsOnly,
+  dateTimeField,
+  fakeFullscreen,
+  paintingStored,
+  typeDateTime,
+} from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -905,5 +912,18 @@ export const LoadFollowsTheDraft: Story = {
     await select(canvasElement, CERTS)
     await laterWeek(canvasElement)
     await waitFor(() => expect(row.querySelectorAll('[data-was]').length).toBeGreaterThan(0))
+  },
+}
+
+/** No lane, mark or legend paints a calendar's stored colour as it is, in the theme in use. */
+export const NoMarkPaintsTheStoredColour: Story = {
+  render: (args) => {
+    const color = changedInThisTheme()
+    const recoloured = { ...args.view.plan, calendars: args.view.plan.calendars.map((c) => ({ ...c, color })) }
+    return <Host {...args} view={{ ...args.view, plan: recoloured }} />
+  },
+  play: async ({ canvasElement }) => {
+    await chart(canvasElement)
+    await expect(paintingStored(canvasElement, changedInThisTheme())).toEqual([])
   },
 }
