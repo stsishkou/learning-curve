@@ -47,6 +47,7 @@ export {
   Minimize,
   Minimize2,
   Minus,
+  Moon,
   MoveHorizontal,
   NotebookPen,
   PanelRight,

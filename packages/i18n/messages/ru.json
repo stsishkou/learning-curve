@@ -2209,6 +2209,48 @@
   "week_result_goals": "целей {met} из {total}",
   "week_result_review": "Итоги",
   "week_result_seen": "Просмотрено",
+  "week_result_streak": "серия {weeks}",
+  "week_result_spare": "запасная неделя · серия {weeks}",
+  "close_label": "Итог дня",
+  "close_done": "День закрыт: сделано {done} из {sessions}, {hours}",
+  "close_open": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Закрыть день: {count} занятие без ответа — отметьте его выше",
+        "countPlural=few": "Закрыть день: {count} занятия без ответа — отметьте их выше",
+        "countPlural=many": "Закрыть день: {count} занятий без ответа — отметьте их выше",
+        "countPlural=*": "Закрыть день: {count} занятия без ответа — отметьте их выше"
+      }
+    }
+  ],
+  "close_week": "Неделя засчитана в серию",
+  "close_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие",
+        "countPlural=few": "{count} занятия",
+        "countPlural=many": "{count} занятий",
+        "countPlural=*": "{count} занятия"
+      }
+    }
+  ],
+  "close_tomorrow": "Завтра: {sessions}, {hours} · первое в {time} — {title}",
+  "close_next": "Завтра занятий нет · следующее: {when} — {title}",
+  "close_nothing_ahead": "Дальше занятий в плане нет",
   "module_result": "Модуль «{title}» пройден: {sessions}, {time}",
   "module_result_bare": "Модуль «{title}» пройден",
   "module_result_sessions": [

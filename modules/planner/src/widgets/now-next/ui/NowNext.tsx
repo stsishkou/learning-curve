@@ -11,11 +11,13 @@ import {
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
+import { dayClose } from '@lc/plan-domain/insights'
 import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
 import { DoneMark, MissedMark, SessionBrief } from '../../../shared/ui'
+import { DayClose } from './DayClose'
 
 interface Props {
   plan: Plan
@@ -30,6 +32,8 @@ interface Props {
   actions?: SessionActions | undefined
   /** A further section of the card, under today's events */
   children?: ReactNode
+  /** A moment to show under today's close, such as a course just finished */
+  moment?: ReactNode
   /**
    * `panel` in the side column; `home` at the top of the page on a phone: 44 px controls, a row's focus in its menu,
    * and a link to the calendar
@@ -81,6 +85,7 @@ const stillOpen = (o: Occurrence) => !o.done && !o.skipped
  * event of today with its state: done, skipped, now, missed or its time. Every session that is not done has its own
  * way into the focus page, so the one to sit down with is picked here: the next by the clock is not always the one.
  * With `actions`, each open session of today has a tick, and a menu that skips it or moves it.
+ * Once the day's last session is answered, the close of the day sits under the rows (REW-close-when).
  *
  * One component in two places (PH-one-widget): the side panel, and the home a phone opens on (`layout="home"`).
  */
@@ -92,6 +97,7 @@ export function NowNext({
   onFocus,
   actions,
   children,
+  moment,
   layout = 'panel',
   calendarId,
 }: Props) {
@@ -108,6 +114,7 @@ export function NowNext({
   const todays = upcoming.filter((o) => startOfDay(o.s) === today)
   const sessions = todays.filter(isSession)
   const dayDone = sessions.length > 0 && sessions.every((o) => o.done || o.skipped)
+  const close = dayClose(plan, now)
   // Ticking a session days ahead is taking it early: that stays in its menu, not under the thumb.
   const doneNow = actions && shown && isSession(shown) && startOfDay(shown.s) === today ? actions : undefined
 
@@ -287,8 +294,10 @@ export function NowNext({
               {m.free_slot_none()}
             </p>
           )}
+          {close && <DayClose close={close} home={home} />}
         </>
       )}
+      {moment}
       {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}
       {home && calendarId && (
         <a

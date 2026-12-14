@@ -2155,6 +2155,44 @@
   "week_result_goals": "objetivos {met} de {total}",
   "week_result_review": "Resumen",
   "week_result_seen": "Visto",
+  "week_result_streak": "racha de {weeks}",
+  "week_result_spare": "semana de reserva · racha de {weeks}",
+  "close_label": "Cierre del día",
+  "close_done": "Día cerrado: hecho {done} de {sessions}, {hours}",
+  "close_open": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Cerrar el día: {count} sesión sin respuesta — márcala arriba",
+        "countPlural=*": "Cerrar el día: {count} sesiones sin respuesta — márcalas arriba"
+      }
+    }
+  ],
+  "close_week": "Esta semana ya cuenta para la racha",
+  "close_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} sesión",
+        "countPlural=*": "{count} sesiones"
+      }
+    }
+  ],
+  "close_tomorrow": "Mañana: {sessions}, {hours} · la primera a las {time} — {title}",
+  "close_next": "Mañana no hay sesiones · la siguiente: {when} — {title}",
+  "close_nothing_ahead": "No quedan sesiones en el plan",
   "module_result": "Módulo «{title}» terminado: {sessions}, {time}",
   "module_result_bare": "Módulo «{title}» terminado",
   "module_result_sessions": [

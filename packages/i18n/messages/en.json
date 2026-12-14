@@ -2155,6 +2155,44 @@
   "week_result_goals": "goals {met} of {total}",
   "week_result_review": "Review",
   "week_result_seen": "Seen",
+  "week_result_streak": "streak {weeks}",
+  "week_result_spare": "spare week · streak {weeks}",
+  "close_label": "The day's close",
+  "close_done": "Day closed: {done} of {sessions} done, {hours}",
+  "close_open": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Close the day: {count} session has no answer yet — mark it above",
+        "countPlural=*": "Close the day: {count} sessions have no answer yet — mark them above"
+      }
+    }
+  ],
+  "close_week": "This week now counts toward the streak",
+  "close_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session",
+        "countPlural=*": "{count} sessions"
+      }
+    }
+  ],
+  "close_tomorrow": "Tomorrow: {sessions}, {hours} · the first at {time} — {title}",
+  "close_next": "Nothing tomorrow · next: {when} — {title}",
+  "close_nothing_ahead": "No more sessions in the plan",
   "module_result": "Module “{title}” finished: {sessions}, {time}",
   "module_result_bare": "Module “{title}” finished",
   "module_result_sessions": [

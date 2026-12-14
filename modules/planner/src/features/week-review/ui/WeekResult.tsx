@@ -1,6 +1,7 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekReview, type Plan } from '@lc/plan-domain'
+import { weekStreak } from '@lc/plan-domain/insights'
 import { Check, X } from '@lc/ui'
 
 interface Props {
@@ -15,10 +16,27 @@ interface Props {
   onSeen: () => void
 }
 
-/** Last week as a result: hours done of those planned and the module goals met, with the review one press away. */
+/**
+ * The run as last week left it, named when last week is in it and it is two weeks or more (REW-week-line); a week that
+ * ended the run adds nothing.
+ */
+function runClause(plan: Plan, monday: number, now: number): string | null {
+  const streak = weekStreak(plan, now)
+  const last = streak.weeks.find((week) => week.monday === monday)
+  const run = streak.current - (streak.thisWeek?.state === 'met' ? 1 : 0)
+  if (run < 2 || (last?.state !== 'met' && last?.state !== 'spare')) return null
+  const weeks = m.dash_weeks({ count: run })
+  return last.state === 'spare' ? m.week_result_spare({ weeks }) : m.week_result_streak({ weeks })
+}
+
+/**
+ * Last week as a result: hours done of those planned, the module goals met and the run of weeks, with the review one
+ * press away.
+ */
 export function WeekResult({ plan, monday, now, onReview, onSeen }: Props) {
   const { done, planned, goals } = weekReview(plan, monday, now)
   const met = goals.filter((goal) => goal.done === goal.sessions).length
+  const run = runClause(plan, monday, now)
   const text = [
     m.week_result({
       dates: `${fmtShort(monday)} – ${fmtShort(monday + 6 * DAY)}`,
@@ -26,6 +44,7 @@ export function WeekResult({ plan, monday, now, onReview, onSeen }: Props) {
       planned: fmtHours(planned),
     }),
     ...(goals.length ? [m.week_result_goals({ met, total: goals.length })] : []),
+    ...(run ? [run] : []),
   ].join(' · ')
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]">

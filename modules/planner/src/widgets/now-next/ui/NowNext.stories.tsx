@@ -1,6 +1,8 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, HOUR, isSession, occurrences, startOfDay, type Occurrence } from '@lc/plan-domain'
+import { DAY, HOUR, hm, isSession, occurrences, parseLocal, startOfDay, type Occurrence } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { dayClose } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -211,18 +213,29 @@ export const HomeNothingToday: Story = {
   },
 }
 
+/** The fixture with every session of today done, and its rows from today on */
+const todayDone = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    isSession(e) && startOfDay(parseLocal(e.start)) === today ? { ...e, done: true } : e,
+  ),
+}
+const closedUpcoming = occurrences(todayDone, today, today + 21 * DAY, new Set()).filter((o) => !o.allDay)
+
 /** Late in the evening with every session of today ticked: **Сегодня** says so, and no row keeps a tick (PH-day-done). */
 const night = today + 23 * HOUR
 export const HomeAllDone: Story = {
   args: {
     ...home,
     now: night,
-    upcoming: upcoming.map((o) => (startOfDay(o.s) === today && isSession(o) ? { ...o, done: true } : o)),
+    plan: todayDone,
+    upcoming: closedUpcoming,
   },
   globals: PHONE_390,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(m.today_all_done())).toBeVisible()
+    await expect(canvasElement.querySelector('[data-close="closed"]')).toBeVisible()
     await expect(canvas.queryByRole('button', { name: isTick })).toBeNull()
     await touchTargets(canvasElement, 390)
   },
@@ -325,5 +338,65 @@ export const TodayKeptSkippedAndMissed: Story = {
     await expect(getComputedStyle(canvas.getByText('Forgotten')).color).not.toBe(
       getComputedStyle(canvas.getByText('Passed')).color,
     )
+  },
+}
+
+/**
+ * Every session of today done: under the rows the day reads as closed, with what it held and tomorrow's first session
+ * by its time and title (REW-close-says, REW-close-tomorrow). It has no button of its own.
+ */
+export const DayClosed: Story = {
+  args: { plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR },
+  play: async ({ canvasElement }) => {
+    const close = dayClose(todayDone, today + 23 * HOUR)
+    if (!close?.tomorrow) throw new Error('the fixture has no session tomorrow')
+    const strip = canvasElement.querySelector<HTMLElement>('[data-close="closed"]')
+    if (!strip) throw new Error('no close strip')
+    await expect(strip).toHaveTextContent(
+      m.close_done({ done: close.done, sessions: close.sessions, hours: fmtHours(close.hours) }),
+    )
+    await expect(strip).toHaveTextContent(`${hm(close.tomorrow.first.start)} — ${close.tomorrow.first.title}`)
+    await expect(within(strip).queryByRole('button')).toBeNull()
+  },
+}
+
+const thursday = today + DAY
+const [firstThursday, lastThursday] = fixturePlan.events
+  .filter((e) => isSession(e) && startOfDay(parseLocal(e.start)) === thursday)
+  .toSorted((a, b) => a.start.localeCompare(b.start))
+/** The day's last session done, an earlier one not: the close counts it and leaves its answer to its row (REW-close-says). */
+const oneOpen = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => (e.uid === lastThursday?.uid ? { ...e, done: true } : e)),
+}
+export const DayCloseOneOpen: Story = {
+  args: {
+    plan: oneOpen,
+    upcoming: occurrences(oneOpen, thursday, thursday + 21 * DAY, new Set()).filter((o) => !o.allDay),
+    now: thursday + 23 * HOUR,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    if (!firstThursday) throw new Error('no session on Thursday')
+    await expect(canvasElement.querySelector('[data-close="open"]')).toHaveTextContent(m.close_open({ count: 1 }))
+    await expect(canvas.getByRole('button', { name: m.tick_done({ title: firstThursday.title }) })).toBeVisible()
+  },
+}
+
+/** Late at night with today's sessions not answered: no close, since the clock alone never closes a day (REW-close-when). */
+export const NoCloseBeforeTheAnswer: Story = {
+  args: { now: today + 23 * HOUR },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-close]')).toBeNull()
+  },
+}
+
+/** The same close on the phone's home, at a thumb's size, without a sideways scroll. */
+export const HomeDayClosed: Story = {
+  args: { ...home, plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR },
+  globals: PHONE_375,
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-close="closed"]')).toBeVisible()
+    await touchTargets(canvasElement, 375)
   },
 }
