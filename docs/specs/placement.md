@@ -33,6 +33,7 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a study day at the day limit is skipped, by the sooner slot and the one inside the budget alike"
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session moved inside its own study day adds nothing to it, so a day at the limit still takes it"
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "an event that is not study is not held to the day limit"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session longer than the day limit fits no day within it, so the free slot offers none"
   Why: the owner, 14 Dec (ruling 17): the one click takes "the nearest slot within the day limit".
 - **PL-later-only** (holds) A session that has not started is offered later times only, never its own or an earlier
   one; a take ahead is how a session comes earlier.
@@ -58,6 +59,13 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedInsideTheBudgetThenNowhere: Story"
   Pin: `modules/planner/src/features/week-review/ui/WeekReviewDialog.stories.tsx` "export const MissedMovedOverTheBudget: Story"
   Why: the owner, 14 Dec (ruling 17): "and says so where the person acts".
+- **PL-next-longer** (holds) A study session longer than the day limit fits no day within it: the one-click move
+  takes the nearest day with no other study, and its line says why and the hours past the day's limit («Занятие
+  длиннее дневного лимита (2 ч): +1 ч сверх дня»); the event card's search says why instead of «no free time».
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot of a session longer than the day limit is the nearest day with no other study, past the limit"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedPastTheDayLimit: Story"
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const FreeSlotLongerThanTheDayLimit: Story"
+  Why: the review of W6, 15 Dec: with a 2 h limit a 3 h session got no slot and the line said there was no free time.
 
 ## After a take ahead
 

@@ -120,7 +120,7 @@ export const TodayKeptSkippedAndMissed: Story = {
 }
 
 /** Where a one-click move put the missed session: Thursday at 11, an hour over the week's budget. */
-const thursday = { s: today + 3 * DAY + 11 * HOUR, e: today + 3 * DAY + 12 * HOUR, over: 1 }
+const thursday = { s: today + 3 * DAY + 11 * HOUR, e: today + 3 * DAY + 12 * HOUR, over: 1, overDay: 0 }
 const sessionMenu = async (canvasElement: HTMLElement, title: string) => {
   const body = within(canvasElement.ownerDocument.body)
   await userEvent.click(within(canvasElement).getByRole('button', { name: m.session_actions({ title }) }))
@@ -146,6 +146,28 @@ export const MovedOverTheBudget: Story = {
     )
     await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
     await expect(line).not.toHaveAttribute('data-red')
+  },
+}
+
+/** A three-hour session under a day limit of two: Friday is the nearest day with no other study. */
+const friday = { s: today + 4 * DAY + 9 * HOUR, e: today + 4 * DAY + 12 * HOUR, over: 0, overDay: 1 }
+
+/**
+ * A session longer than the day limit is moved to the nearest day with no other study, and the line says why and by
+ * how much the day goes past its limit (PL-next-longer).
+ */
+export const MovedPastTheDayLimit: Story = {
+  args: {
+    upcoming: evening,
+    now: today + 23 * HOUR,
+    actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => friday) },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await sessionMenu(canvasElement, 'Forgotten')
+    const line = canvas.getByRole('status')
+    await expect(line).toHaveTextContent(m.moved_longer_than_day({ hours: fmtHours(2) }))
+    await expect(line).toHaveTextContent(m.moved_over_day({ hours: fmtHours(1) }))
+    await expect(line).not.toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
   },
 }
 

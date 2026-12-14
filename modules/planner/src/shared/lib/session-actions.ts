@@ -3,6 +3,7 @@ export interface MovedTo {
   s: number
   e: number
   over: number
+  overDay: number
 }
 
 /** What can be done to one open session from a list (the Today card, the week review); present where the plan can be changed. */

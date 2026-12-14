@@ -57,7 +57,7 @@ export const MissedMovedOverTheBudget: Story = {
       done: fn(),
       skip: fn(),
       unskip: fn(),
-      move: fn(() => ({ s: fixtureNow + 8 * DAY, e: fixtureNow + 8 * DAY + HOUR, over: 2 })),
+      move: fn(() => ({ s: fixtureNow + 8 * DAY, e: fixtureNow + 8 * DAY + HOUR, over: 2, overDay: 0 })),
     },
   },
   play: async ({ args, canvasElement }) => {

@@ -48,6 +48,8 @@ export interface FreeSlots {
 /** A slot with the hours this move adds past its week's budget, 0 when it keeps the week within it */
 export interface NearestSlot extends FreeSlot {
   over: number
+  /** The hours a session longer than the day limit takes its day past it, on a day with no other study; else 0 */
+  overDay: number
 }
 
 /**
@@ -59,6 +61,11 @@ export interface NearestSlot extends FreeSlot {
  * half-hour steps; without one, from morning to evening.
  */
 export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
+  return search(plan, options, false)
+}
+
+/** `freeSlots`; with `alone`, a study day past the limit is taken when the session is the day's only study. */
+function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots {
   const { from, length, except, busy = [], days = 28 } = options
   const windows = plan.meta.studyTime ? windowsByDay(plan.meta.studyTime) : null
   const byDay = windowsByDay(plan.meta.studyTime ?? [])
@@ -76,7 +83,8 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
     if (limit !== undefined) {
       // A session moved inside its own study day adds nothing to it.
       const mine = except && studyDayOf(except.s, byDay) === day ? (except.e - except.s) / HOUR : 0
-      if (studyHoursOn(plan, ymd(day)) - mine + length / HOUR > limit) continue
+      const others = studyHoursOn(plan, ymd(day)) - mine
+      if (alone ? others > 0 : others + length / HOUR > limit) continue
     }
     const week = mondayOf(day)
     const before = planned[ymd(week)] ?? 0
@@ -115,19 +123,24 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
 
 /**
  * The nearest free slot, whatever it does to the week's budget: the sooner one over it when there is one, else the
- * first inside it; with the hours this move adds past the budget, never more than its own length.
+ * first inside it; with the hours this move adds past the budget, never more than its own length. A study session
+ * longer than the day limit fits no day within it: it takes the nearest day with no other study, past the limit.
  */
 export function nearestFreeSlot(plan: Plan, options: FreeSlotOptions): NearestSlot | null {
-  const { inside, sooner } = freeSlots(plan, options)
+  const hours = options.length / HOUR
+  const limit = options.except?.study === false ? undefined : plan.meta.dayLimit
+  const longer = limit !== undefined && hours > limit
+  const { inside, sooner } = search(plan, options, longer)
+  const overDay = longer ? hours - limit : 0
   if (sooner) {
     const { s, e, weekHours } = sooner
     const week = mondayOf(s)
     const budget = weekBudget(plan, week)
     const before = weeklyHours(plan)[ymd(week)] ?? 0
     const added = Math.max(0, weekHours - budget) - Math.max(0, before - budget)
-    return { s, e, over: Math.min(options.length / HOUR, Math.max(0, added)) }
+    return { s, e, over: Math.min(hours, Math.max(0, added)), overDay }
   }
-  return inside && { ...inside, over: 0 }
+  return inside && { ...inside, over: 0, overDay }
 }
 
 /** The first free slot inside the weekly budget: `freeSlots(…).inside`. */

@@ -1,6 +1,6 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm } from '@lc/plan-domain'
+import { HOUR, hm } from '@lc/plan-domain'
 
 import type { MovedTo } from '../lib'
 
@@ -8,8 +8,9 @@ import type { MovedTo } from '../lib'
 export type MoveOutcome = MovedTo | 'none' | null
 
 /**
- * The line under a list of sessions after «Перенести в ближайшее свободное время»: where the session went, and the
- * hours it takes its week over the budget (PL-next-says-over). Mounted empty, so a screen reader hears each move.
+ * The line under a list of sessions after «Перенести в ближайшее свободное время»: where the session went, the hours
+ * it adds past the week's budget (PL-next-says-over), and, for a session longer than the day limit, why its day goes
+ * past the limit and by how much (PL-next-longer). Mounted empty, so a screen reader hears each move.
  */
 export function MoveResult({ outcome }: { outcome: MoveOutcome }) {
   return (
@@ -23,6 +24,16 @@ export function MoveResult({ outcome }: { outcome: MoveOutcome }) {
         : outcome && (
             <>
               {m.moved_to({ when: `${fmtDay(outcome.s)}, ${hm(outcome.s)}–${hm(outcome.e)}` })}
+              {outcome.overDay > 0 && (
+                <>
+                  {' · '}
+                  {m.moved_longer_than_day({ hours: fmtHours((outcome.e - outcome.s) / HOUR - outcome.overDay) })}
+                  {': '}
+                  <b className="font-semibold whitespace-nowrap text-ink">
+                    {m.moved_over_day({ hours: fmtHours(outcome.overDay) })}
+                  </b>
+                </>
+              )}
               {outcome.over > 0 && (
                 <>
                   {' · '}
