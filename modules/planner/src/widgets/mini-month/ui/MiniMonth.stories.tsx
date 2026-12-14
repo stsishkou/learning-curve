@@ -34,3 +34,16 @@ export const Default: Story = {
 
 /** The day view marks its one day. */
 export const OneDay: Story = { args: { shown: { start: fixtureWeek + 2 * DAY, days: 1 } } }
+
+/** Today is bold ink, the colour of every other day of the month: red is left to now, late and missed. */
+export const TodayIsInk: Story = {
+  play: async ({ canvasElement }) => {
+    const today = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    const plain = [...canvasElement.querySelectorAll<HTMLElement>('button[aria-label]')].find(
+      (b) => b !== today && b.className.includes('rounded-md') && !b.className.includes('text-muted'),
+    )
+    await expect(today).not.toBeNull()
+    await expect(plain).toBeDefined()
+    await expect(today && getComputedStyle(today).color).toBe(plain && getComputedStyle(plain).color)
+  },
+}
