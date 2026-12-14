@@ -12,13 +12,14 @@ Reviewed: 2026-12-15 at 227bd703. Source of truth:
 - **23 Nov:** "Looks like need to add Outlooks also. Review google calendar, make single point for calendar integrations".
 - **23 Nov:** "What if I modified events and would like to update google calendar again from ics file, does all event will be replaced or just added?"
 - **1 Dec:** "Review regarding google compatibility, looks like some events more similar to the tasks".
+- **14 Dec, the v2 rulings on time away** (quoted in [Time off](time-off.md)): time away goes to Google, Outlook and the feed as busy and a label as free, and the planner's switches never change what another calendar sees (1); «Личное» keeps going to the connected calendars, and a connection that should not get it unticks it (2); the time-away categories stay Russian and are never renamed (3).
 
 ## Now
 
 - **The feed and the Google push write these correctly:**
   - timed, overnight and all-day events over one or several days;
   - weekly repeats with an end and skipped days;
-  - busy or free.
+  - busy or free. Time away is busy and a label free, by its kind alone; its switches go in private properties and never change it (TA-export-busy, 14 Dec).
 - **D1–D3 are fixed** (360e6dc): an all-day repeat's skipped days and last day are written as dates.
 - **D5 is fixed** (6 Dec): an event that changed between timed and whole-day in the app is never taken. `readRemote` answers `reset` and the plan's version is written back (`calendar-sync.test.ts`, `google.test.ts`); one repeat changed that way is ignored. `googleTime` sends the form it does not use as null, so the patch clears it.
 - **From the app is built** (15 Dec): a connection shows the account's own calendars beside the plan, read-only, read on the server every 10 minutes into `account-calendars.json`; Google needs a second sign-in for it (rules: `docs/specs/calendar-sync-from.md`). Their busy events block placement and count toward no budget.
@@ -37,7 +38,7 @@ Reviewed: 2026-12-15 at 227bd703. Source of truth:
 2. **D6: one day of an all-day series moved in Google is ignored.** Size S.
 3. **D7: restoring a deleted day of an all-day series writes a timed event.** Size S.
 4. **A moved repeat is exported as a separate event plus a skipped day,** instead of an override of that one repeat. Size M.
-5. **Days off are not synced or exported** (time-off stage F).
+5. **Days off go out as all-day events of «Личное»** (time-off stage F, 9 Dec): a connection that should not get them unticks «Личное» (14 Dec, ruling 2). A change of an entry's busy or free writes it once more, as the written hash covers it.
 6. **An event's own reminder goes into the `.ics` alarm but not into the Google or Outlook push.** See [Creating events](event-creation.md), Open item 5. Source: 6 Dec. Size M.
 7. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar. The reset of D5 leans on one of them: that a patch with `date: null` clears the whole-day form, which only the fake Google confirms so far. Reading under From is likewise checked only against `FakeGoogle` and `FakeOutlook`: the calendar list's `accessRole` and `owner`, and Google's `insufficientPermissions` answer, are as the fakes say until a real account is signed in. Source: 15 Dec. Size S.
 8. **One repeat of a timed series made a whole day in the app is ignored,** like a moved day of an all-day series (D6): the app shows it, the plan does not, and nothing tells the person. Source: 6 Dec. Size S.

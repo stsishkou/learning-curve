@@ -1,6 +1,7 @@
 import { fmtDuration, fmtMonth } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  addDays,
   applyChange,
   applyEdits,
   DAY,
@@ -17,6 +18,8 @@ import {
   occurrences,
   parseLocal,
   parsePlanId,
+  PERSONAL_CALENDAR,
+  planWithDay,
   recordChange,
   referenceClass,
   restMinutes,
@@ -31,6 +34,7 @@ import {
   type Plan,
   type PlanAccess,
   type PlanChange,
+  type PlanEvent,
   type PlanHistory,
   type PlanView,
 } from '@lc/plan-domain'
@@ -51,6 +55,7 @@ import { useMemo, useRef, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
+import { awayKindName } from '../../../shared/ui'
 import type { PlannerSearch } from '../model/search'
 import { RUNWAY_KEY } from '../model/use-runway-open'
 import { WIDE_PANELS_KEY } from '../model/use-wide-panels'
@@ -227,6 +232,50 @@ export const PhoneKeepsThePageScroll: Story = {
     await waitFor(() => expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight))
     const body = region(canvasElement, 'body')
     await expect(body && getComputedStyle(body).minHeight).toBe('0px')
+  },
+}
+
+const PHONE_375 = { viewport: { value: 'phone375', isRotated: false } }
+
+/**
+ * A phone opens on now and today: the home stands above the plan's heading, the countdown and the toolbar, and the
+ * side panel's copy of it is not shown (PH-home-first, PH-one-widget).
+ */
+export const PhoneOpensOnNowAndToday: Story = {
+  globals: PHONE_375,
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(375)
+    const home = await waitFor(() => {
+      const card = region(canvasElement, 'home')?.querySelector<HTMLElement>('[data-layout="home"]')
+      if (!card) throw new Error('no home')
+      return card
+    })
+    // The plan's own heading: the first one outside the home.
+    const heading = [...canvasElement.querySelectorAll<HTMLElement>('h2')].find((h) => !home.contains(h))
+    const controls = canvasElement.querySelector<HTMLElement>('[data-row="controls"]')
+    if (!heading || !controls) throw new Error('no heading or toolbar')
+    await expect(home).toBeVisible()
+    await expect(home.getBoundingClientRect().top).toBeLessThan(heading.getBoundingClientRect().top)
+    await expect(home.getBoundingClientRect().bottom).toBeLessThanOrEqual(controls.getBoundingClientRect().top)
+    await expect(home.getBoundingClientRect().top).toBeLessThan(window.innerHeight / 3)
+    await expect(canvasElement.querySelector('[data-panel="next"]')).not.toBeVisible()
+    await expect(within(home).getByRole('link', { name: m.to_calendar() })).toHaveAttribute('href', '#plan-calendar')
+    await expect(canvasElement.querySelector('#plan-calendar')).not.toBeNull()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** From `md` up nothing moves: the side panel shows now and today, and the home is not shown. */
+export const DesktopKeepsTheSidePanel: Story = {
+  globals: DESKTOP,
+  play: async ({ canvasElement }) => {
+    const next = await waitFor(() => {
+      const panel = canvasElement.querySelector<HTMLElement>('[data-panel="next"] [data-layout="panel"]')
+      if (!panel) throw new Error('no side panel')
+      return panel
+    })
+    await expect(next).toBeVisible()
+    await expect(region(canvasElement, 'home')).not.toBeVisible()
   },
 }
 
@@ -517,7 +566,7 @@ const storeHiddenOthers = (value: string | null) => () => {
   return () => localStorage.removeItem(HIDDEN_OTHERS_KEY)
 }
 
-/** An Outlook calendar the owner shows beside the plan, with a standup on Monday and a whole day on Friday */
+/** An Outlook calendar the owner shows beside the plan, with a standup on Monday and a whole day without study */
 const OTHER_CALENDAR: OtherCalendar = {
   key: 'outlook/AAMk-main',
   connection: 'outlook',
@@ -526,6 +575,11 @@ const OTHER_CALENDAR: OtherCalendar = {
   name: 'Calendar',
   color: '#e3008c',
 }
+/** A day of the fixture week without a session: kept as time away, it moves nothing, so it asks nothing */
+const quietDay =
+  [0, 1, 2, 3, 4, 5, 6]
+    .map((i) => fixtureWeek + i * DAY)
+    .find((d) => !occurrences(fixturePlan, d, d + DAY, new Set()).some((o) => isSession(o))) ?? fixtureWeek
 const othersOf = () => ({
   load: fn(async () => ({
     calendars: [OTHER_CALENDAR],
@@ -538,8 +592,8 @@ const othersOf = () => ({
       },
       {
         title: 'Конференция',
-        s: fixtureWeek + 4 * DAY,
-        e: fixtureWeek + 5 * DAY,
+        s: quietDay,
+        e: quietDay + DAY,
         allDay: true,
         calendar: OTHER_CALENDAR.key,
       },
@@ -1202,18 +1256,20 @@ export const AnEventFromLastWeekIsStillShown: Story = {
 const yesterday = ymd(nowMinsk() - DAY)
 
 /**
- * The day after a sick leave ended, the page asks whether it goes on: one press adds today to the same entry and
- * slides today's sessions past it, as one change.
+ * The day after a sick leave ended, the page asks whether it goes on: with no open session today, one press adds today
+ * to the same entry.
  */
 export const AsksAboutASickLeaveThatEnded: Story = {
   args: {
     plan: {
       view: {
         ...viewOf('owner', []),
-        plan: {
-          ...fixturePlan,
-          meta: { ...fixturePlan.meta, days: [{ id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' }] },
-        },
+        // Through `planWithDay`, as the plan is read: the leave's days are in `holidays` too, so yesterday's sessions
+        // are not taken for days the extension newly keeps study off.
+        plan: planWithDay(
+          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))) },
+          { id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' },
+        ),
       },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
@@ -1231,7 +1287,6 @@ export const AsksAboutASickLeaveThatEnded: Story = {
       {
         type: 'day.save',
         entry: { id: 'day-flu', kind: 'sick', from: yesterday, to: ymd(nowMinsk()), name: 'Flu' },
-        slide: true,
       },
     ])
   },
@@ -1663,6 +1718,203 @@ export const MonthPicksAndMoves: Story = {
     await userEvent.click(within(await findBar(canvasElement)).getByRole('button', { name: m.bulk_day_forward() }))
     await expect(args.plan.change).toHaveBeenCalledWith(pairMoved(1))
     await waitFor(() => expect(selectionBar(canvasElement)).toHaveTextContent(m.list_selected({ count: 2 })))
+  },
+}
+
+// Time away that newly keeps study off days with open sessions, changed without a form: the page asks first.
+const weekDays = Array.from({ length: 7 }, (_, i) => ymd(fixtureWeek + i * DAY))
+const openOn = (day: string) =>
+  fixturePlan.events.some((e) => isSession(e) && !e.done && !e.rrule && e.start.startsWith(day))
+const dropDay = itemAt(weekDays.filter((day) => !openOn(day) && openOn(addDays(day, 1)) && day < (weekDays[6] ?? '')))
+const landing = addDays(dropDay, 1)
+const wholeDay = (uid: string, day: string, more: Partial<PlanEvent> = {}): PlanEvent => ({
+  uid,
+  calendar: PERSONAL_CALENDAR,
+  title: 'Dacha',
+  start: `${day}T00:00`,
+  end: `${addDays(day, 1)}T00:00`,
+  description: '',
+  kind: 'personal',
+  availability: 'busy',
+  allDay: true,
+  ...more,
+})
+/** A host of `plan` with its own spies, so a story reads what reached it */
+const asking = (plan: Plan) => {
+  const change = fn(async (_change: PlanChange) => {})
+  const changeAll = fn(async (_changes: readonly PlanChange[]) => {})
+  const host = {
+    view: { ...viewOf('owner', fixtureEdited), plan },
+    change,
+    changeAll,
+    travel: fn(async () => {}),
+    trimHistory: fn(async () => {}),
+  }
+  return { host, change, changeAll }
+}
+const keptWith = async (changeAll: { mock: { lastCall?: [readonly PlanChange[]] | undefined } }) => {
+  await waitFor(() => expect(changeAll.mock.lastCall).toBeDefined())
+  return changeAll.mock.lastCall?.[0] ?? []
+}
+const dragged = wholeDay('dacha@learning-curve', dropDay)
+
+const moved = asking({ ...fixturePlan, events: [...fixturePlan.events, dragged] })
+/**
+ * A busy whole day moved onto open sessions, here with Alt+→, stores nothing yet: the ask opens as it lands, and Save
+ * keeps the move with what was chosen, as one change.
+ */
+export const ADayMovedOntoSessionsAsks: Story = {
+  args: { plan: moved.host },
+  play: async ({ canvasElement }) => {
+    const slot = `[data-slot="${CSS.escape(`${dragged.title}@${parseLocal(dragged.start)}`)}"]`
+    const card = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(slot)
+      if (!found) throw new Error('The day is not in the grid')
+      return found
+    })
+    card.focus()
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByText(m.day_off_ask_title())
+    await expect(moved.change).not.toHaveBeenCalled()
+    await expect(body.getByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const [change] = await keptWith(moved.changeAll)
+    await expect(change).toMatchObject({
+      type: 'event.patch',
+      uid: dragged.uid,
+      patch: { start: `${landing}T00:00` },
+      slide: true,
+    })
+  },
+}
+
+const studying = wholeDay('studying@learning-curve', landing, { study: true })
+
+const switched = asking({ ...fixturePlan, events: [...fixturePlan.events, studying] })
+/** Turning «Можно учиться» off on a whole day over open sessions asks before it is stored. */
+export const StudyTurnedOffAsks: Story = {
+  args: {
+    plan: switched.host,
+    url: urlAt({ week: ymd(fixtureWeek), event: studying.uid }),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('checkbox', { name: m.away_study() }))
+    await body.findByText(m.day_off_ask_title())
+    await expect(switched.change).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const [change] = await keptWith(switched.changeAll)
+    await expect(change).toMatchObject({ type: 'event.patch', uid: studying.uid, patch: { study: false }, slide: true })
+  },
+}
+
+const keeping = asking(fixturePlan)
+/** Keeping a whole day of the connected calendar over open sessions opens its form filled in, with the ask. */
+export const KeepingADayOverSessionsOpensItsForm: Story = {
+  args: {
+    plan: keeping.host,
+    abilities: {
+      busy: {
+        host: 'calendar.google.com',
+        load: () =>
+          Promise.resolve([
+            {
+              title: 'Trip',
+              s: parseLocal(`${landing}T00:00`),
+              e: parseLocal(`${addDays(landing, 1)}T00:00`),
+              allDay: true,
+            },
+          ]),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.away_keep({ title: 'Trip' }) }))
+    await expect(await body.findByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
+    await expect(body.getByLabelText(m.field_title())).toHaveValue('Trip')
+    await expect(keeping.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(keeping.change).toHaveBeenCalled())
+    await expect(keeping.change).toHaveBeenCalledWith(expect.objectContaining({ type: 'event.add', slide: true }))
+  },
+}
+
+const sickToday = ymd(startOfDay(nowMinsk()))
+const sickFrom = addDays(sickToday, -1)
+const sickYesterday: Plan = planWithDay(
+  {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events,
+      {
+        uid: 'today@learning-curve',
+        calendar: 'certs',
+        title: 'Today',
+        start: `${sickToday}T10:00`,
+        end: `${sickToday}T11:00`,
+        description: '',
+        kind: 'study',
+        availability: 'busy',
+      },
+    ],
+  },
+  { id: 'flu', kind: 'sick', from: sickFrom },
+)
+
+const stillSick = asking(sickYesterday)
+/** «Ещё болею» over today's open sessions says what it moves first: the ask opens, and Save adds the day with it. */
+export const StillSickAsks: Story = {
+  args: { plan: stillSick.host },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const fold = body.queryByRole('button', {
+      expanded: false,
+      name: new RegExp(m.sick_bar({ name: m.day_kind_sick() })),
+    })
+    if (fold) await userEvent.click(fold)
+    await userEvent.click(await body.findByRole('button', { name: m.sick_bar_still() }))
+    await body.findByText(m.day_off_ask_title())
+    await expect(stillSick.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const [change] = await keptWith(stillSick.changeAll)
+    await expect(change).toEqual({
+      type: 'day.save',
+      entry: { id: 'flu', kind: 'sick', from: sickFrom, to: sickToday },
+      slide: true,
+    })
+  },
+}
+
+// A label keeps no day from study, so it is in the days and not in the holidays.
+const labelled: Plan = {
+  ...fixturePlan,
+  meta: {
+    ...fixturePlan.meta,
+    days: [...(fixturePlan.meta.days ?? []), { id: 'payday', kind: 'note', from: landing, name: 'Payday' }],
+  },
+}
+
+const settled = asking(labelled)
+/** A kind's default changed in Settings so that its days newly keep study off asks before it is stored. */
+export const AKindKeptOffInSettingsAsks: Story = {
+  args: { plan: settled.host },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await page.findByRole('button', { name: m.more_actions() }))
+    await userEvent.click(await page.findByRole('menuitem', { name: m.settings() }))
+    await userEvent.click(
+      await body.findByRole('checkbox', { name: m.settings_away_study({ kind: awayKindName('note') }) }),
+    )
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    // Settings is still fading out under it, with a Save of its own.
+    const ask = within(await body.findByRole('dialog', { name: m.day_off_ask_title() }))
+    await expect(settled.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(ask.getByRole('button', { name: m.save() }))
+    const [change] = await keptWith(settled.changeAll)
+    await expect(change).toMatchObject({ type: 'plan.away', kind: 'note', slide: true })
   },
 }
 

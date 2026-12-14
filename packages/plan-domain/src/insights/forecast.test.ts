@@ -6,7 +6,7 @@ import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, itemAt } from '../fixtures'
-import { finishRange, paceForecast } from './forecast'
+import { finishRange, forecastAccuracy, paceForecast } from './forecast'
 
 const base = fixtureBase
 const before = parseLocal('2026-11-22T00:00')
@@ -115,8 +115,6 @@ describe('finishRange', () => {
     const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
     const range = finishRange(plan, before, { calendar: 'hfllm' })
     expect(range?.scope).toBe('all')
-    // At the plan's pace, which the course still has, it would end on its last planned day.
-    expect(range?.likely).toBeGreaterThan(paceForecast(plan, before, 'hfllm').finish ?? Infinity)
     expect(finishRange(plan, before)?.scope).toBe('all')
   })
 
@@ -172,5 +170,69 @@ test('a finished group of three sittings counts as one logged session, an open o
     likely: forecast.finish,
     late: forecast.finish,
     scope: 'course',
+  })
+})
+
+describe('one pool for the date and the range (SC-forecast-one-pool, SC-forecast-plan)', () => {
+  test("a course's date and its range take one pace: its own from six logged, else every course's", () => {
+    // Every certs session took twice its plan; hfllm has none of its own, so both of its numbers borrow ×2.
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const date = paceForecast(plan, before, 'hfllm')
+    const planned = paceForecast(planOf(), before, 'hfllm')
+    expect(date.basis).toBe('all')
+    expect(date.needed).toBeCloseTo(2 * date.remaining)
+    expect(date.finish).toBeGreaterThan(planned.finish ?? Infinity)
+    expect(finishRange(plan, before, { calendar: 'hfllm' })).toEqual({
+      likely: date.finish,
+      late: date.finish,
+      scope: 'all',
+    })
+    const own = paceForecast(plan, before, 'certs')
+    expect(own.basis).toBe('course')
+    expect(finishRange(plan, before, { calendar: 'certs' })).toMatchObject({ likely: own.finish, scope: 'course' })
+  })
+
+  test('below six logged sessions in all, the date is the plan at ×1 and there is no range', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED - 1), [3]))
+    const forecast = paceForecast(plan, before, 'certs')
+    expect(forecast.basis).toBe('plan')
+    expect(forecast.needed).toBeCloseTo(forecast.remaining)
+    expect(forecast.finish).toBe(forecast.planned)
+    expect(finishRange(plan, before, { calendar: 'certs' })).toBeNull()
+    expect(paceForecast(plan, before).basis).toBe('plan')
+  })
+
+  test('a forecast of several courses borrows when one of them does', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [1.5]))
+    expect(paceForecast(plan, before).basis).toBe('all')
+    expect(finishRange(plan, before)?.scope).toBe('all')
+  })
+
+  test('logged times older than the horizon leave the date as they leave the range', () => {
+    const later = parseLocal('2027-07-01T00:00')
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [3]))
+    const forecast = paceForecast(plan, later, 'certs')
+    expect(forecast.basis).toBe('plan')
+    expect(forecast.needed).toBeCloseTo(forecast.remaining)
+  })
+
+  test('a course with nothing open has no date, no range and no pace named (SC-forecast-finished)', () => {
+    const every = base.events.filter((e) => e.calendar === 'certs' && isSession(e))
+    const plan = planOf(took(every, [1.5]))
+    expect(paceForecast(plan, before, 'certs')).toMatchObject({ finish: null, planned: null, basis: null })
+    expect(finishRange(plan, before, { calendar: 'certs' })).toBeNull()
+    expect(paceForecast(plan, before, 'hfllm').basis).toBe('all')
+  })
+
+  test('logged times older than the horizon leave the pace and its count as they leave the date (SC-forecast-horizon)', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const now = parseLocal('2026-12-20T00:00')
+    expect(forecastAccuracy(plan, now, 'certs')).toMatchObject({ logged: MIN_LOGGED, done: MIN_LOGGED })
+    expect(forecastAccuracy(plan, now, 'certs').pace).toBeCloseTo(2)
+    expect(paceForecast(plan, now, 'certs')).toMatchObject({ logged: MIN_LOGGED, basis: 'course' })
+
+    const later = parseLocal('2027-07-01T00:00')
+    expect(forecastAccuracy(plan, later, 'certs')).toMatchObject({ done: 0, logged: 0, pace: null })
+    expect(paceForecast(plan, later, 'certs')).toMatchObject({ pace: 1, logged: 0, basis: 'plan' })
   })
 })

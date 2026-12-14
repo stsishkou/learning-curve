@@ -57,7 +57,7 @@ Features built after the guide's pinned commit that no chapter tells.
 - **A thread through a topic, and a forecast that keeps a small overrun on its day** (area: Planner)
   Source: `docs/reschedule-research.md`; commits `054c4f4`, `ad9538c`, `f17e1fc`. The chapter on the pace forecast still describes the overflow going to the weekly budget.
 - **Time off** (area: Planner)
-  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`. A week with days off holds less of the budget (`35d75ec`); the chapters on the budget describe one number for every week. Busy time away never counts as study (`7ccda90`): one rule, `isStudy`, behind `isSession`, `weeklyHours` and `countsToBudget`, and `kind: 'personal'` in `event.add` and `event.patch`; the chapters describe `weeklyHours` and `countsToBudget` as two filters. Since 9 Dec «Личное» is the system calendar of time away (design `docs/superpowers/specs/2026-12-09-time-away-calendar-design.md`, rules `docs/specs/time-away.md`): it is locked (`e63af32`, `e727820`), drawn as a layer in every view (`0e20e90`, `667e36b`), holds the days set apart as events (`63bf6a8`, `511ded1`), has two switches per kind and item (`d9ce5a1`, `23badb3`), goes out busy or free with a category and private properties (`f11bd3a`), comes in from a connected calendar or a file (`715613e`), reaches the Focus snapshot and the Mac strip (`c1bfc5d`), and a course is paused in its own row with `calendar.pause` (`7eb2f40`).
+  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`. A week with days off holds less of the budget (`35d75ec`); the chapters on the budget describe one number for every week. Busy time away never counts as study (`7ccda90`): one rule, `isStudy`, behind `isSession`, `weeklyHours` and `countsToBudget`, and `kind: 'personal'` in `event.add` and `event.patch`; the chapters describe `weeklyHours` and `countsToBudget` as two filters. Since 9 Dec «Личное» is the system calendar of time away (design `docs/superpowers/specs/2026-12-09-time-away-calendar-design.md`, rules `docs/specs/time-away.md`): it is locked (`e63af32`, `e727820`), drawn as a layer in every view (`0e20e90`, `667e36b`), holds the days set apart as events (`63bf6a8`, `511ded1`), has two switches per kind and item (`d9ce5a1`, `23badb3`), goes out busy or free with a category and private properties (`f11bd3a`), comes in from a connected calendar or a file (`715613e`), reaches the Focus snapshot and the Mac strip (`c1bfc5d`), and a course is paused in its own row with `calendar.pause` (`7eb2f40`). v2's W1 (design `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`, branch `feat/v2-time-away`): time away goes out busy and a label free by its kind (`11a4e4c`); 31 Dec is a named working day and 8 Mar 2027 a holiday (`e40d12a`); `day.save` and `event.add` carry `slide` or a re-balance's `moves` in one change (`b4065ba`), and `event.patch`, `event.detach`, `event.following` and `plan.away` too when they newly keep study off a day (`99ab96e`); every place that sets days apart asks, re-balancing from that day first (`c5fec53`, `4e97e83`, `66ee349`, `a720729`, `15180cf`).
 - **Re-balancing several courses in one room** (area: Planner)
   Source: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, `docs/rebalancing.md` (Several courses,
   Sittings), `docs/specs/rebalance.md`; commits `1c6153a`, `7291769`, `e366e37`, `c931fc9`, `de6a4bd`. A day's
@@ -127,3 +127,21 @@ Features built after the guide's pinned commit that no chapter tells.
   (the chapter `tokens-and-themes` shows them as stored); done, skipped and missed drawn apart; today in ink; the red
   tokens at 4.5:1; «Клавиши-буквы» in `useShortcuts`. Stories `EveryMarkKeepsThreeToOne` of `UI kit/calendarColor`,
   `KeptSkippedAndMissed` of `Planner/Widgets/WeekGrid`, `LetterKeysOff` of `UI kit/Shortcuts`.
+- **The planner on the phone** (area: The phone)
+  Source: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/phone.md`, `docs/specs/phone.md`,
+  `docs/phone-reach-research.md` §5; commits `9f75f1c`, `ef4ff61`, `d68fc87`, `e4ee7fb`, `31c0f2b`, `f8c87d7`. A new way to run
+  the app: Tailscale Serve gives the Mac's planner an `https://…ts.net` name only the owner's devices open, the built
+  server only, started on loopback (`HOST=127.0.0.1`), because the dev server hands out raw files through `/@fs/`
+  (PH-built-only), and `pnpm run phone:check` reads Tailscale and `lsof` without changing them, its verdicts a pure
+  function. In the app, one `NowNext` in two
+  layouts chosen by the width alone (PH-width-only): the home a phone opens on, with 44 px controls, a tick per open
+  session and **Начать в фокусе** that starts the stopwatch; the tick's ring a mark in the course's derived colour. Belongs after chapter 27, `container`, as the other way to reach the planner. Visual: a topology of phone,
+  tailnet, Serve and server; the stories `HomeSessionNow`, `HomeAllDone` of `Planner/Widgets/NowNext` and
+  `PhoneOpensOnNowAndToday` of `Planner/Page/PlannerPage`; a terminal of `phone:check`.
+- **One pace for a course's date and its range** (area: Plan rules)
+  Source: `docs/superpowers/specs/2026-12-14-v2-phone-design.md` (Q7), `docs/specs/schedule.md` (Forecast); commits
+  `bdd168c`, `4ab32a7`, `6e3e352`, `9761c65`. `forecastPools` gives the date and the Monte Carlo range one pool per
+  course, its own from six logged sessions, else every course's, and **по плану** at ×1 below six in all; every
+  forecast says which pace it took (`PaceBasis`), none once nothing is left, and the pace shown beside it reads the
+  same 183 days (`forecastAccuracy`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
+  `TooFewLogged` and `OnePaceForDateAndRange` of `Dashboard/Widgets/PaceForecast`.

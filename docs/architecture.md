@@ -140,6 +140,7 @@ client of it, and a client holds no planning rule:
 | Client | Where | Owns | Never holds | Reached by |
 |---|---|---|---|---|
 | The web app | `apps/web` in a browser | the planner's whole UI | — | the server's address |
+| The phone's browser | Safari on an iPhone, through Tailscale Serve ([phone.md](phone.md)) | nothing: it is the web app at a phone's width | a copy of the plan, a client check of its own | the Mac's `https://<mac>.<tailnet>.ts.net` |
 | The desktop window | `apps/desktop` (Tauri, Rust) | a window, the address built into it, links in and out | a server, a copy of the plan, a UI of the planner | `learningcurve-planner://open[?event=<uid>]` |
 | The menu-bar app | `apps/apple` (Swift) | the stopwatch's screens and reminders; where "open the planner" goes; a line or a browser tab's link for a note; keeping the Mac awake on power | a stopwatch of its own, a plan rule, a note's text | `learningcurve://focus[?session=<uid>]` |
 | A watch app (planned) | a second target over `FocusKit` | the stopwatch on the wrist | the same | not decided |
@@ -147,6 +148,8 @@ client of it, and a client holds no planning rule:
 - **The desktop window is the web app, not a second UI.** It loads the planner from the server, so a feature built for
   the browser is in the window on its next reload, and nothing in `apps/web` or `modules/*` knows the window exists.
   Its address is fixed when it is built (WIN-address): the local planner for a local build, a deployed one otherwise.
+- **The phone is the web app too.** What it shows first follows the viewport's width, never the client
+  (PH-width-only), so a narrow window on the Mac shows the same home as the phone.
 - **One client opens another through a link, never through shared code.** The Rust crate, the Swift package and the
   TypeScript workspace share only the two link formats, each written in its spec (`docs/specs/planner-window.md`,
   `docs/specs/desktop-app.md`). A link names what to show, never a server: WIN-link.

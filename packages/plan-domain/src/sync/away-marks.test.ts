@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
+import { awayUid } from '../core/away-events'
+import { blockedDays } from '../core/blocked-days'
+import { applyChange } from '../core/changes'
+import type { DayDraft } from '../core/days'
+import { applyEdits, emptyEdits } from '../core/edits'
 import { PERSONAL_CALENDAR } from '../core/kinds'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
@@ -57,6 +62,29 @@ describe('time away goes out as busy or free with a category; the switches stay 
     const read = remoteOfOutlook({ id: 'o1', ...body, subject: body.subject }, () => 'dacha')
     expect(read.switches).toEqual({ dayOff: false, study: false })
     expect(outlookBody(writtenOf(session, plan), TZ)).not.toHaveProperty('categories')
+  })
+
+  test('an entry goes out busy and a label free, whatever its switches say; the planner still reads them', () => {
+    const days = [
+      { id: 'trip', kind: 'vacation', from: '2026-12-16', study: true },
+      { id: 'pay', kind: 'note', from: '2026-12-17', study: false },
+    ] satisfies DayDraft[]
+    const edits = days.reduce(
+      (sofar, entry) => applyChange(fixturePlan, sofar, { type: 'day.save', entry }),
+      emptyEdits(),
+    )
+    const shown = applyEdits(fixturePlan, edits).plan
+    const trip = itemAt(shown.events.filter((e) => e.uid === awayUid('trip')))
+    const pay = itemAt(shown.events.filter((e) => e.uid === awayUid('pay')))
+    const ics = buildICS(personal, [trip, pay], TZ)
+    expect(ics.match(/TRANSP:\w+/g)).toEqual(['TRANSP:OPAQUE', 'TRANSP:TRANSPARENT'])
+    expect(ics).toContain('X-LC-STUDY:TRUE')
+    expect(googleBody(trip.uid, writtenOf(trip, shown), TZ).transparency).toBe('opaque')
+    expect(googleBody(pay.uid, writtenOf(pay, shown), TZ).transparency).toBe('transparent')
+    expect(outlookBody(writtenOf(trip, shown), TZ).showAs).toBe('busy')
+    expect(outlookBody(writtenOf(pay, shown), TZ).showAs).toBe('free')
+    const blocked = blockedDays(shown)
+    expect([blocked.has('2026-12-16'), blocked.has('2026-12-17')]).toEqual([false, true])
   })
 
   test('switches read back as written propose nothing; one changed in the app proposes it', () => {

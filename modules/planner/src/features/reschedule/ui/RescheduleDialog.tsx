@@ -31,6 +31,7 @@ import { useId, useMemo, useState, type SubmitEvent } from 'react'
 import { useKept } from '../../../shared/lib'
 import {
   DateField,
+  moveCauseText,
   PlanDiffList,
   RuleWarningList,
   StudyTimeEditor,
@@ -43,7 +44,7 @@ import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
 import { CourseCards } from './CourseCards'
 import { CourseOrder } from './CourseOrder'
-import { causeText, gainText, reasonText } from './report-text'
+import { gainText, reasonText } from './report-text'
 
 interface Props {
   plan: Plan
@@ -221,7 +222,9 @@ function RescheduleForm({
   const more = useRebalance(rebalance, plan, comparing ? request : null, open, true)
   const notes = useMemo(
     () =>
-      Object.fromEntries(Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, causeText(cause)])),
+      Object.fromEntries(
+        Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, moveCauseText(cause)]),
+      ),
     [result],
   )
   const lead = several ? (order[0] ?? '') : calendar

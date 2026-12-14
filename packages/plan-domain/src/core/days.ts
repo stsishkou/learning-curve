@@ -191,7 +191,7 @@ export const coversDay = (entry: Pick<DayEntry, 'from' | 'to' | 'repeat'>, day: 
 export const blocksStudy = (entry: Pick<DayEntry, 'kind' | 'study'>, defaults?: AwayDefaults) =>
   !switchesOf(entry, defaults).study
 
-/** The id of the entry a day without study of the plan's own content stands for */
+/** The id of the entry a day of the plan's own content stands for: a holiday, or a label it names */
 export const contentDayId = (day: string) => `holiday-${day}`
 
 /**
