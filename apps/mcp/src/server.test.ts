@@ -65,6 +65,26 @@ test("apply_update takes drafted goals and refuses to keep one: keeping is the p
   expect(event?.goalDraft).toBe('агент развёрнут')
 })
 
+test('preview_update and apply_update refuse a goal written into a description: the goal is drafted', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const uid = 'certs-016@learning-curve'
+  const before = await services.plans.read(LOCAL_ACTOR)
+  const description = before.ok ? (before.value.events.find((e) => e.uid === uid)?.description ?? '') : ''
+  const changes = [
+    { type: 'goal.draft', goals: [{ uid, goal: 'агент развёрнут' }] },
+    { type: 'event.patch', uid, patch: { description: `${description}\nDone: агент развёрнут` } },
+  ]
+  for (const name of ['preview_update', 'apply_update']) {
+    const answer = await client.callTool({ name, arguments: { changes } })
+    expect(answer.isError, name).toBe(true)
+    expect(JSON.stringify(answer.content), name).toContain('Change 2 (event.patch)')
+    expect(JSON.stringify(answer.content), name).toContain('send goal.draft')
+  }
+  const after = await services.plans.read(LOCAL_ACTOR)
+  expect(after.ok && after.value.events.find((e) => e.uid === uid)?.goalDraft).toBeFalsy()
+})
+
 test('get_notes reads the notes, of every session, of a calendar or of one session', async () => {
   const services = createPlanServices(createMemoryPorts())
   const appended = await services.notes.append(LOCAL_ACTOR, 'certs-016@learning-curve', 'next', 'start at §4', {

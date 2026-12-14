@@ -2,6 +2,8 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { expect, test } from 'vitest'
 
+import { applyChange, parseChange } from '../core/changes'
+import { applyEdits, emptyEdits } from '../core/edits'
 import { isSession } from '../core/progress'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { compactPlan, planBrief, planGuide } from './guide'
@@ -33,7 +35,7 @@ test('every example of the guide fits the update schema, parses and applies', ()
     const update =
       typeof example === 'object' && example !== null && 'changes' in example ? example : { changes: [example] }
     expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
-    const { changes } = parseUpdate(update)
+    const { changes } = parseUpdate(update, plan)
     expect(previewUpdate(plan, changes).problem).toBeNull()
   }
 })
@@ -166,6 +168,43 @@ test('a goal is drafted by an update and kept only by the person: an update with
   const patched = { changes: [{ type: 'event.patch', uid, patch: { goalDraft: 'x' } }] }
   expect(validUpdate(patched)).toBe(false)
   expect(() => parseUpdate(patched)).toThrow(/never patched/)
+})
+
+test("an update that writes a session's goal into its description is refused and points to goal.draft", () => {
+  const session = fixtureBase.events.find((e) => e.uid === 'certs-001@learning-curve')
+  if (!session) throw new Error('The fixture plan has no certs-001')
+  const { uid, description } = session
+  const written = {
+    changes: [
+      { type: 'goal.draft', goals: [{ uid, goal: 'доступ есть' }] },
+      { type: 'event.patch', uid, patch: { description: `${description}\nDone: доступ есть` } },
+    ],
+  }
+  expect(() => parseUpdate(written, fixtureBase)).toThrow(/^Change 2 \(event\.patch\): .*goal\.draft/)
+  const replaced = { changes: [{ type: 'event.patch', uid, patch: { description: 'Done: другая цель' } }] }
+  expect(() => parseUpdate(replaced, fixtureBase)).toThrow(/goal\.draft/)
+  const dropped = { changes: [{ type: 'event.patch', uid, patch: { description: 'Course: https://a.test' } }] }
+  expect(() => parseUpdate(dropped, fixtureBase)).toThrow(/goal\.draft/)
+  // The goal left as it is, a new event's own text and the person's own edit all go through.
+  const kept = { changes: [{ type: 'event.patch', uid, patch: { description: `Заметка\n${description}` } }] }
+  expect(parseUpdate(kept, fixtureBase).changes).toHaveLength(1)
+  const added = {
+    changes: [
+      {
+        type: 'event.add',
+        event: {
+          calendar: 'certs',
+          title: 'Extra',
+          start: '2026-12-01T10:00',
+          end: '2026-12-01T11:00',
+          description: 'Done: x',
+        },
+      },
+    ],
+  }
+  expect(previewUpdate(fixtureBase, parseUpdate(added, fixtureBase).changes).problem).toBeNull()
+  const own = applyEdits(fixtureBase, applyChange(fixtureBase, emptyEdits(), parseChange(replaced.changes[0]))).plan
+  expect(own.events.find((e) => e.uid === uid)?.description).toBe('Done: другая цель')
 })
 
 test('a change type that names a property of every object is unknown, not a crash', () => {

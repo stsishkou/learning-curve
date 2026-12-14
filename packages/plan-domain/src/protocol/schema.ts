@@ -144,6 +144,11 @@ const DESCRIPTION: Schema = {
     'Notes of the event. For a course session, three parts on separate lines: "Course: <URL of the course>", "Module: <URL of the module>", then a goal of one to three lines that ends with a line "Done: <how to tell the session is finished>". Leave out a URL line that is not known; never invent a URL. Empty for other events.',
 }
 
+const PATCH_DESCRIPTION: Schema = {
+  ...DESCRIPTION,
+  description: `${String(DESCRIPTION.description)} For a session already in the plan, keep its "Done:" lines as they are: a new goal is sent with \`goal.draft\`, and a patch that adds, changes or removes one is refused.`,
+}
+
 const AVAILABILITY: Schema = {
   enum: ['busy', 'free'],
   description:
@@ -547,7 +552,7 @@ const CHANGES: Schema[] = [
           minProperties: 1,
           properties: {
             title: TITLE,
-            description: DESCRIPTION,
+            description: PATCH_DESCRIPTION,
             start: LOCAL_TIME,
             end: LOCAL_TIME,
             calendar: { type: 'string', description: 'Moves the event to another calendar: its `id`.' },
@@ -927,6 +932,10 @@ export const UPDATE_CHANGE_TYPES = [
 export const PERSON_ONLY_CHANGES: Readonly<Record<string, string>> = {
   'goal.decide': "goal.decide is the person's answer in the planner; send goal.draft",
 }
+
+/** Why an update's `event.patch` may not touch the `Done:` lines of a session already in the plan. */
+export const GOAL_PATCH_REFUSAL =
+  "the goal of a session in the plan is the person's: leave its Done: lines as they are and send goal.draft with the new goal"
 
 /** Schema of an update: what a chat or a tool returns to change the plan. Also the input of the MCP tools. */
 export const UPDATE_SCHEMA: Schema = {

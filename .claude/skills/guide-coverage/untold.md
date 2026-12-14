@@ -121,7 +121,7 @@ Features built after the guide's pinned commit that no chapter tells.
   branch `feat/v2-session-loop`. One parser reads a session's text into a brief shown in Focus, the card and Now/Next
   (`7ba2dd8`, `f11e5a5`); New course asks each module's goal and link (`ed4d760`); `goal.draft` and `goal.decide`
   keep an agent's goal a proposal, and `parseUpdate` refuses `goal.decide` from an update through `PERSON_ONLY_CHANGES`
-  (`970cf21`, `736d2ee`, `847475a`); the chapter `language-models` says an update holds any change the person agrees
+  (`970cf21`, `736d2ee`, `847475a`) and, given the plan, an `event.patch` that touches a session's `Done:` line; the chapter `language-models` says an update holds any change the person agrees
   to, and this is the first change only the planner may send. The measured sittings propose study windows in
   Settings and show «Лучшие часы» on Progress, which no placer reads (`d91e931`, `2aa15c0`, `65700df`); last week
   and a finished module read as results apart from Ждут ответа (`048d6ba`). Visual: the stories

@@ -86,6 +86,16 @@ export function sessionBrief(event: Pick<PlanEvent, 'title' | 'description'>): S
   return brief
 }
 
+/**
+ * The text of every `Done:` line of a description, in order: the goal first, then any later one, which the brief shows
+ * as a free line but a reader takes for a goal too.
+ */
+export const doneLines = (description: string): string[] =>
+  description.split(/\r?\n/).flatMap((line) => {
+    const done = DONE.exec(line.trim())
+    return done ? [(done[1] ?? '').replaceAll(/\s+/g, ' ').trim()] : []
+  })
+
 /** The session's goal, the text of its `Done:` line; null without one. */
 export const goalOf = (event: Pick<PlanEvent, 'title' | 'description'>): string | null => sessionBrief(event).goal
 

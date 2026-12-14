@@ -59,6 +59,14 @@ windows themselves are in `rebalance-room.md`.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "a change type that names a property of every object is unknown, not a crash"
   Pin: `apps/mcp/src/server.test.ts` "apply_update takes drafted goals and refuses to keep one: keeping is the person's answer"
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a patch never writes a draft, and a goal is one line of at most 300 characters"
+- **LOOP-goal-patch-refused** (holds) MCP `preview_update` and `apply_update`, `POST /api/plan-update` and the AI
+  chat tab refuse an `event.patch` that adds, changes or removes a `Done:` line of a session already in the plan,
+  pointing to `goal.draft`; the person's own edits and the description of an event the update adds stay as given.
+  Why: the conductor, 2026-12-15, after a review: an agent could draft a goal and write it into the description in
+  the same update, keeping its own draft past the person.
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "an update that writes a session's goal into its description is refused and points to goal.draft"
+  Pin: `apps/mcp/src/server.test.ts` "preview_update and apply_update refuse a goal written into a description: the goal is drafted"
+  Pin: `modules/planner/src/features/open-plan-file/ui/PlanFileReader.stories.tsx` "export const AiChatGoalIsDrafted"
 - **LOOP-goal-guide** (holds) The guide counts each course's sessions without a goal and tells an agent to send
   drafts, never to keep one.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide counts the open sessions of each course without a goal, and those with a draft waiting"
