@@ -14,10 +14,12 @@ FocusKit/                 a Swift package every Apple app shares
     Faces/                the ring, the grid, the hourglass, the tide, the candle, the sundown and the fuse, each a Canvas; the digits face draws none
     Cling/                where the floating timer clings to the screen
     Reminders/            which reminder is due, how loud its mark is, where it sits and how it hops
+    Notes/                the notes client, and which browser tab or clipboard link the note panel offers
+    Power/                when the Mac is kept awake
     Design/               the time's text and shared sizes
   Tests/FocusKitTests/    Swift Testing
 Mac/                      the macOS app, by feature
-Config/Mac-Info.plist     the link scheme and local-network HTTP
+Config/Mac-Info.plist     the link scheme, local-network HTTP and why the app asks to read a browser
 Config/AppIcon.swift      draws the icon into Mac/Assets.xcassets: the curve with a glowing mark at its head
 LearningCurve.xcodeproj   one target; Mac/ is a synchronized folder, so a new file needs no project edit
 ```
@@ -87,19 +89,42 @@ its section (`POST /api/notes/append`) and the server puts it under its heading,
 link's title as a Markdown link. Three ways in, each for the session timed now or due now:
 
 - ⌃⌥N, off until turned on in Settings, or **Add to the note…** in a row's menu: a small panel in front of every app,
-  with the sections, one line, and **Paste link** for the address a browser's address bar copied;
+  with the sections, one line, and a link line;
 - the App Intents **Add to the session's note** and **Add a link to the session's note**, for Shortcuts, Spotlight
-  and a key of the person's own; the link comes from the clipboard when none is given.
+  and a key of the person's own.
 
-The links come from the clipboard and not from the browser itself: asking a browser for its tab needs the person to
-let the app control it, for every browser apart. `FocusKit/Notes` holds the types and `NotesClient`; the tests decode
-the TypeScript side's own fixtures in `packages/plan-domain/src/notes/fixtures/`.
+The link line offers the front tab of the browser the person was in (`Mac/Notes/FrontApp.swift`: the front app, or
+the last other one when the menu's popover brought this app forward), shown as its title and host, and adds it under
+Resources with one press or ⌘L. Safari and the Chromium browsers (Chrome, Arc, Edge, Brave, Chromium, Vivaldi) are
+read through Apple Events: `Mac/Notes/TabReader.swift` asks macOS first with `AEDeterminePermissionToAutomateTarget`
+without letting it ask the person, and only **Take the link**, or the link intent, lets macOS ask, once per browser.
+A browser that was refused gets a line that says where to allow it (Privacy & Security → Automation) and opens that
+pane. Firefox has no scripting dictionary, so it, a refused browser and a window with no web page fall back to the
+clipboard: `NSPasteboard.detectedPatterns` tells the panel a web address is there without reading it, and only the
+press reads it, so no paste alert comes up as the panel opens. The intent takes the link given, else the front tab,
+else the clipboard (`FocusKit/Notes/IntentLink.swift`). Which browser, what its script answered and what the line
+offers are decided in `FocusKit/Notes`, with tests; the rules are `docs/specs/desktop-app-notes.md`.
+
+The app is signed ad hoc and runs without the hardened runtime, so `NSAppleEventsUsageDescription` (translated in
+`Mac/InfoPlist.xcstrings`) is all macOS needs; with the hardened runtime it would also need the entitlement
+`com.apple.security.automation.apple-events`. macOS keys its Allow to the signature, which an ad hoc build changes: a
+rebuilt app may be asked again, once per browser.
+
+## Staying awake on power
+
+**Stay awake on power** in Settings → General, on by default, keeps the Mac from idle sleep while it runs on mains
+power, so the phone still reaches the planner over Tailscale; the display may sleep, and a closed lid still sleeps.
+`Mac/Power/AwakeOnPower.swift` holds an IOKit assertion (`PreventUserIdleSystemSleep`, named "Learning Curve keeps the
+planner reachable" in `pmset -g assertions`) and follows the power source through `kIOPSNotifyPowerSource`; when to
+take and release it is `FocusKit/Power/AwakeHold.swift`, with tests (MAC-awake-on-power, MAC-awake-released).
 
 ## Looking at the app without a screen
 
 A debug build launched with `-snapshots <folder>` writes pictures of its own views there every two seconds
 (`Mac/Debug/Snapshots.swift`): `timer-*.png`, `menu-*.png` (`menu-today.png` and `menu-today-done.png` for the day's view), `label.png`, `settings-<tab>.png`, `mark-<look>-<stage>.png`, and the card short and full: `mark-card.png`, `mark-card-session.png`, `mark-card-long.png` (a long title),
-`mark-card-session-up.png` (opened upward), each also with `-full`. Add `-AppleLanguages "(en)"` to
+`mark-card-session-up.png` (opened upward), each also with `-full`, and the note panel in each state of its link line,
+posed without a browser: `note-tab.png`, `note-ask.png`, `note-refused.png`, `note-refused-clipboard.png`,
+`note-clipboard.png`. Add `-AppleLanguages "(en)"` to
 see another language and `-dark YES` to see them in the dark.
 
 ## Not here yet

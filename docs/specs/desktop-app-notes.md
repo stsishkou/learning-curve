@@ -33,34 +33,52 @@ the App Intents. The rest of the app is in `desktop-app.md`, whose terms these r
 
 ## The link line
 
-- **MAC-note-front-tab** (planned) As the panel opens, the link line offers the front tab, shown as its title and
-  host, when macOS lets the app read the front browser and the tab is a web page.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "The panel's link line"
-- **MAC-note-browsers** (planned) The browsers read are Safari and Safari Technology Preview, and the Chromium
+- **MAC-note-front-tab** (holds) As the panel opens, the link line offers the front tab, shown as its title and host,
+  when macOS lets the app read the front browser and the tab is a web page.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/LinkOfferTests.swift` "func aReadableTabIsOfferedFirst"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FrontTabTests.swift` "func aTabReadsAsItsTitleAndHost"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FrontTabTests.swift` "func aTabIsAWebPageWithAHost"
+  Pin: `apps/apple/Mac/Notes/NotePanelController.swift` "browser: FrontBrowser(FrontApp.shared.before),"
+  Why: the owner's ruling of 2026-12-14 (v2 ruling 13): the link of the page being read, without a copy first.
+- **MAC-note-browsers** (holds) The browsers read are Safari and Safari Technology Preview, and the Chromium
   browsers Google Chrome, Arc, Microsoft Edge, Brave, Chromium and Vivaldi, in every release channel. Firefox is not
   one: it has no scripting way to read its tab.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "Calls made while building", 3
-- **MAC-note-ask** (planned) The app asks macOS for leave to read a browser only on a press of Take the link in the
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FrontTabTests.swift` "func safariAndTheChromiumBrowsersAreKnownAndFirefoxIsNot"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FrontTabTests.swift` "func eachDialectAsksForItsOwnTermsAndGivesUpAfterThreeSeconds"
+- **MAC-note-ask** (holds) The app asks macOS for leave to read a browser only on a press of Take the link in the
   link line, or when the link intent runs; opening the panel never asks.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "The panel's link line"
-- **MAC-note-refused** (planned) When the person has refused the front browser, the link line says where to allow it
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/LinkOfferTests.swift` "func aBrowserNotAskedYetIsOfferedAsAQuestion"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FrontTabTests.swift` "func whatMacOSSaysAboutABrowserIsReadWithoutAsking"
+  Pin: `apps/apple/Mac/Notes/NoteEntry.swift` "await offerLink(asking: false)"
+  Why: a system question the person did not ask for reads as the app overstepping.
+- **MAC-note-refused** (holds) When the person has refused the front browser, the link line says where to allow it
   (System Settings, Privacy & Security, Automation), opens that pane on a press, and offers the clipboard's link
   beside it when there is one.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "The panel's link line"
-- **MAC-note-clipboard** (planned) When no front tab gives a link, the link line offers the web address on the
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/LinkOfferTests.swift` "func aRefusedBrowserSaysHowToAllowItAndTheClipboardStands"
+  Pin: `apps/apple/Mac/Notes/LinkLine.swift` "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
+- **MAC-note-clipboard** (holds) When no front tab gives a link, the link line offers the web address on the
   clipboard. The clipboard is read only on the press, so opening the panel brings up no paste alert, and only one web
   address that is all the clipboard holds is a link.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "The panel's link line"
-- **MAC-note-one-press** (planned) One press of Add to Resources, or ⌘L, adds the link line's link under Resources,
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/LinkOfferTests.swift` "func withNoTabTheClipboardsLinkIsOffered"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NotesClientTests.swift` "func onlyAWebAddressIsALink"
+  Pin: `apps/apple/Mac/Notes/ClipboardProbe.swift` "detectedPatterns(for: [\.probableWebURL])"
+  Why: the ruling keeps the clipboard, and it is Firefox's only way in.
+- **MAC-note-one-press** (holds) One press of Add to Resources, or ⌘L, adds the link line's link under Resources,
   with the tab's title. The panel then closes, unless a line is typed: that line stays.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "The panel's link line"
+  Pin: `apps/apple/Mac/Notes/NoteEntry.swift` "case .tab(let tab): link = (tab.url, tab.title)"
+  Pin: `apps/apple/Mac/Notes/LinkLine.swift` ".keyboardShortcut("l", modifiers: .command)"
+  Pin: `apps/apple/Mac/Notes/NoteEntryView.swift` "LinkLine(entry: entry) { if !entry.typing { close() } }"
 
 ## Shortcuts
 
 - **MAC-note-intents** (holds) Shortcuts offers Add to the session's note and Add a link to the session's note. Each
   adds to the session timed or due now.
-  Pin: `apps/apple/Mac/Notes/AddLinkToSessionNote.swift` "guard let url = link ?? copied else { throw NoteIntentError.noLink }"
-- **MAC-note-intent-link** (planned) Add a link to the session's note takes the link given; else the front tab; else
+  Pin: `apps/apple/Mac/Notes/AddToSessionNote.swift` "static let title: LocalizedStringResource = "Add to the session's note""
+  Pin: `apps/apple/Mac/Notes/AddLinkToSessionNote.swift` "static let title: LocalizedStringResource = "Add a link to the session's note""
+- **MAC-note-intent-link** (holds) Add a link to the session's note takes the link given; else the front tab; else
   the web address on the clipboard. The tab's title goes with its link unless a title is given, and the clipboard is
   read only when no tab gave a link.
-  Open: `docs/superpowers/specs/2026-12-14-v2-mac-design.md`, "The App Intent"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/LinkOfferTests.swift` "func theGivenLinkThenTheTabThenTheClipboard"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/LinkOfferTests.swift` "func aGivenTitleWinsOverTheTabs"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/LinkOfferTests.swift` "func theTabIsNotAskedWhenALinkIsGivenNorTheClipboardReadWhenTheTabGaveOne"
+  Pin: `apps/apple/Mac/Notes/AddLinkToSessionNote.swift` "TabReader.read(browser.browser, ask: true)"

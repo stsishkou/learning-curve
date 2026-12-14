@@ -46,6 +46,7 @@ final class AppModel {
         followHotKey()
         followNoteKey()
         awake.follow()
+        FrontApp.shared.follow()
         alerts.answer = { [weak self] in self?.answer($0) }
         alerts.listen()
         background = [
