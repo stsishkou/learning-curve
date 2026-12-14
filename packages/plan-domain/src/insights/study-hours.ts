@@ -24,6 +24,11 @@ const MERGE_GAP = 60
 /** A stretch needs this many sittings to be an hour the person keeps, not an exception. */
 const CLUSTER_MIN = 2
 const WINDOWS_MAX = 3
+/**
+ * Paused minutes a sitting holds and still runs on; more is a break. The stopwatch keeps only the total, not where
+ * the pause fell, so a break leaves the sitting its work alone rather than a span hours long.
+ */
+const PAUSE_MAX = 30
 
 /** A done session whose time the stopwatch measured, at the time it was really worked. */
 export interface MeasuredSitting {
@@ -31,11 +36,11 @@ export interface MeasuredSitting {
   calendar: string
   /** When the stopwatch first started, wall-clock ms */
   start: number
-  /** `start` with the minutes worked and the minutes paused after it */
+  /** `start` with the minutes worked and the paused ones that were not a break */
   end: number
   /** Minutes worked */
   actual: number
-  /** Minutes the stopwatch stood paused */
+  /** Minutes the stopwatch stood paused, up to `PAUSE_MAX`; 0 when the pause was a break */
   paused: number
   /** Minutes the session was planned with */
   planned: number
@@ -51,7 +56,7 @@ export function measuredSittings(plan: Plan): MeasuredSitting[] {
     .flatMap((e): MeasuredSitting[] => {
       if (!isSession(e) || !e.done || e.skipped || !e.measured || !e.began || !e.actual) return []
       const start = parseLocal(e.began)
-      const paused = e.paused ?? 0
+      const paused = (e.paused ?? 0) <= PAUSE_MAX ? (e.paused ?? 0) : 0
       return [
         {
           uid: e.uid,
@@ -145,9 +150,16 @@ export interface StudyHoursOffer {
   proposal: StudyWindow[] | null
   /** Open sessions from now on that would start outside the proposal */
   openOutside: number
+  /** Hours a week the windows hold now */
+  weekBefore: number
   /** Hours a week the proposal holds */
   weekRoom: number
+  /** The proposal reaches past midnight, before `NIGHT_ENDS` */
+  night: boolean
 }
+
+const weekHours = (windows: readonly StudyWindow[]) =>
+  windows.reduce((sum, w) => sum + (spanOf(w).close - spanOf(w).open) / 60, 0)
 
 /** Where the person really studies compared with the study windows, and the windows that would match it. */
 export function studyHoursOffer(plan: Plan, now: number): StudyHoursOffer {
@@ -171,7 +183,9 @@ export function studyHoursOffer(plan: Plan, now: number): StudyHoursOffer {
             isSession(e) && !e.done && parseLocal(e.start) >= now && !insideWindows(parseLocal(e.start), byDay),
         ).length
       : 0,
-    weekRoom: proposal ? proposal.reduce((sum, w) => sum + (spanOf(w).close - spanOf(w).open) / 60, 0) : 0,
+    weekBefore: weekHours(current),
+    weekRoom: proposal ? weekHours(proposal) : 0,
+    night: proposal?.some((w) => spanOf(w).close > DAY_MINUTES || spanOf(w).open < NIGHT_ENDS) ?? false,
   }
 }
 

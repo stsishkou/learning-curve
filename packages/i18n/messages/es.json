@@ -2067,7 +2067,9 @@
       }
     }
   ],
-  "study_hours_room": "En estas horas caben {room} a la semana, menos que el presupuesto de {budget}.",
+  "study_hours_week": "Tiempo de estudio: {before} → {after} a la semana.",
+  "study_hours_below_budget": "Es menos que el presupuesto de {budget}.",
+  "study_hours_night": "Parte de estas horas son de noche, pasada la medianoche: las sesiones también pueden ir ahí.",
   "study_hours_too_few": [
     {
       "declarations": [

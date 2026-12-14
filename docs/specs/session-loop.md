@@ -15,6 +15,7 @@ windows themselves are in `rebalance-room.md`.
 - **goal**: the text of a session's `Done:` line.
 - **draft**: a goal written for a session and not kept yet, `PlanEvent.goalDraft`.
 - **measured sitting**: a done session, not skipped, whose time the stopwatch measured, with its real start (`began`).
+- **break**: a sitting's paused minutes when they total more than 30; the stopwatch keeps only the total.
 - **real hours**: the windows of the day the measured sittings were really worked in.
 - **band**: one of three parts of the day by real start: before 12:00, 12:00–18:00, from 18:00 through the night.
 - **result**: last week's numbers or a finished module's, shown as what happened, not as a question.
@@ -84,13 +85,18 @@ windows themselves are in `rebalance-room.md`.
   counted with the night before, merged across gaps under an hour; each needs two sittings, at most three are kept,
   and there are none below 6 measured sittings.
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "the real hours of the owner: three stretches, the lone morning and evening sittings left out"
+- **LOOP-hours-break** (holds) A sitting runs from its real start through its worked minutes and its paused ones up
+  to 30; after a break it ends with its work, and a break is no paused time in «Лучшие часы».
+  Why: a review, 2026-12-15: two breaks of 279 and 244 minutes made the owner's real hours 60 h a week.
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "a pause of half an hour or less stays in the sitting; a longer one is a break, and the sitting ends with its work"
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "below six measured sittings there are no real hours, and at most the three fullest stretches are kept"
 - **LOOP-hours-offer** (holds) When the real hours differ from the study time, Settings offers them on the plan's
   study days; the offer fills the editor and Save stores one `plan.studyTime`.
   Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const RealHoursFillTheEditor"
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "nothing is offered when the windows are the real hours already, or too few sittings show any"
-- **LOOP-hours-price** (holds) The offer says that no session moves, how many open sessions start outside the real
-  hours, and when a week of them holds less than the budget.
+- **LOOP-hours-price** (holds) The offer says the week's study time before and after, when the after is less than
+  the budget, that no session moves or how many open sessions start outside the real hours, and warns when the real
+  hours reach past midnight.
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "the offer puts the real hours on the study days, counts what starts outside and the room a week holds"
   Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const RealHoursFillTheEditor"
 - **LOOP-hours-progress** (holds) Progress shows the measured sittings by real time against the study windows, with

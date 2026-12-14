@@ -1,3 +1,4 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { HOUR, parseLocal, studyTimeOf, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
@@ -138,8 +139,9 @@ const measuredPlan: Plan = {
 }
 
 /**
- * Where the measured sessions really started: the real hours, offered on the study days. The offer fills the editor
- * and says no session moves; Save stores them as one change.
+ * Where the measured sessions really started: the real hours, offered on the study days. The offer fills the editor,
+ * says no session moves, what the week's study time becomes and that some of it is at night; Save stores them as one
+ * change.
  */
 export const RealHoursFillTheEditor: Story = {
   args: { plan: measuredPlan, now: fixtureNow },
@@ -149,6 +151,10 @@ export const RealHoursFillTheEditor: Story = {
     await expect(
       within(hint).getByText(m.study_hours_real({ hours: '09:30–14:00, 15:00–18:00, 23:00–02:30' })),
     ).toBeInTheDocument()
+    await expect(
+      within(hint).getByText(m.study_hours_week({ before: fmtHours(15), after: fmtHours(55) }), { exact: false }),
+    ).toBeInTheDocument()
+    await expect(within(hint).getByText(m.study_hours_night(), { exact: false })).toBeInTheDocument()
     await userEvent.click(within(hint).getByRole('button', { name: m.study_hours_apply() }))
     await expect(within(hint).getByRole('status')).toHaveTextContent(m.study_hours_filled())
     await userEvent.click(body.getByRole('button', { name: m.save() }))

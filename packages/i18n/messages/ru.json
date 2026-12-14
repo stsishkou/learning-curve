@@ -2117,7 +2117,9 @@
       }
     }
   ],
-  "study_hours_room": "В этих часах помещается {room} в неделю — меньше бюджета {budget}.",
+  "study_hours_week": "Учебное время: {before} → {after} в неделю.",
+  "study_hours_below_budget": "Это меньше бюджета {budget}.",
+  "study_hours_night": "Часть этих часов — ночью, после полуночи: занятия могут встать и туда.",
   "study_hours_too_few": [
     {
       "declarations": [

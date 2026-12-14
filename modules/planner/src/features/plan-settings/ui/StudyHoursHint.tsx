@@ -15,7 +15,7 @@ interface Props {
 
 /** Where the measured sessions were really started, and the study windows that would match them. */
 export function StudyHoursHint({ offer, windows, budget, onUse }: Props) {
-  const { measured, outside, hours, proposal, openOutside, weekRoom } = offer
+  const { measured, outside, hours, proposal, openOutside, weekBefore, weekRoom, night } = offer
   if (!measured) return null
   if (measured < MIN_LOGGED) {
     return <p className="text-[13px] text-muted">{m.study_hours_too_few({ count: measured, need: MIN_LOGGED })}</p>
@@ -42,9 +42,11 @@ export function StudyHoursHint({ offer, windows, budget, onUse }: Props) {
         </div>
       )}
       <p className="text-muted">
+        {m.study_hours_week({ before: fmtHours(weekBefore), after: fmtHours(weekRoom) })}
+        {weekRoom < budget && ` ${m.study_hours_below_budget({ budget: fmtHours(budget) })}`}{' '}
         {openOutside ? m.study_hours_open_outside({ count: openOutside }) : m.study_hours_none_move()}
-        {weekRoom < budget && ` ${m.study_hours_room({ room: fmtHours(weekRoom), budget: fmtHours(budget) })}`}
       </p>
+      {night && <p className="font-medium text-ink">{m.study_hours_night()}</p>}
     </section>
   )
 }

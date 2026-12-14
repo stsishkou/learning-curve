@@ -99,6 +99,37 @@ test('the real hours of the owner: three stretches, the lone morning and evening
   ])
 })
 
+/** The owner's thirteen sittings as the stopwatch kept them, 3–10 Dec 2026: two paused 279 and 244 minutes. */
+const OWNER_KEPT = [
+  sat('2026-12-03T10:25', 77),
+  sat('2026-12-03T12:28', 75, { paused: 54 }),
+  sat('2026-12-03T15:57', 59),
+  sat('2026-12-03T23:24', 83),
+  sat('2026-12-04T09:34', 73, { paused: 279 }),
+  sat('2026-12-04T16:51', 43),
+  sat('2026-12-08T00:59', 62),
+  sat('2026-12-08T15:48', 37, { paused: 23 }),
+  sat('2026-12-08T23:07', 49, { paused: 3 }),
+  sat('2026-12-09T10:05', 52, { paused: 244 }),
+  sat('2026-12-09T15:20', 53, { paused: 6 }),
+  sat('2026-12-10T15:02', 40, { paused: 14 }),
+  sat('2026-12-10T16:14', 49),
+]
+
+test('a pause of half an hour or less stays in the sitting; a longer one is a break, and the sitting ends with its work', () => {
+  const sittings = measuredSittings(planOf(OWNER_KEPT))
+  const at = (began: string) => sittings.find((s) => s.start === parseLocal(began))
+  expect(at('2026-12-08T15:48')).toMatchObject({ paused: 23, end: parseLocal('2026-12-08T16:48') })
+  expect(at('2026-12-04T09:34')).toMatchObject({ paused: 0, end: parseLocal('2026-12-04T10:47') })
+  expect(realHours(sittings)).toEqual([
+    { from: '09:30', to: '14:00', sittings: 4 },
+    { from: '15:00', to: '18:00', sittings: 6 },
+    { from: '23:00', to: '02:30', sittings: 3 },
+  ])
+  const morning = bestHours(planOf(OWNER_KEPT)).bands.find((b) => b.band === 'morning')
+  expect(morning?.pausedPerHour).toBe(0)
+})
+
 test('below six measured sittings there are no real hours, and at most the three fullest stretches are kept', () => {
   expect(realHours(measuredSittings(planOf(OWNER.slice(0, 5))))).toBeNull()
   const four = [
@@ -117,7 +148,7 @@ test('below six measured sittings there are no real hours, and at most the three
 test('the offer puts the real hours on the study days, counts what starts outside and the room a week holds', () => {
   const plan = planOf([...OWNER, open('2026-12-07T10:00'), open('2026-12-07T19:00'), open('2026-12-12T10:00')])
   const offer = studyHoursOffer(plan, NOW)
-  expect(offer).toMatchObject({ measured: 13, guessed: true, openOutside: 2, weekRoom: 55 })
+  expect(offer).toMatchObject({ measured: 13, guessed: true, openOutside: 2, weekRoom: 55, night: true })
   expect(offer.proposal?.filter((w) => w.day === 1)).toEqual([
     { day: 1, from: '09:30', to: '14:00' },
     { day: 1, from: '15:00', to: '18:00' },
@@ -125,8 +156,10 @@ test('the offer puts the real hours on the study days, counts what starts outsid
   ])
   expect(new Set(offer.proposal?.map((w) => w.day))).toEqual(new Set([1, 2, 3, 4, 5]))
   const kept = studyHoursOffer(planOf(OWNER, WEEKDAYS_11_14), NOW)
-  expect(kept.outside).toBe(10)
-  expect(kept.guessed).toBe(false)
+  expect(kept).toMatchObject({ outside: 10, guessed: false, weekBefore: 15, weekRoom: 55 })
+  const days = studyHoursOffer(planOf(OWNER.slice(0, 8), WEEKDAYS_11_14), NOW)
+  expect(days.proposal?.some((w) => w.to === '02:30')).toBe(false)
+  expect(days.night).toBe(false)
 })
 
 test('nothing is offered when the windows are the real hours already, or too few sittings show any', () => {

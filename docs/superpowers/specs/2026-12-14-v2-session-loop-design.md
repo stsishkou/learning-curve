@@ -156,15 +156,18 @@ reason there. The planner saves through its server functions with `parseChange`,
 **`insights/study-hours.ts`** (S6 and S7):
 
 - `measuredSittings(plan)`: the done, not skipped sessions with `measured` and `began`, each with its real start,
-  its real end (`began` + `actual` + `paused`), whether its real start falls in a study window of its study day
+  its real end (`began` + `actual` + `paused`, the pause only up to 30 minutes: a longer total is a break, and the
+  sitting ends with its work), whether its real start falls in a study window of its study day
   (`studyDayOf` over `studyTimeOf(plan)`), and its ratio of `actual` to planned minutes.
 - `realHours(sittings)`: the hours really used. Each sitting becomes a span on the half-hour grid (start floored,
   end ceiled; a start before 05:00 is the night before's); spans are merged across gaps under an hour; a cluster
   needs two sittings; at most three, the fullest; a night one may end past midnight. Null below `MIN_LOGGED`.
-- `studyHoursOffer(plan, now)`: `{ measured, outside, current, guessed, proposal, openOutside, weekRoom }` where
+- `studyHoursOffer(plan, now)`: `{ measured, outside, current, guessed, proposal, openOutside, weekBefore, weekRoom,
+  night }` where
   `proposal` is the real hours on each study day of `studyTimeOf(plan)` (the days stay), checked by
   `parseStudyTime`, null when the same as now; `openOutside` counts the open sessions from now that start outside
-  the proposal; `weekRoom` is the hours a week the proposal holds.
+  the proposal; `weekBefore` and `weekRoom` are the hours a week the windows hold now and with the proposal; `night`
+  says the proposal reaches past midnight.
 - `bestHours(plan)`: three bands by real start; per band n, the shrunk ratio (each sitting's log ratio centred on its
   course's mean, shrunk toward 0 with a prior of 6 sittings, shown around the overall mean), paused minutes per hour
   worked and the unfinished share; `settled` only from `BEST_HOURS_AT = 60` measured sittings; a band is `named` when
@@ -383,5 +386,5 @@ Each rule is written `planned` first and moves to `holds` with its pin as it lan
 | The drafts' bar and dialog live in `features/manage-calendars`, beside New course's module goals, not a slice of their own | A twenty-first feature slice broke Steiger's threshold of 20; finding the drafts means knowing they sit with the course dialogs |
 | Progress reads the plan without hidden calendars, as every other chart there; Settings reads the whole plan | A hidden course's sittings count in Settings' offer but not on the Progress strip, so the two counts can differ |
 | A band's ratio is real ÷ planned per measured sitting, each session's own length; Focus's "обычно" pools the linked sittings of a session (`paceSessions`) | On the owner's plan the bands read ×0.8 while Focus says ×1.06 for the same course: two honest numbers over different units |
-| A sitting's span on the strip and in the real hours is its start plus worked and paused minutes | A stopwatch left paused for hours stretches a sitting across the day and widens a real-hours window |
+| A sitting's span on the strip and in the real hours is its start plus worked minutes and paused ones up to 30; a longer total is a break and the sitting ends with its work (review, 15 Dec) | The stopwatch keeps only the total, so a sitting with a long break and short pauses loses the short ones too, and work done after a break is drawn before it |
 | A study window's fields wrap on a phone (`StudyTimeEditor`, shared with Reschedule) | Two windows a day now take four short rows at 375 px instead of pushing Settings sideways |
