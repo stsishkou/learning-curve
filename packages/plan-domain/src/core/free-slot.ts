@@ -51,8 +51,11 @@ export interface FreeSlots {
  * clear of every busy event (repeats included) and of the person's own calendar. Each day is tried at the preferred
  * hour first, then at the times nearest to it in half-hour steps; without one, from morning to evening.
  */
+/** How many days ahead a free slot is looked for, unless asked for another span */
+export const FREE_SLOT_DAYS = 28
+
 export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
-  const { from, length, except, busy = [], days = 28 } = options
+  const { from, length, except, busy = [], days = FREE_SLOT_DAYS } = options
   const windows = plan.meta.studyTime ? windowsByDay(plan.meta.studyTime) : null
   const planned = weeklyHours(plan)
   const after = except ? Math.max(from, except.s + 1) : from

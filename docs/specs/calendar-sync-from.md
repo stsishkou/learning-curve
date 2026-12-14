@@ -106,10 +106,12 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
 ## Placement, the budget and agents
 
 - **SYNC-from-blocks** (holds) A busy event of a shown calendar blocks re-balance (the dialog's and the MCP tool's),
-  the free slot, the unfinished row and the overlap warning, and a busy whole day of one is a blocked day.
+  the free slot, the unfinished row and the overlap warning, and a busy whole day of one is a blocked day. The page's
+  placers get them for the four weeks ahead of today, whatever stretch is on screen.
   Pin: `packages/plan-service/src/services/others.test.ts` "a re-balance places around the shown calendars, the owner’s only; a reader’s does not learn of them"
   Pin: `packages/plan-service/src/services/others.test.ts` "placement on the server gets the busy time of the shown calendars untitled; a free event takes none"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AHiddenOtherCalendarStillTakesItsTime: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheFreeSlotGoesAroundOtherCalendarsAhead: Story"
 - **SYNC-from-free** (holds) An event its app marks free is shown and blocks nothing; a cancelled one, or an invitation
   the owner declined, is not shown.
   Pin: `packages/plan-service/src/testing/contracts/account-reader.ts` "a free event comes marked free, and a cancelled one does not come"

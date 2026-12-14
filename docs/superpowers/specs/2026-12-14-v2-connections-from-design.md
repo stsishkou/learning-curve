@@ -344,3 +344,7 @@ Each with what it costs if it is wrong.
   hour of each at least; the rest is cut at the grid's edge, and a free one stretches nothing. Clipping each day's part
   alone would still open 00–24 for a night flight. If wrong: the middle of a night flight is cut off the grid; its card
   still opens from either end.
+- **The page reads the other calendars twice: for the stretch on screen, and for the placers from today to the free
+  slot's 28 days and one more.** The busy feed still gives the placers its stretch on screen only, as before phase 2.
+  If wrong: a continued sitting booked from a sitting that ends past those four weeks does not see an outside event
+  there.

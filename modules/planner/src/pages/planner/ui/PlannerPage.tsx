@@ -13,6 +13,7 @@ import {
   moduleOverruns,
   moveOccurrence,
   moveRepeats,
+  FREE_SLOT_DAYS,
   nextFreeSlot,
   nowMinsk,
   occurrences,
@@ -190,6 +191,7 @@ export interface PlannerPageProps {
 }
 
 const NO_CALENDARS: ReadonlySet<string> = new Set()
+const otherKeyOf = (o: OtherEvent) => `${o.calendar}|${o.s}|${o.e}|${o.title}`
 const NO_APPS: readonly CalendarSyncSource[] = []
 
 /**
@@ -318,6 +320,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // A server read changes some connection's read time: the other calendars are read again then.
   const readKey = apps.statuses.map((status) => `${status.connection}:${status.readAt ?? ''}`).join(' ')
   const others = useOthers(othersSource, shownFrom, shownTo, readKey)
+  // The placers look ahead from today whatever is on screen: what they go around is read for their own stretch.
+  const placeFrom = startOfDay(now ?? nowMinsk())
+  const placing = useOthers(othersSource, placeFrom, placeFrom + (FREE_SLOT_DAYS + 1) * DAY, readKey)
   const hiddenOthers = useHiddenOthers()
   const [openOther, setOpenOther] = useState<OtherEvent | null>(null)
   // A whole busy day of a connected calendar is drawn until it is kept as time away; then «Личное» shows it.
@@ -348,10 +353,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     }
   }, [others.calendars, othersShown])
   // What every placer on this page goes around: the busy calendar's time and the other calendars' busy events.
-  const occupied = useMemo(
-    () => [...taken.blocks, ...blocksOf(others.events, true)].toSorted((a, b) => a.s - b.s),
-    [taken.blocks, others.events],
-  )
+  const occupied = useMemo(() => {
+    // An event read for the screen and for the placers counts once.
+    const keys = new Set(others.events.map(otherKeyOf))
+    const ahead = placing.events.filter((o) => !keys.has(otherKeyOf(o)))
+    return [...taken.blocks, ...blocksOf([...others.events, ...ahead], true)].toSorted((a, b) => a.s - b.s)
+  }, [taken.blocks, others.events, placing.events])
   // A change made without a form that newly keeps study off days with open sessions waits for the ask; a drop opens
   // it after the click that ends the drag, as the repeat prompt does.
   const [dayOffAsked, setDayOffAsked] = useState<AskedChanges | null>(null)

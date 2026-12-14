@@ -1,4 +1,4 @@
-import { fmtDuration, fmtMonth } from '@lc/i18n/format'
+import { fmtDay, fmtDuration, fmtMonth } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
@@ -12,6 +12,8 @@ import {
   emptyTrash,
   groupOf,
   historyEdits,
+  hm,
+  HOUR,
   historyView,
   isSession,
   mondayOf,
@@ -713,6 +715,52 @@ export const AHiddenOtherCalendarStillTakesItsTime: Story = {
     const dialog = await within(document.body).findByRole('dialog')
     await waitFor(() => expect(within(dialog).getByText(new RegExp(`${m.overlaps_with()} Созвон`))).toBeVisible())
     await expect(canvasElement.querySelector('[data-other]')).toBeNull()
+  },
+}
+
+/** A session on Monday of this week, and the rest of the week holidays: a free slot for it goes to next week. */
+const placingWeek = mondayOf(nowMinsk())
+const openSession = fixturePlan.events.find((e) => isSession(e) && !e.done) ?? itemAt(fixturePlan.events)
+const placedSession: PlanEvent = {
+  ...openSession,
+  uid: 'placed@learning-curve',
+  start: toLocalString(placingWeek + 14 * HOUR),
+  end: toLocalString(placingWeek + 15 * HOUR),
+}
+const weekAway: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, holidays: [0, 1, 2, 3, 4, 5, 6].map((day) => ymd(placingWeek + day * DAY)) },
+  events: [placedSession],
+}
+/** A meeting of the other calendar where that slot would be: next Monday at the session's hour */
+const meetingAt = placingWeek + 7 * DAY + 14 * HOUR
+const othersAhead = () => ({
+  load: fn(async (from: number, to: number) => ({
+    calendars: [OTHER_CALENDAR],
+    events: [{ title: 'Планёрка', s: meetingAt, e: meetingAt + HOUR, calendar: OTHER_CALENDAR.key }].filter(
+      (o) => o.s < to && o.e > from,
+    ),
+  })),
+})
+
+/**
+ * The placers look four weeks ahead whatever is on screen, and go around the other calendars there: with this week
+ * shown, the free slot found next week is not on next week's meeting.
+ */
+export const TheFreeSlotGoesAroundOtherCalendarsAhead: Story = {
+  beforeEach: storeHiddenOthers(null),
+  args: {
+    plan: { ...keepingIn(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: weekAway } },
+    abilities: { others: othersAhead() },
+    url: urlAt({ week: ymd(placingWeek), view: 'week', event: placedSession.uid }),
+  },
+  play: async () => {
+    const dialog = within(await within(document.body).findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: m.free_slot_find() }))
+    const found = m.free_slot_offer({ when: '' })
+    await waitFor(() => expect(dialog.getByText((text) => text.startsWith(found))).toBeVisible())
+    const onMeeting = m.free_slot_offer({ when: `${fmtDay(meetingAt)} ${hm(meetingAt)}–${hm(meetingAt + HOUR)}` })
+    await expect(dialog.queryByText(onMeeting)).toBeNull()
   },
 }
 
