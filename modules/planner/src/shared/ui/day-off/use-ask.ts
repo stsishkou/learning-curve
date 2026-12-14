@@ -98,7 +98,8 @@ export function useDayOffAsk(
     latest.current = { after, courses, from }
   })
   const [answer, setAnswer] = useState<{ asked: string; state: RebalanceState } | null>(null)
-  const [picked, setPicked] = useState<DayOffChoice | null>(null)
+  // A choice holds for the days it was made on: other days ask afresh.
+  const [picked, setPicked] = useState<{ on: string; choice: DayOffChoice } | null>(null)
   const newest = useRef(0)
 
   useEffect(() => {
@@ -133,7 +134,7 @@ export function useDayOffAsk(
         ? answer.state
         : { kind: 'working', index: 0, count: courses.length, calendar: courses[0] ?? '' }
   const can = state !== null && (state.kind === 'working' || state.kind === 'ready')
-  const wanted = picked ?? (state ? 'rebalance' : 'slide')
+  const wanted = picked?.on === days ? picked.choice : state ? 'rebalance' : 'slide'
   const fallback = wanted === 'rebalance' && !can ? 'slide' : wanted
   const choice = fallback === 'slide' && !slide.length ? 'leave' : fallback
   const follow: DayOffAskState['follow'] =
@@ -148,7 +149,7 @@ export function useDayOffAsk(
     slide,
     rebalance: state,
     choice,
-    choose: setPicked,
+    choose: (next) => setPicked({ on: days, choice: next }),
     follow,
     waiting: under.length > 0 && choice === 'rebalance' && state?.kind === 'working',
   }

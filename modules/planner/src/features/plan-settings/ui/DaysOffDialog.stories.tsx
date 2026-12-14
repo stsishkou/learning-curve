@@ -261,6 +261,24 @@ export const ADayOffSwitchAsksAgain: Story = {
   },
 }
 
+const laterDay = itemAt(
+  fixturePlan.events.filter(
+    (e) => isSession(e) && !e.done && e.calendar === open.calendar && e.start.slice(0, 10) > day,
+  ),
+).start.slice(0, 10)
+
+/** Leaving the sessions is chosen for the days it was chosen on: other days ask afresh, re-balancing first. */
+export const OtherDaysAskAfresh: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await userEvent.click(await body.findByRole('radio', { name: new RegExp(m.days_off_leave()) }))
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), laterDay)
+    await waitFor(async () => expect(await rebalanceChoice(canvasElement)).toBeChecked())
+  },
+}
+
 /** Leaving them is one press away, and then only the entry is stored. */
 export const LeavesTheSessionsWhenAsked: Story = {
   args: { plan: fixturePlan },
