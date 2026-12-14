@@ -186,14 +186,14 @@ function takenLabel(steps: HistoryStep[], statuses: readonly CalendarSyncStatus[
     : m.sync_took_one({ app, what: describeStep(first) })
 }
 
+/** Where the phone's home links to: the calendar's controls */
+const CALENDAR_ID = 'plan-calendar'
+
 /**
  * The whole planner: the toolbar, the calendar in one of its views, the side panel and every dialog. It loads and
  * saves nothing itself. The host passes the plan and the URL state in and receives each edit as one `PlanChange`
  * and each undo or redo as a position in the history.
  */
-/** Where the phone's home links to: the calendar's controls */
-const CALENDAR_ID = 'plan-calendar'
-
 export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPageProps) {
   const { search, onSearchChange } = url
   const { library, busy, sync, rebalance, focus: onFocus, notes: notesSource } = abilities ?? {}
