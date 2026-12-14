@@ -16,6 +16,7 @@ export type { BusyFeedReader } from './busy'
 export {
   CalendarAuthError,
   CalendarNameTaken,
+  type AccountReader,
   type CalendarAdapter,
   type CalendarConnector,
   type CalendarProblem,

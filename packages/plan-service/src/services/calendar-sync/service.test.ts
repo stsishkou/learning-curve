@@ -125,11 +125,13 @@ function memoryApp(provider: CalendarProvider) {
       page: {},
       scopeOnToken: false,
       granted: () => true,
+      reads: () => true,
     },
     adapter: (token) => {
       app.sessions += 1
       return adapterOf(token)
     },
+    reader: () => ({ calendars: () => Promise.resolve([]), events: () => Promise.resolve([]) }),
     problemOf: (err) => (err instanceof Error && err.message === 'API off' ? 'api-off' : null),
     accountOf: () => Promise.resolve(null),
   }
@@ -195,20 +197,22 @@ const answer = (code: string | null, error: string | null = null, description: s
  * connection or a new one, and any other code names its failure.
  */
 function signInOver(): CalendarSignIn {
-  const known: CalendarConnection[] = [{ id: 'google', provider: 'google', account: 'me@example.com', connectedAt: 1 }]
+  const known: CalendarConnection[] = [
+    { id: 'google', provider: 'google', account: 'me@example.com', connectedAt: 1, reads: true },
+  ]
   return {
     configured: () => Promise.resolve(true),
     connections: () => Promise.resolve(known.map((c) => ({ ...c }))),
     saveClient: () => Promise.resolve(),
     connectAddress: () => Promise.resolve('https://app.example/authorize?state=s'),
-    pending: (_provider, state) => Promise.resolve(state === 's' ? { connection: null } : null),
+    pending: (_provider, state) => Promise.resolve(state === 's' ? { connection: null, reads: false } : null),
     finishConnect: (provider, code) => {
       const failure = SIGN_IN_ENDS[code]
       if (failure) return Promise.reject(failure)
       const account = code.startsWith('account:') ? code.slice('account:'.length) : 'me@example.com'
       const index = known.findIndex((c) => c.account === account)
       const id = known[index]?.id ?? `${provider}-second${known.length}`
-      const connection = { id, provider, account, connectedAt: 2 }
+      const connection = { id, provider, account, connectedAt: 2, reads: true }
       if (index < 0) known.push(connection)
       else known[index] = connection
       return Promise.resolve(connection)

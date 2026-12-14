@@ -19,6 +19,7 @@ export {
 export {
   CalendarAuthError,
   CalendarNameTaken,
+  type AccountReader,
   type BusyFeedReader,
   type BusyFeedSetting,
   type CalendarAdapter,

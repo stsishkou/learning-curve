@@ -201,6 +201,7 @@ const unconnected = (provider: CalendarProvider): CalendarConnection => ({
   provider,
   account: null,
   connectedAt: null,
+  reads: false,
 })
 
 /**
@@ -430,7 +431,7 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       const known = all.find((c) => c.id === connection)
       if (known ? known.provider !== provider : connection !== null && connection !== provider) return fail(NOT_FOUND)
       signInWords.delete(provider)
-      return ok(await ports.calendarSignIn.connectAddress(provider, redirect, known ? known.id : null))
+      return ok(await ports.calendarSignIn.connectAddress(provider, redirect, known ? known.id : null, false))
     },
 
     finishConnect: async (actor, provider, answer) => {
