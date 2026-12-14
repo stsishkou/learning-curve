@@ -288,7 +288,11 @@ A folder with its own public entry is the default. It becomes a package only whe
   (sections, connected sessions, the Markdown files of an export) are pure, in `plan-domain/src/notes`, with the parsers
   and fixtures of what a client sends (`/api/notes`, `/api/notes/session`, `/api/notes/append`, `/api/notes-export`,
   `/api/notes-import`); `NotesService` decides who reads and writes. A device adds one line with `/api/notes/append`
-  and never sends a whole note, so it needs no rule of the note's layout. Rules: `docs/specs/session-notes.md`.
+  and never sends a whole note, so it needs no rule of the note's layout; an agent adds one the same way, with the MCP
+  tool `add_to_note`, and nothing rewrites a note but the person. Each write keeps the text it replaces as a version in
+  `data/note-versions.json`, a file of its own so the notes file stays small; a cleared note is its last version, and
+  the rules of how often, how long and how many (`plan-domain/src/notes/versions.ts`) are pure, run by the port's
+  `changeVersions`. Rules: `docs/specs/session-notes.md`.
 - **A shared dependency version**: the `catalog` in `pnpm-workspace.yaml`, referenced as `catalog:`.
 - **A backend** comes in as another directory under `apps/` with its own `Dockerfile`. Nx runs any project with a
   `package.json` or `project.json`, so a Python service takes part in `nx affected` like the TypeScript ones. A contract
@@ -302,7 +306,9 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/edits.json` | `plan-data/fs` | yes; the owner's manual edits |
 | `packages/plan-data/data/history.json` | `plan-data/fs` | no; undo and redo steps |
 | `packages/plan-data/data/focus.json` | `plan-data/fs`, for the web server only | no; the shared stopwatch, its rhythm and the place in it |
-| `packages/plan-data/data/notes.json` | `plan-data/fs`, for the web server only | no; the owner's session notes |
+| `packages/plan-data/data/notes.json` | `plan-data/fs`, for the web server and the MCP server | no; the owner's session notes |
+| `packages/plan-data/data/note-versions.json` | `plan-data/fs` | no; the notes' versions and Deleted notes, 30 days |
+| `packages/plan-data/data/notes.lock` | `plan-data/fs` | no; there while a write of the notes runs, in any process |
 | `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state and choices, per connection |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |

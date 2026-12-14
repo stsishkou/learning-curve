@@ -69,6 +69,9 @@ Features built after the guide's pinned commit that no chapter tells.
   and the page add the same way, the fixtures both sides decode, Markdown in the card with a lazily loaded editor, and
   export to Markdown files an Obsidian vault reads. Belongs after chapter 30, `mac-app`. Visual: the stories of
   `Planner/Widgets/SessionNotes` and `Planner/Widgets/NotesDialog`; a sequence of a line from ⌃⌥N to the note.
+  Its second part (`docs/superpowers/specs/2026-12-14-v2-notes-design.md`, branch `feat/v2-notes`): versions in a
+  file of their own with pure caps the port runs under a lock, the bin as a cleared version, an import that replaces
+  only an unchanged note, and an agent's tool that may only add a line.
 - **Several events picked and moved as one** (area: Planner)
   Source: `docs/multi-select-research.md`, `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`,
   `docs/specs/event-selection.md`; commits `81c9bb7` (one `events.move` for a group), `aaf293a`, `96a6cff`,

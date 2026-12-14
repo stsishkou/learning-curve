@@ -1,11 +1,13 @@
 # Session notes rules
 
-Reviewed: 2026-12-09 at ba710d1. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
+Reviewed: 2026-12-14 at 0c93787. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
 open items: `docs/superpowers/specs/2026-12-09-session-notes-design.md`.
 
-These rules cover a person's notes on their study sessions: what a note is and who may change it, its sections and the
-lines clients add, the notes of connected sessions, the card and Focus, and export and import. How the Mac menu-bar app
-adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those beside it).
+These rules cover a person's notes on their study sessions: what a note is and who may change it, its versions and the
+bin, its sections and the lines clients add, the notes of connected sessions, the card and Focus, export and import, and
+what agents may add. How the Mac menu-bar app adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and
+those beside it). The rulings of 2026-12-14 behind the versions, the import and the agents' line are in
+`docs/superpowers/specs/2026-12-14-v2-notes-design.md`.
 
 ## Terms
 
@@ -42,11 +44,12 @@ adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those besid
   Pin: `packages/plan-service/src/services/notes.test.ts` "someone reading a public plan sees no notes and may not write one"
 - **NOTE-read-only-host** (holds) On a read-only host the owner reads their notes and cannot change them.
   Pin: `packages/plan-service/src/services/notes.test.ts` "the owner on a read-only host reads their notes and cannot change them"
-- **NOTE-revision-goes-on** (planned) A note written again after it was cleared goes on from its last revision.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
-- **NOTE-one-writer-at-a-time** (planned) A write of the notes in one process waits for one in another, so neither
+- **NOTE-revision-goes-on** (holds) A note written again after it was cleared goes on from its last revision.
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "a note written again after a clear goes on from its last revision"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a blank save puts the note in Deleted notes for 30 days, and a note written again goes on from it"
+- **NOTE-one-writer-at-a-time** (holds) A write of the notes in one process waits for one in another, so neither
   loses the other's note.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `packages/plan-data/src/fs/fs.test.ts` "a write of the notes waits while another process holds their lock"
   Why: the MCP server writes notes too since 2026-12-14 (ruling 12).
 - **NOTE-removed-kept** (holds) A note whose session is gone is kept. The Notes dialog lists it apart, with Delete,
   and export puts it in a `_removed` folder.
@@ -55,32 +58,38 @@ adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those besid
 
 ## Versions and the bin
 
-- **NOTE-version-kept** (planned) A save keeps the text it replaces as a version when the note's newest version was
+- **NOTE-version-kept** (holds) A save keeps the text it replaces as a version when the note's newest version was
   kept at least 5 minutes before, or it has none.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "a save keeps the text it replaces when the newest version is 5 minutes old, or there is none"
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "a save within 5 minutes of the newest version keeps nothing; another note keeps its own"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a save keeps the text it replaces as a version, at most every 5 minutes"
   Why: the owner, 2026-12-14 (ruling 10): "A note keeps a version at most every 5 minutes, for 30 days".
-- **NOTE-version-forced** (planned) A restore, an import that replaces and a clear keep the text they replace as a
+- **NOTE-version-forced** (holds) A restore, an import that replaces and a clear keep the text they replace as a
   version, however recent the newest version is.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "a restore, an import that replaces and a clear keep the text they replace however recent the newest"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "an import replaces only a note unchanged since its export, keeping what it replaced; else it adds"
   Why: each can then be undone by a restore.
-- **NOTE-version-days** (planned) A version is kept for 30 days from when it was kept, and never shown after.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
-- **NOTE-version-cap** (planned) At most 60 versions of a note and 2,097,152 characters of versions in all are kept;
+- **NOTE-version-days** (holds) A version is kept for 30 days from when it was kept, and never shown after.
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "a version is dropped 30 days after it was kept, and never shown after"
+- **NOTE-version-cap** (holds) At most 60 versions of a note and 2,097,152 characters of versions in all are kept;
   past either, the oldest go first.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "at most 60 versions of a note are kept, the oldest going first"
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "versions hold at most 2 MiB of text in all, the oldest going first"
   Why: versions must never grow like `history.json`.
-- **NOTE-clear-bin** (planned) A cleared note is in Deleted notes for 30 days, with the days left, until it is
+- **NOTE-clear-bin** (holds) A cleared note is in Deleted notes for 30 days, with the days left, until it is
   restored or written again.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `packages/plan-domain/src/notes/versions.test.ts` "a cleared note is deleted for 30 days, with the days left, until it is written again"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a blank save puts the note in Deleted notes for 30 days, and a note written again goes on from it"
   Why: the owner, 2026-12-14 (ruling 10): "a cleared note goes to a bin for 30 days".
-- **NOTE-restore** (planned) A restore makes a version the note's text, and the text it replaces becomes a version.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+- **NOTE-restore** (holds) A restore makes a version the note's text, and the text it replaces becomes a version.
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a restore makes a version the note, and keeps what it replaced, so another restore undoes it"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a deleted note restores from its cleared version and leaves Deleted notes"
   Why: the owner, 2026-12-14 (ruling 10): "both restore".
-- **NOTE-history-card** (planned) The card's History lists a note's versions newest first, previews the one picked
+- **NOTE-history-card** (holds) The card's History lists a note's versions newest first, previews the one picked
   and restores it.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
-- **NOTE-deleted-dialog** (planned) The Notes dialog lists the deleted notes with their days left, each with Restore.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const History: Story"
+- **NOTE-deleted-dialog** (holds) The Notes dialog lists the deleted notes with their days left, each with Restore.
+  Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const DeletedNotes: Story"
 
 ## Sections and lines
 
@@ -144,24 +153,27 @@ adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those besid
   Pin: `packages/plan-service/src/services/notes.test.ts` "notes go out as Markdown files and come back by uid"
 - **NOTE-import-preview** (holds) Import first says of each file whether it is new, changed, the same or matches no
   session, and stores nothing until Import is pressed.
-  Pin: `packages/plan-domain/src/notes/files.test.ts` "an import says which files are new, changed, the same, or match no session"
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "an import says which files are new, changed on one side or both, the same, or match no session"
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportPreviewsFirst: Story"
-- **NOTE-import-replace-unchanged** (planned) A file replaces its note only when the note's `updated` is the one the
+- **NOTE-import-replace-unchanged** (holds) A file replaces its note only when the note's `updated` is the one the
   file's front matter carries.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "a file replaces its note only when the note’s updated is the one the file carries"
+  Pin: `packages/plan-service/src/services/notes.test.ts` "an import replaces only a note unchanged since its export, keeping what it replaced; else it adds"
   Why: the owner, 2026-12-14 (ruling 11): "An import replaces a note only when it is unchanged since that export".
-- **NOTE-import-add** (planned) Any other file of a stored note is added after the note's text under a `---` divider.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
-- **NOTE-import-same** (planned) A file whose text the note already holds changes nothing.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+- **NOTE-import-add** (holds) Any other file of a stored note is added after the note's text under a `---` divider.
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "a file added to a note goes after its text under a divider"
+- **NOTE-import-same** (holds) A file whose text the note already holds changes nothing.
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "a file whose text the note already holds changes nothing, so a second import adds nothing"
   Why: importing one file twice must not add it twice.
-- **NOTE-import-choice** (planned) The preview offers Replace, Add and Skip for each file that has a choice, and
+- **NOTE-import-choice** (holds) The preview offers Replace, Add and Skip for each file that has a choice, and
   Import does what each says.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "the choice that comes with a file wins when its row offers it"
+  Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportChoosesPerFile: Story"
 
 ## Agents
 
-- **NOTE-agents-append** (planned) An agent reads notes with the MCP tool `get_notes` and adds a line with
+- **NOTE-agents-append** (holds) An agent reads notes with the MCP tool `get_notes` and adds a line with
   `add_to_note`; no tool rewrites or clears a note, and a read-only host refuses the line.
-  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Pin: `apps/mcp/src/server.test.ts` "add_to_note adds a line under its section, and no tool rewrites or clears a note"
+  Pin: `apps/mcp/src/server.test.ts` "add_to_note on a read-only host is refused with the reason"
   Why: the owner, 2026-12-14 (ruling 12): "Agents may add a line to a note … they never rewrite or clear one."
