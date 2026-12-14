@@ -76,17 +76,17 @@ export function CalendarChoices(props: Props) {
         {calendars.map((calendar) => {
           const choice = draft[calendar.id] ?? 'off'
           return (
-            <li key={calendar.id} className="flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-surface-2">
+            <li key={calendar.id} className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 hover:bg-surface-2">
               <label className="flex min-w-0 flex-1 items-center gap-2 text-[14px]">
                 <input
                   type="checkbox"
                   checked={choice !== 'off'}
                   onChange={(e) => choose(calendar.id, e.target.checked ? 'two-way' : 'off')}
                 />
-                <span className="truncate">{calendar.name}</span>
+                <span className="min-w-0 truncate">{calendar.name}</span>
               </label>
               <select
-                className={SELECT}
+                className={`${SELECT} flex-none`}
                 aria-label={m.sync_mode_of({ name: calendar.name })}
                 disabled={choice === 'off'}
                 value={choice === 'off' ? 'two-way' : choice}
@@ -170,7 +170,7 @@ function FromApp(props: {
       ) : (
         <ul className="grid gap-0.5">
           {calendars.map((calendar) => (
-            <li key={calendar.id} className="rounded-lg px-1 py-1 hover:bg-surface-2">
+            <li key={calendar.id} className="min-w-0 rounded-lg px-1 py-1 hover:bg-surface-2">
               <label className="flex min-w-0 items-center gap-2 text-[14px]">
                 <input
                   type="checkbox"
@@ -182,7 +182,7 @@ function FromApp(props: {
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ background: calendar.color ?? 'var(--muted)' }}
                 />
-                <span className="truncate">{calendar.name}</span>
+                <span className="min-w-0 truncate">{calendar.name}</span>
                 {calendar.main && <span className="ml-auto text-[12px] text-muted">{m.sync_from_main()}</span>}
               </label>
             </li>

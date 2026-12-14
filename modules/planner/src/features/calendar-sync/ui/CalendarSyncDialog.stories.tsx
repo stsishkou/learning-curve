@@ -375,6 +375,27 @@ export const ShowsOwnCalendars: Story = {
   },
 }
 
+const LONG = 'Generative AI for Software Development: Pair-Coding with an LLM, Testing and Documentation'
+
+/** A long calendar name is cut short in its row: the row's mode and box stay inside the dialog. */
+export const LongCalendarNames: Story = {
+  args: {
+    status: { ...reading, accountCalendars: [...OWN, { id: 'AAMk-long', name: LONG, color: null, main: false }] },
+    planCalendars: [...PLAN_CALENDARS, { id: 'long', name: LONG }],
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const mode = await waitFor(() => body.getByLabelText(m.sync_mode_of({ name: LONG })))
+    const dialog = body.getByRole('dialog').getBoundingClientRect()
+    await expect(mode.getBoundingClientRect().right).toBeLessThanOrEqual(dialog.right)
+    // Its box to send it and its box to show it.
+    const boxes = body.getAllByRole('checkbox', { name: new RegExp(`^${LONG}`) })
+    await expect(boxes).toHaveLength(2)
+    for (const box of boxes) await expect(box.getBoundingClientRect().left).toBeGreaterThanOrEqual(dialog.left)
+    await expect(canvasElement.ownerDocument.body.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
 /** Before the first read the list is on its way. */
 export const ListLoading: Story = {
   args: { status: { ...reading, readAt: null, accountCalendars: [] } },
