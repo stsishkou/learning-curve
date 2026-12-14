@@ -967,6 +967,21 @@ export const NoticesFoldIntoOneLine: Story = {
   },
 }
 
+/**
+ * Progress links to Settings with `?open=settings`. Closing it takes the parameter off, as Catch-up does, so a reload
+ * or a step back does not open it again.
+ */
+export const SettingsFromALinkClosesForGood: Story = {
+  args: { url: urlAt({ week: ymd(fixtureWeek), open: 'settings' }) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = await body.findByRole('dialog', { name: m.settings() })
+    await userEvent.click(within(dialog).getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(body.queryByRole('dialog', { name: m.settings() })).toBeNull())
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith({ open: undefined })
+  },
+}
+
 const SEEN_WEEKS = 'learning-curve:week-results-seen'
 
 /** Closing last week's result means seen: it stays closed in this browser, and Ждут ответа is as it was. */

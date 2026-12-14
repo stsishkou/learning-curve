@@ -113,6 +113,9 @@ windows themselves are in `rebalance-room.md`.
 - **LOOP-hours-progress** (holds) Progress shows the measured sittings by real time against the study windows, with
   how many started outside.
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const WhereYouStudy"
+- **LOOP-hours-link** (holds) Progress opens Settings with `?open=settings`; closing Settings takes the parameter
+  off, so a reload or a step back does not open it again.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SettingsFromALinkClosesForGood"
 
 ## «Лучшие часы»
 

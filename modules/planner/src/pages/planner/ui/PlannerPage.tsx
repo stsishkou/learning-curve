@@ -1168,7 +1168,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         open={dialogs.isOpen('settings')}
         onApply={canEdit ? changeAsking : undefined}
         reminder={reminders.supported ? reminders : undefined}
-        onClose={() => dialogs.hide('settings')}
+        onClose={() => {
+          dialogs.hide('settings')
+          if (search.open) onSearchChange({ open: undefined })
+        }}
       />
       <DaysOffDialog
         plan={wholePlan}
