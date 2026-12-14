@@ -344,3 +344,101 @@ export const LineBehindOnTheNarrowestPhone: Story = {
     await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
   },
 }
+
+/** The stages of the certificates' course in the order they start, each with its earliest session. */
+const certsSessions = fixturePlan.events
+  .filter((e) => e.calendar === 'certs' && isSession(e))
+  .toSorted((a, b) => a.start.localeCompare(b.start))
+const stageOf = (e: PlanEvent) => e.title.slice(0, Math.max(0, e.title.indexOf(' — '))) || certsName
+const firstOfStage = (stage: string) => certsSessions.find((e) => stageOf(e) === stage)
+const stages = [...new Set(certsSessions.map(stageOf))]
+/** The button whose description is `text`: the stage names and the other deadlines are named by what they show. */
+const described = (root: HTMLElement, text: string) =>
+  [...root.querySelectorAll<HTMLButtonElement>('button[aria-description]')].find(
+    (b) => b.getAttribute('aria-description') === text,
+  ) ?? null
+const stageOpen = (e: PlanEvent) => m.runway_stage_open({ title: e.title, date: fmtDay(parseLocal(e.start)) })
+
+/** A stage's name opens the stage's first session, as a checkpoint's mark opens its event (RWY-stage-opens). */
+export const StageNameOpensItsFirstSession: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ args, canvasElement }) => {
+    const last = stages.at(-1)
+    const first = last === undefined ? undefined : firstOfStage(last)
+    if (!first) throw new Error('no stage in the fixture')
+    const button = described(runwayOf(canvasElement), stageOpen(first))
+    if (!button) throw new Error('no button on the stage name')
+    await expect(button).toHaveTextContent(stageOf(first))
+    await userEvent.click(button)
+    await expect(args.onSelect).toHaveBeenCalledWith(first)
+  },
+}
+
+/**
+ * Nothing drawn over the strip takes the pointer: at the middle of every stage name and every mark, the element
+ * under it is that button or inside it (RWY-layers-pass).
+ */
+export const LabelsUnderLayersTakeClicks: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const card = runwayOf(canvasElement)
+    const names = stages.flatMap((stage) => {
+      const first = firstOfStage(stage)
+      return first ? [stageOpen(first)] : []
+    })
+    const shown = [...card.querySelectorAll('button[aria-description]')].map((b) => b.getAttribute('aria-description'))
+    await expect(shown).toEqual(names)
+    for (const button of card.querySelectorAll<HTMLElement>('button[data-kind], button[aria-description]')) {
+      const { left, top, width, height } = button.getBoundingClientRect()
+      const hit = canvasElement.ownerDocument.elementFromPoint(left + Math.min(width / 2, 6), top + height / 2)
+      await expect(hit && button.contains(hit)).toBe(true)
+    }
+  },
+}
+
+/**
+ * Another course's deadline under the card makes the line follow that course, where the plan can be changed
+ * (RWY-deadline-follows); read-only, it stays text.
+ */
+export const AnotherDeadlineSwitchesTheLine: Story = {
+  args: { plan: { ...fixturePlan, events: [...fixturePlan.events, hfllmDeadline] }, onFollow: fn() },
+  play: async ({ args, canvasElement }) => {
+    const button = described(runwayOf(canvasElement), m.runway_follow({ name: hfllmName }))
+    if (!button) throw new Error('no button on the other deadline')
+    await userEvent.click(button)
+    await expect(args.onFollow).toHaveBeenCalledWith('hfllm')
+  },
+}
+
+/** Without a way to change the plan the other deadlines are only read. */
+export const OtherDeadlinesReadOnly: Story = {
+  args: { plan: { ...fixturePlan, events: [...fixturePlan.events, hfllmDeadline] } },
+  play: async ({ canvasElement }) => {
+    const card = within(runwayOf(canvasElement))
+    await expect(card.getByText(hfllmName)).toBeVisible()
+    await expect(described(runwayOf(canvasElement), m.runway_follow({ name: hfllmName }))).toBeNull()
+  },
+}
+
+/** Two days after the course starts, at 375 px: «сегодня» and the start date stand in rows of their own (RWY-today-clear). */
+export const TodayClearOfTheStartOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { now: parseLocal(itemAt(certsSessions, 0).start) + 2 * DAY },
+  decorators: [
+    (Story) => (
+      <div className="w-[375px] px-4">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const card = within(runwayOf(canvasElement))
+    const today = card.getByText(m.today())
+    const start = card.getByText(fmtDay(parseLocal(`${ymd(parseLocal(itemAt(certsSessions, 0).start))}T00:00`)))
+    await expect(start).toBeVisible()
+    const a = today.getBoundingClientRect()
+    const b = start.getBoundingClientRect()
+    const apart = a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left
+    await expect(apart).toBe(true)
+  },
+}

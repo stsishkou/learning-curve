@@ -797,6 +797,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onToggle={runway.toggle}
             onSelect={select}
             onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
+            onFollow={canEdit ? (calendar) => quiet.change({ type: 'plan.countdown', calendar }) : undefined}
             onReschedule={
               canEdit
                 ? (calendar) => {

@@ -109,6 +109,8 @@
   "runway_expand": "Показать шкалу дедлайна",
   "runway_collapse": "Свернуть в строку",
   "runway_mark": "{kind} {number}: {title}, {date}",
+  "runway_stage_open": "Первое занятие этапа: {title}, {date}",
+  "runway_follow": "Показать путь к дедлайну «{name}»",
   "countdown_edit": "Настроить",
   "countdown_edit_hint": "Выбрать курс и день дедлайна, до которого считаются дни",
   "countdown_title": "Обратный отсчёт",

@@ -101,6 +101,8 @@
   "runway_expand": "Mostrar la pista del plazo",
   "runway_collapse": "Contraer a una línea",
   "runway_mark": "{kind} {number}: {title}, {date}",
+  "runway_stage_open": "Primera sesión de la etapa: {title}, {date}",
+  "runway_follow": "Mostrar el camino al plazo de {name}",
   "countdown_edit": "Configurar",
   "countdown_edit_hint": "Elegir el curso y el día límite hasta el que se cuentan los días",
   "countdown_title": "Cuenta atrás",
