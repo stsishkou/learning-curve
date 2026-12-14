@@ -151,12 +151,17 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-busy-calendar** (holds) The person's calendar is read for busy time. When it does not answer, its busy time is
   left out. It is never written to.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "a calendar that does not answer leaves the busy time out, and none is read without an address"
+- **RB-ask-on-day-off** (holds) When new days set apart land on open sessions, the form asks, with re-balancing their
+  courses from that day first and chosen, then sliding them, then leaving them; the cost of the re-balance shows
+  before anything is stored, and the days and the moves are one change.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ReBalancesFromThatDayFirst"
+  Pin: `modules/planner/src/shared/ui/day-off/rebalance.test.ts` "each course is re-balanced in turn, from that day, at its pace, on the plan with the moves before it"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "the days and the moves a re-balance worked out on them are stored together, as one step"
+  Why: the owner, 14 Dec (v2, ruling 8): "the planner asks, with "Re-balance from that day" first, beside sliding and
+  leaving them".
 
 ## Open
 
-- **RB-ask-on-day-off** (planned) When a day off lands on open sessions, the person is offered a re-balance from that
-  day, beside sliding the sessions and leaving them.
-  Open: `docs/superpowers/specs/2026-11-29-time-off-design.md`, stage D
 - **RB-several-calendars** (question) A re-balance moves one calendar.
   Options: (a) one calendar for each re-balance, as today; (b) several calendars at once, sharing one room, each with
   its own priority or deadline

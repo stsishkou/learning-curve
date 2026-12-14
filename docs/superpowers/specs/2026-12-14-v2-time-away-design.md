@@ -266,4 +266,41 @@ breaks on a phone.
 
 ## Calls made while building, for the owner to review
 
-Filled in when the build is done.
+Each with what it costs if it is wrong.
+
+1. **Busy or free follows the kind, set on the entry's event** (ruling 1, approach A). An event of time away the person
+   made by hand keeps its own busy or free. If wrong: an entry would need its own "show as" field, one more switch.
+2. **One re-push.** An entry whose busy or free changes is written once more to a connected calendar, since the written
+   hash covers it. On the owner's data only 31 Dec (busy to free). If wrong: nothing breaks; one extra write.
+3. **31 Dec keeps the id `holiday-2026-12-31`** though it is now a label, so an edit that took the day back still does.
+   If wrong: a stale edit could hide the label; the owner re-adds it from Days off.
+4. **The owner's next `pnpm run plan`** frees 31 Dec (week of 28 Dec back to 9.5 h of budget), lowers the week of 8 Mar
+   to 9.5 h, moves pypy-028, -029 and -030 from 8–9 Mar to 9–10 Mar, and ends the plan on 10 Mar instead of 9 Mar
+   (149 events to 150). The week of 4 Jan stays 10 h, half an hour over. If wrong: two lines in `schedule.ts`.
+5. **"Newly blocked" is what asks:** sessions on days the change keeps study off and the plan did not. Renaming an entry
+   or widening one over empty days asks nothing; sessions left on a day set apart earlier are not asked about again.
+   If wrong: a re-save would ask about sessions the person already chose to leave.
+6. **The re-balance it prices:** each course with a session there, in the Calendars order, one after another on the
+   plan with the moves before it (the host solves one at a time), from the first such day, at its pace now, and again
+   towards its deadline only when the pace leaves more late than now; budget hard, the plan's study time, "into my
+   hours" when the plan keeps hours. Courses whose only sessions there are reviews are left out. If wrong: the owner
+   picks Reschedule afterwards for a course, as before; the LP is untouched.
+7. **A course without room makes the whole re-balance unavailable** (with the count) and slide is chosen; an error
+   does the same with its reason. If wrong: a partial re-balance would need a per-course choice in the form.
+8. **Without a solver the ask still shows slide and leave, slide chosen**, as Days off did before; in the event form
+   this is new (a busy whole day without a solver now offers the slide). If wrong: one condition in `useDayOffAsk`.
+9. **The old "Re-balance <course> from that day…" that stored the days and opened Reschedule is gone**, replaced by the
+   priced first choice. If wrong: the option comes back as a link under the cost.
+10. **Chat and MCP stay two steps** (`day.save`, then `rebalance_calendar` per course): the guide offers re-balancing
+    first and the protocol accepts `moves`, but the MCP server has no tool that prices a re-balance on a plan not
+    stored. If wrong: a tool that takes a draft plan, in another workstream.
+11. **Not asked:** "Still sick: add today" keeps its one press that slides; a busy whole day dragged or given other days,
+    one kept from the connected calendar, days imported from a file, and a repeating busy whole day. Recorded as Open
+    in the time-off leaf. If wrong: each is one more caller of the shared ask.
+12. **The ask lives in `shared/ui/day-off`** (the form, its hook and the per-course pass), and the `Rebalance` type moved
+    there from `features/reschedule`, which re-exports it: two features use it, and `shared/lib` is at Steiger's
+    limit of 15 modules. If wrong: a move of four files.
+13. **History names the follow-up:** "Days marked …; the courses re-balanced from that day", "Added …; the sessions on
+    those days slid past", "Added …; the courses re-balanced from that day", in ru, en and es.
+14. **A new rule, TA-ask-new-days**, holds the "newly blocked" call (5) with its pins; the guide needed nothing (no new
+    protocol, story id, decision or command a chapter quotes).

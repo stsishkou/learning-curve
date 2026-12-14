@@ -81,9 +81,16 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 
 ## Sessions on new time away
 
-- **TA-ask-event** (planned) A busy whole day added in the event form over open sessions asks what to do with them as
+- **TA-ask-event** (holds) A busy whole day added in the event form over open sessions asks what to do with them as
   Days off does (RB-ask-on-day-off), and the event and the chosen moves are one change.
-  Open: `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`, ruling 8
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const ABusyWholeDayAsksFirstToReBalance"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a busy whole day added by hand takes its slide or its moves in the same change"
+  Why: the owner, 14 Dec (v2, ruling 8), and the index's gap "A busy all-day event typed by hand in the event form does
+  not ask".
+- **TA-ask-new-days** (holds) Only days a change newly keeps study off ask: a day already set apart, a label and a day
+  where study may happen ask nothing, so renaming an entry asks nothing.
+  Pin: `packages/plan-domain/src/core/slide.test.ts` "a day already kept off, a label, a free day and a day open to study land on nothing new"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ANameOnlyChangeAsksNothing"
 
 ## The switches
 
@@ -91,7 +98,9 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   here": a holiday, a day off, sick leave and a vacation are a day off without study, a label is neither and lets
   study in, and a busy whole day keeps study off without being a day off.
   Pin: `packages/plan-domain/src/core/away.test.ts` "each kind has its defaults: a day set apart is a day off without study, a label and a busy day are neither"
-  Why: the owner, 9 Dec (research §7): two planner-only switches with per-kind defaults in Settings.
+  Why: the owner, 9 Dec (research §7): two planner-only switches with per-kind defaults in Settings; 14 Dec (v2,
+  rulings 6 and 7): "A holiday lowers the week's budget, as today." "A busy whole day blocks study and keeps the
+  budget, as today."
 - **TA-switch-override** (holds) Settings change a kind for every item that does not say otherwise, and an item (an
   entry, or an event of time away) may override either switch; the kind's defaults again are no edit.
   Pin: `packages/plan-domain/src/core/away.test.ts` "an item overrides its kind, and Settings change a kind for every item that does not"

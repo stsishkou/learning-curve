@@ -9,6 +9,7 @@ import { parseUpdate, previewUpdate } from '../protocol/update'
 import { blockedDays } from './blocked-days'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
 import { addDays, DAY, HOUR, hm, parseLocal, toLocalString, toMinsk, ymd } from './dates'
+import type { DayDraft } from './days'
 import { deadlineEvent, deadlineOf } from './deadlines'
 import { changedFields } from './diff'
 import { applyEdits, emptyEdits, parseEdits, shownPlan, type PlanEdits } from './edits'
@@ -1277,7 +1278,7 @@ describe('events.slide', () => {
 
 describe('a new day off and what happens to the sessions on it, as one change', () => {
   const day = slid.start.slice(0, 10)
-  const entry = { kind: 'off', from: day } as const
+  const entry: DayDraft = { kind: 'off', from: day }
   const week = addDays(day, 7)
   const moves = [{ uid: slid.uid, start: `${week}T19:00`, end: toLocalString(parseLocal(`${week}T19:00`) + HOUR) }]
   const busyDay = session({
