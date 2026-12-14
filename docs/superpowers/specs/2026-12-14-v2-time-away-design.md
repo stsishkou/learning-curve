@@ -304,3 +304,6 @@ Each with what it costs if it is wrong.
     those days slid past", "Added …; the courses re-balanced from that day", in ru, en and es.
 14. **A new rule, TA-ask-new-days**, holds the "newly blocked" call (5) with its pins; the guide needed nothing (no new
     protocol, story id, decision or command a chapter quotes).
+15. **The shared list of changes keeps to its column** (`PlanDiffList`): a long title truncates and a slot wraps under
+    it instead of widening the dialog. Reschedule and the chat's preview get the same on a phone. If wrong: three
+    class names.
