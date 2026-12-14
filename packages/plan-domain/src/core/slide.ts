@@ -1,7 +1,7 @@
 import { blockedDays } from './blocked-days'
 import { DAY, parseLocal, startOfDay, toLocalString, ymd } from './dates'
 import { blocksStudy, dayEntries, daysOffForAll, mergeDays, type DayDraft } from './days'
-import { isSession } from './progress'
+import { isDone, isSession } from './progress'
 import type { Plan, PlanEvent } from './types'
 
 export interface SlideMove {
@@ -88,4 +88,19 @@ export function planWithDay(plan: Plan, draft: DayDraft): Plan {
   return blocksStudy(entry, plan.meta.away)
     ? { ...plan, meta: { ...plan.meta, days, holidays: daysOffForAll(days, plan.meta.away) } }
     : plan
+}
+
+/**
+ * The open sessions new time away lands on, by start: the single ones not done, on a day `after` keeps study off and
+ * `plan` does not. What the planner asks about when days are set apart; a day kept off before was asked about then.
+ */
+export function sessionsNewlyBlocked(plan: Plan, after: Plan): PlanEvent[] {
+  const before = blockedDays(plan)
+  const now = blockedDays(after)
+  return after.events
+    .filter((e) => {
+      const day = e.start.slice(0, 10)
+      return isSession(e) && !isDone(e) && !e.rrule && now.has(day) && !before.has(day)
+    })
+    .toSorted((a, b) => a.start.localeCompare(b.start))
 }

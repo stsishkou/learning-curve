@@ -1,3 +1,4 @@
+import { eventSwitches } from './away'
 import { awayUid, entryOfUid, patchedEntry } from './away-events'
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
@@ -112,7 +113,11 @@ function only<K extends keyof EventPatch>(patch: EventPatch | null, fields: read
 export type PlanChange =
   /** `null` drops the manual changes of a generated event */
   | { type: 'event.patch'; uid: string; patch: EventPatch | null }
-  | { type: 'event.add'; event: NewEvent }
+  /**
+   * Adds one event. A busy whole day that keeps study off may bring what happens to the open sessions on its days, in
+   * the same step: `slide` as `events.slide` from its first day, or `moves`, the slots a re-balance gave them
+   */
+  | { type: 'event.add'; event: NewEvent; slide?: true | undefined; moves?: SessionMove[] | undefined }
   /** Moves the event to the trash */
   | { type: 'event.remove'; uid: string }
   /**
@@ -229,11 +234,12 @@ export type PlanChange =
    */
   | { type: 'events.slide'; from: string; calendars?: string[] | undefined }
   /**
-   * Sets days apart from study, or changes the entry with that `id`. It moves no session unless `slide` is set: then
-   * the open sessions on those days go past them in the same step, as `events.slide` from the entry's first day would
-   * move them, and finding none to move is not a failure
+   * Sets days apart from study, or changes the entry with that `id`. It moves no session unless `slide` or `moves` is
+   * set: with `slide` the open sessions on those days go past them in the same step, as `events.slide` from the
+   * entry's first day would move them, and finding none to move is not a failure; `moves` are the slots a re-balance
+   * worked out on the plan with these days gave them, stored in the same step
    */
-  | { type: 'day.save'; entry: DayDraft; slide?: true | undefined }
+  | { type: 'day.save'; entry: DayDraft; slide?: true | undefined; moves?: SessionMove[] | undefined }
   /** Takes the entry away, one of the plan's own content too */
   | { type: 'day.remove'; id: string }
   /** Adds the review sessions of one finished module, as one step */
@@ -272,6 +278,31 @@ const PATCH_PROBLEMS = {
   order: 'The event must end after it starts',
   kind: 'Only a session (study, lab, quiz or exam) or busy time away with hours changes its kind',
 } as const
+
+const SLIDE_OR_MOVES = 'Send slide or moves, not both'
+
+/**
+ * What a change that sets time away says about the open sessions on its days: `slide`, or `moves`, the slots a
+ * re-balance gave them. Fails on anything else.
+ */
+function parseFollow(input: Record<string, unknown>): { slide?: true; moves?: SessionMove[] } {
+  const { slide, moves } = input
+  if (slide !== undefined && typeof slide !== 'boolean') return fail('slide is true or false')
+  if (slide && moves !== undefined) return fail(SLIDE_OR_MOVES)
+  if (moves === undefined) return slide ? { slide: true } : {}
+  if (!Array.isArray(moves) || !moves.length) return fail('moves must be a list of sessions and their slots')
+  return {
+    moves: moves.map((move: unknown): SessionMove => {
+      if (!isRecord(move) || typeof move.uid !== 'string' || !move.uid) return fail('A move needs a uid')
+      const { uid, start, end, ...rest } = move
+      if (typeof start !== 'string' || typeof end !== 'string' || !LOCAL_TIME.test(start) || !LOCAL_TIME.test(end)) {
+        return fail('Times must look like 2026-11-23T12:00')
+      }
+      if (Object.keys(rest).length) return fail('A move has a uid, a start and an end, nothing else')
+      return { uid, start, end }
+    }),
+  }
+}
 
 const fail = (message: string): never => {
   throw new PlanChangeError(message)
@@ -375,7 +406,7 @@ export function parseChange(input: unknown): PlanChange {
         : fail('patch has a field of the wrong type or format')
     }
     case 'event.add':
-      return { type: 'event.add', event: parseNewEvent(input.event) }
+      return { type: 'event.add', event: parseNewEvent(input.event), ...parseFollow(input) }
     case 'reviews.plan':
       return { type: 'reviews.plan', reviews: parseMany(input.reviews, 'reviews', parseNewEvent) }
     case 'events.add':
@@ -447,8 +478,7 @@ export function parseChange(input: unknown): PlanChange {
       }
       const id = isRecord(input.entry) && typeof input.entry.id === 'string' ? input.entry.id : ''
       if (entry.calendars) return fail(PAUSE_NOT_DAY)
-      if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
-      return { type: 'day.save', entry: id ? { ...entry, id } : entry, ...(input.slide ? { slide: true } : {}) }
+      return { type: 'day.save', entry: id ? { ...entry, id } : entry, ...parseFollow(input) }
     }
     case 'day.remove':
       return { type: 'day.remove', id: text('id') }
@@ -720,6 +750,19 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     if (patchProblem(created, {})) fail('The event must end after it starts')
     next.added.push(created)
   }
+  /** `saved` with the open sessions on the days just set apart slid past them from `from`, or put in `moves`. */
+  const followed = (
+    saved: PlanEdits,
+    from: string,
+    { slide, moves }: { slide?: true | undefined; moves?: SessionMove[] | undefined },
+  ): PlanEdits => {
+    if (slide && moves) fail(SLIDE_OR_MOVES)
+    return (moves ?? (slide ? slideMoves(applyEdits(base, saved).plan, { from }) : [])).reduce(
+      (sofar, { uid, start, end }) =>
+        applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+      saved,
+    )
+  }
   const hide = (ids: string[], hidden: boolean) => {
     const others = (next.hidden ?? []).filter((other) => !ids.includes(other))
     if (hidden && !applyEdits(base, next).plan.calendars.some((c) => !ids.includes(c.id) && !c.hidden)) {
@@ -818,9 +861,16 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       else next.events = without(next.events, uid)
       break
     }
-    case 'event.add':
+    case 'event.add': {
       add(change.event)
-      break
+      if (!change.slide && !change.moves) break
+      const created = next.added.at(-1)
+      const shown = applyEdits(base, next).plan
+      if (!created?.allDay || eventSwitches(shown, created)?.study !== false) {
+        fail('Only a whole day that keeps study off takes slide or moves')
+      }
+      return followed(next, change.event.start.slice(0, 10), change)
+    }
     case 'events.add':
       for (const event of change.events) add(event)
       break
@@ -1128,12 +1178,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const { id = newId('day'), ...entry } = change.entry
       if (entry.calendars) fail(PAUSE_NOT_DAY)
       next.days = { ...next.days, [id]: { id, ...entry } }
-      if (!change.slide) break
-      return slideMoves(applyEdits(base, next).plan, { from: entry.from }).reduce(
-        (sofar, { uid, start, end }) =>
-          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
-        next,
-      )
+      return followed(next, entry.from, change)
     }
     case 'day.remove': {
       const own = dayEntries(base).some((entry) => entry.id === change.id)

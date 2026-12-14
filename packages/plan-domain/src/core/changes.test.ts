@@ -1275,6 +1275,58 @@ describe('events.slide', () => {
   })
 })
 
+describe('a new day off and what happens to the sessions on it, as one change', () => {
+  const day = slid.start.slice(0, 10)
+  const entry = { kind: 'off', from: day } as const
+  const week = addDays(day, 7)
+  const moves = [{ uid: slid.uid, start: `${week}T19:00`, end: toLocalString(parseLocal(`${week}T19:00`) + HOUR) }]
+  const busyDay = session({
+    calendar: 'personal',
+    title: 'Busy',
+    start: `${day}T00:00`,
+    end: `${addDays(day, 1)}T00:00`,
+  })
+  const wholeBusy: NewEvent = { ...busyDay, allDay: true }
+
+  test('the days and the moves a re-balance worked out on them are stored together, as one step', () => {
+    const change: PlanChange = { type: 'day.save', entry, moves }
+    const history = recordChange(emptyHistory(), base, change, apply([change]), undefined, NOW)
+    expect(history.steps).toHaveLength(1)
+    const after = planOf(apply([change]))
+    expect(after.meta.holidays).toContain(day)
+    expect(find(after, slid.uid)).toMatchObject({ start: moves[0]?.start, end: moves[0]?.end })
+    expect(parseChange(structuredClone(change))).toEqual(change)
+  })
+
+  test('a busy whole day added by hand takes its slide or its moves in the same change', () => {
+    const slide = planOf(apply([{ type: 'event.add', event: wholeBusy, slide: true }]))
+    expect(blockedDays(slide).has(day)).toBe(true)
+    expect(open(slide, 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+    const moved = planOf(apply([{ type: 'event.add', event: wholeBusy, moves }]))
+    expect(find(moved, slid.uid)?.start).toBe(moves[0]?.start)
+    for (const change of [
+      { type: 'event.add', event: wholeBusy, slide: true },
+      { type: 'event.add', event: wholeBusy, moves },
+    ] satisfies PlanChange[]) {
+      expect(parseChange(structuredClone(change))).toEqual(change)
+    }
+  })
+
+  test('sliding and moving at once is refused, and so is a move that is not a slot', () => {
+    expect(() => parseChange({ type: 'day.save', entry, slide: true, moves })).toThrow(/slide or moves/)
+    expect(() => apply([{ type: 'event.add', event: wholeBusy, slide: true, moves }])).toThrow(/slide or moves/)
+    expect(() => parseChange({ type: 'day.save', entry, moves: [{ uid: slid.uid, start: day }] })).toThrow(/Times/)
+    expect(() => parseChange({ type: 'event.add', event: wholeBusy, moves: [] })).toThrow(/moves/)
+  })
+
+  test('only time away that keeps study off may take a slide or moves when it is added', () => {
+    expect(() => apply([{ type: 'event.add', event: busyDay, slide: true }])).toThrow(/whole day/)
+    expect(() => apply([{ type: 'event.add', event: { ...wholeBusy, availability: 'free' }, moves }])).toThrow(
+      /whole day/,
+    )
+  })
+})
+
 describe('settings', () => {
   test('the weekly budget and the day limit go into the meta, and back out', () => {
     const set = apply([

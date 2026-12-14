@@ -243,7 +243,7 @@ The changes you can use:
 | \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step; a move with a \`day\` moves that one occurrence of a repeat |
 | \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all; with \`deadlines: true\` their deadlines move by the same days |
 | \`events.slide\` | Moves the open sessions past the days without study from the day \`from\` on, in the \`calendars\` named or in all: each takes the next slot its course already studies in |
-| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
+| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them, or \`moves\` puts them in the slots a re-balance gave them, in the same step |
 | \`day.remove\` | Takes away the entry \`id\` |
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
@@ -318,8 +318,11 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   They keep sessions out of that time and never count as study. In a course's calendar, \`"kind": "personal"\` does
   the same.
 - **Time off** (a trip, sick leave, a day off): \`day.save\` with the days. Its preview warns of each open session
-  left on them. Ask the person whether to slide those sessions past the days (\`slide: true\` in the same \`day.save\`,
-  one step to undo), to re-balance a course, or to leave them.
+  left on them. Ask the person what happens to those sessions, offering first to re-balance their courses from that
+  day (store the \`day.save\`, then \`rebalance_calendar\` for each course from its first day, and apply its moves),
+  then to slide them past the days (\`slide: true\` in the same \`day.save\`, one step to undo), then to leave them.
+  The planner itself sends a re-balance with the days as \`moves\` in one \`day.save\`. A busy whole day added with
+  \`event.add\` takes the same \`slide\` or \`moves\`.
 - **One course on pause** (the others go on): \`calendar.pause\` with the course's whole list of \`pauses\`, the
   ones in \`get_plan\` kept; \`slide: true\` moves its open sessions on those days past them. It is not time away.
 - **A late start**: \`events.shift\` from the first affected day, then check that nothing landed on a holiday or a

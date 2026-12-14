@@ -461,6 +461,27 @@ const NEW_EVENT: Schema = {
 
 const UID: Schema = { type: 'string', description: 'The `uid` of an event that is in the plan.' }
 
+/** What a change that sets time away does with the open sessions on its days: slide them, or put them in `moves`. */
+const FOLLOW: Schema = {
+  slide: {
+    type: 'boolean',
+    description:
+      'true moves the open sessions on those days past them in the same step of the history, as `events.slide` from the first day would. Only when the person agreed to it. Not with `moves`.',
+  },
+  moves: {
+    type: 'array',
+    minItems: 1,
+    description:
+      'The new slots of the open sessions on those days, worked out by a re-balance of their courses from the first day on the plan with these days, stored in the same step of the history. Only when the person agreed to it. Not with `slide`.',
+    items: {
+      type: 'object',
+      required: ['uid', 'start', 'end'],
+      additionalProperties: false,
+      properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME },
+    },
+  },
+}
+
 const change = (type: string, description: string, properties: Schema, required: string[] = []): Schema => ({
   type: 'object',
   description,
@@ -498,7 +519,15 @@ const CHANGES: Schema[] = [
     { events: { type: 'array', minItems: 1, maxItems: 400, items: NEW_EVENT } },
     ['events'],
   ),
-  change('event.add', 'Adds one event.', { event: NEW_EVENT }, ['event']),
+  {
+    ...change(
+      'event.add',
+      'Adds one event. A busy whole day that keeps study off may say what happens to the open sessions on its days, in the same step: `slide` or `moves`.',
+      { event: NEW_EVENT, ...FOLLOW },
+      ['event'],
+    ),
+    not: { required: ['slide', 'moves'] },
+  },
   change(
     'event.patch',
     'Changes fields of one event. Only the fields that are named change.',
@@ -710,19 +739,15 @@ const CHANGES: Schema[] = [
     },
     ['from'],
   ),
-  change(
-    'day.save',
-    'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session unless `slide` is true: the preview warns of each open session left on those days, so ask the person what to do with them.',
-    {
-      entry: DAY_ENTRY,
-      slide: {
-        type: 'boolean',
-        description:
-          'true moves the open sessions on those days past them in the same step of the history, as `events.slide` from the first day would. Only when the person agreed to it.',
-      },
-    },
-    ['entry'],
-  ),
+  {
+    ...change(
+      'day.save',
+      'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session unless `slide` or `moves` is given: the preview warns of each open session left on those days, so ask the person what to do with them.',
+      { entry: DAY_ENTRY, ...FOLLOW },
+      ['entry'],
+    ),
+    not: { required: ['slide', 'moves'] },
+  },
   change(
     'day.remove',
     "Takes away the entry with this `id`, one of the plan's own holidays too.",
