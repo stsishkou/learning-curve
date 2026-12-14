@@ -23,7 +23,7 @@ Branch `feat/v2-session-loop`, ports 3227 (web) and 6127 (Storybook). Each task 
 6. **SessionBrief UI.** `shared/ui/SessionBrief.tsx` (focus, card, line), stories with `play` tests for a full brief,
    the collapsed one, a draft with Keep/Edit/Drop. Wired in Focus (replaces `courseUrl`), the card (folds the
    description, Open module), Now/Next (the goal line). Existing stories kept green.
-7. **Goal drafts feature.** `features/goal-drafts`: the bar and the dialog (keep, edit, drop, drop all), stories with
+7. **Goal drafts feature.** `features/manage-calendars` (a slice of its own would pass Steiger's twenty): the bar and the dialog (keep, edit, drop, drop all), stories with
    `play`; the notice in `PlannerPage`.
 8. **Study hours domain.** `packages/plan-domain/src/insights/study-hours.ts`: `measuredSittings`, `realHours`,
    `studyHoursOffer`, `bestHours`; tests with built sittings (the owner's 13 starts as a case; noise named never below

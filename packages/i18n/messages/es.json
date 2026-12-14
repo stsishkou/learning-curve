@@ -916,7 +916,6 @@
   "notes_import_long": "más larga de lo que cabe en una nota: se cortará el final",
   "focus_on": "Enfocar: {title}",
   "missed": "perdida",
-  "reviews_offer": "El módulo «{title}» está hecho. ¿Planificar tres repasos cortos para que no se olvide?",
   "reviews_plan": "Planificar los repasos",
   "reviews_decline": "No para este módulo",
   "reviews_more": [
@@ -1461,8 +1460,6 @@
   "review_save": "Guardar el resumen",
   "review_update": "Actualizar el resumen",
   "review_saved": "Guardado con las cifras de la semana",
-  "last_week_unreviewed": "La semana pasada ({dates}) aún no tiene resumen",
-  "last_week_review": "Revisarla",
   "history_week_reviewed": "Semana revisada: {week}",
   "dash_outcomes": "Semanas: el plan frente a lo que pasó",
   "dash_outcomes_hint": "Horas de cada semana: planificadas, hechas y el tiempo real. Una semana revisada muestra las cifras guardadas con su resumen.",
@@ -1998,5 +1995,30 @@
   "dash_best_unfinished": "Sin terminar",
   "dash_best_unclear": "Aún no está claro · {count} de ~{need} medidas.",
   "dash_best_named": "Va mejor: {band} · {ratio} frente a {others} (n {count})",
-  "dash_best_no_gap": "No se ve diferencia entre las partes del día (n {count})."
+  "dash_best_no_gap": "No se ve diferencia entre las partes del día (n {count}).",
+  "results_label": "Resultados",
+  "week_result": "La semana pasada ({dates}): {done} de {planned}",
+  "week_result_goals": "objetivos {met} de {total}",
+  "week_result_review": "Resumen",
+  "week_result_seen": "Visto",
+  "module_result": "Módulo «{title}» terminado: {sessions}, {time}",
+  "module_result_bare": "Módulo «{title}» terminado",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} sesión",
+        "countPlural=*": "{count} sesiones"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} frente a {planned} previstas",
+  "module_result_planned": "{planned} previstas",
+  "module_result_reviews": "repasos: {dates}"
 }

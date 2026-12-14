@@ -916,7 +916,6 @@
   "notes_import_long": "longer than a note holds: the end will be cut",
   "focus_on": "Focus on: {title}",
   "missed": "missed",
-  "reviews_offer": "The module “{title}” is done. Plan three short reviews so it stays in memory?",
   "reviews_plan": "Plan the reviews",
   "reviews_decline": "Not for this module",
   "reviews_more": [
@@ -1461,8 +1460,6 @@
   "review_save": "Keep the review",
   "review_update": "Update the review",
   "review_saved": "Kept with this week's numbers",
-  "last_week_unreviewed": "Last week ({dates}) is not reviewed yet",
-  "last_week_review": "Review it",
   "history_week_reviewed": "Week reviewed: {week}",
   "dash_outcomes": "Weeks: plan against what happened",
   "dash_outcomes_hint": "Hours of each week: planned, done and the time it really took. A reviewed week shows the numbers kept with its review.",
@@ -1998,5 +1995,30 @@
   "dash_best_unfinished": "Unfinished",
   "dash_best_unclear": "Not clear yet · {count} of ~{need} measured.",
   "dash_best_named": "Goes best: {band} · {ratio} against {others} (n {count})",
-  "dash_best_no_gap": "No difference between the parts of the day shows (n {count})."
+  "dash_best_no_gap": "No difference between the parts of the day shows (n {count}).",
+  "results_label": "Results",
+  "week_result": "Last week ({dates}): {done} of {planned}",
+  "week_result_goals": "goals {met} of {total}",
+  "week_result_review": "Review",
+  "week_result_seen": "Seen",
+  "module_result": "Module “{title}” finished: {sessions}, {time}",
+  "module_result_bare": "Module “{title}” finished",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session",
+        "countPlural=*": "{count} sessions"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} against {planned} planned",
+  "module_result_planned": "{planned} planned",
+  "module_result_reviews": "reviews: {dates}"
 }

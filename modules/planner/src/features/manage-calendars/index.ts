@@ -1,2 +1,5 @@
+export { draftedSessions } from './model/drafted'
 export { CalendarsDialog } from './ui/CalendarsDialog'
+export { GoalDraftsBar, draftsText } from './ui/GoalDraftsBar'
+export { GoalDraftsDialog } from './ui/GoalDraftsDialog'
 export { NewCourseDialog } from './ui/NewCourseDialog'

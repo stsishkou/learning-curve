@@ -227,7 +227,7 @@ Now/Next, under the session's time:
   [ Начать в Фокусе ]
 ```
 
-### Goal drafts (`features/goal-drafts`)
+### Goal drafts (`features/manage-calendars`)
 
 In **Ждут ответа**, a duty, while any session holds a draft:
 

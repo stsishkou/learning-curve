@@ -910,7 +910,6 @@
   "notes_import_long": "длиннее, чем вмещает заметка: конец будет обрезан",
   "focus_on": "В фокус: {title}",
   "missed": "пропущено",
-  "reviews_offer": "Модуль «{title}» пройден. Запланировать три коротких повтора, чтобы он не забылся?",
   "reviews_plan": "Запланировать повторы",
   "reviews_decline": "Не нужно для этого модуля",
   "reviews_more": [
@@ -1467,8 +1466,6 @@
   "review_save": "Сохранить итоги",
   "review_update": "Обновить итоги",
   "review_saved": "Сохранено вместе с цифрами недели",
-  "last_week_unreviewed": "Итоги прошлой недели ({dates}) ещё не подведены",
-  "last_week_review": "Подвести итоги",
   "history_week_reviewed": "Итоги недели: {week}",
   "dash_outcomes": "Недели: план и что получилось",
   "dash_outcomes_hint": "Часы каждой недели: по плану, сделано и сколько ушло на самом деле. Неделя с итогами показывает цифры, сохранённые с ними.",
@@ -2038,5 +2035,32 @@
   "dash_best_unfinished": "Не успели",
   "dash_best_unclear": "Пока не ясно · {count} из ~{need} измеренных.",
   "dash_best_named": "Лучше всего идёт: {band} · {ratio} против {others} (n {count})",
-  "dash_best_no_gap": "Разницы между частями дня не видно (n {count})."
+  "dash_best_no_gap": "Разницы между частями дня не видно (n {count}).",
+  "results_label": "Результаты",
+  "week_result": "Прошлая неделя ({dates}): {done} из {planned}",
+  "week_result_goals": "целей {met} из {total}",
+  "week_result_review": "Итоги",
+  "week_result_seen": "Просмотрено",
+  "module_result": "Модуль «{title}» пройден: {sessions}, {time}",
+  "module_result_bare": "Модуль «{title}» пройден",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие",
+        "countPlural=few": "{count} занятия",
+        "countPlural=many": "{count} занятий",
+        "countPlural=*": "{count} занятия"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} при плане {planned}",
+  "module_result_planned": "по плану {planned}",
+  "module_result_reviews": "повторы: {dates}"
 }

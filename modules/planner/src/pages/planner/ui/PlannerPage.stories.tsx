@@ -930,7 +930,10 @@ export const OneBarOnTheGrid: Story = {
   },
 }
 
-/** Several things waiting for an answer take one line until it is opened; one alone is shown as it is. */
+/**
+ * Several things waiting for an answer take one line until it is opened; one alone is shown as it is. Last week's
+ * result stands above them, apart and not counted.
+ */
 export const NoticesFoldIntoOneLine: Story = {
   globals: DESKTOP,
   play: async ({ canvasElement }) => {
@@ -939,10 +942,34 @@ export const NoticesFoldIntoOneLine: Story = {
     const fold = await within(notices).findByRole('button', { expanded: false })
     await expect(fold).toHaveTextContent(m.unlogged_bar({ count: unlogged.length }))
     await expect(within(notices).queryByRole('button', { name: m.unlogged_fill() })).toBeNull()
-    await expect(notices.getBoundingClientRect().height).toBeLessThanOrEqual(56)
+    await expect(fold.getBoundingClientRect().height).toBeLessThanOrEqual(44)
+    const results = within(notices).getByRole('region', { name: m.results_label() })
+    await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
+    await expect(results.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await expect(fold).not.toHaveTextContent(m.week_result_review())
     await userEvent.click(fold)
     await expect(fold).toHaveAttribute('aria-expanded', 'true')
     await expect(within(notices).getByRole('button', { name: m.unlogged_fill() })).toBeVisible()
+  },
+}
+
+const SEEN_WEEKS = 'learning-curve:week-results-seen'
+
+/** Closing last week's result means seen: it stays closed in this browser, and Ждут ответа is as it was. */
+export const WeekResultClosedAsSeen: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    localStorage.removeItem(SEEN_WEEKS)
+    return () => localStorage.removeItem(SEEN_WEEKS)
+  },
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const results = await within(notices).findByRole('region', { name: m.results_label() })
+    await userEvent.click(within(results).getByRole('button', { name: m.week_result_seen() }))
+    await expect(within(notices).queryByRole('button', { name: m.week_result_review() })).toBeNull()
+    // The page's own clock picks last week, so only the shape of the stored Monday is pinned.
+    await expect(localStorage.getItem(SEEN_WEEKS)).toMatch(/^\["\d{4}-\d{2}-\d{2}"\]$/)
   },
 }
 
