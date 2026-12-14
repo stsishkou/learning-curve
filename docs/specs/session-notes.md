@@ -5,7 +5,7 @@ open items: `docs/superpowers/specs/2026-12-09-session-notes-design.md`.
 
 These rules cover a person's notes on their study sessions: what a note is and who may change it, its sections and the
 lines clients add, the notes of connected sessions, the card and Focus, and export and import. How the Mac menu-bar app
-adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those beside it).
+adds to a note is in `desktop-app-notes.md`.
 
 ## Terms
 

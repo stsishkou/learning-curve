@@ -12,8 +12,9 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [rebalance.md](rebalance.md) | RB | Re-balancing one calendar: the request, the rhythm, the order of aims, the time of day, the stored change, the options and the service |
 | [rebalance-room.md](rebalance-room.md) | RB | The study time and the room a re-balance places into: study windows, past midnight too, the study day of a session, free slots, the day limit and the budget |
 | [schedule.md](schedule.md) | SC | How late a course or the plan is: the three gaps in days, the target, the planned finish and the pace |
-| [desktop-app.md](desktop-app.md) | MAC | The Mac menu-bar app over the shared stopwatch: the contract, the presses, the connection, the lists and the timer |
+| [desktop-app.md](desktop-app.md) | MAC | The Mac menu-bar app over the shared stopwatch: the contract, the presses, the connection, the lists, the timer and staying awake |
 | [desktop-app-mark.md](desktop-app-mark.md) | MAC | The Mac app's reminder mark: what is due, the press, how loud it is and where it sits |
+| [desktop-app-notes.md](desktop-app-notes.md) | MAC | How the Mac app adds to a session's note: the panel, the front tab's link, the clipboard, the shortcut and the App Intents |
 | [session-notes.md](session-notes.md) | NOTE | A person's notes on their sessions: the note, its sections and lines, connected sessions, the card and Focus, export and import |
 | [time-away.md](time-away.md) | TA | Time away: «Личное» as the system calendar, the layer, the days set apart, the switches, export and import |
 | [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |
