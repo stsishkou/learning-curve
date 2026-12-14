@@ -1,13 +1,17 @@
 # Free slot
 
-Reviewed: 2026-12-03 at 41343d0. Source of truth:
+Reviewed: 2026-12-15 at 97f6569. Source of truth:
 
-- `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`) and its tests;
-- `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`.
+- `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`, `nearestFreeSlot`) and its tests;
+- `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`;
+- the one-click move: `move` in `modules/planner/src/pages/planner/ui/PlannerPage.tsx` and `shared/ui/MoveResult.tsx`;
+- rules: `docs/specs/placement.md` (PL).
 
 ## Intent
 
 - **29 Nov:** "find available slots work is not perfect, it is somehow move event to several week futher, research such process, find apropriate approach and solution".
+- **14 Dec, ruling 17:** one-click "Move to the next free slot" takes the nearest slot within the day limit even when the week goes over budget, and says so where the person acts («+1 ч сверх недели»). The free-slot button's other offers stay.
+- **14 Dec, ruling 18:** the free-slot button stays later-only; Take ahead pulls earlier.
 
 ## Now
 
@@ -15,21 +19,19 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
   - "Sooner, over the budget": the first free slot, even if it takes the week over the budget;
   - "Inside the budget": the first slot that keeps the week within it.
 - **A session moved inside its own week is allowed** even when the week is over the budget, because the move adds nothing to it.
+- **No slot takes a study day past the day limit,** for either offer; a move inside its own study day adds nothing to it (ruling 17).
+- **The one-click move takes the nearest slot** (`nearestFreeSlot`): the sooner one even over the budget, else the one inside it. The line under the list says where it went and, when the week goes over, «+N ч сверх недели» (ruling 17).
 - **The time of day is kept.** When the session's own hour is busy, the nearest free time to it is tried.
 - **A session still ahead is offered later times only.**
 - **It reads the plan's study windows** (61e2632). Without them it uses weekdays, 08:00–21:00.
 
 ## Rules that hold
 
-- **A slot never spans the gap between two windows.** Pinned by `free-slot.test.ts`.
-- **A window past midnight offers slots up to its end, clear of what is busy after midnight.** Pinned by `free-slot.test.ts`: "a window past midnight offers a slot that runs past it…".
+- PL-slot-windows, PL-slot-midnight, PL-slot-own-week, PL-slot-hour, PL-slot-day-limit, PL-later-only, PL-card-two-offers, PL-next-nearest and PL-next-says-over in `docs/specs/placement.md`.
 
 ## Open
 
-1. **It ignores the day limit.** Size S.
-2. **It ignores course order,** so part 1/3 can land after part 2/3. Size S.
-3. **One-click "Move to the next free slot"** (the Today card and the week review) takes only the in-budget slot, so a missed session can land a week or more out. Size S, and the choice is the owner's.
-4. **"Later only" means a Tuesday session cannot be pulled to Monday by this button.** It was the owner's call to reverse (260314f5) and is not yet answered.
+1. **It ignores course order,** so part 1/3 can land after part 2/3. Size S.
 
 ## Trajectory
 
@@ -38,3 +40,4 @@ Reviewed: 2026-12-03 at 41343d0. Source of truth:
 ## Lessons
 
 - **Exempt a move inside the session's own week from the budget skip.** When a session was not exempt, the budget skip threw it out of its own week; on the owner's plan it jumped several weeks (260314f5).
+- **Exempt a move inside the session's own study day from the day limit too.** The same trap as the budget: without it a session at a full day could not move an hour later within it (ruling 17 work).

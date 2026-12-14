@@ -232,4 +232,7 @@ Into a new `docs/specs/runway.md` (prefix RWY): **RWY-layers-pass**, **RWY-stage
 | ✕ on the offer lasts for the page, not across reloads. | It comes back after a reload the same day while the pull is still the last step. |
 | A stage's "first session" is its earliest by start, done or not. | For a course half done, the click opens a done session; the next open one is one change of the filter. |
 | A click on another deadline stores `plan.countdown` (an undo step), not a view-only switch. | The choice stays after a reload and the Focus page's countdown follows it too; Undo or the countdown dialog sets it back. |
-| On a phone the dates go one row down instead of hiding the start date. | The open card is 10 px taller on a phone. |
+| On a phone the dates go one row down instead of hiding the start date. | The open card is 12 px taller on a phone (92 → 104 px). |
+| The offer's code lives in `features/reschedule`, not a slice of its own: the planner's features layer is at Steiger's limit of 20 slices. | None to the person; a later split moves four files. |
+| A stage name and another deadline keep their visible text as their accessible name and say where they lead as a description (`aria-description`), as a picked event does. | A screen reader that ignores descriptions hears only the stage's name; axe refused a label that hides the visible text. |
+| The guide needs nothing: no deployable, store, port or protocol is added, and no chapter quotes the free slot's one click or the runway's labels. | A later chapter on placement tells these rulings from the specs, not from an untold line. |

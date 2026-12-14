@@ -1,6 +1,6 @@
 # Runway rules
 
-Reviewed: 2026-12-14 at f78898f. Prefix: RWY. Why and how: the design
+Reviewed: 2026-12-15 at 97f6569. Prefix: RWY. Why and how: the design
 `docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/calendar-views.md`.
 
@@ -16,17 +16,22 @@ open card and its closed line. How its colours and today's ink are drawn is in `
 
 ## Clicks
 
-- **RWY-layers-pass** (planned) Nothing drawn over the strip takes a click or a hover: a stage's name layer, the
+- **RWY-layers-pass** (holds) Nothing drawn over the strip takes a click or a hover: a stage's name layer, the
   today mark and the dates row let them through to what lies under them.
-  Open: the design, ruling 21
-- **RWY-stage-opens** (planned) A stage's name is a button that opens the stage's first session, the earliest by its
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const LabelsUnderLayersTakeClicks: Story"
+  Why: the owner, 14 Dec (ruling 21): "runway labels are clickable".
+- **RWY-stage-opens** (holds) A stage's name is a button that opens the stage's first session, the earliest by its
   start.
-  Open: the design, ruling 21
-- **RWY-deadline-follows** (planned) Where the plan can be changed, an entry of the other deadlines is a button that
-  makes the line follow that course, stored as `plan.countdown`.
-  Open: the design, ruling 21
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const StageNameOpensItsFirstSession: Story"
+  Why: the owner, 14 Dec (ruling 21): "runway labels are clickable".
+- **RWY-deadline-follows** (holds) Where the plan can be changed, an entry of the other deadlines is a button that
+  makes the line follow that course, stored as `plan.countdown`; read-only, it stays text.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const AnotherDeadlineSwitchesTheLine: Story"
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const OtherDeadlinesReadOnly: Story"
+  Why: the owner, 14 Dec (ruling 21): "runway labels are clickable".
 
 ## Phone
 
-- **RWY-today-clear** (planned) Below 768 px the dates sit one row under «сегодня», so the two never overlap.
-  Open: the design, ruling 21
+- **RWY-today-clear** (holds) Below 768 px the dates sit one row under «сегодня», so the two never overlap.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const TodayClearOfTheStartOnAPhone: Story"
+  Why: the owner, 14 Dec (ruling 21): "«сегодня» moves clear of the start date on a phone".

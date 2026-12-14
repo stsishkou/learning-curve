@@ -1,6 +1,6 @@
 # Placement rules
 
-Reviewed: 2026-12-14 at f78898f. Prefix: PL. Why and how: the design
+Reviewed: 2026-12-15 at 97f6569. Prefix: PL. Why and how: the design
 `docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/free-slot.md` and `README.md` beside it.
 
@@ -27,9 +27,13 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session moved inside its own week adds nothing to it, so a week over the budget still takes it"
 - **PL-slot-hour** (holds) Each day is tried at the session's own hour first, then at the times nearest to it.
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the preferred hour wins when it is free, and the own calendar blocks a slot"
-- **PL-slot-day-limit** (planned) A slot for a session never takes its study day past the day limit; a session moved
-  inside its own study day adds nothing to it.
-  Open: the design, ruling 17
+- **PL-slot-day-limit** (holds) A slot for a study session never takes its study day past the day limit, whether it
+  is the sooner slot or the one inside the budget; a session moved inside its own study day adds nothing to it, and an
+  event that is not study is not held to the limit.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a study day at the day limit is skipped, by the sooner slot and the one inside the budget alike"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session moved inside its own study day adds nothing to it, so a day at the limit still takes it"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "an event that is not study is not held to the day limit"
+  Why: the owner, 14 Dec (ruling 17): the one click takes "the nearest slot within the day limit".
 - **PL-later-only** (holds) A session that has not started is offered later times only, never its own or an earlier
   one; a take ahead is how a session comes earlier.
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session that has not started is offered a later time, never its own or an earlier one"
@@ -40,16 +44,24 @@ the week review, the next sitting of a session) and what follows a take ahead. R
 - **PL-card-two-offers** (holds) The event card's «Найти свободное время» offers the first slot inside the budget
   and, when one comes in an earlier week, the sooner slot over it with the hours the week then holds.
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a new session goes past the full weeks to the time nearest its hour, and the sooner slot is named too"
-- **PL-next-nearest** (planned) A one-click move takes the nearest slot, the sooner one over the budget when there
-  is one.
-  Open: the design, ruling 17
-- **PL-next-says-over** (planned) After a one-click move, the line under the list it was pressed in names the slot
-  and, when it takes its week over the budget, the hours over («+1 ч сверх недели»).
-  Open: the design, ruling 17
+- **PL-next-nearest** (holds) A one-click move takes the nearest slot, the sooner one over the budget when there
+  is one, and knows how many hours it takes that week over; with no slot in four weeks nothing moves.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot is the sooner one over the budget, with the hours it takes its week over"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot inside the budget is over by nothing, and none is offered when no day has room"
+  Why: the owner, 14 Dec (ruling 17): the nearest slot "even when the week goes over budget".
+- **PL-next-says-over** (holds) After a one-click move, the line under the list it was pressed in names the slot
+  and, when it takes its week over the budget, the hours over («+1 ч сверх недели»); with no slot it says so.
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedOverTheBudget: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedInsideTheBudgetThenNowhere: Story"
+  Pin: `modules/planner/src/features/week-review/ui/WeekReviewDialog.stories.tsx` "export const MissedMovedOverTheBudget: Story"
+  Why: the owner, 14 Dec (ruling 17): "and says so where the person acts".
 
 ## After a take ahead
 
-- **PL-pull-offer** (planned) While the step at the history's cursor is a take ahead stored today and its course has
+- **PL-pull-offer** (holds) While the step at the history's cursor is a take ahead stored today and its course has
   open sessions after now, the planner offers to re-balance them; it never re-balances by itself, the offer opens
   the re-balance preview of that course, and Apply stores one step.
-  Open: the design, ruling 19
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "a take ahead at the cursor, stored today, offers its course with the open sessions after now"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "no offer once another change follows it, after it is undone, or on another day"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterTakeAhead: Story"
+  Why: the owner, 14 Dec (ruling 19): "offer a re-balance of the rest of that course, never automatic".
