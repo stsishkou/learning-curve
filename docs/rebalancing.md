@@ -379,8 +379,9 @@ outright, the result of the levels before it stands, also marked as not proven.
 3. the slot right **after the previous session** of the day;
 4. the free slot **nearest** to where the day's sessions are heading, the later one on a tie.
 
-Each session starts after the one before it ends, and takes whole half hours of the day's free slots that follow each
-other, so it never spans the gap between two windows. A choice is taken only if the sessions after it still fit,
+Each session starts after the one before it **in its course** ends, and takes whole half hours of the day's free slots
+that follow each other, so it never spans the gap between two windows. Sessions of two courses never meet but keep no
+order between them: a course named second keeps its 07:00 session on a day whose evening the first course takes. A choice is taken only if the sessions after it still fit,
 each at its earliest start. Without that check, a session's own slot at 13:00 could shut the next session out of a
 day that has room for both. A session that finds no room fails, and the round described under
 [Why three steps](#why-three-steps) takes over.

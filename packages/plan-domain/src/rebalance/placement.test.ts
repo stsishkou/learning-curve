@@ -107,6 +107,15 @@ describe('placeDay over several windows', () => {
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T12:30'])
   })
 
+  test('sessions of two courses keep the order of each course, not of the courses', () => {
+    const evening = { ...session(1, '2026-12-07T20:00', '2026-12-07T22:00'), calendar: 'c0' }
+    const morning = { ...session(2, '2026-12-07T07:00', '2026-12-07T08:00'), calendar: 'c1' }
+    const room = windowsDay({ from: '07:00', to: '08:00' }, { from: '20:00', to: '22:00' })
+    const { placed, failed } = placeDay(room, [evening, morning], NO_USUAL, ownOf(evening, morning))
+    expect(failed).toEqual([])
+    expect(placed.map((p) => p.start)).toEqual(['2026-12-07T20:00', '2026-12-07T07:00'])
+  })
+
   test('three sessions over two windows use both, two back to back in one of them', () => {
     const sessions = [1, 2, 3].map((n) => session(n, '2026-12-08T20:00', '2026-12-08T21:00'))
     const room = windowsDay({ from: '07:00', to: '08:00' }, { from: '20:00', to: '22:00' })

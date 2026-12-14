@@ -23,8 +23,11 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "are the open sessions of the calendar from the first day on, by start"
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "two courses share one room: no two sessions meet, each keeps its order, no week passes the budget"
 - **RB-several-calendars** (holds) Several courses re-balanced together share one room: the free slots, the day room,
-  the day limit, one lab a day and the weekly budget. Each keeps its own target, deadline, days off and order.
+  the day limit, one lab a day and the weekly budget. Each keeps its own target, deadline, days off and order, and
+  the order holds inside a course, never between two, on a day as over the days.
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "takes the courses after the first in order of priority, each with its own target and deadline"
+  Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "sessions of two courses keep the order of each course, not of the courses"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a course named second keeps the slots it has in a window the first course does not use"
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a course on pause takes none of those days; the other course studies on them"
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "the order holds inside each course and never between two"
   Pin: `apps/mcp/src/server.test.ts` "rebalance_calendar with further courses answers one update naming them all, and a report per course"

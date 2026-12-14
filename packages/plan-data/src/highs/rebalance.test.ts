@@ -700,6 +700,33 @@ describe('several courses in one room', () => {
     expectShared(plan, request, result)
   })
 
+  test('a course named second keeps the slots it has in a window the first course does not use', async () => {
+    // c0 studies two hours at 20:00 and c1 an hour at 07:00, every weekday for four weeks.
+    const evenings = weekdays('c0', 20, 20).map((e) => ({ ...e, end: toLocalString(parseLocal(e.end) + HOUR) }))
+    const plan = {
+      ...planOf([...evenings, ...weekdays('c1', 20, 7)]),
+      meta: { ...planOf([]).meta, weeklyBudgetHours: 40 },
+    }
+    const windows = WORK_DAYS.flatMap((day) => [
+      { day, from: '07:00', to: '08:00' },
+      { day, from: '20:00', to: '22:00' },
+    ])
+    const request = both({ windows, intoHours: true })
+    const result = await rebalance(plan, request, parseLocal('2026-12-07T06:00'))
+    expect(result.moves.filter((m) => m.uid.startsWith('c1'))).toEqual([])
+    expect(result.courses?.map((c) => c.report.finish)).toEqual(['2027-01-01', '2027-01-01'])
+    const towards = await rebalance(
+      plan,
+      both({
+        windows,
+        intoHours: true,
+        also: [{ calendar: 'c1', target: { mode: 'deadline' }, deadline: '2027-01-04' }],
+      }),
+      parseLocal('2026-12-07T06:00'),
+    )
+    expect(towards.courses?.map((c) => c.report.late)).toEqual([0, 0])
+  })
+
   test('a course on pause takes none of those days; the other course studies on them', async () => {
     const plan = planOf([...weekdays('c0', 3, 11), ...weekdays('c1', 3, 12)])
     const paused = {
