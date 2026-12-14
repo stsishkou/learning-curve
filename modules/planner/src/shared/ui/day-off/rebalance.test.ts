@@ -5,8 +5,10 @@ import { expect, test } from 'vitest'
 
 import { rebalanceAround, type Rebalance } from './rebalance'
 
-const open = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done && !e.rrule && e.start >= '2026-11-24'))
-const day = open.start.slice(0, 10)
+const open = fixturePlan.events.filter((e) => isSession(e) && !e.done && !e.rrule && e.start >= '2026-11-24')
+const coursesOn = (on: string) => new Set(open.filter((e) => e.start.startsWith(on)).map((e) => e.calendar))
+// A day two courses study on, so the second is asked on the plan with the first one's moves.
+const day = itemAt(open.filter((e) => coursesOn(e.start.slice(0, 10)).size > 1)).start.slice(0, 10)
 const after = planWithDay(fixturePlan, { kind: 'off', from: day })
 const courses = [...new Set(after.events.filter((e) => isSession(e) && e.start.startsWith(day)).map((e) => e.calendar))]
 
@@ -50,11 +52,10 @@ test('each course is re-balanced in turn, from that day, at its pace, on the pla
   if (outcome?.kind !== 'ready') return
   expect(outcome.moves.length).toBeGreaterThan(0)
   expect(outcome.courses.map((c) => c.calendar)).toEqual(courses)
-  const [, second] = host.asked
-  if (second) {
-    const firstMove = itemAt(outcome.moves)
-    expect(second.plan.events.find((e) => e.uid === firstMove.uid)?.start).toBe(firstMove.start)
-  }
+  expect(courses.length).toBeGreaterThan(1)
+  const firstMove = itemAt(outcome.moves)
+  expect(after.events.find((e) => e.uid === firstMove.uid)?.calendar).toBe(courses[0])
+  expect(itemAt(host.asked, 1).plan.events.find((e) => e.uid === firstMove.uid)?.start).toBe(firstMove.start)
 })
 
 test('a pace that makes a course late is asked again towards its deadline, and the fewer late is kept', async () => {
