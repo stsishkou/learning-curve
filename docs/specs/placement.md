@@ -1,0 +1,55 @@
+# Placement rules
+
+Reviewed: 2026-12-14 at f78898f. Prefix: PL. Why and how: the design
+`docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
+`.claude/skills/planner-scheduling/features/placement/free-slot.md` and `README.md` beside it.
+
+The placers other than re-balance: the free slot (the event card's offers, the one-click move of the Today card and
+the week review, the next sitting of a session) and what follows a take ahead. Re-balance and its room are in
+`docs/specs/rebalance.md` and `docs/specs/rebalance-room.md`; the take ahead itself is MAC-take-ahead in
+`docs/specs/desktop-app.md`.
+
+## Terms
+
+- **slot**: a run of free slots (the term of `docs/specs/rebalance-room.md`) as long as the session it is for.
+- **one-click move**: «Перенести в ближайшее свободное время» in the menu of a session in the Today card or the week
+  review.
+- **take ahead**: a `session.pull`, which moves a session of a later day to now and its course up behind it.
+
+## The free slot
+
+- **PL-slot-windows** (holds) A slot never spans the gap between two study windows of a day.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a day with several windows offers each of them, and no slot spans the gap between two"
+- **PL-slot-midnight** (holds) A window past midnight offers slots up to its end, clear of what is busy after midnight.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a window past midnight offers a slot that runs past it, clear of what is busy after midnight"
+- **PL-slot-own-week** (holds) A session moved inside its own week adds nothing to it, so a week over the budget
+  still takes it.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session moved inside its own week adds nothing to it, so a week over the budget still takes it"
+- **PL-slot-hour** (holds) Each day is tried at the session's own hour first, then at the times nearest to it.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the preferred hour wins when it is free, and the own calendar blocks a slot"
+- **PL-slot-day-limit** (planned) A slot for a session never takes its study day past the day limit; a session moved
+  inside its own study day adds nothing to it.
+  Open: the design, ruling 17
+- **PL-later-only** (holds) A session that has not started is offered later times only, never its own or an earlier
+  one; a take ahead is how a session comes earlier.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session that has not started is offered a later time, never its own or an earlier one"
+  Why: the owner, 14 Dec (ruling 18): "The free-slot button stays later-only; Take ahead pulls earlier."
+
+## The offers
+
+- **PL-card-two-offers** (holds) The event card's «Найти свободное время» offers the first slot inside the budget
+  and, when one comes in an earlier week, the sooner slot over it with the hours the week then holds.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a new session goes past the full weeks to the time nearest its hour, and the sooner slot is named too"
+- **PL-next-nearest** (planned) A one-click move takes the nearest slot, the sooner one over the budget when there
+  is one.
+  Open: the design, ruling 17
+- **PL-next-says-over** (planned) After a one-click move, the line under the list it was pressed in names the slot
+  and, when it takes its week over the budget, the hours over («+1 ч сверх недели»).
+  Open: the design, ruling 17
+
+## After a take ahead
+
+- **PL-pull-offer** (planned) While the step at the history's cursor is a take ahead stored today and its course has
+  open sessions after now, the planner offers to re-balance them; it never re-balances by itself, the offer opens
+  the re-balance preview of that course, and Apply stores one step.
+  Open: the design, ruling 19
