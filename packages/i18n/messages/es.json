@@ -1607,6 +1607,8 @@
   ],
   "day_off_ask_failed": "No se pudo calcular: {reason}",
   "day_off_ask_what_moves": "Qué se mueve",
+  "day_off_ask_title": "Estos días quedarán sin estudio",
+  "day_off_ask_intro": "Este cambio deja sin estudio días con sesiones abiertas. Guárdalo con lo que pasa con ellas, o cancélalo.",
   "days_off_error_order": "El último día no puede ser anterior al primero.",
   "days_off_repeat": "Repetición",
   "days_off_repeat_none": "No se repite",

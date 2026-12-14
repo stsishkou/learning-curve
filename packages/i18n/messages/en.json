@@ -1607,6 +1607,8 @@
   ],
   "day_off_ask_failed": "Could not work it out: {reason}",
   "day_off_ask_what_moves": "What moves",
+  "day_off_ask_title": "These days will be kept free of study",
+  "day_off_ask_intro": "This change keeps study off days that have open sessions. Save it with what happens to them, or cancel it.",
   "days_off_error_order": "The last day must not be before the first.",
   "days_off_repeat": "Repeats",
   "days_off_repeat_none": "Does not repeat",
