@@ -50,11 +50,12 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
 
 - **SYNC-from-cycle** (holds) The web server reads every signed-in connection with reading access every 10 minutes,
   skipping one read less than five minutes before; Sync now and the page's own loop read too, unless the last read is
-  less than a minute old; saving the choice reads at once.
+  less than a minute old; saving the choice reads at once, and again after a read that was running.
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "Sync now reads at most once a minute; the server cycle leaves alone a read under five minutes old"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "a save that shows calendars reads them at once; the list leaves out the copies the planner made there"
   Pin: `apps/web/src/server/reading.ts` "const EVERY_MS = 10 * 60_000"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "reads asked for at once share one read of the account"
+  Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "a save made while a read runs reads again after it, so the calendars it shows are read"
 - **SYNC-from-kept** (holds) What a read found is kept in `account-calendars.json` beside `sync.json`, one part per
   connection, and the MCP server and a restarted web server use it as it is.
   Pin: `packages/plan-data/src/google/google-from.test.ts` "a shown calendar’s events are kept in the plan’s folder and drawn as another calendar, read-only"

@@ -363,11 +363,14 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
   }
 
   const reading = new Map<string, Promise<void>>()
+  const readNext = new Map<string, Promise<void>>()
   const afterRound = new WeakMap<Promise<unknown>, Promise<Result<CalendarStatus, PlanFailure>>>()
 
   /**
    * Reads `id`'s account for the owner's plan unless its last read is younger than `fresh` ms; a read asked for while
-   * one runs joins it. Nothing is read where the plan cannot be written: the other calendars are the owner's alone.
+   * one runs joins it, except one asked for at once (`fresh` 0), which reads again after it: the running read took the
+   * shown calendars before what asked for it was saved. Nothing is read where the plan cannot be written: the other
+   * calendars are the owner's alone.
    */
   async function readIfOld(actor: Actor, id: string, fresh: number): Promise<void> {
     const place = await ownPlace(ports, actor)
@@ -377,7 +380,18 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
     const key = `${place.value.id}/${id}`
     const { readAt } = await ports.syncState.accountRead(place.value.id, id)
     const running = reading.get(key)
-    if (running) return running
+    if (running && fresh > 0) return running
+    if (running) {
+      const queued = readNext.get(key)
+      if (queued) return queued
+      const next = (async () => {
+        await quietly(running)
+        readNext.delete(key)
+        await readIfOld(actor, id, 0)
+      })()
+      readNext.set(key, next)
+      return next
+    }
     if (readAt !== undefined && ports.clock.now() - readAt < fresh) return
     const read = (async () => {
       try {

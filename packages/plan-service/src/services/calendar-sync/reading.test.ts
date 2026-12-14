@@ -1,5 +1,5 @@
 import { parseLocal } from '@lc/plan-domain'
-import { LEGACY_CHOICES, parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
+import { choicesOf, LEGACY_CHOICES, parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
 import { expect, test, vi } from 'vitest'
 
 import { DEFAULT_PLAN, LOCAL_ACTOR } from '../../actor'
@@ -15,6 +15,17 @@ const MINUTE = 60_000
 function value<T>(result: Result<T, unknown>): T {
   if (!result.ok) throw new Error(`The call failed: ${JSON.stringify(result.error)}`)
   return result.value
+}
+
+const nothing = (): void => undefined
+
+/** A promise and the call that resolves it. */
+function deferred() {
+  let resolve = nothing
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+  return { promise, resolve: () => resolve() }
 }
 
 const STRETCH = { from: parseLocal('2026-12-14T00:00'), to: parseLocal('2026-12-21T00:00') }
@@ -147,6 +158,35 @@ test('reads asked for at once share one read of the account', async () => {
   clock.now += 5 * MINUTE
   await Promise.all([calendars.readAll(actor), calendars.readAll(actor), calendars.sync(actor, 'outlook')])
   expect(listed).toHaveBeenCalledTimes(2)
+})
+
+test('a save made while a read runs reads again after it, so the calendars it shows are read', async () => {
+  const { show, calendars, others, clock, listed, account, ports, ids } = await reading()
+  await show([ids.main])
+  clock.now += 5 * MINUTE
+  const entered = deferred()
+  const held = deferred()
+  listed.mockImplementationOnce(async () => {
+    entered.resolve()
+    await held.promise
+    return account.reader.calendars()
+  })
+  const cycle = calendars.readAll(actor)
+  // The cycle's read has taken the shown calendars and waits on the account's list.
+  await entered.promise
+  const saved = show([ids.main, ids.birthdays])
+  await vi.waitFor(async () => {
+    const sync = await ports.syncState.calendarSync(DEFAULT_PLAN, 'outlook')
+    expect(choicesOf(sync).shown).toContain(ids.birthdays)
+  })
+  // Everything in memory answers at once: one turn later the save has asked for its read.
+  await new Promise((done) => setTimeout(done, 0))
+  held.resolve()
+  await cycle
+  const status = await saved
+  expect(status.choices.shown).toEqual([ids.main, ids.birthdays])
+  expect(value(await others.shown(actor, STRETCH.from, STRETCH.to)).events.map((e) => e.title)).toContain('Mum')
+  expect(listed).toHaveBeenCalledTimes(3)
 })
 
 test('a read that fails keeps the events read before, still shown, and says what failed', async () => {
