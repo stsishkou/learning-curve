@@ -32,3 +32,19 @@ export {
   type NoteLocale,
   type NoteSection,
 } from './sections'
+export {
+  NOTE_VERSIONS_VERSION,
+  VERSION_DAYS,
+  VERSION_GAP_MS,
+  VERSIONS_MAX_TEXT,
+  VERSIONS_PER_NOTE,
+  deletedNotes,
+  keepVersion,
+  lastRevision,
+  linesGone,
+  parseNoteVersions,
+  versionsOf,
+  type DeletedNote,
+  type KeepHow,
+  type NoteVersion,
+} from './versions'
