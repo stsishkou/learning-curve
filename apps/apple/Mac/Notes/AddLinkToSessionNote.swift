@@ -25,7 +25,7 @@ struct AddLinkToSessionNote: AppIntent {
                 }
                 return tab
             },
-            clipboard: { NSPasteboard.general.string(forType: .string).flatMap(ClipboardLink.parse) }
+            clipboard: ClipboardProbe.link
         )
         guard let picked else { throw NoteIntentError.noLink }
         let title = try await AppModel.shared.appendNow(.resources, picked.url.absoluteString, title: picked.title)
