@@ -124,13 +124,15 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
     }
   }
 
-  async function apply(files: IncomingFile[], choices: readonly ImportAction[]) {
+  async function apply(files: IncomingFile[], previewed: readonly ImportRow[], choices: readonly ImportAction[]) {
     setBusy(true)
     try {
       const rows = await notes.source.applyImport(
         files.map((file, i) => {
           const action = choices[i]
-          return action ? { ...file, action } : file
+          // A default is not sent: the server decides it again over the note as it is now, so a line added since the
+          // preview is not replaced.
+          return action && action !== previewed[i]?.action ? { ...file, action } : file
         }),
       )
       setImporting({ step: 'done', count: rows.filter((r) => acts(r, r.action)).length })
@@ -262,7 +264,7 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                   className="justify-self-start"
                   disabled={busy}
                   label={m.notes_import_apply({ count: taken.length })}
-                  onClick={() => void apply(importing.files, importing.choices)}
+                  onClick={() => void apply(importing.files, importing.rows, importing.choices)}
                 />
               ) : (
                 <p className="text-[13.5px] text-muted">{m.notes_import_nothing()}</p>

@@ -128,9 +128,8 @@ export const RemovedApart: Story = {
 export const ImportPreviewsFirst: Story = {
   play: async ({ canvasElement, args }) => {
     const ui = within(canvasElement)
-    const file = new File(['---\nuid: "certs-016@learning-curve"\n---\n\n- new text\n'], 'second.md', {
-      type: 'text/markdown',
-    })
+    const text = '---\nuid: "certs-016@learning-curve"\n---\n\n- new text\n'
+    const file = new File([text], 'second.md', { type: 'text/markdown' })
     await userEvent.upload(ui.getByLabelText(m.notes_import()), file)
     const shown = await ui.findByRole('status', { name: m.notes_import_preview() })
     await expect(shown).toHaveTextContent(m.notes_import_diverged())
@@ -140,9 +139,7 @@ export const ImportPreviewsFirst: Story = {
     await expect(choice).toHaveValue('add')
     await expect(args.notes.source.applyImport).not.toHaveBeenCalled()
     await userEvent.click(within(shown).getByRole('button', { name: m.notes_import_apply({ count: 1 }) }))
-    await expect(args.notes.source.applyImport).toHaveBeenCalledWith([
-      expect.objectContaining({ name: 'second.md', action: 'add' }),
-    ])
+    await expect(args.notes.source.applyImport).toHaveBeenCalledWith([{ name: 'second.md', text }])
     await expect(await ui.findByText(m.notes_import_done({ count: 1 }))).toBeInTheDocument()
   },
 }
@@ -172,8 +169,9 @@ export const ImportChoosesPerFile: Story = {
   args: { notes: notesOf(written, true, choices) },
   play: async ({ canvasElement, args }) => {
     const ui = within(canvasElement)
+    const text = '---\nuid: "x"\n---\n\ntext\n'
     const files = ['first.md', 'second.md', 'stray.md', 'third.md'].map(
-      (name) => new File(['---\nuid: "x"\n---\n\ntext\n'], name, { type: 'text/markdown' }),
+      (name) => new File([text], name, { type: 'text/markdown' }),
     )
     await userEvent.upload(ui.getByLabelText(m.notes_import()), files)
     const shown = await ui.findByRole('status', { name: m.notes_import_preview() })
@@ -183,11 +181,13 @@ export const ImportChoosesPerFile: Story = {
     await userEvent.selectOptions(edited, 'skip')
     await expect(within(shown).getByRole('option', { name: m.notes_import_add_new() })).toBeInTheDocument()
     await userEvent.click(within(shown).getByRole('button', { name: m.notes_import_apply({ count: 2 }) }))
+    // Only the choice the person changed goes with its file: the server decides the rest again, against the note as
+    // it is when Import is pressed.
     await expect(args.notes.source.applyImport).toHaveBeenCalledWith([
-      expect.objectContaining({ name: 'first.md', action: 'skip' }),
-      expect.objectContaining({ name: 'second.md', action: 'add' }),
-      expect.objectContaining({ name: 'stray.md', action: 'skip' }),
-      expect.objectContaining({ name: 'third.md', action: 'add' }),
+      { name: 'first.md', text, action: 'skip' },
+      { name: 'second.md', text },
+      { name: 'stray.md', text },
+      { name: 'third.md', text },
     ])
   },
 }
