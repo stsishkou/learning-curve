@@ -1,6 +1,6 @@
 # Creating events and courses
 
-Reviewed: 2026-12-09 at 4c1e38c. Source of truth:
+Reviewed: 2026-12-15 at febf120. Source of truth:
 
 - `modules/planner/src/features/edit-event/` and `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.tsx`;
 - `packages/plan-domain/src/core/quick-event.ts` and `packages/plan-domain/src/core/course-plan.ts`;
@@ -17,6 +17,7 @@ Reviewed: 2026-12-09 at 4c1e38c. Source of truth:
 - **3 Dec:** "some learnign session is going to be started at the 23.00 of current day but finished at 01.00 (next day), it should not be an error, system has to let user to follow that approach". The ruling: an end time before the start is the next day; an end equal to the start stays an error.
 - **4 Dec:** "course should have some finish deate, probably, not deadline, but ~planned date to be finished". So New course gives a course a planned finish, the day of its last session; the person can change or clear it, and a re-plan does not move it (`docs/growing-plan-research.md` §6, answer 3).
 - **6 Dec:** "Looks like I don't see a setting for the reminders, it is expected to have for events set up". So an event sets its own reminder in its form, and reminders are switched on in Settings, not only in the ⋮ menu.
+- **14 Dec (D7):** a session's brief comes from its stored text, and a new course asks for a goal; agents draft goals as proposals the person accepts, never stored silently.
 - **1 Dec:** "improve edit event and new event window (wider and align controls). Add option to handle full day instead of selecting it by time. And from to also for range of busy time / vacation / ill / day off".
 
 ## Now
@@ -36,6 +37,7 @@ Reviewed: 2026-12-09 at 4c1e38c. Source of truth:
   - It takes a pasted Google Skills path, or one module per line (`Title — 2h 30m`). Buttons mark lines as Lab, Quiz or Exam.
   - A preview shows the rules each session breaks before anything is added.
   - The whole course is stored as one undoable step and placed by `planCourse`.
+  - Each module of the list gets «Готово, когда» and a link (15 Dec, D7). They are kept by module title and written into every session of the module as `Module: <link>` after `Course:`, and `Done: <goal>` after the generated line (LOOP-new-course-goal in `docs/specs/session-loop.md`). The count of modules without a goal is shown; none is required.
   - It gets a planned finish, the day of its last session (SC-finish-on-add). The Timeline's course panel changes or clears it (SC-finish-edit); the New course form does not show it yet.
 - **Continue a session.** An unfinished session gets a linked sitting, booked from its dialog or from Focus (`session.continue`).
 - **Take ahead.** Focus and the Mac app pull a later session to now (`session.pull`, `packages/plan-domain/src/focus/pull.ts`).
@@ -61,4 +63,4 @@ Reviewed: 2026-12-09 at 4c1e38c. Source of truth:
 
 ## Lessons
 
-None yet.
+- **A module's goal is keyed by its title, not its row.** Editing the pasted list re-parses it; keyed by index, a goal would move to whichever module now stands in that row.

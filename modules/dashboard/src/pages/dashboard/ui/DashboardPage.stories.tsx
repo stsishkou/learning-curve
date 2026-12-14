@@ -1,5 +1,7 @@
 import { m } from '@lc/i18n/messages'
+import { HOUR, parseLocal, shownPlan, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { studyHoursOffer } from '@lc/plan-domain/insights'
 import { changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
@@ -204,5 +206,52 @@ export const NoMarkPaintsTheStoredColour: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('svg')).not.toBeNull())
     await expect(paintingStored(canvasElement, changedInThisTheme())).toEqual([])
+  },
+}
+
+/** A done session the stopwatch measured from `began` in `calendar`, planned at an hour */
+const measuredIn = (calendar: string, began: string): PlanEvent => ({
+  uid: `measured-${calendar}-${began}@learning-curve`,
+  calendar,
+  title: `Measured ${began.slice(5)}`,
+  start: began,
+  end: toLocalString(parseLocal(began) + HOUR),
+  description: '',
+  kind: 'study',
+  availability: 'busy',
+  done: true,
+  measured: true,
+  began,
+  actual: 50,
+})
+const hiddenMeasured: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) => (c.id === 'hfllm' ? { ...c, hidden: true } : c)),
+  events: [
+    ...fixturePlan.events,
+    measuredIn('certs', '2026-11-16T09:40'),
+    measuredIn('certs', '2026-11-17T20:30'),
+    measuredIn('hfllm', '2026-11-18T07:10'),
+    measuredIn('hfllm', '2026-11-19T22:00'),
+  ],
+}
+
+/**
+ * Where you study counts a hidden course's measured sessions too, as Settings does: the study windows hold every
+ * course, so the two say the same numbers while the charts leave the hidden course out.
+ */
+export const StudyHoursCountHiddenCourses: Story = {
+  args: { plan: hiddenMeasured },
+  play: async ({ canvasElement }) => {
+    const whole = studyHoursOffer(hiddenMeasured, fixtureNow)
+    await expect(whole.measured).toBeGreaterThan(studyHoursOffer(shownPlan(hiddenMeasured), fixtureNow).measured)
+    const heading = await within(canvasElement).findByRole('heading', { name: m.dash_hours_title() })
+    const card = heading.closest('section')
+    if (!card) throw new Error('No card around the heading')
+    await expect(
+      within(card).getByText(m.study_hours_outside({ outside: whole.outside, measured: whole.measured }), {
+        exact: false,
+      }),
+    ).toBeInTheDocument()
   },
 }

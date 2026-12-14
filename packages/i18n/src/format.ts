@@ -80,6 +80,9 @@ export function fmtRatio(ratio: number): string {
   return `${fmtFactor(ratio)} · ${ratio > 1 ? m.ratio_longer({ percent }) : m.ratio_shorter({ percent })}`
 }
 
+/** A share as a whole percent: `25 %`, `25%`. */
+export const fmtPercent = (share: number) => new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(share)
+
 /** ▲ for a time longer than its plan, ▼ for a shorter one, nothing where `fmtRatio` reads as planned. */
 export const fmtDirection = (ratio: number) =>
   Math.round(Math.abs(ratio - 1) * 100) === 0 ? '' : ratio > 1 ? '▲' : '▼'

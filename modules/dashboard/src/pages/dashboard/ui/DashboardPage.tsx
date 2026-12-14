@@ -29,6 +29,7 @@ import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
 import { RatioStrip } from '../../../widgets/ratio-strip'
 import { StatTiles } from '../../../widgets/stat-tiles'
+import { StudyHours } from '../../../widgets/study-hours'
 import { StudyStreak } from '../../../widgets/study-streak'
 import { WeekOutcomes } from '../../../widgets/week-outcomes'
 import { WeeklyLoad } from '../../../widgets/weekly-load'
@@ -48,6 +49,8 @@ interface Props {
   onCatchUp?: (() => void) | undefined
   /** Present when the host can open Reschedule from a day, `YYYY-MM-DD`, with the calendar to re-balance */
   onReschedule?: ((target: { from: string; calendar?: string | undefined }) => void) | undefined
+  /** Present when the host can open the planner's Settings, where the study time is set */
+  onStudyTime?: (() => void) | undefined
 }
 
 // The negative margins take the bar to the edges of the page padding, as the page header does.
@@ -74,6 +77,7 @@ export function DashboardPage({
   onFillTimes,
   onCatchUp,
   onReschedule,
+  onStudyTime,
 }: Props) {
   const clock = useNow()
   const now = fixed ?? clock
@@ -189,6 +193,9 @@ export function DashboardPage({
         />
         <CourseBars plan={plan} now={now} byLabel={labelled && byLabel} />
       </div>
+
+      {/* The study windows hold every course, hidden or not: the card counts what Settings offers from. */}
+      <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />
 
       <ModuleOverruns plan={plan} />
 

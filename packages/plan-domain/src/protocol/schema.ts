@@ -144,6 +144,11 @@ const DESCRIPTION: Schema = {
     'Notes of the event. For a course session, three parts on separate lines: "Course: <URL of the course>", "Module: <URL of the module>", then a goal of one to three lines that ends with a line "Done: <how to tell the session is finished>". Leave out a URL line that is not known; never invent a URL. Empty for other events.',
 }
 
+const PATCH_DESCRIPTION: Schema = {
+  ...DESCRIPTION,
+  description: `${String(DESCRIPTION.description)} For a session already in the plan, keep its "Done:" lines as they are: a new goal is sent with \`goal.draft\`, and a patch that adds, changes or removes one is refused.`,
+}
+
 const AVAILABILITY: Schema = {
   enum: ['busy', 'free'],
   description:
@@ -208,6 +213,13 @@ const EVENT: Schema = {
       maximum: 1440,
       description:
         'Minutes the session was first planned with, once a change made it longer or shorter. Kept by the app: read it, never send it.',
+    },
+    goalDraft: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 300,
+      description:
+        'A goal drafted for the session with `goal.draft` and not answered yet: the person keeps, edits or drops it in the planner. Not the goal until kept; the goal is the `Done:` line of the description.',
     },
     from: {
       type: 'string',
@@ -540,7 +552,7 @@ const CHANGES: Schema[] = [
           minProperties: 1,
           properties: {
             title: TITLE,
-            description: DESCRIPTION,
+            description: PATCH_DESCRIPTION,
             start: LOCAL_TIME,
             end: LOCAL_TIME,
             calendar: { type: 'string', description: 'Moves the event to another calendar: its `id`.' },
@@ -859,6 +871,33 @@ const CHANGES: Schema[] = [
     },
     ['id', 'pauses'],
   ),
+  change(
+    'goal.draft',
+    'Drafts a goal for sessions that have none: each waits on its session until the person keeps, edits or drops it in the planner, and the description stays as it is until they keep it. Only for sessions; never write a drafted goal into a description yourself.',
+    {
+      goals: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 400,
+        items: {
+          type: 'object',
+          required: ['uid', 'goal'],
+          additionalProperties: false,
+          properties: {
+            uid: UID,
+            goal: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 300,
+              description:
+                'One line: how to tell the session is finished, drawn from its title, its module and its place in the module.',
+            },
+          },
+        },
+      },
+    },
+    ['goals'],
+  ),
   change('plan.rename', 'Gives the plan another name.', { title: { type: 'string', minLength: 1, maxLength: 80 } }, [
     'title',
   ]),
@@ -885,8 +924,18 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.labels',
   'calendar.finish',
   'calendar.pause',
+  'goal.draft',
   'plan.rename',
 ] as const
+
+/** Changes only the person makes, in the planner: an update that carries one is refused with the reason. */
+export const PERSON_ONLY_CHANGES: Readonly<Record<string, string>> = {
+  'goal.decide': "goal.decide is the person's answer in the planner; send goal.draft",
+}
+
+/** Why an update's `event.patch` may not touch the `Done:` lines of a session already in the plan. */
+export const GOAL_PATCH_REFUSAL =
+  "the goal of a session in the plan is the person's: leave its Done: lines as they are and send goal.draft with the new goal"
 
 /** Schema of an update: what a chat or a tool returns to change the plan. Also the input of the MCP tools. */
 export const UPDATE_SCHEMA: Schema = {

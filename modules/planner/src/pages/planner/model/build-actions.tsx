@@ -54,6 +54,7 @@ export type DialogName =
   | 'daysOff'
   | 'course'
   | 'notes'
+  | 'goalDrafts'
 
 interface Context {
   nav: PlannerViewState

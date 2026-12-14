@@ -1,4 +1,5 @@
 import { MIN_LOGGED } from '../core/accuracy'
+import { goalOf } from '../core/brief'
 import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { isSession, plannedHours } from '../core/progress'
 import { studyTimeOf } from '../core/study-time'
@@ -34,8 +35,13 @@ function calendarLines(plan: Plan): string[] {
     const sessions = plan.events.filter((e) => e.calendar === c.id && isSession(e))
     const left = sessions.filter((e) => !e.done)
     const titles = c.short ? `, short name: "${c.short}"` : ''
+    const goalless = left.filter((e) => goalOf(e) === null)
+    const drafted = goalless.filter((e) => e.goalDraft !== undefined).length
+    const goals = goalless.length
+      ? `, ${goalless.length} not done without a goal${drafted ? ` (${drafted} with a draft waiting)` : ''}`
+      : ''
     const facts = sessions.length
-      ? `${sessions.length} sessions, ${left.length} not done (${left.reduce((sum, e) => sum + plannedHours(e), 0)} h)${titles}`
+      ? `${sessions.length} sessions, ${left.length} not done (${left.reduce((sum, e) => sum + plannedHours(e), 0)} h)${goals}${titles}`
       : 'no sessions'
     const labels = c.labels?.length ? `, labels: ${c.labels.map((label) => `"${label}"`).join(', ')}` : ''
     const finish = c.finish ? `, planned finish: ${c.finish}` : ''
@@ -252,9 +258,22 @@ The changes you can use:
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
 | \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
+| \`goal.draft\` | Drafts a goal, one line each, for the sessions in \`goals\` (\`uid\`, \`goal\`); the person keeps, edits or drops each in the planner |
 | \`plan.rename\` | Gives the plan another \`title\` |
 
 The JSON Schema of the update describes every field; follow it when you have it.
+
+## Goals of sessions
+
+A session's goal is its \`Done:\` line. The calendars above count the open sessions without one. To give them a
+goal, send \`goal.draft\` with one line per session: how to tell that session is finished, drawn from its title, its
+module and its place in the module; never invent a URL. A session with \`goalDraft\` already has a draft waiting:
+leave it. The person keeps, edits or drops each draft in the planner; \`goal.decide\` is theirs alone and an update
+that carries it is refused. Never write a goal into a description yourself: an \`event.patch\` that adds, changes or
+removes a \`Done:\` line of a session already in the plan is refused. A new event you add keeps the description you
+give it.
+
+${code({ type: 'goal.draft', goals: [{ uid, goal: 'конспект модуля готов, три вопроса к следующей части записаны' }] })}
 
 ## How to add a new course
 

@@ -974,7 +974,6 @@
   "notes_import_long": "длиннее, чем вмещает заметка: конец будет обрезан",
   "focus_on": "В фокус: {title}",
   "missed": "не отмечено",
-  "reviews_offer": "Модуль «{title}» пройден. Запланировать три коротких повтора, чтобы он не забылся?",
   "reviews_plan": "Запланировать повторы",
   "reviews_decline": "Не нужно для этого модуля",
   "reviews_more": [
@@ -1539,8 +1538,6 @@
   "review_save": "Сохранить итоги",
   "review_update": "Обновить итоги",
   "review_saved": "Сохранено вместе с цифрами недели",
-  "last_week_unreviewed": "Итоги прошлой недели ({dates}) ещё не подведены",
-  "last_week_review": "Подвести итоги",
   "history_week_reviewed": "Итоги недели: {week}",
   "dash_outcomes": "Недели: план и что получилось",
   "dash_outcomes_hint": "Часы каждой недели: по плану, сделано и сколько ушло на самом деле. Неделя с итогами показывает цифры, сохранённые с ними.",
@@ -2014,5 +2011,192 @@
   "sync_mode_of": "Как хранится {name}",
   "integrations_choose": "Выберите календари для отправки",
   "integrations_add_account": "Добавить ещё один аккаунт {app}",
-  "google_step_scope_email": "Вход также спрашивает ваш адрес (openid, email), чтобы назвать подключение; их настраивать не нужно."
+  "google_step_scope_email": "Вход также спрашивает ваш адрес (openid, email), чтобы назвать подключение; их настраивать не нужно.",
+  "history_goal_drafted": "Предложена цель: {name}",
+  "history_goals_drafted": "Предложено целей: {count}",
+  "history_goals_decided": "Ответ на цели: оставлено {kept}, убрано {dropped}",
+  "course_goals": "Цели модулей",
+  "course_goals_hint": "Как понять, что модуль пройден? Цель встанет в каждое занятие модуля строкой «Done: …». Пустые можно оставить: цель потом предложит агент.",
+  "course_goal_done": "Готово, когда",
+  "course_goal_link": "Ссылка",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Без цели: {count} модуль из {total}.",
+        "countPlural=few": "Без цели: {count} модуля из {total}.",
+        "countPlural=many": "Без цели: {count} модулей из {total}.",
+        "countPlural=*": "Без цели: {count} модуля из {total}."
+      }
+    }
+  ],
+  "brief_title": "О занятии",
+  "brief_done_when": "Готово, когда",
+  "brief_goal_line": "Цель: {goal}",
+  "brief_draft_title": "Цель от агента — ждёт вашего ответа",
+  "brief_edit_goal": "Изменить цель",
+  "brief_keep": "Оставить",
+  "brief_drop": "Убрать",
+  "brief_part": "часть {index} из {count}",
+  "brief_module_length": "модуль {time}",
+  "open_module": "Открыть модуль",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Цели от агента: {count} занятие «{name}» ждёт ответа",
+        "countPlural=few": "Цели от агента: {count} занятия «{name}» ждут ответа",
+        "countPlural=many": "Цели от агента: {count} занятий «{name}» ждут ответа",
+        "countPlural=*": "Цели от агента: {count} занятия «{name}» ждут ответа"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Цели от агента: {count} занятие ждёт ответа",
+        "countPlural=few": "Цели от агента: {count} занятия ждут ответа",
+        "countPlural=many": "Цели от агента: {count} занятий ждут ответа",
+        "countPlural=*": "Цели от агента: {count} занятия ждут ответа"
+      }
+    }
+  ],
+  "goal_drafts_review": "Посмотреть",
+  "goal_drafts_title": "Цели от агента",
+  "goal_drafts_hint": "Оставьте, поправьте или уберите. Оставленная цель встанет в описание занятия строкой «Done: …». Ответ — один шаг, его можно отменить.",
+  "goal_drafts_field": "Цель: {title}",
+  "goal_drafts_dropping": "Не отмеченные ({count}) будут убраны.",
+  "goal_drafts_drop_all": "Убрать все",
+  "goal_drafts_keep": "Оставить {count}",
+  "goal_drafts_none": "Целей, ждущих ответа, нет.",
+  "study_hours_title": "Где вы занимаетесь на деле",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "Вне учебного времени начато {outside} из {measured} измеренного занятия.",
+        "measuredPlural=few": "Вне учебного времени начато {outside} из {measured} измеренных занятий.",
+        "measuredPlural=many": "Вне учебного времени начато {outside} из {measured} измеренных занятий.",
+        "measuredPlural=*": "Вне учебного времени начато {outside} из {measured} измеренных занятий."
+      }
+    }
+  ],
+  "study_hours_real": "Реальные часы: {hours}.",
+  "study_hours_apply": "Поставить эти часы",
+  "study_hours_filled": "Часы в редакторе — сохраните, чтобы оставить.",
+  "study_hours_none_move": "Занятия не сдвинутся.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Занятия не сдвинутся; вне этих часов окажется {count} открытое — его можно перестроить в «Перепланировать».",
+        "countPlural=few": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать».",
+        "countPlural=many": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать».",
+        "countPlural=*": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать»."
+      }
+    }
+  ],
+  "study_hours_week": "Учебное время: {before} → {after} в неделю.",
+  "study_hours_below_budget": "Это меньше бюджета {budget}.",
+  "study_hours_night": "Часть этих часов — ночью, после полуночи: занятия могут встать и туда.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Пока измерено {count} занятие из {need} — по нему часы ещё не видны.",
+        "countPlural=few": "Пока измерено {count} занятия из {need} — по ним часы ещё не видны.",
+        "countPlural=many": "Пока измерено {count} занятий из {need} — по ним часы ещё не видны.",
+        "countPlural=*": "Пока измерено {count} занятия из {need} — по ним часы ещё не видны."
+      }
+    }
+  ],
+  "dash_hours_title": "Где и когда вы занимаетесь",
+  "dash_hours_hint": "Когда вы на деле начинали занятия, по секундомеру, на полосе с 05:00 до 05:00.",
+  "dash_hours_legend_window": "учебное время",
+  "dash_hours_legend_inside": "занятие в учебное время",
+  "dash_hours_legend_outside": "занятие вне его",
+  "dash_hours_none": "Измеренных занятий пока нет: секундомер в «Фокусе» запишет, когда вы занимаетесь на деле.",
+  "dash_hours_windows": "Учебное время: {windows}.",
+  "dash_hours_windows_guess": "Учебное время по догадке плана: {windows}.",
+  "dash_hours_set": "Настроить учебное время",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "в учебное время",
+  "dash_hours_outside_place": "вне учебного времени",
+  "dash_hours_list": "Измеренные занятия по порядку ({count})",
+  "dash_best_title": "Лучшие часы — только показ, план по ним не строится",
+  "dash_best_morning": "до 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "вечер и ночь",
+  "dash_best_part": "Часть дня",
+  "dash_best_sittings": "Занятий",
+  "dash_best_ratio": "Обычно",
+  "dash_best_paused": "Пауз на час",
+  "dash_best_unfinished": "Не успели",
+  "dash_best_unclear": "Пока не ясно · {count} из ~{need} измеренных.",
+  "dash_best_named": "Лучше всего идёт: {band} · {ratio} против {others} (n {count})",
+  "dash_best_no_gap": "Разницы между частями дня не видно (n {count}).",
+  "results_label": "Результаты",
+  "week_result": "Прошлая неделя ({dates}): {done} из {planned}",
+  "week_result_goals": "целей {met} из {total}",
+  "week_result_review": "Итоги",
+  "week_result_seen": "Просмотрено",
+  "module_result": "Модуль «{title}» пройден: {sessions}, {time}",
+  "module_result_bare": "Модуль «{title}» пройден",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие",
+        "countPlural=few": "{count} занятия",
+        "countPlural=many": "{count} занятий",
+        "countPlural=*": "{count} занятия"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} при плане {planned}",
+  "module_result_planned": "по плану {planned}",
+  "module_result_reviews": "повторы: {dates}"
 }

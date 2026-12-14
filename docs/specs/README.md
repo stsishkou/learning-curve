@@ -21,6 +21,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |
 | [event-selection.md](event-selection.md) | SEL | Selecting several events in the week, day and month grids and moving them together: picking, ending, moving, the bar and its help |
 | [calendar-sync.md](calendar-sync.md) | SYNC | Keeping the plan in Google Calendar or Outlook: the calendars on either side, the connections and what each receives, how a sign-in ends, and what the dialogs say |
+| [session-loop.md](session-loop.md) | LOOP | Before and after a session: its brief, a goal for every session (an agent's draft, New course), where the person really studies, «Лучшие часы», and results apart from what waits for an answer |
 | [look.md](look.md) | LOOK | How course colours are drawn in each theme, how a session's outcome (done, skipped, missed) is drawn, and what red means |
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
 

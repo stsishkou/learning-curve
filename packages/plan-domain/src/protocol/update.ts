@@ -1,11 +1,13 @@
+import { doneLines } from '../core/brief'
 import { PlanChangeError, applyChange, parseChange, type PlanChange } from '../core/changes'
 import { parseLocal } from '../core/dates'
 import { diffPlans, type PlanDiff } from '../core/diff'
 import { applyEdits, emptyEdits, isRecord } from '../core/edits'
+import { isSession } from '../core/progress'
 import { ruleWarnings, warningText, type RuleWarning } from '../core/rules'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
-import { UPDATE_CHANGE_TYPES, UPDATE_FORMAT } from './schema'
+import { GOAL_PATCH_REFUSAL, PERSON_ONLY_CHANGES, UPDATE_CHANGE_TYPES, UPDATE_FORMAT } from './schema'
 
 /** Changes to a plan as a chat or a tool returns them: the document `UPDATE_SCHEMA` describes. */
 export interface PlanUpdate {
@@ -51,8 +53,10 @@ const changesOf = (value: unknown): unknown[] | null => {
 /**
  * Reads an update from untrusted input: the document itself, or the text of an answer that holds it, usually in
  * a code block. Throws `PlanChangeError` that names the change at fault, so the message can go back to the chat.
+ * Given the plan it is for, as every door an agent writes through does, it also refuses an `event.patch` that
+ * adds, changes or removes a `Done:` line of a session in that plan: the goal goes through `goal.draft`.
  */
-export function parseUpdate(input: unknown): PlanUpdate {
+export function parseUpdate(input: unknown, plan?: Plan): PlanUpdate {
   const values = typeof input === 'string' ? jsonIn(input) : [input]
   if (!values.length) return fail('No JSON found: the update is a JSON object with a "changes" list')
   const value = values.find((candidate) => changesOf(candidate)) ?? values[0]
@@ -62,6 +66,8 @@ export function parseUpdate(input: unknown): PlanUpdate {
   const changes = raw.map((item, index) => {
     const type = isRecord(item) && typeof item.type === 'string' ? item.type : ''
     const where = `Change ${index + 1}${type ? ` (${type})` : ''}`
+    const personOnly = Object.hasOwn(PERSON_ONLY_CHANGES, type) ? PERSON_ONLY_CHANGES[type] : undefined
+    if (personOnly) return fail(`${where}: ${personOnly}`)
     if (type && !ALLOWED.includes(type)) return fail(`${where}: an update cannot carry this type of change`)
     try {
       return parseChange(item)
@@ -69,8 +75,23 @@ export function parseUpdate(input: unknown): PlanUpdate {
       return fail(`${where}: ${err instanceof Error ? err.message : String(err)}`)
     }
   })
+  if (plan) refuseGoalPatches(plan, changes)
   const summary = isRecord(value) && typeof value.summary === 'string' ? value.summary.trim() : ''
   return { format: UPDATE_FORMAT, summary, changes }
+}
+
+/** Throws at the first `event.patch` whose description changes the `Done:` lines of a session in `plan`. */
+function refuseGoalPatches(plan: Plan, changes: readonly PlanChange[]): void {
+  const sessions = new Map(plan.events.filter(isSession).map((e) => [e.uid, e.description]))
+  for (const [index, change] of changes.entries()) {
+    if (change.type !== 'event.patch' || change.patch?.description === undefined) continue
+    const before = sessions.get(change.uid)
+    if (before === undefined) continue
+    if (doneLines(before).join('\n') !== doneLines(change.patch.description).join('\n')) {
+      fail(`Change ${index + 1} (event.patch): ${GOAL_PATCH_REFUSAL}`)
+    }
+    sessions.set(change.uid, change.patch.description)
+  }
 }
 
 /** What an update would do to a plan, worked out without storing anything. */

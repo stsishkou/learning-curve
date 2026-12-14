@@ -88,6 +88,11 @@ export interface PlanEvent {
    */
   reminder?: number | 'off'
   /**
+   * A goal drafted for the session, by an agent first, waiting for the person: not the goal until `goal.decide` keeps
+   * it as the `Done:` line of the description. Only `goal.draft` and `goal.decide` write it
+   */
+  goalDraft?: string
+  /**
    * The kind of the day set apart this event shows: an entry for every calendar is drawn as an all-day event of
    * «Личное» with the uid `away-<id>@learning-curve`. Change it with `day.save` and `day.remove`; a patch or a removal
    * of the event changes the entry
