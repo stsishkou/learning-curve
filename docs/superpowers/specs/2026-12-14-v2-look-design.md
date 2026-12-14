@@ -163,6 +163,24 @@ surface and the page background `#edf1f6` / `#121722`). Bold is below 3:1.
   Gemini 7.4 from **Личное** in dark.
 - Light Gemini is unchanged; dark Gemini becomes the light salmon `#ffa290` (the ruling).
 
+**Red's own contrast** (added on 14 Dec at the coordinator's request: four `PlannerPage` stories failed axe on v2
+once the real date fell in the fixtures' month). Text in `--today-ink` needs 4.5:1 on every ground it sits on (the page
+background, the surface, `--surface-2`, the 14 % red tint of a warning and a 25 % focus tint of a busy year day); text
+on a `--today` fill needs 4.5:1; `--today` as a mark needs 3:1. Before and after, grounds in that order:
+
+| Token | Before | Contrast | After | Contrast |
+|---|---|---|---|---|
+| light text `--today-ink` | `#b93026` | 5.27 / 5.98 / 5.57 / 4.95 / **4.14** | `#ab261e` | 6.12 / 6.94 / 6.46 / 5.68 / 4.80 |
+| light fill `--today`, its white text | `#d8473b` | **4.30** | `#d03e33` | 4.75 |
+| light mark `--today` | `#d8473b` | 3.79 / 4.30 / 4.01 | `#d03e33` | 4.19 / 4.75 / 4.43 |
+| dark text `--today-ink` | `#ff6b5e` | 6.42 / 5.76 / 5.29 / 4.76 / **3.65** | `#ff8f80` | 8.10 / 7.28 / 6.68 / 6.01 / 4.61 |
+| dark fill `--today`, its dark text | `#ff6b5e` | 5.76 | `#ff6b5e` | 5.76 |
+| dark mark `--today` | `#ff6b5e` | 6.42 / 5.76 / 5.29 | `#ff6b5e` | 6.42 / 5.76 / 5.29 |
+
+The two failures axe found were today's white number on the red circle (4.30) and today's red bold number on a busy
+year day (4.01 on `#c7d3f9`). Both marks are ink now (LOOK-today-ink), and the tokens pass on their own, so no date
+can bring them back. Story `UI kit/Red`, `RedKeepsItsContrast`, in both themes.
+
 ### 2. Kept, skipped, missed
 
 The outcome of a session, by the clock:
@@ -315,4 +333,5 @@ New specs, written before the code, status `planned`:
 | A past buffer block counts as missed | `isSession` includes buffers, as **Ждут ответа** and the List's **Просрочено** already do | A buffer left unused shows «не отмечено»; ticking or skipping it answers |
 | The key switch lives in the app bar's settings and in **Горячие клавиши**, not in the plan's Settings | D9 says per device; the app bar holds this browser's switches | One more row in a short popover |
 | Key hints vanish from menus and search while the switch is off | A hint for a key that does nothing misleads | The person has to open **Горячие клавиши** to see what the keys would be |
+| Red tokens darker in light (`--today` `#d03e33`, `--today-ink` `#ab261e`) and the dark text lighter (`#ff8f80`) | White on red was 4.30:1 and red text 3.65–4.14:1 on a focus tint | Red reads a shade deeper in light and a shade pinker in dark; two values in `theme.css` |
 | No `--c-text` | No text is drawn in a course colour | Added when the first such text appears (V5's chips) |
