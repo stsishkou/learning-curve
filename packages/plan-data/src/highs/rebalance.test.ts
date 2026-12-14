@@ -593,6 +593,141 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
   })
 })
 
+/** `count` one-hour sessions of `calendar`, one a weekday from 7 December at `hour` */
+const weekdays = (calendar: string, count: number, hour: number) => {
+  const out: PlanEvent[] = []
+  let day = MONDAY
+  for (let k = 0; out.length < count; k++, day += DAY) {
+    if (weekday(day) % 6 !== 0)
+      out.push(event(calendar, `${calendar}-${String(k).padStart(3, '0')}`, day + hour * HOUR, HOUR))
+  }
+  return out
+}
+const both = (overrides: Partial<RebalanceRequest> = {}): RebalanceRequest => ({
+  ...rhythmRequest('c0', '2026-12-07', 1),
+  also: [{ calendar: 'c1', target: { mode: 'rhythm', perDay: 1 } }],
+  ...overrides,
+})
+
+/** The sessions of both courses after the moves: none overlaps another, each course keeps its order. */
+function expectShared(plan: Plan, request: RebalanceRequest, result: RebalanceResult) {
+  const after = withMoves(plan, result.moves)
+  const calendars = ['c0', 'c1']
+  const moving = calendars.flatMap((calendar) => movingSessions(plan, { calendar, from: request.from }))
+  const uids = new Set(moving.map((e) => e.uid))
+  const sessions = after.events.filter((e) => uids.has(e.uid))
+  for (const e of sessions) {
+    const twin = sessions.find((o) => o.uid !== e.uid && o.start < e.end && e.start < o.end)
+    expect(twin, `${e.uid} at ${e.start}`).toBeUndefined()
+    expect(e.start >= '2026-12-07T11:00' && e.start.slice(11) >= '11:00' && e.end.slice(11) <= '14:00').toBe(true)
+  }
+  for (const calendar of calendars) {
+    const before = movingSessions(plan, { calendar, from: request.from }).map((e) => e.uid)
+    const now = sessions.filter((e) => e.calendar === calendar).toSorted((a, b) => a.start.localeCompare(b.start))
+    expect(now.map((e) => e.uid)).toEqual(before)
+  }
+  for (const [week, hours] of Object.entries(weeklyHours(after))) {
+    if (week >= '2026-12-07') expect(hours, week).toBeLessThanOrEqual(12 + 1e-6)
+  }
+}
+
+describe('several courses in one room', () => {
+  test('two courses share one room: no two sessions meet, each keeps its order, no week passes the budget', async () => {
+    const plan = planOf([...weekdays('c0', 12, 11), ...weekdays('c1', 12, 11)])
+    const request = both({ target: { mode: 'rhythm', perDay: 2 } })
+    const result = await rebalance(plan, request)
+    expectShared(plan, request, result)
+    expect(result.courses?.map((c) => c.calendar)).toEqual(['c0', 'c1'])
+    expect(result.report.moved).toBe(result.moves.length)
+    expect(result.report.unplaced).toBe(0)
+    const again = await rebalance(withMoves(plan, result.moves), request)
+    expect(again.moves).toEqual([])
+  })
+
+  test('the course first in priority meets its deadline; named second, it gives way', async () => {
+    // One free hour a study day: ten sessions, eight days before 17 December.
+    const windows = windowsOn(WORK_DAYS, { from: '11:00', to: '12:00' })
+    const plan = planOf([
+      ...weekdays('c0', 5, 11),
+      ...weekdays('c1', 5, 11).map((e) => ({
+        ...e,
+        start: e.start.replace('T11', 'T12'),
+        end: e.end.replace('T12', 'T13'),
+      })),
+    ])
+    const aim = { target: { mode: 'deadline' as const }, deadline: '2026-12-17' }
+    const hours = { windows, intoHours: true }
+    const first = await rebalance(plan, { ...both(), ...aim, ...hours, also: [{ calendar: 'c1', ...aim }] })
+    expect(first.courses?.map((c) => [c.calendar, c.report.late])).toEqual([
+      ['c0', 0],
+      ['c1', 2],
+    ])
+    const swapped = await rebalance(plan, {
+      ...both(),
+      calendar: 'c1',
+      ...aim,
+      ...hours,
+      also: [{ calendar: 'c0', ...aim }],
+    })
+    expect(swapped.courses?.map((c) => [c.calendar, c.report.late])).toEqual([
+      ['c1', 0],
+      ['c0', 2],
+    ])
+  })
+
+  test('towards their deadlines, the course below is in time before the one above keeps its even pace', async () => {
+    // c0 alone would spread over the whole fortnight; c1 needs the first week to be in time.
+    const windows = windowsOn(WORK_DAYS, { from: '11:00', to: '12:00' })
+    const plan = planOf([
+      ...weekdays('c0', 4, 11),
+      ...weekdays('c1', 4, 11).map((e) => ({
+        ...e,
+        start: e.start.replace('T11', 'T12'),
+        end: e.end.replace('T12', 'T13'),
+      })),
+    ])
+    const request: RebalanceRequest = {
+      ...both(),
+      target: { mode: 'deadline' },
+      deadline: '2026-12-19',
+      windows,
+      intoHours: true,
+      also: [{ calendar: 'c1', target: { mode: 'deadline' }, deadline: '2026-12-12' }],
+    }
+    const result = await rebalance(plan, request)
+    expect(result.courses?.map((c) => c.report.late)).toEqual([0, 0])
+    expectShared(plan, request, result)
+  })
+
+  test('a course on pause takes none of those days; the other course studies on them', async () => {
+    const plan = planOf([...weekdays('c0', 3, 11), ...weekdays('c1', 3, 12)])
+    const paused = {
+      ...plan,
+      calendars: plan.calendars.map((c) =>
+        c.id === 'c1' ? { ...c, pauses: [{ from: '2026-12-07', to: '2026-12-08' }] } : c,
+      ),
+    }
+    const result = await rebalance(paused, both())
+    const after = withMoves(paused, result.moves)
+    const days = (calendar: string) =>
+      after.events.filter((e) => e.calendar === calendar && !e.allDay).map((e) => e.start.slice(0, 10))
+    expect(days('c1').every((day) => day > '2026-12-08')).toBe(true)
+    expect(days('c0')).toContain('2026-12-07')
+    expect(result.courses?.[1]?.report.reasons).toContainEqual({ kind: 'days-off', days: ['2026-12-07', '2026-12-08'] })
+  })
+
+  test('a second course with nothing to move leaves the first one as it would be alone', async () => {
+    const plan = planOf([...weekdays('c0', 8, 11)])
+    const alone = await rebalance(plan, rhythmRequest('c0', '2026-12-07', 1 / 2))
+    const together = await rebalance(plan, {
+      ...rhythmRequest('c0', '2026-12-07', 1 / 2),
+      also: [{ calendar: 'c1', target: { mode: 'rhythm', perDay: 1 } }],
+    })
+    expect(together.moves).toEqual(alone.moves)
+    expect(together.courses?.[0]?.report).toEqual(alone.report)
+  })
+})
+
 describe('on the generated schedule of this repository', () => {
   const START = parseLocal('2027-01-04T08:00')
 

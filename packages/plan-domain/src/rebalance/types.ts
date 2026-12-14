@@ -6,6 +6,14 @@ export const RHYTHMS = [1 / 3, 1 / 2, 1, 3 / 2, 2, 3] as const
 /** `rhythm`: sessions per study day, one of `RHYTHMS`; `deadline`: finish before the calendar's deadline */
 export type RebalanceTarget = { mode: 'rhythm'; perDay: number } | { mode: 'deadline' }
 
+/** A course re-balanced after the first one of a request: its calendar, its target and its typed deadline */
+export interface RebalanceCourse {
+  calendar: string
+  target: RebalanceTarget
+  /** The deadline typed for it, YYYY-MM-DD; absent: the calendar's own deadline, if any */
+  deadline?: string | undefined
+}
+
 export interface RebalanceRequest {
   calendar: string
   /** First day that may change, YYYY-MM-DD */
@@ -25,6 +33,11 @@ export interface RebalanceRequest {
    * sessions stand. Absent: such a session may keep its slot, as one put there by hand
    */
   intoHours?: boolean
+  /**
+   * The courses re-balanced together with `calendar`, in order of priority after it. They share the first day, the
+   * study time, the budget and one room; each keeps its own target and deadline. Absent or empty: one course
+   */
+  also?: RebalanceCourse[] | undefined
 }
 
 /**
@@ -66,10 +79,19 @@ export interface RebalanceReport {
   causes: Record<string, MoveCause>
 }
 
-export interface RebalanceResult {
-  /** Only the sessions whose slot changes */
-  moves: SessionMove[]
+/** One course of a re-balance of several, and its report in the shared result */
+export interface CourseReport {
+  calendar: string
   report: RebalanceReport
+}
+
+export interface RebalanceResult {
+  /** Only the sessions whose slot changes, of every course */
+  moves: SessionMove[]
+  /** The report of the one course, or of the whole when there are several */
+  report: RebalanceReport
+  /** With several courses, each one's report, in order of priority */
+  courses?: CourseReport[] | undefined
 }
 
 /**

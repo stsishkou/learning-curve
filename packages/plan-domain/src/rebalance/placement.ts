@@ -4,6 +4,9 @@ import { HALF_HOUR, type Room, type RoomDay } from './room'
 
 const lengthOf = (e: PlanEvent) => parseLocal(e.end) - parseLocal(e.start)
 
+/** A calendar's usual start on a weekday, in ms after midnight; undefined when it has none */
+export type UsualStart = (calendar: string, weekday: number) => number | undefined
+
 /**
  * Step 3 of a re-balance: the start time of each session of one day, in their order. A session prefers, in turn:
  *
@@ -22,7 +25,7 @@ const lengthOf = (e: PlanEvent) => parseLocal(e.end) - parseLocal(e.start)
 export function placeDay(
   day: RoomDay,
   sessions: PlanEvent[],
-  usual: Map<number, number>,
+  usual: UsualStart,
   own: Room['own'],
 ): { placed: SessionMove[]; failed: PlanEvent[] } {
   const dayStart = parseLocal(`${day.day}T00:00`)
@@ -35,7 +38,7 @@ export function placeDay(
   }
   const fits = (start: number, length: number, taken: Set<number>) =>
     cells(start, length).every((cell) => taken.has(cell))
-  const typical = usual.get(weekday(dayStart))
+  const usualOn = weekday(dayStart)
   const outsideOf = (e: PlanEvent) => {
     const current = own.get(e.uid)
     return current?.day === day.day && current.outside ? current : undefined
@@ -103,6 +106,7 @@ export function placeDay(
   let previousEnd = Number.NEGATIVE_INFINITY
   for (const [k, e] of sessions.entries()) {
     const length = lengthOf(e)
+    const typical = usual(e.calendar, usualOn)
     const current = own.get(e.uid)
     const stays = current?.day === day.day
     const after = Number.isFinite(previousEnd) ? Math.ceil(previousEnd / HALF_HOUR) * HALF_HOUR : undefined

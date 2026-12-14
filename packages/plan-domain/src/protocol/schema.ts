@@ -649,9 +649,15 @@ const CHANGES: Schema[] = [
       },
       reason: {
         enum: ['rebalance'],
-        description: 'Only when the moves are the re-balance of one calendar, given with that `calendar`.',
+        description: 'Only when the moves are a re-balance, given with its `calendar` (and `calendars` for several).',
       },
-      calendar: { type: 'string', description: 'The `id` of the calendar that was re-balanced.' },
+      calendar: { type: 'string', description: 'The `id` of the calendar that was re-balanced, the first of several.' },
+      calendars: {
+        type: 'array',
+        minItems: 1,
+        items: { type: 'string' },
+        description: 'The `id` of every calendar re-balanced together, in order of priority.',
+      },
     },
     ['moves'],
   ),

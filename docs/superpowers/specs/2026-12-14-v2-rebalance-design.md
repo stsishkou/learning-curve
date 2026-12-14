@@ -241,7 +241,7 @@ touches.
 
 Into `docs/specs/rebalance.md`, `planned` first, then `holds` with pins:
 
-- RB-one-calendar is replaced by **RB-named-courses**: a re-balance moves only the moving sessions of the courses it
+- The rule of one calendar a re-balance is replaced by **RB-named-courses**: a re-balance moves only the moving sessions of the courses it
   names, each course in order, and nothing else.
 - **RB-several-calendars** (answered): several courses share one room; each keeps its own target, deadline and order.
 - **RB-aims-several:** the levels of the table above. **RB-room-by-priority:** each course's rhythm is laid out in

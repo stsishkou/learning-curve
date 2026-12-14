@@ -187,8 +187,8 @@ export type PlanChange =
       deadlines?: true | undefined
     }
   /**
-   * Puts several sessions into new slots as one step: a catch-up scenario, or the re-balance of `calendar`. A move
-   * with a `day` takes that one occurrence of a repeat out of its series
+   * Puts several sessions into new slots as one step: a catch-up scenario, or the re-balance of `calendar`, or of
+   * `calendars` when it took several. A move with a `day` takes that one occurrence of a repeat out of its series
    */
   | {
       type: 'events.move'
@@ -196,6 +196,7 @@ export type PlanChange =
       paced?: boolean | undefined
       reason?: 'rebalance' | undefined
       calendar?: string | undefined
+      calendars?: string[] | undefined
     }
   /** Marks several sessions done or not done as one step; `actual` logs the minutes some of them took, by uid */
   | { type: 'events.done'; uids: string[]; done: boolean; actual?: Record<string, number> | undefined }
@@ -587,9 +588,12 @@ export function parseChange(input: unknown): PlanChange {
       }
     }
     case 'events.move': {
-      const { moves, reason, calendar } = input
+      const { moves, reason, calendar, calendars } = input
       if (!Array.isArray(moves) || !moves.length) return fail('moves must be a list of sessions and their slots')
       if (reason !== undefined && reason !== 'rebalance') return fail('reason can only be "rebalance"')
+      if (calendars !== undefined && (!Array.isArray(calendars) || !calendars.every((id) => typeof id === 'string'))) {
+        return fail('calendars must list the ids of the calendars re-balanced')
+      }
       return {
         type: 'events.move',
         moves: moves.map((move: unknown) => {
@@ -612,6 +616,9 @@ export function parseChange(input: unknown): PlanChange {
         paced: input.paced === true ? true : undefined,
         reason: reason === 'rebalance' ? 'rebalance' : undefined,
         calendar: typeof calendar === 'string' && calendar ? calendar : undefined,
+        ...(Array.isArray(calendars) && calendars.length
+          ? { calendars: calendars.filter((id) => typeof id === 'string') }
+          : {}),
       }
     }
     case 'events.done': {
@@ -1174,7 +1181,9 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       )
     }
     case 'events.move':
-      if (change.calendar && !calendarExists(change.calendar)) fail(`Unknown calendar "${change.calendar}"`)
+      for (const id of [change.calendar, ...(change.calendars ?? [])]) {
+        if (id && !calendarExists(id)) fail(`Unknown calendar "${id}"`)
+      }
       return change.moves.reduce(
         (sofar, { uid, start, end, day }) =>
           applyChange(

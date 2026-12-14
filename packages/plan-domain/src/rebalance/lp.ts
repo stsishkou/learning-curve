@@ -57,6 +57,9 @@ export interface OrderedSolution {
  * so a later aim can never buy itself a worse result in an earlier one. The slack keeps a bound that the solver
  * met within its own tolerance from making the next model infeasible. `start`, a feasible solution, is where the
  * first level begins; `timeLimit` is in seconds a level.
+ *
+ * A level whose terms cannot go below 0 (each a non-negative coefficient on a variable bounded below by 0) and that is
+ * 0 already in the solution so far is at its best: it is bound there without a solve.
  */
 export async function solveInOrder(
   model: Omit<LpModel, 'objective'>,
@@ -65,10 +68,19 @@ export async function solveInOrder(
   { timeLimit = 2, start }: { timeLimit?: number; start?: Record<string, number> | undefined } = {},
 ): Promise<OrderedSolution> {
   const constraints = [...model.constraints]
+  const floors = new Map(model.variables.map((v) => [v.name, v.lower]))
+  const atFloor = (objective: LpTerm[], at: Record<string, number> | undefined) =>
+    at !== undefined &&
+    objective.every(({ v, c }) => c >= 0 && (floors.get(v) ?? Number.NEGATIVE_INFINITY) >= 0) &&
+    objective.reduce((sum, { v, c }) => sum + c * (at[v] ?? 0), 0) <= 1e-9
   let values = start
   let provenBest = true
   let gap = 0
   for (const [index, objective] of levels.entries()) {
+    if (atFloor(objective, values)) {
+      constraints.push({ name: `level_${index + 1}`, terms: objective, op: '<=', rhs: 1e-6 })
+      continue
+    }
     // The level before's solution meets every bound so far, so a level stopped by its time limit keeps at least that.
     // oxlint-disable-next-line no-await-in-loop -- each level needs the bounds of the levels before it
     const solution = await solve(

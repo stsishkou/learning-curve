@@ -3,23 +3,32 @@
 Reviewed: 2026-12-06 at 812412a. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md`.
 
-These rules cover re-balancing one calendar, from the request to the stored change, in the Reschedule dialog and the
-MCP tool. Shift, the free slot, New course and catch-up are other placers, and none of these rules binds them. The
+These rules cover re-balancing one course or several, from the request to the stored change, in the Reschedule
+dialog and the MCP tool. Shift, the free slot, New course and catch-up are other placers, and none of these rules binds them. The
 study time and the room a re-balance places into are in [rebalance-room.md](rebalance-room.md), with their terms.
 
 ## Terms
 
-- **moving session**: an open session of the re-balanced calendar that starts on or after the first day and is not a
-  review.
+- **course**: a calendar a re-balance names. A request names one, or several in order of priority.
+- **priority**: the order of the courses in the request; the first is the highest.
+- **moving session**: an open session of a course that starts on or after the first day and is not a review.
 - **first day**: the day a re-balance starts from.
 - **rhythm**: sessions per study day.
-- **deadline**: the date typed in the request, or else the calendar's milestone.
+- **deadline**: the date typed in the request for a course, or else its calendar's milestone.
 
 ## The request
 
-- **RB-one-calendar** (holds) A re-balance moves only the moving sessions of one calendar, in order of start, and every
-  other event of the plan stays where it is.
+- **RB-named-courses** (holds) A re-balance moves only the moving sessions of the courses it names, each course in
+  order of start, and every other event of the plan stays where it is.
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "are the open sessions of the calendar from the first day on, by start"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "two courses share one room: no two sessions meet, each keeps its order, no week passes the budget"
+- **RB-several-calendars** (holds) Several courses re-balanced together share one room: the free slots, the day room,
+  the day limit, one lab a day and the weekly budget. Each keeps its own target, deadline, days off and order.
+  Pin: `packages/plan-domain/src/rebalance/request.test.ts` "takes the courses after the first in order of priority, each with its own target and deadline"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a course on pause takes none of those days; the other course studies on them"
+  Pin: `packages/plan-domain/src/rebalance/model.test.ts` "the order holds inside each course and never between two"
+  Why: "re-balance moves several courses at once in one shared room, each with its own priority and deadline" (the
+  owner, 14 Dec, "as recommended").
 - **RB-what-stays** (holds) Reviews, done sessions and sessions before the first day never move.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session at 21:00 whose day stays keeps 21:00, and reviews never move"
   Why: a review's spacing follows the module it reviews, not the course's rhythm.
@@ -31,7 +40,8 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-deadline-kept** (holds) A deadline typed in the dialog becomes the calendar's milestone, stored as its own step
   before the moves.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const FinishBy:"
-- **RB-max-sessions** (holds) A request of more than 300 moving sessions is refused with a message.
+- **RB-max-sessions** (holds) A request of more than 300 moving sessions, over all its courses, is refused with a
+  message.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "refuses more than 300 sessions"
 
 ## Rhythm and the order of aims
@@ -69,9 +79,28 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   6. the most sessions staying on their own day;
   7. the earliest days.
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "at a rhythm: nothing unplaced, then the rhythm, and a level without terms is left out"
+- **RB-aims-several** (holds) With several courses, the aims are met in this order, each one course by course in
+  order of priority:
+  1. the fewest sessions left out;
+  2. each course's own aim: the fewest late towards a deadline, the closest to the rhythm at a rhythm;
+  3. the least over the budget;
+  4. towards a deadline, the closest to the gentlest rhythm;
+  5. the lightest week;
+  6. the lightest day;
+  7. the most sessions staying on their own day;
+  8. the earliest days.
+  With one course this is RB-aims-deadline or RB-aims-rhythm.
+  Pin: `packages/plan-domain/src/rebalance/model.test.ts` "the aims go level by level, each course by course in order of priority"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the course first in priority meets its deadline; named second, it gives way"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "towards their deadlines, the course below is in time before the one above keeps its even pace"
+- **RB-room-by-priority** (holds) Each course's rhythm is laid out in the room the courses above it leave.
+  Pin: `packages/plan-domain/src/rebalance/model.test.ts` "each course's rhythm is laid out in the room the courses above it leave"
 - **RB-levels** (holds) The aims are solved one level at a time. Each level is bound by the best of the levels before
   it, and no aim is weighed against another.
   Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "solves the levels in turn, each bound by the best of the levels before it"
+- **RB-floor-skipped** (holds) A level whose terms cannot go below 0 and whose best so far is already 0 is held at 0
+  without a solve.
+  Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "holds a level already at its floor without a solve, bound all the same"
 - **RB-time-limit** (holds) Each level has 2 seconds. A level stopped at its limit keeps the best it found, and the
   result says it is not proven best.
   Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "gives every level two seconds unless told otherwise"
@@ -104,9 +133,10 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-stable** (holds) Asking the same again moves nothing, and the same question gives the same answer.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "asking again moves nothing, and the same answer comes twice"
   Yields to: RB-time-limit
-- **RB-one-step** (holds) The moves are stored as one `events.move` with reason `rebalance`, so one Undo takes them
-  all back.
+- **RB-one-step** (holds) The moves of every course are stored as one `events.move` with reason `rebalance`, so one
+  Undo takes them all back.
   Pin: `packages/plan-domain/src/rebalance/change.test.ts` "moves every session that changes its slot as one step, marked as the re-balance of the calendar"
+  Pin: `packages/plan-domain/src/rebalance/change.test.ts` "with several courses, every course moves in the one step, and the step names them all"
 - **RB-all-or-nothing** (holds) While any session finds no room, nothing is offered to store.
   Pin: `packages/plan-domain/src/rebalance/change.test.ts` "is nothing while a session finds no room"
   Why: the rest would move around that session and leave it on top of whatever took its place.
@@ -166,31 +196,6 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-ask-on-day-off** (planned) When a day off lands on open sessions, the person is offered a re-balance from that
   day, beside sliding the sessions and leaving them.
   Open: `docs/superpowers/specs/2026-11-29-time-off-design.md`, stage D
-- **RB-named-courses** (planned) A re-balance moves only the moving sessions of the courses it names, one or
-  several, each course in order of start, and every other event of the plan stays where it is. It replaces
-  RB-one-calendar.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
-- **RB-several-calendars** (planned) Several courses re-balanced together share one room: the free slots, the day
-  room, the day limit, one lab a day and the weekly budget. Each keeps its own target, deadline, days off and order.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
-  Why: "re-balance moves several courses at once in one shared room, each with its own priority and deadline" (the
-  owner, 14 Dec, "as recommended").
-- **RB-aims-several** (planned) With several courses, the aims are met in this order, each one course by course in
-  order of priority:
-  1. the fewest sessions left out;
-  2. each course's own aim: the fewest late towards a deadline, the closest to the rhythm at a rhythm;
-  3. the least over the budget;
-  4. towards a deadline, the closest to the gentlest rhythm;
-  5. the lightest week;
-  6. the lightest day;
-  7. the most sessions staying on their own day;
-  8. the earliest days.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
-- **RB-room-by-priority** (planned) Each course's rhythm is laid out in the room the courses above it leave.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
-- **RB-floor-skipped** (planned) A level whose terms cannot go below 0 and whose best so far is already 0 is held at 0
-  without a solve.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16
 - **RB-gain-each** (planned) With several courses, the dialog gives each course its own finish before and after, its
   moves, and what is late or left out.
   Open: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, ruling 16

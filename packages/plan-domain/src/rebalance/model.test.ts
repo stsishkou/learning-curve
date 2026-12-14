@@ -4,7 +4,7 @@ import { parseLocal } from '../core/dates'
 import { WORK_DAYS, windowsOn } from '../core/study-time'
 import type { PlanEvent } from '../core/types'
 import type { LpModel, LpTerm } from './lp'
-import { buildModel, earliestDays, reachOf, readDays, rhythmDays, targetDays } from './model'
+import { buildModel, courseModels, earliestDays, reachOf, readDays, rhythmDays, targetDays } from './model'
 import type { Room, RoomDay } from './room'
 import type { RebalanceRequest } from './types'
 
@@ -317,5 +317,60 @@ describe('readDays', () => {
       days: ['2026-12-07', '2026-12-15', null],
       late: [false, true, false],
     })
+  })
+})
+
+/** Sessions of calendar `o`, the second course, from `day` */
+const theirs = (count: number, day = '2027-01-04') =>
+  Array.from({ length: count }, (_, k) => ({
+    ...session(k + 11, `${day}T12:00`, `${day}T13:00`),
+    calendar: 'o',
+  }))
+const two = (overrides: Partial<RebalanceRequest> = {}) =>
+  request({
+    target: { mode: 'rhythm', perDay: 1 },
+    also: [{ calendar: 'o', target: { mode: 'rhythm', perDay: 1 } }],
+    ...overrides,
+  })
+describe('several courses', () => {
+  /** Study days of one free hour each */
+  const narrow = plainRoom(8, (d) => ({ ...d, cap: 1, lab: false }))
+
+  test("each course's rhythm is laid out in the room the courses above it leave", () => {
+    const [first, second] = courseModels(narrow, two(), [...hours(2), ...theirs(2)])
+    expect(first?.targets).toEqual([1, 2])
+    expect(second?.targets).toEqual([3, 4])
+    // No placement puts a session before the day it could reach with the room to itself.
+    expect(second?.earliest).toEqual([1, 2])
+    expect(second?.start).toEqual([3, 4])
+  })
+
+  test('the aims go level by level, each course by course in order of priority', () => {
+    const due = { ...narrow, deadline: '2027-01-12' }
+    const asked = two({ also: [{ calendar: 'o', target: { mode: 'deadline' }, deadline: '2027-01-12' }] })
+    const { levels } = buildModel(due, [...hours(2), ...theirs(2)], asked)
+    expect(levels.slice(0, 2)).toEqual([sum('u_0', 'u_1'), sum('u_2', 'u_3')])
+    // The first course's aim is its rhythm, the second's to be in time; then its even pace after the budget.
+    expect(levels[2]?.every(({ v }) => /^y_[01]_/.test(v))).toBe(true)
+    expect(levels[3]).toEqual(sum('late_2', 'late_3'))
+    expect(levels[4]?.every(({ v }) => /^y_[23]_/.test(v))).toBe(true)
+    expect(levels.slice(5, 7)).toEqual([sum('Pw'), sum('Pd')])
+  })
+
+  test('the order holds inside each course and never between two', () => {
+    const { model } = buildModel(narrow, [...hours(2), ...theirs(2)], two())
+    expect(row(model, 'order_0_1')).toBeDefined()
+    expect(row(model, 'order_1_1')).toBeUndefined()
+    expect(row(model, 'order_2_1')).toBeDefined()
+    expect(row(model, 'tail_1')).toBeUndefined()
+    expect(row(model, 'room_1')?.terms.map((t) => t.v)).toEqual(['y_0_1', 'y_2_1'])
+  })
+
+  test('a day off for one course takes none of its sessions, and is a study day for the other', () => {
+    const paused = plainRoom(4, (d) => (d.index === 1 ? { ...d, closed: new Set(['o']) } : d))
+    const { model } = buildModel(paused, [...hours(1), ...theirs(1)], two())
+    expect(names(model)).toContain('y_0_1')
+    expect(names(model)).not.toContain('y_1_1')
+    expect(names(model)).toContain('y_1_2')
   })
 })

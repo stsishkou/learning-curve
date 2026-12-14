@@ -1463,6 +1463,19 @@ describe('several sessions', () => {
     expect(history.steps[0]?.subject).toBe(base.calendars.find((c) => c.id === 'certs')?.name)
   })
 
+  test('a re-balance of several calendars is one step, named after all of them', () => {
+    const change = parseChange({ ...EXAMPLES['events.move'], calendars: ['certs', 'hfllm'] })
+    expect(change).toMatchObject({ calendar: 'certs', calendars: ['certs', 'hfllm'] })
+    const history = recordChange(emptyHistory(), base, change, apply([change]))
+    const name = (id: string) => base.calendars.find((c) => c.id === id)?.name
+    expect(history.steps).toHaveLength(1)
+    expect(history.steps[0]?.subject).toBe(`${name('certs')}, ${name('hfllm')}`)
+    expect(() => apply([{ ...EXAMPLES['events.move'], calendars: ['certs', 'nope'] }])).toThrow(
+      'Unknown calendar "nope"',
+    )
+    expect(() => parseChange({ ...EXAMPLES['events.move'], calendars: 'certs' })).toThrow('calendars must list')
+  })
+
   test('events.move takes one day of a repeat out of its series, in the same step', () => {
     const detach = EXAMPLES['event.detach']
     const move = { uid: detach.uid, day: detach.day, start: detach.start, end: detach.end }

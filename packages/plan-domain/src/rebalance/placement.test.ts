@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { parseLocal } from '../core/dates'
 import type { PlanEvent } from '../core/types'
-import { placeDay } from './placement'
+import { placeDay, type UsualStart } from './placement'
 import { HALF_HOUR, type Room, type RoomDay } from './room'
 
 const session = (n: number, start: string, end: string, kind: PlanEvent['kind'] = 'study'): PlanEvent => ({
@@ -60,6 +60,11 @@ function windowsDay(...spans: { from: string; to: string; held?: boolean; busy?:
 
 const MONDAY = 1
 const at = (time: string) => parseLocal(`2026-12-07T${time}`) - parseLocal('2026-12-07T00:00')
+const NO_USUAL: UsualStart = () => undefined
+const usualAt =
+  (weekday: number, offset: number): UsualStart =>
+  (_calendar, on) =>
+    on === weekday ? offset : undefined
 
 describe('placeDay over several windows', () => {
   test('two sessions of a day take a window each before one takes two', () => {
@@ -70,7 +75,7 @@ describe('placeDay over several windows', () => {
       { from: '12:30', to: '13:30' },
       { from: '20:00', to: '22:00' },
     )
-    const { placed } = placeDay(room, [first, second], new Map([[MONDAY, at('20:00')]]), ownOf(first, second))
+    const { placed } = placeDay(room, [first, second], usualAt(MONDAY, at('20:00')), ownOf(first, second))
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T12:30', '2026-12-07T20:00'])
   })
 
@@ -78,7 +83,7 @@ describe('placeDay over several windows', () => {
     const first = session(1, '2026-12-08T20:00', '2026-12-08T21:00')
     const second = session(2, '2026-12-08T21:00', '2026-12-08T22:00')
     const room = windowsDay({ from: '20:00', to: '22:00' })
-    const { placed } = placeDay(room, [first, second], new Map([[MONDAY, at('20:00')]]), ownOf(first, second))
+    const { placed } = placeDay(room, [first, second], usualAt(MONDAY, at('20:00')), ownOf(first, second))
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T20:00', '2026-12-07T21:00'])
   })
 
@@ -86,9 +91,9 @@ describe('placeDay over several windows', () => {
     const first = session(1, '2026-12-07T20:00', '2026-12-07T21:00')
     const second = session(2, '2026-12-07T21:00', '2026-12-07T22:00')
     const room = windowsDay({ from: '07:00', to: '08:00' }, { from: '20:00', to: '22:00' })
-    const { placed } = placeDay(room, [first, second], new Map(), ownOf(first, second))
+    const { placed } = placeDay(room, [first, second], NO_USUAL, ownOf(first, second))
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T07:00', '2026-12-07T21:00'])
-    const again = placeDay(room, [first, second], new Map(), ownOf(first, second))
+    const again = placeDay(room, [first, second], NO_USUAL, ownOf(first, second))
     expect(again.placed).toEqual(placed)
   })
 
@@ -98,14 +103,14 @@ describe('placeDay over several windows', () => {
       { from: '07:00', to: '09:00', held: true, busy: ['07:00', '08:00'] },
       { from: '12:30', to: '13:30' },
     )
-    const { placed } = placeDay(room, [only], new Map([[MONDAY, at('08:00')]]), ownOf(only))
+    const { placed } = placeDay(room, [only], usualAt(MONDAY, at('08:00')), ownOf(only))
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T12:30'])
   })
 
   test('three sessions over two windows use both, two back to back in one of them', () => {
     const sessions = [1, 2, 3].map((n) => session(n, '2026-12-08T20:00', '2026-12-08T21:00'))
     const room = windowsDay({ from: '07:00', to: '08:00' }, { from: '20:00', to: '22:00' })
-    const { placed, failed } = placeDay(room, sessions, new Map([[MONDAY, at('20:00')]]), new Map())
+    const { placed, failed } = placeDay(room, sessions, usualAt(MONDAY, at('20:00')), new Map())
     expect(failed).toEqual([])
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T07:00', '2026-12-07T20:00', '2026-12-07T21:00'])
   })
@@ -115,7 +120,7 @@ describe('placeDay', () => {
   test('keeps a session in its own slot when the rest of the day still fits after it', () => {
     const first = session(1, '2026-12-07T11:00', '2026-12-07T12:00')
     const second = session(2, '2026-12-09T13:00', '2026-12-09T14:00')
-    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, second], new Map(), ownOf(first, second))
+    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, second], NO_USUAL, ownOf(first, second))
     expect(failed).toEqual([])
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T11:00', '2026-12-07T12:00'])
   })
@@ -123,7 +128,7 @@ describe('placeDay', () => {
   test('leaves its own slot when keeping it would leave no room for the sessions after it', () => {
     const first = session(1, '2026-12-07T13:00', '2026-12-07T14:00')
     const second = session(2, '2026-12-08T11:00', '2026-12-08T12:00')
-    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, second], new Map(), ownOf(first, second))
+    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, second], NO_USUAL, ownOf(first, second))
     expect(failed).toEqual([])
     const [a, b] = placed
     expect(a && b && a.end <= b.start).toBe(true)
@@ -132,7 +137,7 @@ describe('placeDay', () => {
   test('fits a lab after a session when only the order makes it fit', () => {
     const first = session(1, '2026-12-07T13:00', '2026-12-07T14:00')
     const lab = session(2, '2026-12-08T11:00', '2026-12-08T13:00', 'lab')
-    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, lab], new Map(), ownOf(first, lab))
+    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, lab], NO_USUAL, ownOf(first, lab))
     expect(failed).toEqual([])
     expect(placed.map((p) => p.start)).toEqual(['2026-12-07T11:00', '2026-12-07T12:00'])
   })
@@ -140,7 +145,7 @@ describe('placeDay', () => {
   test('refuses what free time cannot hold in order, never squeezing it in', () => {
     const first = session(1, '2026-12-08T11:00', '2026-12-08T13:00', 'lab')
     const second = session(2, '2026-12-09T11:00', '2026-12-09T13:00', 'lab')
-    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, second], new Map(), ownOf(first, second))
+    const { placed, failed } = placeDay(day('11:00', '14:00'), [first, second], NO_USUAL, ownOf(first, second))
     expect(placed.map((p) => p.uid)).toEqual(['s1'])
     expect(failed.map((e) => e.uid)).toEqual(['s2'])
   })
