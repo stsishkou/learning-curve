@@ -301,7 +301,7 @@ export const CourseOrderChangesTheRequest: Story = {
 const paragraph = (text: string) => (_: string, element: Element | null) =>
   element?.tagName === 'P' && element.textContent === text
 
-/** The same days off bind every course */
+/** The same days off bind the courses that run past them */
 const holidays = { kind: 'days-off', days: ['2026-12-31', '2027-01-01'] } as const
 /** Practical Python, at about 0.65 sessions a study day, kept at one in two days: it ends later by its pace alone */
 const slower = (): RebalanceResult => {
@@ -313,7 +313,7 @@ const slower = (): RebalanceResult => {
       calendar,
       report: {
         ...(calendar === 'pypy' ? report({ moved: 2, finish: '2027-04-05', finishBefore: '2027-03-09' }) : own),
-        reasons: [holidays],
+        reasons: calendar === 'certs' ? [] : [holidays],
       },
     })),
   }
@@ -322,7 +322,7 @@ const slower = (): RebalanceResult => {
 /**
  * The whole in a line, then a card per course in order: the course first in line ends sooner, the one below on its
  * own pace gives way and ends later. A course ends later by its pace alone when that pace is the offered rhythm
- * nearest to its own: it is not said to give way. What binds every course is said once, under the whole.
+ * nearest to its own: it is not said to give way. What binds more than one course is said once, under the whole.
  */
 export const ACardPerCourse: Story = {
   args: { rebalance: fn(async () => slower()) },

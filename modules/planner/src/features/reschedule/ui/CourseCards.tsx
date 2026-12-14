@@ -91,9 +91,11 @@ export function CourseCards({ plan, result, working, error, steady }: Props) {
   const courses = result.courses ?? []
   const nothing = gainOf(result.report).kind === 'nothing'
   const unproven = result.report.reasons.some((r) => r.kind === 'not-proven')
-  // What binds every course alike (the search's time limit, the same days off) is said once, under the whole.
+  // What binds more than one course alike (the same days off) is said once, under the whole, not on each card.
   const shared = result.report.reasons.filter(
-    (r) => r.kind !== 'not-proven' && courses.every(({ report }) => report.reasons.some((o) => keyOf(o) === keyOf(r))),
+    (r) =>
+      r.kind !== 'not-proven' &&
+      courses.filter(({ report }) => report.reasons.some((o) => keyOf(o) === keyOf(r))).length > 1,
   )
   const said = new Set(shared.map(keyOf))
   return (
