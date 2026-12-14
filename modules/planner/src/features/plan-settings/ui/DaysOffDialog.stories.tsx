@@ -244,6 +244,23 @@ export const ANameOnlyChangeAsksNothing: Story = {
   },
 }
 
+/**
+ * The days a week's budget leaves out are part of what a re-balance is worked out on: turning «Считается выходным»
+ * off asks again.
+ */
+const counted = fn(sliding())
+export const ADayOffSwitchAsksAgain: Story = {
+  args: { plan: fixturePlan, rebalance: counted },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await waitFor(() => expect(counted).toHaveBeenCalled())
+    const asked = counted.mock.calls.length
+    await userEvent.click(body.getByRole('checkbox', { name: m.away_day_off() }))
+    await waitFor(() => expect(counted.mock.calls.length).toBeGreaterThan(asked))
+  },
+}
+
 /** Leaving them is one press away, and then only the entry is stored. */
 export const LeavesTheSessionsWhenAsked: Story = {
   args: { plan: fixturePlan },

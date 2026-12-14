@@ -2,6 +2,7 @@ import {
   applyChange,
   applyEdits,
   blockedDays,
+  budgetDaysOff,
   emptyEdits,
   type NewEvent,
   sessionsNewlyBlocked,
@@ -86,10 +87,11 @@ export function useDayOffAsk(
   const courses = plan.calendars
     .map((c) => c.id)
     .filter((id) => under.some((e) => e.calendar === id && e.kind !== 'review'))
-  const key =
-    after && rebalance && courses.length
-      ? JSON.stringify([idOf(plan), from, courses, under.map((e) => e.uid), [...blockedDays(after)]])
-      : null
+  // The days a week's budget leaves out change what a re-balance works out, though they block nothing new.
+  const days = after
+    ? JSON.stringify([idOf(plan), from, under.map((e) => e.uid), [...blockedDays(after)], [...budgetDaysOff(after)]])
+    : ''
+  const key = after && rebalance && courses.length ? days : null
 
   const latest = useRef({ after, courses, from })
   useLayoutEffect(() => {
