@@ -55,7 +55,7 @@ What these mean for every build:
 
 ## Now
 
-- **A change shown before it is stored** (6 Dec): `WeekGrid` takes `proposed`, the old slots by uid, and draws a dashed outline there and a ring on the session (`[data-ghost]`, `[data-proposed]`). See [Re-balance](placement/rebalance.md), Now.
+- **A change shown before it is stored** (6 Dec; 15 Dec): `WeekGrid` takes `proposed` (old slot and cause by uid), `lit` and `onLight`, `dayMarks` and `landing`. It draws a dashed ghost at each old slot that says where the session went and why, a ring on the session, a thicker ring and a dashed line between a lit pair, words under a day's header, and on Apply the old slots fading out (`lc-afterglow`), the rings fading (`lc-landed`) and, from a form, the sessions travelling in (WAAPI over the motion tokens). See [Re-balance](placement/rebalance.md), Now.
 - **Selecting events** (9 Dec): Cmd/Ctrl/Shift-click, Shift+Enter, or a Shift-drag box over empty time picks events in the week, work week, day and month; a selection bar lies over the calendars line's filters, the week's budget staying beside it (`SelectionBar`), and a drag, Alt+arrows or the bar moves the group, one pick included, as one `events.move`, one undo step. The selection lives in the planner page (`pages/planner/model/use-event-selection.ts`, `use-grid-selection.ts`). Rules: `docs/specs/event-selection.md`.
 - **Week, work week and day grid** (`WeekGrid`):
   - moving, resizing and creating events by drag;
@@ -124,7 +124,7 @@ What these mean for every build:
 ## Trajectory
 
 - **Next:** the day-header menu wired to time off.
-- **Then:** finish the re-balance preview, whose first cut is on the grid (see Now); what is left is [Re-balance](placement/rebalance.md), Open 8, from `docs/rebalance-preview-research.md` (V1–V7).
+- **Then:** the re-balance preview's stage 2 is on the grid (15 Dec, see Now); what is left is [Re-balance](placement/rebalance.md), Open 8: the month's counts (V4) and the timeline's draft on the week grid.
 
 ## Lessons
 
@@ -146,3 +146,4 @@ What these mean for every build:
 - **A computed colour is not what is painted.** Chromium returns `oklab(...)` for a derived `--c`, and browsers clip an out-of-gamut colour rather than map it; the colour stories paint it on a canvas and read the pixel back, and `contrast.ts` checks both the mapped and the clipped value (14 Dec).
 - **Tailwind sorts `border-l-4` after `border-l-2`:** a look that changes the edge width cannot override the base class; the width moved from `EVENT` into each look (14 Dec).
 - **A past day's cell in the month is muted,** so a missed chip there needs `text-ink` of its own to keep its title in ink (14 Dec).
+- **A line between two cards is measured, not computed.** Lanes, a narrow column and a card across midnight all move a card; the line from a ghost to its session reads both rectangles after layout (`useLitLine`) and is redrawn when the week, the items or the hour height change.

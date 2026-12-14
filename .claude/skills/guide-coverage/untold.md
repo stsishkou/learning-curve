@@ -66,6 +66,15 @@ Features built after the guide's pinned commit that no chapter tells.
   aim, a level at its floor bound without a solve, and the dialog's priority list with a card per course. The chapter
   on the Reschedule dialog asks how one calendar is re-balanced and records `events.move` with one `calendar`. Visual:
   the stories `Several Courses In Order` and `A Card Per Course`; the table of levels.
+- **A re-plan seen on the calendar before it is kept** (area: Planner, UI kit)
+  Source: `docs/superpowers/specs/2026-12-14-v2-edge-design.md`, `docs/specs/change-preview.md` (PV),
+  `docs/rebalance-preview-research.md`; commits `d01df7c`, `a5e8326`, `392631c`, `08dd8f9`, `9f32bbb`, `8ae5cc9`,
+  `262cf42`, `382ac26`, `1e1f102`. The report gives each week's room (`RebalanceReport.weeks`); `changeWeeks` and
+  `weekBindings` say what a change does to each week and what binds it; the preview stands in the side column or a
+  phone's sheet, its rows and the grid's pairs light each other, the form waits parked behind it, and a stored
+  re-plan lands with the motion tokens of `theme.css`. No chapter tells the preview yet; the chapter on the
+  Reschedule dialog ends at its Apply. Visual: the stories `A Shown Change Stands Beside The Grid`,
+  `A Lit Move Is Joined To Its Ghost` and `UI kit/Motion`; a sequence of Show, a row chosen, Apply landing.
 - **An event's own reminder** (area: Planner)
   Source: `.claude/skills/planner-scheduling/features/event-creation.md`. A `reminder` field on an event, in `event.add`, `event.patch` and the update schema; the chapter on reminders describes one lead for every event, switched on in the ⋮ menu.
 - **A course moves whole** (area: Planner)

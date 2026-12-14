@@ -1,6 +1,6 @@
 # Change preview rules
 
-Reviewed: 2026-12-15 at 51d4dcf. Prefix: PV. Why and how: `docs/rebalance-preview-research.md` (V1, V2, V3, V5, V7)
+Reviewed: 2026-12-15 at 1e1f102. Prefix: PV. Why and how: `docs/rebalance-preview-research.md` (V1, V2, V3, V5, V7)
 and the design `docs/superpowers/specs/2026-12-14-v2-edge-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md` and
 `.claude/skills/planner-scheduling/features/calendar-views.md`.
@@ -26,47 +26,57 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 
 ## Where it stands
 
-- **PV-beside** (planned) While a change is shown, the preview stands in the side column from 1024 px wide and in a
+- **PV-beside** (holds) While a change is shown, the preview stands in the side column from 1024 px wide and in a
   sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit.
-  Open: the design, step 8 of `docs/superpowers/plans/2026-12-14-v2-edge.md`
-- **PV-back-keeps** (planned) **Изменить** reopens the form the change came from with every field as it was left.
-  Open: the design, step 8
-- **PV-shows-storable** (planned) A form offers **Показать в календаре** only while its own **Применить** is open, and
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
+- **PV-back-keeps** (holds) **Изменить** reopens the form the change came from with every field as it was left.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ParkedItKeepsWhatWasSet"
+  Pin: `modules/planner/src/shared/ui/day-off/DayOffAskDialog.stories.tsx` "export const ShowsTheReBalanceOnTheCalendar"
+- **PV-shows-storable** (holds) A form offers **Показать в календаре** only while its own **Применить** is open, and
   the preview's **Применить** stores the same changes.
-  Open: the design, steps 8 and 9
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ShowsTheChangeOnTheCalendarFirst"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ARebalanceIsShownWithItsPrice"
 
 ## The list and the grid
 
-- **PV-complete** (planned) The list holds every event the change adds, removes or moves, grouped by week in order of
+- **PV-complete** (holds) The list holds every event the change adds, removes or moves, grouped by week in order of
   the new slot (a removed event by its old), with no cap.
-  Open: the design, step 5
-- **PV-row-to-grid** (planned) Choosing a row turns the calendar to the week of its new slot and lights its block and
+  Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "every event of a change is a row, grouped by the week of its new slot, a removed one by its old"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const EveryMoveUnderItsWeek"
+- **PV-row-to-grid** (holds) Choosing a row turns the calendar to the week of its new slot and lights its block and
   ghost; pointing at or focusing a row lights them.
-  Open: the design, step 8
-- **PV-grid-to-row** (planned) Pointing at or focusing a moved block or its ghost lights its row and scrolls the list to
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const ARowLightsAndTurnsTheCalendar"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
+- **PV-grid-to-row** (holds) Pointing at or focusing a moved block or its ghost lights its row and scrolls the list to
   it.
-  Open: the design, step 8
-- **PV-ghost-cause** (planned) A ghost names where its session goes and, when the cause is not pace, why it left; pace
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const LitFromTheGrid"
+- **PV-ghost-cause** (holds) A ghost names where its session goes and, when the cause is not pace, why it left; pace
   is said once in the price.
-  Open: the design, step 7
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const NothingLitNoLine"
 
 ## Weeks and reasons
 
-- **PV-weeks** (planned) The preview has one row per week of the change: the moves out and in, the hours before and
+- **PV-weeks** (holds) The preview has one row per week of the change: the moves out and in, the hours before and
   after against the week's budget, and the room left.
-  Open: the design, steps 3 and 5
-- **PV-binding** (planned) A week whose room the change used up names one binding, the first of: the budget, the day
+  Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "the weeks of a change, with the full week between them the change skipped, their room and what binds them"
+  Pin: `packages/plan-domain/src/core/change-weeks.test.ts` "each week a change touches: what leaves it, arrives and moves inside it, and its hours against its budget"
+- **PV-binding** (holds) A week whose room the change used up names one binding, the first of: the budget, the day
   limit, days off, the study hours; a full week the change skipped is listed with the budget.
-  Open: the design, step 3
-- **PV-day-marks** (planned) In the week on screen, a day's header names the day limit, a day off or a deadline that
+  Pin: `packages/plan-domain/src/rebalance/binding.test.ts` "a week whose room is used up names the budget first, then the day limit, then days off, then the hours"
+  Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "the weeks of a change, with the full week between them the change skipped, their room and what binds them"
+- **PV-day-marks** (holds) In the week on screen, a day's header names the day limit, a day off or a deadline that
   binds the shown change.
-  Open: the design, step 7
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"
 
 ## Apply
 
-- **PV-apply-follow** (planned) After **Применить**, the ghosts of the week on screen fade out and its moved blocks land
+- **PV-apply-follow** (holds) After **Применить**, the ghosts of the week on screen fade out and its moved blocks land
   with a ring that fades; nothing outside the week on screen animates.
-  Open: the design, step 12
-- **PV-travel** (planned) A change stored from its form without being shown moves the blocks of the week on screen from
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFadesTheOldSlot"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
+- **PV-travel** (holds) A change stored from its form without being shown moves the blocks of the week on screen from
   their old slots to their new ones, staggered in course order; with reduced motion nothing travels.
-  Open: the design, step 12
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFromTheFormTravels"
