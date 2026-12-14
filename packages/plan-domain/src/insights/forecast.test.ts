@@ -6,7 +6,7 @@ import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, itemAt } from '../fixtures'
-import { finishRange, forecastAccuracy, paceForecast } from './forecast'
+import { finishRange, forecastAccuracy, newCoursePace, paceForecast } from './forecast'
 
 const base = fixtureBase
 const before = parseLocal('2026-11-22T00:00')
@@ -235,4 +235,18 @@ describe('one pool for the date and the range (SC-forecast-one-pool, SC-forecast
     expect(forecastAccuracy(plan, later, 'certs')).toMatchObject({ done: 0, logged: 0, pace: null })
     expect(paceForecast(plan, later, 'certs')).toMatchObject({ pace: 1, logged: 0, basis: 'plan' })
   })
+})
+
+test('New course offers the pace every course logged, and ×1 by plan below six (IN-pace-pool)', () => {
+  expect(newCoursePace(planOf(took(certs.slice(0, MIN_LOGGED - 1), [1.5])), before)).toEqual({
+    pace: 1,
+    basis: 'plan',
+    logged: MIN_LOGGED - 1,
+  })
+  const plan = planOf(took(certs.slice(0, MIN_LOGGED), [1.5]))
+  const offered = newCoursePace(plan, before)
+  expect(offered).toMatchObject({ basis: 'all', logged: MIN_LOGGED })
+  expect(offered.pace).toBeCloseTo(1.5, 1)
+  // The same pace a course with nothing logged of its own borrows for its forecast.
+  expect(offered.pace).toBeCloseTo(at(1.5, plan).pace, 5)
 })

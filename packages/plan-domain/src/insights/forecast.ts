@@ -177,6 +177,29 @@ export function forecastPools(plan: Plan, now: number) {
   }
 }
 
+/** The pace New course plans a course's lengths at, and where it comes from. */
+export interface NewCoursePace {
+  /** Real hours per stated hour: every course's pool, 1 while it has too few */
+  pace: number
+  /** `all`: every course's logged sessions, as a course with none of its own borrows; `plan`: too few, ×1 */
+  basis: Exclude<PaceBasis, 'course'>
+  /** Logged sessions in that pool, within `HORIZON` */
+  logged: number
+}
+
+/**
+ * The pace a new course's lengths are planned at: the pool a course with no logged sessions of its own draws its
+ * forecast from (`forecastPools`), so the plan and the forecast of the course rest on one pace (IN-pace-pool).
+ */
+export function newCoursePace(plan: Plan, now: number): NewCoursePace {
+  const within = recentAt(now)
+  const logged = paceSessions(plan.events.filter(isSession), plan.events).filter(
+    (e) => e.done && e.actual !== undefined && plannedHours(e) > 0 && within(e),
+  ).length
+  const pool = forecastPools(plan, now).of('')
+  return pool ? { pace: pool.pace, basis: 'all', logged } : { pace: 1, basis: 'plan', logged }
+}
+
 /**
  * What the times logged within `HORIZON` say about a course's planned lengths, or every course's: the sessions the
  * forecast's pools draw from, so a pace shown beside a forecast is the one it took (SC-forecast-horizon).

@@ -96,9 +96,9 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 
 ## Pace
 
-- **IN-pace-pool** (planned) New course offers the pace of every course's pool, the one a course without logged
+- **IN-pace-pool** (holds) New course offers the pace of every course's pool, the one a course without logged
   sessions borrows, and ×1 **по плану** while that pool holds fewer than 6 sessions.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "New course offers the pace every course logged, and ×1 by plan below six (IN-pace-pool)"
 - **IN-pace-shown** (planned) The form shows the pace with the count it came from, and the person may change it.
   Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
 - **IN-pace-lengths** (holds) Stated lengths are multiplied by the pace before packing.
