@@ -18,6 +18,7 @@ function value<T>(result: Result<T, unknown>): T {
 }
 
 const nothing = (): void => undefined
+const later = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
 
 /** A promise and the call that resolves it. */
 function deferred() {
@@ -61,11 +62,12 @@ async function reading(options: { reads?: boolean; writable?: boolean } = {}) {
     reads: options.reads ?? true,
   })
   const listed = vi.fn(account.reader.calendars)
+  const read = vi.fn(account.reader.events)
   const ports: PlanPorts = {
     ...memory,
     connectors: {
       ...memory.connectors,
-      outlook: { ...memory.connectors.outlook, reader: () => ({ ...account.reader, calendars: listed }) },
+      outlook: { ...memory.connectors.outlook, reader: () => ({ calendars: listed, events: read }) },
     },
     calendarSignIn: {
       ...memory.calendarSignIn,
@@ -86,7 +88,7 @@ async function reading(options: { reads?: boolean; writable?: boolean } = {}) {
   const services = createPlanServices(ports)
   const show = async (ids: readonly string[]) =>
     value(await services.calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true, shown: ids }))
-  return { ...services, ports, account, clock, listed, show, ids: { main, birthdays, copy } }
+  return { ...services, ports, account, clock, listed, read, show, ids: { main, birthdays, copy } }
 }
 
 test('a save that shows calendars reads them at once; the list leaves out the copies the planner made there', async () => {
@@ -278,6 +280,35 @@ test('a sign-in asked to read that came back without reading ends no-read, the c
   expect(
     await calendars.finishConnect(actor, 'outlook', { code: 'c', state: 's', error: null, description: null }),
   ).toEqual({ ok: false, error: { failure: 'no-read', connection: 'outlook' } })
+})
+
+test('a sign-in answers once the account is listed, and reads the events of its shown calendars after', async () => {
+  const { ports, show, read, account, clock, ids } = await reading()
+  await show([ids.main])
+  const before = value(await createPlanServices(ports).calendars.status(actor, 'outlook')).readAt
+  clock.now += MINUTE
+  const held = deferred()
+  read.mockImplementationOnce(async (calendar, from, to) => {
+    await held.promise
+    return account.reader.events(calendar, from, to)
+  })
+  const { calendars } = createPlanServices({
+    ...ports,
+    calendarSignIn: {
+      ...ports.calendarSignIn,
+      pending: () => Promise.resolve({ connection: 'outlook', reads: true }),
+      finishConnect: (provider) =>
+        Promise.resolve({ id: 'outlook', provider, account: 'me@work.example', connectedAt: 2, reads: true }),
+    },
+  })
+  const finished = calendars.finishConnect(actor, 'outlook', { code: 'c', state: 's', error: null, description: null })
+  const first = await Promise.race([finished, later(300).then(() => 'still reading')])
+  expect(first).toEqual({ ok: true, value: { connection: 'outlook' } })
+  const listedOnly = value(await calendars.status(actor, 'outlook'))
+  expect(listedOnly.accountCalendars.map((c) => c.name)).toEqual(['Calendar', 'Birthdays'])
+  expect(listedOnly.readAt).toBe(before)
+  held.resolve()
+  await vi.waitFor(async () => expect(value(await calendars.status(actor, 'outlook')).readAt).toBe(clock.now))
 })
 
 test('a sign-in that reads lists the account before it answers, so the dialog it comes back to has the list', async () => {

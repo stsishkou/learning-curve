@@ -372,9 +372,9 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
    * Reads `id`'s account for the owner's plan unless its last read is younger than `fresh` ms; a read asked for while
    * one runs joins it, except one asked for at once (`fresh` 0), which reads again after it: the running read took the
    * shown calendars before what asked for it was saved. Nothing is read where the plan cannot be written: the other
-   * calendars are the owner's alone.
+   * calendars are the owner's alone. `listed` is called once the account's list is kept, if this call reads it.
    */
-  async function readIfOld(actor: Actor, id: string, fresh: number): Promise<void> {
+  async function readIfOld(actor: Actor, id: string, fresh: number, listed?: () => void): Promise<void> {
     const place = await ownPlace(ports, actor)
     if (!place.ok) return
     const connection = await connectionOf(id)
@@ -389,7 +389,7 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       const next = (async () => {
         await quietly(running)
         readNext.delete(key)
-        await readIfOld(actor, id, 0)
+        await readIfOld(actor, id, 0, listed)
       })()
       readNext.set(key, next)
       return next
@@ -398,7 +398,7 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
     const read = (async () => {
       try {
         const plan = await planOf(actor)
-        await readAccount(ports, place.value, connection, plan.meta.timezone)
+        await readAccount(ports, place.value, connection, plan.meta.timezone, listed)
       } finally {
         reading.delete(key)
       }
@@ -550,7 +550,10 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       }
       signInWords.delete(provider)
       void quietly(requestRound(actor, connection.id))
-      await quietly(readIfOld(actor, connection.id, 0))
+      // The dialog it comes back to needs the account's list; the events are read after the answer.
+      await new Promise<void>((reply) => {
+        void quietly(readIfOld(actor, connection.id, 0, reply)).then(reply)
+      })
       if (started.reads && !connection.reads) return fail({ failure: 'no-read', connection: connection.id })
       return ok({ connection: connection.id })
     },
