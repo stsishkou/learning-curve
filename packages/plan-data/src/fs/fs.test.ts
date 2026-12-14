@@ -370,7 +370,7 @@ test('a client the host sets wins over a saved one; a part it leaves empty is th
   const dir = seededDir()
   await portsIn(dir).calendarSignIn.saveClient('google', 'saved-id', 'saved-secret')
   const hosted = portsIn(dir, { clientsFromHost: { google: { id: 'host-id', secret: '' } } })
-  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb', null))
+  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb', null, false))
   expect(address.searchParams.get('client_id')).toBe('host-id')
   const fresh = portsIn(seededDir(), { clientsFromHost: { outlook: { id: 'host-id', secret: 'host-secret' } } })
   expect(await fresh.calendarSignIn.configured('outlook')).toBe(true)
@@ -378,7 +378,7 @@ test('a client the host sets wins over a saved one; a part it leaves empty is th
 
 test('a sign-in needs a client and its own state, and a token needs a connected account', async () => {
   const { calendarSignIn, calendarTokens } = seededPorts()
-  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb', null)
+  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb', null, false)
   await expect(noClient).rejects.toBeInstanceOf(CalendarAuthError)
   await expect(noClient).rejects.toMatchObject({ reason: 'client' })
   await expect(calendarSignIn.finishConnect('google', 'code', 'unknown')).rejects.toMatchObject({ reason: 'state' })

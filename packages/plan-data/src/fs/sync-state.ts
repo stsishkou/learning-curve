@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { parseRevisions, providerOfConnection, type CalendarProvider, type PlanId } from '@lc/plan-domain'
-import { parseCalendarSync } from '@lc/plan-domain/sync'
+import { parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
 import { DEFAULT_PLAN, type SyncStateStore } from '@lc/plan-service'
 
 import { readObject, writeJsonAtomic } from './files'
@@ -12,11 +12,16 @@ const syncFolder = (dir: string, plan: PlanId): string => (plan === DEFAULT_PLAN
 
 const syncFile = (dir: string, plan: PlanId): string => join(syncFolder(dir, plan), 'sync.json')
 
+const readsFile = (dir: string, plan: PlanId): string => join(syncFolder(dir, plan), 'account-calendars.json')
+
 /**
  * What the calendar feeds and each calendar connection were last given, in `sync.json`: one part for the feed and one
  * per connection, named by its id, each replaced whole. The part of an app's first connection has the app's name,
  * which is the part that app had before connections. Local to a checkout and not committed. Another plan than `DEFAULT_PLAN` keeps its own
  * file in `plans/<id>/`.
+ *
+ * What the connections' own calendars held at their last read is kept beside it in `account-calendars.json`, one part
+ * per connection, so a read and a round never write the same file.
  *
  * Beyond the port: the file is replaced by a rename, so a reader never sees half of it. The lock across processes is
  * the file `sync.lock` beside it (see `holdLock`), there only while a holder works. `calendarIds` says how an app
@@ -26,8 +31,7 @@ export function createFsSyncState(
   dir: string,
   calendarIds: Partial<Record<CalendarProvider, (uid: string) => string>>,
 ): SyncStateStore {
-  const writePart = (plan: PlanId, part: string, value: unknown): Promise<void> => {
-    const file = syncFile(dir, plan)
+  const writePart = (plan: PlanId, part: string, value: unknown, file = syncFile(dir, plan)): Promise<void> => {
     mkdirSync(dirname(file), { recursive: true })
     writeJsonAtomic(file, { ...readObject(file), [part]: value })
     return Promise.resolve()
@@ -46,6 +50,8 @@ export function createFsSyncState(
       return Promise.resolve(parseCalendarSync(part, app ? calendarIds[app] : undefined))
     },
     saveCalendarSync: (plan, connection, sync) => writePart(plan, connection, sync),
+    accountRead: (plan, connection) => Promise.resolve(parseAccountRead(readObject(readsFile(dir, plan))[connection])),
+    saveAccountRead: (plan, connection, read) => writePart(plan, connection, read, readsFile(dir, plan)),
     exclusive: (plan, work) => holdLock(join(syncFolder(dir, plan), 'sync.lock'), work),
   }
 }
