@@ -16,8 +16,13 @@ import {
   type Plan,
   type PlanEvent,
   type SessionMove,
+  applyChange,
+  applyEdits,
+  emptyEdits,
+  isSession,
 } from '@lc/plan-domain'
-import { itemAt } from '@lc/plan-domain/fixtures'
+import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { pullStep } from '@lc/plan-domain/focus'
 import {
   RHYTHMS,
   WORK_DAYS,
@@ -26,6 +31,7 @@ import {
   planRebalance,
   rebalanceChange,
   roomOf,
+  studyTimeOf,
   windowsOn,
   type RebalanceRequest,
   type RebalanceResult,
@@ -324,7 +330,8 @@ describe('planRebalance in particular cases', () => {
 
   test('a session missed earlier today goes to a slot that is still ahead', async () => {
     const plan = planOf(course(6, () => 0))
-    const now = parseLocal('2026-12-07T12:10')
+    // The first session is a lab, 11:00 to 13:00: by 13:10 it is over, not under way.
+    const now = parseLocal('2026-12-07T13:10')
     const request: RebalanceRequest = {
       calendar: 'c0',
       from: '2026-12-07',
@@ -922,5 +929,33 @@ describe('on the generated schedule of this repository', () => {
     expect(result.report).toMatchObject({ late: 0, unplaced: 0 })
     expect(result.report.finish && result.report.finish <= '2027-02-16').toBe(true)
     expectValid(plan, request, result, parseLocal('2027-01-04T08:00'), [])
+  }, 30_000)
+
+  test('a session taken ahead and under way stays where it is: a re-balance from today moves only the rest', async () => {
+    const now = fixtureNow + 7 * 60_000
+    const later = fixturePlan.events
+      .filter((e) => e.calendar === 'certs' && isSession(e) && !e.done && parseLocal(e.start) > now + DAY)
+      .toSorted((a, b) => a.start.localeCompare(b.start))
+      .at(0)
+    if (!later) throw new Error('no later session in the fixture')
+    const pull = pullStep(fixturePlan, later.uid, now)
+    if (!pull) throw new Error('the session cannot be taken ahead')
+    const plan = applyEdits(fixturePlan, applyChange(fixturePlan, emptyEdits(), pull)).plan
+    const request: RebalanceRequest = {
+      calendar: 'certs',
+      from: ymd(now),
+      target: { mode: 'deadline' },
+      overBudget: false,
+      windows: studyTimeOf(plan),
+    }
+    const pulled = plan.events.find((e) => e.uid === later.uid)
+    expect(pulled && parseLocal(pulled.start)).toBeLessThanOrEqual(now)
+    expect(movingSessions(plan, request, now).map((e) => e.uid)).not.toContain(later.uid)
+    const result = await rebalance(plan, request, now)
+    expect(result.moves.map((m) => m.uid)).not.toContain(later.uid)
+    const after = withMoves(plan, result.moves)
+    const end = pulled ? parseLocal(pulled.end) : now
+    for (const m of result.moves) expect(parseLocal(m.start) >= end || parseLocal(m.end) <= now, m.uid).toBe(true)
+    expect(after.events.find((e) => e.uid === later.uid)?.start).toBe(pulled?.start)
   }, 30_000)
 })

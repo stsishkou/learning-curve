@@ -125,11 +125,13 @@ function memoryApp(provider: CalendarProvider) {
       page: {},
       scopeOnToken: false,
       granted: () => true,
+      reads: () => true,
     },
     adapter: (token) => {
       app.sessions += 1
       return adapterOf(token)
     },
+    reader: () => ({ calendars: () => Promise.resolve([]), events: () => Promise.resolve([]) }),
     problemOf: (err) => (err instanceof Error && err.message === 'API off' ? 'api-off' : null),
     accountOf: () => Promise.resolve(null),
   }
@@ -195,20 +197,22 @@ const answer = (code: string | null, error: string | null = null, description: s
  * connection or a new one, and any other code names its failure.
  */
 function signInOver(): CalendarSignIn {
-  const known: CalendarConnection[] = [{ id: 'google', provider: 'google', account: 'me@example.com', connectedAt: 1 }]
+  const known: CalendarConnection[] = [
+    { id: 'google', provider: 'google', account: 'me@example.com', connectedAt: 1, reads: true },
+  ]
   return {
     configured: () => Promise.resolve(true),
     connections: () => Promise.resolve(known.map((c) => ({ ...c }))),
     saveClient: () => Promise.resolve(),
     connectAddress: () => Promise.resolve('https://app.example/authorize?state=s'),
-    pending: (_provider, state) => Promise.resolve(state === 's' ? { connection: null } : null),
+    pending: (_provider, state) => Promise.resolve(state === 's' ? { connection: null, reads: false } : null),
     finishConnect: (provider, code) => {
       const failure = SIGN_IN_ENDS[code]
       if (failure) return Promise.reject(failure)
       const account = code.startsWith('account:') ? code.slice('account:'.length) : 'me@example.com'
       const index = known.findIndex((c) => c.account === account)
       const id = known[index]?.id ?? `${provider}-second${known.length}`
-      const connection = { id, provider, account, connectedAt: 2 }
+      const connection = { id, provider, account, connectedAt: 2, reads: true }
       if (index < 0) known.push(connection)
       else known[index] = connection
       return Promise.resolve(connection)
@@ -442,6 +446,12 @@ test('statuses tell each app apart: configured, connected, and what the plan hol
     signInError: null,
     choices: FIRST_CHOICES,
     choosing: true,
+    reads: false,
+    accountCalendars: [],
+    readAt: null,
+    readError: null,
+    readFailed: [],
+    readGone: [],
   })
   expect(value(await calendars.saveClient(actor, 'outlook', 'id', 'secret'))).toEqual(outlook)
   expect(value(await calendars.connectAddress(actor, 'outlook', 'http://localhost/cb', 'outlook'))).toBe(
@@ -489,7 +499,7 @@ const [personal, study] = [
   itemAt(fixtureBase.calendars.filter((c) => c.system)),
   itemAt(fixtureBase.calendars.filter((c) => !c.system)),
 ]
-const sendAll = { calendars: {}, sendNew: true }
+const sendAll = { calendars: {}, sendNew: true, shown: [] }
 const allNames = fixtureBase.calendars.map((c) => c.name).toSorted()
 const inCalendar = (calendar: string) => itemAt(sessions.filter((e) => e.calendar === calendar))
 
@@ -519,7 +529,9 @@ test('a new connection creates nothing until its choice is saved, a save of the 
 
 test('saving the choice sends only the ticked calendars, and two connections of one app sync on their own', async () => {
   const { app, plans, calendars, work } = await withWork()
-  const saved = value(await calendars.saveChoices(actor, work, { calendars: { [personal.id]: 'off' }, sendNew: true }))
+  const saved = value(
+    await calendars.saveChoices(actor, work, { calendars: { [personal.id]: 'off' }, sendNew: true, shown: [] }),
+  )
   expect(saved).toMatchObject({ choosing: false, error: null })
   expect(app.calendarsOf(work)).toEqual(allNames.filter((name) => name !== personal.name))
   expect(app.calendarsOf('google')).toEqual(allNames)
@@ -581,7 +593,7 @@ test('unticking a calendar deletes its copy in that connection only', async () =
   const { app, calendars, work } = await withWork()
   value(await calendars.saveChoices(actor, work, sendAll))
   expect(app.calendarsOf(work)).toEqual(allNames)
-  value(await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'off' }, sendNew: true }))
+  value(await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'off' }, sendNew: true, shown: [] }))
   expect(app.calendarsOf('google')).toEqual(allNames.filter((name) => name !== study.name))
   expect(app.calendarsOf(work)).toEqual(allNames)
   // Ticked again, the copy is made again.
@@ -592,7 +604,7 @@ test('unticking a calendar deletes its copy in that connection only', async () =
 test('new plan calendars go only where new calendars are sent', async () => {
   const { app, plans, calendars, work } = await withWork()
   const chosen = Object.fromEntries(fixtureBase.calendars.map((c) => [c.id, 'two-way' as const]))
-  value(await calendars.saveChoices(actor, work, { calendars: chosen, sendNew: false }))
+  value(await calendars.saveChoices(actor, work, { calendars: chosen, sendNew: false, shown: [] }))
   value(await plans.apply(actor, [{ type: 'calendar.save', name: 'Fresh', color: '#123456' }]))
   value(await calendars.sync(actor, work))
   value(await calendars.sync(actor, 'google'))
@@ -602,7 +614,9 @@ test('new plan calendars go only where new calendars are sent', async () => {
 
 test('a One-way copy gets the plan back, and nothing reaches the plan or Review; a colleague’s event stays', async () => {
   const { app, plans, calendars } = await connected()
-  value(await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'one-way' }, sendNew: true }))
+  value(
+    await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'one-way' }, sendNew: true, shown: [] }),
+  )
   const session = inCalendar(study.id)
   const before = app.event(session.uid)?.summary
   const colleague: RemoteEvent = {
@@ -640,7 +654,7 @@ test('switching a calendar to One-way puts its waiting edits back', async () => 
   value(await plans.apply(actor, [retitle(session, 'Plan side')]))
   expect(value(await calendars.sync(actor, 'google')).inbox).toHaveLength(1)
   const status = value(
-    await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'one-way' }, sendNew: true }),
+    await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'one-way' }, sendNew: true, shown: [] }),
   )
   expect(status.inbox).toEqual([])
   expect(app.event(session.uid)?.summary).toMatch(/Plan side$/)
@@ -650,13 +664,13 @@ test('choices are no step of the plan’s history', async () => {
   const { plans, calendars } = await connected()
   value(await calendars.sync(actor, 'google'))
   const before = value(await plans.view(actor)).history.steps.length
-  value(await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'off' }, sendNew: false }))
+  value(await calendars.saveChoices(actor, 'google', { calendars: { [study.id]: 'off' }, sendNew: false, shown: [] }))
   expect(value(await plans.view(actor)).history.steps).toHaveLength(before)
 })
 
 test('disconnecting one connection leaves the other syncing, and its choice waits for it', async () => {
   const { app, plans, calendars, work } = await withWork()
-  const choice = { calendars: { [personal.id]: 'off' as const }, sendNew: true }
+  const choice = { calendars: { [personal.id]: 'off' as const }, sendNew: true, shown: [] }
   value(await calendars.saveChoices(actor, work, choice))
   expect(value(await calendars.disconnect(actor, work))).toMatchObject({
     connectedAt: null,

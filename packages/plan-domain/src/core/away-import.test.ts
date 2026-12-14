@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { fixtureBase } from '../fixtures'
+import { AWAY_CATEGORIES } from './away'
 import { awayOffers, keptAway, offerChange, parseAwayIcs } from './away-import'
 import type { BusyBlock } from './busy'
 import { parseLocal } from './dates'
@@ -57,6 +58,31 @@ describe('awayOffers: whole busy days of a connected calendar, offered as time a
     const kept = { ...plan, events: [added] }
     expect(keptAway(kept, block('Дача', '2026-12-19', '2026-12-21'))).toBe(true)
     expect(awayOffers(kept, [block('Дача', '2026-12-19', '2026-12-21')])).toEqual([])
+  })
+})
+
+describe('a whole day kept without its name', () => {
+  test('is kept under its kind’s name, as other time away is, and is then no longer offered', () => {
+    const [offer] = awayOffers(plan, [block('', '2026-12-19', '2026-12-21')])
+    if (!offer) throw new Error('no offer')
+    const change = offerChange(offer)
+    if (change.type !== 'event.add') throw new Error('not an add')
+    expect(change.event.title).toBe(AWAY_CATEGORIES.busy)
+    const { calendar, title, start, end } = change.event
+    const added: PlanEvent = {
+      uid: 'k',
+      calendar,
+      title,
+      start,
+      end,
+      description: '',
+      kind: 'personal',
+      availability: 'busy',
+      allDay: true,
+    }
+    const kept = { ...plan, events: [added] }
+    expect(keptAway(kept, block('', '2026-12-19', '2026-12-21'))).toBe(true)
+    expect(awayOffers(kept, [block('', '2026-12-19', '2026-12-21')])).toEqual([])
   })
 })
 

@@ -429,6 +429,29 @@ const fullWeeks = (): Plan => {
 }
 
 /**
+ * A three-hour session under a day limit of two fits no day within the limit: the search says why instead of «no
+ * free time» (PL-next-longer).
+ */
+export const FreeSlotLongerThanTheDayLimit: Story = {
+  render: (args) => {
+    const monday = mondayOf(nowMinsk())
+    const long: PlanEvent = {
+      ...upcoming,
+      start: toLocalString(monday - 7 * DAY + 9 * HOUR),
+      end: toLocalString(monday - 7 * DAY + 12 * HOUR),
+    }
+    const plan: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, dayLimit: 2 }, events: [long] }
+    return <EventDialog {...args} plan={plan} event={long} />
+  },
+  play: async ({ canvasElement }) => {
+    const dlg = within(dialogOf(canvasElement))
+    await userEvent.click(dlg.getByRole('button', { name: m.free_slot_find() }))
+    await waitFor(() => expect(dlg.getByText(m.free_slot_longer({ hours: fmtHours(2) }))).toBeVisible())
+    await expect(dlg.queryByText(m.free_slot_none())).toBeNull()
+  },
+}
+
+/**
  * With the nearest weeks over the budget, the search for a missed session names two slots: the first inside the
  * budget, two weeks on, and a sooner one that takes its week over it, with what the week comes to. Either can be
  * taken.

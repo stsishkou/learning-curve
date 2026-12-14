@@ -36,6 +36,10 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-what-stays** (holds) Reviews, done sessions and sessions before the first day never move.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session at 21:00 whose day stays keeps 21:00, and reviews never move"
   Why: a review's spacing follows the module it reviews, not the course's rhythm.
+- **RB-under-way-stays** (holds) A session under way, started and not yet ended, never moves, and its slot stays
+  taken; the rest of its day is still room. A session taken ahead is one.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session taken ahead and under way stays where it is: a re-balance from today moves only the rest"
+  Why: the review of W6, 15 Dec: a re-balance offered after a take ahead moved the session being studied.
 - **RB-rhythms** (holds) A rhythm is 1/3, 1/2, 1, 3/2, 2 or 3 sessions per study day, and any other is refused.
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "refuses a rhythm that is not offered"
 - **RB-deadline-needed** (holds) Aiming at a deadline needs one, typed or the calendar's milestone, after the first day.

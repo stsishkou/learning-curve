@@ -179,19 +179,28 @@ describe('the calendar app parsers', () => {
 
   test('reads what a connection receives, two hundred calendars at most', () => {
     const calendars = { a: 'two-way', b: 'one-way', c: 'off' }
-    expect(parseCalendarChoices({ connection: 'outlook', calendars, sendNew: false })).toEqual({
+    expect(parseCalendarChoices({ connection: 'outlook', calendars, sendNew: false, shown: ['AAMk='] })).toEqual({
       connection: 'outlook',
       calendars,
       sendNew: false,
+      shown: ['AAMk='],
     })
     const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`c${i}`, 'off']))
-    expect(() => parseCalendarChoices({ connection: 'outlook', calendars: many, sendNew: true })).toThrow(
+    expect(() => parseCalendarChoices({ connection: 'outlook', calendars: many, sendNew: true, shown: [] })).toThrow(
       'Too many calendars chosen',
     )
-    expect(() => parseCalendarChoices({ connection: 'feed', calendars, sendNew: true })).toThrow(
+    expect(() => parseCalendarChoices({ connection: 'feed', calendars, sendNew: true, shown: [] })).toThrow(
       'Unknown calendar connection',
     )
   })
+
+  test.each([[undefined], [null], [[3]], [['']], [Array.from({ length: 201 }, (_, i) => `c${i}`)]])(
+    'refuses the shown calendars %j',
+    (shown) =>
+      expect(() => parseCalendarChoices({ connection: 'google', calendars: {}, sendNew: true, shown })).toThrow(
+        'The shown calendars are required',
+      ),
+  )
 
   test.each([
     [null],

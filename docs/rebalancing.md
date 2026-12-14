@@ -90,7 +90,9 @@ order of start. Some sessions are left out:
 
 - finished ones;
 - ones before the first day;
-- reviews, because their spacing after a finished module must not follow the course.
+- reviews, because their spacing after a finished module must not follow the course;
+- the one under way at the time of the request, started or not: it keeps its slot until it ends, so a re-balance
+  from today never moves a session just taken ahead (RB-under-way-stays).
 
 Everything else in the plan is fixed ground: calendars not named, repeats such as the gym, and the excluded sessions.
 

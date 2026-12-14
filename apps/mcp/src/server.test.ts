@@ -1,5 +1,5 @@
 import { solveLp } from '@lc/plan-data/highs'
-import { applyEdits, emptyEdits, isSession, type EventPatch } from '@lc/plan-domain'
+import { applyEdits, emptyEdits, isSession, type EventPatch, type PlanChange } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
 import { LOCAL_ACTOR, createPlanServices, type PlanServices } from '@lc/plan-service'
 import { createMemoryPorts, type MemoryPortsOptions } from '@lc/plan-service/testing'
@@ -85,6 +85,23 @@ test('preview_update and apply_update refuse a goal written into a description: 
   }
   const after = await services.plans.read(LOCAL_ACTOR)
   expect(after.ok && after.value.events.find((e) => e.uid === uid)?.goalDraft).toBeFalsy()
+})
+
+test('preview_update and apply_update refuse a reset that would drop the goal the person kept', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const uid = 'certs-016@learning-curve'
+  const own: PlanChange = { type: 'event.patch', uid, patch: { description: 'Done: моя цель' } }
+  const kept = await services.plans.apply(LOCAL_ACTOR, [own])
+  expect(kept.ok).toBe(true)
+  const changes = [{ type: 'event.patch', uid, patch: null }]
+  for (const name of ['preview_update', 'apply_update']) {
+    const answer = await client.callTool({ name, arguments: { changes } })
+    expect(answer.isError, name).toBe(true)
+    expect(JSON.stringify(answer.content), name).toContain('Change 1 (event.patch): patch: null')
+  }
+  const after = await services.plans.read(LOCAL_ACTOR)
+  expect(after.ok && after.value.events.find((e) => e.uid === uid)?.description).toBe('Done: моя цель')
 })
 
 test('get_accuracy names no pace for a course with nothing left to forecast (SC-forecast-finished)', async () => {

@@ -19,6 +19,7 @@ export {
 export {
   CalendarAuthError,
   CalendarNameTaken,
+  type AccountReader,
   type BusyFeedReader,
   type BusyFeedSetting,
   type CalendarAdapter,
@@ -54,5 +55,6 @@ export { createPlanServices, type PlanServices } from './services/create'
 export type { FocusReply, FocusService } from './services/focus'
 export type { LibraryService, PlanFileSave } from './services/library'
 export type { AppendOptions, NotesService, NotesView } from './services/notes'
+export type { OtherCalendars, OtherCalendarsService } from './services/others'
 export type { PlanFeed, PlanRebuild, PlanService } from './services/plans'
 export type { RebalanceService } from './services/rebalance'

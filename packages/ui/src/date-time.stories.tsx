@@ -152,8 +152,11 @@ export const InsideTheModal: Story = {
     await waitFor(() => expect(body.getByTestId('state-ru')).toHaveTextContent('2026-12-20'))
     await userEvent.click(body.getByRole('button', { name: WORDS.ru.time }))
     const option = await body.findByRole('option', { name: '19:30' })
-    const at = option.getBoundingClientRect()
-    await expect(option.contains(document.elementFromPoint(at.left + 4, at.top + at.height / 2))).toBe(true)
+    // React Aria scrolls the chosen time into view on the next frame, not as the list opens.
+    await waitFor(() => {
+      const at = option.getBoundingClientRect()
+      return expect(option.contains(document.elementFromPoint(at.left + 4, at.top + at.height / 2))).toBe(true)
+    })
   },
 }
 

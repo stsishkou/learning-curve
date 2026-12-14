@@ -1,10 +1,10 @@
 # Calendar views
 
-Reviewed: 2026-12-15 at 3e6326a. Source of truth:
+Reviewed: 2026-12-15 at 56d1b93. Source of truth:
 
-- **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
-- **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
-- **Rules:** `docs/specs/event-selection.md` (SEL), `docs/specs/look.md` (LOOK), `docs/specs/keys.md` (KEY) and `docs/specs/phone.md` (PH, the phone's home).
+- **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/runway/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
+- **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-14-v2-placement-design.md` (the runway), `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
+- **Rules:** `docs/specs/event-selection.md` (SEL), `docs/specs/look.md` (LOOK), `docs/specs/keys.md` (KEY), `docs/specs/runway.md` (RWY) and `docs/specs/phone.md` (PH, the phone's home).
 - **Research:** `docs/visual-system-research.md`, `docs/multi-select-research.md`, `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
 
 ## Intent
@@ -53,10 +53,13 @@ What these mean for every build:
 4. **One change is one Undo.** The undo bar leaves by itself and never covers the grid.
 5. **Colour says the course, shape says the outcome, red says act.** A mark keeps its course's derived colour in every state; done and skipped are quiet, missed is the one loud past state.
 
+- **14 Dec, ruling 21:** runway labels are clickable: the covering layers pass clicks through, a stage name opens the stage's first session, another course's deadline switches the line to that course, and «сегодня» moves clear of the start date on a phone. **Ruling 22:** no 7-day carousel; turning at the edge stays the way a drag reaches the next week.
+
 ## Now
 
 - **A change shown before it is stored** (6 Dec; 15 Dec): `WeekGrid` takes `proposed` (old slot and cause by uid), `lit` and `onLight`, `dayMarks` and `landing`. It draws a dashed ghost at each old slot that says where the session went and why, a ring on the session, a thicker ring and a dashed line between a lit pair, words under a day's header, and on Apply the old slots fading out (`lc-afterglow`), the rings fading (`lc-landed`) and, from a form, the sessions travelling in (WAAPI over the motion tokens). See [Re-balance](placement/rebalance.md), Now.
 - **Selecting events** (9 Dec): Cmd/Ctrl/Shift-click, Shift+Enter, or a Shift-drag box over empty time picks events in the week, work week, day and month; a selection bar lies over the calendars line's filters, the week's budget staying beside it (`SelectionBar`), and a drag, Alt+arrows or the bar moves the group, one pick included, as one `events.move`, one undo step. The selection lives in the planner page (`pages/planner/model/use-event-selection.ts`, `use-grid-selection.ts`). Rules: `docs/specs/event-selection.md`.
+- **The runway answers clicks** (15 Dec, ruling 21): a stage's name opens its next open session, another course's deadline under the open card makes the line follow it (`plan.countdown`), the layers over the strip take no pointer, and on a phone the dates sit a row under «сегодня» while «Запас» is the hatching alone. Rules: `docs/specs/runway.md`.
 - **Week, work week and day grid** (`WeekGrid`):
   - moving, resizing and creating events by drag;
   - turning the week when a dragged event is held at the edge (`model/use-edge-pull.ts`);
@@ -95,6 +98,7 @@ What these mean for every build:
 - **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced.
 - **Course colours, outcomes and red:** `docs/specs/look.md`, LOOK-mark-contrast to LOOK-all-day-colour.
 - **Letter keys:** `docs/specs/keys.md`, KEY-switch-off to KEY-any-layout.
+- **The runway's clicks and its phone rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-reserve-phone.
 - **What a phone opens on:** `docs/specs/phone.md`, PH-home-first to PH-day-done.
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
@@ -107,24 +111,17 @@ What these mean for every build:
 
 1. **The rest of the time field** (time-off design, stage G). Since 9 Dec every date and time field is the kit's, on React Aria: typed part by part, with a list by 15 minutes on a 24-hour clock (`docs/date-time-picker-research.md` §7). Left: the end's list does not show each choice's duration, and whether `930` types 9:30 is unchecked. Source: 28 Nov, "Time selectors are weird". Size S.
 2. **A menu on day headers** in the week and month: "Day off…", "Sick…", "Label…" (time-off design, stage H). Size S once stage A exists.
-3. **Clickable labels on the runway** (9fd01147: offered, not yet answered).
-   - Let the covering layers pass clicks through.
-   - A stage name opens the stage's first session.
-   - Another course's deadline switches the line to that course.
-   - Move "сегодня" clear of the start date on a phone.
-   - Size S.
-4. **The timeline drops re-balance's reasons** (489f4c9b). Size S.
-5. **A 7-day carousel,** a window slid by controls (28 Nov). Turning at the edge covers the drag case. Ask the owner whether a free slider is still wanted.
-6. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
-7. **The month draws no draft.** A new event's dialog stays in the middle of the window there, while the week draws the draft and the dialog sits beside it. Source: 9 Dec. Size S.
-8. **The thread stops at the grids.** Topics are a domain group (`topicGroups`), the part mark is never cut and the thread joins a topic in the week and the month (T1–T3, 6 Dec). Left: the thread in a re-balance preview (T4); the list row and the event card do not say "part 2 of 3" of a topic; the month draws no hairline to the course's neighbours and its hover has no rest delay. Source: 6 Dec, `docs/reschedule-research.md` §5. Size S each.
-9. **Select mode for touch** (approach B of the design). Nothing picks on a phone yet: a long press only drags a member. A toolbar toggle, then taps pick. Source: 9 Dec, the multi-select design. Size M.
-10. **A box in the month.** The week draws one; the month picks by click only. Source: 9 Dec. Size S.
-11. **Delete for the group.** The owner's "later", to the trash, as one undo step. An update of N changes is stored as N steps, so it needs a change kind that removes many, as `events.move` moves many; and `Delete` on a member acts on that event alone today (SEL-keys-move-group), so giving the key to the group is a ruling. Approaches: `.claude/skills/calendar-interaction/approaches.md`. Source: 9 Dec. Size M.
-12. **Select all** in a period or a calendar. Source: 9 Dec research. Size S.
-13. **A failed save empties the selection.** The selection follows the members to their new places; when the save fails they go back, the places it follows are gone and the bar closes. It could fall back to the places before the move. Source: 9 Dec, a WebKit check with every write blocked. Size S.
-14. **The derived colour in WebKit.** The desktop window is WebKit; `oklab(from …)` inside `light-dark()` was checked in Chromium by the stand and in the app by screenshots. Size S.
-15. **The rest of V1–V11** (`docs/visual-system-research.md`): text in a course colour (`--c-text`, V5's chips), the streak flame (W10) and the density items stay open. Size M.
+3. **The timeline drops re-balance's reasons** (489f4c9b). Size S.
+4. **Resize an event's end into the next day's column.** An edge is still pulled inside its own day, so 23:00–24:00 cannot be stretched to 01:00 with the pointer; the card, the Move to field and a drag of the whole event can. Source: 3 Dec, `docs/overnight-sessions-research.md`. Size M.
+5. **The month draws no draft.** A new event's dialog stays in the middle of the window there, while the week draws the draft and the dialog sits beside it. Source: 9 Dec. Size S.
+6. **The thread stops at the grids.** Topics are a domain group (`topicGroups`), the part mark is never cut and the thread joins a topic in the week and the month (T1–T3, 6 Dec). Left: the thread in a re-balance preview (T4); the list row and the event card do not say "part 2 of 3" of a topic; the month draws no hairline to the course's neighbours and its hover has no rest delay. Source: 6 Dec, `docs/reschedule-research.md` §5. Size S each.
+7. **Select mode for touch** (approach B of the design). Nothing picks on a phone yet: a long press only drags a member. A toolbar toggle, then taps pick. Source: 9 Dec, the multi-select design. Size M.
+8. **A box in the month.** The week draws one; the month picks by click only. Source: 9 Dec. Size S.
+9. **Delete for the group.** The owner's "later", to the trash, as one undo step. An update of N changes is stored as N steps, so it needs a change kind that removes many, as `events.move` moves many; and `Delete` on a member acts on that event alone today (SEL-keys-move-group), so giving the key to the group is a ruling. Approaches: `.claude/skills/calendar-interaction/approaches.md`. Source: 9 Dec. Size M.
+10. **Select all** in a period or a calendar. Source: 9 Dec research. Size S.
+11. **A failed save empties the selection.** The selection follows the members to their new places; when the save fails they go back, the places it follows are gone and the bar closes. It could fall back to the places before the move. Source: 9 Dec, a WebKit check with every write blocked. Size S.
+12. **The derived colour in WebKit.** The desktop window is WebKit; `oklab(from …)` inside `light-dark()` was checked in Chromium by the stand and in the app by screenshots. Size S.
+13. **The rest of V1–V11** (`docs/visual-system-research.md`): text in a course colour (`--c-text`, V5's chips), the streak flame (W10) and the density items stay open. Size M.
 
 ## Trajectory
 

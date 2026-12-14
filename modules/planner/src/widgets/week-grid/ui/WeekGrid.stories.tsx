@@ -16,6 +16,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import type { OtherEvent } from '@lc/plan-domain/sync'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -231,6 +232,111 @@ export const AWholeBusyDayIsKeptAsTimeAway: Story = {
   play: async ({ args, canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: m.away_keep({ title: 'Day off' }) }))
     await expect(args.onKeepAway).toHaveBeenCalledWith(expect.objectContaining({ title: 'Day off', allDay: true }))
+  },
+}
+
+/** An Outlook calendar shown beside the plan: its events in its own colour, read-only */
+const otherLayer = (onOpen: (event: OtherEvent) => void) => ({
+  events: [
+    { title: 'Стендап', s: fixtureWeek + 9.5 * HOUR_MS, e: fixtureWeek + 10 * HOUR_MS, calendar: 'outlook/main' },
+    {
+      title: 'Обед',
+      s: fixtureWeek + DAY + 13 * HOUR_MS,
+      e: fixtureWeek + DAY + 14 * HOUR_MS,
+      free: true,
+      calendar: 'outlook/main',
+    },
+    {
+      title: 'Конференция',
+      s: fixtureWeek + 4 * DAY,
+      e: fixtureWeek + 5 * DAY,
+      allDay: true,
+      calendar: 'outlook/main',
+    },
+  ],
+  colorOf: () => '#e3008c',
+  nameOf: () => 'Calendar',
+  onOpen,
+})
+
+/**
+ * Events of an account calendar shown beside the plan: a light block in the calendar's colour behind the plan's events,
+ * with a bar at its start; a free one only outlined; a whole day as a chip in the all-day row. Each opens its
+ * read-only card; none is moved, picked or drawn over.
+ */
+export const OtherCalendars: Story = {
+  args: { fullDay: true, others: otherLayer(fn()) },
+  play: async ({ args, canvasElement }) => {
+    const grid = within(canvasElement)
+    const standup = grid.getByRole('button', {
+      name: m.others_event({ title: 'Стендап', time: '09:30–10:00', calendar: 'Calendar' }),
+    })
+    await userEvent.click(standup)
+    await expect(args.others?.onOpen).toHaveBeenCalledWith(expect.objectContaining({ title: 'Стендап' }))
+    await expect(args.onCreate).not.toHaveBeenCalled()
+    await expect(
+      grid.getByRole('button', {
+        name: m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' }),
+      }),
+    ).toBeVisible()
+    await expect(canvasElement.querySelectorAll('[data-other]')).toHaveLength(3)
+  },
+}
+
+/** The hours drawn reach an evening event of an other calendar, as they reach the plan's own. */
+export const OtherCalendarsReachTheHours: Story = {
+  args: {
+    others: {
+      ...otherLayer(fn()),
+      events: [
+        {
+          title: 'Ужин',
+          s: fixtureWeek + 2 * DAY + 21 * HOUR_MS,
+          e: fixtureWeek + 2 * DAY + 22 * HOUR_MS,
+          calendar: 'outlook/main',
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dinner = m.others_event({ title: 'Ужин', time: '21:00–22:00', calendar: 'Calendar' })
+    await expect(within(canvasElement).getByRole('button', { name: dinner })).toBeInTheDocument()
+  },
+}
+
+/**
+ * A night flight reaches the hours only by its start on its first day and its end on its last, so the week does not
+ * open from midnight to midnight for it; a free event at night reaches nothing.
+ */
+export const OtherCalendarsReachOnlyTheirEnds: Story = {
+  args: {
+    others: {
+      ...otherLayer(fn()),
+      events: [
+        {
+          title: 'Рейс',
+          s: fixtureWeek + 2 * DAY + 22 * HOUR_MS,
+          e: fixtureWeek + 3 * DAY + 6 * HOUR_MS,
+          calendar: 'outlook/main',
+        },
+        {
+          title: 'Будильник',
+          s: fixtureWeek + 2 * HOUR_MS,
+          e: fixtureWeek + 3 * HOUR_MS,
+          free: true,
+          calendar: 'outlook/main',
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const grid = within(canvasElement)
+    const flight = m.others_event({ title: 'Рейс', time: '22:00–06:00', calendar: 'Calendar' })
+    // Its evening on Wednesday and its morning on Thursday.
+    await expect(grid.getAllByRole('button', { name: flight })).toHaveLength(2)
+    await expect(grid.getByText('06:00')).toBeInTheDocument()
+    await expect(grid.queryByText('01:00')).toBeNull()
+    await expect(grid.queryByText('03:00')).toBeNull()
   },
 }
 

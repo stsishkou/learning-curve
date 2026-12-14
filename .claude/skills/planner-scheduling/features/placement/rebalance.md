@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-14 at 6de75a6. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-15 at f4f993f. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -50,6 +50,9 @@ Stages so far:
 - **On the calendar before Apply** (6 Dec; 15 Dec, stage 2 of `docs/competitive-direction.md`): **Показать в календаре** in Reschedule, the Days off form and the ask after a drop hands the change and its price (`ChangePrice`: each course's finish and lateness, the reasons, the causes, the reports) to the page, which parks the form (`parked`: closed, every field kept, so **Изменить** opens it as it was). The preview (`widgets/change-preview`) stands in the side column, a sheet on a phone: the price, the weeks of the change with their hours, room and binding (`weekRows`, `changeWeeks`, `weekBindings` over `RebalanceReport.weeks`), and every move under its week (`changeGroups`, no cap). Rows and blocks light each other (`lit`, `onLight`); a lit pair is joined by a dashed line; a ghost says why it left; a day's header names the day limit, a day off or a deadline (`dayBindings`). Applied, the old slots fade out and the rings fade (`landing`); stored from the form without a preview, the sessions travel in (motion tokens, `motionDuration`). Rules: `docs/specs/change-preview.md` (PV). Design: `docs/superpowers/specs/2026-12-14-v2-edge-design.md`.
 - **Several courses** (14 Dec): `RebalanceRequest.also`; `courseModels` lays each course out in the room the ones above leave; `buildCourses` makes one program with a level per course inside each aim; a level at its floor is bound without a solve. All four of the owner's courses solve in about 0.3 s, proven best (`docs/rebalancing.md`, Several courses). One `events.move` names them all in `calendars`.
 - **Sittings** (14 Dec): `split.ts`; the whole answer first, then the sessions out or late that are longer than any free run before their deadline go in sittings, kept only when that answer is better; `splits` ride in the same `events.move`.
+- **Under way stays** (15 Dec, review of W6): the session under way at the time of the request is fixed ground, so
+  the offer after a take ahead (PL-pull-offer) re-balances the rest of the course from today without moving the
+  session just started, and its count is what moves (RB-under-way-stays).
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold

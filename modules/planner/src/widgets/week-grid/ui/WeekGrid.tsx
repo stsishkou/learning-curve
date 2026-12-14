@@ -28,6 +28,7 @@ import {
   ymd,
 } from '@lc/plan-domain'
 import type { MoveCause } from '@lc/plan-domain/rebalance'
+import type { OtherEvent } from '@lc/plan-domain/sync'
 import {
   Coffee,
   calendarColor,
@@ -72,11 +73,16 @@ import {
   DoneMark,
   MissedMark,
   moveCauseText,
+  OTHER_BUSY,
+  OTHER_FREE,
+  otherStyle,
+  otherTitle,
   PartMark,
   PickedMark,
   SittingBar,
   sittingLabel,
   useAwayDays,
+  type OtherLayer,
 } from '../../../shared/ui'
 import { boxBetween, eventsInBox, type Box } from '../model/box'
 import { fillHours } from '../model/fill'
@@ -139,6 +145,11 @@ interface Props {
   busy?: BusyBlock[]
   /** Present where the plan can be changed: keeps a whole busy day of a connected calendar as time away */
   onKeepAway?: ((block: BusyBlock) => void) | undefined
+  /**
+   * The account calendars shown beside the plan: their events are drawn behind the plan's in their calendar's colour,
+   * and open a read-only card. They cannot be moved, picked or drawn over to add an event.
+   */
+  others?: OtherLayer | undefined
   /** `eventKey` of the occurrence whose dialog is open: it gets a ring */
   selectedKey?: string | null | undefined
   /** The occurrences of the selection, drawn with an outline and a check: picked, not opened */
@@ -388,6 +399,15 @@ function nudgeOf(key: string, allDay: boolean | undefined): GroupShift | null {
 
 const NO_BUSY: BusyBlock[] = []
 const busyLabel = (b: BusyBlock) => b.title || m.busy_block()
+const NO_OTHERS: readonly OtherEvent[] = []
+
+/** What a screen reader says of an event of an other calendar: its title, when it is, and its calendar. */
+const otherLabel = (o: OtherEvent, layer: OtherLayer) =>
+  m.others_event({
+    title: otherTitle(o, m.others_untitled()),
+    time: o.allDay ? m.all_day() : `${hm(o.s)}–${hm(o.e)}`,
+    calendar: layer.nameOf(o.calendar),
+  })
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 const snap = (ms: number) => Math.round(ms / SNAP) * SNAP
 /** Which way the pointer has gone since it went down: a hand that shakes on the way does not turn it round. */
@@ -569,6 +589,7 @@ export function WeekGrid({
   secondZone = null,
   busy = NO_BUSY,
   onKeepAway,
+  others,
   selectedKey = null,
   picked = NO_PICKED,
   onPick,
@@ -584,6 +605,8 @@ export function WeekGrid({
   const allDay = items.filter((o) => o.allDay && o.away === undefined)
   const busyDays = busy.filter((b) => b.allDay)
   const busyTimed = busy.filter((b) => !b.allDay)
+  const otherDays = others?.events.filter((o) => o.allDay) ?? NO_OTHERS
+  const otherTimed = others?.events.filter((o) => !o.allDay) ?? NO_OTHERS
   // Where a carried event would land: the slot under the pointer.
   const [dropAt, setDropAt] = useState<number | null>(null)
   const carriedLength = carried ? parseLocal(carried.end) - parseLocal(carried.start) : 0
@@ -599,6 +622,24 @@ export function WeekGrid({
     const overnight = spansDays(o.s, o.e)
     minH = overnight ? 0 : Math.min(minH, new Date(o.s).getUTCHours())
     maxH = overnight ? 24 : Math.max(maxH, Math.ceil((o.e - startOfDay(o.e)) / HOUR) || 24)
+  }
+  // The person's busy time is part of the days they plan around: the hours reach it as they reach the plan's. One
+  // that crosses midnight reaches only its start on its first day and its end on its last, an hour of each at least,
+  // so a night flight does not open the whole week from midnight to midnight.
+  const weekEnd = weekStart + dayCount * DAY
+  for (const o of otherTimed) {
+    if (o.free || o.e <= weekStart || o.s >= weekEnd) continue
+    const startH = new Date(o.s).getUTCHours()
+    const endH = Math.ceil((o.e - startOfDay(o.e - 1)) / HOUR)
+    const overnight = spansDays(o.s, o.e)
+    if (!overnight || startOfDay(o.s) >= weekStart) {
+      minH = Math.min(minH, startH)
+      maxH = Math.max(maxH, overnight ? startH + 1 : endH)
+    }
+    if (overnight && startOfDay(o.e - 1) < weekEnd) {
+      minH = Math.min(minH, endH - 1)
+      maxH = Math.max(maxH, endH)
+    }
   }
   const firstBusyHour = minH
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -1354,7 +1395,8 @@ export function WeekGrid({
 
             {(allDay.length > 0 ||
               allDayDraft ||
-              busyDays.some((b) => b.s < weekStart + dayCount * DAY && b.e > weekStart)) && (
+              busyDays.some((b) => b.s < weekStart + dayCount * DAY && b.e > weekStart) ||
+              otherDays.some((o) => o.s < weekStart + dayCount * DAY && o.e > weekStart)) && (
               <>
                 <div className={`${HEAD} ${PINNED} px-2 py-1.5 text-[11px]`}>{m.all_day()}</div>
                 {days.map((d) => (
@@ -1389,6 +1431,22 @@ export function WeekGrid({
                           </span>
                         ),
                       )}
+                    {others &&
+                      otherDays
+                        .filter((o) => o.s <= d && d < o.e)
+                        .map((o) => (
+                          <button
+                            key={`${o.calendar}-${o.s}-${o.title}`}
+                            type="button"
+                            data-other={o.calendar}
+                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} truncate rounded-md px-1.5 py-[3px] text-left text-[12px] focus-visible:outline-2 focus-visible:outline-focus`}
+                            style={otherStyle(others.colorOf(o.calendar))}
+                            aria-label={otherLabel(o, others)}
+                            onClick={() => others.onOpen(o)}
+                          >
+                            {otherTitle(o, m.others_untitled())}
+                          </button>
+                        ))}
                     {allDay
                       .filter((o) => o.s <= d && d < o.e)
                       .map((o) => {
@@ -1551,6 +1609,38 @@ export function WeekGrid({
                     </div>
                   )
                 })}
+                {others &&
+                  otherTimed
+                    .filter((o) => o.s < d + maxH * HOUR && o.e > d + minH * HOUR)
+                    .map((o) => {
+                      const upper = ((Math.max(o.s, d + minH * HOUR) - d) / HOUR - minH) * hourHeight
+                      const lower = ((Math.min(o.e, d + maxH * HOUR) - d) / HOUR - minH) * hourHeight
+                      const place = { top: upper + 1, height: Math.max(8, lower - upper - 2) }
+                      return (
+                        <div
+                          key={`${o.calendar}-${o.s}-${o.e}-${o.title}`}
+                          style={otherStyle(others.colorOf(o.calendar))}
+                        >
+                          <button
+                            type="button"
+                            data-other={o.calendar}
+                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} absolute inset-x-0.5 flex items-start overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px]/[1.3] focus-visible:z-3 focus-visible:outline-2 focus-visible:outline-focus`}
+                            style={place}
+                            aria-label={otherLabel(o, others)}
+                            onClick={() => others.onOpen(o)}
+                          >
+                            {otherTitle(o, m.others_untitled())}
+                          </button>
+                          {/* Over the events: one they cover is still seen at the edge of the day. */}
+                          {!o.free && (
+                            <i
+                              className="pointer-events-none absolute left-0 z-1 w-1 rounded-r-sm bg-(--other)"
+                              style={place}
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
                 {timed
                   .filter((o) => startOfDay(o.s) < d && o.e > d)
                   .map((o) => {
