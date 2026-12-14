@@ -254,7 +254,7 @@ HF LLM   —                  35 ч       22 февр.   22 февр.
 | Progress, tile «До дедлайна» | «прогноз к цели: …» for the nearest deadline | «прогноз по плану: …» when it is |
 | Progress, burn-up | the dashed forecast line and the 50–90 % band | one pool; legend «Прогноз по плану» when it is |
 | MCP `get_accuracy` | `forecastFinish`, `range` per course | one pool; `forecastBasis` added |
-| Focus snapshot `progress.finish` | the whole plan's date; no screen shows it | one pool |
+| Focus snapshot `progress.finish` | the whole plan's date; the Mac's DayDoneView (`HintLines`) counts it against the plan's end: «Days over: N», «Days to spare: N» | one pool, so a course with too few of its own runs at every course's pace there too; while too few are logged in all (`pace` null) the line says the missed sessions moved on, not «at this pace» (corrected after review: the first draft said no screen shows it) |
 
 Not forecasts, and unchanged: **до {date}** on Курсы and in the planner's course progress (the plan's last session),
 the countdown, the Timeline's lanes and course panel, Reschedule's «закончится».

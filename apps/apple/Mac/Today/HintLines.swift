@@ -42,6 +42,8 @@ struct HintLines: View {
             Text("At this pace the work runs out before the plan ends. Days to spare: \(days)")
         case .late(let days):
             Text("At this pace the work runs past the plan's end. Days over: \(days)")
+        case .lateAsPlanned(let days):
+            Text("With the missed sessions moved on, the plan runs past its end. Days over: \(days)")
         }
     }
 }

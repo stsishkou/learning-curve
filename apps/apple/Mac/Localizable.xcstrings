@@ -5898,6 +5898,28 @@
         }
       }
     },
+    "With the missed sessions moved on, the plan runs past its end. Days over: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С перенесёнными пропущенными занятиями план выйдет за свой конец. Дней сверх плана: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the missed sessions moved on, the plan runs past its end. Days over: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con las sesiones perdidas movidas, el plan pasa de su final. Días de más: %lld"
+          }
+        }
+      }
+    },
     "Work block": {
       "localizations": {
         "ru": {
