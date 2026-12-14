@@ -15,6 +15,9 @@ adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those besid
   Spanish.
 - **line**: one item a client adds to a section of a note, by the session's uid.
 - **revision**: the number of times a note was stored; a save names the one it read.
+- **version**: a text a note had, kept when a write replaced it, with when it was written and when it was kept.
+- **cleared version**: the text a note had when it was cleared.
+- **restore**: a write of a version's text over the note.
 - **connected sessions**: the sessions of one module in one calendar: its parts, each split session once, and the
   module's reviews.
 
@@ -39,10 +42,45 @@ adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those besid
   Pin: `packages/plan-service/src/services/notes.test.ts` "someone reading a public plan sees no notes and may not write one"
 - **NOTE-read-only-host** (holds) On a read-only host the owner reads their notes and cannot change them.
   Pin: `packages/plan-service/src/services/notes.test.ts` "the owner on a read-only host reads their notes and cannot change them"
+- **NOTE-revision-goes-on** (planned) A note written again after it was cleared goes on from its last revision.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+- **NOTE-one-writer-at-a-time** (planned) A write of the notes in one process waits for one in another, so neither
+  loses the other's note.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: the MCP server writes notes too since 2026-12-14 (ruling 12).
 - **NOTE-removed-kept** (holds) A note whose session is gone is kept. The Notes dialog lists it apart, with Delete,
   and export puts it in a `_removed` folder.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "a note whose session is gone goes to its own folder, marked removed"
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const RemovedApart: Story"
+
+## Versions and the bin
+
+- **NOTE-version-kept** (planned) A save keeps the text it replaces as a version when the note's newest version was
+  kept at least 5 minutes before, or it has none.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: the owner, 2026-12-14 (ruling 10): "A note keeps a version at most every 5 minutes, for 30 days".
+- **NOTE-version-forced** (planned) A restore, an import that replaces and a clear keep the text they replace as a
+  version, however recent the newest version is.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: each can then be undone by a restore.
+- **NOTE-version-days** (planned) A version is kept for 30 days from when it was kept, and never shown after.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+- **NOTE-version-cap** (planned) At most 60 versions of a note and 2,097,152 characters of versions in all are kept;
+  past either, the oldest go first.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: versions must never grow like `history.json`.
+- **NOTE-clear-bin** (planned) A cleared note is in Deleted notes for 30 days, with the days left, until it is
+  restored or written again.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: the owner, 2026-12-14 (ruling 10): "a cleared note goes to a bin for 30 days".
+- **NOTE-restore** (planned) A restore makes a version the note's text, and the text it replaces becomes a version.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: the owner, 2026-12-14 (ruling 10): "both restore".
+- **NOTE-history-card** (planned) The card's History lists a note's versions newest first, previews the one picked
+  and restores it.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+- **NOTE-deleted-dialog** (planned) The Notes dialog lists the deleted notes with their days left, each with Restore.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
 
 ## Sections and lines
 
@@ -105,15 +143,25 @@ adds to a note is in `desktop-app.md` (the `MAC-note-panel` rule and those besid
   Pin: `packages/plan-domain/src/notes/files.test.ts` "an export reads back as the same notes"
   Pin: `packages/plan-service/src/services/notes.test.ts` "notes go out as Markdown files and come back by uid"
 - **NOTE-import-preview** (holds) Import first says of each file whether it is new, changed, the same or matches no
-  session, and stores nothing until Import is pressed; a stored file replaces the note's text.
+  session, and stores nothing until Import is pressed.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "an import says which files are new, changed, the same, or match no session"
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportPreviewsFirst: Story"
-- **NOTE-agents-read** (holds) An agent reads notes with the MCP tool `get_notes` and changes none.
-  Pin: `apps/mcp/src/server.test.ts` "get_notes reads the notes, of every session, of a calendar or of one session"
+- **NOTE-import-replace-unchanged** (planned) A file replaces its note only when the note's `updated` is the one the
+  file's front matter carries.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: the owner, 2026-12-14 (ruling 11): "An import replaces a note only when it is unchanged since that export".
+- **NOTE-import-add** (planned) Any other file of a stored note is added after the note's text under a `---` divider.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+- **NOTE-import-same** (planned) A file whose text the note already holds changes nothing.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: importing one file twice must not add it twice.
+- **NOTE-import-choice** (planned) The preview offers Replace, Add and Skip for each file that has a choice, and
+  Import does what each says.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
 
-## Open
+## Agents
 
-- **NOTE-history** (question) A save replaces the note, and no earlier revision is kept.
-  Options: (a) as today; (b) keep earlier revisions to look back at and restore
-- **NOTE-import-merge** (question) An imported file replaces the note's text.
-  Options: (a) replace, as today; (b) add the file's lines the note lacks
+- **NOTE-agents-append** (planned) An agent reads notes with the MCP tool `get_notes` and adds a line with
+  `add_to_note`; no tool rewrites or clears a note, and a read-only host refuses the line.
+  Open: `docs/superpowers/specs/2026-12-14-v2-notes-design.md`
+  Why: the owner, 2026-12-14 (ruling 12): "Agents may add a line to a note … they never rewrite or clear one."
