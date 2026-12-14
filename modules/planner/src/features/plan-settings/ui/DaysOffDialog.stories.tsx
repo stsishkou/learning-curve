@@ -1,10 +1,12 @@
 import { m } from '@lc/i18n/messages'
-import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
+import { isSession, parseLocal, planWithDay, slideMoves, type Plan, type PlanChange } from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { RebalanceAnswer, RebalanceReport } from '@lc/plan-domain/rebalance'
 import { dateTimeField, findDateTimeField, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { Rebalance } from '../../../shared/ui'
 import { DaysOffDialog } from './DaysOffDialog'
 
 const NOW = parseLocal('2026-11-23T09:00')
@@ -36,6 +38,36 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const bodyOf = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body)
+
+/** A host whose re-balance slides the course's sessions past the days, reporting `over` */
+const sliding =
+  (over: Partial<RebalanceReport> = {}): Rebalance =>
+  (plan, request) => {
+    const moves = slideMoves(plan, { from: request.from, calendars: [request.calendar] })
+    const answer: RebalanceAnswer = {
+      moves,
+      report: {
+        finish: '2027-01-20',
+        finishBefore: '2027-01-19',
+        deadline: null,
+        peakWeek: 11,
+        peakWeekBefore: 11,
+        peakDay: 2,
+        overWeeks: [],
+        moved: moves.length,
+        late: 0,
+        lateBefore: 0,
+        unplaced: 0,
+        provenBest: true,
+        reasons: [],
+        causes: Object.fromEntries(moves.map((move) => [move.uid, 'day-off'])),
+        ...over,
+      },
+    }
+    return Promise.resolve(answer)
+  }
+const rebalanceChoice = (canvasElement: HTMLElement) =>
+  bodyOf(canvasElement).findByRole('radio', { name: m.day_off_ask_rebalance() })
 
 /** Days ahead are listed with their kind; the ones that passed are folded away. */
 export const ListsDaysAheadAndFoldsThePast: Story = {
@@ -95,7 +127,10 @@ export const SaysHowManySessionsAreOnTheDays: Story = {
   },
 }
 
-/** A day off over open sessions asks what to do with them, with sliding chosen: the entry and the slide go together. */
+/**
+ * A day off over open sessions asks what to do with them. Where the host cannot re-balance, sliding is chosen: the
+ * entry and the slide go together.
+ */
 export const SlidesTheSessionsPastTheDay: Story = {
   args: { plan: fixturePlan },
   play: async ({ args, canvasElement }) => {
@@ -119,19 +154,93 @@ const lastBefore = itemAt(
 ).start.slice(0, 10)
 
 /**
- * A slide that would carry a course past its deadline says so, and a re-balance of that course is one choice away:
- * the days are stored, then Reschedule opens from their first day.
+ * Where the host can re-balance, re-balancing the courses from that day comes first and is chosen, with what it costs
+ * before anything is stored; Add sends the days and the moves as one change.
  */
-export const OffersARebalanceWhenTheSlideIsLate: Story = {
-  args: { plan: fixturePlan, onRebalance: fn() },
+const applied = fn((_changes: PlanChange[]) => Promise.resolve())
+export const ReBalancesFromThatDayFirst: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()), onApply: applied },
   play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await expect(await rebalanceChoice(canvasElement)).toBeChecked()
+    await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
+    await expect(args.rebalance).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ calendar: open.calendar, from: day }),
+    )
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await waitFor(() => expect(applied).toHaveBeenCalled())
+    const [save] = applied.mock.lastCall?.[0] ?? []
+    await expect(save).toMatchObject({ type: 'day.save', entry: { kind: 'off', from: day } })
+    await expect(save?.type === 'day.save' ? save.moves?.map((move) => move.uid) : []).toContain(open.uid)
+  },
+}
+
+/** While the re-balance is worked out the form says which course it is on, and Add waits for it. */
+export const WaitsWhileTheReBalanceIsWorkedOut: Story = {
+  args: { plan: fixturePlan, rebalance: fn(async () => new Promise<RebalanceAnswer>(() => {})) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await body.findByText(m.day_off_ask_working({ name: course.name, index: 1, count: 1 }))
+    await expect(body.getByRole('button', { name: m.add() })).toBeDisabled()
+  },
+}
+
+/** A re-balance with no room for every session cannot be chosen: it says so, and sliding is chosen instead. */
+export const NoRoomSlidesInstead: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding({ unplaced: 2 })) },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await body.findByText(m.day_off_ask_no_room({ count: 2 }))
+    await expect(await rebalanceChoice(canvasElement)).toBeDisabled()
+    await expect(body.getByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'day.save', entry: { kind: 'off', from: day }, slide: true },
+    ])
+  },
+}
+
+/** A re-balance the host could not work out says why, and sliding is chosen instead. */
+export const AFailedReBalanceSlidesInstead: Story = {
+  args: { plan: fixturePlan, rebalance: fn(async () => Promise.reject(new Error('solver is busy'))) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await body.findByText(m.day_off_ask_failed({ reason: 'solver is busy' }))
+    await expect(body.getByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
+  },
+}
+
+/** A slide that would carry a course past its deadline says so beside it. */
+export const WarnsWhenTheSlideIsLate: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()) },
+  play: async ({ canvasElement }) => {
     const body = bodyOf(canvasElement)
     await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), lastBefore)
     await waitFor(() => expect(canvasElement.ownerDocument.querySelector('[data-late]')).not.toBeNull())
-    await userEvent.click(body.getByRole('radio', { name: m.days_off_rebalance({ name: course.name }) }))
-    await userEvent.click(body.getByRole('button', { name: m.add() }))
-    await expect(args.onApply).toHaveBeenCalledWith([{ type: 'day.save', entry: { kind: 'off', from: lastBefore } }])
-    await waitFor(() => expect(args.onRebalance).toHaveBeenCalledWith(lastBefore, course.id))
+    await expect(body.getByText(m.days_off_slide_late({ name: course.name }))).toBeVisible()
+  },
+}
+
+/** Changing only the name of days already kept off asks nothing: their sessions were asked about when they were set. */
+export const ANameOnlyChangeAsksNothing: Story = {
+  args: { plan: planWithDay(fixturePlan, { id: 'day-x', kind: 'off', from: day }), rebalance: fn(sliding()) },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.click(
+      await body.findByRole('button', { name: new RegExp(`^${m.days_off_change({ name: m.day_kind_off() })}`) }),
+    )
+    await userEvent.type(body.getByLabelText(m.days_off_name()), 'Dacha')
+    await expect(body.queryByRole('status')).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'day.save', entry: { id: 'day-x', kind: 'off', from: day, name: 'Dacha' } },
+    ])
+    await expect(args.rebalance).not.toHaveBeenCalled()
   },
 }
 

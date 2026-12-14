@@ -14,3 +14,7 @@ export { StudyTimeEditor, studyTimeProblem, studyTimeText, weekdayName } from '.
 export { ThreadMarks, type ThreadBox, type ThreadStop } from './ThreadMarks'
 export { TimeChoices } from './TimeChoices'
 export { RepeatScopeDialog } from './RepeatScopeDialog'
+export { moveCauseText } from './move-cause'
+export { DayOffAsk } from './day-off/DayOffAsk'
+export { rebalanceAround, type AroundOutcome, type CourseCost, type Rebalance } from './day-off/rebalance'
+export { useDayOffAsk, type DayOffAskState, type DayOffChoice } from './day-off/use-ask'

@@ -20,7 +20,6 @@ import {
   nearestRhythm,
   rebalanceChange,
   studyTimeOf,
-  type MoveCause,
   type RebalanceAnswer,
   type RebalanceOption,
   type RebalanceReason,
@@ -33,6 +32,7 @@ import { useId, useMemo, useState, type SubmitEvent } from 'react'
 import { useKept } from '../../../shared/lib'
 import {
   DateField,
+  moveCauseText,
   PlanDiffList,
   RuleWarningList,
   StudyTimeEditor,
@@ -185,7 +185,9 @@ function RescheduleForm({
   const more = useRebalance(rebalance, plan, comparing ? request : null, open, true)
   const notes = useMemo(
     () =>
-      Object.fromEntries(Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, causeText(cause)])),
+      Object.fromEntries(
+        Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, moveCauseText(cause)]),
+      ),
     [result],
   )
   const moves = useMemo<PlanChange | null>(
@@ -622,25 +624,6 @@ function reasonText(reason: RebalanceReason): string {
 }
 
 /** Why a session left its slot, in the person's language. */
-function causeText(cause: MoveCause): string {
-  switch (cause) {
-    case 'not-study-day':
-      return m.reschedule_cause_not_study_day()
-    case 'day-off':
-      return m.reschedule_cause_day_off()
-    case 'outside-hours':
-      return m.reschedule_cause_outside_hours()
-    case 'taken':
-      return m.reschedule_cause_taken()
-    case 'past':
-      return m.reschedule_cause_past()
-    case 'pace':
-      return m.reschedule_cause_pace()
-    default:
-      return cause satisfies never
-  }
-}
-
 /** What an option would bring, in a line: the end, what fits, and how heavy the weeks get. */
 const brings = ({ report }: RebalanceOption) =>
   [

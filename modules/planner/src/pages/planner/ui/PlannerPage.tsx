@@ -1121,14 +1121,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         day={daysOffStart?.day}
         preset={daysOffStart?.preset}
         onApply={canEdit ? session.changeAll : undefined}
-        onRebalance={
-          rebalance
-            ? (from, calendar) => {
-                dialogs.hide('daysOff')
-                setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-              }
-            : undefined
-        }
+        rebalance={canEdit ? rebalance : undefined}
         onImport={
           canEdit
             ? () => {
