@@ -1940,5 +1940,7 @@
   "others_hide": "Ocultar {name} de la cuadrícula; su tiempo sigue ocupado",
   "others_show": "Mostrar {name}",
   "others_event": "{title}, {time}, {calendar}",
-  "others_untitled": "Sin título"
+  "others_untitled": "Sin título",
+  "others_keep_away": "Guardar como tiempo fuera del estudio",
+  "others_whole_days": "{from} – {to}, todo el día"
 }

@@ -35,6 +35,7 @@ import {
   type PlanView,
 } from '@lc/plan-domain'
 import { fixtureEdited, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import type { OtherCalendar } from '@lc/plan-domain/sync'
 import {
   changedInThisTheme,
   clearIconsOnly,
@@ -506,6 +507,66 @@ export const IntegrationWaitsOnTheMenu: Story = {
     await userEvent.click(more)
     const item = await page.findByRole('menuitem', { name: m.integrations_title() })
     await waitFor(() => expect(item).toBeVisible())
+  },
+}
+
+/** An Outlook calendar the owner shows beside the plan, with a standup on Monday and a whole day on Friday */
+const OTHER_CALENDAR: OtherCalendar = {
+  key: 'outlook/AAMk-main',
+  connection: 'outlook',
+  provider: 'outlook',
+  account: 'me@work.example',
+  name: 'Calendar',
+  color: '#e3008c',
+}
+const othersOf = () => ({
+  load: fn(async () => ({
+    calendars: [OTHER_CALENDAR],
+    events: [
+      {
+        title: 'Стендап',
+        s: fixtureWeek + 9.5 * 3_600_000,
+        e: fixtureWeek + 10 * 3_600_000,
+        calendar: OTHER_CALENDAR.key,
+      },
+      {
+        title: 'Конференция',
+        s: fixtureWeek + 4 * DAY,
+        e: fixtureWeek + 5 * DAY,
+        allDay: true,
+        calendar: OTHER_CALENDAR.key,
+      },
+    ],
+  })),
+})
+
+/**
+ * The account calendars the owner shows beside the plan: their events on the grid, read-only, a chip each after the
+ * plan's under "Other calendars". A click opens the card that says where the event comes from and what it does; a
+ * busy whole day can be kept as time away. The chip hides the calendar from the grid, and a hidden one still takes its
+ * time.
+ */
+export const OtherCalendars: Story = {
+  args: { abilities: { others: othersOf() }, url: urlAt({ week: ymd(fixtureWeek), view: 'week' }) },
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement)
+    const group = await page.findByRole('group', { name: m.others_title() })
+    const chip = within(group).getByRole('button', { name: 'Calendar' })
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    const standup = m.others_event({ title: 'Стендап', time: '09:30–10:00', calendar: 'Calendar' })
+    await userEvent.click(await page.findByRole('button', { name: standup }))
+    const card = await within(document.body).findByRole('dialog', { name: 'Стендап' })
+    await waitFor(() => expect(within(card).getByText(m.others_note({ app: 'Outlook' }))).toBeVisible())
+    await expect(within(card).queryByRole('button', { name: m.others_keep_away() })).toBeNull()
+    await userEvent.click(within(card).getByRole('button', { name: m.close() }))
+    const conference = m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' })
+    await userEvent.click(page.getByRole('button', { name: conference }))
+    const whole = await within(document.body).findByRole('dialog', { name: 'Конференция' })
+    await userEvent.click(within(whole).getByRole('button', { name: m.others_keep_away() }))
+    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalled())
+    await userEvent.click(chip)
+    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.queryByRole('button', { name: standup })).toBeNull()
   },
 }
 

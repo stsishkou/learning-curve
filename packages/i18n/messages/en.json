@@ -1940,5 +1940,7 @@
   "others_hide": "Hide {name} from the grid; its time stays taken",
   "others_show": "Show {name}",
   "others_event": "{title}, {time}, {calendar}",
-  "others_untitled": "Untitled"
+  "others_untitled": "Untitled",
+  "others_keep_away": "Keep as time away from study",
+  "others_whole_days": "{from} – {to}, all day"
 }

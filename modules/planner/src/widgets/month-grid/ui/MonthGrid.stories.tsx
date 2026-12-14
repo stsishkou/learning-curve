@@ -15,6 +15,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { OtherEvent } from '@lc/plan-domain/sync'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
@@ -43,6 +44,41 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 export const NextMonth: Story = { args: month(1) }
+
+/** The day of the fixture's clock, at midnight, and that time of day */
+const otherDay = startOfDay(fixtureNow)
+const HOUR_MS = 3_600_000
+const others = (onOpen: (event: OtherEvent) => void) => ({
+  events: [
+    { title: 'Стендап', s: otherDay + 9.5 * HOUR_MS, e: otherDay + 10 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Ретро', s: otherDay + 16 * HOUR_MS, e: otherDay + 17 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Ужин', s: otherDay + 19 * HOUR_MS, e: otherDay + 20 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Лекция', s: otherDay + 21 * HOUR_MS, e: otherDay + 22 * HOUR_MS, calendar: 'outlook/main' },
+  ],
+  colorOf: () => '#0078d4',
+  nameOf: () => 'Calendar',
+  onOpen,
+})
+
+/**
+ * Each day lists the shown account calendars' events after the plan's, a ring in their calendar's colour; what does
+ * not fit is counted in "more", and a click opens the read-only card.
+ */
+export const OtherCalendars: Story = {
+  args: { others: others(fn()) },
+  play: async ({ args, canvasElement }) => {
+    const cell = canvasElement.querySelector(`[data-month-day="${otherDay}"]`)
+    if (!(cell instanceof HTMLElement)) throw new Error('No cell for the day')
+    const shown = cell.querySelectorAll('[data-other]')
+    await expect(shown.length).toBeGreaterThan(0)
+    await expect(shown.length).toBeLessThan(4)
+    await expect(cell).toHaveTextContent(new RegExp(m.and_more({ count: 9 }).replace('9', '\\d+')))
+    const [first] = shown
+    if (!(first instanceof HTMLElement)) throw new Error('No event of an other calendar')
+    await userEvent.click(first)
+    await expect(args.others?.onOpen).toHaveBeenCalled()
+  },
+}
 
 /** Without `onMove` the events cannot be dragged to another day. */
 export const ReadOnly: StoryObj<typeof MonthGrid> = { args: { onMove: undefined } }

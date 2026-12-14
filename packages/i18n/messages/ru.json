@@ -1974,5 +1974,7 @@
   "others_hide": "Скрыть {name} с сетки; время остаётся занятым",
   "others_show": "Показать {name}",
   "others_event": "{title}, {time}, {calendar}",
-  "others_untitled": "Без названия"
+  "others_untitled": "Без названия",
+  "others_keep_away": "Сохранить как время вне учёбы",
+  "others_whole_days": "{from} – {to}, весь день"
 }
