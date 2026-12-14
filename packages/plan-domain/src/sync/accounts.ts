@@ -45,12 +45,14 @@ export interface AccountRead {
   readAt?: number | undefined
   /** What stopped the last read: a `CalendarProblem`, or the app's words */
   error?: string | undefined
-  /** Shown calendars the last read could not read, or found gone; each keeps the events read before */
+  /** Shown calendars the last read could not read; each keeps the events read before */
   failed: string[]
+  /** Shown calendars the last read found gone from the account; each keeps the events read before */
+  gone: string[]
 }
 
 /** A read that found nothing yet. */
-export const EMPTY_READ: AccountRead = { calendars: [], events: {}, failed: [] }
+export const EMPTY_READ: AccountRead = { calendars: [], events: {}, failed: [], gone: [] }
 
 /** An account calendar as the planner draws it among the other calendars. */
 export interface OtherCalendar {
@@ -124,6 +126,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined)
 const HEX = /^#[0-9a-f]{6}$/i
+const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [])
 const colorOf = (value: unknown) => (typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : null)
 
 function parseCalendar(value: unknown): AccountCalendar[] {
@@ -149,7 +152,7 @@ function parseEvent(value: unknown): AccountEvent[] {
 
 /** One connection's read from a file; what is not part of one is left out, and a missing part reads as no read. */
 export function parseAccountRead(value: unknown): AccountRead {
-  if (!isRecord(value)) return { calendars: [], events: {}, failed: [] }
+  if (!isRecord(value)) return { calendars: [], events: {}, failed: [], gone: [] }
   const events = isRecord(value.events)
     ? Object.fromEntries(
         Object.entries(value.events).map(([id, list]) => [id, Array.isArray(list) ? list.flatMap(parseEvent) : []]),
@@ -162,7 +165,8 @@ export function parseAccountRead(value: unknown): AccountRead {
     to: num(value.to),
     readAt: num(value.readAt),
     error: typeof value.error === 'string' ? value.error : undefined,
-    failed: Array.isArray(value.failed) ? value.failed.filter((id) => typeof id === 'string') : [],
+    failed: ids(value.failed),
+    gone: ids(value.gone),
   }
 }
 

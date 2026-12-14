@@ -42,6 +42,7 @@ const read: AccountRead = {
   },
   readAt: 1,
   failed: [],
+  gone: [],
 }
 
 test('a stretch gets the events of the shown calendars that touch it, keyed by connection and calendar', () => {
@@ -63,7 +64,7 @@ test('placement gets the busy events only, untitled unless asked for titles', ()
 
 test('a read kept in a file comes back whole, and anything else reads as no read', () => {
   expect(parseAccountRead(structuredClone(read))).toEqual(read)
-  expect(parseAccountRead(null)).toEqual({ calendars: [], events: {}, failed: [] })
+  expect(parseAccountRead(null)).toEqual({ calendars: [], events: {}, failed: [], gone: [] })
   expect(
     parseAccountRead({
       calendars: [{ id: 'a', name: 'A', color: 'red' }, { name: 'no id' }],
@@ -78,6 +79,7 @@ test('a read kept in a file comes back whole, and anything else reads as no read
     readAt: undefined,
     error: undefined,
     failed: ['a'],
+    gone: [],
   })
 })
 

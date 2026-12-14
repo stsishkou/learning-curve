@@ -20,6 +20,7 @@ const readOf = (title: string): AccountRead => ({
   to: 10_000,
   readAt: 5,
   failed: [],
+  gone: [],
 })
 
 const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))

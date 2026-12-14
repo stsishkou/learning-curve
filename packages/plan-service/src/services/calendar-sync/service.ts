@@ -1,6 +1,8 @@
 import { CALENDAR_PROVIDERS, providerOfConnection, type CalendarProvider, type Plan } from '@lc/plan-domain'
 import {
   choicesOf,
+  ownCalendars,
+  type AccountCalendar,
   type CalendarChoice,
   type CalendarSync,
   type InboxItem,
@@ -9,18 +11,14 @@ import {
 
 import type { Actor } from '../../actor'
 import { failureMessage, type PlanFailure } from '../../failure'
-import {
-  CalendarAuthError,
-  CalendarNameTaken,
-  type CalendarConnection,
-  type CalendarConnector,
-  type PlanPorts,
-} from '../../ports'
+import { CalendarAuthError, type CalendarConnection, type CalendarConnector, type PlanPorts } from '../../ports'
 import { ended } from '../../queue'
 import { fail, ok, type Result } from '../../result'
 import { ownPlace, placeOf, type PlanPlace } from '../place'
 import type { PlanService } from '../plans'
+import { problemOf } from './problem'
 import { acceptProposals, rejectProposals } from './proposals'
+import { readAccount } from './reading'
 import { syncRound, type SyncSession } from './round'
 import { signInFailureOf, type CalendarSignInFailure, type SignInAnswer } from './sign-in'
 
@@ -57,12 +55,28 @@ export interface CalendarStatus {
   choices: SyncChoices
   /** The connection's calendar choice waits to be saved, and no round runs until then */
   choosing: boolean
+  /** The connection's sign-in may read the account's own calendars, which it can then show beside the plan */
+  reads: boolean
+  /** The account's own calendars it can show, as last read: the default first, the planner's copies left out */
+  accountCalendars: AccountCalendar[]
+  /** When the account's calendars were last read, UTC epoch ms; null before the first read */
+  readAt: number | null
+  /** What stopped the last read: a `CalendarProblem` the planner explains, or the app's words */
+  readError: string | null
+  /** Shown calendars the last read could not read; their events read before are still shown */
+  readFailed: string[]
+  /** Shown calendars the last read found gone from the account; their events read before are still shown */
+  readGone: string[]
 }
 
-/** What the owner chose for one connection: each plan calendar's choice, and whether new plan calendars are sent. */
+/**
+ * What the owner chose for one connection: each plan calendar's choice, whether new plan calendars are sent, and the
+ * account's own calendars shown beside the plan.
+ */
 export interface ChoicesInput {
   readonly calendars: Readonly<Record<string, CalendarChoice>>
   readonly sendNew: boolean
+  readonly shown: readonly string[]
 }
 
 /** How a sign-in that did not connect ended, and the connection it was for: the app's name for a new one. */
@@ -91,9 +105,15 @@ export interface CalendarSyncService {
   /**
    * One round with `connection`, now. A call while a round waits to start joins it; one while it runs gets the next.
    * Where the plan cannot be written, the connection is signed out or its choice is not saved yet, no round runs and
-   * the status is answered as it is. What stopped a round is kept in the status as `error`.
+   * the status is answered as it is. What stopped a round is kept in the status as `error`. After the round, the
+   * account's own calendars are read when the last read is a minute old or more.
    */
   readonly sync: (actor: Actor, connection: string) => Promise<Result<CalendarStatus, PlanFailure>>
+  /**
+   * Reads the account's own calendars of every signed-in connection that reads and was not read in the last five
+   * minutes, for the server's cycle. Never rejects: what stopped a read is kept in the status as `readError`.
+   */
+  readonly readAll: (actor: Actor) => Promise<void>
   /**
    * A round with every connection after a save, so each is sent the change. Never rejects, so a save starts it
    * without waiting: a fault outside a round reaches nobody, and the next status read meets it again.
@@ -115,8 +135,10 @@ export interface CalendarSyncService {
     ids: readonly string[],
   ) => Promise<Result<CalendarStatus, PlanFailure>>
   /**
-   * Keeps what `connection` receives and runs a round, which makes the copies newly chosen and deletes the ones no
-   * longer sent. It is no change of the plan: no step of its history, and kept when the connection signs out.
+   * Keeps what `connection` receives and shows and runs a round, which makes the copies newly chosen and deletes the
+   * ones no longer sent; the account is read at once for the calendars it shows. Shown calendars are dropped for a
+   * connection that cannot read. It is no change of the plan: no step of its history, and kept when the connection
+   * signs out.
    */
   readonly saveChoices: (
     actor: Actor,
@@ -132,7 +154,8 @@ export interface CalendarSyncService {
   ) => Promise<Result<CalendarStatus, PlanFailure>>
   /**
    * The app's sign-in page, coming back to `redirect` with a code, for `connection` or, when null or the app's own
-   * name before it has a connection, for an account not connected yet. Rejects with `CalendarAuthError` `client`
+   * name before it has a connection, for an account not connected yet. With `reads`, or for a connection that
+   * reads already, the page asks to read the account's own calendars too. Rejects with `CalendarAuthError` `client`
    * when no client is known.
    */
   readonly connectAddress: (
@@ -140,13 +163,16 @@ export interface CalendarSyncService {
     provider: CalendarProvider,
     redirect: string,
     connection: string | null,
+    reads?: boolean,
   ) => Promise<Result<string, PlanFailure>>
   /**
    * Finishes the sign-in `connectAddress` started, from what the app's page sent back, and answers the connection it
    * reached, which then gets a round without waiting for it: one that never synced waits for its choice instead. A
    * sign-in cancelled on that page ends `denied`; one the app refused ends with the reason the planner explains, or
    * `failed` with the app's words kept for the status; one the planner never started or that expired, or where the
-   * plan cannot be written, ends `failed` and keeps no words.
+   * plan cannot be written, ends `failed` and keeps no words. The account's calendars are read before it answers, so
+   * the dialog it comes back to lists them; one asked to read that came back without reading ends `no-read`, with the
+   * connection kept.
    */
   readonly finishConnect: (
     actor: Actor,
@@ -167,20 +193,6 @@ async function quietly(work: Promise<unknown>): Promise<void> {
   }
 }
 
-function problemOf(connector: CalendarConnector, err: unknown): { error: string; calendar?: string | undefined } {
-  if (err instanceof CalendarAuthError && (err.reason === 'reconnect' || err.reason === 'client')) {
-    return { error: err.reason }
-  }
-  if (err instanceof CalendarNameTaken) return { error: 'name-taken', calendar: err.calendar }
-  const known = connector.problemOf(err)
-  if (known) return { error: known }
-  // `fetch` without a network, and a call that ran out of time.
-  if (err instanceof Error && (err.message === 'fetch failed' || err.name === 'TimeoutError')) {
-    return { error: 'offline' }
-  }
-  return { error: err instanceof Error ? err.message : String(err) }
-}
-
 /** A call that must work inside a round: its failure stops the round like an app's error does. */
 function surely<T>(result: Result<T, PlanFailure>): T {
   if (!result.ok) throw new Error(failureMessage(result.error))
@@ -194,6 +206,10 @@ const refusedBy = (connector: CalendarConnector, err: unknown) =>
     : signInFailureOf(connector, null)
 
 const NOT_FOUND: PlanFailure = { kind: 'not-found' }
+
+const MINUTE = 60_000
+/** The server's cycle leaves alone a connection read this recently, by Sync now or the page's own loop */
+const CYCLE_FRESH = 5 * MINUTE
 
 /** An app with no connection shows as one named by the app, the id its first connection will take. */
 const unconnected = (provider: CalendarProvider): CalendarConnection => ({
@@ -244,6 +260,7 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
   async function statusOf(place: PlanPlace, connection: CalendarConnection): Promise<CalendarStatus> {
     const { id, provider, account, connectedAt } = connection
     const sync = await ports.syncState.calendarSync(place.id, id)
+    const read = await ports.syncState.accountRead(place.id, id)
     const choices = choicesOf(sync)
     return {
       connection: id,
@@ -262,6 +279,12 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       signInError: signInWords.get(provider) ?? null,
       choices,
       choosing: !choices.saved,
+      reads: connection.reads,
+      accountCalendars: ownCalendars(read.calendars, sync),
+      readAt: read.readAt ?? null,
+      readError: read.error ?? null,
+      readFailed: read.failed,
+      readGone: read.gone,
     }
   }
 
@@ -339,6 +362,35 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
     return queued
   }
 
+  const reading = new Map<string, Promise<void>>()
+  const afterRound = new WeakMap<Promise<unknown>, Promise<Result<CalendarStatus, PlanFailure>>>()
+
+  /**
+   * Reads `id`'s account for the owner's plan unless its last read is younger than `fresh` ms; a read asked for while
+   * one runs joins it. Nothing is read where the plan cannot be written: the other calendars are the owner's alone.
+   */
+  async function readIfOld(actor: Actor, id: string, fresh: number): Promise<void> {
+    const place = await ownPlace(ports, actor)
+    if (!place.ok) return
+    const connection = await connectionOf(id)
+    if (!connection?.reads || connection.connectedAt === null) return
+    const key = `${place.value.id}/${id}`
+    const running = reading.get(key)
+    if (running) return running
+    const { readAt } = await ports.syncState.accountRead(place.value.id, id)
+    if (readAt !== undefined && ports.clock.now() - readAt < fresh) return
+    const read = (async () => {
+      try {
+        const plan = await planOf(actor)
+        await readAccount(ports, place.value, connection, plan.meta.timezone)
+      } finally {
+        reading.delete(key)
+      }
+    })()
+    reading.set(key, read)
+    return read
+  }
+
   /** Work on one connection's part of the owner's plan, one at a time with the rounds and decisions. */
   async function onPart(
     actor: Actor,
@@ -387,7 +439,29 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       return place.ok ? statusNow(place.value, id) : place
     },
 
-    sync: requestRound,
+    sync: (actor, id) => {
+      const queued = requestRound(actor, id)
+      // A call that joins a round joins the read after it too.
+      const known = afterRound.get(queued)
+      if (known) return known
+      const read = (async (): Promise<Result<CalendarStatus, PlanFailure>> => {
+        const done = await queued
+        if (!done.ok) return done
+        await quietly(readIfOld(actor, id, MINUTE))
+        const place = await placeOf(ports, actor)
+        return place.ok ? statusNow(place.value, id) : done
+      })()
+      afterRound.set(queued, read)
+      return read
+    },
+
+    readAll: (actor) =>
+      quietly(
+        (async () => {
+          const all = await connectionsOf()
+          await Promise.all(all.map((c) => quietly(readIfOld(actor, c.id, CYCLE_FRESH))))
+        })(),
+      ),
 
     syncAll: (actor) =>
       // Every connection is asked at once, a signed-out one too: a sync asked for right after the save joins it.
@@ -403,16 +477,19 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
     reject: (actor, id, ids) => decide(actor, id, ids, rejectProposals),
 
     saveChoices: async (actor, id, choices) => {
-      const saved = await onPart(actor, id, (_place, _connection, sync) => {
+      const saved = await onPart(actor, id, (_place, connection, sync) => {
         sync.choices = {
           calendars: { ...choices.calendars },
           sendNew: choices.sendNew,
           saved: true,
-          shown: [...choicesOf(sync).shown],
+          // A tick kept for a connection that cannot read would show nothing and say nothing.
+          shown: connection.reads ? [...new Set(choices.shown)] : [],
         }
         return Promise.resolve()
       })
-      return saved.ok ? requestRound(actor, id) : saved
+      if (!saved.ok) return saved
+      await quietly(readIfOld(actor, id, 0))
+      return requestRound(actor, id)
     },
 
     saveClient: async (actor, provider, id, secret) => {
@@ -424,14 +501,14 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       return ok(await statusOf(place.value, first))
     },
 
-    connectAddress: async (actor, provider, redirect, connection) => {
+    connectAddress: async (actor, provider, redirect, connection, reads = false) => {
       const place = await ownPlace(ports, actor)
       if (!place.ok) return place
       const all = await ports.calendarSignIn.connections()
       const known = all.find((c) => c.id === connection)
       if (known ? known.provider !== provider : connection !== null && connection !== provider) return fail(NOT_FOUND)
       signInWords.delete(provider)
-      return ok(await ports.calendarSignIn.connectAddress(provider, redirect, known ? known.id : null, false))
+      return ok(await ports.calendarSignIn.connectAddress(provider, redirect, known ? known.id : null, reads))
     },
 
     finishConnect: async (actor, provider, answer) => {
@@ -457,6 +534,8 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       }
       signInWords.delete(provider)
       void quietly(requestRound(actor, connection.id))
+      await quietly(readIfOld(actor, connection.id, 0))
+      if (started.reads && !connection.reads) return fail({ failure: 'no-read', connection: connection.id })
       return ok({ connection: connection.id })
     },
 

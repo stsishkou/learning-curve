@@ -128,7 +128,8 @@ export function describeAccountReader(name: string, make: () => Promise<AccountW
         .then((ids) => ids.slice(1))
       await world.drop(id)
       expect(await world.reader.events(id, at('2026-12-14'), at('2026-12-21'))).toBe('missing')
-      expect((await world.reader.calendars()).map((c) => c.id)).not.toContain(id)
+      const listed = await world.reader.calendars()
+      expect(listed.map((c) => c.id)).not.toContain(id)
     })
   })
 }
