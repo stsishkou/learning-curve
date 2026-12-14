@@ -1,8 +1,9 @@
+import { addDays } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
-import { WORK_DAYS, windowsOn } from '@lc/plan-domain/rebalance'
+import { WORK_DAYS, movingSessions, windowsOn } from '@lc/plan-domain/rebalance'
 import { describe, expect, test } from 'vitest'
 
-import { arrange, defaultOrder, keepsItsPace, moveCourse, severalRequest } from './courses'
+import { arrange, defaultOrder, keepsUp, moveCourse, severalRequest } from './courses'
 
 const FROM = '2026-12-07'
 const windows = windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' })
@@ -40,11 +41,16 @@ describe('moveCourse', () => {
   })
 })
 
+/** The day after the last open session of a course from the first day: the finish it has now, as a deadline */
+const afterFinish = (calendar: string) =>
+  addDays(movingSessions(fixturePlan, { calendar, from: FROM }).at(-1)?.start.slice(0, 10) ?? FROM, 1)
+
 describe('severalRequest', () => {
-  test('the first course leads, the rest follow in `also`: a deadline aims at it, none keeps the pace of now', () => {
+  test('the first course leads, the rest follow in `also`: a deadline aims at it, none aims at the finish of now', () => {
     const request = severalRequest(fixturePlan, {
       order: ['hfllm', 'certs', 'pypy'],
       deadlines: { hfllm: '2027-03-01' },
+      paces: {},
       from: FROM,
       overBudget: false,
       windows,
@@ -59,15 +65,33 @@ describe('severalRequest', () => {
       windows,
       also: [
         { calendar: 'certs', target: { mode: 'deadline' }, deadline: '2026-12-30' },
-        { calendar: 'pypy', target: { mode: 'rhythm', perDay: 0.5 } },
+        { calendar: 'pypy', target: { mode: 'deadline' }, deadline: afterFinish('pypy') },
       ],
     })
   })
 
-  test('a deadline cleared or on the first day is no deadline: the course keeps its pace', () => {
+  test('a rhythm picked for a course without a deadline is asked as it is; a deadline still wins', () => {
+    const request = severalRequest(fixturePlan, {
+      order: ['certs', 'pypy'],
+      deadlines: {},
+      paces: { pypy: 1, certs: 2 },
+      from: FROM,
+      overBudget: false,
+      windows,
+      intoHours: false,
+    })
+    expect(request).toMatchObject({
+      calendar: 'certs',
+      target: { mode: 'deadline' },
+      also: [{ calendar: 'pypy', target: { mode: 'rhythm', perDay: 1 } }],
+    })
+  })
+
+  test('a deadline cleared or on the first day is no deadline: the course aims at its finish of now', () => {
     const request = severalRequest(fixturePlan, {
       order: ['certs', 'hfllm'],
       deadlines: { certs: '', hfllm: FROM },
+      paces: {},
       from: FROM,
       overBudget: true,
       windows,
@@ -75,18 +99,20 @@ describe('severalRequest', () => {
     })
     expect(request).toMatchObject({
       calendar: 'certs',
-      target: { mode: 'rhythm', perDay: 1.5 },
+      target: { mode: 'deadline' },
+      deadline: afterFinish('certs'),
       overBudget: true,
       intoHours: true,
-      also: [{ calendar: 'hfllm', target: { mode: 'rhythm', perDay: 1 } }],
+      also: [{ calendar: 'hfllm', target: { mode: 'deadline' }, deadline: afterFinish('hfllm') }],
     })
-    expect(request?.deadline).toBeUndefined()
   })
 })
 
-describe('keepsItsPace', () => {
-  test('a course whose pace is an offered rhythm keeps it; one between two is moved to the nearer and does not', () => {
-    expect(keepsItsPace(fixturePlan, 'hfllm', FROM)).toBe(true)
-    expect(keepsItsPace(fixturePlan, 'pypy', FROM)).toBe(false)
+describe('keepsUp', () => {
+  test('a course keeping its finish, or at a rhythm no slower than its pace, gives way when it ends later', () => {
+    expect(keepsUp(fixturePlan, 'pypy', FROM, undefined)).toBe(true)
+    expect(keepsUp(fixturePlan, 'pypy', FROM, 1)).toBe(true)
+    expect(keepsUp(fixturePlan, 'pypy', FROM, 0.5)).toBe(false)
+    expect(keepsUp(fixturePlan, 'hfllm', FROM, 1)).toBe(true)
   })
 })

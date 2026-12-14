@@ -576,11 +576,12 @@
   "reschedule_reason_limit": "Some sessions find no room within a year: widen the study hours or allow going over the budget.",
   "reschedule_reason_not_proven": "The search stopped at its time limit, so a better placement may exist.",
   "reschedule_order": "Priority",
-  "reschedule_order_hint": "A course higher up gets its room first. With a deadline a course goes evenly towards it; without one it keeps today's pace. A new deadline is kept as the calendar's deadline.",
+  "reschedule_order_hint": "A course higher up gets its room first. With a deadline a course goes evenly towards it. Without one it keeps its own pace and ends no later than it does now, or goes at the rhythm picked for it. A new deadline is kept as the calendar's deadline.",
   "reschedule_order_up": "Move “{name}” up",
   "reschedule_order_down": "Move “{name}” down",
   "reschedule_course_deadline": "Deadline of “{name}”",
-  "reschedule_course_pace": "at today's pace: {rhythm}",
+  "reschedule_course_rhythm": "Rhythm of “{name}”",
+  "reschedule_course_keep": "As now, done by {day}",
   "reschedule_courses": [
     {
       "declarations": [

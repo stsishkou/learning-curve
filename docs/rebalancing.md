@@ -454,11 +454,14 @@ course's moves and `calendars`, every course named, beside `calendar`, the first
 
 **In the dialog** (RB-dialog-several, RB-gain-each), Re-balance takes every course picked. With two or more, they are
 listed in order of priority: the nearest deadline first, then the ones without one in the order of the Calendars
-list. ↑ and ↓ move a course, and the order is the request. Each row has its deadline field; a course without a
-deadline keeps the offered rhythm nearest to the one it has now, and the row says which. The answer is the whole in a
-line, what binds more than one course said once under it, then a card per course. A course on its own pace that ends later
-is said to give way to the ones above; one kept at the offered rhythm nearest to its pace is not, since that alone
-moves its finish (Practical Python, at 0.65 a study day kept at one in two, ends 27 days later by it). The MCP tool takes
+list. ↑ and ↓ move a course, and the order is the request. Each row has its deadline field. A course without a
+deadline has a rhythm in its row: **As now, done by** its last open session's day, the default, aims at the day after
+it as Finish by does, so the course keeps its own pace, never rounded to an offered rhythm, and ends no later than now
+while the room allows; or one of the offered rhythms (`severalRequest`). The answer is the whole in a line, what binds
+more than one course said once under it, then a card per course. A course below another that ends later is said to
+give way to the ones above when it aims at its finish of now or at a rhythm no slower than its pace (`keepsUp`); at a
+slower rhythm it is not, since that alone moves its finish. On the owner's plan Practical Python, at 0.65 a study day,
+ended 27 days later when it was rounded to one in two; aiming at its finish it ends on 9 March as now. The MCP tool takes
 `also` as `[{ calendar, mode, perDay?, deadline? }]` and answers `courses` beside the update.
 
 **Time.** On a copy of this repository's plan on 14 December 2026, from 08:00, with the 12 h budget and the study

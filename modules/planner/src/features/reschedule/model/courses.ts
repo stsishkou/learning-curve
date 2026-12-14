@@ -1,5 +1,5 @@
-import { deadlineOf, type Plan, type StudyWindow } from '@lc/plan-domain'
-import { currentRhythm, nearestRhythm, type RebalanceCourse, type RebalanceRequest } from '@lc/plan-domain/rebalance'
+import { addDays, deadlineOf, type Plan, type StudyWindow } from '@lc/plan-domain'
+import { currentRhythm, movingSessions, type RebalanceCourse, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 /** The courses picked, the nearest deadline first, then the ones without a deadline in the order of the Calendars list. */
 export function defaultOrder(plan: Plan, picked: readonly string[]): string[] {
@@ -40,17 +40,18 @@ export function moveCourse(order: readonly string[], id: string, step: -1 | 1): 
   return next
 }
 
-/** The pace a course without a deadline keeps in a re-balance of several: the offered rhythm nearest to today's */
-export const paceOf = (plan: Plan, calendar: string, from: string) =>
-  nearestRhythm(currentRhythm(plan, calendar, from) ?? 1)
+/** The day of the last open session of a course from `from` on: when it ends now; '' when nothing is open */
+export const finishOf = (plan: Plan, calendar: string, from: string): string =>
+  movingSessions(plan, { calendar, from }).at(-1)?.start.slice(0, 10) ?? ''
 
 /**
- * Whether `paceOf` is the pace the course has now, within a tenth. A course moved to the nearer offered rhythm ends
- * later or sooner by that alone, so a later finish says nothing about the courses above it.
+ * Whether a later finish of a course without a deadline is the room it leaves to the courses above: it aims at its
+ * finish of now (`perDay` undefined), or at a rhythm no slower than its pace now, within a tenth. A slower rhythm
+ * ends it later by that alone.
  */
-export function keepsItsPace(plan: Plan, calendar: string, from: string): boolean {
+export function keepsUp(plan: Plan, calendar: string, from: string, perDay: number | undefined): boolean {
   const now = currentRhythm(plan, calendar, from)
-  return now !== null && Math.abs(paceOf(plan, calendar, from) / now - 1) <= 0.1
+  return perDay === undefined || now === null || perDay >= now * 0.9
 }
 
 interface SeveralInput {
@@ -58,6 +59,8 @@ interface SeveralInput {
   order: readonly string[]
   /** Deadlines typed in the dialog by calendar, '' for none; a course not listed has its calendar's own */
   deadlines: Readonly<Record<string, string>>
+  /** Rhythms picked for courses without a deadline, by calendar; a course not listed aims at its finish of now */
+  paces: Readonly<Record<string, number>>
   from: string
   overBudget: boolean
   windows: StudyWindow[]
@@ -66,15 +69,19 @@ interface SeveralInput {
 
 /**
  * The request of a re-balance of several courses: the first leads and the rest follow in `also`. A course with a
- * deadline after the first day goes evenly towards it; one without keeps the pace it has now. Null without a course.
+ * deadline after the first day goes evenly towards it. One without goes at the rhythm picked for it, or else evenly
+ * towards the day after its last open session, as Finish by does: its own pace, ending no later than now, never an
+ * offered rhythm rounded slower. Null without a course.
  */
 export function severalRequest(plan: Plan, input: SeveralInput): RebalanceRequest | null {
-  const { order, deadlines, from, overBudget, windows, intoHours } = input
+  const { order, deadlines, paces, from, overBudget, windows, intoHours } = input
   const courses = order.map((calendar): RebalanceCourse => {
     const typed = deadlines[calendar] ?? deadlineOf(plan, calendar) ?? ''
-    return typed > from
-      ? { calendar, target: { mode: 'deadline' }, deadline: typed }
-      : { calendar, target: { mode: 'rhythm', perDay: paceOf(plan, calendar, from) } }
+    if (typed > from) return { calendar, target: { mode: 'deadline' }, deadline: typed }
+    const perDay = paces[calendar]
+    const finish = finishOf(plan, calendar, from)
+    if (perDay === undefined && finish) return { calendar, target: { mode: 'deadline' }, deadline: addDays(finish, 1) }
+    return { calendar, target: { mode: 'rhythm', perDay: perDay ?? 1 } }
   })
   const [first, ...also] = courses
   if (!first) return null

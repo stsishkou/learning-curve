@@ -1,9 +1,19 @@
 import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, isSession, parseLocal, studyTimeOf, toLocalString, type Plan, type SessionMove } from '@lc/plan-domain'
+import {
+  addDays,
+  DAY,
+  isSession,
+  parseLocal,
+  studyTimeOf,
+  toLocalString,
+  type Plan,
+  type SessionMove,
+} from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import {
   currentRhythm,
+  movingSessions,
   nearestRhythm,
   type RebalanceReport,
   type RebalanceRequest,
@@ -182,13 +192,23 @@ const listed = (canvasElement: HTMLElement) => [
 ]
 
 const certs = { calendar: 'certs', target: { mode: 'deadline' }, deadline: '2026-12-30' }
-const llm = { calendar: 'hfllm', target: { mode: 'rhythm', perDay: 1 } }
-const pypy = { calendar: 'pypy', target: { mode: 'rhythm', perDay: 0.5 } }
+/** The last day a course's open sessions take now */
+const finishOf = (calendar: string) =>
+  movingSessions(fixturePlan, { calendar, from: FROM }).at(-1)?.start.slice(0, 10) ?? FROM
+/** A course without a deadline aims at the day after its finish of now, at its own pace */
+const keeping = (calendar: string) => ({
+  calendar,
+  target: { mode: 'deadline' },
+  deadline: addDays(finishOf(calendar), 1),
+})
+const llm = keeping('hfllm')
+const pypy = keeping('pypy')
+const rhythmOf = (calendar: string) => m.reschedule_course_rhythm({ name: nameOf(calendar) })
 
 /**
  * Several courses in one room: a re-balance asks for at least one course and takes every course picked, the nearest
- * deadline first, then the ones without a deadline in the order of the Calendars list, each keeping the pace it has
- * now. There is no chip for all.
+ * deadline first, then the ones without a deadline in the order of the Calendars list, each ending no later than now
+ * at its own pace. There is no chip for all.
  */
 export const SeveralCoursesInOrder: Story = {
   args: { rebalance: fn(async () => several()) },
@@ -211,7 +231,9 @@ export const SeveralCoursesInOrder: Story = {
       'data-value',
       '2026-12-30',
     )
-    await expect(body.getByText(m.reschedule_course_pace({ rhythm: m.reschedule_rhythm_1() }))).toBeVisible()
+    await expect(body.queryByRole('combobox', { name: rhythmOf('certs') })).toBeNull()
+    const keep = m.reschedule_course_keep({ day: fmtShort(day(finishOf('pypy'))) })
+    await expect(body.getByRole('combobox', { name: rhythmOf('pypy') })).toHaveDisplayValue(keep)
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(
         fixturePlan,
@@ -297,13 +319,41 @@ export const CourseOrderChangesTheRequest: Story = {
   },
 }
 
+/**
+ * A course without a deadline goes at its own pace up to its finish of now, or at a rhythm picked in its row: the
+ * request asks that rhythm, and going back to As now aims at the finish again.
+ */
+export const ARhythmPerCourse: Story = {
+  args: { rebalance: fn(async () => several()) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await expect(body.getByText(m.reschedule_order_hint())).toBeVisible()
+    const rhythm = body.getByRole('combobox', { name: rhythmOf('pypy') })
+    await userEvent.selectOptions(rhythm, m.reschedule_rhythm_1())
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({ ...certs, also: [llm, { calendar: 'pypy', target: { mode: 'rhythm', perDay: 1 } }] }),
+      ),
+    )
+    await userEvent.selectOptions(rhythm, m.reschedule_course_keep({ day: fmtShort(day(finishOf('pypy'))) }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({ ...certs, also: [llm, pypy] }),
+      ),
+    )
+  },
+}
+
 /** A paragraph whose whole text is `text` */
 const paragraph = (text: string) => (_: string, element: Element | null) =>
   element?.tagName === 'P' && element.textContent === text
 
 /** The same days off bind the courses that run past them */
 const holidays: RebalanceReport['reasons'][number] = { kind: 'days-off', days: ['2026-12-31', '2027-01-01'] }
-/** Practical Python, at about 0.65 sessions a study day, kept at one in two days: it ends later by its pace alone */
+/** Practical Python, at about 0.65 sessions a study day, ends 27 days later: room it leaves, or a slower rhythm */
 const slower = (): RebalanceResult => {
   const { courses = [], ...rest } = several()
   return {
@@ -320,9 +370,9 @@ const slower = (): RebalanceResult => {
 }
 
 /**
- * The whole in a line, then a card per course in order: the course first in line ends sooner, the one below on its
- * own pace gives way and ends later. A course ends later by its pace alone when that pace is the offered rhythm
- * nearest to its own: it is not said to give way. What binds more than one course is said once, under the whole.
+ * The whole in a line, then a card per course in order: the course first in line ends sooner, the ones below aiming
+ * at their finish of now give way and end later. A course at a rhythm picked slower than its pace ends later by that
+ * alone: it is not said to give way. What binds more than one course is said once, under the whole.
  */
 export const ACardPerCourse: Story = {
   args: { rebalance: fn(async () => slower()) },
@@ -337,7 +387,9 @@ export const ACardPerCourse: Story = {
     const later = `${m.reschedule_gain_later({ count: 14, day: fmtDay(day('2027-03-03')) })} ${same} ${m.reschedule_gives_way()}`
     await expect(body.getByText(paragraph(later))).toBeVisible()
     const paced = `${m.reschedule_gain_later({ count: 27, day: fmtDay(day('2027-04-05')) })} ${same}`
-    await expect(body.getByText(paragraph(paced))).toBeVisible()
+    await expect(body.getByText(paragraph(`${paced} ${m.reschedule_gives_way()}`))).toBeVisible()
+    await userEvent.selectOptions(body.getByRole('combobox', { name: rhythmOf('pypy') }), m.reschedule_rhythm_1_2())
+    await expect(await body.findByText(paragraph(paced))).toBeVisible()
     const daysOff = m.reschedule_reason_days_off({
       days: ['2026-12-31', '2027-01-01'].map((d) => fmtShort(day(d))).join(', '),
     })

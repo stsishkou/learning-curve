@@ -222,18 +222,24 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-newest-answer** (holds) The dialog shows only the answer to its newest question.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const OlderAnswerNeverWins"
 - **RB-dialog-several** (holds) In Re-balance mode the dialog takes several courses. With two or more it lists them
-  in order of priority, the nearest deadline first and then the Calendars list, each with its deadline or the pace it
-  keeps without one; ↑ and ↓ move a course, and the order is the request. A deadline typed for a course is kept as its
+  in order of priority, the nearest deadline first and then the Calendars list, each with its deadline; ↑ and ↓ move a
+  course, and the order is the request. A course without a deadline has a rhythm in its row: As now, the default,
+  aims at the day after its last open session at its own pace, never an offered rhythm rounded slower; or a rhythm
+  picked there. A deadline typed for a course is kept as its
   calendar's. Tab takes a row's controls in the order they stand, on a phone and on a wide screen.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralCoursesInOrder:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralTabsInReadingOrder:"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ARhythmPerCourse:"
+  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the first course leads, the rest follow in `also`: a deadline aims at it, none aims at the finish of now"
+  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "a rhythm picked for a course without a deadline is asked as it is; a deadline still wins"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const CourseOrderChangesTheRequest:"
   Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the order of the Calendars list"
 - **RB-gain-each** (holds) With several courses, the dialog says the whole in a line and gives each course a card:
   its gain, its moves, and what is late or left out. A reason that binds more than one course is said once, under
   the whole.
-  A course below another that keeps the pace it has now and ends later is said to give way; one kept at the offered
-  rhythm nearest to its pace is not, since that pace alone moves its finish.
+  A course below another that ends later is said to give way when it aims at its finish of now or at a rhythm no
+  slower than its pace; one at a slower rhythm is not, since that rhythm alone moves its finish.
+  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "a course keeping its finish, or at a rhythm no slower than its pace, gives way when it ends later"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ACardPerCourse:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralWithNothingToChange:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralGainingNothing:"

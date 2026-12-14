@@ -37,7 +37,7 @@ import {
   studyTimeProblem,
   studyTimeText,
 } from '../../../shared/ui'
-import { arrange, defaultOrder, keepsItsPace, moveCourse, severalRequest } from '../model/courses'
+import { arrange, defaultOrder, keepsUp, moveCourse, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
@@ -130,6 +130,7 @@ function RescheduleForm({
   const [order, setOrder] = useState<string[]>(() => defaultOrder(plan, calendars))
   const [arranged, setArranged] = useState(false)
   const [deadlines, setDeadlines] = useState<Record<string, string>>({})
+  const [paces, setPaces] = useState<Record<string, number>>({})
   const [from, setFrom] = useState(initial)
   const [deadline, setDeadline] = useState(() => (preset ? (deadlineOf(plan, preset.calendar) ?? '') : ''))
   const [mode, setMode] = useState<Mode>(preset?.mode === 'rebalance' && rebalance ? 'rebalance' : 'move')
@@ -157,7 +158,7 @@ function RescheduleForm({
   const [calendar = ''] = calendars.length === 1 ? calendars : []
   const several = rebalancing && calendars.length > 1
   const courseDeadline = (id: string) => deadlines[id] ?? deadlineOf(plan, id) ?? ''
-  const steady = new Set(order.filter((id) => !(courseDeadline(id) > from) && keepsItsPace(plan, id, from)))
+  const steady = new Set(order.filter((id) => !(courseDeadline(id) > from) && keepsUp(plan, id, from, paces[id])))
   // A deadline on or before the first day cannot be aimed at: it is kept, but not sent.
   const due = deadline > from ? deadline : ''
   const lastDay = calendar ? (movingSessions(plan, { calendar, from }).at(-1)?.start.slice(0, 10) ?? '') : ''
@@ -176,7 +177,7 @@ function RescheduleForm({
   const intoHours = stated && !keepOutside
   const request = useMemo<RebalanceRequest | null>(() => {
     if (!rebalancing || !from || studyTimeProblem(windows)) return null
-    if (several) return severalRequest(plan, { order, deadlines, from, overBudget, windows, intoHours })
+    if (several) return severalRequest(plan, { order, deadlines, paces, from, overBudget, windows, intoHours })
     if (!calendar) return null
     if (aim === 'rhythm') {
       return {
@@ -198,6 +199,7 @@ function RescheduleForm({
     several,
     order,
     deadlines,
+    paces,
     calendar,
     from,
     due,
@@ -494,12 +496,17 @@ function RescheduleForm({
                 order={order}
                 deadlineOf={courseDeadline}
                 from={from}
-                rhythmLabel={(pace) => RHYTHM_OPTIONS.find((p) => p.perDay === pace)?.label() ?? String(pace)}
+                rhythms={RHYTHM_OPTIONS}
+                paceOf={(id) => paces[id]}
                 onMove={(id, by) => {
                   setOrder(moveCourse(order, id, by))
                   setArranged(true)
                 }}
                 onDeadline={(id, value) => setDeadlines({ ...deadlines, [id]: value })}
+                onPace={(id, picked) => {
+                  const { [id]: _left, ...rest } = paces
+                  setPaces(picked === undefined ? rest : { ...rest, [id]: picked })
+                }}
               />
               {room}
               {request && <CourseCards plan={plan} {...outcome} steady={steady} />}

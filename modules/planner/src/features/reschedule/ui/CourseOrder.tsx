@@ -1,11 +1,11 @@
+import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { Plan } from '@lc/plan-domain'
-import { currentRhythm } from '@lc/plan-domain/rebalance'
-import { calendarColor, Dot, FIELD } from '@lc/ui'
+import { parseLocal, type Plan } from '@lc/plan-domain'
+import { calendarColor, Dot, FIELD, INPUT } from '@lc/ui'
 import { useId } from 'react'
 
 import { DateField } from '../../../shared/ui'
-import { paceOf } from '../model/courses'
+import { finishOf } from '../model/courses'
 
 interface Props {
   plan: Plan
@@ -14,21 +14,26 @@ interface Props {
   /** The deadline shown for each course, '' for none */
   deadlineOf: (calendar: string) => string
   from: string
-  /** The words for a rhythm, sessions a study day */
-  rhythmLabel: (perDay: number) => string
+  /** The rhythms a course without a deadline may take instead of its finish of now */
+  rhythms: readonly { key: string; perDay: number; label: () => string }[]
+  /** The rhythm picked for a course, sessions a study day; undefined while it aims at its finish of now */
+  paceOf: (calendar: string) => number | undefined
   onMove: (calendar: string, step: -1 | 1) => void
   onDeadline: (calendar: string, value: string) => void
+  onPace: (calendar: string, perDay: number | undefined) => void
 }
+
+const KEEP = 'keep'
 
 const ARROW =
   'grid size-11 place-items-center rounded-lg md:size-8 border border-line bg-surface text-[13px] hover:bg-surface-2 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-surface'
 
 /**
- * The courses of a re-balance of several in order of priority, each with its deadline, or the pace it keeps without
- * one, and buttons that move it up and down. An end's button stays focusable, only inert, so focus stays on the button
- * pressed as its row moves.
+ * The courses of a re-balance of several in order of priority, each with its deadline and, without one, its rhythm:
+ * as now, up to its finish of now, or one picked. Buttons move a course up and down. An end's button stays focusable,
+ * only inert, so focus stays on the button pressed as its row moves.
  */
-export function CourseOrder({ plan, order, deadlineOf, from, rhythmLabel, onMove, onDeadline }: Props) {
+export function CourseOrder({ plan, order, deadlineOf, from, rhythms, paceOf, onMove, onDeadline, onPace }: Props) {
   const ids = useId()
   return (
     <section className="grid gap-1.5" aria-labelledby={`${ids}-title`}>
@@ -43,7 +48,8 @@ export function CourseOrder({ plan, order, deadlineOf, from, rhythmLabel, onMove
           const course = plan.calendars.find((c) => c.id === calendar)
           const name = course?.name ?? calendar
           const deadline = deadlineOf(calendar)
-          const paced = !(deadline > from) && currentRhythm(plan, calendar, from) !== null
+          const finish = deadline > from ? '' : finishOf(plan, calendar, from)
+          const pace = paceOf(calendar)
           const first = i === 0
           const last = i === order.length - 1
           return (
@@ -78,7 +84,7 @@ export function CourseOrder({ plan, order, deadlineOf, from, rhythmLabel, onMove
                   ↓
                 </button>
               </span>
-              <div className="col-span-3 grid gap-1">
+              <div className="col-span-3 flex flex-wrap items-end gap-x-3 gap-y-2">
                 <DateField
                   className={`${FIELD} justify-items-start`}
                   label={m.reschedule_deadline()}
@@ -89,10 +95,25 @@ export function CourseOrder({ plan, order, deadlineOf, from, rhythmLabel, onMove
                   min={from}
                   onChange={(next) => onDeadline(calendar, next)}
                 />
-                {paced && (
-                  <span className="text-[12.5px] text-muted">
-                    {m.reschedule_course_pace({ rhythm: rhythmLabel(paceOf(plan, calendar, from)) })}
-                  </span>
+                {finish && (
+                  <label className={FIELD}>
+                    {m.reschedule_rhythm()}
+                    <select
+                      className={`${INPUT} h-8 w-auto py-0 text-[13px]`}
+                      aria-label={m.reschedule_course_rhythm({ name })}
+                      value={rhythms.find((r) => r.perDay === pace)?.key ?? KEEP}
+                      onChange={(e) => onPace(calendar, rhythms.find((r) => r.key === e.target.value)?.perDay)}
+                    >
+                      <option value={KEEP}>
+                        {m.reschedule_course_keep({ day: fmtShort(parseLocal(`${finish}T00:00`)) })}
+                      </option>
+                      {rhythms.map((r) => (
+                        <option key={r.key} value={r.key}>
+                          {r.label()}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 )}
               </div>
             </li>

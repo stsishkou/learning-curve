@@ -111,7 +111,7 @@ What these mean for every build:
 ## Trajectory
 
 - **Next:** the day-header menu wired to time off.
-- **Then:** finish the re-balance preview, whose first cut is on the grid (see Now); what is left is [Re-balance](placement/rebalance.md), Open 10, from `docs/rebalance-preview-research.md` (V1–V7).
+- **Then:** finish the re-balance preview, whose first cut is on the grid (see Now); what is left is [Re-balance](placement/rebalance.md), Open 8, from `docs/rebalance-preview-research.md` (V1–V7).
 
 ## Lessons
 

@@ -259,7 +259,7 @@ Into `docs/specs/rebalance.md`, `planned` first, then `holds` with pins:
 | Call | Cost if wrong |
 |---|---|
 | Several courses are one program with priority inside each aim (A), not one solve per course (B). | A course above can lose some evenness (never its deadline or rhythm) for one below. Switching to (B) is a change of the level list. |
-| A course in the several-courses form aims at its deadline, or keeps its current rhythm; no rhythm per course. | The person who wants a faster rhythm for one course re-balances it alone. A rhythm control per row is small to add. |
+| A course in the several-courses form aims at its deadline; without one, at its finish of now (As now) or a rhythm picked in its row (review, 14 Dec). | As now spreads the course evenly up to its last day, so its sessions may move while its finish stays (Practical Python: 26 moves, 9 March as now). |
 | The default order is by deadline, then the Calendars list. | One drag of ↑ per course. |
 | A typed deadline in a course row is stored as the calendar's milestone, a step of its own before the moves, as RB-deadline-kept says for one course. | Undo takes two steps for a re-balance that also set a deadline, as today. |
 | A window "holds a session" also when a staying session of another course lies in it. | A moving session may avoid a window it could share; a flag on the score. |
@@ -268,8 +268,8 @@ Into `docs/specs/rebalance.md`, `planned` first, then `holds` with pins:
 | Sittings are cut at the longest run, the rest last (2.5 h in 1 h windows: 1 + 1 + 0.5). | Unequal sittings; equal parts are a one-line change. |
 | Options for several courses come only when asked, never by themselves. | One click more when a course is late. |
 | A level at its floor is skipped. | None to the answer; a test pins that the skipped level is bound. |
-| Built: a course without a deadline keeps the offered rhythm nearest its pace. On the owner's plan Practical Python (0.65 a study day) is kept at one in two and ends 27 days later in a re-balance of all four. | A course slows that the person did not ask about; its card says so and a typed deadline holds it. A rhythm per row, or aiming at the current finish, fixes it (re-balance leaf, Open 2). |
-| Built: only a course below another that keeps its own pace is said to give way when it ends later. | A course that did give way while also moved to a nearer rhythm is not said to; its card still says the finish. |
+| Replaced after review: a course without a deadline was kept at the offered rhythm nearest its pace, and Practical Python (0.65) ended 27 days later at one in two. It now aims at its finish of now, a rhythm per row beside it. | Lateness past that finish reads as late against a day the person did not type, as with Finish by. |
+| Built: a course below another is said to give way when it ends later aiming at its finish of now or at a rhythm no slower than its pace. | A course that gave way at a slower rhythm is not said to; its card still says the finish. |
 | Built: a reason that more than one course meets is said once, under the whole line. | The card no longer names which of the courses a shared days-off list bound. |
 
 ## Left to the builder
