@@ -48,6 +48,28 @@ export function parseNoteSave(input: unknown): NoteSave {
   return { key, markdown, revision }
 }
 
+/** A restore: the note and the revision of the version to bring back. */
+export interface NoteRestore {
+  key: string
+  revision: number
+}
+
+/** The key of a note, sent alone or as `{ key }`. */
+export function parseNoteKey(input: unknown): string {
+  const key = typeof input === 'string' ? input : fields(input).key
+  if (typeof key !== 'string' || !key) throw new Error('key must name a note')
+  return key
+}
+
+export function parseNoteRestore(input: unknown): NoteRestore {
+  const { key, revision } = fields(input)
+  if (typeof key !== 'string' || !key) throw new Error('key must name a note')
+  if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) {
+    throw new Error('revision must name a version, a whole number from 1')
+  }
+  return { key, revision }
+}
+
 const TITLE_MAX = 512
 
 /** What one import may carry: a file holds a note and its front matter. */

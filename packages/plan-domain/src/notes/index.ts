@@ -15,10 +15,13 @@ export { NOTE_MAX_LENGTH, NOTES_VERSION, noteKeyOf, notesByKey, parseNotes, type
 export {
   parseIncomingFiles,
   parseNoteAppend,
+  parseNoteKey,
+  parseNoteRestore,
   parseNoteSave,
   parseNotesImport,
   parseSessionNoteView,
   type NoteAppend,
+  type NoteRestore,
   type NoteSave,
   type SessionNoteView,
 } from './protocol'

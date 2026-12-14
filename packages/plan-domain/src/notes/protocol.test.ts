@@ -5,7 +5,15 @@ import appends from './fixtures/appends.json'
 import empty from './fixtures/session-empty.json'
 import written from './fixtures/session.json'
 import { NOTE_MAX_LENGTH } from './note'
-import { parseIncomingFiles, parseNoteAppend, parseNoteSave, parseNotesImport, parseSessionNoteView } from './protocol'
+import {
+  parseIncomingFiles,
+  parseNoteAppend,
+  parseNoteKey,
+  parseNoteRestore,
+  parseNoteSave,
+  parseNotesImport,
+  parseSessionNoteView,
+} from './protocol'
 
 test('a save names the note, its text and the revision it read', () => {
   expect(parseNoteSave({ key: 'a', markdown: 'x', revision: 0 })).toEqual({ key: 'a', markdown: 'x', revision: 0 })
@@ -60,4 +68,13 @@ test('the views of a session’s note a client reads', () => {
   expect(parseSessionNoteView(empty)).toEqual({ key: 'hf-tools-2@learning-curve', title: 'Tools (2/3)', note: null })
   expect(parseSessionNoteView(written)?.note?.markdown).toContain('## Done')
   expect(parseSessionNoteView({ key: 'a' })).toBeNull()
+})
+
+test('a restore names the note and the revision of its version', () => {
+  expect(parseNoteRestore({ key: 'a', revision: 2 })).toEqual({ key: 'a', revision: 2 })
+  expect(() => parseNoteRestore({ key: '', revision: 2 })).toThrow('key')
+  expect(() => parseNoteRestore({ key: 'a', revision: 0 })).toThrow('revision')
+  expect(parseNoteKey('a')).toBe('a')
+  expect(parseNoteKey({ key: 'a' })).toBe('a')
+  expect(() => parseNoteKey('')).toThrow('key')
 })
