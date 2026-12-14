@@ -1653,7 +1653,7 @@ export const OfferAfterTakeAhead: Story = {
     const course = fixturePlan.calendars.find((c) => c.id === 'hfllm')?.name ?? ''
     await waitFor(() => expect(canvasElement.textContent).toContain(title))
     const fold = [...canvasElement.querySelectorAll<HTMLButtonElement>('button[aria-expanded="false"]')].find((b) =>
-      b.textContent?.includes(title),
+      b.textContent.includes(title),
     )
     if (fold) await userEvent.click(fold)
     await expect(args.plan.change).not.toHaveBeenCalled()
