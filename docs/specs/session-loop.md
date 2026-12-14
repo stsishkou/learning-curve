@@ -1,6 +1,6 @@
 # Session loop rules
 
-Reviewed: 2026-12-15 at febf120. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
+Reviewed: 2026-12-15 at 253ee79. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`.
 
 These rules cover what a session says before it starts (its brief), how a session gets a goal (an agent's draft the
