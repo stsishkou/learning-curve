@@ -403,7 +403,12 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
 
     saveChoices: async (actor, id, choices) => {
       const saved = await onPart(actor, id, (_place, _connection, sync) => {
-        sync.choices = { calendars: { ...choices.calendars }, sendNew: choices.sendNew, saved: true }
+        sync.choices = {
+          calendars: { ...choices.calendars },
+          sendNew: choices.sendNew,
+          saved: true,
+          shown: [...choicesOf(sync).shown],
+        }
         return Promise.resolve()
       })
       return saved.ok ? requestRound(actor, id) : saved

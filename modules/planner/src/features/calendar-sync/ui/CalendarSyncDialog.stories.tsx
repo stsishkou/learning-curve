@@ -21,7 +21,7 @@ const fresh: CalendarSyncStatus = {
   error: null,
   errorCalendar: null,
   signInError: null,
-  choices: { calendars: {}, sendNew: true, saved: false },
+  choices: { calendars: {}, sendNew: true, saved: false, shown: [] },
   choosing: true,
 }
 const connected: CalendarSyncStatus = {
@@ -286,7 +286,7 @@ export const ConnectedWithChoices: Story = {
       connection: 'outlook',
       provider: 'outlook',
       account: 'me@outlook.example',
-      choices: { calendars: { agents: 'one-way', personal: 'off' }, sendNew: false, saved: true },
+      choices: { calendars: { agents: 'one-way', personal: 'off' }, sendNew: false, saved: true, shown: [] },
     },
   },
   play: async ({ canvasElement }) => {

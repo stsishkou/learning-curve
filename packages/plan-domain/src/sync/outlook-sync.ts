@@ -48,6 +48,8 @@ export interface GraphEvent {
   end?: GraphTime | undefined
   isAllDay?: boolean | undefined
   isCancelled?: boolean | undefined
+  /** `free`, `tentative`, `busy`, `oof` or `workingElsewhere`; only a free event takes no time */
+  showAs?: string | undefined
   /** `singleInstance`, `occurrence`, `exception` or `seriesMaster` */
   type?: string | undefined
   seriesMasterId?: string | null | undefined

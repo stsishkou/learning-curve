@@ -71,6 +71,8 @@ export interface GoogleEvent {
   start?: GoogleTime
   end?: GoogleTime
   recurrence?: string[]
+  /** `transparent` for an event that takes no time */
+  transparency?: string
   /** Set on one repeat of a series that was changed or cancelled on its own */
   recurringEventId?: string
   originalStartTime?: GoogleTime

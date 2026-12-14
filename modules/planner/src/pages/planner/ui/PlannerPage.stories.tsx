@@ -470,7 +470,7 @@ const signedOut: CalendarSyncStatus = {
   error: 'reconnect',
   errorCalendar: null,
   signInError: null,
-  choices: { calendars: {}, sendNew: true, saved: true },
+  choices: { calendars: {}, sendNew: true, saved: true, shown: [] },
   choosing: false,
 }
 const signedOutSource: CalendarSyncSource = {
