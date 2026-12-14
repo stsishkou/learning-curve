@@ -224,8 +224,9 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-dialog-several** (holds) In Re-balance mode the dialog takes several courses. With two or more it lists them
   in order of priority, the nearest deadline first and then the Calendars list, each with its deadline or the pace it
   keeps without one; ↑ and ↓ move a course, and the order is the request. A deadline typed for a course is kept as its
-  calendar's.
+  calendar's. Tab takes a row's controls in the order they stand, on a phone and on a wide screen.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralCoursesInOrder:"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralTabsInReadingOrder:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const CourseOrderChangesTheRequest:"
   Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the order of the Calendars list"
 - **RB-gain-each** (holds) With several courses, the dialog says the whole in a line and gives each course a card:

@@ -405,6 +405,24 @@ export const SeveralFromAPreset: Story = {
   },
 }
 
+/** Whether Tab walks the controls of each priority row as they read: a line at a time, left to right on a line. */
+async function expectReadingOrder(document: Document) {
+  for (const row of document.querySelectorAll('dialog ol li')) {
+    const stops = [...row.querySelectorAll<HTMLElement>('button, input, select, [role="spinbutton"]')]
+      .map((el) => ({ el, label: el.getAttribute('aria-label') ?? el.textContent, box: el.getBoundingClientRect() }))
+      // A form's hidden input is no stop: it takes no room on the screen.
+      .filter(({ el, box }) => el.tabIndex >= 0 && box.width > 0 && box.height > 0)
+    for (const [k, { label, box }] of stops.entries()) {
+      const before = stops[k - 1]
+      if (!before) continue
+      const sameLine = Math.abs(box.top - before.box.top) < Math.min(box.height, before.box.height) / 2
+      const reads = sameLine ? box.left >= before.box.right - 1 : box.top > before.box.top
+      // oxlint-disable-next-line no-await-in-loop -- one check after another, each naming its pair
+      await expect(reads, `${before.label} then ${label}`).toBe(true)
+    }
+  }
+}
+
 /**
  * On a phone the priority list wraps each row: the arrows stay 44 px targets, a long course name is cut on its chip,
  * and nothing scrolls sideways.
@@ -437,6 +455,21 @@ export const SeveralOnAPhone: Story = {
     // The dialog's body scrolls down, never sideways: every row wraps or truncates within it.
     const scroller = canvasElement.ownerDocument.querySelector('dialog .overflow-y-auto')
     await expect(scroller?.scrollWidth ?? Infinity).toBeLessThanOrEqual(scroller?.clientWidth ?? 0)
+    await expectReadingOrder(canvasElement.ownerDocument)
+  },
+}
+
+/** On a wide screen Tab reaches each row's controls in the order they stand, as on a phone. */
+export const SeveralTabsInReadingOrder: Story = {
+  args: { rebalance: fn(async () => several()) },
+  parameters: {
+    viewport: { options: { wide: { name: 'Wide', styles: { width: '1024px', height: '800px' }, type: 'desktop' } } },
+  },
+  globals: { viewport: { value: 'wide', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await expect(window.innerWidth).toBeGreaterThanOrEqual(768)
+    await expectReadingOrder(canvasElement.ownerDocument)
   },
 }
 

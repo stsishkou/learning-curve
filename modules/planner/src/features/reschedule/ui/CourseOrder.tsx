@@ -49,7 +49,7 @@ export function CourseOrder({ plan, order, deadlineOf, from, rhythmLabel, onMove
           return (
             <li
               key={calendar}
-              className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-line-soft px-3 py-2 md:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-line-soft px-3 py-2"
               style={calendarColor(course?.color ?? 'var(--focus)')}
             >
               <span className="text-[13px] text-muted tabular-nums">{i + 1}.</span>
@@ -57,7 +57,8 @@ export function CourseOrder({ plan, order, deadlineOf, from, rhythmLabel, onMove
                 <Dot className="size-2.5" />
                 <span className="truncate">{name}</span>
               </span>
-              <span className="col-start-3 row-start-1 flex gap-1 md:col-start-4">
+              {/* The controls stand in the order Tab takes them, on every width: the arrows, then the line below. */}
+              <span className="flex gap-1">
                 <button
                   type="button"
                   className={ARROW}
@@ -77,7 +78,7 @@ export function CourseOrder({ plan, order, deadlineOf, from, rhythmLabel, onMove
                   ↓
                 </button>
               </span>
-              <div className="col-span-3 grid gap-1 md:col-span-1 md:col-start-3 md:row-start-1">
+              <div className="col-span-3 grid gap-1">
                 <DateField
                   className={`${FIELD} justify-items-start`}
                   label={m.reschedule_deadline()}
