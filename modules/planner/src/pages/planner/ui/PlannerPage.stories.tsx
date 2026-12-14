@@ -623,6 +623,7 @@ export const OtherCalendars: Story = {
     await expect(within(card).getByText(origin)).toBeVisible()
     await expect(within(card).queryByRole('button', { name: m.others_keep_away() })).toBeNull()
     await userEvent.click(within(card).getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(within(document.body).queryByRole('dialog', { name: 'Стендап' })).toBeNull())
     const conference = m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' })
     await userEvent.click(page.getByRole('button', { name: conference }))
     const whole = await within(document.body).findByRole('dialog', { name: 'Конференция' })
