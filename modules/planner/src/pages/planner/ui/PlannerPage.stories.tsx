@@ -958,7 +958,41 @@ const longDayPlan: Plan = {
   }),
 }
 
-/** A long day: Next stops at half the column and scrolls, Insights keeps its room. */
+/** Four sessions today from 08:00, an hour apart, the first two done. */
+const fourDayPlan: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) => {
+    const i = tenToday.slice(0, 4).findIndex((it) => it.uid === e.uid)
+    if (i === -1) return e
+    const hour = String(8 + i).padStart(2, '0')
+    const moved = { ...e, start: `${todayYmd}T${hour}:00`, end: `${todayYmd}T${hour}:50` }
+    return i < 2 ? { ...moved, done: true, actual: 50 } : moved
+  }),
+}
+
+/**
+ * The day card keeps its day: on a laptop it takes its whole height, the session, its buttons and the day's rows,
+ * without a scroll of its own, and Insights scrolls in what is left.
+ */
+export const TheDayCardKeepsItsDay: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  beforeEach: () => clockAt(startOfDay(nowMinsk()) + 9.5 * HOUR)(),
+  args: {
+    plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: fourDayPlan } },
+    url: urlAt({}),
+  },
+  play: async ({ canvasElement }) => {
+    const next = canvasElement.querySelector<HTMLElement>('[data-panel="next"]')
+    const insights = canvasElement.querySelector<HTMLElement>('[data-panel="insights"]')
+    if (!next || !insights) throw new Error('a panel is missing')
+    await waitFor(() => expect(next.getBoundingClientRect().height).toBeGreaterThan(0))
+    await expect(next.scrollHeight).toBeLessThanOrEqual(next.clientHeight + 1)
+    await expect(insights.getBoundingClientRect().top).toBeGreaterThan(next.getBoundingClientRect().bottom)
+    await expect(insights.getBoundingClientRect().height).toBeGreaterThanOrEqual(127)
+  },
+}
+
+/** A long day: Next takes the column less 8 rem and scrolls past it, Insights keeps that much. */
 export const LongDayLeavesRoomForInsights: Story = {
   globals: DESKTOP,
   args: {
@@ -971,10 +1005,8 @@ export const LongDayLeavesRoomForInsights: Story = {
     const body = region(canvasElement, 'body')
     await waitFor(() => expect(next?.scrollHeight).toBeGreaterThan(next?.clientHeight ?? 0))
     await expect(within(await unfinishedRow(canvasElement)).getAllByRole('listitem')).toHaveLength(4)
-    await expect(next?.getBoundingClientRect().height).toBeLessThanOrEqual(
-      (body?.getBoundingClientRect().height ?? 0) / 2 + 1,
-    )
-    await expect(insights?.getBoundingClientRect().height).toBeGreaterThanOrEqual(200)
+    await expect(next?.getBoundingClientRect().height).toBeGreaterThan((body?.getBoundingClientRect().height ?? 0) / 2)
+    await expect(insights?.getBoundingClientRect().height).toBeGreaterThanOrEqual(127)
   },
 }
 

@@ -157,6 +157,12 @@ windows themselves are in `rebalance-room.md`.
 - **LOOP-ask-plain** (holds) An ask on the attention row has plain buttons only: none is filled.
   Pin: `modules/planner/src/pages/planner/ui/SickBar.stories.tsx` "export const NeitherAnswerIsFilled"
 
+- **LOOP-day-card-height** (holds) From 1024 px, above Insights, the day card takes the whole day it holds (the
+  session, its buttons, the day's rows, the close strip, a finish) up to the column less 8 rem; Insights keeps those
+  8 rem and scrolls inside them.
+  Why: the 15 Dec review found Дальше cut after its first button at 1440×790.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheDayCardKeepsItsDay"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const LongDayLeavesRoomForInsights"
 - **LOOP-one-message** (holds) One answer to a session is one polite message: the live region of a bar on the
   attention row and of the Undo bar is its words, never its buttons; the overdue warning's count changes silently; and
   the close of the day that an answer brings is read in the Undo bar's message, not in a region of its own.

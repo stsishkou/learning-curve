@@ -1290,8 +1290,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             {side.next && (
               <div
                 data-panel="next"
-                // Under Insights it keeps at most half of the column; beside it, or alone, the whole height.
-                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${expanded ? '' : 'max-md:hidden'} ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
+                // Above Insights it takes the whole day it holds, up to the column less 8 rem that Insights keeps;
+                // beside it, or alone, the whole height.
+                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${expanded ? '' : 'max-md:hidden'} ${bothPanels ? 'lg:max-h-[calc(100%-9rem)] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
               >
                 <NowNext
                   plan={storedPlan}
@@ -1310,7 +1311,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             {side.insights && (
               <div
                 data-panel="insights"
-                className={`min-w-0 lg:min-h-0 lg:flex-1 print:hidden ${view === 'list' ? 'max-lg:order-first' : ''}`}
+                className={`min-w-0 lg:min-h-32 lg:flex-1 print:hidden ${view === 'list' ? 'max-lg:order-first' : ''}`}
               >
                 <InsightTabs
                   plan={plan}
