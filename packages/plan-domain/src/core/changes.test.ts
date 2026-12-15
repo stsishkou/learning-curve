@@ -1427,6 +1427,48 @@ const roundTrip = (change: PlanChange) => expect(parseChange(structuredClone(cha
 const busyOn = (from: string, more: Partial<NewEvent> = {}) =>
   apply([{ type: 'event.add', event: { ...whole(from, more), allDay: true } }])
 
+describe('a re-balance keeps off the days without study, as the moves riding on a day off do', () => {
+  const day = slid.start.slice(0, 10)
+  const dayOff: PlanChange = { type: 'day.save', entry: { kind: 'off', from: day } }
+  const long = length(find(base, SESSION))
+  const at = (start: string) => ({ start, end: toLocalString(parseLocal(start) + long) })
+  const half = (start: string) => ({ start, end: toLocalString(parseLocal(start) + long / 2) })
+  const moved = (start: string): Extract<PlanChange, { type: 'events.move' }> => ({
+    type: 'events.move',
+    reason: 'rebalance',
+    calendar: 'certs',
+    moves: [{ uid: SESSION, ...at(start) }],
+  })
+  const split = (start: string): PlanChange => ({
+    type: 'events.move',
+    reason: 'rebalance',
+    calendar: 'certs',
+    moves: [],
+    splits: [{ uid: SESSION, parts: [half(start), half(`${addDays(day, 7)}T07:00`)] }],
+  })
+  // Every day keeps a window from 22:00 to 01:00, so the hour after midnight is the evening's study.
+  const nights: PlanChange = {
+    type: 'plan.studyTime',
+    windows: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ day: d, from: '22:00', to: '01:00' })),
+  }
+
+  test('a move or a sitting onto a day set apart earlier in the same update is refused', () => {
+    expect(() => apply([dayOff, moved(`${day}T07:00`)])).toThrow(/without study/)
+    expect(() => apply([dayOff, split(`${day}T07:00`)])).toThrow(/without study/)
+    expect(() => apply([moved(`${day}T07:00`)])).not.toThrow()
+    expect(() => apply([split(`${day}T07:00`)])).not.toThrow()
+    // A move asked by name is the person's own: it stays a warning.
+    expect(() => apply([dayOff, { ...moved(`${day}T07:00`), reason: undefined }])).not.toThrow()
+  })
+
+  test("after midnight inside the evening's window it is the evening's study, for a re-balance and a day off alike", () => {
+    expect(() => apply([nights, dayOff, moved(`${day}T00:00`)])).not.toThrow()
+    expect(() => apply([nights, dayOff, moved(`${day}T23:00`)])).toThrow(/without study/)
+    expect(() => apply([nights, { ...dayOff, moves: [{ uid: SESSION, ...at(`${day}T00:00`) }] }])).not.toThrow()
+    expect(() => apply([dayOff, moved(`${day}T00:00`)])).toThrow(/without study/)
+  })
+})
+
 describe('a change that newly keeps study off days carries what happens to the sessions on them', () => {
   const day = slid.start.slice(0, 10)
   const week = addDays(day, 7)

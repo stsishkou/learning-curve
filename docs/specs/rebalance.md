@@ -41,6 +41,15 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-domain/src/core/changes.test.ts` "a re-balance never moves or splits a session done or skipped since it was worked out"
   Why: a session is marked done from the Mac or the Focus page while a preview stands; storing that preview must not
   move it (review of the preview, 15 Dec).
+- **RB-stays-off-days** (holds) A re-balance that would move or split a session onto a study day its course keeps
+  off in the plan as it is stored, a day set apart by an earlier change of the same update included, is refused,
+  whoever stores it; a move asked by name stays a warning.
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a move or a sitting onto a day set apart earlier in the same update is refused"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "after midnight inside the evening's window it is the evening's study, for a re-balance and a day off alike"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "seed %i keeps the order, the room, the budget and the study hours"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a day off after a night window takes no session, the hour after midnight of the evening before it does"
+  Why: a day off and a re-balance's sitting on it in one update were stored with a warning, while the moves riding
+  on a day off were refused (TA-ask-moves; final review of v2, 15 Dec).
 - **RB-under-way-stays** (holds) A session under way, started and not yet ended, never moves, and its slot stays
   taken; the rest of its day is still room. A session taken ahead is one.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session taken ahead and under way stays where it is: a re-balance from today moves only the rest"

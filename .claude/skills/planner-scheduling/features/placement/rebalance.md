@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-15 at f4f993f. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-15 at 59c76763. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -50,6 +50,10 @@ Stages so far:
 - **On the calendar before Apply** (6 Dec; 15 Dec, stage 2 of `docs/competitive-direction.md`): **Показать в календаре** in Reschedule, the Days off form and the ask after a drop hands the change and its price (`ChangePrice`: each course's finish and lateness, the reasons, the causes, the reports) to the page, which parks the form (`parked`: closed, every field kept, so **Изменить** opens it as it was). The preview (`widgets/change-preview`) stands in the side column, a sheet on a phone: the price, the weeks of the change with their hours, room and binding (`weekRows`, `changeWeeks`, `weekBindings` over `RebalanceReport.weeks`), and every move under its week (`changeGroups`, no cap). Rows and blocks light each other (`lit`, `onLight`); a lit pair is joined by a dashed line; a ghost says why it left; a day's header names the day limit, a day off or a deadline (`dayBindings`). Applied, the old slots fade out and the rings fade (`landing`); stored from the form without a preview, the sessions travel in (motion tokens, `motionDuration`). Rules: `docs/specs/change-preview.md` (PV). Design: `docs/superpowers/specs/2026-12-14-v2-edge-design.md`.
 - **Several courses** (14 Dec): `RebalanceRequest.also`; `courseModels` lays each course out in the room the ones above leave; `buildCourses` makes one program with a level per course inside each aim; a level at its floor is bound without a solve. All four of the owner's courses solve in about 0.3 s, proven best (`docs/rebalancing.md`, Several courses). One `events.move` names them all in `calendars`.
 - **Sittings** (14 Dec): `split.ts`; the whole answer first, then the sessions out or late that are longer than any free run before their deadline go in sittings, kept only when that answer is better; `splits` ride in the same `events.move`.
+- **Stored as it was worked out** (15 Dec, final review of v2): storing refuses a move or a sitting onto a session
+  done since (RB-stays-stored) or onto a day its course keeps off by then, an earlier change of the same update
+  included (RB-stays-off-days); the moves and sittings riding on a day off are held to the same days (TA-ask-moves).
+  A day is the study day of the start, so the hour after midnight of a night window is the evening's.
 - **Under way stays** (15 Dec, review of W6): the session under way at the time of the request is fixed ground, so
   the offer after a take ahead (PL-pull-offer) re-balances the rest of the course from today without moving the
   session just started, and its count is what moves (RB-under-way-stays).
@@ -63,7 +67,7 @@ Every rule with the prefix RB in `docs/specs/rebalance.md` and `docs/specs/rebal
 
 Ranked by what the owner has asked for, then by size:
 
-1. **Done 14 Dec (v2, ruling 8): a re-balance from that day is offered first whenever new days off land on sessions** (RB-ask-on-day-off holds). Every place that sets days apart prices it through the host's re-balance before anything is stored and sends the moves with the days as one change. It asks one course at a time, each on the plan with the moves before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now.
+1. **No link from the day-off ask into Reschedule.** The ask (RB-ask-on-day-off) re-balances one course at a time, each on the plan with the moves and sittings before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now. Size S.
 2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.
 3. **Done 15 Dec: the room is shown** in the preview of a change: each week's hours against its budget, the room the solver leaves (`RebalanceReport.weeks`) and the one rule that binds (PV-weeks, PV-binding). Left: the room of a week no change touches, outside a preview, and naming every binding rule of a week, not the first. Size S.
 4. **The timeline drops the reasons for each move.** Size S.

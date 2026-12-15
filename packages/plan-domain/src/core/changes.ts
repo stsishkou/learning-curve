@@ -3,7 +3,7 @@ import { awayUid, entryOfUid, patchedEntry } from './away-events'
 import { blockedDays } from './blocked-days'
 import { withGoal } from './brief'
 import { titleInside } from './course-title'
-import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday } from './dates'
+import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday, ymd } from './dates'
 import {
   AWAY_DEFAULTS,
   AWAY_KINDS,
@@ -60,7 +60,7 @@ import {
 import { REMINDER_MAX, isReminder, type Reminder } from './reminder'
 import { groupKey } from './sitting-state'
 import { slideMoves } from './slide'
-import { parseStudyTime } from './study-window'
+import { parseStudyTime, studyDayOf, windowsByDay } from './study-window'
 import { deleteFromTrash, purgeTrash } from './trash'
 import type { Plan, PlanEvent, SessionMove, StudyWindow, WeekNote } from './types'
 import { keepWeekPlans } from './week-plan'
@@ -446,8 +446,8 @@ function followUp(
   const plan = applyEdits(base, saved).plan
   if (moves || splits) {
     refuseMoves(plan, [
-      ...(moves ?? []).map(({ uid, start }) => ({ uid, days: [start] })),
-      ...(splits ?? []).map(({ uid, parts }) => ({ uid, days: parts.map((part) => part.start) })),
+      ...(moves ?? []).map(({ uid, start }) => ({ uid, starts: [start] })),
+      ...(splits ?? []).map(({ uid, parts }) => ({ uid, starts: parts.map((part) => part.start) })),
     ])
   }
   const moved = (moves ?? (slide ? slideMoves(plan, { from }) : [])).reduce(
@@ -464,19 +464,26 @@ function followUp(
  * Fails unless each session moved or split is an open single session, moved once, to days its course still studies
  * on in `plan`: the moves ride on a change that sets days apart, and must not undo it or move what is not theirs.
  */
-function refuseMoves(plan: Plan, moves: { uid: string; days: string[] }[]): void {
+function refuseMoves(plan: Plan, moves: { uid: string; starts: string[] }[]): void {
   const seen = new Set<string>()
-  for (const { uid, days } of moves) {
+  for (const { uid, starts } of moves) {
     const event = plan.events.find((e) => e.uid === uid)
     if (!event || !isSession(event) || event.done || event.rrule) fail(`"${uid}" is not an open session to move`)
     else if (seen.has(uid)) fail(`"${uid}" is moved twice: a session moves once`)
-    else {
-      const blocked = blockedDays(plan, event.calendar)
-      const day = days.map((start) => start.slice(0, 10)).find((d) => blocked.has(d))
-      if (day !== undefined) fail(`"${uid}" cannot move to ${day}, a day without study`)
-    }
+    else refuseDaysOff(plan, event, starts)
     seen.add(uid)
   }
+}
+
+/**
+ * Fails when one of `starts` falls on a study day `event`'s course keeps off in `plan`: the study day of a start
+ * after midnight inside a window of the plan that opened the evening before is that evening.
+ */
+function refuseDaysOff(plan: Plan, event: PlanEvent, starts: readonly string[]): void {
+  const blocked = blockedDays(plan, event.calendar)
+  const byDay = windowsByDay(plan.meta.studyTime ?? [])
+  const day = starts.map((start) => ymd(studyDayOf(parseLocal(start), byDay))).find((d) => blocked.has(d))
+  if (day !== undefined) fail(`"${event.uid}" cannot move to ${day}, a day without study`)
 }
 
 /** The most minutes of a course's stated length one session covers: a day */
@@ -1456,12 +1463,18 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       for (const id of [change.calendar, ...(change.calendars ?? [])]) {
         if (id && !calendarExists(id)) fail(`Unknown calendar "${id}"`)
       }
-      // A re-balance is worked out on the plan as it was; a session marked done or skipped since stays where it is.
+      // A re-balance is worked out on the plan as it was; a session marked done or skipped since stays where it is,
+      // and a day set apart since, by an earlier change of the same update too, takes nothing.
       if (change.reason === 'rebalance') {
-        const { events } = applyEdits(base, next).plan
-        for (const uid of [...change.moves.map((move) => move.uid), ...(change.splits ?? []).map((s) => s.uid)]) {
-          const event = events.find((e) => e.uid === uid)
+        const shown = applyEdits(base, next).plan
+        const slots = [
+          ...change.moves.map(({ uid, start }) => ({ uid, starts: [start] })),
+          ...(change.splits ?? []).map(({ uid, parts }) => ({ uid, starts: parts.map((part) => part.start) })),
+        ]
+        for (const { uid, starts } of slots) {
+          const event = shown.events.find((e) => e.uid === uid)
           if (event?.done) fail(`"${event.title}" is done since the re-balance was worked out: it stays where it is`)
+          if (event) refuseDaysOff(shown, event, starts)
         }
       }
       return (change.splits ?? []).reduce(

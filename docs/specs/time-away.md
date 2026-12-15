@@ -110,6 +110,7 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 - **TA-ask-moves** (holds) The moves that ride on such a change are open single sessions, each moved once, onto a day
   its course still studies on; a change that keeps no new day off takes none.
   Pin: `packages/plan-domain/src/core/changes.test.ts` "moves are for open single sessions, each once, never onto a day kept off"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "after midnight inside the evening's window it is the evening's study, for a re-balance and a day off alike"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "a change that keeps no new day off takes neither"
 - **TA-ask-sittings** (holds) The sessions a re-balance puts in sittings ride on the same change as its moves,
   each split as `event.split` splits it, with every part on a day its course still studies on; a session is moved
