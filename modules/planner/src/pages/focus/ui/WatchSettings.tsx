@@ -128,7 +128,7 @@ function CustomMinutes({
   const enter = (e: KeyboardEvent) => {
     if (e.key === 'Enter') store()
   }
-  const field = `${INPUT} w-[4.5rem] py-1 text-center text-[14px] tabular-nums`
+  const field = `${INPUT} w-[4.5rem] py-1 text-center text-[14px] tabular-nums max-md:min-h-11`
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <span className="flex items-center gap-1.5">

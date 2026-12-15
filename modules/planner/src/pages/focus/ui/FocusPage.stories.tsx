@@ -610,6 +610,34 @@ export const ACustomRhythm: Story = {
   },
 }
 
+/** The heights of the rhythm's minute fields, work and rest, with the custom rhythm chosen */
+async function rhythmFieldHeights(canvasElement: HTMLElement): Promise<number[]> {
+  await choose(canvasElement, m.focus_glass_custom())
+  const page = within(canvasElement)
+  // The laid-out height: the panel may still be scaling in as it opens.
+  return [m.focus_glass_work(), m.focus_glass_rest()].map((label) => page.getByLabelText(label).offsetHeight)
+}
+
+/** On a phone each minute field of the rhythm takes a finger: at least 44 px tall. */
+export const ACustomRhythmOnAPhone: Story = {
+  args: { session: open.uid },
+  beforeEach: fresh,
+  globals: { viewport: { value: 'phone375', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    await expect(Math.min(...(await rhythmFieldHeights(canvasElement)))).toBeGreaterThanOrEqual(44)
+  },
+}
+
+/** With a pointer the minute fields stay as compact as the panel's other lines. */
+export const ACustomRhythmWithAPointer: Story = {
+  args: { session: open.uid },
+  beforeEach: fresh,
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    await expect(Math.max(...(await rhythmFieldHeights(canvasElement)))).toBeLessThan(36)
+  },
+}
+
 /**
  * The picture beside the digits is chosen behind the hourglass button, and the choice is kept: the hourglass, a grid
  * of minutes, a strip of sand, a ring, or the digits alone over the bar of the session.
