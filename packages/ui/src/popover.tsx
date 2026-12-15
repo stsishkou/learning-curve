@@ -14,8 +14,10 @@ interface Props {
   children: ReactNode
   /** Extra classes for the trigger button */
   className?: string
-  /** Extra classes for the panel: its width, its height */
+  /** Extra classes for the panel: its width, and its most height as `[--cap:…]` */
   panelClassName?: string
+  /** Which edge of the trigger the panel lines up with: `end` for a trigger at a bar's end, `start` at its start */
+  align?: 'start' | 'end'
 }
 
 const TRIGGER =
@@ -33,7 +35,7 @@ const FOCUSABLE = 'button:not(:disabled), a[href], input:not(:disabled), select,
  * (a button with `aria-pressed`) leaves it open, as a switch leaves `Menu` open; any other button or a link closes
  * it, and so do Escape, a click outside and Tab past its last control.
  */
-export function Popover({ label, icon, face, children, className = '', panelClassName = '' }: Props) {
+export function Popover({ label, icon, face, children, className = '', panelClassName = '', align = 'end' }: Props) {
   const id = useId()
   const anchor = `--popover-${id.replaceAll(/[^a-z0-9]/gi, '')}`
   const trigger = useRef<HTMLButtonElement>(null)
@@ -50,14 +52,27 @@ export function Popover({ label, icon, face, children, className = '', panelClas
       // Without anchor positioning the panel is placed by hand, under the trigger and inside the window.
       if (!anchored() && trigger.current) {
         const box = trigger.current.getBoundingClientRect()
-        element.style.top = `${box.bottom + 6}px`
-        element.style.left = `${Math.max(8, box.right - element.offsetWidth)}px`
+        const left = align === 'start' ? box.left : box.right - element.offsetWidth
+        const below = box.bottom + 6 + element.offsetHeight <= window.innerHeight
+        element.style.top = `${below ? box.bottom + 6 : box.top - 6 - element.offsetHeight}px`
+        element.style.left = `${Math.max(8, Math.min(left, window.innerWidth - element.offsetWidth - 8))}px`
       }
       element.querySelector<HTMLElement>(FOCUSABLE)?.focus()
     }
+    // The panel's height is cut to the larger room, above or below the trigger, so one side always fits it: a tall
+    // list from a trigger in the middle of a phone's screen scrolls inside rather than running off the screen.
+    const room = (e: Event) => {
+      if (!('newState' in e) || e.newState !== 'open' || !trigger.current) return
+      const box = trigger.current.getBoundingClientRect()
+      element.style.setProperty('--room', `${Math.max(window.innerHeight - box.bottom, box.top) - 14}px`)
+    }
+    element.addEventListener('beforetoggle', room)
     element.addEventListener('toggle', sync)
-    return () => element.removeEventListener('toggle', sync)
-  }, [])
+    return () => {
+      element.removeEventListener('beforetoggle', room)
+      element.removeEventListener('toggle', sync)
+    }
+  }, [align])
 
   function click(e: MouseEvent<HTMLDivElement>) {
     const pressed = e.target instanceof Element ? e.target.closest('button, a[href]') : null
@@ -95,12 +110,16 @@ export function Popover({ label, icon, face, children, className = '', panelClas
         aria-label={label}
         // Focusable itself, so a click between its controls keeps the focus inside instead of closing it.
         tabIndex={-1}
-        className={`lc-layer m-0 min-w-[260px] rounded-xl border border-line bg-surface p-3 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)] outline-none ${panelClassName}`}
+        // --cap: a caller's own ceiling on the panel's height, under the room it has.
+        className={`lc-layer m-0 max-h-[min(var(--room),var(--cap,100dvh))] min-w-[260px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-3 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)] outline-none ${panelClassName}`}
         style={{
           positionAnchor: anchor,
           inset: 'auto',
-          positionArea: 'block-end span-inline-start',
-          positionTryFallbacks: 'flip-block, flip-inline',
+          positionArea: align === 'start' ? 'block-end span-inline-end' : 'block-end span-inline-start',
+          // Every flip, a corner's too, and the one with the most height: a tall panel under a trigger low on a phone
+          // opens upward instead of running off the screen.
+          positionTryFallbacks: 'flip-block, flip-inline, flip-block flip-inline',
+          positionTryOrder: 'most-height',
           marginBlockStart: 6,
         }}
         onClick={click}
