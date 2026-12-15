@@ -201,6 +201,8 @@ interface Block {
   kind: SessionKind
   /** Its length came from a stated length at a pace other than ×1 */
   paced: boolean
+  /** The minutes of the stated length it covers, before the pace; null for a lab or a module with none */
+  stated: number | null
 }
 
 /** A session's length in minutes: what one study session holds when lessons pack into it. */
@@ -223,6 +225,8 @@ interface Sitting {
   kind: SessionKind
   hours: number
   paced: boolean
+  /** The minutes of the stated length it covers, before the pace and the rounding to hours */
+  stated: number | null
   /** The lessons it holds, in order; none for a module given as one line */
   lessons: CourseLesson[]
   /** Which part of its one long lesson it is */
@@ -271,33 +275,43 @@ function sittingsOf(module: CourseModule, pace: number): Sitting[] {
   const paced = stated !== null && Math.abs(pace - 1) > EPS
   const lessons = module.lessons ?? []
   if (!lessons.length) {
-    if (module.kind === 'lab') return [{ kind: 'lab', hours: LAB_HOURS, paced: false, lessons: [] }]
+    if (module.kind === 'lab') return [{ kind: 'lab', hours: LAB_HOURS, paced: false, stated: null, lessons: [] }]
     const hours = stated === null ? 1 : hoursFor(stated * pace)
-    if (module.kind !== 'study') return [{ kind: module.kind, hours, paced, lessons: [] }]
-    return Array.from({ length: hours }, () => ({ kind: 'study' as const, hours: 1, paced, lessons: [] }))
+    if (module.kind !== 'study') return [{ kind: module.kind, hours, paced, stated, lessons: [] }]
+    const each = stated === null ? null : stated / hours
+    return Array.from({ length: hours }, () => ({ kind: 'study' as const, hours: 1, paced, stated: each, lessons: [] }))
   }
   const labs = lessons.filter((lesson) => lesson.kind === 'lab')
   const exams = lessons.filter((lesson) => lesson.kind === 'exam')
   if (stated === null) {
     const rest = lessons.filter((lesson) => lesson.kind !== 'lab' && lesson.kind !== 'exam')
     return [
-      ...(rest.length ? [{ kind: 'study' as const, hours: 1, paced: false, lessons: rest }] : []),
-      ...labs.map((lesson) => ({ kind: 'lab' as const, hours: LAB_HOURS, paced: false, lessons: [lesson] })),
-      ...exams.map((lesson) => ({ kind: 'exam' as const, hours: 1, paced: false, lessons: [lesson] })),
+      ...(rest.length ? [{ kind: 'study' as const, hours: 1, paced: false, stated: null, lessons: rest }] : []),
+      ...labs.map((lesson) => ({
+        kind: 'lab' as const,
+        hours: LAB_HOURS,
+        paced: false,
+        stated: null,
+        lessons: [lesson],
+      })),
+      ...exams.map((lesson) => ({ kind: 'exam' as const, hours: 1, paced: false, stated: null, lessons: [lesson] })),
     ]
   }
   // Lessons without a length share what the stated length leaves after the ones with a length.
   const unknown = lessons.filter((lesson) => lesson.minutes === null && lesson.kind !== 'lab')
   const known = lessons.reduce((sum, lesson) => sum + (lesson.minutes ?? 0), 0)
   const share = unknown.length ? Math.max(0, stated - known) / unknown.length : 0
-  const lengthOf = (lesson: CourseLesson) => (lesson.minutes ?? share) * pace
+  const statedOf = (lesson: CourseLesson) => lesson.minutes ?? share
+  const lengthOf = (lesson: CourseLesson) => statedOf(lesson) * pace
 
   const sittings: Sitting[] = []
   let run: CourseLesson[] = []
   const flush = () => {
     if (run.length) {
       for (const group of packed(run.map(lengthOf))) {
-        sittings.push({ kind: 'study', hours: 1, paced, lessons: group.flatMap((i) => run[i] ?? []) })
+        const held = group.flatMap((i) => run[i] ?? [])
+        const minutes = held.reduce((sum, lesson) => sum + statedOf(lesson), 0)
+        sittings.push({ kind: 'study', hours: 1, paced, stated: minutes, lessons: held })
       }
     }
     run = []
@@ -306,15 +320,22 @@ function sittingsOf(module: CourseModule, pace: number): Sitting[] {
     const length = lengthOf(lesson)
     if (lesson.kind === 'lab') {
       flush()
-      sittings.push({ kind: 'lab', hours: LAB_HOURS, paced: false, lessons: [lesson] })
+      sittings.push({ kind: 'lab', hours: LAB_HOURS, paced: false, stated: null, lessons: [lesson] })
     } else if (lesson.kind === 'exam' || (lesson.kind === 'quiz' && length > SESSION_MINUTES + EPS)) {
       flush()
-      sittings.push({ kind: lesson.kind, hours: hoursFor(length), paced, lessons: [lesson] })
+      sittings.push({ kind: lesson.kind, hours: hoursFor(length), paced, stated: statedOf(lesson), lessons: [lesson] })
     } else if (length > SESSION_MINUTES + EPS) {
       flush()
       const count = hoursFor(length)
       for (let index = 1; index <= count; index++) {
-        sittings.push({ kind: 'study', hours: 1, paced, lessons: [lesson], part: { index, count } })
+        sittings.push({
+          kind: 'study',
+          hours: 1,
+          paced,
+          stated: statedOf(lesson) / count,
+          lessons: [lesson],
+          part: { index, count },
+        })
       }
     } else run.push(lesson)
   }
@@ -371,7 +392,7 @@ function courseBlocks(input: CourseInput): Block[] {
     const studies = sittings.filter((sitting) => sitting.kind === 'study').length
     let study = 0
     for (const sitting of sittings) {
-      const { kind, hours, paced, lessons, part } = sitting
+      const { kind, hours, paced, stated, lessons, part } = sitting
       const [lesson] = lessons
       if (kind === 'lab') {
         labs += 1
@@ -385,6 +406,7 @@ function courseBlocks(input: CourseInput): Block[] {
           hours,
           kind,
           paced,
+          stated,
         })
         continue
       }
@@ -399,6 +421,7 @@ function courseBlocks(input: CourseInput): Block[] {
           hours,
           kind,
           paced,
+          stated,
         })
         continue
       }
@@ -410,6 +433,7 @@ function courseBlocks(input: CourseInput): Block[] {
         hours,
         kind,
         paced,
+        stated,
       })
     }
   }
@@ -471,6 +495,7 @@ export function planCourse(plan: Plan, input: CourseInput, now: number): CourseP
       }
       if (block.kind !== 'study') session.kind = block.kind
       if (block.paced) session.paced = true
+      if (block.stated !== null) session.stated = Math.max(1, Math.round(block.stated))
       sessions.push(session)
       taken.push({ s, e })
       added.set(week, inWeek + block.hours)

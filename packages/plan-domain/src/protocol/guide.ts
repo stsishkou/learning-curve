@@ -287,6 +287,7 @@ ${code({ type: 'goal.draft', goals: [{ uid, goal: 'конспект модуля
 3. Split each module into sessions of 1 hour; a lab or an exam is one block of 2 hours. Short lessons of one module
    share a session of an hour; never put two modules in one session. Where the person accepted the pace
    \`read_course\` offered, the hours are the page's times that pace, and each such session carries \`"paced": true\`.
+   Every session whose length the course states carries \`"stated"\`: the minutes it covers before pace and rounding.
 4. Put the sessions on free slots in order, inside the weekly budget, skipping holidays and days that are taken.
    Start after the sessions the plan already has for those hours, or on the date the person named.
 5. Answer with **one** \`course.add\` change that carries every session:

@@ -1797,8 +1797,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "from {count} logged session of every course in half a year: an hour on the page takes you {minutes} min. Session lengths already take it in.",
-        "countPlural=*": "from {count} logged sessions of every course in half a year: an hour on the page takes you {minutes} min. Session lengths already take it in."
+        "countPlural=one": "from {count} logged session of every course in half a year: an hour a course states takes you {minutes} min. Session lengths already take it in.",
+        "countPlural=*": "from {count} logged sessions of every course in half a year: an hour a course states takes you {minutes} min. Session lengths already take it in."
       }
     }
   ],

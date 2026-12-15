@@ -622,6 +622,16 @@ describe('adding events', () => {
     )
   })
 
+  test('a course.add session keeps the stated minutes it covers; the schema names them (IN-pace-once)', () => {
+    const change: PlanChange = { ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: true, stated: 25 }] }
+    expect(new Ajv2020({ strict: false }).compile(UPDATE_SCHEMA)({ changes: [change] })).toBe(true)
+    const plan = planOf(apply([change]))
+    expect(plan.events.find((e) => e.title === courseSession.title)?.stated).toBe(25)
+    for (const stated of [0, 2.5, '25', 2000]) {
+      expect(() => parseChange({ ...change, sessions: [{ ...courseSession, stated }] })).toThrow(/stated/)
+    }
+  })
+
   test('calendar.save takes the course off the titles of its sessions, and off nothing else', () => {
     const course = apply([
       {

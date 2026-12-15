@@ -44,7 +44,7 @@ Reviewed: 2026-12-15 at febf120. Source of truth:
   - It gets a planned finish, the day of its last session (SC-finish-on-add). The Timeline's course panel changes or clears it (SC-finish-edit); the New course form does not show it yet.
   - **Заполнить по ссылке** (15 Dec, D11, W12) reads the course's address through the host's `abilities.intake`: DeepLearning.AI, Hugging Face Learn, Microsoft Learn paths and Google Skills, where robots allows it. Modules and their lessons go into **Модули** as text, lessons indented, links at the line's end; the name and module links fill empty fields; a list with text is replaced only after **Заменить**. One line says where the list came from, or why nothing was read (IN-fill, IN-source-line, IN-refusal-line).
   - Short lessons of one module pack into the fewest one-hour sessions; a long lesson is hours of its own; a lab keeps its two hours (IN-pack-hour, IN-pack-module, IN-pack-long). **Часов на модуль** writes a length into each module line without one, starting at a rate the page states.
-  - **Темп** offers every course's pace (×1 by plan below six logged sessions); stated lengths are multiplied by it, and those sessions are `paced` so the forecast does not apply it again (IN-pace-pool, IN-pace-lengths, IN-pace-once).
+  - **Темп** offers every course's pace (×1 by plan below six logged sessions); stated lengths are multiplied by it, and those sessions are `paced`; each session keeps the stated minutes it covers (`stated`), against which the pool measures and the forecast needs (IN-pace-pool, IN-pace-lengths, IN-pace-once).
 - **Continue a session.** An unfinished session gets a linked sitting, booked from its dialog or from Focus (`session.continue`).
 - **Take ahead.** Focus and the Mac app pull a later session to now (`session.pull`, `packages/plan-domain/src/focus/pull.ts`).
 
@@ -62,7 +62,7 @@ Reviewed: 2026-12-15 at febf120. Source of truth:
 3. **The time field.** See [Calendar views](calendar-views.md), Open item 1.
 4. **No way to turn a single event into a repeat, or a repeat back into a single event.** See [Repeats](repeats.md).
 5. **A reminder reaches a phone only through an `.ics` file.** The Google and Outlook push send no reminder, so a synced event rings by that calendar's default; the browser notification needs the planner open in a tab. One repeat cannot have a reminder of its own, a moved repeat does not take its series' reminder along, and New course and quick add set none. Source: 6 Dec. Size M for the push, S each for the rest.
-6. **A paced session's planned length forgets the page's.** Paced sessions count in the forecast's pool like any other, so the pool drifts toward ×1 as paced courses log time; keeping the page length on each session would fix it (design, calls). Size S.
+6. **A catch-up keeps no stated length.** A session catch-up lengthens is `paced` and still measured and forecast by its planned hours; New course's sessions keep `stated` minutes instead (IN-pace-once). Size S.
 7. **A Google Skills path is read as one course with even shares per part.** Reading each part (I8) would give real lengths. Size M.
 8. **The usual lead and the on/off switch live in the browser,** not in the plan: another browser or the Mac app does not know them. Source: 6 Dec. Size S.
 

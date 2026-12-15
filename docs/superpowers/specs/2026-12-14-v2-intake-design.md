@@ -400,7 +400,7 @@ written `planned` first and moves to `holds` with its pin as it lands.
 | Lessons pack within a module only; a module of 3 minutes is still an hour | Tiny modules take an hour each (LinkedIn-like courses); deleting a module's line moves its lessons into the module above |
 | Lesson lengths in a description are the page's, the session's length is the plan's | A reader sees 13 + 19 min in an hour's session at ×0.95; the pace line says why |
 | Labs keep their two-hour block and are not paced | A lab of 30 min on the page still takes two hours |
-| The pace applies to any length in the form, pasted or read, and paced sessions count in the pool like catch-up's | The pool drifts toward ×1 as paced courses log time, so the next course is corrected a little less; storing each session's page length would fix it |
+| The pace applies to any length in the form, pasted or read; every session from a stated length keeps its `stated` minutes, even at ×1, and the pool and forecast measure against them | A session resized by hand is still forecast by its stated minutes; a catch-up's paced session keeps none and is measured by its hours as before |
 | Optional lessons (DeepLearning.AI's `optional`, Google's credential) are left out | An optional reading the person wanted is typed back |
 | `read_course` is an MCP tool that only reads | An agent could still preview and, with the person's yes, apply a `course.add` built from it, as with any update |
 | A read needs the person who can edit the plan (`ownPlace`), as New course does | A reader of a shared plan cannot try the button; they cannot add a course either |

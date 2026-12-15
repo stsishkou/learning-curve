@@ -1797,8 +1797,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "según {count} sesión registrada de todos los cursos en medio año: una hora de la página le lleva {minutes} min. Las duraciones ya lo tienen en cuenta.",
-        "countPlural=*": "según {count} sesiones registradas de todos los cursos en medio año: una hora de la página le lleva {minutes} min. Las duraciones ya lo tienen en cuenta."
+        "countPlural=one": "según {count} sesión registrada de todos los cursos en medio año: una hora que indica el curso le lleva {minutes} min. Las duraciones ya lo tienen en cuenta.",
+        "countPlural=*": "según {count} sesiones registradas de todos los cursos en medio año: una hora que indica el curso le lleva {minutes} min. Las duraciones ya lo tienen en cuenta."
       }
     }
   ],

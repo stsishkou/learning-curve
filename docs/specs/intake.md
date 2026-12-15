@@ -113,16 +113,22 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 ## Pace
 
 - **IN-pace-pool** (holds) New course offers the pace of every course's pool, the one a course without logged
-  sessions borrows, and ×1 **по плану** while that pool holds fewer than 6 sessions.
+  sessions borrows, and ×1 **по плану** while that pool holds fewer than 6 sessions. The pool measures a session's
+  real time against the stated minutes it keeps (`stated`), against its planned hours where it keeps none.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "New course offers the pace every course logged, and ×1 by plan below six (IN-pace-pool)"
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a paced course logged at its pace measures that pace again, not its rounded hours (IN-pace-pool)"
 - **IN-pace-shown** (holds) The form shows the pace with the count it came from, and the person may change it.
   Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PaceShown: Story"
 - **IN-pace-lengths** (holds) Stated lengths are multiplied by the pace before packing.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "stated lengths take the pace before they pack, and those sessions are paced (IN-pace-lengths, IN-pace-once)"
-- **IN-pace-once** (holds) A session whose length came from a stated length at a pace other than ×1 is `paced`, so
-  the forecast does not multiply it by the pace again.
+- **IN-pace-once** (holds) A session whose length came from a stated length keeps the stated minutes it covers
+  (`stated`), and one planned at a pace other than ×1 is `paced`; the forecast needs the stated minutes at the
+  course's pool, never the planned hours at the pace again. A session split into sittings shares its minutes by length.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a course planned at its pace keeps its planned finish in the forecast (IN-pace-once)"
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a paced course with a pool of its own needs its stated length at that pool (IN-pace-once)"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "a session course.add marks paced is stored paced, and only true is taken (IN-pace-once)"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a course.add session keeps the stated minutes it covers; the schema names them (IN-pace-once)"
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a paced session split into sittings counts its stated minutes once in the forecast (IN-pace-once)"
 
 ## Agents
 

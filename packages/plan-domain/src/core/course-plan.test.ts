@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { paceForecast } from '../insights/forecast'
+import { newCoursePace, paceForecast } from '../insights/forecast'
 import { previewUpdate } from '../protocol/update'
 import { sessionBrief } from './brief'
 import { applyChange } from './changes'
@@ -13,8 +13,8 @@ import {
   statedMinutes,
   type CourseInput,
 } from './course-plan'
-import { parseLocal } from './dates'
-import { applyEdits, emptyEdits } from './edits'
+import { parseLocal, toLocalString } from './dates'
+import { applyEdits, emptyEdits, parseEdits } from './edits'
 import type { Plan, PlanEvent } from './types'
 
 const busy = (uid: string, start: string, end: string, more: Partial<PlanEvent> = {}): PlanEvent => ({
@@ -405,6 +405,8 @@ test('stated lengths take the pace before they pack, and those sessions are pace
     ['Лаба 1: Build', undefined],
     ['Open', undefined],
   ])
+  expect(plain.map((s) => s.stated)).toEqual([40, 30, 50, undefined, undefined])
+  expect(slow.map((s) => s.stated)).toEqual([40, 30, 25, 25, undefined, undefined])
   const quick = sessionsOf({ modules, pace: 0.8 })
   expect(quick.map((s) => s.title)).toEqual(['Graphs', 'Notes', 'Лаба 1: Build', 'Open'])
   expect(moduleHours(modules[0] ?? { title: '', minutes: null, kind: 'study' }, 0.8)).toBe(1)
@@ -426,7 +428,52 @@ test('a course planned at its pace keeps its planned finish in the forecast (IN-
   const id = plan.calendars.find((c) => c.name === 'Agents Course')?.id ?? ''
   const forecast = paceForecast(plan, NOW, id)
   expect(forecast.basis).toBe('all')
-  expect(forecast.needed).toBeCloseTo(forecast.remaining)
+  expect(forecast.remaining).toBe(4)
+  expect(forecast.needed).toBeCloseTo((100 / 60) * 1.3)
+  expect(forecast.finish).toBe(forecast.planned)
+})
+
+/** Four 50-minute modules planned at ×1.3: eight one-hour sessions for 260 minutes of work. */
+const pacedCourse = () => {
+  const modules = parseModules(['One', 'Two', 'Three', 'Four'].map((title) => `${title} — 50 мин`).join('\n'))
+  const course = planCourse(planOf(), input({ modules, pace: 1.3, perDay: 1 }), NOW)
+  const base = planOf()
+  // Read back as the planner reads its file of edits.
+  const added = parseEdits(structuredClone(applyChange(base, emptyEdits(), course.change, NOW)))
+  const plan = applyEdits(base, added).plan
+  const id = plan.calendars.find((c) => c.name === 'Agents Course')?.id ?? ''
+  const sessions = plan.events.filter((e) => e.calendar === id).toSorted((a, b) => a.start.localeCompare(b.start))
+  /** The first `count` sessions done, each taking its stated minutes times `ratio` */
+  const loggedEdits = (count: number, ratio: number) =>
+    sessions
+      .slice(0, count)
+      .reduce(
+        (edits, e) =>
+          applyChange(
+            base,
+            edits,
+            { type: 'event.patch', uid: e.uid, patch: { done: true, actual: Math.round((e.stated ?? 60) * ratio) } },
+            NOW,
+          ),
+        added,
+      )
+  const logged = (count: number, ratio: number) => applyEdits(base, loggedEdits(count, ratio)).plan
+  return { id, base, sessions, logged, loggedEdits }
+}
+
+test('a paced course logged at its pace measures that pace again, not its rounded hours (IN-pace-pool)', () => {
+  const { sessions, logged } = pacedCourse()
+  expect(sessions).toHaveLength(8)
+  expect(sessions.map((e) => e.stated)).toEqual(Array.from({ length: 8 }, () => 25))
+  expect(newCoursePace(logged(6, 1.3), NOW).pace).toBeCloseTo(1.3, 1)
+})
+
+test('a paced course with a pool of its own needs its stated length at that pool (IN-pace-once)', () => {
+  const { id, logged } = pacedCourse()
+  const forecast = paceForecast(logged(6, 2), NOW, id)
+  expect(forecast.basis).toBe('course')
+  expect(forecast.remaining).toBe(2)
+  expect(forecast.needed).toBeCloseTo((50 / 60) * 2, 1)
 })
 
 test('hours a module write a length into every module line without one, before its link (IN-hours-fill)', () => {
@@ -456,4 +503,21 @@ test('hours a module write a length into every module line without one, before i
   expect(modules.map((module) => statedMinutes(module))).toEqual([90, 120, null, 50, 90])
   expect(modules[0]?.link).toBe('https://hf.co/learn/c/chapter0/1')
   expect(fillModuleHours(text, 0)).toBe(text)
+})
+
+test('a paced session split into sittings counts its stated minutes once in the forecast (IN-pace-once)', () => {
+  const { id, base, sessions, loggedEdits } = pacedCourse()
+  const edits = loggedEdits(6, 2)
+  const whole = paceForecast(applyEdits(base, edits).plan, NOW, id)
+  const last = sessions.at(-1)
+  if (!last) throw new Error('a last session')
+  const middle = toLocalString(parseLocal(last.start) + 30 * 60_000)
+  const parts = [
+    { start: last.start, end: middle },
+    { start: middle, end: last.end },
+  ]
+  const split = applyChange(base, edits, { type: 'event.split', uid: last.uid, parts }, NOW)
+  const forecast = paceForecast(applyEdits(base, split).plan, NOW, id)
+  expect(forecast.remaining).toBe(whole.remaining)
+  expect(forecast.needed).toBeCloseTo(whole.needed)
 })

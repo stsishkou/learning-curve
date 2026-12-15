@@ -2,6 +2,7 @@ import { MIN_LOGGED, accuracyOf, paceSessions, type Accuracy } from '../core/acc
 import { blockedDays } from '../core/blocked-days'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
+import { groupKey } from '../core/sitting-state'
 import { studyTimeOf } from '../core/study-time'
 import { windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
@@ -122,6 +123,28 @@ const HORIZON = 183 * DAY
 const recentAt = (now: number) => (e: PlanEvent) => parseLocal(e.began ?? e.start) > now - HORIZON
 
 /**
+ * The hours a session is measured against: the course's stated length it covers where it keeps one (a session planned
+ * at a pace, or rounded up to whole hours), its planned hours otherwise.
+ */
+const measuredHours = (e: PlanEvent) => (e.stated === undefined ? plannedHours(e) : e.stated / 60)
+
+/**
+ * The stated hours an open session still holds: a session split into sittings shares its stated length among them by
+ * their planned hours, since each sitting keeps the whole session's. Null for a session without one.
+ */
+function statedShares(events: readonly PlanEvent[]): (e: PlanEvent) => number | null {
+  const whole = new Map<string, number>()
+  for (const e of events) {
+    if (e.stated !== undefined) whole.set(groupKey(e), (whole.get(groupKey(e)) ?? 0) + plannedHours(e))
+  }
+  return (e) => {
+    if (e.stated === undefined) return null
+    const hours = whole.get(groupKey(e)) ?? 0
+    return hours > 0 ? ((e.stated / 60) * plannedHours(e)) / hours : e.stated / 60
+  }
+}
+
+/**
  * Logged ratios to draw from. Each is as likely as the planned hours it covers, so a planned hour drawn at random
  * takes the course's pace on average, and the middle of the range stays with the pace forecast.
  */
@@ -129,7 +152,7 @@ interface Pool {
   ratios: number[]
   /** Running total of the planned hours, for a weighted draw */
   upTo: number[]
-  /** Real ÷ planned hours of the pool */
+  /** Real ÷ measured hours of the pool: stated where a session keeps them, planned otherwise */
   pace: number
 }
 
@@ -140,7 +163,7 @@ function poolOf(logged: readonly PlanEvent[]): Pool | null {
   let planned = 0
   let spent = 0
   for (const event of logged) {
-    const hours = plannedHours(event)
+    const hours = measuredHours(event)
     const real = (event.actual ?? 0) / 60
     ratios.push(real / hours)
     planned += hours
@@ -248,9 +271,13 @@ export function paceForecast(plan: Plan, now: number, calendar?: string): PaceFo
 
   const needs: number[] = []
   let late = 0
+  const statedOf = statedShares(sessions)
   for (const event of open) {
     const hours = plannedHours(event)
-    const need = hours * (event.paced ? 1 : (paceOf.get(event.calendar) ?? 1))
+    const stated = statedOf(event)
+    const pace = paceOf.get(event.calendar) ?? 1
+    // A session that keeps its stated length needs it at the pool's pace; one paced by a catch-up, its hours as they are.
+    const need = stated === null ? hours * (event.paced ? 1 : pace) : stated * pace
     forecast.remaining += hours
     forecast.needed += need
     if (parseLocal(event.end) <= now) {
@@ -341,6 +368,7 @@ export function finishRange(
   }
 
   const finish = pourer(plan, open, courses, now)
+  const statedOf = statedShares(plan.events.filter((e) => isSession(e) && courses.has(e.calendar)))
   const next = random(seed)
   const distinct = [...new Set(pools.values())]
   const days: number[] = []
@@ -352,7 +380,9 @@ export function finishRange(
       const pool = pools.get(event.calendar)
       const sample = pool && resampled.get(pool)
       const ratio = sample ? (sample[Math.floor(next() * sample.length)] ?? 1) : 1
-      const need = plannedHours(event) * (event.paced && pool ? ratio / pool.pace : ratio)
+      const stated = statedOf(event)
+      const need =
+        stated === null ? plannedHours(event) * (event.paced && pool ? ratio / pool.pace : ratio) : stated * ratio
       if (parseLocal(event.end) <= now) missed += need
       else needs.push(need)
     }
