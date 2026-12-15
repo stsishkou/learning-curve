@@ -1166,8 +1166,9 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       if (total !== length(event)) fail(`The parts must add up to the length of the session, ${length(event) / HOUR} h`)
       const [first, ...rest] = change.parts
       if (!first) return fail('A split needs its parts')
-      // The first part keeps the whole first length; the others name the session they came from, so they pool.
-      const { uid: _uid, estimate: _estimate, ...copy } = event
+      // The first part keeps the whole first length; the others name the session they came from, so they pool. A
+      // draft waits for one answer, so it stays on the part that keeps the uid.
+      const { uid: _uid, estimate: _estimate, goalDraft: _draft, ...copy } = event
       const split = applyOne(base, next, { type: 'event.patch', uid: event.uid, patch: { ...first } }, now)
       for (const part of rest) {
         split.added.push({ ...copy, ...part, from: event.from ?? event.uid, uid: `${newId('custom')}@learning-curve` })
