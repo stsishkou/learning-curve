@@ -74,7 +74,11 @@ function Meter({ week }: { week: WeekRow }) {
 function Hours({ week }: { week: WeekRow }) {
   const over = week.after > week.budget + 1e-6
   return (
-    <span className={`tabular-nums ${over ? 'text-today-ink' : 'text-ink'}`} {...(over ? { 'data-red': 'late' } : {})}>
+    <span
+      data-hours
+      className={`tabular-nums ${over ? 'text-today-ink' : 'text-ink'}`}
+      {...(over ? { 'data-red': 'late' } : {})}
+    >
       {week.budgetBefore === week.budget
         ? m.preview_week_hours({
             before: number(week.before),
@@ -101,6 +105,30 @@ function Room({ week }: { week: WeekRow }) {
       ) : (
         m.preview_week_room({ hours: fmtHours(week.room) })
       )}
+    </span>
+  )
+}
+
+/** The week and its hours, each kept to one line: the words wrap under them instead. */
+function Head({ week, here }: { week: WeekRow; here: boolean }) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
+      <b data-week-name className={`font-semibold whitespace-nowrap tabular-nums ${here ? 'text-ink' : 'text-muted'}`}>
+        {weekText(week.week)}
+      </b>
+      <span className="whitespace-nowrap">
+        <Hours week={week} />
+      </span>
+    </span>
+  )
+}
+
+/** What moved in the week, and its room or what used it up. */
+function Foot({ week }: { week: WeekRow }) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 text-[12px]">
+      <Moves week={week} />
+      <Room week={week} />
     </span>
   )
 }
@@ -132,13 +160,9 @@ export function ChangeWeeks({ weeks, current, onChoose, variant = 'list' }: Prop
           <ChevronLeft size={16} aria-hidden />
         </button>
         <div className="grid min-w-0 flex-1 gap-1 text-[12.5px]" aria-live="polite">
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <b className="font-semibold text-ink tabular-nums">{weekText(shown.week)}</b>
-            <Moves week={shown} />
-            <Hours week={shown} />
-          </span>
+          <Head week={shown} here />
           <Meter week={shown} />
-          <Room week={shown} />
+          <Foot week={shown} />
           <span className="sr-only">{m.preview_week_of({ index: weeks.indexOf(shown) + 1, count: weeks.length })}</span>
         </div>
         <button
@@ -159,17 +183,9 @@ export function ChangeWeeks({ weeks, current, onChoose, variant = 'list' }: Prop
         const here = week.week === current
         const body = (
           <>
-            <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
-              <span className="flex min-w-0 items-baseline gap-2">
-                <b className={`font-semibold tabular-nums ${here ? 'text-ink' : 'text-muted'}`}>
-                  {weekText(week.week)}
-                </b>
-                <Moves week={week} />
-              </span>
-              <Hours week={week} />
-            </span>
+            <Head week={week} here={here} />
             <Meter week={week} />
-            <Room week={week} />
+            <Foot week={week} />
           </>
         )
         const look = `grid w-full min-w-0 gap-1 rounded-lg px-2 py-1.5 text-left text-[12.5px] ${here ? 'bg-surface-2 shadow-[inset_3px_0_0_var(--focus)]' : ''}`

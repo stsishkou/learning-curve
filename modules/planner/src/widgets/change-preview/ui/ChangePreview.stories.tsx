@@ -91,7 +91,7 @@ const meta = {
   argTypes: { before: { control: false }, preview: { control: false }, price: { control: false } },
   decorators: [
     (Story) => (
-      <div className="h-[720px] w-[340px]">
+      <div className="h-[720px] w-[300px]">
         <Story />
       </div>
     ),
@@ -170,6 +170,9 @@ export const OldAndNewReadApart: Story = {
     const now = row?.querySelector<HTMLElement>('[data-now]')
     if (!was || !now) throw new Error('no old and new slot')
     await expect(was).toHaveTextContent(slotText(second))
+    // Each slot wraps whole: a day is never parted from its hours.
+    for (const part of canvasElement.querySelectorAll('[data-was], [data-now]'))
+      await expect(part.getClientRects()).toHaveLength(1)
     await expect(getComputedStyle(was).color).not.toBe(getComputedStyle(now).color)
     await expect(Number(getComputedStyle(now).fontWeight)).toBeGreaterThan(Number(getComputedStyle(was).fontWeight))
     const sameDay = canvasElement.querySelector<HTMLElement>(`[data-change-row="${first.uid}"] [data-now]`)
@@ -249,6 +252,12 @@ export const EachWeekInWords: Story = {
     await expect(canvasElement.querySelector(`[data-week="${week(2)}"] [data-binding]`)).toHaveTextContent(
       m.preview_bound_budget(),
     )
+    // In the side column's width the week and its hours each keep to one line, the words under them.
+    for (const part of canvasElement.querySelectorAll(
+      '[data-weeks="list"] [data-week-name], [data-weeks="list"] [data-hours]',
+    ))
+      await expect(part.getClientRects()).toHaveLength(1)
+    await expect(canvasElement.querySelectorAll('[data-weeks="list"] [data-week-name]').length).toBeGreaterThan(0)
   },
 }
 

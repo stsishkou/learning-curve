@@ -220,6 +220,8 @@ function takenLabel(steps: HistoryStep[], statuses: readonly CalendarSyncStatus[
 
 /** Where the phone's home links to: the calendar's controls */
 const CALENDAR_ID = 'plan-calendar'
+/** Where the preview stands beside the grid rather than in a sheet below it: Tailwind's `lg` */
+const SIDE_COLUMN = '(min-width: 64rem)'
 
 /**
  * The whole planner: the toolbar, the calendar in one of its views, the side panel and every dialog. It loads and
@@ -701,6 +703,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       if (back?.isConnected) back.focus({ preventScroll: true })
     })
   }
+  // Below the side column the phone's home card stands above the calendar: a change shown in the sheet would be drawn
+  // out of sight.
+  useEffect(() => {
+    if (!proposedPlan || window.matchMedia(SIDE_COLUMN).matches) return undefined
+    const frame = requestAnimationFrame(() => document.getElementById(CALENDAR_ID)?.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [proposedPlan])
   // A re-plan just stored lands in the week on screen: from the preview its old slots fade out, from its form its
   // sessions travel in from them.
   const [landing, setLanding] = useState<Landing | null>(null)

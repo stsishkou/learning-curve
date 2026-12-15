@@ -54,11 +54,11 @@ function Move({ was, now }: { was: PlanEvent; now: PlanEvent }) {
     <span className="col-start-2 min-w-0 text-[12.5px] tabular-nums">
       <span className="sr-only">{changeText(was, now)}</span>
       <span aria-hidden>
-        <span data-was className="text-muted">
+        <span data-was className="whitespace-nowrap text-muted">
           {slotText(was)}
         </span>
         <span className="text-muted"> → </span>
-        <span data-now className="font-semibold text-ink">
+        <span data-now className="font-semibold whitespace-nowrap text-ink">
           {sameDay(was, now) && !now.allDay ? `${hm(parseLocal(now.start))}–${hm(parseLocal(now.end))}` : slotText(now)}
         </span>
       </span>

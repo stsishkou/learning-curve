@@ -2371,6 +2371,12 @@ export const AShownChangeOnAPhone: Story = {
       return found
     })
     await expect(sheet).toBeVisible()
+    // The calendar comes into sight above the sheet, past the phone's home card.
+    await waitFor(async () => {
+      const grid = canvasElement.querySelector<HTMLElement>('.lc-calendar')?.getBoundingClientRect()
+      await expect(grid?.top).toBeGreaterThanOrEqual(0)
+      await expect(grid?.top ?? Infinity).toBeLessThan(sheet.getBoundingClientRect().top - 120)
+    })
     await expect(canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')).not.toBeVisible()
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
     await userEvent.click(within(sheet).getByRole('button', { name: m.reschedule_apply() }))

@@ -29,7 +29,7 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 - **PV-beside** (holds) While a change is shown, the preview stands in the side column from 1024 px wide and in a
   sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit. Beside
   it the whole week stays in sight: its columns narrow instead of scrolling sideways. On a phone the sheet, its list
-  open, takes at most 60 % of the screen.
+  open, takes at most 60 % of the screen, and the calendar is brought into sight above it.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const OnAPhone"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeKeepsTheWholeWeek"
