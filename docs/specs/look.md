@@ -37,6 +37,8 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const KeptSkippedAndMissed"
 - **LOOK-done-quiet** (holds) A done session has a grey title without a strikethrough and a ✓ in the colour of done; in the week its edge is 2 px and its fill 6 %.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const KeptSkippedAndMissed"
+- **LOOK-goal-quiet** (holds) A week goal met looks as a done session does: a grey title without a strikethrough and a ✓ in the colour of done.
+  Pin: `modules/planner/src/widgets/goal-ladder/ui/GoalLadder.stories.tsx` "export const AMetGoalFadesWithoutAStrikethrough"
 - **LOOK-skipped-quiet** (holds) A skipped session has a grey title without a strikethrough and the word for skipped in grey, or, where there is no room, a hollow dot in the course colour; it is never red and never faded by opacity.
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthKeptSkippedAndMissed"
 - **LOOK-missed-loud** (holds) A missed session has a red ring with «!» in it and the word for missed in red, or the ring alone with the word for a screen reader where there is no room; its title stays in ink, and in the week the mark and the word lead the title line and the block has a red outline.
