@@ -30,6 +30,7 @@ import {
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
+import { answeredBy } from '@lc/plan-domain/insights'
 import { fromLastTime } from '@lc/plan-domain/notes'
 import {
   Button,
@@ -51,6 +52,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 
 import type { BusySource } from '../../../features/busy-overlay'
+import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons, SessionBrief, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
@@ -198,11 +200,17 @@ interface Asking {
 const UNDO_MS = 10_000
 
 export function FocusPage(props: Props) {
-  const { plan, canEdit, session: wanted, onPick, onChange, now: fixed } = props
+  const { plan, canEdit, session: wanted, onPick, now: fixed } = props
   const { expanded = false, onExpandedChange, busy: ownCalendar, startNow = false, onStartHandled } = props
   const clock = useNow()
   const now = fixed ?? clock
   const shared = useSharedWatch(props.focus)
+  // Only the finish that happens here: Focus is not where a finish found on load is told (REW-finish-arrived).
+  const finishes = useCourseFinish(plan, now, { arrived: false })
+  const onChange = (change: PlanChange) => {
+    finishes.answering(answeredBy(change))
+    return props.onChange(change)
+  }
   const watch = useStopwatch(shared)
   // Without a host that keeps the choice, the page keeps it itself.
   const [own, setOwn] = useState<string | undefined>(undefined)
@@ -377,6 +385,7 @@ export function FocusPage(props: Props) {
     const alike = referenceClass(plan, event)
     setBusy(true)
     setError('')
+    finishes.answering([event.uid])
     const reply = await shared.press(as === undefined ? { type: 'finish' } : { type: 'finish', as })
     setBusy(false)
     if (!reply) {
@@ -970,6 +979,7 @@ export function FocusPage(props: Props) {
                 </span>
               )}
             </p>
+            <FinishCards plan={plan} shown={finishes.shown} onClose={finishes.close} />
             {notes?.canWrite && logged && prompt === logged.uid && (
               <FinishNotePrompt
                 key={logged.uid}

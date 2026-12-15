@@ -1197,14 +1197,47 @@
   "free_slot_longer": "Занятие длиннее дневного лимита ({hours}): в пределах лимита ему нет места.",
   "copy_link": "Скопировать ссылку на событие",
   "add_to_google": "Добавить в Google Календарь",
-  "dash_streak": "Серия занятий",
-  "dash_streak_hint": "Сколько учебных дней подряд сделано хотя бы одно занятие. День без занятий серию не прерывает.",
-  "dash_streak_best": "лучшая серия: {days}",
+  "dash_streak": "Серия недель",
+  "dash_streak_hint": "Недели подряд, в которых сделана хотя бы половина плана.",
+  "dash_weeks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} неделя",
+        "countPlural=few": "{count} недели",
+        "countPlural=many": "{count} недель",
+        "countPlural=*": "{count} недели"
+      }
+    }
+  ],
+  "help_streak_title": "Как считается серия",
+  "help_streak": "Неделя идёт в серию, когда сделана хотя бы половина её плана и хотя бы одно занятие. План недели — каким он был в начале понедельника: занятия, перенесённые или добавленные позже, его не меняют. Больше половины бюджета недели не нужно, а дни без учёбы в будни бюджет уменьшают. Неделя без занятий серию не прерывает. Если неделя вышла короче, серию сохраняет запасная неделя — одна на 8 недель. Текущая неделя добавится, как только наберёт свою половину.",
+  "streak_best": "лучшая: {weeks}",
+  "streak_this_week": "Эта неделя: {done} из {bar} для серии",
+  "streak_this_week_met": "Эта неделя в серии: сделано {done}",
+  "streak_this_week_empty": "На этой неделе занятий нет — серию она не прерывает",
+  "streak_spare_ready": "Запасная неделя есть — одна на 8 недель",
+  "streak_spare_used": "Запасная неделя ушла на {dates}, снова будет с {back}",
+  "streak_week": "{dates}: сделано {done}, для серии {bar} — {state}",
+  "streak_week_empty": "{dates}: занятий не было",
+  "streak_state_met": "в серии",
+  "streak_state_spare": "серию сохранила запасная неделя",
+  "streak_state_short": "не засчитана",
+  "streak_state_open": "идёт",
   "streak_done": "{date}: сделано {done} из {planned}",
-  "streak_missed": "{date}: пропущено {planned}",
+  "streak_missed": "{date}: сделано 0 из {planned}",
   "streak_ahead": "{date}: запланировано {planned}",
   "streak_legend_done": "сделано",
-  "streak_legend_missed": "пропущено",
+  "streak_legend_missed": "не сделано",
+  "streak_legend_week": "неделя в серии",
+  "streak_legend_spare": "запасная",
+  "streak_legend_open": "идёт",
   "streak_legend_ahead": "впереди",
   "hide_done": "Скрыть сделанное",
   "hide_done_hint": "Скрыть сделанные занятия в календаре",
@@ -1501,7 +1534,6 @@
   ],
   "today_title": "Сегодня",
   "today_none": "На сегодня ничего не запланировано.",
-  "today_all_done": "всё сделано",
   "tick_done": "Выполнено: {title}",
   "to_calendar": "К календарю ↓",
   "skipped_mark": "пропущено",
@@ -2239,6 +2271,64 @@
   "week_result_goals": "целей {met} из {total}",
   "week_result_review": "Итоги",
   "week_result_seen": "Просмотрено",
+  "week_result_streak": "серия {weeks}",
+  "week_result_spare": "запасная неделя · серия {weeks}",
+  "close_label": "Итог дня",
+  "close_done": "День закрыт: сделано {done} из {sessions}",
+  "close_summary": "Итог дня: сделано {done} из {sessions}",
+  "close_skipped": "пропущено {count}",
+  "close_unanswered": "без ответа {count}",
+  "close_week": "Неделя засчитана в серию",
+  "close_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие",
+        "countPlural=few": "{count} занятия",
+        "countPlural=many": "{count} занятий",
+        "countPlural=*": "{count} занятия"
+      }
+    }
+  ],
+  "close_tomorrow": "Завтра: {sessions}, {hours} · первое в {time} — {title}",
+  "close_next": "Завтра занятий нет · следующее: {when} — {title}",
+  "close_nothing_ahead": "Дальше занятий в плане нет",
+  "finish_title": "Курс пройден",
+  "finish_close": "Закрыть",
+  "finish_status": "Курс пройден: {name}",
+  "finish_span": "{from} – {to} · {length}",
+  "finish_hours": "{sessions} · {hours} по плану",
+  "finish_logged": "записано {time} ({factor})",
+  "finish_skipped": "ещё {count} пропущено",
+  "finish_planned_early": "На {days} раньше плановой даты ({date})",
+  "finish_planned_on": "Точно в плановую дату ({date})",
+  "finish_planned_late": "На {days} позже плановой даты ({date})",
+  "finish_deadline_early": "За {days} до дедлайна ({date})",
+  "finish_deadline_late": "На {days} позже дедлайна ({date})",
+  "finish_deadline_on": "В день дедлайна ({date})",
+  "finish_days": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} день",
+        "countPlural=few": "{count} дня",
+        "countPlural=many": "{count} дней",
+        "countPlural=*": "{count} дня"
+      }
+    }
+  ],
   "module_result": "Модуль «{title}» пройден: {sessions}, {time}",
   "module_result_bare": "Модуль «{title}» пройден",
   "module_result_sessions": [

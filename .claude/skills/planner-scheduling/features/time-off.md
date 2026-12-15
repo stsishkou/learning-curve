@@ -54,6 +54,9 @@ Reviewed: 2026-12-14 at 15180cfd. Source of truth:
 - **"Still sick?"** (6 Dec): the day after a sick leave ended, when that day is not set apart already, the planner page asks whether it goes on (`endedSickLeave`, `SickBar` among the notices). "Still sick: add today" makes the same entry last through today and, over open sessions, asks first what happens to them (since 14 Dec), as one change; "I'm back" is kept in the browser for that day. It asks on that one day only.
 - **Days that come back** (stage C for days, 6 Dec): an entry may carry `repeat: { weeks, until }`, as every second Friday off: its days again every 1 to 8 weeks, the last time starting on or before `until`, within a year. `entryDays` gives every day it covers, so the blocked days, the marks in the grids, the sessions under it and the slide read a repeat with no code of their own. The Days off form has Repeats and Repeat until.
 - **Every placer skips blocked days.** See [Placers](placement/README.md).
+- **The streak counts weeks, and days off lower the bar** (15 Dec, W10): each weekday off takes a fifth off the week's
+  budget and so off its bar, and a week with no budget neither adds to the run nor ends it (REW-week-bar,
+  REW-week-empty).
 - **Busy time away is never study** (9 Dec, stage 1 of the research's build order). The rule is one predicate, `isStudy` in `core/kinds.ts`: a session is busy, has hours and does not repeat, and is not time away. Time away is kind `personal`, or anything in «Личное» (`PERSONAL_CALENDAR`).
   - `isSession`, `weeklyHours` and `countsToBudget` all read it. So the week's hours, the budget panel, the day limit, Progress, the forecast, the streak, catch-up and the Focus queue agree, and a busy repeat in a course's calendar no longer counts toward the budget.
   - A new event in «Личное» is `personal`. In a course's calendar the event form offers the type "Busy, not study"; in «Личное» it shows no type.
@@ -85,7 +88,6 @@ The design's build order:
    - The year view and the plan map still read only the flat list, without names.
    - The dialog offers one calendar or all; the model holds several.
    - Catch-up moves whole days of every course at once, so it reads only the days for every calendar, not one course's pause.
-   - The streak skips blocked days.
    - Size L.
 2. **C:** monthly repeats, and taking one repeat of a day entry out (today the whole entry is changed or removed).
 3. **The rest of D:**

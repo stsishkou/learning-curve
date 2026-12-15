@@ -63,6 +63,7 @@ import { slideMoves } from './slide'
 import { parseStudyTime } from './study-window'
 import { deleteFromTrash, purgeTrash } from './trash'
 import type { Plan, PlanEvent, SessionMove, StudyWindow, WeekNote } from './types'
+import { keepWeekPlans } from './week-plan'
 
 /** What a new event needs; the uid is assigned when the change is applied. */
 export interface NewEvent {
@@ -382,7 +383,7 @@ function followUp(base: Plan, saved: PlanEdits, from: string, { slide, moves }: 
   const plan = applyEdits(base, saved).plan
   if (moves) refuseMoves(plan, moves)
   return (moves ?? (slide ? slideMoves(plan, { from }) : [])).reduce(
-    (sofar, { uid, start, end }) => applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+    (sofar, { uid, start, end }) => applyOne(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
     saved,
   )
 }
@@ -843,11 +844,15 @@ const PAUSE_NOT_DAY = 'A day set apart holds for every calendar: to pause one co
 
 /**
  * The edits after one change. `base` is the plan without any edits: the generated schedule, or an opened file.
- * Throws `PlanChangeError` when the change does not fit the plan.
+ * Throws `PlanChangeError` when the change does not fit the plan. `now` is an instant.
  */
 export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, now = Date.now()): PlanEdits {
+  return keepWeekPlans(base, edits, applyOne(base, edits, change, now), now)
+}
+
+function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number): PlanEdits {
   if (followsNewDays(change) && (change.slide !== undefined || change.moves !== undefined)) {
-    const saved = applyChange(base, edits, { ...change, slide: undefined, moves: undefined }, now)
+    const saved = applyOne(base, edits, { ...change, slide: undefined, moves: undefined }, now)
     const before = blockedDays(applyEdits(base, edits).plan)
     const [first] = [...blockedDays(applyEdits(base, saved).plan)].filter((day) => !before.has(day)).toSorted()
     if (first === undefined) return fail('Only a change that keeps study off new days takes slide or moves')
@@ -866,6 +871,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     ...(edits.labels ? { labels: { ...edits.labels } } : {}),
     ...(edits.finishes ? { finishes: { ...edits.finishes } } : {}),
     ...(edits.weekNotes ? { weekNotes: [...edits.weekNotes] } : {}),
+    ...(edits.weekPlans ? { weekPlans: { ...edits.weekPlans } } : {}),
     ...(edits.budget ? { budget: edits.budget } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
@@ -926,14 +932,14 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
     const entry =
       mergeDays(dayEntries(base), next.days ?? {}).find((e) => e.id === entryId && !e.calendars) ??
       fail(`Unknown event "${awayUid(entryId)}"`)
-    if (change.type === 'event.remove') return applyChange(base, next, { type: 'day.remove', id: entryId }, now)
+    if (change.type === 'event.remove') return applyOne(base, next, { type: 'day.remove', id: entryId }, now)
     if (change.type !== 'event.patch') {
       return fail(`"${awayUid(entryId)}" is a day set apart: change it with day.save or day.remove`)
     }
     if (!change.patch) return next
     const saved = patchedEntry(entry, change.patch)
     if (typeof saved === 'string') return fail(saved)
-    return applyChange(base, next, { type: 'day.save', entry: saved }, now)
+    return applyOne(base, next, { type: 'day.save', entry: saved }, now)
   }
 
   switch (change.type) {
@@ -1050,7 +1056,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         seriesDay: change.day,
       }
       if (patchProblem(single, {})) fail('The event must end after it starts')
-      const skipped = applyChange(
+      const skipped = applyOne(
         base,
         next,
         { type: 'event.patch', uid: series.uid, patch: { skip: [...new Set([...skip, change.day])] } },
@@ -1071,7 +1077,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (!first) return fail('A split needs its parts')
       // The first part keeps the whole first length; the others name the session they came from, so they pool.
       const { uid: _uid, estimate: _estimate, ...copy } = event
-      const split = applyChange(base, next, { type: 'event.patch', uid: event.uid, patch: { ...first } }, now)
+      const split = applyOne(base, next, { type: 'event.patch', uid: event.uid, patch: { ...first } }, now)
       for (const part of rest) {
         split.added.push({ ...copy, ...part, from: event.from ?? event.uid, uid: `${newId('custom')}@learning-curve` })
       }
@@ -1084,13 +1090,13 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       if (!series?.rrule) return fail(`Unknown repeating event "${uid}"`)
       if (!repeatsOn(series, day)) fail(`"${series.title}" has no repeat on ${day}`)
       if (repeatsBefore(series, day) === 0) {
-        return applyChange(base, next, patch ? { type: 'event.patch', uid, patch } : { type: 'event.remove', uid }, now)
+        return applyOne(base, next, patch ? { type: 'event.patch', uid, patch } : { type: 'event.remove', uid }, now)
       }
       const head = {
         rrule: endedBefore(series.rrule, day),
         skip: series.skip?.filter((skipped) => skipped < day) ?? [],
       }
-      const ended = applyChange(base, next, { type: 'event.patch', uid, patch: head }, now)
+      const ended = applyOne(base, next, { type: 'event.patch', uid, patch: head }, now)
       if (!patch) {
         for (const moved of shown) {
           if (moved.series === uid && (moved.seriesDay ?? '') >= day) ended.removed.events[moved.uid] = removedAt
@@ -1205,8 +1211,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const [first] = change.pauses
       if (!change.slide || !first) break
       return slideMoves(applyEdits(base, next).plan, { from: first.from, calendars: [change.id] }).reduce(
-        (sofar, { uid, start, end }) =>
-          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        (sofar, { uid, start, end }) => applyOne(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
         next,
       )
     }
@@ -1307,8 +1312,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       const moves = slideMoves(applyEdits(base, next).plan, change)
       if (!moves.length) fail('No session is on a day without study')
       return moves.reduce(
-        (sofar, { uid, start, end }) =>
-          applyChange(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        (sofar, { uid, start, end }) => applyOne(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
         next,
       )
     }
@@ -1352,7 +1356,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         }
       }
       return patches.reduce(
-        (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
+        (sofar, { uid, patch }) => applyOne(base, sofar, { type: 'event.patch', uid, patch }, now),
         next,
       )
     }
@@ -1361,10 +1365,10 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         if (id && !calendarExists(id)) fail(`Unknown calendar "${id}"`)
       }
       return (change.splits ?? []).reduce(
-        (sofar, { uid, parts }) => applyChange(base, sofar, { type: 'event.split', uid, parts }, now),
+        (sofar, { uid, parts }) => applyOne(base, sofar, { type: 'event.split', uid, parts }, now),
         change.moves.reduce(
           (sofar, { uid, start, end, day }) =>
-            applyChange(
+            applyOne(
               base,
               sofar,
               day === undefined
@@ -1382,7 +1386,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         .reduce((sofar, uid) => {
           const actual = change.done ? change.actual?.[uid] : undefined
           const patch: EventPatch = actual === undefined ? { done: change.done } : { done: true, actual }
-          return applyChange(base, sofar, { type: 'event.patch', uid, patch }, now)
+          return applyOne(base, sofar, { type: 'event.patch', uid, patch }, now)
         }, next)
     }
     case 'goal.draft': {
@@ -1390,7 +1394,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
       return change.goals.reduce((sofar, { uid, goal }) => {
         const event = events.find((e) => e.uid === uid) ?? fail(`Unknown event "${uid}"`)
         if (!isSession(event)) fail(`"${event.title}" is not a session: only a session takes a goal`)
-        return applyChange(base, sofar, { type: 'event.patch', uid, patch: { goalDraft: goal } }, now)
+        return applyOne(base, sofar, { type: 'event.patch', uid, patch: { goalDraft: goal } }, now)
       }, next)
     }
     case 'goal.decide': {
@@ -1407,14 +1411,14 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         ...change.drop.map((uid) => ({ uid: drafted(uid).uid, patch: { goalDraft: null } })),
       ]
       return patches.reduce(
-        (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
+        (sofar, { uid, patch }) => applyOne(base, sofar, { type: 'event.patch', uid, patch }, now),
         next,
       )
     }
     case 'session.finish': {
       const { uid, actual, began, paused } = change
       const patch: EventPatch = { done: true, actual, measured: true, began, ...(paused ? { paused } : {}) }
-      return applyChange(base, next, { type: 'event.patch', uid, patch }, now)
+      return applyOne(base, next, { type: 'event.patch', uid, patch }, now)
     }
     case 'session.pull': {
       const event =
@@ -1428,7 +1432,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         ...change.moves.map(({ uid, start, end }) => ({ uid, patch: { start, end } })),
       ]
       return patches.reduce(
-        (sofar, { uid, patch }) => applyChange(base, sofar, { type: 'event.patch', uid, patch }, now),
+        (sofar, { uid, patch }) => applyOne(base, sofar, { type: 'event.patch', uid, patch }, now),
         next,
       )
     }
@@ -1451,7 +1455,7 @@ export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, no
         .at(-1)
       const marked =
         worked && !worked.unfinished
-          ? applyChange(base, next, { type: 'event.patch', uid: worked.uid, patch: { unfinished: true } }, now)
+          ? applyOne(base, next, { type: 'event.patch', uid: worked.uid, patch: { unfinished: true } }, now)
           : next
       marked.added.push({
         uid: `${newId('custom')}@learning-curve`,

@@ -19,7 +19,16 @@ struct DayStrip: View {
             HStack(spacing: 8) {
                 Text(verbatim: Self.written(MinskDay.of(now)))
                 Spacer(minLength: 8)
-                if let streak = progress?.streak, streak >= 2 {
+                // The run of weeks the planner counts (REW-mac-weeks); the days in a row only from a server without it.
+                if let weeks = progress?.weeks, weeks >= 2 {
+                    Label {
+                        Text("\(weeks) weeks in a row")
+                    } icon: {
+                        Image(systemName: "flame.fill")
+                            .foregroundStyle(.orange)
+                    }
+                    .foregroundStyle(.secondary)
+                } else if progress?.weeks == nil, let streak = progress?.streak, streak >= 2 {
                     // Orange for the flame alone: as the colour of small text it does not read on a light ground.
                     Label {
                         Text("\(streak) days in a row")

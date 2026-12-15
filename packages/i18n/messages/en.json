@@ -1193,14 +1193,45 @@
   "free_slot_longer": "The session is longer than the day limit ({hours}): no day within the limit holds it.",
   "copy_link": "Copy a link to the event",
   "add_to_google": "Add to Google Calendar",
-  "dash_streak": "Study streak",
-  "dash_streak_hint": "How many study days in a row had at least one session done. A day with no session does not break the run.",
-  "dash_streak_best": "best run: {days}",
+  "dash_streak": "Week streak",
+  "dash_streak_hint": "Weeks in a row with at least half of their plan done.",
+  "dash_weeks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} week",
+        "countPlural=*": "{count} weeks"
+      }
+    }
+  ],
+  "help_streak_title": "How the streak counts",
+  "help_streak": "A week joins the streak when at least half of its plan is done, with one session at least. The week's plan is what it held when Monday began: sessions moved or added later do not change it. It never asks for more than half of the week's budget, and weekdays without study lower the budget. A week with nothing planned does not break the streak. When a week falls short, the spare week keeps the streak: one in 8 weeks. This week joins as soon as it reaches its half.",
+  "streak_best": "best: {weeks}",
+  "streak_this_week": "This week: {done} of {bar} for the streak",
+  "streak_this_week_met": "This week is in the streak: {done} done",
+  "streak_this_week_empty": "Nothing planned this week: it does not break the streak",
+  "streak_spare_ready": "The spare week is ready: one in 8 weeks",
+  "streak_spare_used": "The spare week went to {dates}; it is back from {back}",
+  "streak_week": "{dates}: {done} done, {bar} for the streak — {state}",
+  "streak_week_empty": "{dates}: nothing planned",
+  "streak_state_met": "in the streak",
+  "streak_state_spare": "the spare week kept the streak",
+  "streak_state_short": "not counted",
+  "streak_state_open": "under way",
   "streak_done": "{date}: {done} of {planned} done",
-  "streak_missed": "{date}: {planned} missed",
+  "streak_missed": "{date}: 0 of {planned} done",
   "streak_ahead": "{date}: {planned} planned",
   "streak_legend_done": "done",
-  "streak_legend_missed": "missed",
+  "streak_legend_missed": "not done",
+  "streak_legend_week": "week in the streak",
+  "streak_legend_spare": "spare",
+  "streak_legend_open": "under way",
   "streak_legend_ahead": "ahead",
   "hide_done": "Hide what is done",
   "hide_done_hint": "Hide the finished sessions in the calendar",
@@ -1491,7 +1522,6 @@
   ],
   "today_title": "Today",
   "today_none": "Nothing planned for today.",
-  "today_all_done": "all done",
   "tick_done": "Mark done: {title}",
   "to_calendar": "To the calendar ↓",
   "skipped_mark": "skipped",
@@ -2185,6 +2215,60 @@
   "week_result_goals": "goals {met} of {total}",
   "week_result_review": "Review",
   "week_result_seen": "Seen",
+  "week_result_streak": "streak {weeks}",
+  "week_result_spare": "spare week · streak {weeks}",
+  "close_label": "The day's close",
+  "close_done": "Day closed: {done} of {sessions} done",
+  "close_summary": "The day so far: {done} of {sessions} done",
+  "close_skipped": "{count} skipped",
+  "close_unanswered": "{count} not answered",
+  "close_week": "This week now counts toward the streak",
+  "close_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session",
+        "countPlural=*": "{count} sessions"
+      }
+    }
+  ],
+  "close_tomorrow": "Tomorrow: {sessions}, {hours} · the first at {time} — {title}",
+  "close_next": "Nothing tomorrow · next: {when} — {title}",
+  "close_nothing_ahead": "No more sessions in the plan",
+  "finish_title": "Course finished",
+  "finish_close": "Close",
+  "finish_status": "Course finished: {name}",
+  "finish_span": "{from} – {to} · {length}",
+  "finish_hours": "{sessions} · {hours} as planned",
+  "finish_logged": "{time} logged ({factor})",
+  "finish_skipped": "{count} more skipped",
+  "finish_planned_early": "{days} before the planned finish ({date})",
+  "finish_planned_on": "On the planned finish ({date})",
+  "finish_planned_late": "{days} after the planned finish ({date})",
+  "finish_deadline_early": "{days} before the deadline ({date})",
+  "finish_deadline_late": "{days} after the deadline ({date})",
+  "finish_deadline_on": "On the deadline ({date})",
+  "finish_days": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} day",
+        "countPlural=*": "{count} days"
+      }
+    }
+  ],
   "module_result": "Module “{title}” finished: {sessions}, {time}",
   "module_result_bare": "Module “{title}” finished",
   "module_result_sessions": [

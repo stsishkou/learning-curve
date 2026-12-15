@@ -121,7 +121,7 @@ What these mean for every build:
 10. **Select all** in a period or a calendar. Source: 9 Dec research. Size S.
 11. **A failed save empties the selection.** The selection follows the members to their new places; when the save fails they go back, the places it follows are gone and the bar closes. It could fall back to the places before the move. Source: 9 Dec, a WebKit check with every write blocked. Size S.
 12. **The derived colour in WebKit.** The desktop window is WebKit; `oklab(from …)` inside `light-dark()` was checked in Chromium by the stand and in the app by screenshots. Size S.
-13. **The rest of V1–V11** (`docs/visual-system-research.md`): text in a course colour (`--c-text`, V5's chips), the streak flame (W10) and the density items stay open. Size M.
+13. **The rest of V1–V11** (`docs/visual-system-research.md`): text in a course colour (`--c-text`, V5's chips) and the density items stay open; the streak flame is done ink, never red (REW-no-shame, 15 Dec). Size M.
 
 ## Trajectory
 
