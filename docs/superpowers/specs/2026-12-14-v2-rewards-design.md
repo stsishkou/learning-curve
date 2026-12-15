@@ -232,7 +232,7 @@ Under the rows of **Сегодня**, once the day's last session is answered:
 - Desktop: one quiet block, `text-[13px]`, the moon in done ink; phone (`layout="home"`): `text-[15px]`. Light and
   dark take `--done-ink`, `--muted` and `--line-soft`; no course colour, as the day is every course's.
 
-### The finish card (`features/course-finish`)
+### The finish card (`features/results/course-finish`)
 
 ```
   ┃  (✓)  Курс пройден                                              ✕
@@ -297,3 +297,10 @@ The streak, the finish card and the close, written `planned` first and moved to 
 | Review sessions do not keep a course open; skipped sessions do not either | A course with reviews still ahead is "finished" when its own sessions are |
 | No milestone marks, no **Отклик** setting, no C6/C9 actions on the card | The card ends without a next step until Stage 3 |
 | The close strip and the finish card are not in the Mac menu bar | Ticking the last session there brings the card on Plan later, quietly |
+| Built: the slice is `features/results/course-finish`, a group, since `features` was at Steiger's 20-slice limit | `week-review` and `plan-reviews` may want to join the group; a later move is a rename only |
+| Built: finishes read the stored plan, never a proposal's preview | An agent's proposal that would finish a course shows no card until it is applied |
+| Built: the Mac shows the days in a row only when the server sends no `weeks` | A Mac build against this server never shows the day count again |
+| Built: **всё сделано** left Сегодня's heading (PH-day-done now points at the close) | A day answered by skips alone reads «сделано 0 из N» in the strip, not «всё сделано» |
+| Built: the logged time on the card is in hours (`fmtHours`), not `fmtDuration` | `fmtDuration` turns 48 h and more into days; hours read the same for every course |
+| Built: on a wide screen the close sits in the panel's scroll, under Сегодня, as the rows do | With both panels shown the strip can be below the panel's fold until it is scrolled |
+| Built: the burst's sparks may overflow the card; nothing clips them except a scrolling panel's edge | At the very top of a scrolled panel the upper sparks are cut |
