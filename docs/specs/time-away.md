@@ -110,7 +110,17 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 - **TA-ask-moves** (holds) The moves that ride on such a change are open single sessions, each moved once, onto a day
   its course still studies on; a change that keeps no new day off takes none.
   Pin: `packages/plan-domain/src/core/changes.test.ts` "moves are for open single sessions, each once, never onto a day kept off"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "after midnight inside the evening's window it is the evening's study, for a re-balance and a day off alike"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "a change that keeps no new day off takes neither"
+- **TA-ask-sittings** (holds) The sessions a re-balance puts in sittings ride on the same change as its moves,
+  each split as `event.split` splits it, with every part on a day its course still studies on; a session is moved
+  or split, never both, and neither rides with a slide.
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "the days carry the re-balance's sittings too, each split as event.split splits it, in the same step"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a day off under a two-hour session stores its sittings with the day, and no session is left on it"
+  Pin: `modules/planner/src/shared/ui/day-off/rebalance.test.ts` "a course's sittings are kept with its moves, and the next course is asked on the plan with them"
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "a day off and a busy whole day carry their slide or the moves and sittings of a re-balance, never both"
+  Why: storing only the moves left a split session on the new day off while another moved to make room for it
+  (final review of v2, 15 Dec; the ruling: the ask stores what the re-balance found, splits included).
 - **TA-ask-new-days** (holds) Only days a change newly keeps study off ask, and only about the open sessions on them,
   a skipped one being settled: a day already set apart, a label and a day where study may happen ask nothing, so
   renaming an entry asks nothing.

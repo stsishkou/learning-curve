@@ -10,11 +10,12 @@ import {
   type Plan,
   type PlanEvent,
   type SessionMove,
+  type SessionSplit,
   type SlideMove,
 } from '@lc/plan-domain'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { rebalanceAround, type AroundOutcome, type Rebalance } from './rebalance'
+import { followOf, rebalanceAround, type AroundOutcome, type Rebalance } from './rebalance'
 
 /** Waits this long after the last change of the days before asking, as Reschedule does. */
 const DEBOUNCE_MS = 300
@@ -38,7 +39,7 @@ export interface DayOffAskState {
   choice: DayOffChoice
   choose: (choice: DayOffChoice) => void
   /** What the change carries for the choice */
-  follow: { slide?: true; moves?: SessionMove[] }
+  follow: { slide?: true; moves?: SessionMove[]; splits?: SessionSplit[] }
   /** The re-balance is the choice and is still worked out: the change waits */
   waiting: boolean
 }
@@ -138,11 +139,7 @@ export function useDayOffAsk(
   const fallback = wanted === 'rebalance' && !can ? 'slide' : wanted
   const choice = fallback === 'slide' && !slide.length ? 'leave' : fallback
   const follow: DayOffAskState['follow'] =
-    choice === 'rebalance' && state?.kind === 'ready' && state.moves.length
-      ? { moves: state.moves }
-      : choice === 'slide'
-        ? { slide: true }
-        : {}
+    choice === 'rebalance' && state?.kind === 'ready' ? followOf(state) : choice === 'slide' ? { slide: true } : {}
   return {
     under,
     from,

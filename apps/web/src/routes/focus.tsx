@@ -4,6 +4,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { getBusy, getBusyFeed } from '#/server/busy'
+import { getOtherCalendars } from '#/server/calendars'
 import { getFocus } from '#/server/focus'
 import { getNotes } from '#/server/notes'
 import { getPlanView, savePlanChange } from '#/server/plan'
@@ -46,6 +47,17 @@ function FocusRoute() {
         await router.invalidate()
       }}
       busy={{ host: feed.host, load: async (from, to) => [...(await getBusy({ data: { from, to } }))] }}
+      // The owner's own calendars: where the plan is read-only, nobody else sees them.
+      others={
+        access === 'owner'
+          ? {
+              load: async (from, to) => {
+                const found = await getOtherCalendars({ data: { from, to } })
+                return { calendars: [...found.calendars], events: [...found.events] }
+              },
+            }
+          : undefined
+      }
       startNow={start === true}
       onStartHandled={() =>
         void navigate({ search: (prev) => ({ ...prev, start: undefined }), replace: true, resetScroll: false })

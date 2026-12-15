@@ -51,7 +51,7 @@ import {
 } from '@lc/ui'
 import { useEffect, useRef, useState } from 'react'
 
-import type { BusySource } from '../../../features/busy-overlay'
+import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons, SessionBrief, SittingBar, sittingLabel } from '../../../shared/ui'
@@ -96,6 +96,8 @@ interface Props {
   onExpandedChange?: ((expanded: boolean) => void) | undefined
   /** Present when the host can read the person's own calendar: the rest of a session is booked clear of it */
   busy?: BusySource | undefined
+  /** Present where the owner's other calendars are read: the rest of a session is booked clear of them too */
+  others?: OthersSource | undefined
   /**
    * Present when the host reaches the server's stopwatch: it is then the one every screen shows. Without it, or
    * where the caller may not command, the stopwatch is kept in this browser
@@ -201,7 +203,7 @@ const UNDO_MS = 10_000
 
 export function FocusPage(props: Props) {
   const { plan, canEdit, session: wanted, onPick, now: fixed } = props
-  const { expanded = false, onExpandedChange, busy: ownCalendar, startNow = false, onStartHandled } = props
+  const { expanded = false, onExpandedChange, busy: ownCalendar, others, startNow = false, onStartHandled } = props
   const clock = useNow()
   const now = fixed ?? clock
   const shared = useSharedWatch(props.focus)
@@ -510,14 +512,14 @@ export function FocusPage(props: Props) {
     )
 
   /**
-   * Books the rest of the session just finished in the next free slot, clear of the person's own calendar when the
-   * host can read it; `session.continue` marks it not finished.
+   * Books the rest of the session just finished in the next free slot, clear of the person's calendars the host can
+   * read; `session.continue` marks it not finished.
    */
   async function bookTheRest(done: Logged, group: SessionGroup) {
     const at = fixed ?? nowMinsk()
     setBusy(true)
     setError('')
-    const taken = await busyForRest(ownCalendar, group, at)
+    const taken = await busyForRest(ownCalendar, others, group, at)
     const ratio = ratioOf(afterFinish, group)
     const offer = bookRest(afterFinish, group, { now: at, ratio, busy: taken.blocks })
     if (!offer) {

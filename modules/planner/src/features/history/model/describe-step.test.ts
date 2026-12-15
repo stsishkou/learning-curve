@@ -40,7 +40,14 @@ test('days set apart and a busy whole day say what they did with the sessions on
   const moves = [{ uid: 'a', start: '2026-12-02T12:00', end: '2026-12-02T13:00' }]
   const entry: DayDraft = { kind: 'off', from: '2026-12-01' }
   const days = describeStep(step({ type: 'day.save', entry }))
-  expect(describeStep(step({ type: 'day.save', entry, moves }))).not.toBe(days)
+  const parts = [
+    { start: '2026-12-02T12:00', end: '2026-12-02T13:00' },
+    { start: '2026-12-03T12:00', end: '2026-12-03T13:00' },
+  ]
+  const splits = [{ uid: 'b', parts }]
+  const rebalanced = describeStep(step({ type: 'day.save', entry, moves }))
+  expect(rebalanced).not.toBe(days)
+  expect(describeStep(step({ type: 'day.save', entry, splits }))).toBe(rebalanced)
   expect(describeStep(step({ type: 'day.save', entry, slide: true }))).not.toBe(days)
   const event: NewEvent = {
     calendar: 'personal',
@@ -54,4 +61,5 @@ test('days set apart and a busy whole day say what they did with the sessions on
   expect(named({ type: 'event.add', event })).toBe(m.history_added({ name: 'Journey' }))
   expect(named({ type: 'event.add', event, slide: true })).toBe(m.history_added_slid({ name: 'Journey' }))
   expect(named({ type: 'event.add', event, moves })).toBe(m.history_added_rebalanced({ name: 'Journey' }))
+  expect(named({ type: 'event.add', event, splits })).toBe(m.history_added_rebalanced({ name: 'Journey' }))
 })

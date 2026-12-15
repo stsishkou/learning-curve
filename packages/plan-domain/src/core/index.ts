@@ -71,6 +71,7 @@ export {
   type NewEvent,
   type NewSession,
   type PlanChange,
+  type SessionSplit,
   type Slot,
 } from './changes'
 export { changedFields, diffPlans, type ChangedField, type PlanDiff } from './diff'

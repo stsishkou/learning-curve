@@ -1,4 +1,5 @@
 import type { BusyBlock } from '../core/busy'
+import type { SessionSplit } from '../core/changes'
 import { parseLocal, weekday, ymd } from '../core/dates'
 import { isSession } from '../core/progress'
 import { studyDayOf, windowsByDay } from '../core/study-window'
@@ -11,7 +12,7 @@ import { reportOf, wholeOf } from './report'
 import { courseRequest, coursesOf, movingSessions } from './request'
 import { HALF_HOUR, roomFor, roomOf, type Room } from './room'
 import { linkedSittings, sittingsOf, type Split } from './split'
-import type { RebalanceRequest, RebalanceResult, SessionSplit } from './types'
+import type { RebalanceRequest, RebalanceResult } from './types'
 
 /** The most sessions one re-balance takes: beyond it the program stops being quick to solve */
 export const MAX_SESSIONS = 300

@@ -1,6 +1,6 @@
 # Event shapes
 
-Reviewed: 2026-12-14 at de6a4bd. Source of truth:
+Reviewed: 2026-12-15 at 59c76763. Source of truth:
 
 - `packages/plan-domain/src/core/types.ts` and `packages/plan-domain/src/core/kinds.ts`;
 - `packages/plan-domain/src/core/sittings.ts` and `packages/plan-domain/src/core/recurrence.ts`;
@@ -20,6 +20,7 @@ Reviewed: 2026-12-14 at de6a4bd. Source of truth:
   - A lab keeps its own scheduling rules: re-balance needs 2 free hours in a row for it, inside one window.
   - A quiz or an exam only marks the session; it moves and splits like any other (ruling of 30 Nov, 9fd01147).
 - **Sittings.** One session can be spread over linked sittings, made by `session.continue` and `event.split`.
+  - A drafted goal stays on the part that keeps the uid; the other parts carry none (LOOP-goal-draft-split).
   - Re-balance makes them too, as a last resort, when no free run before the deadline holds a session whole (RB-split-sittings, 14 Dec); the split rides in its `events.move` as `splits`, one undo step.
   - It counts once in the pace, in re-balance too (RB-split-pace).
   - It is drawn as one bar, with a thread between the sittings in the week and the month.
