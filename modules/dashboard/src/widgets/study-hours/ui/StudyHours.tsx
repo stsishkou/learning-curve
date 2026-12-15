@@ -27,7 +27,8 @@ const DAY_MINUTES = 24 * 60
 const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => h * 60)
 const LANE = 7
 const INSIDE = 'var(--done)'
-const OUTSIDE = 'color-mix(in srgb, var(--today) 75%, var(--surface))'
+/** Grey, not red: red says now, late and missed (LOOK-red-roles), and a session started off the hours is none. */
+const OUTSIDE = 'var(--muted)'
 const WINDOW = 'color-mix(in srgb, var(--focus) 16%, var(--surface))'
 
 /** Where on the strip, 05:00 to 05:00, a span of the day lies: its left edge and width in percent. */

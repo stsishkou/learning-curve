@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { HOUR, parseLocal, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { bestHours } from '@lc/plan-domain/insights'
+import { describeElement, elementsPainting } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -74,6 +75,32 @@ export const WhereYouStudy: Story = {
     await expect(args.onStudyTime).toHaveBeenCalledOnce()
     await userEvent.click(canvas.getByText(m.dash_hours_list({ count: 13 })))
     await expect(canvas.getAllByRole('listitem')).toHaveLength(13)
+  },
+}
+
+/**
+ * Red says now, late and missed (LOOK-red-roles), and a session started outside study time is none of them: it is a
+ * grey mark, one inside study time is in the colour of done, and nothing on the card is red.
+ */
+export const OutsideStudyTimeIsGreyNotRed: Story = {
+  play: async ({ canvasElement }) => {
+    const reds = elementsPainting(canvasElement, ['var(--today)', 'var(--today-ink)'])
+    await expect(reds.map(describeElement), 'painting red').toEqual([])
+    const named = [...canvasElement.querySelectorAll('[style]')].filter((el) =>
+      el.getAttribute('style')?.includes('--today'),
+    )
+    await expect(named.map(describeElement), 'mixing red').toEqual([])
+    // A sitting's mark names it in its tip, «date, from–to · title · time, place»; a legend key names only its label.
+    const marks = (place: string) =>
+      [...canvasElement.querySelectorAll<HTMLElement>('[data-tip*=" · "]')].filter((el) =>
+        el.dataset.tip?.endsWith(place),
+      )
+    const [outside, inside] = [marks(m.dash_hours_outside_place()), marks(m.dash_hours_inside())]
+    await expect([outside.length, inside.length]).toEqual([10, 3])
+    const grey = elementsPainting(canvasElement, ['var(--muted)'])
+    const done = elementsPainting(canvasElement, ['var(--done)'])
+    await expect(outside.every((mark) => grey.includes(mark))).toBe(true)
+    await expect(inside.every((mark) => done.includes(mark))).toBe(true)
   },
 }
 

@@ -120,6 +120,10 @@ windows themselves are in `rebalance-room.md`.
   how many started outside, counting every course, hidden or not, as Settings does.
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const WhereYouStudy"
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const StudyHoursCountHiddenCourses"
+- **LOOP-hours-grey** (holds) Progress draws a measured sitting outside the study windows in grey (`--muted`) and
+  one inside in the colour of done, and paints nothing on the card red.
+  Why: red says now, late and missed (LOOK-red-roles); a review, 2026-12-15, found the sittings outside drawn red.
+  Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const OutsideStudyTimeIsGreyNotRed"
 - **LOOP-hours-link** (holds) Progress opens Settings with `?open=settings`; closing Settings takes the parameter
   off, so a reload or a step back does not open it again.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SettingsFromALinkClosesForGood"

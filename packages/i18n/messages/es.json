@@ -2314,7 +2314,7 @@
   "dash_hours_hint": "Cuándo empezaste de verdad tus sesiones, según el cronómetro, en una franja de 05:00 a 05:00.",
   "dash_hours_legend_window": "horario de estudio",
   "dash_hours_legend_inside": "sesión en horario de estudio",
-  "dash_hours_legend_outside": "sesión fuera de él",
+  "dash_hours_legend_outside": "fuera del horario de estudio",
   "dash_hours_none": "Aún no hay sesiones medidas: el cronómetro de Enfoque registra cuándo estudias de verdad.",
   "dash_hours_windows": "Horario de estudio: {windows}.",
   "dash_hours_windows_guess": "Horario de estudio según lo deduce el plan: {windows}.",

@@ -2314,7 +2314,7 @@
   "dash_hours_hint": "When you really started your sessions, by the stopwatch, on a strip from 05:00 to 05:00.",
   "dash_hours_legend_window": "study time",
   "dash_hours_legend_inside": "session in study time",
-  "dash_hours_legend_outside": "session outside it",
+  "dash_hours_legend_outside": "outside study time",
   "dash_hours_none": "No measured sessions yet: the stopwatch in Focus records when you really study.",
   "dash_hours_windows": "Study time: {windows}.",
   "dash_hours_windows_guess": "Study time as the plan guesses it: {windows}.",
