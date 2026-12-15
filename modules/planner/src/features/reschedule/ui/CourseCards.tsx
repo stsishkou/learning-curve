@@ -13,6 +13,8 @@ interface Props {
   error: string
   /** The courses that keep the pace they have now: only for those does a later finish mean they give way */
   steady: ReadonlySet<string>
+  /** Apply also keeps the order as the course priority: the summary says so, whatever the moves gain */
+  queueSaved?: boolean | undefined
 }
 
 type Reason = RebalanceReport['reasons'][number]
@@ -75,7 +77,7 @@ function CourseCard({ report, yields, said, working }: CardProps) {
  * A re-balance of several courses: the whole in a line, then a card per course in order of priority. While a newer
  * answer is worked out the last one stays, dimmed; with nothing to change there are no cards.
  */
-export function CourseCards({ plan, result, working, error, steady }: Props) {
+export function CourseCards({ plan, result, working, error, steady, queueSaved = false }: Props) {
   if (error) {
     return (
       <p className="text-[13px] text-today-ink" role="alert">
@@ -106,6 +108,7 @@ export function CourseCards({ plan, result, working, error, steady }: Props) {
     <div className="grid gap-2" role="status" aria-busy={working}>
       <p className={`text-[14.5px]/[1.45] font-medium text-ink ${DIM(working)}`}>
         {wholeText(result.report, courses.length)}
+        {queueSaved && ` ${m.reschedule_queue_saved()}`}
       </p>
       {working && <p className="text-[13px] text-muted">{m.reschedule_working()}</p>}
       {unproven && <p className="text-[13px] text-muted">{m.reschedule_reason_not_proven()}</p>}

@@ -21,6 +21,8 @@ interface Props {
   onMove: (calendar: string, step: -1 | 1) => void
   onDeadline: (calendar: string, value: string) => void
   onPace: (calendar: string, perDay: number | undefined) => void
+  /** What the order follows until the person moves a row: the deadlines, then the course priority, or that alone; null once moved */
+  follows: 'deadlines' | 'queue' | null
   /** Present where the page can open Calendars at the course priority: the hint's words for it become a link */
   onOpenQueue?: (() => void) | undefined
 }
@@ -47,10 +49,17 @@ export function CourseOrder({
   onMove,
   onDeadline,
   onPace,
+  follows,
   onOpenQueue,
 }: Props) {
   const ids = useId()
-  const [before = '', after = ''] = m.reschedule_order_hint({ queue: QUEUE_MARK }).split(QUEUE_MARK)
+  const sentence =
+    follows === null
+      ? m.reschedule_order_arranged
+      : follows === 'deadlines'
+        ? m.reschedule_order_by_deadline
+        : m.reschedule_order_by_queue
+  const [before = '', after = ''] = sentence({ queue: QUEUE_MARK }).split(QUEUE_MARK)
   return (
     <section className="grid gap-1.5" aria-labelledby={`${ids}-title`}>
       <h3 id={`${ids}-title`} className="text-[13.5px] font-medium">
@@ -69,7 +78,7 @@ export function CourseOrder({
         ) : (
           m.reschedule_order_queue()
         )}
-        {after}
+        {after} {m.reschedule_order_hint()}
       </p>
       <ol className="grid gap-1.5">
         {order.map((calendar, i) => {

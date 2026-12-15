@@ -5,6 +5,7 @@ import {
   DAY,
   isSession,
   parseLocal,
+  queueOrder,
   studyTimeOf,
   toLocalString,
   type Plan,
@@ -388,6 +389,8 @@ export const KeepTheOrderAsTheCoursePriority: Story = {
     await expect(body.queryByRole('button', { name: m.reschedule_order_queue() })).toBeNull()
     await userEvent.click(body.getByRole('button', { name: m.reschedule_order_up({ name: nameOf('pypy') }) }))
     await userEvent.click(body.getByRole('checkbox', { name: m.reschedule_save_queue() }))
+    // The summary under the tick says what Apply stores besides the moves.
+    await waitFor(() => expect(body.getByText(m.reschedule_queue_saved(), { exact: false })).toBeVisible())
     const apply = body.getByRole('button', { name: m.reschedule_apply() })
     await waitFor(() => expect(apply).toBeEnabled())
     await userEvent.click(apply)
@@ -406,6 +409,85 @@ export const TheHintLinksToTheCoursePriority: Story = {
     const link = await body.findByRole('button', { name: m.reschedule_order_queue() })
     await userEvent.click(link)
     await expect(args.onOpenQueue).toHaveBeenCalledOnce()
+  },
+}
+
+/** The fixture with the certificates, the course with a deadline, last in the course priority */
+const deadlineLast: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, queue: ['hfllm', 'pypy', 'certs'] } }
+
+/**
+ * The courses with a deadline lead the list, though the course priority puts the certificates last: the hint says
+ * so, and the tick to keep the order waits until the person moves a row, since nothing has been arranged yet.
+ */
+export const DeadlinesLeadWithoutATick: Story = {
+  args: { plan: deadlineLast, rebalance: fn(async () => several()) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    await expect(listed(canvasElement).map((li) => li.textContent)).toEqual([
+      expect.stringContaining(nameOf('certs')),
+      expect.stringContaining(nameOf('hfllm')),
+      expect.stringContaining(nameOf('pypy')),
+    ])
+    await expect(body.getByText(hintStart(m.reschedule_order_by_deadline), { exact: false })).toBeVisible()
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_down({ name: nameOf('hfllm') }) }))
+    await expect(body.getByRole('checkbox', { name: m.reschedule_save_queue() })).toBeVisible()
+  },
+}
+
+/** The words of a hint up to where the link to the course priority stands */
+const hintStart = (message: (inputs: { queue: string }) => string) =>
+  message({ queue: '\u2063' }).split('\u2063')[0] ?? ''
+
+/** A page whose Calendars changes the course priority: the hint's link reverses it, as a person would there */
+function QueueFromCalendars(args: ComponentProps<typeof RescheduleDialog>) {
+  const [plan, setPlan] = useState(args.plan)
+  return (
+    <RescheduleDialog
+      {...args}
+      plan={plan}
+      onOpenQueue={() =>
+        setPlan((now) => ({
+          ...now,
+          meta: {
+            ...now.meta,
+            queue: queueOrder(now)
+              .map((c) => c.id)
+              .toReversed(),
+          },
+        }))
+      }
+    />
+  )
+}
+
+/**
+ * Until the person moves a row, the list follows the course priority as it stands: changed in Calendars, it shows on
+ * return. Once a row is moved, the person's order stays, and the hint no longer says it follows the priority.
+ */
+export const TheOrderFollowsThePriorityUntilARowMoves: Story = {
+  args: { rebalance: fn(async () => several()) },
+  render: (args) => <QueueFromCalendars {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const names = () =>
+      listed(canvasElement).map((li) => ['hfllm', 'pypy'].find((id) => li.textContent.includes(nameOf(id))))
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    const first = names()
+    await expect(body.getByText(hintStart(m.reschedule_order_by_queue), { exact: false })).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_queue() }))
+    await waitFor(() => expect(names()).toEqual(first.toReversed()))
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    const [top = ''] = first.toReversed()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_down({ name: nameOf(top) }) }))
+    await expect(names()).toEqual(first)
+    await expect(body.getByText(hintStart(m.reschedule_order_arranged), { exact: false })).toBeVisible()
+    await expect(body.queryByText(hintStart(m.reschedule_order_by_queue), { exact: false })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_queue() }))
+    await expect(names()).toEqual(first)
   },
 }
 
