@@ -713,12 +713,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     const source = shown?.source
     const left = proposed
     const count = shown ? changeGroups(shown.preview.diff).reduce((sum, g) => sum + g.rows.length, 0) : 0
-    const stored = () => {
+    const landed = () => {
       if (left) land(left, false)
       setSaid(m.preview_said_stored({ count }))
       focusLanded.current = true
     }
-    if (await shownChange.store(session.changeOver, stored)) endForm(source)
+    if (await shownChange.store(session.changeOver, landed)) endForm(source)
   }
   // After Apply the panel is gone: the first block that moved in the week on screen takes the focus, or where the
   // person started when none did.
