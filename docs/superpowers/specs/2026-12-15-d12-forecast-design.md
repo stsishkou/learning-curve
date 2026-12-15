@@ -1,0 +1,350 @@
+# D12, finished: worked hours, a queue order of its own, one pace
+
+Status: directed by the owner on 2026-12-15 ("go ahead" to finishing D12). Size: the three `planned` rules D12 left in
+`docs/specs/schedule.md` after W9 (`2026-12-14-v2-phone-design.md`): SC-forecast-worked-hours (Q8 of
+`docs/queue-forecast-research.md`, Stage 2 item 8 of `docs/competitive-direction.md`), SC-queue-order (the order half of
+Stage 3 items 1 and 3, C1 and C11) and SC-one-pace (C4 of `docs/growing-plan-research.md`). One change to the forecast
+in `plan-domain/insights`, one new kind of edit with its protocol, a section of the Calendars dialog, and a vocabulary
+pass over the three languages.
+
+## Intent
+
+- **14 Dec, D12, "as recommended"** (`2026-12-14-v2-design.md`): "Keep 50/90; a queue order apart from the Calendars
+  list; **по плану** dates below 6 logged sessions; worked hours after four full weeks." W9 built the first and the third
+  clause (SC-forecast-one-pool, SC-forecast-plan, SC-forecast-50-90); this design builds the other two.
+- **4 Dec, C4** (`growing-plan-research.md` §6 and C4): "There is one pace, **темп ×1,04 (потрачено / по плану)**. The
+  other two ratios are labelled by what they cover."
+- **15 Dec:** "go ahead" to finishing D12, under the standing rule of the same day: "All decisions should follow best
+  recommended option."
+
+What that means. Once the plan has four full weeks behind it, a forecast stops assuming that every week ahead gives the
+whole budget and takes what the person's weeks really gave. Which course goes first when courses compete is a list of
+its own, set where calendars are managed, and dragging the Calendars list into another order never touches it. And the
+word «темп» (pace, ritmo) means one ratio everywhere: hours spent ÷ planned hours of the done sessions with a logged
+time.
+
+## Goals
+
+1. **Worked hours (SC-forecast-worked-hours).** From four worked weeks, the date and the range of every forecast give
+   each week ahead a share of its budget drawn from the worked weeks, never above the budget. Below four, the budget,
+   as today. While a forecast is **по плану**, the budget too.
+2. **Said where it is shown.** Every forecast that takes the worked hours says so, with the hours a week; Progress's
+   forecast card says in one line which week it took and, at the budget, how many full weeks are counted so far.
+   `get_accuracy` and the focus snapshot carry the same.
+3. **A queue order of its own (SC-queue-order).** The courses in order of priority, stored apart from the Calendars
+   list, shown and changed in the Calendars dialog, one undo step a move, and an update may carry it.
+4. **Priorities read the queue.** Every place that took the Calendars list as a priority takes the queue order:
+   re-balance's default order of several courses, the day-off ask's turn of courses, and the countdown's tie.
+5. **No surprise.** A plan that never set a queue order has the Calendars order as its queue, and the first move of the
+   Calendars list keeps the queue where it was.
+6. **One pace (SC-one-pace).** «Темп», "pace" and «ritmo» name only `accuracy.pace`, of a course or of every course;
+   every other ratio is named by what it covers, in ru, en and es, in the Mac app and in what an agent reads.
+
+## Non-goals
+
+- Course states, a queue of courses not started, an estimate in hours, **Пройдено** (C1), courses at once (C7), the
+  queue forecast and reordering with prices (C11, Q2–Q6). The queue order here is the order those will read.
+- One simulation for every course (Q1). Each course's forecast still pours the other courses at their booked hours.
+- A what-if chip **если 10 ч в неделю** (Q8's "until then"): the card says the budget and the count instead.
+- Renaming code identifiers or JSON keys (`pace` in `read_course`, `PaceBasis`): a key is not a label a person reads.
+- Rewriting chapters of the guide written at its pinned commit (guide-coverage: chapters 1 to 24 describe that tree).
+
+## Anti-goals
+
+- **A forecast that jumps without saying why.** The day the fourth week closes, the dates may move by days; the card
+  says the week it took and the hours, before and after.
+- **Reordering the owner's priorities by moving a list.** No change to the Calendars list may change who goes first.
+- **A default that differs from today.** Re-balance, the day-off ask and the countdown answer exactly as they do now on
+  a plan that never set a queue.
+- **A number named «темп» that is not the pace.** Including a rhythm of sessions a day called «темп» in re-balance.
+- **Counting rest as a slow week.** A week with nothing asked of it, or with no budget, is no sample.
+
+## Constraints
+
+- Layers: the hours rule lives in `plan-domain/insights` beside the forecast; the queue in `plan-domain/core` with the
+  other edits; modules read both through props and pure functions.
+- A new kind of edit is one member of `PlanChange`, its case in `applyChange`, `parseChange`, the update schema, the
+  guide's table and `UPDATE_CHANGE_TYPES`, changed together (`docs/architecture.md`, "A kind of edit").
+- The focus snapshot's `progress` is one protocol with `apps/apple/FocusKit`: a new field goes into the schema, the
+  fixture and the Swift type together, optional on the Swift side so an older server still decodes.
+- Every string in ru, en and es; strict TypeScript; a story with a `play` test for every new or changed UI.
+
+## Approaches
+
+### How the worked hours enter the forecast
+
+| | (A) One share for the plan, every course's week cut alike (picked) | (B) Per course | (C) One share for the plan, given out in queue order |
+|---|---|---|---|
+| What a week gives | Its budget × a share drawn from the worked weeks; the courses not forecast keep that share of their booked hours, the forecast courses take the rest | Each course its own hours a week, from its own past weeks; a course not started borrows the plan's | As (A), but the courses above in the queue take their booked hours first |
+| Data | Every full week counts: four weeks are four samples | A course's own weeks: thin for months, none before it starts | As (A) |
+| Course vs plan | A course's forecast and the plan's cut the same week the same way | A course's weeks depend on how many ran beside it then | The plan's finish and a low course's date agree only if Q1 pours them together |
+| On the owner's plan | All four courses slip by the same share | Three courses not started have no weeks | At 10 h of 12, HF Agents and Practical Python get almost nothing while Gemini and HF LLM run: weeks, from a default order the owner never set |
+
+**Pick: (A).** It is the hours the person gives, not a split of them, and it moves every date by the evidence alone.
+(C) is the model C11 needs once a queue holds courses not started and one simulation pours them all (Q1); built now,
+it would let the Calendars order the owner never chose as a priority move two courses by weeks. (B) has no data for
+the courses that matter most.
+
+### What a worked week measures
+
+| | (a) Real hours worked | (b) A share of the week's budget | (c) A share of what the week asked (picked) |
+|---|---|---|---|
+| The week of 7 Dec (asked 7 h, worked 5.7 h, everything done) | 5.7 h: reads as a slow week | 0.48: reads as half a week | 0.81 |
+| A week with a holiday (budget 9.5 h) | Low | Fair | Fair |
+| A week off (budget 0) or with nothing planned | 0 h: a slow week | Left out | Left out |
+
+**Pick: (c).** "What the week asked" is the smaller of its plan (the hours the streak counts for it, `weekBar`) and its
+budget. A week ahead then gives that share of its own budget, so a lighter plan in the past does not read as less
+effort, and a holiday week neither. Each week's share is capped at 1, which is "never above the budget".
+
+### Where the queue order is set
+
+| | (1) A section of the Calendars dialog (picked) | (2) The Reschedule dialog's priority list | (3) Settings | (4) The Timeline's lanes |
+|---|---|---|---|---|
+| Discoverable | Where calendars are ordered, so the two orders are told apart in one place | Only while re-balancing several | Far from the courses | The C2 Later column, not built |
+| Cost | One section, ↑/↓ as Reschedule has | Its ↑/↓ change one request; storing them too would mix the two | A list in a form of numbers | M |
+
+**Pick: (1).** It answers "apart from the Calendars list" where the list is: the person sees both orders, one above
+the other, and the hint says which does what. Reschedule keeps its own ↑/↓ for one request and starts from the queue.
+
+### The default of a plan that never set one
+
+(i) **The Calendars order as it stands, frozen into the queue on the first move of the list (picked):** nothing
+reorders, and from that move on the list and the queue are apart. (ii) By deadline, then first session: a new order
+the owner never saw, which would change who re-balance and the day-off ask serve first. (iii) Freeze it when the plan
+is read: a write on a read. Declined.
+
+## The design
+
+### Terms (into `docs/specs/schedule.md`)
+
+- **full week**: a week from Monday to Sunday that is over.
+- **worked week**: a full week of the last 183 days that starts on or after the day of the first logged session, and
+  whose plan asked hours: the smaller of its plan (`weekBar`) and its budget is above 0.
+- **hours worked**: the real hours of the sessions done in a week, by the stopwatch's start where there is one: the
+  logged time, or the planned hours of a session done without one. A skipped session gives none.
+- **week share**: a worked week's hours worked ÷ the hours it asked, never above 1.
+- **forecast week**: the hours a forecast gives a week ahead: from 4 worked weeks, its budget × a week share (the date
+  takes the mean of the shares; each future of the range draws one per week from a resample of them); otherwise its
+  budget.
+- **queue order**: the courses in order of priority. A course higher gets room first where courses compete.
+
+### Worked hours, state by state
+
+The pour (`pourer` in `forecast.ts`) gains a week cap that only the worked basis sets, so a forecast at the budget is
+the code of today, line for line:
+
+- Each week ahead has its forecast week of hours. The courses not in the forecast keep the same share of their booked
+  hours that the week gives all its bookings; the forecast's courses get the rest.
+- Work that fits the slots ahead is poured into them in order, each week's slots up to what the week gives; what a
+  week cannot give carries to the next days with room, as missed hours already do.
+- The current week counts from now like any other: it gives its whole forecast week to what is still booked in it.
+
+**State 1, fewer than 4 worked weeks** (the owner today: 2). Progress, «Прогноз по вашему темпу», under the table:
+
+```
+Курс                 Темп            Осталось  По плану  Прогноз
+● Gemini Agent Dev   ×0,87           27 ч      24 дек.   24 дек.
+  n 17 из 17                                             ✓ в срок
+                                                         50 % — к 24 дек. · 90 % — к 28 дек.
+● HF LLM             —               35 ч      22 февр.  19 февр.
+  темп — с 6 записанных                                  ▲ запас 7 дн.
+                                                         50 % — к 19 февр. · 90 % — к 22 февр.
+                                                         по записям всех курсов
+                                                         цель: плановый финиш 22 февр.
+…
+Неделя в прогнозе — бюджет, 12 ч. С 4 полных недель прогноз возьмёт часы,
+которые у вас уходят на неделю плана; сейчас их 2.
+```
+
+**State 2, 4 or more worked weeks** (illustrative: four weeks at 0.85):
+
+```
+● HF LLM             —               35 ч      22 февр.  24 февр.
+  темп — с 6 записанных                                  ▼ позже на 2 дн.
+                                                         50 % — к 23 февр. · 90 % — к 3 мар.
+                                                         по записям всех курсов
+…
+Неделя в прогнозе — 10,2 ч из 12: столько в среднем у вас уходило на неделю
+плана за 4 полные недели.
+Дедлайн «Gemini Agent Dev», 25 дек.: ▲ запас 1 дн. · при 10,2 ч в неделю
+```
+
+**State 3, по плану** (fewer than 6 logged in all): the dates are the plan's, and the card line says the budget, as in
+state 1.
+
+**Elsewhere:**
+
+| Place | At the budget | With worked hours |
+|---|---|---|
+| Tile «До дедлайна» | «прогноз к цели: ▲ запас 9 дн.» (as today) | «прогноз при 10,2 ч в неделю: ▲ запас 9 дн.» |
+| Burn-up legend | «Прогноз», «Прогноз по записям всех курсов», «Прогноз по плану» | the same, then «, при 10,2 ч в неделю» |
+| The deadline line under the forecast | as today | « · при 10,2 ч в неделю» added |
+| `get_accuracy` | `week: { basis: "budget", hours: 12, worked: 2, needed: 4 }` | `week: { basis: "worked", hours: 10.2, share: 0.85, worked: 4, needed: 4 }` |
+| Focus snapshot `progress` | `weekly: null` | `weekly: 10.2`; the Mac's day-done line: «При таком темпе и 10,2 ч в неделю работа выйдет за конец плана. Дней сверх плана: 3» |
+| The web Focus page | unchanged: it tells a session its course's pace (SC-pace-focus), not a date | unchanged |
+
+With both a borrowed pace and worked hours, one line names both: «по записям всех курсов, при 10,2 ч в неделю».
+
+The help of the forecast card gains a line: «Неделя в прогнозе: пока не прошло 4 полных недели после первого
+записанного занятия — весь бюджет; потом — столько, сколько у вас в среднем уходило на неделю плана, но не больше
+бюджета. Неделя, в которой ничего не стояло, не считается.»
+
+### The queue order
+
+**Stored** as `PlanEdits.queue?: string[]`, applied as `plan.meta.queue`. `queueOrder(plan)` in `core` reads it: the
+ids it names that are calendars of the plan and not «Личное», then every other such calendar in the Calendars order.
+
+**Changed** by `{ type: 'queue.order', ids }`: the courses named first, in this order, the others after them in their
+queue order of now; refused for a calendar not in the plan, for «Личное», and for an id named twice. One step.
+
+**Kept apart:** `calendars.order` on a plan without a stored queue first stores the queue as the Calendars order was,
+in the same step, so the list moves and the queue stays.
+
+**Read by:**
+
+- re-balance's default order of several courses: the nearest deadline first, then the queue order (was the Calendars
+  list);
+- the day-off ask: the courses under the new days, re-balanced in turn in queue order (was the Calendars list);
+- the countdown and the runway's other deadlines: two deadlines on one day, the course higher in the queue first;
+- the guide an agent reads: the calendars listed in queue order, each with its place.
+
+**Shown** in the Calendars dialog, a section under the new calendar's row, when two or more courses have open sessions:
+
+```
+Календари                                                               ✕
+Переименуйте, перекрасьте и упорядочьте календари…
+  ⋮⋮ ● Certified Partner Specialist: Gemini …   [Gemini]   👁 ⌫ 🗑
+  ⋮⋮ ● Hugging Face: LLM Course                 [HF LLM]   👁 ⌫ 🗑
+  ⋮⋮ ● Hugging Face: AI Agents Course           [HF Agents] 👁 ⌫ 🗑
+  ⋮⋮ ● Practical Python                         [PyPy]     👁 ⌫ 🗑
+  Новый календарь                                     [Новый курс]
+  …
+
+Очерёдность курсов
+Курс выше получает место первым, когда курсы делят время: при
+перепланировании нескольких сразу и при выходном. Порядок списка
+выше её не меняет.
+ 1. ● Certified Partner Specialist: Gemini Agent …           [↑] [↓]
+ 2. ● Hugging Face: LLM Course                               [↑] [↓]
+ 3. ● Hugging Face: AI Agents Course                         [↑] [↓]
+ 4. ● Practical Python                                       [↑] [↓]
+
+Метки …
+```
+
+- **States:** fewer than two courses with open sessions: the section is not shown. A hidden course keeps its row,
+  muted, with «скрыт». A press stores at once (one step); while it is stored the arrows stay where they are; a failure
+  shows under the dialog as every change there does.
+- **Keyboard:** the list is an `ol`; ↑ and ↓ are buttons named «Выше в очерёдности: «HF LLM»» and «Ниже в очерёдности:
+  «HF LLM»», inert at the ends but focusable, and focus stays on the pressed button as its row moves. A polite status
+  says «HF LLM — 1-й из 4 в очерёдности».
+- **Phone (375 px):** the number, dot and name on the first line, truncated; the two 44 px arrows at the right.
+- **Undo:** the dialog's undo bar says «Очерёдность курсов», as History does.
+
+**Reschedule** keeps its list and arrows for one request; its hint names where its first order comes from:
+
+```
+Очерёдность
+Курс выше получает место первым. Сначала — курсы с дедлайном, ближайший раньше, затем — по очерёдности курсов из
+«Календарей». С дедлайном курс идёт равномерно до него. Без дедлайна — в своём ритме и заканчивает не позже, чем
+сейчас, или в ритме, выбранном для него. Новый дедлайн сохранится как дедлайн календаря.
+```
+
+### One pace
+
+Every label found, by what it shows:
+
+| Where | Today | Shows | After |
+|---|---|---|---|
+| Progress, the Темп column; Focus; the course card; the week review; Catch-up's «по темпу своего курса»; «Темп и сроки» | «Темп …» | `accuracy.pace` of a course or of every course | unchanged |
+| Forecast: the borrowed pool (range, tile, burn-up, deadline line, help) | «по темпу всех курсов» | the pool of every course's logged sessions, measured against stated minutes where a session keeps them (IN-pace-pool) | «по записям всех курсов» |
+| New course's field, its notes and «Вы задали темп сами» | «Темп ×0,95» | real ÷ stated hours of every course's pool: the factor on a course's own lengths | «Поправка длин ×0,95», «поправка — с 6», «Вы задали поправку сами» |
+| Re-balance: the order hint, a reason, the preview's reasons, «Выигрыша нет», the day-off ask | «в своём темпе», «чтобы держать темп», «ради ровного темпа» | the rhythm: sessions a study day | «ритм» (ru), "rhythm" (en), «cadencia» (es) |
+| «Лучшие часы»: the column, the line under it | «Обычно», «… · ×0,9 против ×1,1» | a part of the day's typical session (geometric, shrunk) | «Обычное занятие» |
+| The ratio strip and the trend | «n 17 · обычно ×1,08» | the typical session | «n 17 · обычное занятие ×1,08» |
+| Help of the burn-up | «продолжает ваш реальный темп» | the forecast | «продолжает прогноз: ваш темп, а с 4 полных недель — и часы недели» |
+| The Mac's day-done line | «При таком темпе …» | the plan's forecast | with worked hours: «При таком темпе и 10,2 ч в неделю …» |
+| MCP `read_course`, the guide's New course step | "the pace New course would offer" | the length factor | "the length factor (every course's logged time against stated minutes)" |
+| Focus's «обычно» | gone since SC-pace-focus (15 Dec) | — | — |
+| The guide's chapters (parts 3–4) | "pace" for a rhythm in re-balance | written at the pinned commit | left as written; one untold line |
+
+The pin: a test in `packages/i18n` that lists the messages allowed to say «темп», "pace" or «ritmo» in each language,
+and fails on any other.
+
+### Rules
+
+Into `docs/specs/schedule.md`, first `planned`, then `holds` with pins:
+
+- the terms above;
+- **SC-forecast-worked-hours** (holds) as written, with the share of what a week asked;
+- **SC-forecast-worked-plan**: while a forecast is **по плану** it takes the budget (yields the worked hours to
+  SC-forecast-plan);
+- **SC-forecast-week-named**: a forecast at worked hours says so with the hours a week; the forecast card names the
+  week it took, and at the budget the count of worked weeks; `get_accuracy` and the snapshot carry it;
+- **SC-forecast-named** is replaced by **SC-forecast-pool-named**: «по записям всех курсов» in place of «по темпу всех
+  курсов» (a rule whose words change gets a new ID);
+- **SC-queue-order** (holds), **SC-queue-default**, **SC-queue-apart**, **SC-queue-reads**, **SC-queue-shown**;
+- **SC-one-pace** (holds).
+- RB-dialog-several: "then the Calendars list" becomes "then the queue order".
+
+### Where the code goes
+
+- `packages/plan-domain/src/insights/weeks.ts` (new): `MIN_WEEKS`, `workedWeeks`, `forecastWeeks`; `forecast.ts`: the
+  week cap in `pourer`, `paceForecast` and `finishRange` take it, `PaceForecast.week`; `accuracy-report.ts`: `week`;
+  `progress.ts`: `weekly`.
+- `packages/plan-domain/src/core`: `queue.ts` (`queueOrder`), `edits.ts` (`queue`), `changes.ts` (`queue.order`, the
+  freeze in `calendars.order`), `types.ts` (`meta.queue`), `deadlines.ts` (ties), `history.ts`.
+- `packages/plan-domain/src/protocol`: `schema.ts` (the change, `meta.queue`), `guide.ts` (the table, the calendars in
+  queue order, the week), the focus schema and fixture.
+- `modules/planner`: `manage-calendars/ui/CourseQueue.tsx` (new) in `CalendarsDialog`, `reschedule/model/courses.ts`,
+  `shared/ui/day-off/use-ask.ts`, `history/model/describe-step.ts`.
+- `modules/dashboard`: `PaceForecast`, `StatTiles`, `BurnUp`, `DashboardPage`.
+- `apps/mcp/src/tools.ts`: descriptions. `apps/apple`: `StudyProgress.weekly`, `DayHint`, `HintLines`, strings.
+- `packages/i18n/messages/*.json` and the vocabulary test.
+
+## Left to the builder
+
+- The exact copy of the card line, inside the meaning above; the names of helpers and messages.
+- Whether the queue section's rows reuse Reschedule's arrow style (they should).
+- The order of the help's lines.
+
+## Calls made while building, for the owner to review
+
+Each with its cost if wrong.
+
+1. **Worked hours are one share for the whole plan, every course's week cut alike** (A), not per course and not in
+   queue order. Cost: a person who keeps one course whole and lets another slip sees both forecast to slip alike; (C)
+   is the change once Q1 pours every course in one simulation.
+2. **A week's share is of what it asked** (the smaller of its plan and its budget), not of its budget. Cost: a week
+   that asked 2 h and got them counts as a full week; a person who studies beyond a light plan gets no credit for it.
+3. **A person who does everything faster than planned is forecast to finish on plan, not early,** once four weeks are
+   counted: their weeks gave less than the budget because the plan asked no more. Cost: the early finish the budget
+   promised disappears on the owner's data (pace ×0,87) on the day the fourth week closes; the card says why.
+4. **The date takes the mean of the week shares; the range draws one per week from a resample**, as the pace does.
+   Cost: one strong week counts as one sample, however many hours it held.
+5. **The current week gives its whole forecast week to what is still booked in it.** Cost: on a Friday of a slow week
+   the forecast still counts a full week's hours for the weekend.
+6. **The first full week is the first Monday on or after the first logged session; a week with nothing asked is not
+   counted.** On the owner's data: 30 Nov and 7 Dec so far; four from Monday 28 Dec if the next two weeks ask hours.
+   Cost: a person who logs from a Monday counts that week, one who logs from a Thursday waits for the next.
+7. **While a forecast is по плану it takes the budget**, so **по плану** stays the plan. Cost: a person who ticks
+   without times has worked weeks but no worked-hours forecast until six sessions are logged.
+8. **The queue order is set in the Calendars dialog, under the list.** Cost: one more section in a long dialog; a
+   phone scrolls to it.
+9. **A plan with no queue takes the Calendars order, frozen on the first move of the list.** Cost: until that move the
+   queue follows the list, so a sort right now still sets the priorities it had; nothing else.
+10. **Reschedule's ↑/↓ change one request, never the queue.** Cost: an order set there for a re-balance must be set
+    again in Calendars to stay.
+11. **The day-off ask takes the queue order alone; Reschedule puts deadlines first, then the queue**, as each did with
+    the Calendars order. Cost: the two can start in different orders; one helper would join them, a change of what the
+    ask does.
+12. **The queue lists only courses with open sessions;** the stored order keeps every calendar. Cost: a finished
+    course drops from the section and comes back at its place when a session is reopened.
+13. **"Pace" stays a JSON key** (`read_course.pace`, `PaceBasis`); only labels and prose change. Cost: an agent reading
+    the raw key may still call the length factor a pace; the guide names it.
+14. **The borrowed forecast says «по записям всех курсов»,** since its pool is measured against stated minutes, not
+    the planned hours `accuracy.pace` takes. Cost: three words for two that read well; for a plan without stated
+    lengths the two numbers are the same.
+15. **The guide's chapters keep "pace" for a rhythm where they were written** (guide-coverage: chapters 1 to 24 stay at
+    their pinned commit); one untold line records the vocabulary. Cost: a reader of part 4 meets the old word.
