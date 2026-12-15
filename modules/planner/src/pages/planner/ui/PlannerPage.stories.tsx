@@ -1551,7 +1551,7 @@ const pairMoved = (days: number): PlanChange => ({
     end: toLocalString(o.e + days * DAY),
   })),
 })
-const liveRegion = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="status"].sr-only')
+const liveRegion = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-selection-status]')
 
 /**
  * Picks the pair, checks the bar stands in the calendars line, and lets it go with ✕: the calendar's top is the same

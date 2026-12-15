@@ -46,6 +46,28 @@
         }
       }
     },
+    "%lld weeks in a row": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld нед. подряд"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weeks in a row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld semanas seguidas"
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "ru": {

@@ -30,6 +30,7 @@ import Testing
         #expect(counted.progress?.week.budget == 720)
         #expect(counted.progress?.dayLimit == nil)
         #expect(counted.progress?.pace == 0.85)
+        #expect(counted.progress?.weeks == 2)
         #expect(counted.progress?.days.count == 14)
         #expect(counted.progress?.days.last?.day == "2026-12-02")
         #expect(counted.away.isEmpty)

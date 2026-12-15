@@ -1230,14 +1230,45 @@
   "free_slot_longer": "La sesión dura más que el límite diario ({hours}): ningún día dentro del límite la admite.",
   "copy_link": "Copiar un enlace al evento",
   "add_to_google": "Añadir a Google Calendar",
-  "dash_streak": "Racha de estudio",
-  "dash_streak_hint": "Cuántos días de estudio seguidos tuvieron al menos una sesión hecha. Un día sin sesiones no rompe la racha.",
-  "dash_streak_best": "mejor racha: {days}",
+  "dash_streak": "Racha de semanas",
+  "dash_streak_hint": "Semanas seguidas con al menos la mitad de su plan hecha.",
+  "dash_weeks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} semana",
+        "countPlural=*": "{count} semanas"
+      }
+    }
+  ],
+  "help_streak_title": "Cómo se cuenta la racha",
+  "help_streak": "Una semana entra en la racha cuando se hace al menos la mitad de su plan y al menos una sesión. El plan de la semana es el que tenía al empezar el lunes: las sesiones movidas o añadidas después no lo cambian. Nunca pide más de la mitad del presupuesto de la semana, y los días entre semana sin estudio lo reducen. Una semana sin nada planificado no rompe la racha. Si una semana se queda corta, la semana de reserva mantiene la racha: una cada 8 semanas. Esta semana se suma en cuanto llega a su mitad.",
+  "streak_best": "mejor: {weeks}",
+  "streak_this_week": "Esta semana: {done} de {bar} para la racha",
+  "streak_this_week_met": "Esta semana está en la racha: {done} hecho",
+  "streak_this_week_empty": "Nada planificado esta semana: no rompe la racha",
+  "streak_spare_ready": "La semana de reserva está lista: una cada 8 semanas",
+  "streak_spare_used": "La semana de reserva se usó en {dates}; vuelve el {back}",
+  "streak_week": "{dates}: {done} hecho, {bar} para la racha — {state}",
+  "streak_week_empty": "{dates}: nada planificado",
+  "streak_state_met": "en la racha",
+  "streak_state_spare": "la semana de reserva mantuvo la racha",
+  "streak_state_short": "no contó",
+  "streak_state_open": "en curso",
   "streak_done": "{date}: hecho {done} de {planned}",
-  "streak_missed": "{date}: {planned} sin hacer",
+  "streak_missed": "{date}: hecho 0 de {planned}",
   "streak_ahead": "{date}: {planned} planificado",
   "streak_legend_done": "hecho",
   "streak_legend_missed": "sin hacer",
+  "streak_legend_week": "semana en la racha",
+  "streak_legend_spare": "de reserva",
+  "streak_legend_open": "en curso",
   "streak_legend_ahead": "por delante",
   "hide_done": "Ocultar lo hecho",
   "hide_done_hint": "Ocultar las sesiones terminadas en el calendario",
@@ -1528,7 +1559,6 @@
   ],
   "today_title": "Hoy",
   "today_none": "Nada planeado para hoy.",
-  "today_all_done": "todo hecho",
   "tick_done": "Marcar hecho: {title}",
   "to_calendar": "Al calendario ↓",
   "skipped_mark": "omitida",
@@ -2222,6 +2252,60 @@
   "week_result_goals": "objetivos {met} de {total}",
   "week_result_review": "Resumen",
   "week_result_seen": "Visto",
+  "week_result_streak": "racha de {weeks}",
+  "week_result_spare": "semana de reserva · racha de {weeks}",
+  "close_label": "Cierre del día",
+  "close_done": "Día cerrado: hecho {done} de {sessions}",
+  "close_summary": "El día: hecho {done} de {sessions}",
+  "close_skipped": "omitidas: {count}",
+  "close_unanswered": "sin respuesta: {count}",
+  "close_week": "Esta semana ya cuenta para la racha",
+  "close_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} sesión",
+        "countPlural=*": "{count} sesiones"
+      }
+    }
+  ],
+  "close_tomorrow": "Mañana: {sessions}, {hours} · la primera a las {time} — {title}",
+  "close_next": "Mañana no hay sesiones · la siguiente: {when} — {title}",
+  "close_nothing_ahead": "No quedan sesiones en el plan",
+  "finish_title": "Curso terminado",
+  "finish_close": "Cerrar",
+  "finish_status": "Curso terminado: {name}",
+  "finish_span": "{from} – {to} · {length}",
+  "finish_hours": "{sessions} · {hours} según el plan",
+  "finish_logged": "{time} registrado ({factor})",
+  "finish_skipped": "{count} más omitidas",
+  "finish_planned_early": "{days} antes de la fecha prevista ({date})",
+  "finish_planned_on": "Justo en la fecha prevista ({date})",
+  "finish_planned_late": "{days} después de la fecha prevista ({date})",
+  "finish_deadline_early": "{days} antes de la fecha límite ({date})",
+  "finish_deadline_late": "{days} después de la fecha límite ({date})",
+  "finish_deadline_on": "El día de la fecha límite ({date})",
+  "finish_days": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} día",
+        "countPlural=*": "{count} días"
+      }
+    }
+  ],
   "module_result": "Módulo «{title}» terminado: {sessions}, {time}",
   "module_result_bare": "Módulo «{title}» terminado",
   "module_result_sessions": [

@@ -22,7 +22,18 @@ export {
   type LaneSessionState,
 } from './lanes'
 export { weekLoads, type WeekLoad } from './week-load'
-export { studyStreak, type StudyDay, type StudyStreak } from './streak'
+export {
+  SPARE_EVERY,
+  studyStreak,
+  weekBar,
+  weekStreak,
+  type StreakState,
+  type StreakWeek,
+  type StudyDay,
+  type StudyStreak,
+  type WeekBar,
+  type WeekStreak,
+} from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
 export {
   finishRange,
@@ -53,3 +64,5 @@ export {
   type RealHours,
   type StudyHoursOffer,
 } from './study-hours'
+export { dayClose, type DayAhead, type DayClose, type SessionAhead } from './day-close'
+export { answeredBy, courseFinishes, FINISH_RECENT_DAYS, type CourseFinish } from './finishes'

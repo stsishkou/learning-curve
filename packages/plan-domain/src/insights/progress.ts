@@ -1,18 +1,18 @@
 import { MIN_LOGGED } from '../core/accuracy'
 import { DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
-import { hiddenCalendarIds } from '../core/edits'
+import { hiddenCalendarIds, shownPlan } from '../core/edits'
 import { isDone, isSession, plannedHours, spentHours } from '../core/progress'
 import type { Plan, ProgressDay, StudyProgress } from '../core/types'
 import { weekBudget } from '../core/weekly-hours'
 import { paceForecast } from './forecast'
-import { studyStreak } from './streak'
+import { studyStreak, weekStreak } from './streak'
 
 /** How many days back the progress looks, today among them */
 export const PROGRESS_DAYS = 14
 
 const MINUTES = 60
 
-/** The progress of `plan` at `now`, Minsk wall-clock ms. Calendars hidden from the list are left out of the days. */
+/** The progress of `plan` at `now`, Minsk wall-clock ms. Calendars hidden from the list are left out, as Progress shows it. */
 export function studyProgress(plan: Plan, now: number): StudyProgress {
   const today = startOfDay(now)
   const first = today - (PROGRESS_DAYS - 1) * DAY
@@ -46,6 +46,7 @@ export function studyProgress(plan: Plan, now: number): StudyProgress {
     dayLimit: plan.meta.dayLimit === undefined ? null : plan.meta.dayLimit * MINUTES,
     pace: forecast.logged >= MIN_LOGGED ? forecast.pace : null,
     streak: studyStreak(plan, now).current,
+    weeks: weekStreak(shownPlan(plan), now).current,
     planned: forecast.planned === null ? null : ymd(forecast.planned),
     finish: forecast.finish === null ? null : ymd(forecast.finish),
     days: [...days.values()],

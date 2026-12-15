@@ -645,6 +645,7 @@
     "dayLimit": null,
     "pace": 0.85,
     "streak": 3,
+    "weeks": 2,
     "planned": "2027-03-12",
     "finish": "2027-02-26",
     "days": [
