@@ -33,7 +33,7 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 
 ## Later
 
-- **Lengths from reality:** real pace in re-balance. The forecast takes the pace (SC-forecast-one-pool) and, from four worked weeks, the hours worked (SC-forecast-worked-hours, built 15 Dec).
+- **Lengths from reality:** real pace in re-balance. The forecast takes the pace (SC-forecast-one-pool) and, from four worked weeks, the share of its plan a week gets done, stretching the budget's dates over the forecast days so a share of 1 leaves them as they are (SC-forecast-worked-hours, built 15 Dec, reworked after its review the same day; SC-forecast-plan-last, SC-forecast-no-date).
 - **Sittings in the other placers.** Re-balance splits a session as a last resort (14 Dec); free slot, New course and
   catch-up still never do.
 - **Explain and coach:** the room shown per week, and what-ifs compared side by side.

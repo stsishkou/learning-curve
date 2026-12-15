@@ -349,3 +349,36 @@ Each with its cost if wrong.
     lengths the two numbers are the same.
 15. **The guide's chapters keep "pace" for a rhythm where they were written** (guide-coverage: chapters 1 to 24 stay at
     their pinned commit); one untold line records the vocabulary. Cost: a reader of part 4 meets the old word.
+
+## After the review of 15 Dec
+
+Two reviews of the branch found the week cap above wrong in model and in copy. What changed, each a call by the
+owner's standing rule of 15 Dec, "All decisions should follow best recommended option":
+
+16. **One model for both bases** (replaces "Worked hours, state by state"). The pour is the budget's, unchanged; the
+    forecast share then stretches its days: each forecast day from today counts as the share of a day, and the date
+    is the day those add up to the forecast days up to the budget's date, that day counted. At a share of 1 the dates
+    and the range are the budget's exactly, so the fourth week moves nothing by itself; a course and the plan stretch
+    over the same days, so a course slips as the plan does. The cap moved the plan 9 → 24 Mar at a share of 1 and HF
+    Agents two weeks for the plan's one day. Cost: a share stretches every course alike, the call (A) made already.
+17. **A week's share counts the planned hours of its done sessions, not the time logged** (replaces "What a worked
+    week measures" (c) in part). The pace already stretches each session to the time it takes; counting logged time
+    as well counted it twice. Cost: a week that did all it asked in twice the time counts as a full week; the pace
+    carries the slowness. Call 3 above is reversed: a person who does everything is forecast at the budget's dates.
+18. **The plan finishes no earlier than any course** (SC-forecast-plan-last): its date is the latest of the pour of
+    all its courses and each course's own pour, before the share. Cost: none seen; the joint pour alone let a course
+    finish after the plan at a pace of ×0,5.
+19. **The card says a share, never hours** (SC-forecast-week-named): «при 81 % недели», once under the table, after
+    the verdict on the tile, in the burn-up's legend, in `get_accuracy` and on the Mac. Not «(9,8 ч из 12)»: the
+    share applies to each week's own plan, so no one figure of hours is true of every week. Cost: a person reads a
+    percent, not hours; the help says what it counts.
+20. **No date when the share is 0 or the work does not fit three years** (SC-forecast-no-date): the date, the range
+    and the progress' finish are null, and the card and the tile say why. Cost: none; the day the forecast gave up
+    read as a forecast.
+21. **Reschedule's list is «Порядок этого перепланирования»** and a tick keeps it as the course priority in the places
+    of the queue its courses held (replaces call 10); its hint links to Calendars at the queue
+    (SC-queue-from-reschedule). Cost: one more tick in a long dialog, shown only once a row moved.
+22. **A long course name wraps on both lists**, not the `short` name: the short name is optional and the full one
+    tells two courses of one school apart. Cost: a taller row on a phone.
+23. **The guard on «темп» reads the protocol's schema and guide and the Mac's strings** too; the Mac's break rhythm
+    reads «Cadencia» in es. Cost: none.

@@ -1,6 +1,6 @@
 # Schedule status rules
 
-Reviewed: 2026-12-15 at 10c271ef. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
+Reviewed: 2026-12-15 at 60f31978. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
 open items: `.claude/skills/planner-scheduling/trajectory.md` and `features/event-creation.md`.
 
 How far a course, or the whole plan, is ahead of or behind where it should be, and when it will be finished. The
@@ -32,14 +32,18 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   90 % day.
 - **full week**: a week from Monday to Sunday that is over.
 - **hours asked**: of a week, the smaller of its plan as the week streak counts it (`weekBar`) and its budget.
-- **hours worked**: of a week, the logged time of its done sessions by session day, and the planned hours of those
-  done without one. A skipped session gives none.
+- **hours done**: of a week, the planned hours of its done sessions by session day, however long they took: the pace
+  already holds that. A skipped session gives none.
 - **worked week**: a full week of the last 183 days that starts on or after the session day of the first logged
   session and whose hours asked are above 0.
-- **week share**: a worked week's hours worked ÷ its hours asked, at most 1.
-- **forecast week**: the hours a forecast gives a week ahead. From `MIN_WEEKS` (4) worked weeks it is the week's budget
-  × a week share: the mean of the shares for the date, and for each simulated future one drawn per week from a
-  resample of them. Below that it is the week's budget.
+- **week share**: a worked week's hours done ÷ its hours asked, at most 1.
+- **forecast share**: the share of its plan a forecast takes a week ahead to get done. From `MIN_WEEKS` (4) worked weeks
+  it is the mean of the week shares for the date, and for each simulated future one drawn per week from a resample of
+  them. Below that it is 1.
+- **forecast day**: a study day as [rebalance-room.md](rebalance-room.md) defines it, or a day an open session falls
+  on, unless a day off covers it for the whole plan.
+- **budget day**: the day a forecast's open work at its pace would finish if each week ahead held it up to its
+  budget, as every forecast did before D12.
 - **queue order**: the courses in order of priority: the order stored for them, then every course it does not name in
   the order of the Calendars list. «Личное» is not in it.
 
@@ -145,34 +149,54 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   (50 %) and the day by which nine in ten are (90 %).
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a spread puts nine in ten of the futures later than half of them"
   Why: the owner, 14 Dec (D12): "Keep 50/90"; 85 % would change Progress, the burn-up, the help and C10 at once.
-- **SC-forecast-worked-hours** (holds) A forecast's date and range give each week ahead at most its forecast
-  week: the courses the forecast leaves out keep the share of their booked hours that the forecast week gives all of
-  that week's bookings, and the forecast's courses take the rest.
-  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a worked week is a full week: its hours worked over its hours asked, at most 1"
+- **SC-forecast-worked-hours** (holds) A forecast's date is the forecast day by which the forecast days from today,
+  each counted at the forecast share, add up to the forecast days up to its budget day, that day counted; each future of its
+  range takes its own shares the same way. At a share of 1 the date and the range are the budget day's.
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a worked week is a full week: its hours done over its hours asked, however long the sessions took"
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "the weeks start on the first Monday on or after the first logged session, and the current week waits"
-  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a skipped session gives no hours, and one done without a time its planned hours"
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a skipped session gives no hours, and a done one its planned hours, whatever time it logged"
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a week that asked nothing is no sample"
-  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "below four worked weeks a week ahead gives its budget, and the forecast says how many there are"
-  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "from four, a week ahead gives the mean share of its budget the worked weeks gave, so less finishes later"
-  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course's own forecast keeps the share too, and never finishes before its plan at the pace"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "below four worked weeks a week ahead does all its work, and the forecast says how many weeks there are"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "from four, a week ahead does the mean share of its work the worked weeks did, so less finishes later"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a week that did all it asked does it all ahead, however long its sessions took: the budget's dates and range"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "each future draws its weeks from the worked ones: a spread of them spreads the range past the date"
-  Why: the owner, 14 Dec (D12): "worked hours after four full weeks".
-- **SC-forecast-worked-plan** (holds) A forecast **по плану** gives each week ahead its budget, whatever the worked
-  weeks.
-  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a forecast by plan gives each week its budget, whatever the worked weeks"
-  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a forecast by plan gives the budget, whatever the worked weeks"
-- **SC-forecast-week-named** (holds) A forecast whose forecast week comes from worked weeks says so with its hours a
-  week wherever its date or range is shown: the forecast card, the deadline line under it, the tile and the burn-up's
-  legend. The forecast card names the forecast week it took and, at the budget, how many of the 4 worked weeks there
-  are.
-  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsTheBudgetUntilFourWeeks: Story"
-  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsTheHoursWorked: Story"
-  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const ForecastAtTheHoursWorked: Story"
-  Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtTheHoursWorked: Story"
-- **SC-forecast-week-reported** (holds) `get_accuracy` and the progress of the focus snapshot carry the forecast
-  week: its kind, its hours and the count of worked weeks.
-  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says which week the forecasts took: the budget, and the worked weeks counted so far (SC-forecast-week-reported)"
-  Pin: `packages/plan-domain/src/insights/progress.test.ts` "the progress carries the hours a week the forecast took, once they are the worked weeks' (SC-forecast-week-reported)"
+  Why: the owner, 14 Dec (D12): "worked hours after four full weeks". The review of 15 Dec found the first build
+  capping each week at share × budget: with every session done at ×1,5 the fourth worked week moved the plan from
+  9 to 24 Mar at a share of 1. A share of the plan's own forecast days leaves the budget's dates as they are at 1, and
+  hours done count planned hours, since the pace already stretches each session to the time it takes.
+- **SC-forecast-plan-last** (holds) The whole plan's date is no earlier than any of its courses' dates, and a course
+  and the plan stretch by one forecast share over the same forecast days.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course never finishes after the plan, at any share and any pace (SC-forecast-plan-last)"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course and the plan cut a week alike: each takes 1 ÷ the share as many study days, its last one counted"
+  Why: the review of 15 Dec: at a pace of ×0,5 HF Agents ended 9 Mar, after the whole plan's 8 Mar, and at a share
+  of 0,8 it slipped two weeks while the plan slipped one day.
+- **SC-forecast-no-date** (holds) A forecast with open work whose forecast share is 0, or that would not finish
+  within three years, has no date and no range. Where its date would show, it says why instead, never a day.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "weeks that did none of their work give no date and no range, never the day the forecast gives up (SC-forecast-no-date)"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const NoDateWhenTheWeeksGotNothingDone: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const NoDateSaysWhy: Story"
+  Why: the review of 15 Dec: four weeks with nothing marked showed 11 Mar 2030, the day the forecast gives up, as
+  the date, the range and the progress' finish.
+- **SC-forecast-worked-plan** (holds) A forecast **по плану** takes a forecast share of 1, whatever the worked weeks.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a forecast by plan does all of each week ahead, whatever the worked weeks"
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a forecast by plan takes all of it, whatever the worked weeks"
+- **SC-forecast-week-named** (holds) A forecast whose share comes from worked weeks names it as a share of a week's
+  plan, never as hours: once under the forecast card's table, after the verdict on the deadline tile, and in the
+  burn-up's legend. At a share of 1 the card says how many of the 4 worked weeks have passed. The tile's note wraps,
+  its verdict first.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsAllOfItsPlanUntilFourWeeks: Story"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsTheShareItsPlanGotDone: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const ForecastAtTheShareOfTheWeek: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const TheVerdictLeadsOnAPhone: Story"
+  Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtTheShareOfTheWeek: Story"
+  Why: the review of 15 Dec: «при 7,2 ч в неделю» was the budget × the share, hours no week worked, said under each
+  of six rows, and the tile cut its verdict at 375 px.
+- **SC-forecast-week-reported** (holds) `get_accuracy` carries the forecast share with its kind and the count of worked
+  weeks; the progress of the focus snapshot carries the share once it is the worked weeks', and the Mac's day-done line
+  names it as a percent.
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says what share of its work a week ahead does: all of it below four worked weeks, then theirs (SC-forecast-week-reported)"
+  Pin: `packages/plan-domain/src/insights/progress.test.ts` "the progress carries the share of its work a week ahead does, once it is the worked weeks' (SC-forecast-week-reported)"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/DayHintTests.swift` "theWeekShareIsNamedOnceItIsTheWorkedWeeks"
 
 ## Queue
 
@@ -197,13 +221,23 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `modules/planner/src/shared/ui/day-off/asked.test.ts` "the courses under the new days are re-balanced in the queue order, not the order of the list (SC-queue-reads)"
   Pin: `packages/plan-domain/src/core/deadlines.test.ts` "two deadlines on one day: the course higher in the queue counts first (SC-queue-reads)"
 - **SC-queue-shown** (holds) The Calendars dialog shows the queue order under the list of calendars when two or
-  more courses have open sessions, each with ↑ and ↓. A press stores one step, focus stays on the pressed button, and a
-  polite status says the course's new place.
+  more courses have open sessions, each with ↑ and ↓ and its whole name, wrapped where it is long. A press stores one
+  step, focus stays on the pressed button, and a polite status says the course's new place.
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueIsSetApartFromTheList: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueByKeyboard: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const MovingTheListLeavesTheQueue: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueOnAPhone: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const NoQueueForOneCourse: Story"
+- **SC-queue-from-reschedule** (holds) Re-balance's order of several courses is that request's own, named apart
+  from the course priority. Once it differs from the queue order, a tick stores it as the queue order with the
+  re-balance, its courses in the places of the queue they held. Where the page can open Calendars, the hint's words
+  for the course priority open it there, its title focused.
+  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "puts the courses of a request in its order, each in a place of the queue they held, the others staying"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const KeepTheOrderAsTheCoursePriority: Story"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const TheHintLinksToTheCoursePriority: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const OpensAtTheCoursePriority: Story"
+  Why: the review of 15 Dec: Reschedule's list and the kept one were both «Очерёдность», and on the owner's plan the
+  kept one sat below seven calendars, out of view.
 - **SC-queue-guide** (holds) The guide an agent reads lists the calendars in queue order and names the
   `queue.order` change.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide lists the courses in their queue order, each with its place, and «Личное» after them (SC-queue-guide)"
@@ -221,8 +255,11 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Why: the review of 15 Dec: on the owner's plan Focus said ×1,06 · n 13 (the typical study session of the course,
   of all time) while Progress said ×0,95 · n 17 for the same course; both now say ×0,95 · n 17.
   Yields to: PL-rest-pace
-- **SC-one-pace** (holds) Only the pace is labelled **темп** (pace, ritmo). Every other ratio is labelled by what it
-  covers: every course's records for a forecast's pool, a length factor in New course, a typical session in
-  «Лучшие часы» and the ratio strip, a rhythm in re-balance.
+- **SC-one-pace** (holds) Only the pace is labelled **темп** (pace, ritmo), in the app's messages, the protocol's
+  schema and guide, and the Mac app's strings. Every other ratio is labelled by what it covers: every course's records
+  for a forecast's pool, a length factor in New course, a typical session in «Лучшие часы» and the ratio strip, a
+  rhythm in re-balance, a cadence of the Mac's breaks.
   Pin: `packages/i18n/src/words.test.ts` "темп, pace and ritmo name only the pace; every other ratio says what it covers (SC-one-pace)"
+  Pin: `packages/i18n/src/words.test.ts` "the Mac app says темп, pace and ritmo only of the pace too (SC-one-pace)"
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the protocol says pace only of the pace: the factor read_course offers is the length factor (SC-one-pace)"
   Why: the owner, 14 Dec (D12): one pace; the review of 15 Dec found **темп** on four different ratios.

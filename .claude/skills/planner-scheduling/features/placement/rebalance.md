@@ -62,7 +62,8 @@ Stages so far:
   session just started, and its count is what moves (RB-under-way-stays).
 - **The queue order** (15 Dec, D12): the dialog's first order of several courses and the day-off ask's turn of
   courses read the queue order set in Calendars, not the Calendars list (SC-queue-reads); ↑ and ↓ in the dialog change
-  one request, never the queue.
+  one request, «Порядок этого перепланирования», unless its tick keeps the order as the course priority, and the
+  hint's words for the priority open Calendars there (SC-queue-from-reschedule, after the review of 15 Dec).
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold
@@ -79,7 +80,7 @@ Ranked by what the owner has asked for, then by size:
 4. **The timeline drops the reasons for each move.** Size S.
 5. **Ask for the study time from where the person really studied.** A guess no longer faults a session (RB-guess-judges-none), but it is still drawn from the open sessions: on the live plan 11:00–14:00, while 5 of the owner's 10 done sessions began at 22:00–23:00 (`docs/reschedule-research.md` §2.1, R4). Suggest windows from done sessions too, and ask on the first re-balance. Size S.
 6. **The MCP tool cannot take several windows for one re-balance** (`rebalance_calendar` has no `windows` argument). Size S.
-7. **Lengths from reality.** Size the remaining sessions by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`); the forecast already takes the pace and the hours worked (SC-forecast-one-pool, SC-forecast-worked-hours). Size L.
+7. **Lengths from reality.** Size the remaining sessions by the course's real pace (`docs/feature-research.md` 1.1, `docs/estimate-accuracy-research.md`); the forecast already takes the pace and the share of its plan a week gets done (SC-forecast-one-pool, SC-forecast-worked-hours). Size L.
 8. **The preview on the calendar: stage 2 done 15 Dec** (V1, V2, V3, V5, V7; PV in `docs/specs/change-preview.md`). Left: the month shows no counts (V4); a timeline draft is reviewed in its dialog, with the complete list and the weeks, but is not shown on the week grid; an outline still hides under a session that took its slot; the Undo bar has no **Показать** to bring the ghosts back after Apply; a row cannot be dropped from the change one by one. Size M.
 9. **A verdict before the form.** The dialog now says what a result buys, and when it buys nothing (RB-gain, RB-no-gain, RB-nothing-to-change), but only after a mode, a calendar and a rhythm are chosen. Say how the course stands first: on time or late against its deadline or planned finish, and whether the gentlest plan to the deadline moves anything (R1). Source: 6 Dec. Size S–M.
 10. **The form asks for a rhythm, whose cost is known only after a click.** One step slower ends the same course 57 days later, 13 sessions past its deadline. Show worked-out plans priced against the plan as it is, and options that change the aim, not only the room (R2, R3). Source: 6 Dec. Size M.
