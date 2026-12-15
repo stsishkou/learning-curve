@@ -437,6 +437,29 @@ export const DeadlinesLeadWithoutATick: Story = {
   },
 }
 
+/**
+ * A row moved down and back up is the order the dialog showed: nothing is arranged, so there is no tick to keep it
+ * as the course priority, and the hint says the deadlines lead again.
+ */
+export const MovingARowBackLeavesNoTick: Story = {
+  args: { plan: deadlineLast, rebalance: fn(async () => several()) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_down({ name: nameOf('hfllm') }) }))
+    await expect(body.getByRole('checkbox', { name: m.reschedule_save_queue() })).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_up({ name: nameOf('hfllm') }) }))
+    await expect(listed(canvasElement).map((li) => li.textContent)).toEqual([
+      expect.stringContaining(nameOf('certs')),
+      expect.stringContaining(nameOf('hfllm')),
+      expect.stringContaining(nameOf('pypy')),
+    ])
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    await expect(body.getByText(hintStart(m.reschedule_order_by_deadline), { exact: false })).toBeVisible()
+  },
+}
+
 /** The words of a hint up to where the link to the course priority stands */
 const hintStart = (message: (inputs: { queue: string }) => string) =>
   message({ queue: '\u2063' }).split('\u2063')[0] ?? ''

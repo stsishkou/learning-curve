@@ -41,7 +41,7 @@ import {
   studyTimeText,
   type ChangePrice,
 } from '../../../shared/ui'
-import { arrange, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
+import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
@@ -142,8 +142,10 @@ function RescheduleForm({
   // The order the person made by moving a row; until then the list follows the deadlines and the course priority as
   // they stand, so a priority changed in Calendars meanwhile shows on return.
   const [ownOrder, setOwnOrder] = useState<string[] | null>(null)
-  const arranged = ownOrder !== null
-  const order = useMemo(() => arrange(plan, ownOrder ?? [], calendars, arranged), [plan, ownOrder, calendars, arranged])
+  const byDefault = useMemo(() => defaultOrder(plan, calendars), [plan, calendars])
+  const order = useMemo(() => arrange(plan, ownOrder ?? [], calendars, ownOrder !== null), [plan, ownOrder, calendars])
+  // Whether the order is the person's, by what the list shows: a row moved and moved back arranges nothing.
+  const arranged = order.join() !== byDefault.join()
   const [deadlines, setDeadlines] = useState<Record<string, string>>({})
   const [paces, setPaces] = useState<Record<string, number>>({})
   const [from, setFrom] = useState(initial)
@@ -531,7 +533,10 @@ function RescheduleForm({
                 rhythms={RHYTHM_OPTIONS}
                 paceOf={(id) => paces[id]}
                 follows={arranged ? null : order.some((id) => deadlineOf(plan, id) !== null) ? 'deadlines' : 'queue'}
-                onMove={(id, by) => setOwnOrder(moveCourse(order, id, by))}
+                onMove={(id, by) => {
+                  const next = moveCourse(order, id, by)
+                  setOwnOrder(next.join() === byDefault.join() ? null : next)
+                }}
                 onDeadline={(id, value) => setDeadlines({ ...deadlines, [id]: value })}
                 onPace={(id, picked) => {
                   const { [id]: _left, ...rest } = paces
