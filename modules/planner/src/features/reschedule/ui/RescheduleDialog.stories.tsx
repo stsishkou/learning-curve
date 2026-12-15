@@ -106,16 +106,70 @@ export const MoveByAnHour: Story = {
   },
 }
 
-/** The same change can be looked at on the calendar first: the dialog hands it over and closes, storing nothing. */
+/**
+ * The same change can be looked at on the calendar first: the dialog hands it over, a move without a price, and stores
+ * nothing. The page parks it while the change is shown.
+ */
 export const ShowsTheChangeOnTheCalendarFirst: Story = {
   args: { onShow: fn() },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: m.reschedule_hour_later() }))
     await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
-    await expect(args.onShow).toHaveBeenCalledWith([{ type: 'events.shift', from: FROM, hours: 1 }])
-    await expect(args.onClose).toHaveBeenCalled()
+    await expect(args.onShow).toHaveBeenCalledWith([{ type: 'events.shift', from: FROM, hours: 1 }], null)
     await expect(args.onApply).not.toHaveBeenCalled()
+  },
+}
+
+/** A re-balance is shown with its price: each course's finish and what is late, the reasons, the causes, the report. */
+export const ARebalanceIsShownWithItsPrice: Story = {
+  args: { onShow: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await waitFor(() => expect(body.getByRole('button', { name: m.reschedule_show() })).toBeEnabled())
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await expect(args.onShow).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ courses: [expect.objectContaining({ calendar: 'hfllm' })] }),
+    )
+  },
+}
+
+/**
+ * Parked while its change is shown, the dialog is out of sight without closing: what was set in it is there again when
+ * the change is taken back to be edited.
+ */
+export const ParkedItKeepsWhatWasSet: Story = {
+  args: { onShow: fn() },
+  render: function Render(args) {
+    const [parked, setParked] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setParked(false)}>
+          {m.preview_edit()}
+        </button>
+        <RescheduleDialog
+          {...args}
+          parked={parked}
+          onShow={(changes, price) => {
+            args.onShow?.(changes, price)
+            setParked(true)
+          }}
+        />
+      </>
+    )
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.reschedule_hour_later() }))
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await pause(300)
+    await expect(args.onClose).not.toHaveBeenCalled()
+    await userEvent.click(body.getByRole('button', { name: m.preview_edit() }))
+    await userEvent.click(await body.findByRole('button', { name: m.reschedule_show() }))
+    await expect(args.onShow).toHaveBeenLastCalledWith([{ type: 'events.shift', from: FROM, hours: 1 }], null)
   },
 }
 

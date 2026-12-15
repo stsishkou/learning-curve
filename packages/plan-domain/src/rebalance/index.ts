@@ -25,9 +25,11 @@ export {
   type RebalanceRequest,
   type RebalanceResult,
   type RebalanceTarget,
+  type RoomWeek,
 } from './types'
 export { MAX_SESSIONS, planRebalance } from './plan'
 export { rebalanceOptions, roomierRequests } from './options'
 export { rebalanceChange } from './change'
 export { movingSessions } from './request'
 export { roomFor, roomOf, type Room, type RoomDay } from './room'
+export { dayBindings, weekBindings, type DayBinding, type WeekBinding } from './binding'

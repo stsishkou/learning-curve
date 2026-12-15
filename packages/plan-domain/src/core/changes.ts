@@ -1391,6 +1391,14 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       for (const id of [change.calendar, ...(change.calendars ?? [])]) {
         if (id && !calendarExists(id)) fail(`Unknown calendar "${id}"`)
       }
+      // A re-balance is worked out on the plan as it was; a session marked done or skipped since stays where it is.
+      if (change.reason === 'rebalance') {
+        const { events } = applyEdits(base, next).plan
+        for (const uid of [...change.moves.map((move) => move.uid), ...(change.splits ?? []).map((s) => s.uid)]) {
+          const event = events.find((e) => e.uid === uid)
+          if (event?.done) fail(`"${event.title}" is done since the re-balance was worked out: it stays where it is`)
+        }
+      }
       return (change.splits ?? []).reduce(
         (sofar, { uid, parts }) => applyOne(base, sofar, { type: 'event.split', uid, parts }, now),
         change.moves.reduce(

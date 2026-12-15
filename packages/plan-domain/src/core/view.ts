@@ -15,4 +15,9 @@ export interface PlanView {
   readonly edited: readonly string[]
   readonly trash: PlanTrash
   readonly history: HistoryView
+  /**
+   * The version of the stored plan this view was read at. Changes worked out on the view name it when they are
+   * stored, and are refused when the plan was written since. Absent where the plan is not stored.
+   */
+  readonly revision?: string | undefined
 }

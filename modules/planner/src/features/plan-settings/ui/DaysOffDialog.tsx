@@ -29,6 +29,7 @@ import {
   dayKindName,
   ownSwitches,
   useDayOffAsk,
+  type ChangePrice,
   type Rebalance,
 } from '../../../shared/ui'
 
@@ -47,6 +48,10 @@ interface Props {
   day?: string | undefined
   /** What the form opens as when it was asked for a kind of time away: the kind and the last day of a range */
   preset?: { kind: DayKind; to?: string | undefined; name?: string | undefined } | undefined
+  /** Present where the calendar can show the days with what they move before they are stored */
+  onShow?: ((changes: PlanChange[], price: ChangePrice | null) => void) | undefined
+  /** Hidden while its change is shown on the calendar, keeping the form as it was */
+  parked?: boolean | undefined
   onClose: () => void
 }
 
@@ -116,7 +121,19 @@ function Entry({
   )
 }
 
-function DaysOff({ plan, open, now, day, preset, onApply, rebalance, onImport, onClose }: Props) {
+function DaysOff({
+  plan,
+  open,
+  now,
+  day,
+  preset,
+  onApply,
+  rebalance,
+  onImport,
+  onShow,
+  parked = false,
+  onClose,
+}: Props) {
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
@@ -209,7 +226,7 @@ function DaysOff({ plan, open, now, day, preset, onApply, rebalance, onImport, o
 
   return (
     <Modal
-      open={open}
+      open={open && !parked}
       title={m.days_off()}
       closeLabel={m.close()}
       meta={m.days_off_hint()}
@@ -225,7 +242,8 @@ function DaysOff({ plan, open, now, day, preset, onApply, rebalance, onImport, o
           </Button>
         </>
       }
-      onClose={onClose}
+      // Parking closes the native dialog too, and its close event must not end the form.
+      onClose={parked ? () => undefined : onClose}
     >
       <div className="grid gap-4">
         {entries.length === 0 ? (
@@ -325,7 +343,14 @@ function DaysOff({ plan, open, now, day, preset, onApply, rebalance, onImport, o
               value={switchesOf({ kind, ...own }, plan.meta.away)}
               onChange={(next) => setOwn(ownSwitches(next, usual))}
             />
-            {after && <DayOffAsk ask={ask} plan={plan} after={after} />}
+            {after && (
+              <DayOffAsk
+                ask={ask}
+                plan={plan}
+                after={after}
+                onShow={onShow && ((price) => onShow([{ type: 'day.save', entry: draft, ...ask.follow }], price))}
+              />
+            )}
             {error && (
               <p className="text-[13px] text-today-ink" role="alert">
                 {error}

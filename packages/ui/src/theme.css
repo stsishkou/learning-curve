@@ -137,11 +137,60 @@
   }
 }
 
+/* Motion: every duration and easing on screen comes from here, and the Web Animations API reads the same values
+   (motionToken in motion.ts). Reduced motion keeps fades short and drops travel: nothing slides across the screen. */
+:root {
+  --lc-dur-tap: 100ms;
+  --lc-dur-layer: 150ms;
+  --lc-dur-enter: 180ms;
+  --lc-dur-step: 260ms;
+  --lc-dur-travel: 400ms;
+  --lc-dur-mark: 700ms;
+  --lc-dur-glow: 1200ms;
+  --lc-ease-move: cubic-bezier(0.42, 0, 0.58, 1);
+  --lc-ease-arrive: cubic-bezier(0, 0, 0.58, 1);
+  --lc-ease-leave: cubic-bezier(0.42, 0, 1, 1);
+  @media (prefers-reduced-motion: reduce) {
+    --lc-dur-layer: 100ms;
+    --lc-dur-travel: 0ms;
+  }
+}
+
 @keyframes lc-rise {
   from {
     opacity: 0;
     translate: 0 4px;
   }
+}
+
+/* A card that came into view rises into its place. */
+.lc-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lc-rise var(--lc-dur-enter) var(--lc-ease-arrive);
+  }
+}
+
+/* A re-plan just stored, in the week on screen: each old slot fades out and each moved session loses its ring, so
+   the eye can follow what moved. Neither moves anything, so reduced motion keeps both. */
+@keyframes lc-afterglow {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lc-landed {
+  from {
+    box-shadow: 0 0 0 2px var(--focus);
+  }
+}
+.lc-afterglow {
+  animation: lc-afterglow var(--lc-dur-glow) var(--lc-ease-leave) forwards;
+}
+/* lc-rise stays in the list, spent: were it to leave and come back when the ring ends, a block that has landed would
+   rise in a second time. */
+.lc-landed {
+  animation:
+    lc-rise 0s,
+    lc-landed var(--lc-dur-glow) var(--lc-ease-leave);
 }
 
 /* An event just marked done: its check springs in and the card glows once in the colour of done. Without motion
@@ -246,19 +295,16 @@
 .lc-layer {
   opacity: 0;
   transition-property: opacity, scale, display, overlay;
-  transition-duration: 150ms;
-  transition-timing-function: ease-out;
+  transition-duration: var(--lc-dur-layer);
+  transition-timing-function: var(--lc-ease-arrive);
   transition-behavior: allow-discrete;
   @media (prefers-reduced-motion: no-preference) {
     scale: 0.97;
   }
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 100ms;
-  }
   &::backdrop {
     opacity: 0;
     transition-property: opacity, display, overlay;
-    transition-duration: 150ms;
+    transition-duration: var(--lc-dur-layer);
     transition-behavior: allow-discrete;
   }
 }
@@ -338,10 +384,10 @@
 }
 html:active-view-transition-type(lc-slide) {
   &::view-transition-old(lc-calendar) {
-    animation: 260ms ease-in-out both lc-slide-out;
+    animation: var(--lc-dur-step) var(--lc-ease-move) both lc-slide-out;
   }
   &::view-transition-new(lc-calendar) {
-    animation: 260ms ease-in-out both lc-slide-in;
+    animation: var(--lc-dur-step) var(--lc-ease-move) both lc-slide-in;
   }
 }
 html:active-view-transition-type(lc-forward) {

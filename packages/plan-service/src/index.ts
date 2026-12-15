@@ -8,6 +8,7 @@ export {
   parseCalendarClient,
   parseConnection,
   parseChanges,
+  parseChangesOver,
   parseCursor,
   parseFileRef,
   parseFileRename,
@@ -61,5 +62,5 @@ export { MAX_PAGES, MAX_REDIRECTS, type IntakeService } from './services/intake'
 export type { LibraryService, PlanFileSave } from './services/library'
 export type { AppendOptions, NotesService, NotesView } from './services/notes'
 export type { OtherCalendars, OtherCalendarsService } from './services/others'
-export type { PlanFeed, PlanRebuild, PlanService } from './services/plans'
+export type { ApplyOptions, PlanFeed, PlanRebuild, PlanService } from './services/plans'
 export type { RebalanceService } from './services/rebalance'

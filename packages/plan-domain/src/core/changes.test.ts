@@ -988,6 +988,29 @@ describe('planned finish', () => {
     expect(() => parseChange({ ...EXAMPLES['course.add'], finish: '2027-02-30' })).toThrow(/finish/)
   })
 
+  test('a re-balance never moves or splits a session done or skipped since it was worked out', () => {
+    const slot = { start: '2026-12-29T20:00', end: '2026-12-29T21:00' }
+    const moved: PlanChange = { type: 'events.move', moves: [{ uid: SESSION, ...slot }], reason: 'rebalance' }
+    const halves = splitInHalves(
+      itemAt(
+        base.events.filter((e) => e.uid === SESSION),
+        0,
+      ),
+    )
+    if (!halves) throw new Error('the session cannot be split')
+    const split: PlanChange = { type: 'events.move', moves: [], reason: 'rebalance', splits: [halves] }
+    const done = apply([{ type: 'event.patch', uid: SESSION, patch: { done: true } }])
+    const skipped = apply([{ type: 'event.patch', uid: SESSION, patch: { done: true, skipped: true } }])
+    for (const edits of [done, skipped]) {
+      expect(() => apply([moved], edits)).toThrow(/done/)
+      expect(() => apply([split], edits)).toThrow(/done/)
+    }
+    // A move asked by name is the person's own: it may still move a done session.
+    const byHand: PlanChange = { type: 'events.move', moves: [{ uid: SESSION, ...slot }] }
+    expect(find(planOf(apply([byHand], done)), SESSION)?.start).toBe(slot.start)
+    expect(find(planOf(apply([moved])), SESSION)?.start).toBe(slot.start)
+  })
+
   test('moving, re-balancing or shifting sessions never changes a planned finish', () => {
     const course = apply([EXAMPLES['course.add']])
     const id = newCourse(course)

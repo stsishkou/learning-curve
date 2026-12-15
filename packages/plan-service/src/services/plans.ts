@@ -44,6 +44,14 @@ export interface PlanFeed {
   readonly revisions: Revisions
 }
 
+/** How changes are stored: from which calendar app, and over which revision of the plan they were worked out on. */
+export interface ApplyOptions {
+  /** The calendar app they were made in, when not here */
+  readonly source?: StepSource | undefined
+  /** The revision of the view they were worked out on: a plan written since answers `stale`, storing nothing */
+  readonly over?: PlanRevision | undefined
+}
+
 /**
  * The plan of the actor a call is made for: a person's first own plan, or the host's public plan for anyone else.
  * No plan id crosses it. Every method can answer `signed-out` (nobody is signed in and no plan is public) or
@@ -62,13 +70,12 @@ export interface PlanService {
   readonly revision: (actor: Actor) => Promise<Result<PlanRevision | null, PlanFailure>>
   /**
    * Stores the changes in order, each a step of the history, and answers the plan they give. None is stored when
-   * one does not fit: `invalid` names it by its place in `changes`. `source` is the calendar app they were made in,
-   * when not here.
+   * one does not fit: `invalid` names it by its place in `changes`.
    */
   readonly apply: (
     actor: Actor,
     changes: readonly PlanChange[],
-    source?: StepSource,
+    options?: ApplyOptions,
   ) => Promise<Result<PlanView, PlanFailure>>
   /** What the changes would do to the plan; nothing is stored, so a reader may ask too. */
   readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<UpdatePreview, PlanFailure>>
@@ -99,7 +106,7 @@ function dated(plan: Plan, stored: Plan): Plan {
 }
 
 const viewOf = (
-  plan: Pick<StoredPlan, 'id' | 'base' | 'edits' | 'history' | 'plan'>,
+  plan: Pick<StoredPlan, 'id' | 'base' | 'edits' | 'history' | 'plan' | 'revision'>,
   access: PlanAccess,
   now: number,
 ): PlanView => ({
@@ -109,6 +116,7 @@ const viewOf = (
   edited: editedUids(plan.edits),
   trash: trashOf(plan.base, plan.edits, now),
   history: historyView(historyFor(plan.history, plan.edits)),
+  revision: plan.revision,
 })
 
 const invalid = (index: number, err: unknown): PlanFailure => ({
@@ -161,7 +169,8 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     const saved = await ports.plans.save(stored.id, { edits: kept, history, plan }, stored.revision)
     if (!saved.ok) return fail({ kind: 'conflict' })
     await revised(stored.id, plan)
-    return ok({ view: viewOf({ ...stored, edits: kept, history, plan }, 'owner', now), orphans: result.orphans })
+    const view = viewOf({ ...stored, edits: kept, history, plan, revision: saved.value }, 'owner', now)
+    return ok({ view, orphans: result.orphans })
   }
 
   /** A write that answers the plan, followed by `afterSave` once it was saved. */
@@ -193,10 +202,11 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok(ports.host.writable() ? await ports.plans.revision(place.value.id) : null)
     },
 
-    apply: (actor, changes, source) =>
+    apply: (actor, changes, { source, over } = {}) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
+        if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
         const { base } = stored.value
         const now = ports.clock.now()
         let history = historyFor(stored.value.history, stored.value.edits)
@@ -236,7 +246,7 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
         const history = trimHistory(historyFor(stored.value.history, edits))
         const saved = await ports.plans.save(stored.value.id, { edits, history, plan }, revision)
         if (!saved.ok) return fail({ kind: 'conflict' })
-        return ok(viewOf({ ...stored.value, history }, 'owner', ports.clock.now()))
+        return ok(viewOf({ ...stored.value, history, revision: saved.value }, 'owner', ports.clock.now()))
       }),
 
     rebuild: (actor) =>

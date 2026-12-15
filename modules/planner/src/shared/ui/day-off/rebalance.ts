@@ -5,6 +5,7 @@ import {
   studyTimeOf,
   type MoveCause,
   type RebalanceAnswer,
+  type RebalanceReport,
   type RebalanceRequest,
 } from '@lc/plan-domain/rebalance'
 
@@ -27,7 +28,14 @@ export interface CourseCost {
 }
 
 export type AroundOutcome =
-  | { kind: 'ready'; moves: SessionMove[]; courses: CourseCost[]; causes: Record<string, MoveCause> }
+  | {
+      kind: 'ready'
+      moves: SessionMove[]
+      courses: CourseCost[]
+      causes: Record<string, MoveCause>
+      /** Each course's report, in turn: its room and its reasons */
+      reports: RebalanceReport[]
+    }
   | { kind: 'no-room'; unplaced: number }
 
 /**
@@ -79,6 +87,7 @@ export async function rebalanceAround(
   const moves: SessionMove[] = []
   const courses: CourseCost[] = []
   const causes: Record<string, MoveCause> = {}
+  const reports: RebalanceReport[] = []
   for (const [index, calendar] of calendars.entries()) {
     if (cancelled?.()) return null
     onStep?.(index)
@@ -101,6 +110,7 @@ export async function rebalanceAround(
     if (report.unplaced > 0) return { kind: 'no-room', unplaced: report.unplaced }
     moves.push(...answer.moves)
     Object.assign(causes, report.causes)
+    reports.push(report)
     current = withMoves(current, answer.moves)
     courses.push({
       calendar,
@@ -113,5 +123,5 @@ export async function rebalanceAround(
       quicker,
     })
   }
-  return { kind: 'ready', moves, courses, causes }
+  return { kind: 'ready', moves, courses, causes, reports }
 }

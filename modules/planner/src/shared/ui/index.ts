@@ -24,3 +24,21 @@ export { DayOffAskDialog } from './day-off/DayOffAskDialog'
 export { askedChanges, withFollow, type AskedChanges } from './day-off/asked'
 export { rebalanceAround, type AroundOutcome, type CourseCost, type Rebalance } from './day-off/rebalance'
 export { planWithBusyDay, useDayOffAsk, type DayOffAskState, type DayOffChoice } from './day-off/use-ask'
+export { ChangeList, weekText } from './change-preview/ChangeList'
+export { ChangeWeeks, bindingText } from './change-preview/ChangeWeeks'
+export {
+  priceOfAnswer,
+  priceOfAround,
+  type ChangePrice,
+  type CoursePrice,
+  type ShownChange,
+  type ShownSource,
+} from './change-preview/price'
+export {
+  changeGroups,
+  changeStart,
+  weekRows,
+  type ChangeGroup,
+  type ChangeRow,
+  type WeekRow,
+} from './change-preview/rows'

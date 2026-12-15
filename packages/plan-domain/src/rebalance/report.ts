@@ -46,8 +46,8 @@ function runs(mondays: string[]): { from: string; to: string }[] {
 }
 
 /**
- * What the re-balance gives and why it cannot give more: the finish, the heaviest week and day, the weeks over the
- * budget, the binding facts in the room (full weeks, days off, days at the day limit, a deadline too close, a lab
+ * What the re-balance gives and why it cannot give more: the finish, the heaviest week and day, each week's room up to
+ * the finish, the weeks over the budget, the binding facts in the room (full weeks, days off, days at the day limit, a deadline too close, a lab
  * without a two-hour block, the limit of the horizon, a search stopped by its time limit), and for each moved
  * session what was wrong with the slot it left.
  */
@@ -133,6 +133,18 @@ export function reportOf(input: ReportInput): RebalanceReport {
   if (left.some((e) => e !== lab)) reasons.push({ kind: 'limit' })
   if (!provenBest) reasons.push({ kind: 'not-proven', gap })
 
+  const free = new Map<string, number>()
+  for (const d of room.days) free.set(d.week, (free.get(d.week) ?? 0) + d.cap)
+  const lastWeek = weekOf(until)
+  const roomWeeks = [...room.weeks]
+    .filter(([week]) => week <= lastWeek)
+    .map(([week, budgetRoom]) => ({
+      week,
+      left: round(budgetRoom.left),
+      free: round(free.get(week) ?? 0),
+      used: round(perWeek.get(week) ?? 0),
+    }))
+
   return {
     finish,
     finishBefore: last ? dayOf(last.start) : null,
@@ -150,6 +162,7 @@ export function reportOf(input: ReportInput): RebalanceReport {
     causes: Object.fromEntries(
       [...moves, ...(input.split ?? []).map((s) => s.session)].map(({ uid }) => [uid, room.causes.get(uid) ?? 'pace']),
     ),
+    weeks: roomWeeks,
   }
 }
 
@@ -189,5 +202,10 @@ export function wholeOf(
     provenBest: reports.every((r) => r.provenBest),
     reasons: sessions.length ? [...reasons.values()] : [{ kind: 'nothing-to-move' }],
     causes: Object.fromEntries(reports.flatMap((r) => Object.entries(r.causes))),
+    // One shared room: the weeks of the course whose finish is latest reach the furthest.
+    weeks: reports.reduce<RebalanceReport['weeks']>(
+      (longest, r) => ((r.weeks?.length ?? 0) > (longest?.length ?? 0) ? r.weeks : longest),
+      undefined,
+    ),
   }
 }

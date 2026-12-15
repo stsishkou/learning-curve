@@ -79,6 +79,20 @@ export interface RebalanceReport {
   reasons: RebalanceReason[]
   /** Why each moved session left its slot, by uid */
   causes: Record<string, MoveCause>
+  /** The room of each week from the first day to the finish, in order: what the moving sessions had and used */
+  weeks?: RoomWeek[] | undefined
+}
+
+/**
+ * One week of a re-balance's room, `week` its Monday: the budget hours `left` after everything that stays, the `free`
+ * hours of its study windows (the day limit, days off and busy time taken out), and the hours the moving sessions
+ * `used` there after the re-balance
+ */
+export interface RoomWeek {
+  week: string
+  left: number
+  free: number
+  used: number
 }
 
 /** One course of a re-balance of several, and its report in the shared result */

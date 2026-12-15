@@ -414,7 +414,9 @@ export const TwoCoursesInOrder: Story = {
     const review = await within(canvasElement.ownerDocument.body).findByRole('dialog')
     const { diff } = previewUpdate(plan, expected)
     // The dialog grows in: its content is visible once that is over.
-    await waitFor(() => expect(within(review).getByText(m.file_changed({ count: diff.changed.length }))).toBeVisible())
+    await waitFor(() =>
+      expect(within(review).getByText(m.reschedule_list({ count: diff.changed.length }))).toBeVisible(),
+    )
     await userEvent.click(within(review).getByRole('button', { name: m.reschedule_apply() }))
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
     await expect(args.onChangeAll).toHaveBeenCalledWith(expected)

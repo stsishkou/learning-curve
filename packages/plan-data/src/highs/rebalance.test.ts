@@ -591,6 +591,21 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
     expect(result.report.finish).toBe('2026-12-08')
   })
 
+  test('the room of each week to the finish: the budget left, the free hours of the windows and the hours used', async () => {
+    // Another course takes 10 of the 12 hours of the week of 14 December in the evenings, outside the windows.
+    const sessions = course(10, () => 0.5, MONDAY + 7 * DAY)
+    const evenings = Array.from({ length: 5 }, (_, k) =>
+      event('c1', `c1-${k}`, parseLocal('2026-12-14T17:00') + k * DAY, 2 * HOUR),
+    )
+    const plan = planOf([...sessions, ...evenings])
+    const { report } = await rebalance(plan, rhythmRequest('c0', '2026-12-07', 1))
+    expect(report.weeks).toEqual([
+      { week: '2026-12-14', left: 2, free: 15, used: 2 },
+      { week: '2026-12-21', left: 12, free: 15, used: 5 },
+      { week: '2026-12-28', left: 12, free: 15, used: 3 },
+    ])
+  })
+
   test('under a day limit no day holds more than the limit', async () => {
     const base = planOf(course(8, () => 0.5))
     const plan = { ...base, meta: { ...base.meta, dayLimit: 1 } }

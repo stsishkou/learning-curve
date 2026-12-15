@@ -3,6 +3,7 @@ import type { Plan, PlanChange } from '@lc/plan-domain'
 import { Button, Modal } from '@lc/ui'
 import { useState } from 'react'
 
+import type { ChangePrice } from '../change-preview/price'
 import { withFollow, type AskedChanges } from './asked'
 import { DayOffAsk } from './DayOffAsk'
 import type { Rebalance } from './rebalance'
@@ -16,6 +17,10 @@ interface Props {
   rebalance?: Rebalance | undefined
   /** Stores the changes in order, each a step, rejecting with the reason */
   onKeep: (changes: PlanChange[]) => Promise<void>
+  /** Present where the calendar can show the change with what the answer moves before it is stored */
+  onShow?: ((changes: PlanChange[], price: ChangePrice | null) => void) | undefined
+  /** Hidden while its change is shown on the calendar, keeping the answer chosen in it */
+  parked?: boolean | undefined
   onClose: () => void
 }
 
@@ -28,7 +33,7 @@ export function DayOffAskDialog({ asked, ...rest }: Props) {
   return asked && <Asking key={asked.changes.map((change) => JSON.stringify(change)).join()} asked={asked} {...rest} />
 }
 
-function Asking({ plan, asked, rebalance, onKeep, onClose }: Props & { asked: AskedChanges }) {
+function Asking({ plan, asked, rebalance, onKeep, onShow, parked = false, onClose }: Props & { asked: AskedChanges }) {
   const ask = useDayOffAsk(rebalance, plan, asked.after, asked.start, true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -48,10 +53,11 @@ function Asking({ plan, asked, rebalance, onKeep, onClose }: Props & { asked: As
 
   return (
     <Modal
-      open
+      open={!parked}
       title={m.day_off_ask_title()}
       closeLabel={m.close()}
-      onClose={onClose}
+      // Parking closes the native dialog too, and its close event must not end the ask.
+      onClose={parked ? () => undefined : onClose}
       footer={
         <>
           <Button type="button" onClick={onClose}>
@@ -65,7 +71,12 @@ function Asking({ plan, asked, rebalance, onKeep, onClose }: Props & { asked: As
     >
       <div className="grid min-w-0 gap-3">
         <p className="text-[13.5px] text-muted">{m.day_off_ask_intro()}</p>
-        <DayOffAsk ask={ask} plan={plan} after={asked.after} />
+        <DayOffAsk
+          ask={ask}
+          plan={plan}
+          after={asked.after}
+          onShow={onShow && ((price) => onShow(withFollow(plan, asked.changes, ask.follow, ask.slide), price))}
+        />
         {error && (
           <p className="text-[13px] text-today-ink" role="alert">
             {error}

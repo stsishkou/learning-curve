@@ -36,6 +36,11 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-what-stays** (holds) Reviews, done sessions and sessions before the first day never move.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session at 21:00 whose day stays keeps 21:00, and reviews never move"
   Why: a review's spacing follows the module it reviews, not the course's rhythm.
+- **RB-stays-stored** (holds) A re-balance that would move or split a session marked done or skipped after it was
+  worked out is refused when it is stored, whoever stores it.
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a re-balance never moves or splits a session done or skipped since it was worked out"
+  Why: a session is marked done from the Mac or the Focus page while a preview stands; storing that preview must not
+  move it (review of the preview, 15 Dec).
 - **RB-under-way-stays** (holds) A session under way, started and not yet ended, never moves, and its slot stays
   taken; the rest of its day is still room. A session taken ahead is one.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session taken ahead and under way stays where it is: a re-balance from today moves only the rest"
@@ -247,6 +252,10 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ACardPerCourse:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralWithNothingToChange:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralGainingNothing:"
+- **RB-preview-on-grid** (holds) A re-balance can be shown on the calendar before it is stored, with each course's
+  finish before and after, its weeks and their room, and the reasons where they bind ([change-preview.md](change-preview.md)).
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the room of each week to the finish: the budget left, the free hours of the windows and the hours used"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ARebalanceIsShownWithItsPrice"
 - **RB-busy-calendar** (holds) The person's calendar is read for busy time. When it does not answer, its busy time is
   left out. It is never written to.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "a calendar that does not answer leaves the busy time out, and none is read without an address"

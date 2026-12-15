@@ -367,7 +367,8 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose. Several
   courses that share the time go in one call (\`also\`, in order of priority), and their moves are one step. A
   session no free stretch before the deadline holds whole comes back in \`splits\` as sittings, and the report says
-  why: tell the person before applying it.
+  why: tell the person before applying it. A session marked done or skipped after the re-balance was worked out
+  stops it: work it out again.
 - **A course is dropped**: \`event.remove\` for each session that is not done. Removing a calendar is left to the
   person.
 - **Renaming**: \`event.patch\` with \`title\`, keeping the naming pattern.

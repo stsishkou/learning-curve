@@ -20,7 +20,9 @@ interface Props {
 const colorOf = (p: Plan, id: string) => p.calendars.find((c) => c.id === id)?.color
 /** The day and hours of an event, as a row of a change list shows them. */
 export const slotText = (e: PlanEvent) =>
-  `${fmtDay(parseLocal(e.start))} ${hm(parseLocal(e.start))}–${hm(parseLocal(e.end))}`
+  e.allDay
+    ? `${fmtDay(parseLocal(e.start))} ${m.all_day()}`
+    : `${fmtDay(parseLocal(e.start))} ${hm(parseLocal(e.start))}–${hm(parseLocal(e.end))}`
 
 /** The one thing worth saying about a change, the most visible first. */
 export function changeText(was: PlanEvent, now: PlanEvent): string {

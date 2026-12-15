@@ -313,7 +313,7 @@ export function createCalendarSyncService(ports: PlanPorts, plans: PlanService):
       sync,
       plan: () => planOf(actor),
       take: async (changes) => {
-        surely(await plans.apply(actor, changes, id))
+        surely(await plans.apply(actor, changes, { source: id }))
       },
       keep: () => ports.syncState.saveCalendarSync(place.id, id, sync),
       now: () => ports.clock.now(),

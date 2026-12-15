@@ -57,7 +57,7 @@ import {
   typeDateTime,
 } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
@@ -71,7 +71,21 @@ import { PlannerPage, type PlannerUrl } from './PlannerPage'
  * Stands in for the app: keeps the URL state in memory and stores changes with the same reducer the server uses,
  * so everything on the page works and nothing is saved.
  */
-function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { seed?: PlanChange[] }) {
+/**
+ * A write another client makes while the page is open, as the Mac app marks a session done: `quiet` keeps it on the
+ * server only, as a page that has not asked again since has not seen it.
+ */
+const elsewhere: { write: ((change: PlanChange, quiet?: boolean) => void) | null } = { write: null }
+
+function Host({
+  seed = [],
+  keeps = false,
+  ...props
+}: ComponentProps<typeof PlannerPage> & {
+  seed?: PlanChange[]
+  /** Stores what the page sends, as a server does, with a revision that moves with each write */
+  keeps?: boolean
+}) {
   const { plan: hostPlan, url } = props
   const base = hostPlan.view.plan
   const [search, setSearch] = useState(url.search)
@@ -88,6 +102,27 @@ function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { se
     held.current = next
     setHistory(next)
   }
+  const [writes, setWrites] = useState(0)
+  const written = useRef(0)
+  const store = (changes: readonly PlanChange[], quiet = false) => {
+    let next = held.current
+    for (const change of changes) {
+      const before = historyEdits(next)
+      next = recordChange(next, applyEdits(base, before).plan, change, applyChange(base, before, change))
+    }
+    held.current = next
+    written.current += 1
+    if (quiet) return
+    setHistory(next)
+    setWrites(written.current)
+  }
+  useEffect(() => {
+    if (!keeps) return undefined
+    elsewhere.write = (change, quiet) => store([change], quiet)
+    return () => {
+      elsewhere.write = null
+    }
+  })
   const edits = historyEdits(history)
   const view = useMemo<PlanView>(
     () => ({
@@ -96,8 +131,9 @@ function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { se
       edited: [...hostPlan.view.edited, ...editedUids(edits)],
       trash: trashOf(base, edits),
       history: historyView(history),
+      ...(keeps ? { revision: `r${writes}` } : {}),
     }),
-    [hostPlan.view, base, edits, history],
+    [hostPlan.view, base, edits, history, keeps, writes],
   )
   return (
     <PlannerPage
@@ -110,7 +146,20 @@ function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { se
           const before = historyEdits(prev)
           keep(recordChange(prev, applyEdits(base, before).plan, change, applyChange(base, before, change)))
         },
-        changeAll: hostPlan.changeAll,
+        changeAll: keeps
+          ? async (changes) => {
+              await hostPlan.changeAll(changes)
+              store(changes)
+            }
+          : hostPlan.changeAll,
+        changeOver: keeps
+          ? async (changes, over) => {
+              await hostPlan.changeOver?.(changes, over)
+              if (over !== `r${written.current}`) return 'stale'
+              store(changes)
+              return 'stored'
+            }
+          : hostPlan.changeOver,
         travel: async (cursor) => {
           await hostPlan.travel(cursor)
           keep(travel(held.current, cursor))
@@ -2134,6 +2183,233 @@ export const RedOnlyForNowLateAndMissed: Story = {
   },
 }
 
+/** Reschedule open on the fixture's week, an hour later asked and shown on the calendar. */
+async function showAnHourLater(canvasElement: HTMLElement) {
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.click(await body.findByRole('button', { name: m.reschedule_hour_later() }))
+  await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+  await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+}
+
+/**
+ * A change shown from Reschedule stands beside the grid in place of the side panels, the dialog parked: choosing a
+ * row of a later week turns the calendar to it and lights its block, pointing at a block lights its row, **Изменить**
+ * opens the dialog again as it was, and **Отбросить** drops the change and the dialog.
+ */
+export const AShownChangeStandsBesideTheGrid: Story = {
+  globals: DESKTOP,
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }) },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await showAnHourLater(canvasElement)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    await expect(side).toBeVisible()
+    await expect(canvasElement.querySelector('[data-panel="insights"]')).toBeNull()
+    const rows = [...side.querySelectorAll<HTMLElement>('button[data-change-row]')]
+    const later = rows.at(-1)
+    if (!later) throw new Error('no rows')
+    const uid = later.dataset.changeRow ?? ''
+    await userEvent.click(later)
+    const block = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(`[data-proposed="${CSS.escape(uid)}"]`)
+      if (!found) throw new Error('the week did not turn')
+      return found
+    })
+    await expect(block).toHaveAttribute('data-lit')
+    // Chosen, it stays lit when the pointer leaves its row, and again once a block pointed at is left.
+    await userEvent.unhover(later)
+    await expect(block).toHaveAttribute('data-lit')
+    await expect(later).toHaveAttribute('data-lit')
+    const another = [...canvasElement.querySelectorAll<HTMLElement>('[data-proposed]')].find((b) => b !== block)
+    if (another) {
+      await userEvent.hover(another)
+      await waitFor(() =>
+        expect(side.querySelector(`[data-change-row="${CSS.escape(another.dataset.proposed ?? '')}"]`)).toHaveAttribute(
+          'data-lit',
+        ),
+      )
+      await userEvent.unhover(another)
+      await waitFor(() => expect(later).toHaveAttribute('data-lit'))
+    }
+    await userEvent.click(within(side).getByRole('button', { name: m.preview_edit() }))
+    const again = await body.findByRole('dialog')
+    await waitFor(() => expect(again).toBeVisible())
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview="panel"]')).not.toBeNull())
+    const shown = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+    if (!shown) throw new Error('no side')
+    await userEvent.click(within(shown).getByRole('button', { name: m.timeline_discard() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+  },
+}
+
+/**
+ * Stored, the change is not worked out again on the plan it made: from **Применить** until the stored plan is on the
+ * page, a session shown an hour later stays an hour later, never two.
+ */
+export const AStoredChangeIsNotWorkedOutAgain: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }),
+    plan: { ...meta.args.plan, changeOver: fn(async () => 'stored' as const) },
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement, args }) => {
+    await showAnHourLater(canvasElement)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    const block = canvasElement.querySelector<HTMLElement>('[data-proposed]')
+    if (!block) throw new Error('no moved block')
+    const uid = block.dataset.proposed ?? ''
+    const shownAt = block.style.top
+    const seen: string[] = []
+    let watching = true
+    const watch = () => {
+      for (const found of canvasElement.querySelectorAll<HTMLElement>(`[data-proposed="${CSS.escape(uid)}"]`)) {
+        seen.push(found.style.top)
+      }
+      if (watching) requestAnimationFrame(watch)
+    }
+    watch()
+    await userEvent.click(within(side).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    watching = false
+    await expect(new Set(seen)).toEqual(new Set([shownAt]))
+    await expect(args.plan.changeOver).toHaveBeenCalledWith(expect.anything(), 'r0')
+  },
+}
+
+/**
+ * A change shown over a plan that was written since, as the Mac app marks a session done, is not stored: the panel
+ * says the plan changed and **Пересчитать** brings back the form, worked out again on the plan as it is now. When
+ * the page has not seen the write yet, the server refuses it and the panel says the same.
+ */
+const rename = (title: string): PlanChange => ({ type: 'plan.rename', title })
+
+export const AChangeOverAnOlderPlanIsWorkedOutAgain: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }),
+    plan: { ...meta.args.plan, changeOver: fn(async () => 'stored' as const) },
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const sidePanel = async () =>
+      waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+        if (!found) throw new Error('no side')
+        return found
+      })
+    const apply = async () =>
+      userEvent.click(within(await sidePanel()).getByRole('button', { name: m.reschedule_apply() }))
+    const sayStale = async () => {
+      await waitFor(async () => expect(within(await sidePanel()).getByText(m.preview_stale())).toBeVisible())
+      await expect(within(await sidePanel()).queryByRole('button', { name: m.reschedule_apply() })).toBeNull()
+    }
+    const workOutAgain = async () => {
+      await userEvent.click(within(await sidePanel()).getByRole('button', { name: m.preview_recompute() }))
+      await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+      await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
+    }
+    await showAnHourLater(canvasElement)
+    // Not seen by the page yet: the server refuses it.
+    elsewhere.write?.(rename('Marked elsewhere'), true)
+    await apply()
+    await sayStale()
+    await expect(args.plan.changeOver).toHaveBeenCalledTimes(1)
+    await workOutAgain()
+
+    // Seen by the page while shown: the panel says so before anything is sent.
+    elsewhere.write?.(rename('Read again'))
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await sidePanel()
+    elsewhere.write?.(rename('Marked elsewhere again'))
+    await sayStale()
+    await expect(args.plan.changeOver).toHaveBeenCalledTimes(1)
+    await workOutAgain()
+
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await apply()
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    await expect(args.plan.changeOver).toHaveBeenLastCalledWith(expect.anything(), 'r3')
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+  },
+}
+
+/** In the narrowest window with a side column, 1024 px, the whole week stands beside the preview, Monday included. */
+export const AShownChangeKeepsTheWholeWeek: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }) },
+  play: async ({ canvasElement }) => {
+    await showAnHourLater(canvasElement)
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview="panel"]')).toBeVisible())
+    const scroller = canvasElement.querySelector<HTMLElement>('.lc-calendar .snap-x')
+    if (!scroller) throw new Error('no grid')
+    await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth)
+  },
+}
+
+/** On a phone the change is a sheet under the calendar; **Применить** stores it and the sheet goes. */
+export const AShownChangeOnAPhone: Story = {
+  globals: PHONE,
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }) },
+  play: async ({ canvasElement, args }) => {
+    await showAnHourLater(canvasElement)
+    const sheet = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="sheet"]')
+      if (!found) throw new Error('no sheet')
+      return found
+    })
+    await expect(sheet).toBeVisible()
+    // The calendar comes into sight above the sheet, past the phone's home card.
+    await waitFor(async () => {
+      const grid = canvasElement.querySelector<HTMLElement>('.lc-calendar')?.getBoundingClientRect()
+      await expect(grid?.top).toBeGreaterThanOrEqual(0)
+      await expect(grid?.top ?? Infinity).toBeLessThan(sheet.getBoundingClientRect().top - 120)
+    })
+    await expect(canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')).not.toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await userEvent.click(within(sheet).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalled())
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    // The old slots in the week on screen fade out where the sessions were.
+    await expect(canvasElement.querySelector('[data-afterglow]')).not.toBeNull()
+  },
+}
+
+/** The phone's home without its countdown, which ticks on its own. */
+const homeText = (home: HTMLElement) => home.textContent.replaceAll(/\d+\s*(ч|мин)/g, '')
+
+/**
+ * On a phone the day at the top stays the day as stored while a change is shown, out of reach like the bars: a shown
+ * change has moved nothing yet, so it neither moves what is next nor closes the day, and reminders keep their times.
+ */
+export const TheHomeKeepsTheStoredDayWhileAChangeIsShown: Story = {
+  globals: PHONE,
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(startOfDay(nowMinsk())) }) },
+  play: async ({ canvasElement }) => {
+    const home = canvasElement.querySelector<HTMLElement>('[data-region="home"]')
+    if (!home) throw new Error('no home')
+    const before = homeText(home)
+    const height = Math.round(home.getBoundingClientRect().height)
+    await showAnHourLater(canvasElement)
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview="sheet"]')).not.toBeNull())
+    await expect(home.closest('[inert]')).not.toBeNull()
+    await expect(homeText(home)).toBe(before)
+    await expect(Math.round(home.getBoundingClientRect().height)).toBe(height)
+  },
+}
+
 /** A course with three sessions from the day after tomorrow on, whatever day the stand is opened. */
 const takenAt = nowMinsk()
 const aheadAt = (days: number, hour: number) => toLocalString(startOfDay(takenAt) + days * DAY + hour * HOUR)
@@ -2182,5 +2458,103 @@ export const OfferAfterTakeAhead: Story = {
     await waitFor(() =>
       expect(neverAnswers).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ calendar: 'hfllm' })),
     )
+  },
+}
+
+/**
+ * The bars that wait for an answer above the calendar stay where they are from the change shown to its landing, only
+ * out of reach while it is shown: the calendar never moves under the preview or its fading rings.
+ */
+export const TheCalendarStaysPutFromShowToLanded: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }),
+    plan: {
+      ...meta.args.plan,
+      view: { ...viewOf('owner', fixtureEdited), plan: withAhead },
+      changeOver: fn(async () => 'stored' as const),
+    },
+    abilities: { rebalance: neverAnswers },
+  },
+  render: (args) => <Host {...args} keeps seed={takenAhead ? [takenAhead] : []} />,
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+    if (!calendar) throw new Error('no calendar')
+    const offer = m.pull_offer_title({ title: 'Ahead (1/3)' })
+    await waitFor(() => expect(canvasElement.textContent).toContain(offer))
+    const before = Math.round(calendar.getBoundingClientRect().top)
+    await showAnHourLater(canvasElement)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    await expect(Math.round(calendar.getBoundingClientRect().top)).toBe(before)
+    await expect(canvasElement.textContent).toContain(offer)
+    await expect(canvasElement.querySelector('[data-notices]')?.closest('[inert]')).not.toBeNull()
+    const tops: number[] = []
+    let watching = true
+    const watch = () => {
+      if (canvasElement.querySelector('[data-landed]')) tops.push(Math.round(calendar.getBoundingClientRect().top))
+      if (watching) requestAnimationFrame(watch)
+    }
+    watch()
+    await userEvent.click(within(side).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-landed]')).not.toBeNull())
+    await waitFor(() => expect(canvasElement.querySelector('[data-landed]')).toBeNull(), { timeout: 3000 })
+    watching = false
+    await expect(tops.length).toBeGreaterThan(0)
+    await expect(new Set(tops)).toEqual(new Set([before]))
+    await expect(Math.round(calendar.getBoundingClientRect().top)).toBe(before)
+    await expect(canvasElement.querySelector('[data-notices]')?.closest('[inert]')).toBeNull()
+  },
+}
+
+/**
+ * The focus follows a shown change: to the panel's heading once the form steps aside, back to the button the form was
+ * opened from after **Отбросить**, and to the first block that moved after **Применить**. A polite status says the
+ * change is shown, dropped or stored.
+ */
+export const FocusFollowsAShownChange: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({}),
+    plan: {
+      ...meta.args.plan,
+      view: { ...viewOf('owner', fixtureEdited), plan: withAhead },
+      changeOver: fn(async () => 'stored' as const),
+    },
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const said = () => canvasElement.querySelector('[data-announce="preview"]')?.textContent ?? ''
+    const showFromMenu = async () => {
+      const more = await page.findByRole('button', { name: m.more_actions() })
+      await userEvent.click(more)
+      await userEvent.click(await page.findByRole('menuitem', { name: m.reschedule() }))
+      await userEvent.click(await page.findByRole('button', { name: m.reschedule_hour_later() }))
+      await userEvent.click(page.getByRole('button', { name: m.reschedule_show() }))
+      const shown = await waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+        if (!found) throw new Error('no side')
+        return found
+      })
+      return { more, shown }
+    }
+    const { more, shown } = await showFromMenu()
+    const heading = shown.querySelector('h2')
+    const count = shown.querySelectorAll('[data-change-row]').length
+    await waitFor(() => expect(document.activeElement).toBe(heading))
+    await waitFor(() => expect(said()).toBe(m.preview_said_shown({ count })))
+
+    await userEvent.click(within(shown).getByRole('button', { name: m.timeline_discard() }))
+    await waitFor(() => expect(document.activeElement).toBe(more))
+    await waitFor(() => expect(said()).toBe(m.preview_said_dropped()))
+
+    const again = await showFromMenu()
+    await userEvent.click(within(again.shown).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(document.activeElement?.hasAttribute('data-landed')).toBe(true))
+    await waitFor(() => expect(said()).toBe(m.preview_said_stored({ count })))
   },
 }

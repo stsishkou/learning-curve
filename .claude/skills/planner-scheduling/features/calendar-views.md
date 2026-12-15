@@ -57,7 +57,7 @@ What these mean for every build:
 
 ## Now
 
-- **A change shown before it is stored** (6 Dec): `WeekGrid` takes `proposed`, the old slots by uid, and draws a dashed outline there and a ring on the session (`[data-ghost]`, `[data-proposed]`). See [Re-balance](placement/rebalance.md), Now.
+- **A change shown before it is stored** (6 Dec; 15 Dec): `WeekGrid` takes `proposed` (old slot and cause by uid), `lit` and `onLight`, `dayMarks` and `landing`. It draws a dashed ghost at each old slot that says where the session went and why, a ring on the session, a thicker ring and a dashed line between a lit pair, words under a day's header, and on Apply the old slots fading out (`lc-afterglow`), the rings fading (`lc-landed`) and, from a form, the sessions travelling in (WAAPI over the motion tokens). After the review (15 Dec): a tab on each moved block says where it came from (`data-from`), an added sitting is ringed (`added`), the grid fits beside the panel from 1024 px (`fit`), the week opens where the change starts leaving, and the bars above the calendar stay, inert, from Show to the landing. Rules: `docs/specs/change-preview.md` (PV). See [Re-balance](placement/rebalance.md), Now.
 - **Selecting events** (9 Dec): Cmd/Ctrl/Shift-click, Shift+Enter, or a Shift-drag box over empty time picks events in the week, work week, day and month; a selection bar lies over the calendars line's filters, the week's budget staying beside it (`SelectionBar`), and a drag, Alt+arrows or the bar moves the group, one pick included, as one `events.move`, one undo step. The selection lives in the planner page (`pages/planner/model/use-event-selection.ts`, `use-grid-selection.ts`). Rules: `docs/specs/event-selection.md`.
 - **The runway answers clicks** (15 Dec, ruling 21): a stage's name opens its next open session, another course's deadline under the open card makes the line follow it (`plan.countdown`), the layers over the strip take no pointer, and on a phone the dates sit a row under «сегодня» while «Запас» is the hatching alone. Rules: `docs/specs/runway.md`.
 - **Week, work week and day grid** (`WeekGrid`):
@@ -126,11 +126,13 @@ What these mean for every build:
 ## Trajectory
 
 - **Next:** the day-header menu wired to time off.
-- **Then:** finish the re-balance preview, whose first cut is on the grid (see Now); what is left is [Re-balance](placement/rebalance.md), Open 8, from `docs/rebalance-preview-research.md` (V1–V7).
+- **Then:** the re-balance preview's stage 2 is on the grid (15 Dec, see Now); what is left is [Re-balance](placement/rebalance.md), Open 8: the month's counts (V4) and the timeline's draft on the week grid.
 
 ## Lessons
 
 - **Check drags in the real app.** A story alone missed the drag-end click that closed the repeat prompt (489f4c9b).
+- **Animate a stored change on the plan that came back, not at the server's answer.** In the app the answer comes a render or two before the stored plan, and a render between them can bring the old plan again; the stories' hosts hide this. The landing waits for its blocks in their new slots and the preview for the change to change nothing (ae08348, 95baa2c, 15 Dec). A chain shift puts each moved block on the next one's old slot: what is drawn at an old slot must go under the block or above it on purpose (b916a4e, ba85898).
+- **Whatever comes and goes with `canEdit` above the grid moves it.** A shown change sets `canEdit` false, so bars gated on it left at Show and came back after Apply: the grid moved about 190 px on the owner's plan though every story passed. Gate presence on the stored plan's `canEdit` and make the area inert instead (d8c2af0, 15 Dec); measure the grid's top across Show, Apply and the landing on real data.
 - **In a Playwright drag of the real app, scroll the event into view and wait for the page to come alive first.** A press on an event outside the scrolled hours, or before hydration, moves nothing and looks like a broken drag (3 Dec).
 - **A line in the calendar colour vanishes on a card of the thread:** its left edge is 4 px of that colour and the thread rings it with 2 px more. Moving the stacked link into the gap left of the cards failed, the ring fills that gap; a band of the surface under the link works (9 Dec).
 - **Look at a thread in a screenshot, not only in a story's asserts:** the first one passed its stories while its line ran through the first card's title (6 Dec). The Storybook on :6006 can be stale; start one on another port.
@@ -148,3 +150,4 @@ What these mean for every build:
 - **A computed colour is not what is painted.** Chromium returns `oklab(...)` for a derived `--c`, and browsers clip an out-of-gamut colour rather than map it; the colour stories paint it on a canvas and read the pixel back, and `contrast.ts` checks both the mapped and the clipped value (14 Dec).
 - **Tailwind sorts `border-l-4` after `border-l-2`:** a look that changes the edge width cannot override the base class; the width moved from `EVENT` into each look (14 Dec).
 - **A past day's cell in the month is muted,** so a missed chip there needs `text-ink` of its own to keep its title in ink (14 Dec).
+- **A line between two cards is measured, not computed.** Lanes, a narrow column and a card across midnight all move a card; the line from a ghost to its session reads both rectangles after layout (`useLitLine`) and is redrawn when the week, the items or the hour height change.

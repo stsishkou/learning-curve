@@ -5,6 +5,7 @@ const STATUS: Readonly<Record<PlanFailure['kind'], number>> = {
   forbidden: 403,
   'not-found': 404,
   conflict: 409,
+  stale: 412,
   invalid: 422,
 }
 

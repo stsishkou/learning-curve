@@ -116,8 +116,10 @@ a course never changes a test.
   calendar-sync, focus, notes and intake services. A use case takes the `Actor` (who the call is for; today `LOCAL_ACTOR`), resolves the plan,
   asks `accessOf` what the actor may do and writes only when the host is writable.
 - **Failures are values**: a call answers `Result<T, PlanFailure>`, never throws for an expected case. `signed-out` is 401,
-  `forbidden` 403, `not-found` 404, `conflict` 409, `invalid` 422; `apps/web/src/server/respond.ts` is the one mapping to HTTP.
-  A save that meets a moved revision is retried once on a fresh read; only a second conflict is reported.
+  `forbidden` 403, `not-found` 404, `conflict` 409, `stale` 412, `invalid` 422; `apps/web/src/server/respond.ts` is the
+  one mapping to HTTP. A save that meets a moved revision is retried once on a fresh read; only a second conflict is
+  reported. Changes a person saw worked out on a view are stored `over` its revision (`ApplyOptions`): once the plan
+  has moved on they are `stale` and nothing is stored, retry or not, since what was shown no longer holds.
 - **Parsers** (`src/parse.ts`): read each use case's input from untrusted JSON, with the messages a person sees.
 - **`./testing`**: the contract suites of every port (`describePlanRepository`, …) and `createMemoryPorts`, an in-memory
   `PlanPorts`. Every adapter runs them, so a new store is correct when the suites pass.

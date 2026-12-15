@@ -271,6 +271,7 @@ export {
   type SessionGroup,
 } from './sittings'
 export { weeklyHours } from './weekly-hours'
+export { changeWeeks, type ChangeWeek } from './change-weeks'
 export { feedAddress } from './feed-address'
 export {
   CALENDAR_PROVIDERS,
