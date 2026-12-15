@@ -32,8 +32,9 @@ const FOCUSABLE = 'button:not(:disabled), a[href], input:not(:disabled), select,
 /**
  * A button that opens a small panel of controls under itself: choices and switches that change in place, and links
  * or buttons that go somewhere else. Opening it puts the focus on its first control. A press on a choice or a switch
- * (a button with `aria-pressed`) leaves it open, as a switch leaves `Menu` open; any other button or a link closes
- * it, and so do Escape, a click outside and Tab past its last control.
+ * (a button with `aria-pressed`) leaves it open, as a switch leaves `Menu` open, and so does a button marked
+ * `data-keep-open`, an action whose result the panel shows; any other button or a link closes it, and so do Escape,
+ * a click outside and Tab past its last control.
  */
 export function Popover({ label, icon, face, children, className = '', panelClassName = '', align = 'end' }: Props) {
   const id = useId()
@@ -76,7 +77,9 @@ export function Popover({ label, icon, face, children, className = '', panelClas
 
   function click(e: MouseEvent<HTMLDivElement>) {
     const pressed = e.target instanceof Element ? e.target.closest('button, a[href]') : null
-    if (pressed && !pressed.hasAttribute('aria-pressed')) panel.current?.hidePopover()
+    if (pressed && !pressed.hasAttribute('aria-pressed') && !pressed.hasAttribute('data-keep-open')) {
+      panel.current?.hidePopover()
+    }
   }
 
   function leave(e: FocusEvent<HTMLDivElement>) {
