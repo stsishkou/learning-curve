@@ -1,7 +1,7 @@
 import { addDays, DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import type { PlanDiff } from '../core/diff'
-import { studyDayPassed } from '../core/outcome'
+import { isMissed } from '../core/outcome'
 import { isSession } from '../core/progress'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 import { courseTarget, finishOf, gapTo, type Target } from './schedule'
@@ -72,7 +72,7 @@ export function calendarLanes(plan: Plan, now: number | null, hidden: ReadonlySe
         ? 'skipped'
         : e.done
           ? 'done'
-          : now !== null && parseLocal(e.end) <= now && studyDayPassed(parseLocal(e.start), now, plan.meta.studyTime)
+          : now !== null && isMissed(e, now, plan.meta.studyTime)
             ? 'missed'
             : 'open',
     }))

@@ -1,3 +1,4 @@
+import { parseLocal } from './dates'
 import { isSession } from './progress'
 import { studyDayOf, windowsByDay } from './study-window'
 import type { PlanEvent, StudyWindow } from './types'
@@ -34,3 +35,10 @@ export function outcomeOf(
   if (o.e > now || !isSession(o)) return 'ahead'
   return studyDayPassed(o.s, now, studyTime) ? 'missed' : 'waiting'
 }
+
+/**
+ * Whether `e` is missed at `now`: its outcome, with the plan's study windows for where a day ends. Every count, list and
+ * placer of missed sessions asks this, so a session waiting for its mark is missed nowhere.
+ */
+export const isMissed = (e: PlanEvent, now: number, studyTime?: readonly StudyWindow[]): boolean =>
+  outcomeOf({ ...e, s: parseLocal(e.start), e: parseLocal(e.end) }, now, studyTime) === 'missed'

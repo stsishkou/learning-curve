@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 
 import { DAY, parseLocal } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
+import { isMissed } from '../core/outcome'
 import { isSession } from '../core/progress'
 import { fixtureBase, fixtureNow, fixturePlan } from '../fixtures'
 import { catchUpScenarios, planOutlook } from './replan'
@@ -15,7 +16,7 @@ test('squeeze names the missed sessions it found no room for, the latest ones, a
   if (!first) throw new Error('The plan has no sessions')
   // Two months in with nothing done: more is missed than the buffers and spare hours ahead can take.
   const now = parseLocal(first.start) + 60 * DAY
-  const missed = sessions.filter((e) => parseLocal(e.end) <= now).map((e) => e.uid)
+  const missed = sessions.filter((e) => isMissed(e, now, plan.meta.studyTime)).map((e) => e.uid)
   const squeeze = catchUpScenarios(plan, now).find((scenario) => scenario.id === 'squeeze')
   const unplaced = squeeze?.unplaced ?? []
   const cut = missed.length - unplaced.length
@@ -30,4 +31,26 @@ test('the deadline margin is план к цели of its course', () => {
   const margin = planOutlook(fixturePlan, fixtureNow).deadlineMargin
   expect(margin).not.toBeNull()
   expect(margin).toBe(scheduleStatus(fixturePlan, fixtureNow, next.calendar).planGap)
+})
+
+test('catch-up leaves a session that waits for its mark, and takes it up once its study day is over', () => {
+  const sessions = plan.events.filter(isSession).toSorted((a, b) => a.start.localeCompare(b.start))
+  // A session of the second week that ends by the evening, everything before it done.
+  const ended = sessions.find(
+    (e, i) => i > 5 && e.end.slice(0, 10) === e.start.slice(0, 10) && e.end < `${e.start.slice(0, 10)}T20:00`,
+  )
+  if (!ended) throw new Error('The plan has no session that ends by the evening')
+  const done = new Set(sessions.filter((e) => e.start < ended.start).map((e) => e.uid))
+  const kept = { ...plan, events: plan.events.map((e) => (done.has(e.uid) ? { ...e, done: true } : e)) }
+
+  const sameDay = parseLocal(ended.end) + 30 * 60_000
+  expect(planOutlook(kept, sameDay).missed).toBe(0)
+  const waiting = catchUpScenarios(kept, sameDay)
+  expect(waiting.map((scenario) => scenario.id)).not.toContain('push')
+  expect(waiting.flatMap((scenario) => scenario.moves).some((move) => move.uid === ended.uid)).toBe(false)
+
+  const nextDay = parseLocal(`${ended.start.slice(0, 10)}T12:00`) + DAY
+  expect(planOutlook(kept, nextDay).missed).toBeGreaterThan(0)
+  const squeeze = catchUpScenarios(kept, nextDay).find((scenario) => scenario.id === 'squeeze')
+  expect(squeeze?.moves.map((move) => move.uid)).toContain(ended.uid)
 })
