@@ -91,6 +91,12 @@ import { threadPoints } from '../model/thread'
 import { useEdgePull, type Pull } from '../model/use-edge-pull'
 import { SittingThread } from './SittingThread'
 
+declare module 'react' {
+  interface CSSProperties {
+    '--lc-grid-min'?: string | undefined
+  }
+}
+
 interface Props {
   plan: Plan
   /** The first day shown, Minsk wall-clock ms: the Monday of a week, or the one day of the day view */
