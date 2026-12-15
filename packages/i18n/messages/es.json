@@ -1763,7 +1763,7 @@
   "away_day_tip": "{day}: {names}",
   "timeline_away": "Tiempo fuera del estudio",
   "days_off": "Días sin estudio",
-  "days_off_hint": "Un festivo, un día libre, una baja médica o unas vacaciones dejan sus días sin estudio, en todos los cursos o solo en el que elijas. Una etiqueta solo nombra el día. Estos días no pertenecen a ningún calendario.",
+  "days_off_hint": "Un festivo, un día libre, una baja médica o unas vacaciones dejan sus días sin estudio en todos los cursos, salvo que esté marcado «Se puede estudiar». Una etiqueta solo nombra el día. Todos estos días aparecen en el calendario «{calendar}» como eventos de todo el día. Para pausar un solo curso, usa Calendarios.",
   "days_off_none": "Aún no hay días marcados.",
   "days_off_earlier": "Anteriores: {count}",
   "days_off_new": "Marcar días",

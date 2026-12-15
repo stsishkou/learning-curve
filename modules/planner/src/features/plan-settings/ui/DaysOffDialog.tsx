@@ -4,8 +4,10 @@ import {
   DAY_KINDS,
   DAY_NAME_MAX,
   DAY_REPEAT_WEEKS_MAX,
+  SYSTEM_CALENDAR,
   blocksStudy,
   dayEntries,
+  isSystemCalendar,
   lastDayOf,
   parseDayDraft,
   parseLocal,
@@ -164,6 +166,7 @@ function DaysOff({
   const entries = dayEntries(plan)
   const ahead = entries.filter((entry) => lastDayOf(entry) >= today)
   const earlier = entries.filter((entry) => lastDayOf(entry) < today)
+  const personal = plan.calendars.find((c) => isSystemCalendar(c.id))?.name ?? SYSTEM_CALENDAR.name
 
   const [editing, setEditing] = useState<DayEntry | null>(null)
   const [kind, setKind] = useState<DayKind>(preset?.kind ?? 'off')
@@ -255,7 +258,7 @@ function DaysOff({
       open={open && !parked}
       title={m.days_off()}
       closeLabel={m.close()}
-      meta={m.days_off_hint()}
+      meta={m.days_off_hint({ calendar: personal })}
       footer={
         <>
           <Button type="button" onClick={onClose}>

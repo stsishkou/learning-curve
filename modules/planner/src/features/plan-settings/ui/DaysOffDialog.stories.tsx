@@ -80,6 +80,20 @@ export const ListsDaysAheadAndFoldsThePast: Story = {
   },
 }
 
+/** The hint says what the days do, that a pause of one course is set elsewhere, and where the days show. */
+export const TheHintSaysWhereTheDaysShow: Story = {
+  args: {
+    plan: {
+      ...withDays,
+      calendars: withDays.calendars.map((c) => (c.system ? { ...c, name: 'Моё время' } : c)),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const hint = await bodyOf(canvasElement).findByText(m.days_off_hint({ calendar: 'Моё время' }))
+    await waitFor(() => expect(hint).toBeVisible())
+  },
+}
+
 /** The line under a row's title, found by the start of the name its pencil is called by */
 async function lineUnder(canvasElement: HTMLElement, title: string, line: string) {
   const pencil = await bodyOf(canvasElement).findByRole('button', {

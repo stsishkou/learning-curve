@@ -1763,7 +1763,7 @@
   "away_day_tip": "{day}: {names}",
   "timeline_away": "Time away",
   "days_off": "Days off",
-  "days_off_hint": "A holiday, a day off, sick leave or a vacation keeps study off its days, in every course or only in the one you choose. A label only names a day. These days belong to no calendar.",
+  "days_off_hint": "A holiday, a day off, sick leave or a vacation keeps study off its days in every course, unless “Study may happen here” is ticked. A label only names a day. All of these days show in the “{calendar}” calendar as all-day events. To pause one course, use Calendars.",
   "days_off_none": "No days set apart yet.",
   "days_off_earlier": "Earlier: {count}",
   "days_off_new": "Set days apart",
