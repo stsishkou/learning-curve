@@ -1,6 +1,6 @@
 # Free slot
 
-Reviewed: 2026-12-15 at 837817e. Source of truth:
+Reviewed: 2026-12-15 at e81120ed. Source of truth:
 
 - `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`, `nearestFreeSlot`) and its tests;
 - `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`;
@@ -25,10 +25,12 @@ Reviewed: 2026-12-15 at 837817e. Source of truth:
 - **The time of day is kept.** When the session's own hour is busy, the nearest free time to it is tried.
 - **A session still ahead is offered later times only.**
 - **It reads the plan's study windows** (61e2632). Without them it uses weekdays, 08:00–21:00.
+- **It goes around the person's calendars over its whole search** (PL-busy-reads, 15 Dec): the own calendar and the
+  other calendars, read from today for the move and the unfinished row, and from a session's start for its card.
 
 ## Rules that hold
 
-- PL-slot-windows, PL-slot-midnight, PL-slot-own-week, PL-slot-hour, PL-slot-day-limit, PL-later-only, PL-card-two-offers, PL-next-nearest and PL-next-says-over in `docs/specs/placement.md`.
+- PL-slot-windows, PL-slot-midnight, PL-slot-own-week, PL-slot-hour, PL-slot-day-limit, PL-later-only, PL-busy-reads, PL-card-two-offers, PL-next-nearest and PL-next-says-over in `docs/specs/placement.md`.
 
 ## Open
 
@@ -41,4 +43,7 @@ Reviewed: 2026-12-15 at 837817e. Source of truth:
 ## Lessons
 
 - **Exempt a move inside the session's own week from the budget skip.** When a session was not exempt, the budget skip threw it out of its own week; on the owner's plan it jumped several weeks (260314f5).
+- **Read what a placer goes around for its own search, not for the screen.** The own calendar was read for the
+  stretch on screen and the other calendars for four weeks from today, so the card of a session three weeks ahead
+  offered a slot on a meeting in the last week of its search (final review of v2, 15 Dec).
 - **Exempt a move inside the session's own study day from the day limit too.** The same trap as the budget: without it a session at a full day could not move an hour later within it (ruling 17 work).

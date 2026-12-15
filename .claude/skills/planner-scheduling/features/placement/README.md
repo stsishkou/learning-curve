@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-15 at 837817e. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-15 at e81120ed. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. There are eight. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -29,10 +29,13 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 
 Busy time from outside the plan (the personal calendar, and the account calendars a connection shows) reaches
-re-balance, free slot, the unfinished row and the event dialog's overlap warning (SYNC-from-blocks); New course,
-catch-up, shift, take ahead and Put off do not read it. The page reads the account calendars for its placers from
-today over the free slot's 28 days, apart from the stretch on screen; the personal calendar it still reads for the
-stretch on screen only.
+re-balance, free slot, the unfinished row, New course, the rest booked after Finish and the event dialog's overlap
+warning (SYNC-from-blocks); catch-up, shift, take ahead and Put off do not read it. In the browser each placer reads
+both for the stretch it looks through, apart from the stretch on screen (PL-busy-reads, 15 Dec): the page from today
+over the free slot's 28 days and, for a session open in its card, over the 28 days from that session; New course
+from its first day, eight weeks at a time until the stretch covers its last session; the Focus page over the rest's
+window. `readAll` in `modules/planner/src/shared/lib/placing/place-busy.ts` cuts a stretch into reads of 56 days, as the
+server takes two months at most.
 
 Only re-balance spreads a day's sessions over its windows and splits a session into sittings, as a last resort
 (14 Dec); the others place whole sessions where they first fit.
@@ -46,7 +49,8 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 ## Rules that hold
 
 - **Re-balance is the reference.** When placers disagree about a rule, re-balance's room is the intended rule.
-- **Free slot and the offer after a take ahead** keep the PL rules in `docs/specs/placement.md`.
+- **Free slot, the offer after a take ahead and what every placer in the browser reads** keep the PL rules in
+  `docs/specs/placement.md`.
 - **Put off and Shift later** keep MAC-mark-put-off, MAC-mark-shift, MAC-mark-shift-chain, MAC-mark-shift-who, MAC-mark-past-midnight and MAC-mark-shift-step in `docs/specs/desktop-app-mark.md`.
 
 ## Open

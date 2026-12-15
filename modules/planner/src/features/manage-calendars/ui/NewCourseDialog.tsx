@@ -31,7 +31,7 @@ import { defaultStudyHours } from '@lc/plan-domain/rebalance'
 import { Button, FIELD, INPUT, Modal, TriangleAlert } from '@lc/ui'
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 
-import { useKept } from '../../../shared/lib'
+import { useKept, usePlaceBusy, type PlaceBusy } from '../../../shared/lib'
 import { DateField, RuleWarningList, TimeField } from '../../../shared/ui'
 import { markLines, type MarkedLines } from '../model/mark-lines'
 import { PACE_MAX, PACE_MIN, PACE_STEP, paceOf, paceValue, roundPace } from '../model/pace'
@@ -52,6 +52,8 @@ interface Props {
   onClose: () => void
   /** Reads a course's address into a draft, storing nothing; absent, the form has no **Заполнить по ссылке** */
   intake?: ((url: string) => Promise<IntakeAnswer>) | undefined
+  /** Reads the busy time of the person's calendars the sessions go around; absent, they go around the plan alone */
+  around?: PlaceBusy | undefined
 }
 
 // Shown only once the person has left a field with a wrong value or submitted it.
@@ -85,6 +87,9 @@ const A_MONDAY = parseLocal('2026-11-30T00:00')
 const dayName = (weekday: number) => dowShort(A_MONDAY + ((weekday + 6) % 7) * DAY)
 const DAY_FORMAT = /^\d{4}-\d{2}-\d{2}$/
 const TIME_FORMAT = /^\d{2}:\d{2}$/
+/** How many weeks of busy time are read at a time for the sessions, up to the year `planCourse` looks through */
+const READ_WEEKS = 8
+const MAX_WEEKS = 56
 const NO_AIM: ModuleAim = { goal: '', link: '' }
 const numberIn = (text: string) => Number(text.trim().replace(',', '.'))
 
@@ -107,7 +112,16 @@ export function NewCourseDialog({ open, now, ...form }: Props) {
   return kept.value && <CourseForm key={kept.generation} open={kept.open} now={now ?? nowMinsk()} {...form} />
 }
 
-function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit<Props, 'now'> & { now: number }) {
+function CourseForm({
+  plan,
+  now,
+  open,
+  onApply,
+  onAdded,
+  onClose,
+  intake,
+  around,
+}: Omit<Props, 'now'> & { now: number }) {
   const ids = useId()
   const formId = useId()
   const known = useMemo<string[]>(() => planLabels(plan).map((label) => label.name), [plan])
@@ -170,16 +184,27 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit
   }, [name, short, color, picked, another, known, link, modules, firstDay, weekdays, start, perDay, deadline, pace])
   // Typing in the module list stays quick: the sessions are placed again once the typing pauses.
   const shown = useDeferredValue(input)
+  // The busy time is read from the first day for as far as the sessions reach, and further once they reach past it.
+  const opening = DAY_FORMAT.test(shown.firstDay) ? parseLocal(`${shown.firstDay}T00:00`) : null
+  const [reach, setReach] = useState({ opening, weeks: READ_WEEKS })
+  const weeks = reach.opening === opening ? reach.weeks : READ_WEEKS
+  const end = opening === null ? 0 : opening + weeks * 7 * DAY
+  const placing = usePlaceBusy(around, opening ?? 0, end)
   const outcome = useMemo<Outcome | null>(() => {
     if (!shown.name.trim() || !shown.modules.length) return null
     if (!DAY_FORMAT.test(shown.firstDay) || !TIME_FORMAT.test(shown.start)) return null
-    const course = planCourse(plan, shown, now)
+    const course = planCourse(plan, shown, now, placing.blocks)
     return {
       ...course,
       sessions: course.change.sessions.filter((s) => s.kind !== 'milestone'),
       preview: previewUpdate(plan, [course.change], now),
     }
-  }, [plan, shown, now])
+  }, [plan, shown, now, placing.blocks])
+  const last = outcome?.sessions.at(-1)
+  const further = around !== undefined && last !== undefined && weeks < MAX_WEEKS && parseLocal(last.end) >= end - DAY
+  useEffect(() => {
+    if (further) setReach({ opening, weeks: weeks + READ_WEEKS })
+  }, [further, opening, weeks])
   const hours = modules.reduce((sum, module) => sum + moduleHours(module, pace), 0)
   const lessons = modules.reduce((sum, module) => sum + (module.lessons?.length ?? 0), 0)
   const stated = modules.some((module) => statedMinutes(module) !== null)
@@ -190,7 +215,9 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit
   const reading = read.kind === 'reading'
   const rate = read.kind === 'done' ? read.draft.rate : null
   const each = numberIn(hoursEach)
-  const ready = outcome !== null && outcome.sessions.length > 0 && outcome.preview.problem === null && !taken && !busy
+  const placed = !placing.reading && !further
+  const ready =
+    outcome !== null && outcome.sessions.length > 0 && outcome.preview.problem === null && !taken && !busy && placed
 
   function toggleDay(day: number) {
     setWeekdays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day]))
@@ -278,7 +305,8 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit
   async function submit(e: SubmitEvent) {
     e.preventDefault()
     if (taken || !weekdays.length) return
-    const { change } = planCourse(plan, input, now)
+    if (!placed) return
+    const { change } = planCourse(plan, input, now, placing.blocks)
     const first = change.sessions.find((s) => s.kind !== 'milestone')
     if (!first) return
     setBusy(true)

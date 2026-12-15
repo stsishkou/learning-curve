@@ -1,6 +1,6 @@
 # Creating events and courses
 
-Reviewed: 2026-12-15 at febf120. Source of truth:
+Reviewed: 2026-12-15 at e81120ed. Source of truth:
 
 - `modules/planner/src/features/edit-event/` and `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.tsx`;
 - `packages/plan-domain/src/core/quick-event.ts` and `packages/plan-domain/src/core/course-plan.ts`;
@@ -39,7 +39,9 @@ Reviewed: 2026-12-15 at febf120. Source of truth:
 - **New course** is opened from the ⋮ menu, the command search or the Calendars dialog.
   - It takes a pasted Google Skills path, or one module per line (`Title — 2h 30m`). Buttons mark lines as Lab, Quiz or Exam.
   - A preview shows the rules each session breaks before anything is added.
-  - The whole course is stored as one undoable step and placed by `planCourse`.
+  - The whole course is stored as one undoable step and placed by `planCourse`, around the busy time of the
+    person's calendars from its first day as far as its sessions reach (PL-busy-reads, 15 Dec); Add waits for that
+    read.
   - Each module of the list gets «Готово, когда» and a link (15 Dec, D7). They are kept by module title and written into every session of the module as `Module: <link>` after `Course:`, and `Done: <goal>` after the generated line (LOOP-new-course-goal in `docs/specs/session-loop.md`). The count of modules without a goal is shown; none is required.
   - It gets a planned finish, the day of its last session (SC-finish-on-add). The Timeline's course panel changes or clears it (SC-finish-edit); the New course form does not show it yet.
   - **Заполнить по ссылке** (15 Dec, D11, W12) reads the course's address through the host's `abilities.intake`: DeepLearning.AI, Hugging Face Learn, Microsoft Learn paths and Google Skills, where robots allows it. Modules and their lessons go into **Модули** as text, lessons indented, links at the line's end; the name and module links fill empty fields; a list with text is replaced only after **Заменить**. One line says where the list came from, or why nothing was read (IN-fill, IN-source-line, IN-refusal-line).
@@ -57,7 +59,7 @@ Reviewed: 2026-12-15 at febf120. Source of truth:
 
 ## Open
 
-1. **New course ignores the study windows.** `planCourse` reads the budget, the day limit and the blocked days, but not `meta.studyTime`. See [Placers](placement/README.md). Size S.
+1. **New course ignores the study windows.** `planCourse` reads the budget, the day limit, the blocked days and the busy time of the person's calendars, but not `meta.studyTime`. See [Placers](placement/README.md). Size S.
 2. **No question when a busy all-day event lands on open sessions.** Vacation, Day off and Sick leave go to Days off, which asks (6 Dec); a busy all-day event typed by hand over open sessions warns of each overlap and moves nothing (time-off design, stage D). See [Time off](time-off.md).
 3. **The time field.** See [Calendar views](calendar-views.md), Open item 1.
 4. **No way to turn a single event into a repeat, or a repeat back into a single event.** See [Repeats](repeats.md).

@@ -1,4 +1,5 @@
 import { blockedDays } from './blocked-days'
+import type { BusyBlock } from './busy'
 import type { NewSession, PlanChange } from './changes'
 import { DAY, HOUR, mondayOf, parseLocal, toLocalString, weekday, ymd } from './dates'
 import type { SessionKind } from './kinds'
@@ -456,10 +457,11 @@ function firstFree(from: number, length: number, taken: { s: number; e: number }
 /**
  * A new course as one `course.add`: a session an hour of every module, the length rounded up to whole hours and
  * the parts numbered, a lab one two-hour block. Sessions go in order on the chosen weekdays from the first day,
- * from the start time on, only where the time is free, never on a holiday, never past the weekly budget or the day
- * limit, and never before `now`. The deadline, when given, comes as the course's milestone.
+ * from the start time on, only where the time is free (of the plan and of the `busy` time of the person's calendars),
+ * never on a holiday, never past the weekly budget or the day limit, and never before `now`. The deadline, when given,
+ * comes as the course's milestone.
  */
-export function planCourse(plan: Plan, input: CourseInput, now: number): CoursePlan {
+export function planCourse(plan: Plan, input: CourseInput, now: number, busy: readonly BusyBlock[] = []): CoursePlan {
   const blocks = courseBlocks(input)
   const { dayLimit } = plan.meta
   const planned = weeklyHours(plan)
@@ -472,9 +474,10 @@ export function planCourse(plan: Plan, input: CourseInput, now: number): CourseP
   for (let day = first; next < blocks.length && day < first + SEARCH_DAYS * DAY; day += DAY) {
     if (!input.weekdays.includes(weekday(day)) || off.has(ymd(day))) continue
     const week = ymd(mondayOf(day))
-    const taken = occurrences(plan, day, day + DAY, NO_CALENDARS)
-      .filter((o) => !o.allDay && o.availability !== 'free')
-      .map(({ s, e }) => ({ s, e }))
+    const taken = [
+      ...occurrences(plan, day, day + DAY, NO_CALENDARS).filter((o) => !o.allDay && o.availability !== 'free'),
+      ...busy.filter((b) => !b.allDay && b.s < day + DAY && b.e > day),
+    ].map(({ s, e }) => ({ s, e }))
     let studied = dayLimit === undefined ? 0 : studyHoursOn(plan, ymd(day))
     let from = Math.max(day + clockOf(input.start), now)
     for (let count = 0; count < input.perDay; count++) {
