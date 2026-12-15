@@ -30,8 +30,12 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
   site whose terms are not known.
   Pin: `packages/plan-domain/src/intake/providers.test.ts` "a site whose terms forbid automated access is refused by name (IN-sites-terms)"
 - **IN-robots** (holds) Before the first page of a host, its `robots.txt` is read, and a page whose path it
-  disallows for `learning-curve` (else `*`) is refused; the longest rule wins, `Allow` on a tie.
+  disallows for `learning-curve` (else `*`) is refused; the longest rule wins, `Allow` on a tie. A group is named by
+  its product token (`learning-curve/1.0` is `learning-curve`), paths are compared percent-encoded, and a rule's
+  wildcards are matched in time linear in the path.
   Pin: `packages/plan-domain/src/intake/robots.test.ts` "robots decides by the longest matching rule for learning-curve, else *, Allow on a tie (IN-robots)"
+  Pin: `packages/plan-domain/src/intake/robots.test.ts` "a rule of many wildcards is matched in linear time, never by backtracking (IN-robots)"
+  Pin: `packages/plan-domain/src/intake/robots.test.ts` "a rule path is compared percent-encoded, and a group is named by its product token (IN-robots)"
 - **IN-robots-unreachable** (holds) A `robots.txt` answering 4xx allows every page; one answering 5xx or not at all
   refuses the read.
   Pin: `packages/plan-service/src/services/intake.test.ts` "robots answering 4xx allows every page; 5xx or no answer refuses the read (IN-robots-unreachable)"

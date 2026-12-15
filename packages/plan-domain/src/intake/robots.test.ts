@@ -40,3 +40,21 @@ test('the four providers allow the pages their readers read, and partner.skills.
   expect(robotsAllow(robots('www.skills.google'), 'https://www.skills.google/api/courses')).toBe(false)
   expect(robotsAllow(robots('partner.skills.google'), 'https://partner.skills.google/course_templates/536')).toBe(false)
 })
+
+test('a rule of many wildcards is matched in linear time, never by backtracking (IN-robots)', () => {
+  const text = 'User-agent: *\nDisallow: /*a*a*a*a*a*a*b'
+  const started = performance.now()
+  expect(robotsAllow(text, `https://x.test/${'a'.repeat(200)}`)).toBe(true)
+  expect(robotsAllow(text, `https://x.test/${'a'.repeat(200)}b`)).toBe(false)
+  expect(performance.now() - started).toBeLessThan(100)
+})
+
+test('a rule path is compared percent-encoded, and a group is named by its product token (IN-robots)', () => {
+  expect(robotsAllow('User-agent: *\nDisallow: /café', 'https://x.test/café/menu')).toBe(false)
+  expect(robotsAllow('User-agent: *\nDisallow: /caf%c3%a9', 'https://x.test/café')).toBe(false)
+  expect(robotsAllow('User-agent: *\nDisallow: /café', 'https://x.test/cafe')).toBe(true)
+
+  const versioned = 'User-agent: *\nAllow: /\n\nUser-agent: learning-curve/1.0\nDisallow: /'
+  expect(robotsAllow(versioned, 'https://x.test/a')).toBe(false)
+  expect(robotsAllow('User-agent: learning-curve-pro\nDisallow: /', 'https://x.test/a')).toBe(true)
+})

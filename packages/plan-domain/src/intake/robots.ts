@@ -11,6 +11,18 @@ interface Group {
   rules: Rule[]
 }
 
+/** The product token a `user-agent` line names: `learning-curve/1.0` is `learning-curve` (RFC 9309 §2.2.1). */
+function productToken(value: string): string {
+  return value === '*' ? '*' : (/^[\w-]*/.exec(value)?.[0] ?? '').toLowerCase()
+}
+
+/** A path with non-ASCII characters percent-encoded and every escape in capitals, so `/café` and `/caf%c3%a9` agree. */
+function encoded(path: string): string {
+  return path
+    .replaceAll(/\P{ASCII}+/gu, (text) => encodeURIComponent(text))
+    .replaceAll(/%[\da-f]{2}/gi, (escape) => escape.toUpperCase())
+}
+
 function groupsOf(text: string): Group[] {
   const groups: Group[] = []
   let open: Group | null = null
@@ -26,22 +38,31 @@ function groupsOf(text: string): Group[] {
         open = { agents: [], rules: [] }
         groups.push(open)
       }
-      open.agents.push(value.toLowerCase())
+      open.agents.push(productToken(value))
     } else if ((key === 'allow' || key === 'disallow') && open) {
-      open.rules.push({ allow: key === 'allow', path: value })
+      open.rules.push({ allow: key === 'allow', path: encoded(value) })
     }
   }
   return groups
 }
 
-/** Whether a rule's path, with `*` for any characters and a closing `$` for the end, matches `path`. */
+/**
+ * Whether a rule's path, with `*` for any characters and a closing `$` for the end, matches the start of `path`. It
+ * walks the set of positions the pattern can reach, as Google's robots parser does: a regular expression of several
+ * `*` backtracks for minutes on a long path and blocks the server.
+ */
 function matches(pattern: string, path: string): boolean {
-  const anchored = pattern.endsWith('$')
-  const body = (anchored ? pattern.slice(0, -1) : pattern)
-    .split('*')
-    .map((part) => part.replaceAll(/[.+?^${}()|[\]\\]/g, String.raw`\$&`))
-    .join('.*')
-  return new RegExp(`^${body}${anchored ? '$' : ''}`).test(path)
+  let reach = [0]
+  for (let i = 0; i < pattern.length; i++) {
+    const char = pattern.charAt(i)
+    if (char === '$' && i === pattern.length - 1) return reach.includes(path.length)
+    if (char === '*') {
+      const [from = 0] = reach
+      reach = Array.from({ length: path.length - from + 1 }, (_, k) => from + k)
+    } else reach = reach.filter((at) => path[at] === char).map((at) => at + 1)
+    if (!reach.length) return false
+  }
+  return true
 }
 
 /**
@@ -50,7 +71,7 @@ function matches(pattern: string, path: string): boolean {
  */
 export function robotsAllow(text: string, url: string, agent: string = ROBOTS_AGENT): boolean {
   const { pathname, search } = new URL(url)
-  const path = `${pathname}${search}`
+  const path = encoded(`${pathname}${search}`)
   const groups = groupsOf(text)
   const own = groups.filter((group) => group.agents.includes(agent.toLowerCase()))
   const rules = (own.length ? own : groups.filter((group) => group.agents.includes('*'))).flatMap((g) => g.rules)
