@@ -1,6 +1,6 @@
 # Schedule status rules
 
-Reviewed: 2026-12-15 at 60f31978. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
+Reviewed: 2026-12-15 at 8b7c0fee. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
 open items: `.claude/skills/planner-scheduling/trajectory.md` and `features/event-creation.md`.
 
 How far a course, or the whole plan, is ahead of or behind where it should be, and when it will be finished. The
@@ -40,8 +40,10 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
 - **forecast share**: the share of its plan a forecast takes a week ahead to get done. From `MIN_WEEKS` (4) worked weeks
   it is the mean of the week shares for the date, and for each simulated future one drawn per week from a resample of
   them. Below that it is 1.
-- **forecast day**: a study day as [rebalance-room.md](rebalance-room.md) defines it, or a day an open session falls
-  on, unless a day off covers it for the whole plan.
+- **forecast day** of some courses: a study day as [rebalance-room.md](rebalance-room.md) defines it that is not off
+  for them, or a day an open session falls on, off or not, as the budget pour still holds the hours booked there. A
+  day off for one course alone counts only with a session of that course on it; a day off for the whole plan with any
+  course's session on it is a day the plan studies, so a day of each of its courses.
 - **budget day**: the day a forecast's open work at its pace would finish if each week ahead held it up to its
   budget, as every forecast did before D12.
 - **queue order**: the courses in order of priority: the order stored for them, then every course it does not name in
@@ -160,30 +162,45 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "from four, a week ahead does the mean share of its work the worked weeks did, so less finishes later"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a week that did all it asked does it all ahead, however long its sessions took: the budget's dates and range"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "each future draws its weeks from the worked ones: a spread of them spreads the range past the date"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "two weeks off for the whole plan with its sessions left on them move no date: the plan studies on them"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course's pause, which moves its sessions past it, is none of that course's forecast days"
   Why: the owner, 14 Dec (D12): "worked hours after four full weeks". The review of 15 Dec found the first build
   capping each week at share × budget: with every session done at ×1,5 the fourth worked week moved the plan from
   9 to 24 Mar at a share of 1. A share of the plan's own forecast days leaves the budget's dates as they are at 1, and
-  hours done count planned hours, since the pace already stretches each session to the time it takes.
-- **SC-forecast-plan-last** (holds) The whole plan's date is no earlier than any of its courses' dates, and a course
-  and the plan stretch by one forecast share over the same forecast days.
+  hours done count planned hours, since the pace already stretches each session to the time it takes. The second
+  review of 15 Dec: two weeks off in January with their sessions left moved the plan from 21 May to 10 May at a
+  share of 0,5, and a course's pause was counted as its study.
+- **SC-forecast-plan-last** (holds) The whole plan's date is no earlier than any of its courses' dates: the plan's
+  pour and each course's own are stretched by one forecast share, each over its own forecast days, and the plan
+  takes the latest.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course never finishes after the plan, at any share and any pace (SC-forecast-plan-last)"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course and the plan cut a week alike: each takes 1 ÷ the share as many study days, its last one counted"
   Why: the review of 15 Dec: at a pace of ×0,5 HF Agents ended 9 Mar, after the whole plan's 8 Mar, and at a share
   of 0,8 it slipped two weeks while the plan slipped one day.
 - **SC-forecast-no-date** (holds) A forecast with open work whose forecast share is 0, or that would not finish
-  within three years, has no date and no range. Where its date would show, it says why instead, never a day.
+  within three years, has no date and no range. The forecast card says why once, above its rows, with the next step
+  while the share is the worked weeks' (mark the sessions done); each such row has a dash, and the deadline line
+  stays with its verdict unknown. The deadline tile says why in its note. Never a day.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "weeks that did none of their work give no date and no range, never the day the forecast gives up (SC-forecast-no-date)"
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const NoDateWhenTheWeeksGotNothingDone: Story"
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const NoDateSaysWhy: Story"
   Why: the review of 15 Dec: four weeks with nothing marked showed 11 Mar 2030, the day the forecast gives up, as
-  the date, the range and the progress' finish.
+  the date, the range and the progress' finish. The second review: the reason filled each of four rows, four lines
+  each at 390 px, the deadline's verdict went away, and nothing said what to do.
+- **SC-forecast-no-range** (holds) A forecast with a date has no range while one simulated future in ten does not
+  finish within three years; the card says why where the range would show, and the deadline tile after its verdict.
+  The burn-up draws no band and `get_accuracy` gives no range.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a date with one future in ten unfinished within three years has no range, and says so (SC-forecast-no-range)"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const NoRangeSaysWhy: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const NoRangeSaysWhy: Story"
+  Why: the second review of 15 Dec: at a share of 0,075 the plan showed 3 Jul 2029 with no range and no word why.
 - **SC-forecast-worked-plan** (holds) A forecast **по плану** takes a forecast share of 1, whatever the worked weeks.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a forecast by plan does all of each week ahead, whatever the worked weeks"
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a forecast by plan takes all of it, whatever the worked weeks"
 - **SC-forecast-week-named** (holds) A forecast whose share comes from worked weeks names it as a share of a week's
   plan, never as hours: once under the forecast card's table, after the verdict on the deadline tile, and in the
-  burn-up's legend. At a share of 1 the card says how many of the 4 worked weeks have passed. The tile's note wraps,
-  its verdict first.
+  burn-up's legend («при 60 % плана недели»). At a share of 1 the card says how many of the 4 worked weeks
+  have passed. The tile's note wraps, its verdict first.
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsAllOfItsPlanUntilFourWeeks: Story"
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsTheShareItsPlanGotDone: Story"
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const ForecastAtTheShareOfTheWeek: Story"
@@ -221,23 +238,31 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `modules/planner/src/shared/ui/day-off/asked.test.ts` "the courses under the new days are re-balanced in the queue order, not the order of the list (SC-queue-reads)"
   Pin: `packages/plan-domain/src/core/deadlines.test.ts` "two deadlines on one day: the course higher in the queue counts first (SC-queue-reads)"
 - **SC-queue-shown** (holds) The Calendars dialog shows the queue order under the list of calendars when two or
-  more courses have open sessions, each with ↑ and ↓ and its whole name, wrapped where it is long. A press stores one
-  step, focus stays on the pressed button, and a polite status says the course's new place.
+  more courses have open sessions, each with ↑ and ↓ and its whole name, wrapped where it is long, its number and
+  dot on the name's first line. A press stores one step, focus stays on the pressed button, and a polite status says
+  the course's new place.
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueIsSetApartFromTheList: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueByKeyboard: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const MovingTheListLeavesTheQueue: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueOnAPhone: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const NoQueueForOneCourse: Story"
 - **SC-queue-from-reschedule** (holds) Re-balance's order of several courses is that request's own, named apart
-  from the course priority. Once it differs from the queue order, a tick stores it as the queue order with the
-  re-balance, its courses in the places of the queue they held. Where the page can open Calendars, the hint's words
-  for the course priority open it there, its title focused.
+  from the course priority. Until the person moves a row it follows the deadlines and the course priority as they
+  stand, a priority changed in Calendars too, and its hint says which leads; once a row is moved it keeps the
+  person's order and the hint says so. Only then, and while it differs from the queue order, a tick stores it as the
+  queue order with the re-balance, its courses in the places of the queue they held, and the summary says so. Where
+  the page can open Calendars, the hint's words for the course priority open it there, its title focused.
   Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "puts the courses of a request in its order, each in a place of the queue they held, the others staying"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const KeepTheOrderAsTheCoursePriority: Story"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const TheHintLinksToTheCoursePriority: Story"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const DeadlinesLeadWithoutATick: Story"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const TheOrderFollowsThePriorityUntilARowMoves: Story"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ALongNameKeepsItsNumberOnItsFirstLine: Story"
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const OpensAtTheCoursePriority: Story"
   Why: the review of 15 Dec: Reschedule's list and the kept one were both «Очерёдность», and on the owner's plan the
-  kept one sat below seven calendars, out of view.
+  kept one sat below seven calendars, out of view. The second review: the list was set at open, so a priority changed
+  through the link did not show on return and the tick would have stored the old one back; and the deadlines leading
+  showed the tick before anything was moved.
 - **SC-queue-guide** (holds) The guide an agent reads lists the calendars in queue order and names the
   `queue.order` change.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide lists the courses in their queue order, each with its place, and «Личное» after them (SC-queue-guide)"

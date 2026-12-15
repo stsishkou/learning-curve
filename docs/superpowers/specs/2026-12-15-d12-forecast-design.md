@@ -382,3 +382,34 @@ owner's standing rule of 15 Dec, "All decisions should follow best recommended o
     tells two courses of one school apart. Cost: a taller row on a phone.
 23. **The guard on «темп» reads the protocol's schema and guide and the Mac's strings** too; the Mac's break rhythm
     reads «Cadencia» in es. Cost: none.
+
+## After the second review of 15 Dec
+
+Both reviews checked the calls above again; the ones below are new, each by the same standing rule.
+
+24. **Each forecast stretches over its own pour's days** (SC-forecast-worked-hours, SC-forecast-plan-last; replaces "a
+    course and the plan stretch over the same days" in call 16). A forecast day is one the pour of the same courses
+    works on: a study day not off for them, or a day an open session falls on, off or not. A day off for the whole
+    plan that keeps any course's session counts for every course, since the plan studies that day; a course's own
+    pause counts only with a session of that course on it. The plan's date is the latest of its pour and each
+    course's, each stretched over its own days. Two weeks off in January with their sessions left no longer move the
+    plan, 21 May at 0,5 both ways; a course paused for two weeks, its sessions moved past the pause, no longer counts
+    the pause as its study. Cost: a day off with no session on it at all, before the budget's date, still drops out of
+    the count, so at a share below 1 it brings the date in by (1 − share) ÷ share of a day; counting it would push
+    every vacation whose sessions moved past it twice as far at 0,5, the common case.
+25. **A date without a range says why** (SC-forecast-no-range): `finishRange` gives `NoRange` when one future in ten
+    does not end within three years; the card puts the reason where the range stands and the tile after its verdict.
+    The burn-up draws no band and `get_accuracy` keeps `range` null, its description saying when. Cost: one more
+    line in the row and on the tile.
+26. **Reschedule's order follows the course priority until a row is moved** (SC-queue-from-reschedule): the hint
+    says what leads, the deadlines then the priority, the priority alone, or the order set here; the tick appears
+    only after a move, and the summary under it says the order will be kept. Cost: a priority changed after a move
+    does not show in this dialog; opening it again starts from the priority. No reset button: one more control for a
+    case the reopen covers.
+27. **No date: the reason once, a dash per row, the deadline unknown, one next step** (SC-forecast-no-date). The
+    next step is to mark the sessions done, not to read the forecast by the budget: the card has no budget view to
+    switch to, and marking is what moves the share. It shows only while the share is the worked weeks'. Cost: a row
+    no longer says why by itself.
+28. **Copy**: «при 60 % плана недели», "at 60% of each week's plan", «con el 60 % del plan de cada semana»; Spanish
+    says «previsión» only, and the word guard keeps «pronóstico» out; «нет даты: работы больше чем на три года»; a
+    row's number stands before its dot, on the name's first line, on both priority lists. Cost: none.

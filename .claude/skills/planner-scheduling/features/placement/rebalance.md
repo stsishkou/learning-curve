@@ -63,7 +63,9 @@ Stages so far:
 - **The queue order** (15 Dec, D12): the dialog's first order of several courses and the day-off ask's turn of
   courses read the queue order set in Calendars, not the Calendars list (SC-queue-reads); ↑ and ↓ in the dialog change
   one request, «Порядок этого перепланирования», unless its tick keeps the order as the course priority, and the
-  hint's words for the priority open Calendars there (SC-queue-from-reschedule, after the review of 15 Dec).
+  hint's words for the priority open Calendars there (SC-queue-from-reschedule, after the review of 15 Dec). Until a
+  row is moved the list follows the deadlines and the priority as they stand, so a priority changed through the link
+  shows on return; the tick waits for a move, and the summary says the order will be kept (second review, 15 Dec).
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
 
 ## Rules that hold
