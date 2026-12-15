@@ -1,12 +1,16 @@
 # Time away rules
 
-Reviewed: 2026-12-09 at 7f3368b. Prefix: TA. Why and how: `docs/time-away-calendar-research.md` and the design
-`docs/superpowers/specs/2026-12-09-time-away-calendar-design.md`. Intent and open items:
+Reviewed: 2026-12-15 at 22f44f77. Prefix: TA. Why and how: `docs/time-away-calendar-research.md` and the designs
+`docs/superpowers/specs/2026-12-09-time-away-calendar-design.md` and
+`docs/superpowers/specs/2026-12-14-v2-time-away-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/time-off.md`.
 
-Where time away lives and what it does to the plan: the system calendar, how it is drawn, the days set apart, the
-switches, and what other calendars see. How time away limits a re-balance is in [rebalance-room.md](rebalance-room.md);
-what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
+Where time away lives and what it does to the plan: the system calendar, how it is drawn, the days set apart, what
+becomes of the sessions under new time away, the switches, and what other calendars see. How time away limits a
+re-balance is in [rebalance-room.md](rebalance-room.md), and the ask's re-balance is RB-ask-on-day-off in
+[rebalance.md](rebalance.md); keeping a whole day of a shown calendar is SYNC-from-keep-name in
+[calendar-sync-from.md](calendar-sync-from.md); what counts as study is `isStudy` (SC terms in
+[schedule.md](schedule.md)).
 
 ## Terms
 
@@ -29,12 +33,13 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "hiding a label leaves «Личное» shown"
 - **TA-system-not-filtered** (holds) The course filter never switches the system calendar off.
   Pin: `modules/planner/src/features/filter-calendars/model/use-hidden-calendars.ts` "if (isSystemCalendar(id)) return"
+  Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const TheSystemCalendarIsLocked"
 - **TA-system-renamed** (holds) The system calendar may be renamed and recoloured, and keeps its id.
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "«Личное» may be renamed and recoloured, and keeps its id"
   Why: the owner, 9 Dec: "it can be modified with all its events".
 - **TA-system-locked-row** (holds) The Calendars dialog lists the system calendar first, with a lock in place of hide,
   remove and the handle that moves it.
-  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "TheSystemCalendarIsLocked"
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheSystemCalendarIsLocked"
 - **TA-new-event-course** (holds) A new event drawn on the grid goes to the first course calendar shown, not to the
   system calendar; the Busy preset of a whole day moves it to the system calendar.
   Pin: `modules/planner/src/pages/planner/model/use-event-draft.ts` "!hidden.has(c.id) && !c.system"
@@ -50,11 +55,11 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `packages/plan-domain/src/core/away.test.ts` "timed busy time is not a day away"
 - **TA-layer-every-view** (holds) A day away that keeps study off is tinted in «Личное»'s colour in the week, the month,
   the year, the plan map and the timeline, whatever calendars are shown.
-  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
-  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
-  Pin: `modules/planner/src/widgets/year-grid/ui/YearGrid.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
-  Pin: `modules/planner/src/widgets/plan-map/ui/PlanMap.stories.tsx` "DaysAwayAreTintedWhateverIsShown"
-  Pin: `modules/planner/src/widgets/timeline-lanes/ui/TimelineChart.stories.tsx` "DaysAwayCrossEveryLane"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/year-grid/ui/YearGrid.stories.tsx` "export const DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/plan-map/ui/PlanMap.stories.tsx` "export const DaysAwayAreTintedWhateverIsShown"
+  Pin: `modules/planner/src/widgets/timeline-lanes/ui/TimelineChart.stories.tsx` "export const DaysAwayCrossEveryLane"
   Why: the owner, 9 Dec: "days off drawn as an always-visible layer (colored a little…)".
 
 ## Days set apart as events
@@ -75,8 +80,8 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Why: the owner, 14 Dec: 31 Dec is "a working day in Belarus, one hour shorter"; 8 Mar 2027 is "an official day off".
 - **TA-entry-elsewhere** (holds) Time away kept in a course's calendar (a busy all-day event or a personal event that
   does not repeat) is offered a move to «Личное» and never moved unasked.
-  Pin: `packages/plan-domain/src/core/away.test.ts` "a busy all-day event or a personal event of a course is offered"
-  Pin: `modules/planner/src/pages/planner/ui/AwayElsewhereBar.stories.tsx` "OffersAMoveToPersonal"
+  Pin: `packages/plan-domain/src/core/away.test.ts` "a busy all-day event or a personal event of a course is offered; a repeat, a deadline and «Личное» are not"
+  Pin: `modules/planner/src/pages/planner/ui/AwayElsewhereBar.stories.tsx` "export const OffersAMoveToPersonal"
   Why: the owner, 9 Dec, via the research §6.1 stage 4: "never moved silently".
 
 ## Sessions on new time away
@@ -127,10 +132,19 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `packages/plan-domain/src/core/slide.test.ts` "a day already kept off, a label, a free day and a day open to study land on nothing new"
   Pin: `packages/plan-domain/src/core/slide.test.ts` "a skipped session is settled: a new day off does not land on it"
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ANameOnlyChangeAsksNothing"
+  Why: the owner, 15 Dec, on the v2 calls ("go ahead"): sessions left on a day set apart earlier are not asked
+  about again.
 - **TA-ask-fresh** (holds) The ask is worked out again whenever the days or the days counted as days off change, and
   a choice holds only for the days it was made on.
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ADayOffSwitchAsksAgain"
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OtherDaysAskAfresh"
+
+## The Days off dialog
+
+- **TA-days-off-phone** (holds) At 375 px the Days off dialog never scrolls sideways, however long a day's name: the
+  form's fields take one column, and Add (Save while editing) is the footer's filled action beside Close.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const FitsAPhoneWithAddInTheFooter"
+  Why: the rows took their whole titles as the least width, and the dialog scrolled 110 px sideways (review, 15 Dec).
 
 ## The switches
 
@@ -145,6 +159,7 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   entry, or an event of time away) may override either switch; the kind's defaults again are no edit.
   Pin: `packages/plan-domain/src/core/away.test.ts` "an item overrides its kind, and Settings change a kind for every item that does not"
   Pin: `packages/plan-domain/src/core/away.test.ts` "Settings change a kind with plan.away; the defaults again are no edit"
+  Pin: `packages/plan-domain/src/core/away.test.ts` "the switches of a kind stay through the changes that follow"
   Pin: `packages/plan-domain/src/core/away.test.ts` "an item keeps its own switches, set on its event: an entry through its entry, an event as a patch"
 - **TA-switch-effect** (holds) A day where study may happen is not blocked, and a weekday that counts as a day off
   lowers the week's budget, whichever kind it is.
@@ -152,9 +167,9 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `packages/plan-domain/src/core/weekly-hours.test.ts` "a busy whole day switched to a day off lowers the budget; a vacation where study may happen still does"
 - **TA-switch-screens** (holds) Settings list the kinds with their two switches; Days off and a day of time away in the
   event dialog show the item's own.
-  Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "TimeAwayKindsAreSwitched"
-  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "AnEntryKeepsItsOwnSwitches"
-  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "TimeAwayHasItsSwitches"
+  Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const TimeAwayKindsAreSwitched"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const AnEntryKeepsItsOwnSwitches"
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const TimeAwayHasItsSwitches"
 
 ## Out to calendar apps
 
@@ -181,12 +196,12 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 - **TA-import-busy** (holds) A whole busy day of a connected calendar is drawn, never stored, until the person keeps it;
   "Keep as time away" adds it to «Личное» as a busy whole day, and a kept day is no longer drawn from the feed.
   Pin: `packages/plan-domain/src/core/away-import.test.ts` "keeping one adds a busy whole day to «Личное», after which it is no longer offered"
-  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "AWholeBusyDayIsKeptAsTimeAway"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AWholeBusyDayIsKeptAsTimeAway"
   Why: the owner, 9 Dec (research §7): connected busy time drawn in the layer, never stored, with "Keep as time away".
 - **TA-import-file** (holds) The whole days of a calendar file are offered with the kind its `X-LC-AWAY` or category
   names, else a day off, and the switches it carries; nothing is stored until the person picks the rows.
   Pin: `packages/plan-domain/src/core/away-import.test.ts` "kind from the planner’s own property, else its category, else a day off; folded lines unfolded; timed left out"
-  Pin: `modules/planner/src/features/plan-settings/ui/ImportAwayDialog.stories.tsx` "PicksKindsAndSwitchesBeforeStoring"
+  Pin: `modules/planner/src/features/plan-settings/ui/ImportAwayDialog.stories.tsx` "export const PicksKindsAndSwitchesBeforeStoring"
 
 ## Pauses of one course
 
@@ -200,7 +215,7 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 - **TA-pause-not-day** (holds) A day set apart holds for every calendar: `day.save` with `calendars` is refused with a
   pointer to `calendar.pause`, and Days off has no course to pick.
   Pin: `packages/plan-domain/src/core/pauses.test.ts` "day.save sets days apart for every calendar only; a pause is refused with a pointer to calendar.pause"
-  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "AVacationHoldsForEveryCalendar"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const AVacationHoldsForEveryCalendar"
 - **TA-pause-screen** (holds) A course is paused in its row of Calendars, under its name: each pause a chip that ends
   it, and "Pause course" adds one.
-  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "ACourseIsPausedInItsRow"
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const ACourseIsPausedInItsRow"
