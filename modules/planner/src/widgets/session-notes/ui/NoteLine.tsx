@@ -57,7 +57,7 @@ export function TimedNoteLine({ notes, uid }: { notes: Notes; uid: string }) {
     >
       <div className="flex items-center gap-2">
         <input
-          className={`${INPUT} min-w-0 flex-1 bg-surface text-[14px]`}
+          className={`${INPUT} min-w-0 flex-1 text-[14px]`}
           aria-label={m.notes_line_label()}
           placeholder={m.notes_line_placeholder({ section: noteHeading('done', noteLocale()) })}
           value={line.text}
@@ -112,6 +112,7 @@ export function FinishNotePrompt({ notes, plan, uid, onClose }: PromptProps) {
           // Finish was the last press: the line is the one thing asked next.
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
+          // The card is the field's own surface-2: on it the field takes the page's surface, or only its border shows.
           className={`${INPUT} min-w-0 flex-1 bg-surface text-[14px]`}
           value={line.text}
           onChange={(e) => line.setText(e.target.value)}

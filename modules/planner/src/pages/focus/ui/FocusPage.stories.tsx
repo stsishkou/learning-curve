@@ -19,6 +19,7 @@ import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { focusSnapshot, EMPTY_FOCUS, reduceFocus, type FocusCommand, type FocusState } from '@lc/plan-domain/focus'
 import { coursePace, forecastAccuracy } from '@lc/plan-domain/insights'
 import { afterFinish, type NoteSection, type SessionNote } from '@lc/plan-domain/notes'
+import { INPUT } from '@lc/ui'
 import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
@@ -1362,6 +1363,24 @@ const notesSource = (written: SessionNote[] = []): NotesSource => ({
   applyImport: async () => Promise.resolve([]),
 })
 
+/** The background of a form field that says nothing of its own */
+function fieldBackground(): string {
+  const probe = document.createElement('input')
+  probe.className = INPUT
+  document.body.append(probe)
+  const colour = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  return colour
+}
+/** The colour around `element`: the background of the nearest box behind it that paints one */
+function backdropOf(element: HTMLElement): string {
+  for (let box = element.parentElement; box; box = box.parentElement) {
+    const colour = getComputedStyle(box).backgroundColor
+    if (colour !== 'rgba(0, 0, 0, 0)') return colour
+  }
+  return getComputedStyle(document.body).backgroundColor
+}
+
 /** Under the session's title: where the part before it said to start. */
 export const NotesFromLastTime: Story = {
   args: {
@@ -1384,6 +1403,9 @@ export const NoteLineWhileTimed: Story = {
     await expect(canvas.queryByRole('textbox', { name: m.notes_line_label() })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: START }))
     const line = canvas.getByRole('textbox', { name: m.notes_line_label() })
+    // A field like every other, which stands out from the card it is on.
+    await expect(getComputedStyle(line).backgroundColor).toBe(fieldBackground())
+    await expect(getComputedStyle(line).backgroundColor).not.toBe(backdropOf(line))
     await userEvent.type(line, 'прочитал §2{Enter}')
     await expect(args.notes?.append).toHaveBeenCalledWith(SECOND_PART, 'done', 'прочитал §2', expect.any(String))
     await expect(await canvas.findByText(m.notes_line_added())).toBeVisible()
@@ -1402,6 +1424,8 @@ export const AfterFinishAsksWhereToStart: Story = {
     await userEvent.click(canvas.getByRole('button', { name: FINISH }))
     const line = await canvas.findByRole('textbox', { name: m.notes_finish_next() })
     await expect(line).toHaveFocus()
+    // The question's card has the field's own colour, so the field takes the card's surround.
+    await expect(getComputedStyle(line).backgroundColor).not.toBe(backdropOf(line))
     await userEvent.keyboard('начать с §4{Enter}')
     await expect(args.notes?.append).toHaveBeenCalledWith(SECOND_PART, 'next', 'начать с §4', expect.any(String))
     await waitFor(() => expect(canvas.queryByRole('textbox', { name: m.notes_finish_next() })).toBeNull())
