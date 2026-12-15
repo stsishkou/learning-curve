@@ -1318,7 +1318,8 @@ export const AProposalShowsWhereASessionWas: Story = {
 }
 
 /**
- * The moved session lit with its row: its ring is thicker, its ghost solid, and a dashed line joins the two. The ghost
+ * The moved session lit with its row: its ring is thicker and its ghost solid. A dashed line joins the two only when
+ * they stand apart (AMovedBlockSaysWhereItCameFrom); an hour later they touch, and a line would cross words. The ghost
  * says why the session left when it was not pace, the block names its old slot to a screen reader, a day's header
  * carries the words of what bound it, and pointing at the block lights its row.
  */
@@ -1339,7 +1340,7 @@ export const ALitMoveIsJoinedToItsGhost: Story = {
     await expect(block).toHaveAttribute('data-lit')
     await expect(ghost).toHaveTextContent(m.reschedule_cause_taken())
     await expect(block.getAttribute('aria-description') ?? '').toMatch(/\d{2}:\d{2}/)
-    await expect(canvasElement.querySelector('[data-lit-line] line')).not.toBeNull()
+    await expect(canvasElement.querySelector('[data-lit-line] line')).toBeNull()
     await expect(within(canvasElement).getByText(m.preview_mark_limit({ hours: '3 ч' }))).toBeVisible()
     await userEvent.unhover(block)
     await userEvent.hover(block)
@@ -1414,6 +1415,18 @@ export const AMovedBlockSaysWhereItCameFrom: Story = {
     if (!hours || !head) throw new Error('no hours or head')
     await expect(z(hours)).toBeGreaterThan(Math.max(z(tab), z(line)))
     await expect(z(head)).toBeGreaterThan(z(hours))
+    // A block's tab stands over the lit ghost drawn on its slot, and the line leaves the ghost and meets the block at
+    // their edges, so neither one's words are struck through.
+    const over = canvasElement.querySelector<HTMLElement>(`[data-ghost-over="${proposedOpen.uid}"]`)
+    const drawn = line.querySelector('line')
+    if (!over || !drawn) throw new Error('no lit ghost or line')
+    await expect(z(tab)).toBeGreaterThan(z(over))
+    const at = line.getBoundingClientRect()
+    const end = (n: string) => Number(drawn.getAttribute(n))
+    const inside = (r: DOMRect, x: number, y: number) =>
+      x > r.left - at.left + 2 && x < r.right - at.left - 2 && y > r.top - at.top + 2 && y < r.bottom - at.top - 2
+    await expect(inside(over.getBoundingClientRect(), end('x1'), end('y1'))).toBe(false)
+    await expect(inside(block.getBoundingClientRect(), end('x2'), end('y2'))).toBe(false)
   },
 }
 

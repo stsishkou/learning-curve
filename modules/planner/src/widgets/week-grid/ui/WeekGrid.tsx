@@ -444,9 +444,13 @@ interface Line {
   y2: number
 }
 
+/** Room between the line's ends and the edges it leaves and meets, px: its casing must not touch the ring. */
+const LINE_GAP = 4
+
 /**
- * From the middle of the lit ghost to the middle of its block, in the grid's own pixels, while both are in the week on
- * screen; null otherwise. Measured after each render that can move either.
+ * From the edge of the lit ghost to the edge of its block, along the way between their middles, in the grid's own
+ * pixels, while both are in the week on screen and apart; null otherwise. From the middles it would strike through
+ * the ghost's words. Measured after each render that can move either.
  */
 function useLitLine(body: RefObject<HTMLElement | null>, lit: string | null, moves: readonly unknown[]): Line | null {
   const [line, setLine] = useState<Line | null>(null)
@@ -461,11 +465,25 @@ function useLitLine(body: RefObject<HTMLElement | null>, lit: string | null, mov
     }
     const at = root.getBoundingClientRect()
     const [a, b] = [ghost.getBoundingClientRect(), block.getBoundingClientRect()]
+    const [ax, ay] = [a.left + a.width / 2 - at.left, a.top + a.height / 2 - at.top]
+    const [bx, by] = [b.left + b.width / 2 - at.left, b.top + b.height / 2 - at.top]
+    const length = Math.hypot(bx - ax, by - ay)
+    // How far a ray from a box's middle runs before it leaves the box.
+    const out = (box: DOMRect) =>
+      Math.min(
+        bx === ax ? Infinity : box.width / 2 / (Math.abs(bx - ax) / length),
+        by === ay ? Infinity : box.height / 2 / (Math.abs(by - ay) / length),
+      )
+    const [from, to] = [out(a) + LINE_GAP, out(b) + LINE_GAP]
+    if (length === 0 || from + to >= length) {
+      setLine(null)
+      return
+    }
     setLine({
-      x1: a.left + a.width / 2 - at.left,
-      y1: a.top + a.height / 2 - at.top,
-      x2: b.left + b.width / 2 - at.left,
-      y2: b.top + b.height / 2 - at.top,
+      x1: ax + ((bx - ax) * from) / length,
+      y1: ay + ((by - ay) * from) / length,
+      x2: bx - ((bx - ax) * to) / length,
+      y2: by - ((by - ay) * to) / length,
     })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `moves` lists what can move the ghost or the block
   }, [body, lit, ...moves])
@@ -1835,7 +1853,7 @@ export function WeekGrid({
                         key={`${keyOf(o)}-from`}
                         aria-hidden
                         data-from={o.uid}
-                        className="pointer-events-none absolute z-4 flex h-3.5 justify-end pr-1.5"
+                        className="pointer-events-none absolute z-5 flex h-3.5 justify-end pr-1.5"
                         style={{ top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight - 6, left, width }}
                       >
                         <span className="rounded-[4px] bg-focus px-1 text-[10px]/[14px] font-semibold whitespace-nowrap text-surface tabular-nums">

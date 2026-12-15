@@ -67,10 +67,12 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitGhostStandsOverTheBlockOnItsSlot"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
 - **PV-from-tab** (holds) Each moved block carries a tab on its top edge that says where it came from: an arrow the
-  way its old slot lies, and the hour on its own day, the weekday in the week on screen, or the date. The lit pair's
-  line runs above the blocks, cased in the surface colour; scrolled sideways, both pass under the pinned hours.
+  way its old slot lies, and the hour on its own day, the weekday in the week on screen, or the date; it stands over
+  the lit ghost. The lit pair's line runs above the blocks from the ghost's edge to the block's, cased in the surface
+  colour, and is left out when the two touch; scrolled sideways, both pass under the pinned hours.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AMovedBlockSaysWhereItCameFrom"
-  Why: in a chain shift each block stands on the old slot of the one before and hides its ghost (review, 15 Dec).
+  Why: in a chain shift each block stands on the old slot of the one before and hides its ghost; drawn from the
+  middles, the line struck through the lit ghost's words, and the ghost hid the tab under it (review, 15 Dec).
 - **PV-added-ringed** (holds) An event the change adds, as a sitting of a split, is ringed on the grid like a moved
   block and linked to its row both ways, with no ghost.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnAddedSittingIsRingedWithoutAGhost"
