@@ -1,13 +1,11 @@
-import { readFileSync } from 'node:fs'
-
 import { expect, test } from 'vitest'
 
+import en from '../messages/en.json'
+import es from '../messages/es.json'
+import ru from '../messages/ru.json'
 import { m } from './paraglide/messages.js'
 
-const texts = (locale: string) =>
-  Object.values(JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), 'utf8'))).map((value) =>
-    JSON.stringify(value),
-  )
+const texts = (messages: object) => Object.values(messages).map((value) => JSON.stringify(value))
 
 test('one word per idea: missed, waiting, skipped, not done and reschedule read the same everywhere', () => {
   expect([m.missed({}, { locale: 'ru' }), m.missed({}, { locale: 'en' }), m.missed({}, { locale: 'es' })]).toEqual([
@@ -24,13 +22,13 @@ test('one word per idea: missed, waiting, skipped, not done and reschedule read 
 })
 
 test('the words that stood for the same ideas are gone from every message', () => {
-  const gone = {
-    ru: [/без отметки/i, /пропущенн\S* занят/i, /перераспредел/i, /перебаланс/i, /догнать пропущенное/i],
-    en: [/re-balanc/i, /rebalanc/i, /\bmissed\b/i],
-    es: [/reequilibr/i, /redistribu/i, /perdid/i],
-  }
-  for (const [locale, words] of Object.entries(gone)) {
-    const found = texts(locale).filter((text) => words.some((word) => word.test(text)))
-    expect(found, locale).toEqual([])
+  const gone: [object, RegExp[]][] = [
+    [ru, [/без отметки/i, /пропущенн\S* занят/i, /перераспредел/i, /перебаланс/i, /догнать пропущенное/i]],
+    [en, [/re-balanc/i, /rebalanc/i, /\bmissed\b/i]],
+    [es, [/reequilibr/i, /redistribu/i, /perdid/i]],
+  ]
+  for (const [messages, words] of gone) {
+    const found = texts(messages).filter((text) => words.some((word) => word.test(text)))
+    expect(found).toEqual([])
   }
 })

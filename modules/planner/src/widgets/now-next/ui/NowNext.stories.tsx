@@ -594,7 +594,7 @@ export const MovedInsideTheBudgetThenNowhere: Story = {
 
 /** In help mode the close strip explains itself beside its first line. */
 export const DayCloseExplainsItself: Story = {
-  args: DayClosed.args,
+  args: { plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR },
   beforeEach: () => {
     localStorage.setItem('lc-help', '1')
     return () => localStorage.removeItem('lc-help')
