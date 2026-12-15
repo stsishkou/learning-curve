@@ -1500,7 +1500,6 @@
   ],
   "today_title": "Today",
   "today_none": "Nothing planned for today.",
-  "today_all_done": "all done",
   "tick_done": "Mark done: {title}",
   "to_calendar": "To the calendar ↓",
   "skipped_mark": "skipped",

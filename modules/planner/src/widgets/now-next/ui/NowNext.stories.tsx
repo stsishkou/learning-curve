@@ -222,7 +222,10 @@ const todayDone = {
 }
 const closedUpcoming = occurrences(todayDone, today, today + 21 * DAY, new Set()).filter((o) => !o.allDay)
 
-/** Late in the evening with every session of today ticked: **Сегодня** says so, and no row keeps a tick (PH-day-done). */
+/**
+ * Late in the evening with every session of today ticked: **Сегодня** says so in the close under its rows, and no row
+ * keeps a tick (PH-day-done, REW-close-says).
+ */
 const night = today + 23 * HOUR
 export const HomeAllDone: Story = {
   args: {
@@ -234,7 +237,6 @@ export const HomeAllDone: Story = {
   globals: PHONE_390,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(m.today_all_done())).toBeVisible()
     await expect(canvasElement.querySelector('[data-close="closed"]')).toBeVisible()
     await expect(canvas.queryByRole('button', { name: isTick })).toBeNull()
     await touchTargets(canvasElement, 390)
@@ -343,19 +345,28 @@ export const TodayKeptSkippedAndMissed: Story = {
 
 /**
  * Every session of today done: under the rows the day reads as closed, with what it held and tomorrow's first session
- * by its time and title (REW-close-says, REW-close-tomorrow). It has no button of its own.
+ * by its time and title (REW-close-says, REW-close-tomorrow). It has no button of its own, and says nothing of what
+ * the week still lacks (REW-no-nudge).
  */
 export const DayClosed: Story = {
   args: { plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR },
   play: async ({ canvasElement }) => {
     const close = dayClose(todayDone, today + 23 * HOUR)
     if (!close?.tomorrow) throw new Error('the fixture has no session tomorrow')
+    const { tomorrow } = close
     const strip = canvasElement.querySelector<HTMLElement>('[data-close="closed"]')
     if (!strip) throw new Error('no close strip')
-    await expect(strip).toHaveTextContent(
+    const lines = [
       m.close_done({ done: close.done, sessions: close.sessions, hours: fmtHours(close.hours) }),
-    )
-    await expect(strip).toHaveTextContent(`${hm(close.tomorrow.first.start)} — ${close.tomorrow.first.title}`)
+      ...(close.weekMet ? [m.close_week()] : []),
+      m.close_tomorrow({
+        sessions: m.close_sessions({ count: tomorrow.sessions }),
+        hours: fmtHours(tomorrow.hours),
+        time: hm(tomorrow.first.start),
+        title: tomorrow.first.title,
+      }),
+    ]
+    await expect([...strip.querySelectorAll('p')].map((line) => line.textContent)).toEqual(lines)
     await expect(within(strip).queryByRole('button')).toBeNull()
   },
 }

@@ -53,7 +53,7 @@ function targetLine({ target, gap }: CourseFinish): string | null {
 }
 
 /**
- * The card of a finished course (`docs/specs/rewards.md`, REW-finish-*): its name, its days, its sessions and hours,
+ * The card of a finished course (REW-finish-card, REW-finish-burst): its name, its days, its sessions and hours,
  * the time logged and how it met its target, at the course colour's edge. A target missed reads in ink like one met:
  * the card marks the finish, not the delay. With `burst`, sparks leave the check once, where motion is welcome.
  */

@@ -1510,7 +1510,6 @@
   ],
   "today_title": "Сегодня",
   "today_none": "На сегодня ничего не запланировано.",
-  "today_all_done": "всё сделано",
   "tick_done": "Выполнено: {title}",
   "to_calendar": "К календарю ↓",
   "skipped_mark": "пропущено",

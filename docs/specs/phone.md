@@ -72,5 +72,6 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   Pin: `packages/ui/src/theme.css` "padding-left: env(safe-area-inset-left, 0px);"
 - **PH-day-empty** (holds) **Сегодня** with no timed event today says «На сегодня ничего не запланировано».
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeNothingToday: Story"
-- **PH-day-done** (holds) **Сегодня** whose sessions are all done or skipped, none missed, says «всё сделано».
+- **PH-day-done** (holds) **Сегодня** whose sessions are all done or skipped, none missed, says so in the close
+  under its rows (REW-close-says), not in its heading.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeAllDone: Story"

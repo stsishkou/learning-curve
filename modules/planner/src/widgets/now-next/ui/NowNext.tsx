@@ -112,8 +112,6 @@ export function NowNext({
   const colorOf = (o: Occurrence | undefined) => plan.calendars.find((c) => c.id === o?.calendar)?.color
   // Every event of the day, done and skipped ones too: the day reads as a whole, with what is left of it.
   const todays = upcoming.filter((o) => startOfDay(o.s) === today)
-  const sessions = todays.filter(isSession)
-  const dayDone = sessions.length > 0 && sessions.every((o) => o.done || o.skipped)
   const close = dayClose(plan, now)
   // Ticking a session days ahead is taking it early: that stays in its menu, not under the thumb.
   const doneNow = actions && shown && isSession(shown) && startOfDay(shown.s) === today ? actions : undefined
@@ -208,11 +206,6 @@ export function NowNext({
         <>
           <h3 className="mt-3.5 flex items-baseline border-t border-line-soft pt-3 text-[11.5px] font-semibold tracking-wide text-muted uppercase">
             {m.today_title()}
-            {dayDone && (
-              <span className="ml-auto font-medium tracking-normal text-done-ink normal-case">
-                {m.today_all_done()}
-              </span>
-            )}
           </h3>
           {todays.length === 0 && <p className="mt-1.5 text-[13px] text-muted">{m.today_none()}</p>}
           <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">

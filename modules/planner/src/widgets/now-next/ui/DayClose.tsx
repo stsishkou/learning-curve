@@ -25,7 +25,7 @@ function ahead(close: Close): string {
 }
 
 /**
- * The close of the day (`docs/specs/rewards.md`, REW-close-*): once the day's last session is answered, what the day
+ * The close of the day (REW-close-when, REW-close-says): once the day's last session is answered, what the day
  * held and what comes next. It asks nothing of its own: a session still open is answered on its row above, with the
  * tick and the menu it already has, and a day ignored is asked about tomorrow by the overdue bar, as before.
  */
