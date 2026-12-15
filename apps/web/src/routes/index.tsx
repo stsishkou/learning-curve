@@ -19,7 +19,14 @@ import {
 } from '#/server/calendars'
 import { getPlanFile, getPlanFiles, removeSavedPlan, renameSavedPlan, savePlanFile } from '#/server/library'
 import { getNotes } from '#/server/notes'
-import { getPlanView, savePlanChange, savePlanChanges, travelPlanHistory, trimPlanHistory } from '#/server/plan'
+import {
+  getPlanView,
+  savePlanChange,
+  savePlanChanges,
+  savePlanChangesOver,
+  travelPlanHistory,
+  trimPlanHistory,
+} from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
 import { notesSource } from '#/shell/notes-source'
 import { STAND_URL } from '#/shell/ShellBar'
@@ -84,6 +91,12 @@ function PlannerRoute() {
         changeAll: async (changes) => {
           await savePlanChanges({ data: [...changes] })
           await router.invalidate()
+        },
+        // Read again either way: a stale answer means the plan on the page is not the one stored.
+        changeOver: async (changes, over) => {
+          const answer = await savePlanChangesOver({ data: { changes: [...changes], over } })
+          await router.invalidate()
+          return answer
         },
         travel: async (cursor) => {
           await travelPlanHistory({ data: cursor })

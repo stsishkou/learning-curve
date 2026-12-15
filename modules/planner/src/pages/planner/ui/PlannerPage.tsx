@@ -237,7 +237,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const notes = useNotes(notesSource)
   // A change shown on the calendar before it is stored: every view draws the plan as it would be, and nothing can be
   // edited until it is stored or dropped, so that no edit is made to sessions that are not where they look.
-  const shownChange = useShownChange(wholePlan)
+  const shownChange = useShownChange(wholePlan, stored.revision)
   const { preview: proposedPlan, proposed, shown } = shownChange
   const canEdit = stored.canEdit && !proposedPlan
   // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
@@ -694,7 +694,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   async function storeShown() {
     const source = shown?.source
     const left = proposed
-    if (await shownChange.store(session.changeAll, () => left && land(left, false))) endForm(source)
+    if (await shownChange.store(session.changeOver, () => left && land(left, false))) endForm(source)
   }
   async function changeAllLanding(changes: PlanChange[]) {
     const before = previewUpdate(wholePlan, changes).diff.changed.filter((c) => c.before.start !== c.after.start)
@@ -706,7 +706,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   }
   // A change is shown from the week it starts in, on a grid that can show the week.
   function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource) {
-    shownChange.show(changes, price, source)
+    if (!shownChange.show(changes, price, source)) return
     const first = changeGroups(previewUpdate(wholePlan, changes).diff).at(0)?.rows.at(0)
     if (first) turnTo(parseLocal(first.event.start))
   }
@@ -1165,8 +1165,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           <aside className="flex min-h-0 min-w-0 flex-col max-lg:hidden print:hidden">
             <ChangePreview
               variant="panel"
-              before={wholePlan}
+              before={shown.base}
               preview={proposedPlan}
+              stale={shownChange.stale}
               price={shown.price}
               current={ymd(mondayOf(nav.grid.start))}
               lit={shownChange.lit}
@@ -1241,8 +1242,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           <div aria-hidden className="h-[260px] lg:hidden" />
           <ChangePreview
             variant="sheet"
-            before={wholePlan}
+            before={shown.base}
             preview={proposedPlan}
+            stale={shownChange.stale}
             price={shown.price}
             current={ymd(mondayOf(nav.grid.start))}
             lit={shownChange.lit}

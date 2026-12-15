@@ -36,6 +36,8 @@ interface Props {
   storing: boolean
   /** Why storing it failed */
   error: string | null
+  /** The plan was written since the change was worked out on it: it can only be worked out again or dropped */
+  stale?: boolean | undefined
   /** Present where the form it came from can open again as it was */
   onEdit?: (() => void) | undefined
   onDiscard: () => void
@@ -121,7 +123,7 @@ function Price({
  */
 export function ChangePreview(props: Props) {
   const { before, preview, price, current, lit, onLight, onChooseRow, onChooseWeek, storing, error } = props
-  const { onEdit, onDiscard, onApply, variant } = props
+  const { onEdit, onDiscard, onApply, variant, stale = false } = props
   const ids = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const [listOpen, setListOpen] = useState(false)
@@ -150,7 +152,18 @@ export function ChangePreview(props: Props) {
       current={current}
     />
   )
-  const buttons = (
+  const buttons = stale ? (
+    <div className="flex flex-wrap gap-2 *:flex-auto max-lg:*:min-h-11">
+      <Button type="button" onClick={onDiscard}>
+        {m.timeline_discard()}
+      </Button>
+      {onEdit && (
+        <Button primary type="button" onClick={onEdit}>
+          {m.preview_recompute()}
+        </Button>
+      )}
+    </div>
+  ) : (
     <div className="flex flex-wrap gap-2 *:flex-auto max-lg:*:min-h-11">
       {onEdit && (
         <Button type="button" onClick={onEdit}>
@@ -165,10 +178,16 @@ export function ChangePreview(props: Props) {
       </Button>
     </div>
   )
-  const failed = error && (
+  const failed = stale ? (
     <p className="text-[13px] text-today-ink" role="alert">
-      {m.proposal_failed({ reason: error })}
+      {m.preview_stale()}
     </p>
+  ) : (
+    error && (
+      <p className="text-[13px] text-today-ink" role="alert">
+        {m.proposal_failed({ reason: error })}
+      </p>
+    )
   )
 
   if (variant === 'sheet') {

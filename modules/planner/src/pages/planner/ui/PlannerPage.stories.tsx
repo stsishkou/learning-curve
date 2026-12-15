@@ -57,7 +57,7 @@ import {
   typeDateTime,
 } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
@@ -71,7 +71,21 @@ import { PlannerPage, type PlannerUrl } from './PlannerPage'
  * Stands in for the app: keeps the URL state in memory and stores changes with the same reducer the server uses,
  * so everything on the page works and nothing is saved.
  */
-function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { seed?: PlanChange[] }) {
+/**
+ * A write another client makes while the page is open, as the Mac app marks a session done: `quiet` keeps it on the
+ * server only, as a page that has not asked again since has not seen it.
+ */
+const elsewhere: { write: ((change: PlanChange, quiet?: boolean) => void) | null } = { write: null }
+
+function Host({
+  seed = [],
+  keeps = false,
+  ...props
+}: ComponentProps<typeof PlannerPage> & {
+  seed?: PlanChange[]
+  /** Stores what the page sends, as a server does, with a revision that moves with each write */
+  keeps?: boolean
+}) {
   const { plan: hostPlan, url } = props
   const base = hostPlan.view.plan
   const [search, setSearch] = useState(url.search)
@@ -88,6 +102,27 @@ function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { se
     held.current = next
     setHistory(next)
   }
+  const [writes, setWrites] = useState(0)
+  const written = useRef(0)
+  const store = (changes: readonly PlanChange[], quiet = false) => {
+    let next = held.current
+    for (const change of changes) {
+      const before = historyEdits(next)
+      next = recordChange(next, applyEdits(base, before).plan, change, applyChange(base, before, change))
+    }
+    held.current = next
+    written.current += 1
+    if (quiet) return
+    setHistory(next)
+    setWrites(written.current)
+  }
+  useEffect(() => {
+    if (!keeps) return undefined
+    elsewhere.write = (change, quiet) => store([change], quiet)
+    return () => {
+      elsewhere.write = null
+    }
+  })
   const edits = historyEdits(history)
   const view = useMemo<PlanView>(
     () => ({
@@ -96,8 +131,9 @@ function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { se
       edited: [...hostPlan.view.edited, ...editedUids(edits)],
       trash: trashOf(base, edits),
       history: historyView(history),
+      ...(keeps ? { revision: `r${writes}` } : {}),
     }),
-    [hostPlan.view, base, edits, history],
+    [hostPlan.view, base, edits, history, keeps, writes],
   )
   return (
     <PlannerPage
@@ -110,7 +146,20 @@ function Host({ seed = [], ...props }: ComponentProps<typeof PlannerPage> & { se
           const before = historyEdits(prev)
           keep(recordChange(prev, applyEdits(base, before).plan, change, applyChange(base, before, change)))
         },
-        changeAll: hostPlan.changeAll,
+        changeAll: keeps
+          ? async (changes) => {
+              await hostPlan.changeAll(changes)
+              store(changes)
+            }
+          : hostPlan.changeAll,
+        changeOver: keeps
+          ? async (changes, over) => {
+              await hostPlan.changeOver?.(changes, over)
+              if (over !== `r${written.current}`) return 'stale'
+              store(changes)
+              return 'stored'
+            }
+          : hostPlan.changeOver,
         travel: async (cursor) => {
           await hostPlan.travel(cursor)
           keep(travel(held.current, cursor))
@@ -2190,6 +2239,101 @@ export const AShownChangeStandsBesideTheGrid: Story = {
     await userEvent.click(within(shown).getByRole('button', { name: m.timeline_discard() }))
     await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+  },
+}
+
+/**
+ * Stored, the change is not worked out again on the plan it made: from **Применить** until the stored plan is on the
+ * page, a session shown an hour later stays an hour later, never two.
+ */
+export const AStoredChangeIsNotWorkedOutAgain: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }),
+    plan: { ...meta.args.plan, changeOver: fn(async () => 'stored' as const) },
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement, args }) => {
+    await showAnHourLater(canvasElement)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    const block = canvasElement.querySelector<HTMLElement>('[data-proposed]')
+    if (!block) throw new Error('no moved block')
+    const uid = block.dataset.proposed ?? ''
+    const top = block.style.top
+    const seen: string[] = []
+    let watching = true
+    const watch = () => {
+      for (const found of canvasElement.querySelectorAll<HTMLElement>(`[data-proposed="${CSS.escape(uid)}"]`)) {
+        seen.push(found.style.top)
+      }
+      if (watching) requestAnimationFrame(watch)
+    }
+    watch()
+    await userEvent.click(within(side).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    watching = false
+    await expect(new Set(seen)).toEqual(new Set([top]))
+    await expect(args.plan.changeOver).toHaveBeenCalledWith(expect.anything(), 'r0')
+  },
+}
+
+/**
+ * A change shown over a plan that was written since, as the Mac app marks a session done, is not stored: the panel
+ * says the plan changed and **Пересчитать** brings back the form, worked out again on the plan as it is now. When
+ * the page has not seen the write yet, the server refuses it and the panel says the same.
+ */
+export const AChangeOverAnOlderPlanIsWorkedOutAgain: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }),
+    plan: { ...meta.args.plan, changeOver: fn(async () => 'stored' as const) },
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const panel = async () =>
+      waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+        if (!found) throw new Error('no side')
+        return found
+      })
+    const rename = (title: string): PlanChange => ({ type: 'plan.rename', title })
+    const apply = async () => userEvent.click(within(await panel()).getByRole('button', { name: m.reschedule_apply() }))
+    const sayStale = async () => {
+      await waitFor(async () => expect(within(await panel()).getByText(m.preview_stale())).toBeVisible())
+      await expect(within(await panel()).queryByRole('button', { name: m.reschedule_apply() })).toBeNull()
+    }
+    const workOutAgain = async () => {
+      await userEvent.click(within(await panel()).getByRole('button', { name: m.preview_recompute() }))
+      await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+      await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
+    }
+    await showAnHourLater(canvasElement)
+    // Not seen by the page yet: the server refuses it.
+    elsewhere.write?.(rename('Marked elsewhere'), true)
+    await apply()
+    await sayStale()
+    await expect(args.plan.changeOver).toHaveBeenCalledTimes(1)
+    await workOutAgain()
+
+    // Seen by the page while shown: the panel says so before anything is sent.
+    elsewhere.write?.(rename('Read again'))
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await panel()
+    elsewhere.write?.(rename('Marked elsewhere again'))
+    await sayStale()
+    await expect(args.plan.changeOver).toHaveBeenCalledTimes(1)
+    await workOutAgain()
+
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
+    await apply()
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    await expect(args.plan.changeOver).toHaveBeenLastCalledWith(expect.anything(), 'r3')
     await expect(args.plan.changeAll).not.toHaveBeenCalled()
   },
 }

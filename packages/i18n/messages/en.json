@@ -681,6 +681,8 @@
   "preview_binding_hours": "study hours",
   "preview_edit": "Edit",
   "preview_storing": "Saving…",
+  "preview_stale": "The plan changed while you looked: these moves were worked out on the old plan, and nothing was saved.",
+  "preview_recompute": "Work out again",
   "preview_list_hide": "Hide the list",
   "preview_was": "was: {slot}",
   "preview_added": "added",

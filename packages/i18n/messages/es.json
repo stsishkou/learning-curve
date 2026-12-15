@@ -681,6 +681,8 @@
   "preview_binding_hours": "horas de estudio",
   "preview_edit": "Editar",
   "preview_storing": "Guardando…",
+  "preview_stale": "El plan cambió mientras lo mirabas: estos cambios se calcularon sobre el plan anterior y no se guardó nada.",
+  "preview_recompute": "Recalcular",
   "preview_list_hide": "Ocultar la lista",
   "preview_was": "antes: {slot}",
   "preview_added": "se añade",

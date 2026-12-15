@@ -30,8 +30,20 @@ export interface Storing {
   error: string | null
 }
 
-/** A change the server took, shown until the plan it made reaches the page */
+/** A change on screen, with what it does to the plan it was worked out on, kept as it was: that plan may move on */
+interface Shown extends ShownChange {
+  /** The plan it was worked out on */
+  base: Plan
+  preview: UpdatePreview
+  /** The revision of `base`, where the host keeps one */
+  over: string | undefined
+}
+
+/** A change the host took, shown until the plan it made reaches the page */
 interface Settling {
+  /** The plan on the page when it was sent, and its revision: the stored plan is another */
+  plan: Plan
+  revision: string | undefined
   stored: (() => void) | undefined
 }
 
@@ -43,45 +55,56 @@ const SETTLE_MS = 400
 
 /**
  * A change shown on the calendar before it is stored: what the views draw instead of the plan, the old slot and the
- * cause of each moved session, the words under the days, the session lit with its row, and storing it.
+ * cause of each moved session, the words under the days, the session lit with its row, and storing it. `revision`
+ * is the one of `wholePlan`, where the host keeps one.
  */
-export function useShownChange(wholePlan: Plan) {
-  const [shown, setShown] = useState<ShownChange | null>(null)
+export function useShownChange(wholePlan: Plan, revision: string | undefined) {
+  const [shown, setShown] = useState<Shown | null>(null)
   const [lit, setLit] = useState<string | null>(null)
   const [storing, setStoring] = useState<Storing>({ busy: false, error: null })
+  const [refused, setRefused] = useState(false)
   const [settling, setSettling] = useState<Settling | null>(null)
-  const preview = useMemo<UpdatePreview | null>(() => {
-    const worked = shown ? previewUpdate(wholePlan, shown.changes) : null
-    return worked && !worked.problem ? worked : null
-  }, [wholePlan, shown])
+  const preview = shown?.preview ?? null
   const proposed = useMemo<ReadonlyMap<string, ProposedSlot> | undefined>(
     () =>
-      preview
+      shown
         ? new Map(
-            preview.diff.changed
+            shown.preview.diff.changed
               .filter(({ before, after }) => before.start !== after.start)
               .map(({ before }) => [
                 before.uid,
-                { s: parseLocal(before.start), e: parseLocal(before.end), cause: shown?.price?.causes[before.uid] },
+                { s: parseLocal(before.start), e: parseLocal(before.end), cause: shown.price?.causes[before.uid] },
               ]),
           )
         : undefined,
-    [preview, shown],
+    [shown],
   )
   const dayMarks = useMemo<Map<string, string[]> | undefined>(
-    () => (preview && shown ? marksOf(wholePlan, shown.price) : undefined),
-    [wholePlan, preview, shown],
+    () => (shown ? marksOf(shown.base, shown.price) : undefined),
+    [shown],
   )
+  // Written since it was worked out: by another client while it stood here, or as the host said when asked to store it.
+  const stale =
+    shown !== null &&
+    !settling &&
+    !storing.busy &&
+    (refused || (shown.over !== undefined && revision !== undefined && revision !== shown.over))
 
-  const show = (changes: PlanChange[], price: ChangePrice | null, source: ShownSource) => {
-    setShown({ changes, price, source })
+  /** Shows the change worked out on the plan as it is now; false when it does not fit it. */
+  const show = (changes: PlanChange[], price: ChangePrice | null, source: ShownSource): boolean => {
+    const worked = previewUpdate(wholePlan, changes)
+    if (worked.problem) return false
+    setShown({ changes, price, source, base: wholePlan, preview: worked, over: revision })
     setLit(null)
     setStoring({ busy: false, error: null })
+    setRefused(false)
+    return true
   }
   const drop = () => {
     setShown(null)
     setLit(null)
     setStoring({ busy: false, error: null })
+    setRefused(false)
     setSettling(null)
   }
   const settle = (done: Settling) => {
@@ -89,10 +112,12 @@ export function useShownChange(wholePlan: Plan) {
     drop()
   }
   // The server answers a render or two before the plan it stored reaches the page, and a render between them can
-  // bring the old plan again. Dropped any earlier, the calendar would draw every moved block back in its old slot for
-  // a moment. The plan has arrived when the change, worked out on it, changes nothing.
-  const left = preview ? preview.diff.changed.length + preview.diff.added.length + preview.diff.removed.length : 0
-  if (settling && left === 0) settle(settling)
+  // bring the old plan again under a new identity. Dropped any earlier, the calendar would draw every moved block back
+  // in its old slot for a moment. Its revision tells the stored plan; without one, any other plan is taken for it.
+  const arrived =
+    settling !== null &&
+    (settling.revision !== undefined ? revision !== settling.revision : wholePlan !== settling.plan)
+  if (settling && arrived) settle(settling)
   useEffect(() => {
     if (!settling) return undefined
     const timer = setTimeout(() => settle(settling), SETTLE_MS)
@@ -101,21 +126,32 @@ export function useShownChange(wholePlan: Plan) {
   }, [settling])
 
   /**
-   * Stores the shown change; true when it was stored, false when it failed and stays shown with the reason. It stays
-   * shown until the stored plan is on the page; `stored` runs in the same update that drops it.
+   * Stores the shown change over the revision it was worked out on; true when it was stored, false when it failed and
+   * stays shown with the reason, or the plan had moved on and it stays shown as stale. It stays shown until the
+   * stored plan is on the page; `stored` runs in the same update that drops it.
    */
-  async function store(changeAll: (changes: PlanChange[]) => Promise<void>, stored?: () => void): Promise<boolean> {
+  async function store(
+    save: (changes: readonly PlanChange[], over: string | undefined) => Promise<'stored' | 'stale'>,
+    stored?: () => void,
+  ): Promise<boolean> {
     if (!shown) return false
+    const sent = { plan: wholePlan, revision }
     setStoring({ busy: true, error: null })
+    let answer: 'stored' | 'stale'
     try {
-      await changeAll(shown.changes)
+      answer = await save(shown.changes, shown.over)
     } catch (err) {
       setStoring({ busy: false, error: err instanceof Error ? err.message : String(err) })
       return false
     }
-    setSettling({ stored })
+    if (answer === 'stale') {
+      setRefused(true)
+      setStoring({ busy: false, error: null })
+      return false
+    }
+    setSettling({ ...sent, stored })
     return true
   }
 
-  return { shown: preview ? shown : null, preview, proposed, dayMarks, lit, setLit, storing, show, drop, store }
+  return { shown, preview, proposed, dayMarks, stale, lit, setLit, storing, show, drop, store }
 }

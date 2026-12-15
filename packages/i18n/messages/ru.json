@@ -707,6 +707,8 @@
   "preview_binding_hours": "часы учёбы",
   "preview_edit": "Изменить",
   "preview_storing": "Сохраняю…",
+  "preview_stale": "План изменился, пока шёл предпросмотр: эти переносы рассчитаны по старому плану, и ничего не сохранено.",
+  "preview_recompute": "Пересчитать",
   "preview_list_hide": "Скрыть список",
   "preview_was": "было: {slot}",
   "preview_added": "добавится",

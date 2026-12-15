@@ -75,6 +75,17 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 
 ## Apply
 
+- **PV-stored-as-shown** (holds) **Применить** stores the change exactly as it was shown, worked out once on the plan
+  it was shown over; until the stored plan is on screen the calendar keeps drawing it as shown, never worked out
+  again on the plan it made.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AStoredChangeIsNotWorkedOutAgain"
+  Why: a day off saved twice read «Выходной Выходной» and an hour later became two (review, 15 Dec).
+- **PV-stale** (holds) A change shown over a plan written since, by the page noticing it or the server refusing it,
+  is not stored: the panel says the plan changed and offers **Пересчитать**, which brings back its form worked out on
+  the plan as it is now, and **Отбросить**.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AChangeOverAnOlderPlanIsWorkedOutAgain"
+  Pin: `packages/plan-service/src/services/plans.test.ts` "changes worked out on a view are stored over its revision, and refused as stale once the plan moved on"
+  Why: a session marked done from the Mac while the preview stood was moved by Apply (review, 15 Dec).
 - **PV-apply-follow** (holds) After **Применить**, the ghosts of the week on screen fade out under any block that now
   stands on their slot, and its moved blocks land with a ring that fades; nothing outside the week on screen animates.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFadesTheOldSlot"
