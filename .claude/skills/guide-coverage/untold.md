@@ -72,7 +72,9 @@ Features built after the guide's pinned commit that no chapter tells.
   `262cf42`, `382ac26`, `1e1f102`. The report gives each week's room (`RebalanceReport.weeks`); `changeWeeks` and
   `weekBindings` say what a change does to each week and what binds it; the preview stands in the side column or a
   phone's sheet, its rows and the grid's pairs light each other, the form waits parked behind it, and a stored
-  re-plan lands with the motion tokens of `theme.css`. No chapter tells the preview yet; the chapter on the
+  re-plan lands with the motion tokens of `theme.css`. After review (`d2b26d9`, `7630faf`, `31d7e2e`, `d8c2af0`): Apply
+  stores what was shown over the revision it was worked out on, a plan written since answers `stale` (412) and the
+  panel offers to work it out again, and the calendar never moves under it. No chapter tells the preview yet; the chapter on the
   Reschedule dialog ends at its Apply. Visual: the stories `A Shown Change Stands Beside The Grid`,
   `A Lit Move Is Joined To Its Ghost` and `UI kit/Motion`; a sequence of Show, a row chosen, Apply landing.
 - **An event's own reminder** (area: Planner)
