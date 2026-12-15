@@ -542,6 +542,18 @@ html:active-view-transition-type(lc-axis-y) {
 }
 
 /*
+ * A form field's look (`INPUT` in field.ts). It sits in the components layer, under every utility, so a field that
+ * needs another size, width or background says so with a utility (`h-8 py-0 text-[13px]`, `w-auto`, `bg-surface`) and
+ * that utility wins. Written as utilities in the same class string, the one Tailwind happened to write later won,
+ * whatever the string's order: `py-2` over `py-0`, `w-full` over `w-auto`.
+ */
+@layer components {
+  .field-input {
+    @apply w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[15px] text-ink;
+  }
+}
+
+/*
  * A small control in a line of text keeps its look and still takes a finger: its hit area grows to at least 44 × 44 px
  * around it, over the line's spacing, without moving anything. Used under a phone's width as `max-md:hit-44`.
  */

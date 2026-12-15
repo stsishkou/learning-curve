@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
 
 import { FIELD, INPUT } from './field'
 
@@ -40,4 +41,34 @@ export const Form: StoryObj = {
       </label>
     </form>
   ),
+}
+
+/**
+ * A utility next to `INPUT` overrides the field's own size, width and colour, whatever order Tailwind writes them in:
+ * a small select keeps its line inside its 32 px.
+ */
+export const UtilitiesWinOverTheField: StoryObj = {
+  render: () => (
+    <div className="grid justify-items-start gap-2">
+      <label className={FIELD}>
+        Rhythm
+        <select className={`${INPUT} h-8 w-auto bg-surface py-0 text-[13px]`} defaultValue="keep">
+          <option value="keep">As now, to Mon 22 Feb</option>
+          <option value="one">One a day</option>
+        </select>
+      </label>
+      <span className="bg-surface px-2 text-[13px] text-muted">bg-surface</span>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const select = canvas.getByRole('combobox', { name: 'Rhythm' })
+    const style = getComputedStyle(select)
+    await expect([style.paddingTop, style.paddingBottom, style.fontSize]).toEqual(['0px', '0px', '13px'])
+    await expect(style.backgroundColor).toBe(getComputedStyle(canvas.getByText('bg-surface')).backgroundColor)
+    await expect(select.getBoundingClientRect().width).toBeLessThan(canvasElement.getBoundingClientRect().width / 2)
+    await expect(select.clientHeight).toBeGreaterThanOrEqual(
+      Number.parseFloat(style.lineHeight) || 1.2 * Number.parseFloat(style.fontSize),
+    )
+  },
 }

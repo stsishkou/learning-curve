@@ -529,6 +529,13 @@ export const ARhythmPerCourse: Story = {
     // The dialog grows in from the first frame after it opens: the picks can be over before that frame comes.
     await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
     const rhythm = body.getByRole('combobox', { name: rhythmOf('pypy') })
+    // The select's own size wins over the field's: its line fits inside its 32 px, at 13 px, not cut at the bottom.
+    const style = getComputedStyle(rhythm)
+    const inner = rhythm.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom)
+    await expect(style.fontSize).toBe('13px')
+    await expect(inner).toBeGreaterThanOrEqual(
+      Number.parseFloat(style.lineHeight) || 1.2 * Number.parseFloat(style.fontSize),
+    )
     await userEvent.selectOptions(rhythm, m.reschedule_rhythm_1())
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(
