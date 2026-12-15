@@ -4,14 +4,18 @@ import {
   DAY_KINDS,
   DAY_NAME_MAX,
   DAY_REPEAT_WEEKS_MAX,
+  SYSTEM_CALENDAR,
   blocksStudy,
   dayEntries,
+  entryDays,
+  isSystemCalendar,
   lastDayOf,
   parseDayDraft,
   parseLocal,
   planWithDay,
   switchesOf,
   ymd,
+  type AwayDefaults,
   type DayDraft,
   type DayEntry,
   type DayKind,
@@ -70,6 +74,23 @@ const rangeText = ({ from, to }: Pick<DayEntry, 'from' | 'to'>) =>
   to && to !== from ? `${dayText(from)} – ${dayText(to)}` : dayText(from)
 const titleOf = (entry: Pick<DayEntry, 'name' | 'kind'>) => entry.name ?? dayKindName(entry.kind)
 
+/** What a row says under its title: its kind unless the title is the kind already, what it does to study, its repeat */
+function lineOf(entry: DayEntry, away: AwayDefaults | undefined): string {
+  const kind = dayKindName(entry.kind)
+  return [
+    titleOf(entry) === kind ? null : kind,
+    blocksStudy(entry, away) ? m.days_off_no_study() : m.away_study(),
+    entry.repeat
+      ? m.days_off_repeat_row({
+          every: m.days_off_repeat_every({ count: entry.repeat.weeks }),
+          day: dayText(entry.repeat.until),
+        })
+      : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
+}
+
 /**
  * The days set apart from study: holidays, days off, sick leave, vacations and labels, kept beside the calendars.
  * Each one is stored as it is added, changed or removed, as a step of the history of its own.
@@ -81,10 +102,13 @@ export function DaysOffDialog({ open, ...rest }: Props) {
 
 function Entry({
   entry,
+  away,
   onEdit,
   onRemove,
 }: {
   entry: DayEntry
+  /** The kinds' switches as Settings have them */
+  away: AwayDefaults | undefined
   onEdit?: (() => void) | undefined
   onRemove?: (() => void) | undefined
 }) {
@@ -98,11 +122,7 @@ function Entry({
         <span className={`block truncate text-[14px] text-ink ${WRAP}`}>{titleOf(entry)}</span>
         <span className={`block truncate text-[12px] text-muted ${WRAP}`}>
           <span className="hidden tabular-nums @max-[26rem]:inline">{rangeText(entry)} · </span>
-          {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
-          {blocksStudy(entry) ? m.days_off_scope_all_short() : m.day_kind_note()}
-          {entry.repeat
-            ? ` · ${m.days_off_repeat_row({ every: m.days_off_repeat_every({ count: entry.repeat.weeks }), day: dayText(entry.repeat.until) })}`
-            : ''}
+          {lineOf(entry, away)}
         </span>
       </span>
       {onEdit && (
@@ -145,8 +165,14 @@ function DaysOff({
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
-  const ahead = entries.filter((entry) => lastDayOf(entry) >= today)
-  const earlier = entries.filter((entry) => lastDayOf(entry) < today)
+  const nextDay = (entry: DayEntry) => entryDays(entry).find((d) => d >= today) ?? entry.from
+  const ahead = entries
+    .filter((entry) => lastDayOf(entry) >= today)
+    .toSorted((a, b) => nextDay(a).localeCompare(nextDay(b)))
+  const earlier = entries
+    .filter((entry) => lastDayOf(entry) < today)
+    .toSorted((a, b) => lastDayOf(b).localeCompare(lastDayOf(a)))
+  const personal = plan.calendars.find((c) => isSystemCalendar(c.id))?.name ?? SYSTEM_CALENDAR.name
 
   const [editing, setEditing] = useState<DayEntry | null>(null)
   const [kind, setKind] = useState<DayKind>(preset?.kind ?? 'off')
@@ -222,6 +248,7 @@ function DaysOff({
     <Entry
       key={entry.id}
       entry={entry}
+      away={plan.meta.away}
       onEdit={onApply ? () => load(entry) : undefined}
       onRemove={
         onApply
@@ -237,7 +264,7 @@ function DaysOff({
       open={open && !parked}
       title={m.days_off()}
       closeLabel={m.close()}
-      meta={m.days_off_hint()}
+      meta={m.days_off_hint({ calendar: personal })}
       footer={
         <>
           <Button type="button" onClick={onClose}>

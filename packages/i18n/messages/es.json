@@ -37,6 +37,53 @@
   "no_events": "No hay eventos. Activa al menos un calendario.",
   "no_events_this_week": "No hay eventos esta semana. Activa los calendarios de arriba o ve a otra semana.",
   "hours_short": "{value} h",
+  "date_day": "{weekday}, {day} {month}",
+  "date_short": "{day} {month}",
+  "date_weekday_short": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "Dom",
+        "weekday=1": "Lun",
+        "weekday=2": "Mar",
+        "weekday=3": "Mié",
+        "weekday=4": "Jue",
+        "weekday=5": "Vie",
+        "weekday=6": "Sáb",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "date_month_short": [
+    {
+      "declarations": [
+        "input month"
+      ],
+      "selectors": [
+        "month"
+      ],
+      "match": {
+        "month=1": "ene",
+        "month=2": "feb",
+        "month=3": "mar",
+        "month=4": "abr",
+        "month=5": "may",
+        "month=6": "jun",
+        "month=7": "jul",
+        "month=8": "ago",
+        "month=9": "sept",
+        "month=10": "oct",
+        "month=11": "nov",
+        "month=12": "dic",
+        "month=*": "{month}"
+      }
+    }
+  ],
   "budget_of": "de {budget}",
   "budget_progress": [
     {
@@ -1716,7 +1763,7 @@
   "away_day_tip": "{day}: {names}",
   "timeline_away": "Tiempo fuera del estudio",
   "days_off": "Días sin estudio",
-  "days_off_hint": "Un festivo, un día libre, una baja médica o unas vacaciones dejan sus días sin estudio, en todos los cursos o solo en el que elijas. Una etiqueta solo nombra el día. Estos días no pertenecen a ningún calendario.",
+  "days_off_hint": "Un festivo, un día libre, una baja médica o unas vacaciones dejan sus días sin estudio en todos los cursos, salvo que esté marcado «Se puede estudiar». Una etiqueta solo nombra el día. Todos estos días aparecen en el calendario «{calendar}» como eventos de todo el día. Para pausar un solo curso, usa Calendarios.",
   "days_off_none": "Aún no hay días marcados.",
   "days_off_earlier": "Anteriores: {count}",
   "days_off_new": "Marcar días",
@@ -1726,7 +1773,7 @@
   "days_off_to": "Último día",
   "days_off_to_hint": "Déjalo vacío para un solo día.",
   "days_off_name": "Nombre",
-  "days_off_scope_all_short": "todos los cursos",
+  "days_off_no_study": "Sin estudio",
   "days_off_remove": "Quitar: {name}",
   "days_off_change": "Cambiar: {name}",
   "days_off_sessions": "Sesiones abiertas en estos días: {count}. ¿Qué hacer con ellas?",

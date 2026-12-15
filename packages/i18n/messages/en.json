@@ -37,6 +37,53 @@
   "no_events": "No events. Turn on at least one calendar.",
   "no_events_this_week": "No events this week. Turn on calendars above or go to another week.",
   "hours_short": "{value} h",
+  "date_day": "{weekday}, {month} {day}",
+  "date_short": "{month} {day}",
+  "date_weekday_short": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "Sun",
+        "weekday=1": "Mon",
+        "weekday=2": "Tue",
+        "weekday=3": "Wed",
+        "weekday=4": "Thu",
+        "weekday=5": "Fri",
+        "weekday=6": "Sat",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "date_month_short": [
+    {
+      "declarations": [
+        "input month"
+      ],
+      "selectors": [
+        "month"
+      ],
+      "match": {
+        "month=1": "Jan",
+        "month=2": "Feb",
+        "month=3": "Mar",
+        "month=4": "Apr",
+        "month=5": "May",
+        "month=6": "Jun",
+        "month=7": "Jul",
+        "month=8": "Aug",
+        "month=9": "Sep",
+        "month=10": "Oct",
+        "month=11": "Nov",
+        "month=12": "Dec",
+        "month=*": "{month}"
+      }
+    }
+  ],
   "budget_of": "of {budget}",
   "budget_progress": [
     {
@@ -1716,7 +1763,7 @@
   "away_day_tip": "{day}: {names}",
   "timeline_away": "Time away",
   "days_off": "Days off",
-  "days_off_hint": "A holiday, a day off, sick leave or a vacation keeps study off its days, in every course or only in the one you choose. A label only names a day. These days belong to no calendar.",
+  "days_off_hint": "A holiday, a day off, sick leave or a vacation keeps study off its days in every course, unless “Study may happen here” is ticked. A label only names a day. All of these days show in the “{calendar}” calendar as all-day events. To pause one course, use Calendars.",
   "days_off_none": "No days set apart yet.",
   "days_off_earlier": "Earlier: {count}",
   "days_off_new": "Set days apart",
@@ -1726,7 +1773,7 @@
   "days_off_to": "Last day",
   "days_off_to_hint": "Leave empty for one day.",
   "days_off_name": "Name",
-  "days_off_scope_all_short": "every course",
+  "days_off_no_study": "No study",
   "days_off_remove": "Remove {name}",
   "days_off_change": "Change {name}",
   "days_off_sessions": "Open sessions on these days: {count}. What happens to them?",

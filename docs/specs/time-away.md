@@ -17,6 +17,10 @@ re-balance is in [rebalance-room.md](rebalance-room.md), and the ask's re-balanc
 - **system calendar**: «Личное», the calendar with the id `personal`. The plan marks it `system: true`.
 - **time away**: an event of the system calendar, or an event of kind `personal` in any calendar.
 - **course filter**: the calendars a browser switches off in its own view, kept per browser.
+- **day set apart**: an entry of Days off (`meta.days`): one day or a run of days, with a kind (a holiday, a day off,
+  sick leave, a vacation or a label) and, when it has one, a name.
+- **label**: a day set apart of kind `note` («Метка»), or any free all-day event of «Личное». Not a calendar
+  label, which groups calendars (CL-label-picks).
 
 ## The system calendar
 
@@ -27,8 +31,8 @@ re-balance is in [rebalance-room.md](rebalance-room.md), and the ask's re-balanc
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "«Личное» cannot be removed"
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "an old edit that hid or removed «Личное» is ignored, so its events come back"
   Why: the owner, 9 Dec: "important to not lose such kind of activity".
-- **TA-system-not-hidden** (holds) The system calendar cannot be hidden, by itself or with a label, and every course
-  calendar may be hidden while it stays shown.
+- **TA-system-not-hidden** (holds) The system calendar cannot be hidden, by itself or with a calendar label, and every
+  course calendar may be hidden while it stays shown.
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "«Личное» cannot be hidden, and every course calendar can"
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "hiding a label leaves «Личное» shown"
 - **TA-system-not-filtered** (holds) The course filter never switches the system calendar off.
@@ -145,6 +149,15 @@ re-balance is in [rebalance-room.md](rebalance-room.md), and the ask's re-balanc
   form's fields take one column, and Add (Save while editing) is the footer's filled action beside Close.
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const FitsAPhoneWithAddInTheFooter"
   Why: the rows took their whole titles as the least width, and the dialog scrolled 110 px sideways (review, 15 Dec).
+- **TA-switch-row** (holds) A row of Days off shows the entry's name, or its kind when it has none, and under it the
+  kind unless that is the title already, then «Можно учиться» where study may happen or «Без учёбы» where it may not,
+  by the entry's own switch or its kind's in Settings.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const EachRowSaysWhatItDoesToStudy"
+  Why: 31 Dec read «Канун Нового года» over «Метка · Метка», and a vacation open to study «Отпуск · Метка» (15 Dec).
+- **TA-days-off-order** (holds) Days off lists the entries still ahead by the next day each covers, the soonest
+  first, and folds the ones that have ended under «Раньше», the latest first.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ListsTheDaysByDate"
+  Why: the list kept the order the entries were stored in, so a day added later sat below the days after it (15 Dec).
 
 ## The switches
 

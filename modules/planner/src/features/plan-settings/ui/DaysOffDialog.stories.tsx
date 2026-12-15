@@ -80,6 +80,113 @@ export const ListsDaysAheadAndFoldsThePast: Story = {
   },
 }
 
+/** What the pencils of a list are called, row by row: «Изменить: <title>» without the days */
+const pencils = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole('listitem')
+    .map((row) => within(row).getAllByRole('button')[0]?.getAttribute('aria-label')?.split(', ')[0])
+const pencilOf = (title: string) => m.days_off_change({ name: title })
+
+/**
+ * The days still ahead come by the next day each covers, soonest first, so one under way and a repeat's next turn
+ * lead; the ones that ended are folded away, the latest first.
+ */
+export const ListsTheDaysByDate: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        days: [
+          { id: 'day-feast', kind: 'holiday', from: '2027-01-07', name: 'Рождество' },
+          { id: 'day-old', kind: 'off', from: '2026-10-01', name: 'Old' },
+          {
+            id: 'day-clinic',
+            kind: 'off',
+            from: '2026-09-04',
+            name: 'Clinic',
+            repeat: { weeks: 8, until: '2027-03-01' },
+          },
+          { id: 'day-pay', kind: 'note', from: '2026-12-05', name: 'Payday' },
+          { id: 'day-sick', kind: 'sick', from: '2026-11-10', to: '2026-11-12', name: 'Flu' },
+          { id: 'day-trip', kind: 'vacation', from: '2026-11-20', to: '2026-11-25', name: 'Trip' },
+          { id: 'day-recent', kind: 'off', from: '2026-11-16', name: 'Recent' },
+        ],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.click(await body.findByText(m.days_off_earlier({ count: 3 })))
+    const [ahead, earlier] = body.getAllByRole('list')
+    if (!ahead || !earlier) throw new Error('Two lists expected')
+    await expect(pencils(ahead)).toEqual(['Trip', 'Payday', 'Clinic', 'Рождество'].map(pencilOf))
+    await expect(pencils(earlier)).toEqual(['Recent', 'Flu', 'Old'].map(pencilOf))
+  },
+}
+
+/** The hint says what the days do, that a pause of one course is set elsewhere, and where the days show. */
+export const TheHintSaysWhereTheDaysShow: Story = {
+  args: {
+    plan: {
+      ...withDays,
+      calendars: withDays.calendars.map((c) => (c.system ? { ...c, name: 'Моё время' } : c)),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const hint = await bodyOf(canvasElement).findByText(m.days_off_hint({ calendar: 'Моё время' }))
+    await waitFor(() => expect(hint).toBeVisible())
+  },
+}
+
+/** The line under a row's title, found by the start of the name its pencil is called by */
+async function lineUnder(canvasElement: HTMLElement, title: string, line: string) {
+  const pencil = await bodyOf(canvasElement).findByRole('button', {
+    name: new RegExp(`^${m.days_off_change({ name: `${title},` })}`),
+  })
+  const row = pencil.closest('li')
+  if (!row) throw new Error(`No row for ${title}`)
+  return within(row).getByText(line)
+}
+
+/**
+ * Under its title a row says its kind, unless the title already is the kind, and what it does to study: «Можно
+ * учиться» where study may happen, by the entry's own switch or its kind's in Settings, else that it keeps study off.
+ */
+export const EachRowSaysWhatItDoesToStudy: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        days: [
+          { id: 'day-eve', kind: 'note', from: '2026-12-31', name: 'Канун Нового года' },
+          { id: 'day-mark', kind: 'note', from: '2026-12-05' },
+          { id: 'day-trip', kind: 'vacation', from: '2026-12-14', to: '2026-12-18', name: 'Trip', study: true },
+          { id: 'day-rest', kind: 'vacation', from: '2027-01-11', to: '2027-01-15', name: 'Отпуск' },
+          { id: 'day-dacha', kind: 'off', from: '2026-12-22', name: 'Dacha' },
+          { id: 'day-sick', kind: 'sick', from: '2026-12-23' },
+          { id: 'day-feast', kind: 'holiday', from: '2027-01-07' },
+        ],
+        away: { holiday: { dayOff: true, study: true } },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const study = m.away_study()
+    const none = m.days_off_no_study()
+    const eve = await lineUnder(canvasElement, 'Канун Нового года', `${m.day_kind_note()} · ${study}`)
+    // The dialog fades in.
+    await waitFor(() => expect(eve).toBeVisible())
+    await expect(await lineUnder(canvasElement, m.day_kind_note(), study)).toBeVisible()
+    await expect(await lineUnder(canvasElement, 'Trip', `${m.day_kind_vacation()} · ${study}`)).toBeVisible()
+    await expect(await lineUnder(canvasElement, 'Отпуск', none)).toBeVisible()
+    await expect(await lineUnder(canvasElement, 'Dacha', `${m.day_kind_off()} · ${none}`)).toBeVisible()
+    await expect(await lineUnder(canvasElement, m.day_kind_sick(), none)).toBeVisible()
+    await expect(await lineUnder(canvasElement, m.day_kind_holiday(), study)).toBeVisible()
+  },
+}
+
 /** A plan nobody set a day in still lists its own holidays, and one of them can be taken away. */
 export const ThePlansOwnHolidaysCanBeRemoved: Story = {
   args: { plan: fixturePlan },
