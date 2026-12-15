@@ -232,7 +232,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
   if (!open) {
     return (
       <section
-        className="flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
+        className="@container flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
         style={calendarColor(calendar.color)}
         aria-label={m.runway_label({ name: calendar.name })}
       >
@@ -240,16 +240,17 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
           {days === null ? '–' : Math.max(0, days)}
         </b>
         <span className="text-[13px] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
-        {/* Narrow, the name gives way and the day keeps its room: the name's least width is none, the day's is its own. */}
         <span
-          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0 md:min-w-min"
+          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0"
           data-tip={deadlineEvent(plan, calendar.id)?.title}
         >
           <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
           <span className="truncate">{calendar.name}</span>
-          <span className="flex-none whitespace-nowrap">· {fmtDay(deadline)}</span>
         </span>
-        <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:block">
+        {/* Its own item of the row, so when the line is narrow the name gives way and the day keeps its room. */}
+        <span className="-ml-1.5 flex-none text-[13px] font-semibold whitespace-nowrap">· {fmtDay(deadline)}</span>
+        {/* Beside the page title the line can be narrow: the bar steps aside before the words do. */}
+        <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:@min-[34rem]:block">
           <div className="absolute inset-0 overflow-hidden rounded bg-line-soft">
             {groups.map((g, i) => (
               <div

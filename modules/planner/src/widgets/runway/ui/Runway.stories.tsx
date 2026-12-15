@@ -495,8 +495,8 @@ export const ReserveClearOfALongStageOnAPhone: Story = {
 }
 
 /**
- * Beside the page title the closed line may be narrow: the course name gives way first and the deadline's day keeps
- * its own room, never drawn under the bar.
+ * Beside the page title the closed line may be narrow: the bar steps aside and the course name gives way, so the
+ * count, its words and the deadline's day stay whole inside the line.
  */
 export const TheLineKeepsItsDayWhenNarrow: Story = {
   args: { open: false },
@@ -511,8 +511,38 @@ export const TheLineKeepsItsDayWhenNarrow: Story = {
   play: async ({ canvasElement }) => {
     const line = within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) })
     const day = within(line).getByText(`· ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)
+    await expect(day.getBoundingClientRect().right).toBeLessThanOrEqual(line.getBoundingClientRect().right)
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1)
+    await expect(line.querySelector('.min-w-\\[120px\\]')).not.toBeVisible()
+  },
+}
+
+/** Wider, a long course name is cut with an ellipsis and the bar keeps its room beside the day. */
+export const ALongNameGivesWayOnTheLine: Story = {
+  args: {
+    open: false,
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c) =>
+        c.id === 'certs' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development' } : c,
+      ),
+    },
+  },
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 640 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const line = within(canvasElement).getByRole('region', {
+      name: m.runway_label({ name: 'Certified Partner Specialist: Gemini Agent Development' }),
+    })
     const bar = line.querySelector<HTMLElement>('.min-w-\\[120px\\]')
     if (!bar) throw new Error('no bar')
-    await expect(day.getBoundingClientRect().right).toBeLessThanOrEqual(bar.getBoundingClientRect().left)
+    await expect(bar.getBoundingClientRect().width).toBeGreaterThanOrEqual(119)
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1)
   },
 }
