@@ -1,6 +1,6 @@
 import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, parseLocal, type Plan } from '@lc/plan-domain'
+import { DAY, hm, parseLocal, type Plan, type PlanEvent } from '@lc/plan-domain'
 import type { MoveCause } from '@lc/plan-domain/rebalance'
 import { calendarColor, Dot } from '@lc/ui'
 import { useEffect, useId, useRef } from 'react'
@@ -46,6 +46,26 @@ function describe(row: ChangeRow): string {
   return `${slotText(row.event)} · ${row.kind === 'added' ? m.preview_added() : m.preview_removed()}`
 }
 
+const sameDay = (a: PlanEvent, b: PlanEvent) => a.start.slice(0, 10) === b.start.slice(0, 10)
+
+/** The old slot quiet and the new one in ink, the day said once when it stays; to a screen reader, one sentence. */
+function Move({ was, now }: { was: PlanEvent; now: PlanEvent }) {
+  return (
+    <span className="col-start-2 min-w-0 text-[12.5px] tabular-nums">
+      <span className="sr-only">{changeText(was, now)}</span>
+      <span aria-hidden>
+        <span data-was className="text-muted">
+          {slotText(was)}
+        </span>
+        <span className="text-muted"> → </span>
+        <span data-now className="font-semibold text-ink">
+          {sameDay(was, now) && !now.allDay ? `${hm(parseLocal(now.start))}–${hm(parseLocal(now.end))}` : slotText(now)}
+        </span>
+      </span>
+    </span>
+  )
+}
+
 /**
  * Every event a change adds, removes or moves, under the heading of its week, each row saying the slot it leaves and
  * the slot it takes, and why when the cause is not pace. With `onChoose` a row is a button that turns the calendar to
@@ -87,7 +107,11 @@ export function ChangeList({ groups, before, after, causes, lit, onLight, onChoo
                     )}
                     {row.event.title}
                   </span>
-                  <span className="col-start-2 min-w-0 text-[12.5px] text-muted tabular-nums">{describe(row)}</span>
+                  {row.kind === 'moved' && row.was ? (
+                    <Move was={row.was} now={row.event} />
+                  ) : (
+                    <span className="col-start-2 min-w-0 text-[12.5px] text-muted tabular-nums">{describe(row)}</span>
+                  )}
                   {why && <span className="col-start-2 min-w-0 text-[12px] text-muted italic">{why}</span>}
                 </>
               )

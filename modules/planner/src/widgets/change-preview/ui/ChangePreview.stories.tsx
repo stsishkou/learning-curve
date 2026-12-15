@@ -1,12 +1,12 @@
 import { m } from '@lc/i18n/messages'
-import { DAY, isSession, parseLocal, toLocalString, ymd, type PlanEvent } from '@lc/plan-domain'
+import { DAY, HOUR, isSession, parseLocal, toLocalString, ymd, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceReport } from '@lc/plan-domain/rebalance'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
-import { weekRows, type ChangePrice } from '../../../shared/ui'
+import { slotText, weekRows, type ChangePrice } from '../../../shared/ui'
 import { ChangePreview } from './ChangePreview'
 
 // Every open session of one course from the fixed now on, two days later: some stay in their week, some leave it.
@@ -139,6 +139,41 @@ export const ARowLightsAndTurnsTheCalendar: Story = {
     if (!next) throw new Error('no week')
     await userEvent.click(next)
     await expect(args.onChooseWeek).toHaveBeenCalledWith(week(1))
+  },
+}
+
+/**
+ * A moved row reads its old slot and its new one apart at a glance: the old one quiet, the new one in ink; a move on the
+ * same day names the day once.
+ */
+export const OldAndNewReadApart: Story = {
+  args: {
+    preview: previewUpdate(fixturePlan, [
+      {
+        type: 'events.move',
+        reason: 'rebalance',
+        calendar,
+        moves: [first, second]
+          .filter((e) => e !== undefined)
+          .map((e, i) => ({
+            uid: e.uid,
+            start: toLocalString(parseLocal(e.start) + (i === 0 ? 2 * HOUR : 2 * DAY)),
+            end: toLocalString(parseLocal(e.end) + (i === 0 ? 2 * HOUR : 2 * DAY)),
+          })),
+      },
+    ]),
+  },
+  play: async ({ canvasElement }) => {
+    if (!first || !second) throw new Error('the fixture has too few sessions')
+    const row = canvasElement.querySelector<HTMLElement>(`[data-change-row="${second.uid}"]`)
+    const was = row?.querySelector<HTMLElement>('[data-was]')
+    const now = row?.querySelector<HTMLElement>('[data-now]')
+    if (!was || !now) throw new Error('no old and new slot')
+    await expect(was).toHaveTextContent(slotText(second))
+    await expect(getComputedStyle(was).color).not.toBe(getComputedStyle(now).color)
+    await expect(Number(getComputedStyle(now).fontWeight)).toBeGreaterThan(Number(getComputedStyle(was).fontWeight))
+    const sameDay = canvasElement.querySelector<HTMLElement>(`[data-change-row="${first.uid}"] [data-now]`)
+    await expect(sameDay?.textContent).toMatch(/^\d{2}:\d{2}–\d{2}:\d{2}$/)
   },
 }
 

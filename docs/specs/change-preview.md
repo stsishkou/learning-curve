@@ -57,6 +57,9 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   the new slot (a removed event by its old), with no cap.
   Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "every event of a change is a row, grouped by the week of its new slot, a removed one by its old"
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const EveryMoveUnderItsWeek"
+- **PV-old-new** (holds) A moved row reads its old slot quiet and its new one in ink, the day said once when it stays;
+  a screen reader hears it as one sentence.
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const OldAndNewReadApart"
 - **PV-row-to-grid** (holds) Choosing a row turns the calendar to the week of its new slot and lights its block and
   ghost; pointing at or focusing a row lights them. A chosen row stays lit when the pointer leaves it; what is pointed
   at lights over it until it is left. The lit ghost is drawn above a moved block that stands on its old slot.
