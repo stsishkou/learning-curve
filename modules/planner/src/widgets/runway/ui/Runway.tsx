@@ -24,10 +24,12 @@ interface Props {
   plan: Plan
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
   now: number | null
-  /** Called with the lab, quiz or exam whose mark was clicked */
+  /** Called with the lab, quiz or exam whose mark was clicked, or the next session of a stage whose name was */
   onSelect: (e: PlanEvent) => void
   /** Present where the plan can be changed: opens the settings of the countdown */
   onConfigure?: (() => void) | undefined
+  /** Present where the plan can be changed: makes the line follow another course's deadline (RWY-deadline-follows) */
+  onFollow?: ((calendar: string) => void) | undefined
   /** Present where the plan can be changed: re-balances the course when its sessions run past the deadline */
   onReschedule?: ((calendar: string) => void) | undefined
   /** The whole card; otherwise one line with the days, the course and a thin strip */
@@ -40,6 +42,8 @@ interface Group {
   name: string
   start: number
   end: number
+  /** What the stage's name opens: its first open session, else its first */
+  next: PlanEvent
   checkpoints: PlanEvent[]
 }
 
@@ -77,13 +81,36 @@ const numberOf = (all: PlanEvent[], at: number) => {
  * moves left as far as it takes to end with the strip: the space before it gives way, the name does not.
  */
 function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
+  // The layer spans the strip and lies over the stages before it: only what is in it takes the pointer.
   return (
-    <div className="absolute inset-x-0 top-3 flex">
-      <span style={{ width: at }} />
-      <div className="flex-none text-[12.5px] font-semibold whitespace-nowrap">{children}</div>
+    <div className="pointer-events-none absolute inset-x-0 top-3 flex">
+      <span className="flex-none" style={{ width: at }} />
+      {/* On a phone a long name is cut at the card's edge rather than run past it. */}
+      <div className="flex-none text-[12.5px] font-semibold whitespace-nowrap max-md:min-w-0 max-md:shrink">
+        {children}
+      </div>
     </div>
   )
 }
+
+/** What a stage's name opens: its next session and that session's day */
+const stageName = (next: PlanEvent) => m.runway_stage_open({ title: next.title, date: fmtDay(parseLocal(next.start)) })
+
+/** Whether `e` comes before the stage's `next`: an open session before a done one, then the earlier */
+const opensBefore = (e: PlanEvent, next: PlanEvent) =>
+  isSession(e) &&
+  (!isSession(next) || (!e.done && next.done === true) || (!e.done === !next.done && e.start < next.start))
+
+/** One of the other deadlines: the dot, the course, the day and how far it is */
+const deadlineAhead = (name: string | undefined, at: number, left: number) => (
+  <>
+    <Dot className="size-2 flex-none" />
+    <span className="max-w-[28ch] truncate">{name}</span>
+    <span className="whitespace-nowrap text-muted tabular-nums">
+      {fmtDay(at)} · {left ? m.runway_in_days({ count: left }) : m.today()}
+    </span>
+  </>
+)
 
 /**
  * Horizontal strip from the first session of a course to its deadline, with a mark per lab, quiz and exam: the course the plan
@@ -91,7 +118,7 @@ function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
  * the earliest deadline of the plan. Closed, it is one line above the calendar: the days and the strip, without
  * the names of the segments, the other deadlines and the settings.
  */
-export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, onToggle }: Props) {
+export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedule, open, onToggle }: Props) {
   // The two forms draw the toggle in different places, so a press replaces the button: the new one takes the
   // focus the old one had, or a keyboard would start again from the top of the page.
   const pressed = useRef(false)
@@ -133,8 +160,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
     const cut = e.title.indexOf(' — ')
     const name = cut === -1 ? courseShort(calendar) : e.title.slice(0, cut)
     let g = groups.find((it) => it.name === name)
-    if (!g) groups.push((g = { name, start: parseLocal(e.start), end: parseLocal(e.end), checkpoints: [] }))
+    if (!g) groups.push((g = { name, start: parseLocal(e.start), end: parseLocal(e.end), next: e, checkpoints: [] }))
     g.end = Math.max(g.end, parseLocal(e.end))
+    if (opensBefore(e, g.next)) g.next = e
     if (isCheckpoint(e)) g.checkpoints.push(e)
   }
   const lastEnd = groups.length ? Math.max(...groups.map((g) => startOfDay(g.end) + DAY)) : start
@@ -318,7 +346,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
           </p>
         )}
       </div>
-      <div className="relative h-[92px]">
+      <div className="relative h-[92px] max-md:h-[104px]">
         <div className="absolute inset-x-0 top-10 h-3 overflow-hidden rounded-md bg-line-soft">
           {groups.map((g, i) => (
             <div
@@ -341,10 +369,19 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
         {groups.map((g, i) => (
           <div key={g.name}>
             <SegmentLabel at={x(startOfDay(g.start))}>
-              {g.name}
-              <small className={SEGMENT_DATES}>
-                {fmtShort(g.start)} – {fmtShort(g.end)}
-              </small>
+              <button
+                type="button"
+                className="pointer-events-auto max-w-full truncate rounded-sm text-left hover:underline"
+                // The name is what it shows; where it leads is said after it (ARIA 1.3, as a picked event says it is picked).
+                {...{ 'aria-description': stageName(g.next) }}
+                data-tip={stageName(g.next)}
+                onClick={() => onSelect(g.next)}
+              >
+                {g.name}
+                <small className={SEGMENT_DATES}>
+                  {fmtShort(g.start)} – {fmtShort(g.end)}
+                </small>
+              </button>
             </SegmentLabel>
             {g.checkpoints.map((point, j) => {
               const done = isDone(point)
@@ -372,22 +409,27 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
         ))}
         {lastEnd < end && (
           <SegmentLabel at={x(lastEnd)}>
-            {m.reserve()}
+            {/* On a phone the hatching says it: the word would run into a long stage name before it. */}
+            <span className="max-md:sr-only">{m.reserve()}</span>
             <small className={SEGMENT_DATES}>
               {fmtShort(lastEnd)} – {fmtShort(deadline)}
             </small>
           </SegmentLabel>
         )}
         {now !== null && now >= start && now < end && (
-          <div className="absolute top-7 bottom-[22px] -ml-px w-0.5 bg-ink" style={{ left: x(now) }}>
+          <div
+            className="pointer-events-none absolute top-7 bottom-[22px] -ml-px w-0.5 bg-ink max-md:bottom-[42px]"
+            style={{ left: x(now) }}
+          >
             <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[11.5px] font-semibold whitespace-nowrap text-ink">
               {m.today()}
             </span>
           </div>
         )}
-        <div className="absolute inset-x-0 top-16 flex justify-between text-[12px] text-muted">
-          {/* Today's own label stands in the same place during the first days. */}
-          <span className={now !== null && now >= start && now - start < (end - start) / 8 ? 'invisible' : ''}>
+        {/* On a phone the dates take a row of their own under «сегодня», so the two never meet (RWY-today-clear). */}
+        <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-between text-[12px] text-muted max-md:top-[86px]">
+          {/* On a wider screen today's own label stands in the same place during the first days. */}
+          <span className={now !== null && now >= start && now - start < (end - start) / 8 ? 'md:invisible' : ''}>
             {fmtDay(start)}
           </span>
           <span>{m.deadline_on({ date: fmtDay(deadline) })}</span>
@@ -402,14 +444,22 @@ export function Runway({ plan, now, onSelect, onConfigure, onReschedule, open, o
               const at = parseLocal(`${day}T00:00`)
               const left = Math.round((at - today) / DAY)
               return (
-                <li key={id} className="flex min-w-0 items-center gap-1.5" style={calendarColor(other?.color)}>
-                  <Dot className="size-2 flex-none" />
-                  <span className="max-w-[28ch] truncate" data-tip={other?.name}>
-                    {other?.name}
-                  </span>
-                  <span className="whitespace-nowrap text-muted tabular-nums">
-                    {fmtDay(at)} · {left ? m.runway_in_days({ count: left }) : m.today()}
-                  </span>
+                <li key={id} className="flex min-w-0" style={calendarColor(other?.color)}>
+                  {onFollow ? (
+                    <button
+                      type="button"
+                      className="flex min-w-0 items-center gap-1.5 rounded-sm text-left hover:underline"
+                      {...{ 'aria-description': m.runway_follow({ name: other?.name ?? id }) }}
+                      data-tip={m.runway_follow({ name: other?.name ?? id })}
+                      onClick={() => onFollow(id)}
+                    >
+                      {deadlineAhead(other?.name, at, left)}
+                    </button>
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-1.5" data-tip={other?.name}>
+                      {deadlineAhead(other?.name, at, left)}
+                    </span>
+                  )}
                 </li>
               )
             })}

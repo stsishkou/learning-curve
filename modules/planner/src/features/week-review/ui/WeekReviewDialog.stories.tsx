@@ -1,9 +1,10 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, MIN_LOGGED } from '@lc/plan-domain'
+import { DAY, HOUR, isSession, MIN_LOGGED, parseLocal } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
-import { expect, fn, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { WeekReviewDialog } from './WeekReviewDialog'
 
@@ -40,6 +41,35 @@ export const WeekInProgress: Story = {
 
 /** The same week looked at a week later: what was not done by then counts as missed and can be caught up. */
 export const WithMissedSessions: Story = { args: { now: fixtureNow + 7 * DAY } }
+
+const missedOne = fixturePlan.events
+  .filter(
+    (e) => isSession(e) && !e.done && parseLocal(e.start) >= fixtureWeek && parseLocal(e.end) < fixtureNow + 7 * DAY,
+  )
+  .toSorted((a, b) => a.start.localeCompare(b.start))
+  .at(0)
+
+/** A missed session moved by one click to the nearest slot, two hours past the budget: the line under the list says so. */
+export const MissedMovedOverTheBudget: Story = {
+  args: {
+    now: fixtureNow + 7 * DAY,
+    actions: {
+      done: fn(),
+      skip: fn(),
+      unskip: fn(),
+      move: fn(() => ({ s: fixtureNow + 8 * DAY, e: fixtureNow + 8 * DAY + HOUR, over: 2, overDay: 0 })),
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    if (!missedOne) throw new Error('no missed session in the fixture week')
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.session_actions({ title: missedOne.title }) }))
+    await userEvent.click(await body.findByRole('menuitem', { name: m.move_next_free() }))
+    await expect(args.actions?.move).toHaveBeenCalledWith(expect.objectContaining({ uid: missedOne.uid }))
+    const over = await body.findByText(m.moved_over_week({ hours: fmtHours(2) }))
+    await expect(over.closest('[role="status"]')).toHaveTextContent(m.moved_to({ when: '' }).trim())
+  },
+}
 
 function ClosedByThePage(args: ComponentProps<typeof WeekReviewDialog>) {
   const [monday, setMonday] = useState(args.monday)

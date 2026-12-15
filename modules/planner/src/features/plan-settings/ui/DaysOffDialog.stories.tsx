@@ -189,7 +189,8 @@ export const TheAskIsReadOnce: Story = {
     const status = await body.findByRole('status')
     const count = status.textContent
     await expect(body.getAllByText(count)).toHaveLength(1)
-    await expect(body.getByRole('group', { name: count })).toBeVisible()
+    // The dialog fades in from the first frame after it opens: typing can be over before that frame comes.
+    await waitFor(() => expect(body.getByRole('group', { name: count })).toBeVisible())
     await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
     const choice = await rebalanceChoice(canvasElement)
     const described = (choice.getAttribute('aria-describedby') ?? '')

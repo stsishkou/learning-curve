@@ -19,13 +19,15 @@ export interface SyncChoices {
   sendNew: boolean
   /** The owner saved the choice once: a new connection runs no round before that */
   saved: boolean
+  /** The account calendars shown in the planner, read-only (From the app), by the app's id */
+  shown: string[]
 }
 
 /** What a connection synced before choices existed receives: every plan calendar, Two-way, as it did. */
-export const LEGACY_CHOICES: SyncChoices = { calendars: {}, sendNew: true, saved: true }
+export const LEGACY_CHOICES: SyncChoices = { calendars: {}, sendNew: true, saved: true, shown: [] }
 
 /** What a new connection offers to receive, waiting for the owner to save it. */
-export const FIRST_CHOICES: SyncChoices = { calendars: {}, sendNew: true, saved: false }
+export const FIRST_CHOICES: SyncChoices = { calendars: {}, sendNew: true, saved: false, shown: [] }
 
 /**
  * What a connection receives. A part without choices that synced before (a round ran, or calendars were made) was
@@ -49,7 +51,8 @@ export function parseSyncChoices(value: unknown): SyncChoices | undefined {
   if (typeof calendars !== 'object' || calendars === null || typeof sendNew !== 'boolean') return undefined
   const kept: Record<string, CalendarChoice> = {}
   for (const [id, choice] of Object.entries(calendars)) if (isChoice(choice)) kept[id] = choice
-  return { calendars: kept, sendNew, saved: 'saved' in value && value.saved === true }
+  const shown = 'shown' in value && Array.isArray(value.shown) ? value.shown.filter((id) => typeof id === 'string') : []
+  return { calendars: kept, sendNew, saved: 'saved' in value && value.saved === true, shown }
 }
 
 /** Edits read from a connection, parted by whether the event's calendar is kept One-way there. */

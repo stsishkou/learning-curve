@@ -1,6 +1,7 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  HOUR,
   DAY,
   bookRest,
   groupBar,
@@ -306,6 +307,15 @@ export function EventDialog({
 
   // An offer made for another event is not shown on this one.
   const offer = free && free.uid === event?.uid ? free : null
+  // A study session longer than the day limit fits no day within it: the card says so rather than «no free time».
+  const limit = plan.meta.dayLimit
+  const longer =
+    event &&
+    event.calendar !== 'personal' &&
+    limit !== undefined &&
+    parseLocal(event.end) - parseLocal(event.start) > limit * HOUR
+      ? limit
+      : null
   const moveTo = (slot: FreeSlot) => (
     <Button
       className="px-2.5 py-1 text-[13px]"
@@ -847,7 +857,7 @@ export function EventDialog({
                   {moveTo(offer.inside)}
                 </p>
               ) : (
-                <p>{m.free_slot_none()}</p>
+                <p>{longer ? m.free_slot_longer({ hours: fmtHours(longer) }) : m.free_slot_none()}</p>
               )}
             </div>
           )}

@@ -1,0 +1,85 @@
+# Placement rules
+
+Reviewed: 2026-12-15 at 837817e. Prefix: PL. Why and how: the design
+`docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
+`.claude/skills/planner-scheduling/features/placement/free-slot.md` and `README.md` beside it.
+
+The placers other than re-balance: the free slot (the event card's offers, the one-click move of the Today card and
+the week review, the next sitting of a session) and what follows a take ahead. Re-balance and its room are in
+`docs/specs/rebalance.md` and `docs/specs/rebalance-room.md`; the take ahead itself is MAC-take-ahead in
+`docs/specs/desktop-app.md`.
+
+## Terms
+
+- **slot**: a run of free slots (the term of `docs/specs/rebalance-room.md`) as long as the session it is for.
+- **one-click move**: «Перенести в ближайшее свободное время» in the menu of a session in the Today card or the week
+  review.
+- **take ahead**: a `session.pull`, which moves a session of a later day to now and its course up behind it.
+
+## The free slot
+
+- **PL-slot-windows** (holds) A slot never spans the gap between two study windows of a day.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a day with several windows offers each of them, and no slot spans the gap between two"
+- **PL-slot-midnight** (holds) A window past midnight offers slots up to its end, clear of what is busy after midnight.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a window past midnight offers a slot that runs past it, clear of what is busy after midnight"
+- **PL-slot-own-week** (holds) A session moved inside its own week adds nothing to it, so a week over the budget
+  still takes it.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session moved inside its own week adds nothing to it, so a week over the budget still takes it"
+- **PL-slot-hour** (holds) Each day is tried at the session's own hour first, then at the times nearest to it.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the preferred hour wins when it is free, and the own calendar blocks a slot"
+- **PL-slot-day-limit** (holds) A slot for a study session never takes its study day past the day limit, whether it
+  is the sooner slot or the one inside the budget; a session moved inside its own study day adds nothing to it, and an
+  event that is not study is not held to the limit.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a study day at the day limit is skipped, by the sooner slot and the one inside the budget alike"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session moved inside its own study day adds nothing to it, so a day at the limit still takes it"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "an event that is not study is not held to the day limit"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session longer than the day limit fits no day within it, so the free slot offers none"
+  Why: the owner, 14 Dec (ruling 17): the one click takes "the nearest slot within the day limit".
+- **PL-later-only** (holds) A session that has not started is offered later times only, never its own or an earlier
+  one; a take ahead is how a session comes earlier.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session that has not started is offered a later time, never its own or an earlier one"
+  Why: the owner, 14 Dec (ruling 18): "The free-slot button stays later-only; Take ahead pulls earlier."
+
+## The offers
+
+- **PL-card-two-offers** (holds) The event card's «Найти свободное время» offers the first slot inside the budget
+  and, when one comes in an earlier week, the sooner slot over it with the hours the week then holds.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a new session goes past the full weeks to the time nearest its hour, and the sooner slot is named too"
+- **PL-next-nearest** (holds) A one-click move takes the nearest slot, the sooner one over the budget when there
+  is one, and knows the hours this move adds past that week's budget, never more than its own length; with no slot
+  in four weeks nothing moves.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot is the sooner one over the budget, with the hours this move adds over it"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a move that takes a week from within its budget past it adds only the hours past the budget"
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot inside the budget is over by nothing, and none is offered when no day has room"
+  Why: the owner, 14 Dec (ruling 17): the nearest slot "even when the week goes over budget".
+- **PL-next-says-over** (holds) After a one-click move, the line under the list it was pressed in names the slot
+  and, when it takes its week over the budget, the hours it adds past it («+1 ч сверх недели»); with no slot it says
+  so.
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedOverTheBudget: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedInsideTheBudgetThenNowhere: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedFromTheHome: Story"
+  Pin: `modules/planner/src/features/week-review/ui/WeekReviewDialog.stories.tsx` "export const MissedMovedOverTheBudget: Story"
+  Why: the owner, 14 Dec (ruling 17): "and says so where the person acts".
+- **PL-next-longer** (holds) A study session longer than the day limit fits no day within it: the one-click move
+  takes the nearest day with no other study, and its line says why and the hours past the day's limit («Занятие
+  длиннее дневного лимита (2 ч): +1 ч сверх дня»); the event card's search says why instead of «no free time».
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the nearest slot of a session longer than the day limit is the nearest day with no other study, past the limit"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedPastTheDayLimit: Story"
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const FreeSlotLongerThanTheDayLimit: Story"
+  Why: the review of W6, 15 Dec: with a 2 h limit a 3 h session got no slot and the line said there was no free time.
+
+## After a take ahead
+
+- **PL-pull-offer** (holds) For the latest take ahead stored today and not undone, until a re-balance of its course
+  follows it, the planner offers to re-balance the course from today; steps elsewhere or on the session taken ahead
+  (finished, done, noted) leave the offer standing. It never re-balances by itself: the offer opens the re-balance
+  preview of that course, the session taken ahead stays (RB-under-way-stays), its count is what the re-balance takes,
+  and Apply stores one step.
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "a take ahead at the cursor, stored today, offers its course with the open sessions after now"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "its count is what the re-balance from today takes: a session missed this morning, not the one under way"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "it outlives later steps: the session taken ahead finished and noted, and a change elsewhere"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "the latest take ahead of today is the one offered"
+  Pin: `modules/planner/src/features/reschedule/model/pull-offer.test.ts` "no offer once its course is re-balanced, after it is undone, or on another day"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterTakeAhead: Story"
+  Why: the owner, 14 Dec (ruling 19): "offer a re-balance of the rest of that course, never automatic". How long it
+  stands: the review of W6, 15 Dec.

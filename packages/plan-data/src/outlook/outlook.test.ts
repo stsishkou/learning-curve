@@ -88,7 +88,7 @@ test('connecting asks Microsoft for the calendars and a refresh token, and keeps
   const connected = await status()
   expect(connected).toMatchObject({ connection: 'outlook', account: 'me@outlook.example', choosing: true })
   expect(connected.connectedAt).toBeTypeOf('number')
-  value(await calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true }))
+  value(await calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true, shown: [] }))
 })
 
 test('the first round writes every calendar and event, the days a repeat skips cancelled; the next writes nothing', async () => {

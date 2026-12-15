@@ -3,8 +3,10 @@ import { Ajv2020 } from 'ajv/dist/2020.js'
 import { expect, test } from 'vitest'
 
 import { applyChange, parseChange } from '../core/changes'
+import { parseLocal, toLocalString } from '../core/dates'
 import { applyEdits, emptyEdits } from '../core/edits'
 import { isSession } from '../core/progress'
+import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { compactPlan, planBrief, planGuide } from './guide'
 import { PLAN_SCHEMA, UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from './schema'
@@ -205,6 +207,61 @@ test("an update that writes a session's goal into its description is refused and
   expect(previewUpdate(fixtureBase, parseUpdate(added, fixtureBase).changes).problem).toBeNull()
   const own = applyEdits(fixtureBase, applyChange(fixtureBase, emptyEdits(), parseChange(replaced.changes[0]))).plan
   expect(own.events.find((e) => e.uid === uid)?.description).toBe('Done: другая цель')
+})
+
+test("an agent's reset of a goal the person kept is refused, by patch: null or by the plan's own text", () => {
+  const uid = 'certs-001@learning-curve'
+  const generated = fixtureBase.events.find((e) => e.uid === uid)?.description ?? ''
+  const own = { type: 'event.patch', uid, patch: { description: 'Done: моя цель' } }
+  const kept = applyChange(fixtureBase, emptyEdits(), parseChange(own))
+  const plan = applyEdits(fixtureBase, kept).plan
+  const reset = { changes: [{ type: 'event.patch', uid, patch: null }] }
+  // Applied for real, the reset goes back to the base and the person's goal is gone.
+  const undone = applyEdits(fixtureBase, applyChange(fixtureBase, kept, parseChange(reset.changes[0]))).plan
+  expect(undone.events.find((e) => e.uid === uid)?.description).toBe(generated)
+  expect(validUpdate(reset)).toBe(false)
+  expect(() => parseUpdate(reset, plan)).toThrow(/^Change 1 \(event\.patch\): patch: null .*goal\.draft/)
+  expect(() => parseUpdate(reset)).toThrow(/goal\.draft/)
+  const restored = { changes: [{ type: 'event.patch', uid, patch: { description: generated } }] }
+  expect(() => parseUpdate(restored, plan)).toThrow(/^Change 1 \(event\.patch\): .*goal\.draft/)
+})
+
+test('an update is judged by what it does to the goals: a split, a removal and a repeat of a series pass', () => {
+  const [first, second] = fixtureBase.events.filter(isSession)
+  if (!first || !second) throw new Error('The fixture plan has fewer than two sessions')
+  const half = toLocalString((parseLocal(first.start) + parseLocal(first.end)) / 2)
+  // A repeat is not a session (goal.draft refuses one): what it gets is a new event's own text.
+  const weekly: PlanEvent = {
+    uid: 'weekly-review@learning-curve',
+    calendar: first.calendar,
+    title: 'Weekly review',
+    start: '2026-12-07T10:00',
+    end: '2026-12-07T11:00',
+    description: 'Done: неделя разобрана',
+    kind: 'study',
+    availability: 'busy',
+    rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=4',
+  }
+  const plan: Plan = { ...fixtureBase, events: [...fixtureBase.events, weekly] }
+  const at = { uid: weekly.uid, start: '2026-12-14T12:00', end: '2026-12-14T13:00' }
+  const update = {
+    changes: [
+      {
+        type: 'event.split',
+        uid: first.uid,
+        parts: [
+          { start: first.start, end: half },
+          { start: half, end: first.end },
+        ],
+      },
+      { type: 'event.remove', uid: second.uid },
+      { type: 'event.detach', ...at, day: '2026-12-14', fields: { description: 'Done: другое' } },
+      { type: 'event.following', uid: weekly.uid, day: '2026-12-21', patch: { description: 'Done: новое' } },
+    ],
+  }
+  const { changes } = parseUpdate(update, plan)
+  expect(changes).toHaveLength(4)
+  expect(previewUpdate(plan, changes).problem).toBeNull()
 })
 
 test('a change type that names a property of every object is unknown, not a crash', () => {

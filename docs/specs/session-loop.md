@@ -60,12 +60,17 @@ windows themselves are in `rebalance-room.md`.
   Pin: `apps/mcp/src/server.test.ts` "apply_update takes drafted goals and refuses to keep one: keeping is the person's answer"
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a patch never writes a draft, and a goal is one line of at most 300 characters"
 - **LOOP-goal-patch-refused** (holds) MCP `preview_update` and `apply_update`, `POST /api/plan-update` and the AI
-  chat tab refuse an `event.patch` that adds, changes or removes a `Done:` line of a session already in the plan,
-  pointing to `goal.draft`; the person's own edits and the description of an event the update adds stay as given.
+  chat tab refuse any change whose effect adds, changes or removes a `Done:` line of a session already in the plan,
+  judged by applying the update change by change, and every `event.patch` with `patch: null`, whose reset to the
+  base the plan they read cannot show; both point to `goal.draft`. The person's own edits, the description of an
+  event the update adds and a repeat of a series, which is not a session, stay as given.
   Why: the conductor, 2026-12-15, after a review: an agent could draft a goal and write it into the description in
-  the same update, keeping its own draft past the person.
+  the same update, keeping its own draft past the person; then, that a reset could drop a goal the person kept.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "an update that writes a session's goal into its description is refused and points to goal.draft"
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "an agent's reset of a goal the person kept is refused, by patch: null or by the plan's own text"
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "an update is judged by what it does to the goals: a split, a removal and a repeat of a series pass"
   Pin: `apps/mcp/src/server.test.ts` "preview_update and apply_update refuse a goal written into a description: the goal is drafted"
+  Pin: `apps/mcp/src/server.test.ts` "preview_update and apply_update refuse a reset that would drop the goal the person kept"
   Pin: `modules/planner/src/features/open-plan-file/ui/PlanFileReader.stories.tsx` "export const AiChatGoalIsDrafted"
 - **LOOP-goal-guide** (holds) The guide counts each course's sessions without a goal and tells an agent to send
   drafts, never to keep one.

@@ -16,7 +16,7 @@ import { setTimeout as later } from 'node:timers/promises'
 
 import { emptyEdits, parsePlanId, parseUserId } from '@lc/plan-domain'
 import { EMPTY_FOCUS } from '@lc/plan-domain/focus'
-import { parseCalendarSync } from '@lc/plan-domain/sync'
+import { parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
 import { CalendarAuthError, DEFAULT_PLAN, LOCAL_OWNER } from '@lc/plan-service'
 import {
   describeFocusStore,
@@ -279,6 +279,27 @@ test('local.json is readable by its owner only, also when it was not before', as
   expect(statSync(join(dir, 'local.json')).mode & 0o777).toBe(0o600)
 })
 
+test('what the account calendars held is readable by its owner only, also for another plan, and leaves no part once forgotten', async () => {
+  const dir = seededDir()
+  const { syncState } = portsIn(dir)
+  const other = parsePlanId('other')
+  const read = { ...parseAccountRead(null), readAt: 5 }
+  await syncState.saveAccountRead(DEFAULT_PLAN, 'outlook', read)
+  await syncState.saveAccountRead(other, 'google', read)
+  const file = join(dir, 'account-calendars.json')
+  const otherFile = join(dir, 'plans', 'other', 'account-calendars.json')
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+  expect(statSync(otherFile).mode & 0o777).toBe(0o600)
+  chmodSync(file, 0o644)
+  await syncState.saveAccountRead(DEFAULT_PLAN, 'google', read)
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+  await syncState.forgetAccountRead(DEFAULT_PLAN, 'outlook')
+  const left = readFileSync(file, 'utf8')
+  expect(left).toContain('"google"')
+  expect(left).not.toContain('"outlook"')
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+})
+
 test('an address set by the host wins and is fixed', async () => {
   const { settings } = seededPorts({ busyFeedFromHost: 'https://x/a.ics' })
   await settings.setBusyFeed(LOCAL_OWNER, 'https://y/b.ics')
@@ -370,7 +391,7 @@ test('a client the host sets wins over a saved one; a part it leaves empty is th
   const dir = seededDir()
   await portsIn(dir).calendarSignIn.saveClient('google', 'saved-id', 'saved-secret')
   const hosted = portsIn(dir, { clientsFromHost: { google: { id: 'host-id', secret: '' } } })
-  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb', null))
+  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb', null, false))
   expect(address.searchParams.get('client_id')).toBe('host-id')
   const fresh = portsIn(seededDir(), { clientsFromHost: { outlook: { id: 'host-id', secret: 'host-secret' } } })
   expect(await fresh.calendarSignIn.configured('outlook')).toBe(true)
@@ -378,7 +399,7 @@ test('a client the host sets wins over a saved one; a part it leaves empty is th
 
 test('a sign-in needs a client and its own state, and a token needs a connected account', async () => {
   const { calendarSignIn, calendarTokens } = seededPorts()
-  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb', null)
+  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb', null, false)
   await expect(noClient).rejects.toBeInstanceOf(CalendarAuthError)
   await expect(noClient).rejects.toMatchObject({ reason: 'client' })
   await expect(calendarSignIn.finishConnect('google', 'code', 'unknown')).rejects.toMatchObject({ reason: 'state' })

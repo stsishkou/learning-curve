@@ -262,6 +262,11 @@ A folder with its own public entry is the default. It becomes a package only whe
 - **Something read from outside the plan** (the person's own calendar): fetched and parsed by an adapter (`plan-data/ical`)
   behind the `BusyFeedReader` port, offered by the busy-time service, and passed to the module as a prop with a `load`
   callback. It never becomes a `PlanChange`; a local setting such as its address lives in the untracked `data/local.json`.
+  The account calendars a connection shows are read the same way: `CalendarConnector.reader` answers the
+  `AccountReader` port (contract `describeAccountReader`), the calendar-sync service keeps each read in
+  `data/account-calendars.json`, and the `others` service offers them to the owner alone; re-balance takes their busy
+  time untitled. The web server reads every ten minutes (`apps/web/src/server/reading.ts`); the MCP server never reads
+  and uses what was kept. Rules: `docs/specs/calendar-sync-from.md`.
 - **Work that needs a heavy library** (re-balancing with the HiGHS solver): the rules and the model are pure, in
   `plan-domain/rebalance`; the library is an injected function (`planRebalance` asks for a `solve`, so the domain imports no
   solver, and its tests pass a fake); `plan-data/highs` supplies the real one through `PlanPorts.solve`; the re-balance
@@ -314,6 +319,7 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/notes.lock` | `plan-data/fs` | no; there while a write of the notes runs, in any process |
 | `packages/plan-data/data/*.json.corrupt` | `plan-data/fs` | no; a notes or versions file that could not be read, kept before a write replaced it |
 | `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state and choices, per connection |
+| `packages/plan-data/data/account-calendars.json` | `plan-data/fs` | no; the last read of each connection's shown calendars, owner-only (0600), dropped on sign-out |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |
 | `packages/plan-data/data/library/` | `plan-data/fs` | no; plan files with versions |

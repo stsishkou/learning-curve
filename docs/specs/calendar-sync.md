@@ -8,7 +8,7 @@ These rules cover what keeping the plan in Google Calendar or Outlook does to ca
 the plan is kept in and the plan calendars each receives, how a sign-in ends, and what the planner tells the person
 about all of it. How a round reads, takes in and writes events, and which edits wait for review, is told in the
 guide's `calendar-sync` chapter and is not a spec yet. Showing an account's own calendars in the planner (From the
-app) is phase 2 of the connections design and has no rule yet.
+app) is in `calendar-sync-from.md`.
 
 ## Terms
 
@@ -20,8 +20,9 @@ app) is phase 2 of the connections design and has no rule yet.
   plan has.
 - **planner's calendar**: a calendar the planner made in a connection's account for one plan calendar, known by its
   id in `sync.json`; a copy of that plan calendar.
-- **choice**: the plan calendars a connection receives, each **Two-way** or **One-way**, and whether it receives
-  plan calendars the choice does not name ("Send new plan calendars here").
+- **choice**: the plan calendars a connection receives, each **Two-way** or **One-way**, whether it receives
+  plan calendars the choice does not name ("Send new plan calendars here"), and the account calendars it shows in the
+  planner (`calendar-sync-from.md`).
 - **Two-way**: edits made in either the planner or the account reach the other side, as one app's sync always did.
 - **One-way**: the plan's version is written to the account and edits made there are written back over.
 - **problem**: what stopped the last round, kept in the connection's status as `error`.
