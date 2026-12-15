@@ -37,6 +37,53 @@
   "no_events": "No events. Turn on at least one calendar.",
   "no_events_this_week": "No events this week. Turn on calendars above or go to another week.",
   "hours_short": "{value} h",
+  "date_day": "{weekday}, {month} {day}",
+  "date_short": "{month} {day}",
+  "date_weekday_short": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "Sun",
+        "weekday=1": "Mon",
+        "weekday=2": "Tue",
+        "weekday=3": "Wed",
+        "weekday=4": "Thu",
+        "weekday=5": "Fri",
+        "weekday=6": "Sat",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "date_month_short": [
+    {
+      "declarations": [
+        "input month"
+      ],
+      "selectors": [
+        "month"
+      ],
+      "match": {
+        "month=1": "Jan",
+        "month=2": "Feb",
+        "month=3": "Mar",
+        "month=4": "Apr",
+        "month=5": "May",
+        "month=6": "Jun",
+        "month=7": "Jul",
+        "month=8": "Aug",
+        "month=9": "Sep",
+        "month=10": "Oct",
+        "month=11": "Nov",
+        "month=12": "Dec",
+        "month=*": "{month}"
+      }
+    }
+  ],
   "budget_of": "of {budget}",
   "budget_progress": [
     {
