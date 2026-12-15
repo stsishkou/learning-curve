@@ -243,6 +243,7 @@ export const TheQueueOnAPhone: Story = {
     await expect(Math.min(...arrows.map((arrow) => arrow.offsetHeight))).toBeGreaterThanOrEqual(44)
     const hidden = within(section).getByText(m.calendar_hidden())
     await waitFor(() => expect(hidden).toBeVisible())
+    await expect(hidden.getClientRects()).toHaveLength(1)
     for (const id of ['hfllm', 'hfagents', 'pypy']) {
       const row = section.querySelector<HTMLElement>(`li[data-id="${id}"]`)
       const course = args.plan.calendars.find((c) => c.id === id)

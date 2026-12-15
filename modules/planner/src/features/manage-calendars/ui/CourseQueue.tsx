@@ -101,7 +101,12 @@ export function CourseQueue({ plan, onChange, focusTitle = false }: Props) {
                 <Dot className="size-2.5 flex-none -translate-y-px" />
                 <span className="min-w-0 break-words">
                   {course.name}
-                  {course.hidden && <em className="ml-2 text-[12.5px] not-italic">{m.calendar_hidden()}</em>}
+                  {course.hidden && (
+                    <>
+                      {' '}
+                      <em className="ml-1 text-[12.5px] whitespace-nowrap not-italic">{m.calendar_hidden()}</em>
+                    </>
+                  )}
                 </span>
               </span>
               <span className="flex gap-1">
