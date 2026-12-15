@@ -1399,6 +1399,17 @@ export const TheAttentionRowExplainsItself: Story = {
   },
 }
 
+/** The box a finger can press: the element's own, or the larger hit area a `hit-44` grows around it. */
+function hitArea(el: HTMLElement) {
+  const box = el.getBoundingClientRect()
+  const after = getComputedStyle(el, '::after')
+  const grown = after.content !== 'none' && after.position === 'absolute'
+  return {
+    width: Math.max(box.width, grown ? Number.parseFloat(after.width) : 0),
+    height: Math.max(box.height, grown ? Number.parseFloat(after.height) : 0),
+  }
+}
+
 /**
  * On a phone every control of the attention row takes a finger: its line, and once opened each bar's links and ✕,
  * whose hit area grows to 44 × 44 px around them without moving the text.
@@ -1413,18 +1424,9 @@ export const TheAttentionRowTakesAFinger: Story = {
     await userEvent.click(line)
     const open = notices.querySelector<HTMLElement>('[data-attention-open]')
     if (!open) throw new Error('the row did not open')
-    const hit = (el: HTMLElement) => {
-      const box = el.getBoundingClientRect()
-      const after = getComputedStyle(el, '::after')
-      const grown = after.content !== 'none' && after.position === 'absolute'
-      return {
-        width: Math.max(box.width, grown ? parseFloat(after.width) : 0),
-        height: Math.max(box.height, grown ? parseFloat(after.height) : 0),
-      }
-    }
     const small = [line, ...open.querySelectorAll<HTMLElement>('button')]
       .filter((el) => el.getClientRects().length)
-      .map((el) => ({ el, ...hit(el) }))
+      .map((el) => ({ el, ...hitArea(el) }))
       .filter(({ width, height }) => width < 43.5 || height < 43.5)
       .map(({ el, width, height }) => `${el.getAttribute('aria-label') ?? el.textContent}: ${width}×${height}`)
     await expect(small).toEqual([])
@@ -1473,8 +1475,8 @@ export const OneMessagePerTick: Story = {
     await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
     const mark = within(notices).getByRole('button', { name: new RegExp(m.overdue_mark()) })
     await expect(mark.closest('[role="status"]')).toBeNull()
-    for (const region of within(notices).queryAllByRole('status'))
-      await expect(within(region).queryAllByRole('button')).toEqual([])
+    for (const live of within(notices).queryAllByRole('status'))
+      await expect(within(live).queryAllByRole('button')).toEqual([])
     for (const close of canvasElement.querySelectorAll('[data-close-status]')) await expect(close).toBeEmptyDOMElement()
   },
 }
@@ -2569,8 +2571,8 @@ export const APreviewKeepsItsPriceInSight: Story = {
       return found
     })
     const blocks = [...canvasElement.querySelectorAll<HTMLElement>('[data-proposed]')]
-    const [still, moved] = blocks
-    if (!still || !moved) throw new Error('two moved blocks are needed')
+    const [still, pointed] = blocks
+    if (!still || !pointed) throw new Error('two pointed blocks are needed')
     still.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
     // A render's time for the light to come, if it were to.
     await new Promise((resolve) => setTimeout(resolve, 100))
@@ -2582,11 +2584,11 @@ export const APreviewKeepsItsPriceInSight: Story = {
     const apply = within(side).getByRole('button', { name: m.reschedule_apply() })
     await expect(apply.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
     // The pointer moves onto another block: a move with a place, which the test pointer's own events lack.
-    const box = moved.getBoundingClientRect()
+    const box = pointed.getBoundingClientRect()
     const at = { bubbles: true, pointerType: 'mouse', clientX: box.x + 8, clientY: box.y + 8 }
-    moved.dispatchEvent(new PointerEvent('pointermove', at))
-    await userEvent.hover(moved)
-    const uid = moved.dataset.proposed ?? ''
+    pointed.dispatchEvent(new PointerEvent('pointermove', at))
+    await userEvent.hover(pointed)
+    const uid = pointed.dataset.proposed ?? ''
     await waitFor(() =>
       expect(side.querySelector(`[data-change-row="${CSS.escape(uid)}"]`)).toHaveAttribute('data-lit'),
     )

@@ -25,7 +25,7 @@ export function studyDayPassed(start: number, now: number, studyTime: readonly S
 export function outcomeOf(
   o: PlanEvent & { s: number; e: number },
   now: number | null,
-  studyTime?: readonly StudyWindow[] | undefined,
+  studyTime?: readonly StudyWindow[],
 ): Outcome {
   if (o.skipped) return 'skipped'
   if (o.done) return 'done'
