@@ -7,7 +7,7 @@ import { useId, useState } from 'react'
 
 import { appName } from '../../../shared/lib'
 import { OTHER_GREY, otherStyle, otherTitle } from '../../../shared/ui'
-import { otherOrigin } from './OtherChips'
+import { otherOrigin } from './OtherCalendarRows'
 
 interface Props {
   /** The event whose card is open; null while it is closed */

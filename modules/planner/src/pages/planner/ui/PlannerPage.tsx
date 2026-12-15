@@ -53,7 +53,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
 import {
   BusyFeedDialog,
-  OtherChips,
+  OtherCalendarRows,
   OtherEventCard,
   placeBusyOf,
   useBusy,
@@ -77,7 +77,7 @@ import {
 import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
 import { EventDialog } from '../../../features/edit-event'
-import { CalendarFilter, LabelFilter, useHiddenCalendars } from '../../../features/filter-calendars'
+import { CalendarsButton, useHiddenCalendars } from '../../../features/filter-calendars'
 import { GoalDraftsBar, GoalDraftsDialog, draftedSessions, draftsText } from '../../../features/goals/drafts'
 import { describeStep, HistoryDialog } from '../../../features/history'
 import { ShortcutsDialog } from '../../../features/keyboard-shortcuts'
@@ -677,7 +677,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     nav,
     canEdit,
     calendars: plan.calendars,
-    hiddenCount: hidden.size,
+    // Ids of calendars gone from the plan may linger in the browser's memory: they hide nothing.
+    hiddenCount: plan.calendars.filter((c) => hidden.has(c.id)).length,
     history: { cursor, total: steps.length, ...quiet },
     secondZone: secondZone?.label,
     integrations: { waiting: apps.held.length, attention },
@@ -1177,22 +1178,19 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           ) : undefined
         }
       >
-        <LabelFilter
-          calendars={plan.calendars}
-          hidden={hidden}
-          onOnly={(ids) => solo(ids, allIds)}
-          onShowAll={showAll}
-        />
-        <Hint title={m.help_calendars_title()} text={m.help_calendars()} />
-        <CalendarFilter
+        <CalendarsButton
           calendars={plan.calendars}
           hidden={hidden}
           onToggle={toggle}
           onSolo={only}
-          onShowAll={hidden.size ? showAll : undefined}
+          onOnly={(ids) => solo(ids, allIds)}
+          onShowAll={showAll}
           onManage={canEdit ? () => dialogs.show('calendars') : undefined}
-        />
-        <OtherChips calendars={others.calendars} hidden={hiddenOthers.hidden} onToggle={hiddenOthers.toggle} />
+          hiddenInPlan={wholePlan.calendars.filter((c) => c.hidden).length}
+        >
+          <OtherCalendarRows calendars={others.calendars} hidden={hiddenOthers.hidden} onToggle={hiddenOthers.toggle} />
+        </CalendarsButton>
+        <Hint title={m.help_calendars_title()} text={m.help_calendars()} />
       </PlannerToolbar>
       {/* There from the start, whether or not anything is picked: a region added with its text is not always read. */}
       <p role="status" className="sr-only" data-selection-status>

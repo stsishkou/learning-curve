@@ -21,6 +21,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [phone.md](phone.md) | PH | The phone as a browser of the one server: reaching it over Tailscale, and the Plan page's home of Сейчас and Сегодня at a phone's width |
 | [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |
 | [event-selection.md](event-selection.md) | SEL | Selecting several events in the week, day and month grids and moving them together: picking, ending, moving, the bar and its help |
+| [calendar-list.md](calendar-list.md) | CL | The calendars on screen in this browser: the «Календари» button, the list it opens, its label picks and the system calendar's lock, and what the filter remembers |
 | [calendar-sync.md](calendar-sync.md) | SYNC | Keeping the plan in Google Calendar or Outlook: the calendars on either side, the connections and what each receives, how a sign-in ends, and what the dialogs say |
 | [calendar-sync-from.md](calendar-sync-from.md) | SYNC | Showing a connection's own calendars in the planner, read-only: what is offered, Google's reading access, the reads, the grids, and what they do to placement, the budget and agents |
 | [session-loop.md](session-loop.md) | LOOP | Before and after a session: its brief, a goal for every session (an agent's draft, New course), the tick dialog, where the person really studies, «Лучшие часы», and results apart from what waits for an answer |
