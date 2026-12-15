@@ -131,6 +131,8 @@ export interface PlanMeta {
   planEnd: string
   /** The calendar whose deadline the countdown follows; without it, the nearest deadline */
   countdown?: string
+  /** Course ids in order of priority once one was set; read it through `queueOrder` */
+  queue?: string[]
   /** The most hours of study in one day; without it, no limit */
   dayLimit?: number
   /**

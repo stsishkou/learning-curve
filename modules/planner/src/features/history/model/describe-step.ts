@@ -32,6 +32,8 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return change.id ? m.history_calendar_changed({ name: subject }) : m.history_added({ name: subject })
     case 'calendars.order':
       return m.history_calendars_ordered()
+    case 'queue.order':
+      return m.history_queue_ordered()
     case 'calendar.hide':
       return change.hidden ? m.history_calendar_hidden({ name: subject }) : m.history_calendar_shown({ name: subject })
     case 'calendar.labels':

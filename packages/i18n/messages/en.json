@@ -455,6 +455,7 @@
   "history_added": "Added: {name}",
   "history_calendar_changed": "Calendar changed: {name}",
   "history_calendars_ordered": "Calendars reordered",
+  "history_queue_ordered": "Course priority changed",
   "history_calendar_hidden": "Calendar hidden: {name}",
   "history_calendar_shown": "Calendar shown again: {name}",
   "history_restored": "Restored from the trash",

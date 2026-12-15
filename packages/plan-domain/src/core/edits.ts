@@ -117,6 +117,8 @@ export interface PlanEdits {
   countdown?: string
   /** Calendar ids in the order the viewer lists them; the calendars not named follow in their own order */
   order?: string[]
+  /** Course ids in order of priority, apart from `order`; the courses not named follow in the order of the list */
+  queue?: string[]
   /** Ids of the calendars hidden from the list in the viewer */
   hidden?: string[]
   /** Labels of the calendars, by calendar id; a calendar with none is not listed */
@@ -412,6 +414,8 @@ export function parseEdits(value: unknown): PlanEdits {
   }
   const order = idList(value.order)
   if (order.length) edits.order = order
+  const queue = idList(value.queue)
+  if (queue.length) edits.queue = queue
   const hidden = idList(value.hidden)
   if (hidden.length) edits.hidden = hidden
   if (isRecord(value.labels)) {
@@ -612,6 +616,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     title: edits.title ?? plan.meta.title,
     weeklyBudgetHours: edits.budget ?? plan.meta.weeklyBudgetHours,
     ...(edits.countdown ? { countdown: edits.countdown } : {}),
+    ...(edits.queue ? { queue: edits.queue } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
   }

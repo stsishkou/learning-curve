@@ -104,6 +104,7 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'week.review':
       return change.week
     case 'calendars.order':
+    case 'queue.order':
       return ''
     case 'events.shift':
     case 'events.slide':

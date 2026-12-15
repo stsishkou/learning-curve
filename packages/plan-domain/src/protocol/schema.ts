@@ -329,6 +329,12 @@ export const PLAN_SCHEMA: Schema = {
           description:
             'The `id` of the calendar whose deadline the person counts down to. Without it, the nearest deadline. A calendar\'s deadline is its earliest event of kind "milestone".',
         },
+        queue: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Course calendar ids in order of priority, once the person set one: which course goes first where courses compete. The courses not named follow in the order of `calendars`. Apart from the order of `calendars`, which is only how the list is shown.',
+        },
         away: {
           type: 'object',
           description:
@@ -876,6 +882,20 @@ const CHANGES: Schema[] = [
     ['id', 'labels'],
   ),
   change(
+    'queue.order',
+    'Puts these courses first in the queue order, in this order; every other course follows in its queue order. The queue order says which course goes first where courses compete (re-balancing several, a day off); it is apart from the order of the Calendars list. Only when the person asks.',
+    {
+      ids: {
+        type: 'array',
+        minItems: 1,
+        uniqueItems: true,
+        items: { type: 'string', minLength: 1 },
+        description: 'Course calendar ids, each once, the first first. «Личное» is no course.',
+      },
+    },
+    ['ids'],
+  ),
+  change(
     'calendar.finish',
     'Sets, moves or clears the planned finish of a calendar that is in the plan. Only when the person asks: a re-plan never moves it.',
     {
@@ -948,6 +968,7 @@ export const UPDATE_CHANGE_TYPES = [
   'events.done',
   'calendar.save',
   'calendar.labels',
+  'queue.order',
   'calendar.finish',
   'calendar.pause',
   'goal.draft',

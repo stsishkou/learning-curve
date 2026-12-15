@@ -471,6 +471,7 @@
   "history_added": "Добавлено: {name}",
   "history_calendar_changed": "Календарь изменён: {name}",
   "history_calendars_ordered": "Порядок календарей изменён",
+  "history_queue_ordered": "Очерёдность курсов изменена",
   "history_calendar_hidden": "Календарь скрыт: {name}",
   "history_calendar_shown": "Календарь снова показан: {name}",
   "history_restored": "Восстановлено из корзины",

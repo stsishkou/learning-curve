@@ -48,6 +48,7 @@ import { weekReview } from './goals'
 import { isKindChoice, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import { isDone, isSession } from './progress'
+import { queueOrder } from './queue'
 import {
   PLAIN_WEEKLY_RULE,
   endedBefore,
@@ -200,6 +201,8 @@ export type PlanChange =
   | { type: 'calendar.clear'; id: string }
   /** Lists the calendars in this order; the ones not named follow in their own order */
   | { type: 'calendars.order'; ids: string[] }
+  /** Puts these courses first in the queue order, in this order; the others follow in their queue order */
+  | { type: 'queue.order'; ids: string[] }
   /** Hides the calendar and its events from every view, or shows them again; they stay planned */
   | { type: 'calendar.hide'; id: string; hidden: boolean }
   /** Gives the calendar these labels, all of them: an empty list takes every label off */
@@ -744,7 +747,8 @@ export function parseChange(input: unknown): PlanChange {
       return { type: 'calendar.remove', id: text('id') }
     case 'calendar.clear':
       return { type: 'calendar.clear', id: text('id') }
-    case 'calendars.order': {
+    case 'calendars.order':
+    case 'queue.order': {
       const { ids } = input
       if (
         !Array.isArray(ids) ||
@@ -754,7 +758,7 @@ export function parseChange(input: unknown): PlanChange {
       ) {
         return fail('ids must list calendar ids, each once')
       }
-      return { type: 'calendars.order', ids }
+      return { type: input.type, ids }
     }
     case 'calendar.hide':
       return typeof input.hidden === 'boolean'
@@ -963,6 +967,7 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     ...(edits.title ? { title: edits.title } : {}),
     ...(edits.countdown ? { countdown: edits.countdown } : {}),
     ...(edits.order ? { order: [...edits.order] } : {}),
+    ...(edits.queue ? { queue: [...edits.queue] } : {}),
     ...(edits.hidden ? { hidden: [...edits.hidden] } : {}),
     ...(edits.labels ? { labels: { ...edits.labels } } : {}),
     ...(edits.finishes ? { finishes: { ...edits.finishes } } : {}),
@@ -1264,6 +1269,8 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     case 'calendars.order': {
       const unknown = change.ids.find((id) => !calendarExists(id))
       if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      // The queue followed the list until now: it stays where it was (SC-queue-default).
+      next.queue ??= queueOrder(applyEdits(base, edits).plan).map((c) => c.id)
       next.order = change.ids
       const listed = (sofar: PlanEdits) =>
         applyEdits(base, sofar)
@@ -1272,6 +1279,14 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       // The order the calendars come in by themselves is no edit at all.
       const { order: _order, ...natural } = next
       if (listed(next) === listed(natural)) delete next.order
+      break
+    }
+    case 'queue.order': {
+      const unknown = change.ids.find((id) => !calendarExists(id))
+      if (unknown !== undefined) fail(`Unknown calendar "${unknown}"`)
+      if (change.ids.some(isSystemCalendar)) fail('«Личное» is not a course and has no place in the queue')
+      const rest = queueOrder(applyEdits(base, edits).plan).map((c) => c.id)
+      next.queue = [...change.ids, ...rest.filter((id) => !change.ids.includes(id))]
       break
     }
     case 'calendar.hide':

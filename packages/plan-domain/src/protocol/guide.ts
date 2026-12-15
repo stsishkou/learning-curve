@@ -1,7 +1,9 @@
 import { MIN_LOGGED } from '../core/accuracy'
 import { goalOf } from '../core/brief'
 import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
+import { isSystemCalendar } from '../core/kinds'
 import { isSession, plannedHours } from '../core/progress'
+import { queueOrder } from '../core/queue'
 import { studyTimeOf } from '../core/study-time'
 import type { Plan, PlanEvent } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
@@ -31,7 +33,9 @@ export function compactPlan(plan: Plan, descriptions = false): Plan {
 }
 
 function calendarLines(plan: Plan): string[] {
-  return plan.calendars.map((c) => {
+  const queue = queueOrder(plan)
+  const listed = [...queue, ...plan.calendars.filter((c) => isSystemCalendar(c.id))]
+  return listed.map((c) => {
     const sessions = plan.events.filter((e) => e.calendar === c.id && isSession(e))
     const left = sessions.filter((e) => !e.done)
     const titles = c.short ? `, short name: "${c.short}"` : ''
@@ -46,7 +50,9 @@ function calendarLines(plan: Plan): string[] {
     const labels = c.labels?.length ? `, labels: ${c.labels.map((label) => `"${label}"`).join(', ')}` : ''
     const finish = c.finish ? `, planned finish: ${c.finish}` : ''
     const hidden = c.hidden ? ', hidden in the viewer' : ''
-    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${finish}${hidden}): ${facts}`
+    const place = queue.indexOf(c) + 1
+    const queued = place ? `, queue place ${place}` : ''
+    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${finish}${hidden}${queued}): ${facts}`
   })
 }
 
@@ -155,7 +161,8 @@ update, and an update never changes them. You may add one line under a section w
 \`POST /api/notes/append\`, when the person asks you to note something or agrees to your offer; never rewrite or
 clear a note, which is the person's own writing.
 
-Calendars now:
+Calendars now, the courses in their queue order (which goes first where courses compete; it is apart from the order
+the Calendars list shows them in, and \`queue.order\` changes it only when the person asks):
 
 ${calendarLines(plan).join('\n')}
 
@@ -256,6 +263,7 @@ The changes you can use:
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
+| \`queue.order\` | Puts the courses \`ids\` first in the queue order, in that order; the others follow in theirs |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
 | \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
 | \`goal.draft\` | Drafts a goal, one line each, for the sessions in \`goals\` (\`uid\`, \`goal\`); the person keeps, edits or drops each in the planner |
@@ -365,7 +373,8 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   \`reason: "rebalance"\`, previewed and applied like any update. It keeps to the study days and hours, the days off,
   the budget and the day limit, and says why each session moved; called with \`options: true\` the tool also says
   what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose. Several
-  courses that share the time go in one call (\`also\`, in order of priority), and their moves are one step. A
+  courses that share the time go in one call (\`also\`, in order of priority: the queue order unless the person says
+  otherwise), and their moves are one step. A
   session no free stretch before the deadline holds whole comes back in \`splits\` as sittings, and the report says
   why: tell the person before applying it. A session marked done or skipped after the re-balance was worked out
   stops it: work it out again.
