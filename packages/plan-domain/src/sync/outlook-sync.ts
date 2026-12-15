@@ -48,6 +48,8 @@ export interface GraphEvent {
   end?: GraphTime | undefined
   isAllDay?: boolean | undefined
   isCancelled?: boolean | undefined
+  /** `free`, `tentative`, `busy`, `oof` or `workingElsewhere`; only a free event takes no time */
+  showAs?: string | undefined
   /** `singleInstance`, `occurrence`, `exception` or `seriesMaster` */
   type?: string | undefined
   seriesMasterId?: string | null | undefined
@@ -55,6 +57,8 @@ export interface GraphEvent {
   originalStart?: string | null | undefined
   /** The app's own properties, when the read asked for them */
   singleValueExtendedProperties?: GraphProperty[] | undefined
+  /** The account owner's answer to an invitation: `declined`, `accepted`, `organizer` and others */
+  responseStatus?: { response?: string | undefined } | null | undefined
 }
 
 /** What the app writes to an Outlook event: the fields it owns. */

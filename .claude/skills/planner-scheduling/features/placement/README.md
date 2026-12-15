@@ -28,6 +28,12 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 
+Busy time from outside the plan (the personal calendar, and the account calendars a connection shows) reaches
+re-balance, free slot, the unfinished row and the event dialog's overlap warning (SYNC-from-blocks); New course,
+catch-up, shift, take ahead and Put off do not read it. The page reads the account calendars for its placers from
+today over the free slot's 28 days, apart from the stretch on screen; the personal calendar it still reads for the
+stretch on screen only.
+
 Only re-balance spreads a day's sessions over its windows and splits a session into sittings, as a last resort
 (14 Dec); the others place whole sessions where they first fit.
 

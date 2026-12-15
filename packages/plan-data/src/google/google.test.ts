@@ -83,7 +83,7 @@ test('connecting keeps a refresh token that only the owner can read', async () =
   // The account is named by the address the sign-in told, and nothing is written to it before the choice is saved.
   expect(connected).toMatchObject({ connection: 'google', account: 'me@gmail.example', choosing: true })
   expect(google.writes).toBe(0)
-  value(await calendars.saveChoices(actor, 'google', { calendars: {}, sendNew: true }))
+  value(await calendars.saveChoices(actor, 'google', { calendars: {}, sendNew: true, shown: [] }))
   expect(
     await calendars.finishConnect(actor, 'google', { code: 'code', state, error: null, description: null }),
   ).toEqual({ ok: false, error: { failure: 'failed', connection: 'google' } })

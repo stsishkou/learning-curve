@@ -1,4 +1,4 @@
-import { DAY, parseLocal, toMinsk, type BusyBlock, type Plan, type UserId } from '@lc/plan-domain'
+import { DAY, parseLocal, toMinsk, type BusyBlock, type Plan } from '@lc/plan-domain'
 import { planRebalance, rebalanceOptions, type RebalanceAnswer, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 import type { Actor } from '../actor'
@@ -6,9 +6,13 @@ import type { PlanFailure } from '../failure'
 import type { PlanPorts } from '../ports'
 import { newestOnly } from '../queue'
 import { ok, type Result } from '../result'
-import { placeOf } from './place'
+import { otherBlocks } from './others'
+import { placeOf, type PlanPlace } from './place'
 
-/** Re-balances one calendar of the plan in view, or several in one room, around the busy time of its owner's own calendar. */
+/**
+ * Re-balances one calendar of the plan in view, or several in one room, around the busy time of its owner's own calendar
+ * and of the account calendars the owner shows beside the plan.
+ */
 export interface RebalanceService {
   /**
    * Works out where the sessions of `request.calendar` (and of `request.also`) would go; nothing is stored, so a reader may ask too, and the
@@ -34,10 +38,9 @@ const HORIZON_DAYS = 367
 export function createRebalanceService(ports: PlanPorts): RebalanceService {
   const queue = newestOnly()
 
-  async function busyFrom(owner: UserId, from: string): Promise<BusyBlock[]> {
-    const { url } = await ports.settings.busyFeed(owner)
+  async function feedFrom(place: PlanPlace, start: number): Promise<BusyBlock[]> {
+    const { url } = await ports.settings.busyFeed(place.owner)
     if (!url) return []
-    const start = parseLocal(`${from}T00:00`)
     try {
       return [...(await ports.busy.read(url, start, start + HORIZON_DAYS * DAY))]
     } catch {
@@ -46,13 +49,22 @@ export function createRebalanceService(ports: PlanPorts): RebalanceService {
     }
   }
 
+  async function busyFrom(place: PlanPlace, from: string): Promise<BusyBlock[]> {
+    const start = parseLocal(`${from}T00:00`)
+    const feed = await feedFrom(place, start)
+    // The owner's other calendars are theirs alone: a reader's re-balance does not learn when they are busy.
+    if (place.access !== 'owner') return feed
+    const others = await otherBlocks(ports, place.id, start, start + HORIZON_DAYS * DAY)
+    return [...feed, ...others].toSorted((a, b) => a.s - b.s)
+  }
+
   return {
     rebalance: (actor, plan, request, withOptions = false) => {
       const now = toMinsk(ports.clock.now())
       return queue(async (): Promise<Result<RebalanceAnswer, PlanFailure>> => {
         const place = await placeOf(ports, actor)
         if (!place.ok) return place
-        const busy = await busyFrom(place.value.owner, request.from)
+        const busy = await busyFrom(place.value, request.from)
         const result = await planRebalance(plan, request, now, busy, ports.solve)
         if (!withOptions) return ok(result)
         return ok({ ...result, options: await rebalanceOptions(plan, request, result.report, now, busy, ports.solve) })

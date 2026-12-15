@@ -1,8 +1,9 @@
-import { fmtDuration, fmtMonth } from '@lc/i18n/format'
+import { fmtDay, fmtDuration, fmtMonth } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
   applyChange,
+  AWAY_CATEGORIES,
   applyEdits,
   DAY,
   HOUR,
@@ -12,6 +13,7 @@ import {
   emptyTrash,
   groupOf,
   historyEdits,
+  hm,
   historyView,
   isSession,
   mondayOf,
@@ -43,6 +45,7 @@ import {
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
+import type { OtherCalendar } from '@lc/plan-domain/sync'
 import {
   changedInThisTheme,
   clearIconsOnly,
@@ -529,8 +532,14 @@ const signedOut: CalendarSyncStatus = {
   error: 'reconnect',
   errorCalendar: null,
   signInError: null,
-  choices: { calendars: {}, sendNew: true, saved: true },
+  choices: { calendars: {}, sendNew: true, saved: true, shown: [] },
   choosing: false,
+  reads: false,
+  accountCalendars: [],
+  readAt: null,
+  readError: null,
+  readFailed: [],
+  readGone: [],
 }
 const signedOutSource: CalendarSyncSource = {
   status: signedOut,
@@ -559,6 +568,207 @@ export const IntegrationWaitsOnTheMenu: Story = {
     await userEvent.click(more)
     const item = await page.findByRole('menuitem', { name: m.integrations_title() })
     await waitFor(() => expect(item).toBeVisible())
+  },
+}
+
+const HIDDEN_OTHERS_KEY = 'lc-hidden-others'
+const storeHiddenOthers = (value: string | null) => () => {
+  if (value === null) localStorage.removeItem(HIDDEN_OTHERS_KEY)
+  else localStorage.setItem(HIDDEN_OTHERS_KEY, value)
+  return () => localStorage.removeItem(HIDDEN_OTHERS_KEY)
+}
+
+/** An Outlook calendar the owner shows beside the plan, with a standup on Monday and a whole day without study */
+const OTHER_CALENDAR: OtherCalendar = {
+  key: 'outlook/AAMk-main',
+  connection: 'outlook',
+  provider: 'outlook',
+  account: 'me@work.example',
+  name: 'Calendar',
+  color: '#e3008c',
+}
+/** A day of the fixture week without a session: kept as time away, it moves nothing, so it asks nothing */
+const quietDay =
+  [0, 1, 2, 3, 4, 5, 6]
+    .map((i) => fixtureWeek + i * DAY)
+    .find((d) => !occurrences(fixturePlan, d, d + DAY, new Set()).some((o) => isSession(o))) ?? fixtureWeek
+const othersOf = () => ({
+  load: fn(async () => ({
+    calendars: [OTHER_CALENDAR],
+    events: [
+      {
+        title: 'Стендап',
+        s: fixtureWeek + 9.5 * 3_600_000,
+        e: fixtureWeek + 10 * 3_600_000,
+        calendar: OTHER_CALENDAR.key,
+      },
+      {
+        title: 'Конференция',
+        s: quietDay,
+        e: quietDay + DAY,
+        allDay: true,
+        calendar: OTHER_CALENDAR.key,
+      },
+    ],
+  })),
+})
+
+/** The owner's plan, keeping what is changed in `changeAll` */
+const keepingIn = (changeAll: (changes: readonly PlanChange[]) => Promise<void>) => ({
+  view: viewOf('owner', fixtureEdited),
+  change: fn(async () => {}),
+  changeAll,
+  travel: fn(async () => {}),
+  trimHistory: fn(async () => {}),
+})
+const keptOther = fn(async (_changes: readonly PlanChange[]) => {})
+const keptOtherNamed = fn(async (_changes: readonly PlanChange[]) => {})
+
+/**
+ * The account calendars the owner shows beside the plan: their events on the grid, read-only, a chip each after the
+ * plan's under "Other calendars". A click opens the card that says where the event comes from and what it does; a
+ * busy whole day can be kept as time away. The chip hides the calendar from the grid, and a hidden one still takes its
+ * time.
+ */
+export const OtherCalendars: Story = {
+  beforeEach: storeHiddenOthers(null),
+  args: {
+    plan: keepingIn(keptOther),
+    abilities: { others: othersOf() },
+    url: urlAt({ week: ymd(fixtureWeek), view: 'week' }),
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const group = await page.findByRole('group', { name: m.others_title() })
+    const chip = within(group).getByRole('button', { name: 'Calendar' })
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    const standup = m.others_event({ title: 'Стендап', time: '09:30–10:00', calendar: 'Calendar' })
+    await userEvent.click(await page.findByRole('button', { name: standup }))
+    const card = await within(document.body).findByRole('dialog', { name: 'Стендап' })
+    await waitFor(() => expect(within(card).getByText(m.others_note({ app: 'Outlook' }))).toBeVisible())
+    const origin = m.others_of({ name: 'Calendar', app: 'Outlook', account: 'me@work.example' })
+    await expect(within(card).getByText(origin)).toBeVisible()
+    await expect(within(card).queryByRole('button', { name: m.others_keep_away() })).toBeNull()
+    await userEvent.click(within(card).getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(within(document.body).queryByRole('dialog', { name: 'Стендап' })).toBeNull())
+    const conference = m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' })
+    await userEvent.click(page.getByRole('button', { name: conference }))
+    const whole = await within(document.body).findByRole('dialog', { name: 'Конференция' })
+    // The day is kept under its kind's name unless the person asks for the calendar's.
+    const named = within(whole).getByRole('checkbox', {
+      name: m.others_keep_named({ title: 'Конференция', kind: AWAY_CATEGORIES.busy }),
+    })
+    await expect(named).not.toBeChecked()
+    await expect(named).toHaveAccessibleDescription(m.others_keep_named_note())
+    await userEvent.click(within(whole).getByRole('button', { name: m.others_keep_away() }))
+    const [kept] = await keptWith(keptOther)
+    await expect(kept).toMatchObject({ type: 'event.add', event: { title: AWAY_CATEGORIES.busy, allDay: true } })
+    await userEvent.click(chip)
+    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.queryByRole('button', { name: standup })).toBeNull()
+  },
+}
+
+/**
+ * Keeping an other calendar's whole day by its own name takes a tick, which says first that the name then joins the
+ * plan, where the AI chat, MCP, the feed and connected calendars see it.
+ */
+export const KeepingAnOtherDayByItsName: Story = {
+  beforeEach: storeHiddenOthers(null),
+  args: {
+    plan: keepingIn(keptOtherNamed),
+    abilities: { others: othersOf() },
+    url: urlAt({ week: ymd(fixtureWeek), view: 'week' }),
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const conference = m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' })
+    await userEvent.click(await page.findByRole('button', { name: conference }))
+    const whole = await within(document.body).findByRole('dialog', { name: 'Конференция' })
+    await waitFor(() => expect(within(whole).getByText(m.others_keep_named_note())).toBeVisible())
+    await userEvent.click(
+      within(whole).getByRole('checkbox', {
+        name: m.others_keep_named({ title: 'Конференция', kind: AWAY_CATEGORIES.busy }),
+      }),
+    )
+    await userEvent.click(within(whole).getByRole('button', { name: m.others_keep_away() }))
+    const [kept] = await keptWith(keptOtherNamed)
+    await expect(kept).toMatchObject({ type: 'event.add', event: { title: 'Конференция', allDay: true } })
+  },
+}
+
+/** A session of the fixture week with an event of the other calendar at the same time */
+const clashing = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set()).find(
+  (o) => isSession(o) && !o.allDay && !o.done,
+)
+const othersClashing = () => ({
+  load: fn(async () => ({
+    calendars: [OTHER_CALENDAR],
+    events: clashing ? [{ title: 'Созвон', s: clashing.s, e: clashing.e, calendar: OTHER_CALENDAR.key }] : [],
+  })),
+})
+
+/**
+ * A calendar hidden from the grid still takes its time: its event is not drawn, and the dialog of a session at the
+ * same time names it among what is at the same time, as it does the busy calendar's time.
+ */
+export const AHiddenOtherCalendarStillTakesItsTime: Story = {
+  beforeEach: storeHiddenOthers(JSON.stringify([OTHER_CALENDAR.key])),
+  args: {
+    abilities: { others: othersClashing() },
+    url: urlAt({ week: ymd(fixtureWeek), view: 'week', event: clashing?.uid }),
+  },
+  play: async ({ args, canvasElement }) => {
+    await waitFor(() => expect(args.abilities?.others?.load).toHaveBeenCalled())
+    const dialog = await within(document.body).findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByText(new RegExp(`${m.overlaps_with()} Созвон`))).toBeVisible())
+    await expect(canvasElement.querySelector('[data-other]')).toBeNull()
+  },
+}
+
+/** A session on Monday of this week, and the rest of the week holidays: a free slot for it goes to next week. */
+const placingWeek = mondayOf(nowMinsk())
+const openSession = fixturePlan.events.find((e) => isSession(e) && !e.done) ?? itemAt(fixturePlan.events)
+const placedSession: PlanEvent = {
+  ...openSession,
+  uid: 'placed@learning-curve',
+  start: toLocalString(placingWeek + 14 * HOUR),
+  end: toLocalString(placingWeek + 15 * HOUR),
+}
+const weekAway: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, holidays: [0, 1, 2, 3, 4, 5, 6].map((day) => ymd(placingWeek + day * DAY)) },
+  events: [placedSession],
+}
+/** A meeting of the other calendar where that slot would be: next Monday at the session's hour */
+const meetingAt = placingWeek + 7 * DAY + 14 * HOUR
+const othersAhead = () => ({
+  load: fn(async (from: number, to: number) => ({
+    calendars: [OTHER_CALENDAR],
+    events: [{ title: 'Планёрка', s: meetingAt, e: meetingAt + HOUR, calendar: OTHER_CALENDAR.key }].filter(
+      (o) => o.s < to && o.e > from,
+    ),
+  })),
+})
+
+/**
+ * The placers look four weeks ahead whatever is on screen, and go around the other calendars there: with this week
+ * shown, the free slot found next week is not on next week's meeting.
+ */
+export const TheFreeSlotGoesAroundOtherCalendarsAhead: Story = {
+  beforeEach: storeHiddenOthers(null),
+  args: {
+    plan: { ...keepingIn(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: weekAway } },
+    abilities: { others: othersAhead() },
+    url: urlAt({ week: ymd(placingWeek), view: 'week', event: placedSession.uid }),
+  },
+  play: async () => {
+    const dialog = within(await within(document.body).findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: m.free_slot_find() }))
+    const found = m.free_slot_offer({ when: '' })
+    await waitFor(() => expect(dialog.getByText((text) => text.startsWith(found))).toBeVisible())
+    const onMeeting = m.free_slot_offer({ when: `${fmtDay(meetingAt)} ${hm(meetingAt)}–${hm(meetingAt + HOUR)}` })
+    await expect(dialog.queryByText(onMeeting)).toBeNull()
   },
 }
 

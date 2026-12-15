@@ -52,6 +52,9 @@ export interface NearestSlot extends FreeSlot {
   overDay: number
 }
 
+/** How many days ahead a free slot is looked for, unless asked for another span */
+export const FREE_SLOT_DAYS = 28
+
 /**
  * The first slots of the given length that are free: on a study day (a weekday the plan's study time names; Monday
  * to Friday from 8 to 21 for a plan that names none) that is not a day off, inside one of that day's study windows
@@ -66,7 +69,7 @@ export function freeSlots(plan: Plan, options: FreeSlotOptions): FreeSlots {
 
 /** `freeSlots`; with `alone`, a study day past the limit is taken when the session is the day's only study. */
 function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots {
-  const { from, length, except, busy = [], days = 28 } = options
+  const { from, length, except, busy = [], days = FREE_SLOT_DAYS } = options
   const windows = plan.meta.studyTime ? windowsByDay(plan.meta.studyTime) : null
   const byDay = windowsByDay(plan.meta.studyTime ?? [])
   const limit = except?.study === false ? undefined : plan.meta.dayLimit

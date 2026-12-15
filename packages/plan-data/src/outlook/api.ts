@@ -1,13 +1,16 @@
 // Node-only: the few Microsoft Graph calls the Outlook sync makes, over `fetch`.
 import { randomUUID } from 'node:crypto'
 
-import { AWAY_PROPERTY, type GraphBody, type GraphEvent } from '@lc/plan-domain/sync'
+import { AWAY_PROPERTY, type GraphBody, type GraphCalendar, type GraphEvent } from '@lc/plan-domain/sync'
 
 const API = 'https://graph.microsoft.com/v1.0'
 const TIMEOUT = 20_000
 const TRIES = 5
 const PAGE = 100
 const FIELDS = 'id,changeKey,subject,start,end,isAllDay,isCancelled,type,seriesMasterId,originalStart'
+/** What showing an account calendar's events takes: no description, location or attendees, only the owner's answer */
+const SHOWN_FIELDS = 'id,subject,start,end,isAllDay,isCancelled,showAs,responseStatus'
+const CALENDAR_FIELDS = 'id,name,hexColor,isDefaultCalendar,owner'
 
 export class OutlookApiError extends Error {
   readonly status: number
@@ -22,6 +25,7 @@ export class OutlookApiError extends Error {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isEvent = (value: unknown): value is GraphEvent => isRecord(value) && typeof value.id === 'string'
+const isCalendar = (value: unknown): value is GraphCalendar => isRecord(value) && typeof value.id === 'string'
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const codeOf = (data: unknown) => text(isRecord(data) && isRecord(data.error) ? data.error.code : '')
 
@@ -108,6 +112,43 @@ export class OutlookCalendarApi {
       first = false
     }
     return items
+  }
+
+  /** The account's calendars, its own and the ones others shared with it, with their owners and colours. */
+  async listCalendars(): Promise<GraphCalendar[]> {
+    const calendars: GraphCalendar[] = []
+    let next: string | null = '/me/calendars'
+    let first = true
+    while (next) {
+      // oxlint-disable-next-line no-await-in-loop -- each page names the next one
+      const { data } = await this.send(
+        'GET',
+        next,
+        first ? { query: { $select: CALENDAR_FIELDS, $top: String(PAGE) } } : {},
+      )
+      const page = isRecord(data) ? data : {}
+      if (Array.isArray(page.value)) calendars.push(...page.value.filter(isCalendar))
+      next = text(page['@odata.nextLink']) || null
+      first = false
+    }
+    return calendars
+  }
+
+  /** The address of the owner of the account's default calendar: the account's own; null when Graph does not say. */
+  async owner(): Promise<string | null> {
+    const { data } = await this.send('GET', '/me/calendar', { query: { $select: 'owner' } })
+    const owner = isRecord(data) && isRecord(data.owner) ? text(data.owner.address) : ''
+    return owner || null
+  }
+
+  /** What a calendar shows from `start` to `end` (UTC instants), each repeat on its own, as the planner shows it. */
+  shownView(calendar: string, start: string, end: string): Promise<GraphEvent[] | 'missing'> {
+    return this.list(`/me/calendars/${encodeURIComponent(calendar)}/calendarView`, {
+      startDateTime: start,
+      endDateTime: end,
+      $select: SHOWN_FIELDS,
+      $top: String(PAGE),
+    })
   }
 
   async insertCalendar(name: string): Promise<string> {

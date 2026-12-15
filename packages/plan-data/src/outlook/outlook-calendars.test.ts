@@ -56,7 +56,7 @@ test('a calendar name Outlook already has stops the round with that name; the ca
   outlook.calendars.set('own-1', taken)
 
   // The first round, when the choice of the new connection is saved.
-  const stopped = value(await calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true }))
+  const stopped = value(await calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true, shown: [] }))
   expect(stopped).toMatchObject({ error: 'name-taken', errorCalendar: taken })
   expect(stopped.calendars).toBeGreaterThan(0)
   // The planner never writes into a calendar it did not make.

@@ -146,7 +146,7 @@ const DESCRIPTION: Schema = {
 
 const PATCH_DESCRIPTION: Schema = {
   ...DESCRIPTION,
-  description: `${String(DESCRIPTION.description)} For a session already in the plan, keep its "Done:" lines as they are: a new goal is sent with \`goal.draft\`, and a patch that adds, changes or removes one is refused.`,
+  description: `${String(DESCRIPTION.description)} For a session already in the plan, keep its "Done:" lines as they are: a new goal is sent with \`goal.draft\`. A change that adds, changes or removes one is refused, and so is \`patch: null\`, which puts back the plan's own text.`,
 }
 
 const AVAILABILITY: Schema = {
@@ -938,9 +938,13 @@ export const PERSON_ONLY_CHANGES: Readonly<Record<string, string>> = {
   'goal.decide': "goal.decide is the person's answer in the planner; send goal.draft",
 }
 
-/** Why an update's `event.patch` may not touch the `Done:` lines of a session already in the plan. */
+/** Why an update may not touch the `Done:` lines of a session already in the plan, by any change. */
 export const GOAL_PATCH_REFUSAL =
   "the goal of a session in the plan is the person's: leave its Done: lines as they are and send goal.draft with the new goal"
+
+/** Why an update's `event.patch` names fields and never resets an event with `patch: null`. */
+export const PATCH_RESET_REFUSAL =
+  "patch: null puts back the plan's own text and may change a goal the person kept: name the fields that change, and send a new goal with goal.draft"
 
 /** Schema of an update: what a chat or a tool returns to change the plan. Also the input of the MCP tools. */
 export const UPDATE_SCHEMA: Schema = {

@@ -20,6 +20,8 @@ const MAX_WINDOW = 62 * DAY
 const MAX_CLIENT = 300
 /** The most plan calendars one choice names */
 const MAX_CHOSEN = 200
+/** The longest calendar id an app hands out, with room: Graph's run to about two hundred characters */
+const MAX_ID = 512
 
 const record = (value: unknown): Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) throw new Error('An object is required')
@@ -145,8 +147,9 @@ export function parseCalendarChoices(input: unknown): {
   connection: string
   calendars: Record<string, CalendarChoice>
   sendNew: boolean
+  shown: string[]
 } {
-  const { connection, calendars, sendNew } = fields(input)
+  const { connection, calendars, sendNew, shown } = fields(input)
   if (typeof sendNew !== 'boolean' || typeof calendars !== 'object' || calendars === null) {
     throw new Error('Calendar choices are required')
   }
@@ -158,7 +161,10 @@ export function parseCalendarChoices(input: unknown): {
     if (!known || !id) throw new Error('Calendar choices are required')
     chosen[id] = known
   }
-  return { connection: parseConnection(connection), calendars: chosen, sendNew }
+  if (!Array.isArray(shown) || shown.length > MAX_CHOSEN) throw new Error('The shown calendars are required')
+  const ids = shown.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= MAX_ID)
+  if (ids.length !== shown.length) throw new Error('The shown calendars are required')
+  return { connection: parseConnection(connection), calendars: chosen, sendNew, shown: ids }
 }
 
 /**

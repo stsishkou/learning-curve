@@ -13,6 +13,8 @@ import {
   describePlanRepository,
   describePrivateSettings,
   describeSyncStateStore,
+  createMemoryAccount,
+  describeAccountReader,
 } from './index'
 
 describePlanRepository('memory PlanRepository', () =>
@@ -114,3 +116,4 @@ describe('createMemoryPorts', () => {
     expect(Object.keys(ports.connectors).toSorted()).toEqual(['google', 'outlook'])
   })
 })
+describeAccountReader('memory AccountReader', () => Promise.resolve(createMemoryAccount()))

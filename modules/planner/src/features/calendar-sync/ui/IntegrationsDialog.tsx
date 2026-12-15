@@ -69,7 +69,9 @@ function appDetail(status: CalendarSyncStatus, working: boolean): { detail: stri
   if (status.connectedAt === null) return { detail: m.integrations_off(), alert: false }
   if (working) return { detail: m.sync_syncing(), alert: false }
   const when = status.lastRound
-  return { detail: when ? m.integrations_synced({ when: moment(when) }) : m.sync_not_synced(), alert: false }
+  const synced = when ? m.integrations_synced({ when: moment(when) }) : m.sync_not_synced()
+  const shown = status.reads ? status.choices.shown.length : 0
+  return { detail: shown ? `${synced} · ${m.integrations_shown({ count: shown })}` : synced, alert: false }
 }
 
 /** Where a connection's row leads: to the edits that wait when there are some, else to its own dialog. */

@@ -28,6 +28,8 @@ interface Pending {
   at: number
   /** The connection the sign-in is for; absent for an account not connected yet */
   connection?: string | undefined
+  /** The sign-in asked to read the account's own calendars too */
+  reads?: boolean | undefined
 }
 
 /** What `local.json` keeps under an app's name: its client, and the sign-in under way. */
@@ -46,6 +48,8 @@ interface Kept {
   account: string | null
   refreshToken?: string | undefined
   connectedAt?: number | undefined
+  /** The scope the app granted at the last sign-in or renewal; absent in a connection kept before it was */
+  scope?: string | undefined
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
@@ -54,13 +58,6 @@ const field = (value: unknown, key: string): unknown => (isRecord(value) ? value
 const base64url = (bytes: Buffer) => bytes.toString('base64url')
 const sameAccount = (a: string | null, b: string | null) =>
   a !== null && b !== null && a.toLowerCase() === b.toLowerCase()
-
-const connectionOf = (id: string, kept: Kept): CalendarConnection => ({
-  id,
-  provider: kept.provider,
-  account: kept.account,
-  connectedAt: kept.refreshToken ? (kept.connectedAt ?? 0) : null,
-})
 
 /** What the host sets of a calendar app's OAuth client; a field left empty falls back to the saved one. */
 export type HostClients = Partial<Record<CalendarProvider, { readonly id: string; readonly secret: string }>>
@@ -86,6 +83,14 @@ export function createFsCalendarAccounts(
   const file = join(dir, 'local.json')
   const cached = new Map<string, { token: string; until: number }>()
 
+  const connectionOf = (id: string, kept: Kept): CalendarConnection => ({
+    id,
+    provider: kept.provider,
+    account: kept.account,
+    connectedAt: kept.refreshToken ? (kept.connectedAt ?? 0) : null,
+    reads: connectors[kept.provider].auth.reads(kept.scope ?? ''),
+  })
+
   function readApp(provider: CalendarProvider): App {
     const app = readObject(file)[provider]
     const pending = field(app, 'pending')
@@ -101,7 +106,14 @@ export function createFsCalendarAccounts(
       connectedAt: typeof since === 'number' ? since : undefined,
       pending:
         state && verifier && redirect && typeof at === 'number'
-          ? { state, verifier, redirect, at, connection: text(field(pending, 'connection')) }
+          ? {
+              state,
+              verifier,
+              redirect,
+              at,
+              connection: text(field(pending, 'connection')),
+              reads: field(pending, 'reads') === true ? true : undefined,
+            }
           : undefined,
     }
   }
@@ -123,6 +135,7 @@ export function createFsCalendarAccounts(
         account: text(field(value, 'account')) ?? null,
         refreshToken: text(field(value, 'refreshToken')),
         connectedAt: typeof since === 'number' ? since : undefined,
+        scope: text(field(value, 'scope')),
       })
     }
     for (const provider of CALENDAR_PROVIDERS) {
@@ -212,8 +225,9 @@ export function createFsCalendarAccounts(
       cached.set(id, { token: grant.token, until: grant.until })
       const account = kept.account ?? (await accountOf(kept.provider, { access: grant.token, idToken: grant.idToken }))
       const renewed = grant.refresh && grant.refresh !== kept.refreshToken
-      if (renewed || account !== kept.account || !isStored(id)) {
-        writeKept(id, { provider: kept.provider, account, refreshToken: grant.refresh ?? kept.refreshToken })
+      const scope = grant.scope ?? kept.scope
+      if (renewed || account !== kept.account || scope !== kept.scope || !isStored(id)) {
+        writeKept(id, { provider: kept.provider, account, refreshToken: grant.refresh ?? kept.refreshToken, scope })
       }
       return grant.token
     } catch (err) {
@@ -253,21 +267,31 @@ export function createFsCalendarAccounts(
     },
 
     // PKCE and a one-time state tie the app's answer to this request.
-    connectAddress: (provider, redirect, connection) => {
+    // A connection that reads asks for reading on every sign-in, so signing in again never loses it.
+    connectAddress: (provider, redirect, connection, reads) => {
       const { auth } = connectors[provider]
       const client = clientOf(provider)
       if (!client) return Promise.reject(new CalendarAuthError('client'))
+      const known = connection === null ? undefined : readKept().get(connection)
+      const reading = reads || (known !== undefined && auth.reads(known.scope ?? ''))
       const state = base64url(randomBytes(24))
       const verifier = base64url(randomBytes(48))
       writeApp(provider, {
-        pending: { state, verifier, redirect, at: Date.now(), connection: connection ?? undefined },
+        pending: {
+          state,
+          verifier,
+          redirect,
+          at: Date.now(),
+          connection: connection ?? undefined,
+          reads: reading || undefined,
+        },
       })
       const url = new URL(auth.authorize)
       url.search = new URLSearchParams({
         client_id: client.id,
         redirect_uri: redirect,
         response_type: 'code',
-        scope: auth.scope,
+        scope: reading ? (auth.readScope ?? auth.scope) : auth.scope,
         ...auth.page,
         state,
         code_challenge: base64url(createHash('sha256').update(verifier).digest()),
@@ -279,7 +303,7 @@ export function createFsCalendarAccounts(
     pending: (provider, state) => {
       const { pending } = readApp(provider)
       const live = pending?.state === state && Date.now() - pending.at <= PENDING_FOR
-      return Promise.resolve(live ? { connection: pending.connection ?? null } : null)
+      return Promise.resolve(live ? { connection: pending.connection ?? null, reads: pending.reads === true } : null)
     },
 
     finishConnect: async (provider, code, state) => {
@@ -317,6 +341,7 @@ export function createFsCalendarAccounts(
         account: account ?? known?.account ?? null,
         refreshToken: grant.refresh,
         connectedAt: Date.now(),
+        scope: grant.scope,
       })
       cached.set(id, { token: grant.token, until: grant.until })
       const now = readKept().get(id)

@@ -1,5 +1,5 @@
 import type { PlanId, Revisions } from '@lc/plan-domain'
-import type { CalendarSync } from '@lc/plan-domain/sync'
+import type { AccountRead, CalendarSync } from '@lc/plan-domain/sync'
 
 /**
  * Per plan: what its calendar feeds and each calendar connection were last given, and what each connection receives,
@@ -25,6 +25,22 @@ export interface SyncStateStore {
    * can be written: the service checks `host.writable()` first.
    */
   readonly saveCalendarSync: (plan: PlanId, connection: string, sync: CalendarSync) => Promise<void>
+  /**
+   * What the last read of `connection`'s own calendars found for the plan (From the app); empty (`parseAccountRead(null)`)
+   * before the first. Kept apart from what the connection was given, so a read and a round never replace each
+   * other's part.
+   */
+  readonly accountRead: (plan: PlanId, connection: string) => Promise<AccountRead>
+  /**
+   * Keeps `read` as what `connection`'s own calendars hold, in place of the earlier read. Called only where the store
+   * can be written: the service checks `host.writable()` first.
+   */
+  readonly saveAccountRead: (plan: PlanId, connection: string, read: AccountRead) => Promise<void>
+  /**
+   * Drops what was kept of `connection`'s own calendars, so nothing read from an account outlives its sign-in. Leaves
+   * every other connection's read. Called only where the store can be written.
+   */
+  readonly forgetAccountRead: (plan: PlanId, connection: string) => Promise<void>
   /**
    * Runs `work` while no other holder works on the plan's calendar sync, in this process or in any other over the
    * same store, and answers what `work` answers. The lock is released when `work` settles, resolved or rejected; a

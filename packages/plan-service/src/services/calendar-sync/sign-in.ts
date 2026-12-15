@@ -20,9 +20,10 @@ export interface SignInRefusal {
 /**
  * How a sign-in to a calendar app ended when it did not connect, as the planner explains it: cancelled on the app's
  * page, access to the calendars left out, the client refused, a reason the app names that the person can fix
- * (`SignInProblem`), or anything else, for which the app's own words are kept.
+ * (`SignInProblem`), or anything else, for which the app's own words are kept. `no-read` is a sign-in asked to read the
+ * account's own calendars that came back without reading: the connection kept the sign-in, and syncs as before.
  */
-export type CalendarSignInFailure = 'denied' | 'scope' | 'client' | SignInProblem | 'failed'
+export type CalendarSignInFailure = 'denied' | 'scope' | 'client' | 'no-read' | SignInProblem | 'failed'
 
 const MOST = 400
 
