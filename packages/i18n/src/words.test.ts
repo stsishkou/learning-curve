@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 
+import mac from '../../../apps/apple/Mac/Localizable.xcstrings?raw'
 import en from '../messages/en.json'
 import es from '../messages/es.json'
 import ru from '../messages/ru.json'
@@ -74,5 +75,42 @@ test('темп, pace and ritmo name only the pace; every other ratio says what i
       .map(([key]) => key)
       .toSorted()
     expect(saying).toEqual(PACE)
+  }
+})
+
+/** The Mac app's strings that name the pace (SC-one-pace) */
+const MAC_PACE = [
+  'At this pace the work runs out before the plan ends. Days to spare: %lld',
+  "At this pace the work runs past the plan's end. Days over: %lld",
+  'At this pace, with each week doing %lld%% of its plan, the work runs out before the plan ends. Days to spare: %lld',
+  "At this pace, with each week doing %lld%% of its plan, the work runs past the plan's end. Days over: %lld",
+]
+
+const field = (value: unknown, key: string): unknown => {
+  if (value === null || typeof value !== 'object') return undefined
+  const entries: [string, unknown][] = Object.entries(value)
+  return entries.find(([name]) => name === key)?.[1]
+}
+
+/** What a string of the Mac app says in `locale` */
+const said = (entry: unknown, locale: string): string => {
+  const text = field(field(field(field(entry, 'localizations'), locale), 'stringUnit'), 'value')
+  return typeof text === 'string' ? text : ''
+}
+
+test('the Mac app says темп, pace and ritmo only of the pace too (SC-one-pace)', () => {
+  const table = field(JSON.parse(mac), 'strings')
+  if (table === null || typeof table !== 'object') throw new Error('Localizable.xcstrings has no strings')
+  const word: [string, RegExp][] = [
+    ['ru', /темп/i],
+    ['en', /\bpace/i],
+    ['es', /ritmo/i],
+  ]
+  for (const [locale, pace] of word) {
+    const saying = Object.entries(table)
+      .filter(([, entry]) => pace.test(said(entry, locale)))
+      .map(([key]) => key)
+      .toSorted()
+    expect(saying).toEqual(MAC_PACE)
   }
 })

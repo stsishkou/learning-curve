@@ -164,7 +164,7 @@ function awayOf(value: unknown): FocusAway[] | null {
 
 function progressOf(value: unknown): StudyProgress | null {
   if (!isFields(value)) return null
-  const { today, week, dayLimit, pace, streak, weeks, planned, finish, weekly, days } = value
+  const { today, week, dayLimit, pace, streak, weeks, planned, finish, weekShare, days } = value
   if (!isFields(today) || !isFields(week) || !Array.isArray(days)) return null
   if (
     !isMoment(dayLimit) ||
@@ -173,7 +173,8 @@ function progressOf(value: unknown): StudyProgress | null {
     !isCount(weeks) ||
     !isDay(planned) ||
     !isDay(finish) ||
-    !isMoment(weekly)
+    !isMoment(weekShare) ||
+    (weekShare !== null && weekShare > 1)
   )
     return null
   if (!isCount(today['planned']) || !isCount(today['done']) || !isCount(today['spent']) || !isCount(today['pulled']))
@@ -196,7 +197,7 @@ function progressOf(value: unknown): StudyProgress | null {
     weeks,
     planned,
     finish,
-    weekly,
+    weekShare,
     days: rows,
   }
 }

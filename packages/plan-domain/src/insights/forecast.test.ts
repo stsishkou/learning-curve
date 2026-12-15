@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { MIN_LOGGED } from '../core/accuracy'
-import { DAY, HOUR, parseLocal, toLocalString } from '../core/dates'
+import { DAY, HOUR, parseLocal, startOfDay, toLocalString } from '../core/dates'
 import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
 import { isSession, referenceClass } from '../core/progress'
 import { groupOf } from '../core/sittings'
@@ -136,9 +136,12 @@ describe('finishRange', () => {
 
   test('logged times older than about six months drop out', () => {
     const later = parseLocal('2027-07-01T00:00')
-    const [slow, even] = [3, 1].map((old) =>
-      planOf(took(certs.slice(0, MIN_LOGGED), [old]), took(studyOf('pypy').slice(-MIN_LOGGED), [1])),
-    )
+    const recent = studyOf('pypy').slice(-MIN_LOGGED)
+    // The other courses' weeks did all their work, so the weeks ahead do all of theirs.
+    const others = base.events
+      .filter((e) => isSession(e) && e.calendar !== 'certs' && !recent.includes(e))
+      .map((e): [string, EventPatch] => [e.uid, { done: true }])
+    const [slow, even] = [3, 1].map((old) => planOf(took(certs.slice(0, MIN_LOGGED), [old]), took(recent, [1]), others))
     const range = finishRange(slow ?? base, later, { calendar: 'certs' })
     expect(range?.scope).toBe('all')
     expect(range).toEqual(finishRange(even ?? base, later, { calendar: 'certs' }))
@@ -328,11 +331,28 @@ const certsWeekOf = (start: string) =>
       parseLocal(e.start) < parseLocal(`${start}T00:00`) + 7 * DAY,
   )
 
-describe('the hours a week gives (SC-forecast-worked-hours, SC-forecast-worked-plan)', () => {
+const openCourses = (plan: Plan) => [
+  ...new Set(plan.events.filter((e) => isSession(e) && !e.done && e.calendar !== 'personal').map((e) => e.calendar)),
+]
+/** The plan with every day a study day, so the study days from today are the days. */
+const everyDay = (plan: Plan): Plan => ({
+  ...plan,
+  meta: {
+    ...plan.meta,
+    holidays: [],
+    studyTime: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: '09:00', to: '21:00' })),
+  },
+})
+
+describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-forecast-worked-plan)', () => {
   const monday = parseLocal('2026-12-21T00:00')
   const weeks = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14']
-  /** Each week's sessions logged at their planned length, a share of their hours done and the rest skipped. */
-  const worked = (shares: number[], logTimes = true) =>
+  /**
+   * Each week's sessions: a share of their hours done, each logged at its planned length × `ratio`, and the rest
+   * skipped. Without `logTimes` only the first is logged; from `from` on, a week's done sessions are logged, so the
+   * weeks before it are no worked weeks.
+   */
+  const worked = (shares: number[], { ratio = 1, logTimes = true, from = 0 } = {}) =>
     planOf(
       ...weeks.map((start, i) => {
         const sessions = certsWeekOf(start)
@@ -342,40 +362,83 @@ describe('the hours a week gives (SC-forecast-worked-hours, SC-forecast-worked-p
           const done = left >= minutesOf(e)
           left -= done ? minutesOf(e) : 0
           if (!done) return [e.uid, { done: true, skipped: true }]
-          return [e.uid, logTimes || e === certs[0] ? { done: true, actual: minutesOf(e) } : { done: true }]
+          const logged = i >= from && (logTimes || e === certs[0])
+          return [e.uid, logged ? { done: true, actual: Math.round(minutesOf(e) * ratio) } : { done: true }]
         })
       }),
     )
 
-  test('below four worked weeks a week ahead gives its budget, and the forecast says how many there are', () => {
+  test('below four worked weeks a week ahead does all its work, and the forecast says how many weeks there are', () => {
     const plan = worked([0.6])
     const forecast = paceForecast(plan, parseLocal('2026-12-14T00:00'))
-    expect(forecast.week).toEqual({ basis: 'budget', weeks: 3, share: 1, hours: 12 })
+    expect(forecast.week).toEqual({ basis: 'budget', weeks: 3, share: 1 })
   })
 
-  test('from four, a week ahead gives the mean share of its budget the worked weeks gave, so less finishes later', () => {
+  test('from four, a week ahead does the mean share of its work the worked weeks did, so less finishes later', () => {
     const slow = paceForecast(worked([0.6]), monday)
     const full = paceForecast(worked([1]), monday)
-    expect(slow.week).toMatchObject({ basis: 'worked', weeks: 4, share: 0.6 })
-    expect(slow.week.hours).toBeCloseTo(7.2)
-    expect(full.week).toMatchObject({ basis: 'worked', share: 1, hours: 12 })
+    expect(slow.week).toMatchObject({ basis: 'worked', weeks: 4 })
+    expect(slow.week.share).toBeCloseTo(0.6)
+    expect(full.week).toEqual({ basis: 'worked', weeks: 4, share: 1 })
     expect(full.finish).toBe(full.planned)
     expect(slow.planned).toBe(full.planned)
     expect(slow.finish).toBeGreaterThan(full.finish ?? Infinity)
   })
 
-  test("a course's own forecast keeps the share too, and never finishes before its plan at the pace", () => {
-    const slow = paceForecast(worked([0.6]), monday, 'hfllm')
-    const full = paceForecast(worked([1]), monday, 'hfllm')
-    expect(full.finish).toBe(full.planned)
-    expect(slow.finish).toBeGreaterThan(full.finish ?? Infinity)
+  test("a week that did all it asked does it all ahead, however long its sessions took: the budget's dates and range", () => {
+    for (const ratio of [0.8, 1.5]) {
+      const four = worked([1], { ratio })
+      const three = worked([1], { ratio, from: 1 })
+      expect(paceForecast(four, monday).week).toEqual({ basis: 'worked', weeks: 4, share: 1 })
+      expect(paceForecast(three, monday).week).toMatchObject({ basis: 'budget', weeks: 3 })
+      for (const calendar of [undefined, ...openCourses(four)]) {
+        expect(paceForecast(four, monday, calendar).finish).toBe(paceForecast(three, monday, calendar).finish)
+      }
+      expect(finishRange(four, monday)).toEqual(finishRange(three, monday))
+    }
   })
 
-  test('a forecast by plan gives each week its budget, whatever the worked weeks', () => {
-    const plan = worked([0.6], false)
+  test('a course and the plan cut a week alike: each takes 1 ÷ the share as many study days, its last one counted', () => {
+    const today = startOfDay(monday)
+    const half = everyDay(worked([0.5]))
+    const budget = everyDay(worked([0.5], { from: 1 }))
+    expect(paceForecast(half, monday).week.share).toBe(0.5)
+    expect(paceForecast(budget, monday).week.basis).toBe('budget')
+    for (const calendar of [undefined, ...openCourses(half)]) {
+      const days = (finish: number | null) => ((finish ?? 0) - today) / DAY + 1
+      expect(days(paceForecast(half, monday, calendar).finish)).toBe(
+        2 * days(paceForecast(budget, monday, calendar).finish),
+      )
+    }
+  })
+
+  test('a course never finishes after the plan, at any share and any pace (SC-forecast-plan-last)', () => {
+    for (const share of [1, 0.6, 0.3]) {
+      for (const ratio of [0.5, 1, 1.5]) {
+        const plan = worked([share], { ratio })
+        const whole = paceForecast(plan, monday).finish ?? 0
+        for (const calendar of openCourses(plan)) {
+          expect(paceForecast(plan, monday, calendar).finish).toBeLessThanOrEqual(whole)
+        }
+      }
+    }
+    // One course quicker than its plan, another slower: the plan waits for the last of them all the same.
+    const mixed = planOf(
+      took(certs.slice(0, MIN_LOGGED), [0.5]),
+      took(studyOf('hfllm').slice(0, MIN_LOGGED), [2]),
+      took(studyOf('pypy').slice(0, MIN_LOGGED), [0.5]),
+    )
+    const whole = paceForecast(mixed, before).finish ?? 0
+    for (const calendar of openCourses(mixed)) {
+      expect(paceForecast(mixed, before, calendar).finish).toBeLessThanOrEqual(whole)
+    }
+  })
+
+  test('a forecast by plan does all of each week ahead, whatever the worked weeks', () => {
+    const plan = worked([0.6], { logTimes: false })
     const forecast = paceForecast(plan, monday)
     expect(forecast.basis).toBe('plan')
-    expect(forecast.week).toEqual({ basis: 'budget', weeks: 4, share: 1, hours: 12 })
+    expect(forecast.week).toEqual({ basis: 'budget', weeks: 4, share: 1 })
     expect(forecast.finish).toBe(forecast.planned)
   })
 
@@ -388,5 +451,19 @@ describe('the hours a week gives (SC-forecast-worked-hours, SC-forecast-worked-p
     expect(spread?.late).toBeGreaterThan(even?.late ?? Infinity)
     expect(Math.abs((spread?.likely ?? 0) - (date.finish ?? 0))).toBeLessThanOrEqual(7 * DAY)
     expect(finishRange(worked([0.4, 1, 0.6, 1]), monday)).toEqual(spread)
+  })
+
+  test('weeks that did none of their work give no date and no range, never the day the forecast gives up (SC-forecast-no-date)', () => {
+    // The first logged session is on a Tuesday, so the worked weeks start the Monday after; the rest are in March.
+    const first = certsWeekOf('2026-11-23').find((e) => e.start >= '2026-11-24')
+    const idle = planOf(took(first ? [first] : [], [1]), took(studyOf('pypy').slice(-MIN_LOGGED), [1]))
+    const now = parseLocal('2027-01-11T09:00')
+    const forecast = paceForecast(idle, now)
+    expect(forecast.week).toMatchObject({ basis: 'worked', share: 0 })
+    expect(forecast.week.weeks).toBeGreaterThanOrEqual(4)
+    expect(forecast.basis).not.toBeNull()
+    expect(forecast.finish).toBeNull()
+    expect(paceForecast(idle, now, 'hfllm').finish).toBeNull()
+    expect(finishRange(idle, now)).toBeNull()
   })
 })

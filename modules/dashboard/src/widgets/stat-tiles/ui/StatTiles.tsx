@@ -5,6 +5,7 @@ import { forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/p
 import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
 import type { ReactNode } from 'react'
 
+import { noDateText, weekShareText } from '../../../shared/lib'
 import { CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -40,19 +41,19 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
     now === null || !target || finish === null
       ? null
       : forecastGap(scheduleStatus(plan, now, target.calendar), ymd(finish))
-  // A date the course's own logged time does not back says so (SC-forecast-pool-named), and so do worked hours
-  // (SC-forecast-week-named).
-  const week = forecast?.week.basis === 'worked' ? fmtHours(forecast.week.hours) : null
+  // A date the course's own logged time does not back says so (SC-forecast-pool-named), and so does the share of the
+  // week it took (SC-forecast-week-named). The verdict leads, so a narrow tile never cuts it.
+  const weekly = weekShareText(forecast?.week)
   const vsTarget = ({ verdict }: { verdict: string }) =>
     forecast?.basis === 'plan'
       ? m.dash_forecast_vs_target_plan({ verdict })
       : forecast?.basis === 'all'
-        ? week === null
+        ? weekly === null
           ? m.dash_forecast_vs_target_all({ verdict })
-          : m.dash_forecast_vs_target_all_week({ hours: week, verdict })
-        : week === null
+          : m.dash_forecast_vs_target_all_week({ share: weekly, verdict })
+        : weekly === null
           ? m.dash_forecast_vs_target({ verdict })
-          : m.dash_forecast_vs_target_week({ hours: week, verdict })
+          : m.dash_forecast_vs_target_week({ share: weekly, verdict })
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -107,9 +108,11 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
                 verdict:
                   gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time(),
               })
-            : deadline !== null
-              ? fmtDay(deadline)
-              : undefined
+            : forecast !== null && forecast.basis !== null && finish === null
+              ? noDateText(forecast.week)
+              : deadline !== null
+                ? fmtDay(deadline)
+                : undefined
         }
       >
         {daysLeft === null ? '—' : m.dash_days({ count: Math.max(0, daysLeft) })}
@@ -152,7 +155,7 @@ function Tile({
         />
       </a>
       <div className="mt-1 font-display text-[22px]/[1.2] font-semibold tabular-nums">{children}</div>
-      {note && <div className="mt-1 truncate text-[12.5px] text-muted">{note}</div>}
+      {note && <div className="mt-1 text-[12.5px] break-words text-muted">{note}</div>}
       {action && <div className="relative z-1 mt-1.5 text-[13px]">{action}</div>}
     </div>
   )

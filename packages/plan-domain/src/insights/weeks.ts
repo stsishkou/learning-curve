@@ -3,7 +3,7 @@ import { isDone, isSession, plannedHours } from '../core/progress'
 import type { Plan } from '../core/types'
 import { weekBar } from './streak'
 
-/** Worked weeks a forecast needs before it takes the hours they gave in place of the budget (SC-forecast-worked-hours) */
+/** Worked weeks a forecast needs before it takes the share of their work they did in place of all of it (SC-forecast-worked-hours) */
 export const MIN_WEEKS = 4
 
 const WEEK = 7 * DAY
@@ -17,9 +17,9 @@ export interface WorkedWeek {
   monday: number
   /** The smaller of the week's plan, as the week streak counts it, and its budget */
   asked: number
-  /** The logged time of its done sessions, and the planned hours of those done without one */
-  worked: number
-  /** `worked` ÷ `asked`, at most 1 */
+  /** The planned hours of its done sessions, however long they took */
+  done: number
+  /** `done` ÷ `asked`, at most 1 */
   share: number
 }
 
@@ -27,47 +27,48 @@ export interface WorkedWeek {
  * The worked weeks of the last `horizon` ms: full weeks from the first Monday on or after the session day of the first
  * logged session, each with hours asked of it. A week with nothing asked, a week off or an empty plan, is no sample of
  * how much a person studies.
+ *
+ * A week counts the planned hours of what it got done, not the time that took: how long a session takes is the pace,
+ * which the forecast takes already, so a week that did all it asked is whole at any pace.
  */
 export function workedWeeks(plan: Plan, now: number, horizon: number): WorkedWeek[] {
   const sessions = plan.events.filter(isSession)
   const logged = sessions.filter((e) => isDone(e) && e.actual !== undefined).map((e) => parseLocal(e.start))
   if (!logged.length) return []
   const from = Math.max(mondayFrom(Math.min(...logged)), mondayFrom(now - horizon))
-  const worked = new Map<number, number>()
+  const done = new Map<number, number>()
   for (const e of sessions) {
     if (!isDone(e)) continue
     const monday = mondayOf(parseLocal(e.start))
-    worked.set(monday, (worked.get(monday) ?? 0) + (e.actual === undefined ? plannedHours(e) : e.actual / 60))
+    done.set(monday, (done.get(monday) ?? 0) + plannedHours(e))
   }
   const weeks: WorkedWeek[] = []
   for (let monday = from; monday + WEEK <= startOfDay(now); monday += WEEK) {
     const bar = weekBar(plan, monday)
     const asked = Math.min(bar.plan, bar.budget)
     if (asked <= 0) continue
-    const hours = worked.get(monday) ?? 0
-    weeks.push({ monday, asked, worked: hours, share: Math.min(1, hours / asked) })
+    const hours = done.get(monday) ?? 0
+    weeks.push({ monday, asked, done: hours, share: Math.min(1, hours / asked) })
   }
   return weeks
 }
 
-/** The hours a forecast gives each week ahead, and where they come from. */
-export interface WeekHours {
-  /** `worked`: from `MIN_WEEKS` worked weeks, a week share of each week's budget; `budget`: each week's budget */
+/** The share of its work a forecast takes each week ahead to do, and where it comes from. */
+export interface WeekShare {
+  /** `worked`: from `MIN_WEEKS` worked weeks, the share of their work they did; `budget`: all of it */
   basis: 'budget' | 'worked'
   /** Worked weeks counted so far */
   weeks: number
-  /** The week share the date takes, the mean of the worked weeks'; 1 at the budget */
+  /** The mean share of the worked weeks; 1 at the budget */
   share: number
-  /** The plan's weekly budget times `share` */
-  hours: number
 }
 
 /**
- * The forecast week (SC-forecast-worked-hours): from `MIN_WEEKS` worked weeks, the mean of their shares of the budget;
- * the budget before then, and while the forecast is the plan's (`byPlan`, SC-forecast-worked-plan).
+ * The forecast share (SC-forecast-worked-hours): from `MIN_WEEKS` worked weeks, the mean of their shares; all of the
+ * work before then, and while the forecast is the plan's (`byPlan`, SC-forecast-worked-plan).
  */
-export function forecastWeek(weeks: readonly WorkedWeek[], budget: number, byPlan: boolean): WeekHours {
-  if (byPlan || weeks.length < MIN_WEEKS) return { basis: 'budget', weeks: weeks.length, share: 1, hours: budget }
+export function forecastShare(weeks: readonly WorkedWeek[], byPlan: boolean): WeekShare {
+  if (byPlan || weeks.length < MIN_WEEKS) return { basis: 'budget', weeks: weeks.length, share: 1 }
   const share = weeks.reduce((sum, week) => sum + week.share, 0) / weeks.length
-  return { basis: 'worked', weeks: weeks.length, share, hours: budget * share }
+  return { basis: 'worked', weeks: weeks.length, share }
 }

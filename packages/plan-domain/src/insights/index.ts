@@ -43,7 +43,7 @@ export {
   newCoursePace,
   paceForecast,
   restRatio,
-  weekHours,
+  weekShare,
   type CoursePace,
   type FinishRange,
   type NewCoursePace,
@@ -51,7 +51,7 @@ export {
   type PaceForecast,
   type RangeOptions,
 } from './forecast'
-export { MIN_WEEKS, forecastWeek, workedWeeks, type WeekHours, type WorkedWeek } from './weeks'
+export { MIN_WEEKS, forecastShare, workedWeeks, type WeekShare, type WorkedWeek } from './weeks'
 export { catchUpScenarios, planOutlook, withMoves, type CatchUpScenario, type PlanOutlook } from './replan'
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'

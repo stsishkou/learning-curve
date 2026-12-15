@@ -1,8 +1,9 @@
-import { fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
+import { fmtHours, fmtPercent, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
   MIN_LOGGED,
+  courseProgress,
   doneWithoutTime,
   isSession,
   parseLocal,
@@ -10,8 +11,23 @@ import {
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan, fixtureWorked, fixtureWorkedNow } from '@lc/plan-domain/fixtures'
-import { MIN_WEEKS, finishRange, forecastGap, paceForecast, scheduleStatus, weekHours } from '@lc/plan-domain/insights'
+import {
+  fixtureIdle,
+  fixtureIdleNow,
+  fixtureNow,
+  fixturePlan,
+  fixtureWorked,
+  fixtureWorkedNow,
+} from '@lc/plan-domain/fixtures'
+import {
+  MIN_WEEKS,
+  finishRange,
+  forecastGap,
+  paceForecast,
+  scheduleStatus,
+  weekShare,
+  workedWeeks,
+} from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -338,39 +354,57 @@ export const PhoneKeepsPlanAndForecast: Story = {
 }
 
 /**
- * Times logged since 23 November, one full week behind 2 December: each week ahead gives the budget, and the line
- * under the table says so with the count of full weeks so far (SC-forecast-week-named).
+ * Times logged since 23 November, one full week behind 2 December: each week ahead gets all of its plan done, and the
+ * line under the table says so with the count of full weeks so far (SC-forecast-week-named).
  */
-export const TheWeekIsTheBudgetUntilFourWeeks: Story = {
+export const TheWeekIsAllOfItsPlanUntilFourWeeks: Story = {
   args: { plan: logged(1) },
   play: async ({ canvasElement, args }) => {
-    const week = weekHours(args.plan, fixtureNow)
-    await expect(week).toMatchObject({ basis: 'budget', weeks: 1 })
-    const line = m.dash_forecast_week_budget({ hours: fmtHours(12), count: 1, needed: MIN_WEEKS })
+    await expect(weekShare(args.plan, fixtureNow)).toEqual({ basis: 'budget', weeks: 1, share: 1 })
+    const line = m.dash_forecast_week_budget({ count: 1, needed: MIN_WEEKS })
     await expect(within(canvasElement).getByText(asRead(line))).toBeVisible()
     await expect(canvasElement.querySelector('[data-week="worked"]')).toBeNull()
   },
 }
 
 /**
- * Four full weeks of the certificates worked at six tenths of what they asked: every forecast gives a week ahead
- * 7,2 ч of the 12 ч budget, and says so under each date, on the deadline line and once under the table
- * (SC-forecast-week-named).
+ * Four full weeks of the certificates, each asking 10 ч of the 12 ч budget, got six tenths of it done. Every forecast
+ * takes a week ahead to get 60 % of its plan done: the card says so once, under the table, as a share and never as
+ * hours, since 60 % of the budget, 7,2 ч, is not what those weeks worked (SC-forecast-week-named).
  */
-export const TheWeekIsTheHoursWorked: Story = {
+export const TheWeekIsTheShareItsPlanGotDone: Story = {
   args: { plan: fixtureWorked(0.6), now: fixtureWorkedNow },
   play: async ({ canvasElement, args }) => {
-    const week = weekHours(args.plan, fixtureWorkedNow)
-    await expect(week).toMatchObject({ basis: 'worked', weeks: 4, share: 0.6 })
-    const hours = fmtHours(week.hours)
+    const week = weekShare(args.plan, fixtureWorkedNow)
+    await expect(week).toEqual({ basis: 'worked', weeks: 4, share: 0.6 })
+    const budget = args.plan.meta.weeklyBudgetHours
+    const asked = workedWeeks(args.plan, fixtureWorkedNow, 183 * DAY).map((w) => w.asked)
+    await expect(asked.every((hours) => hours < budget)).toBe(true)
     const canvas = within(canvasElement)
-    const line = m.dash_forecast_week_worked({ hours, budget: fmtHours(12), count: 4 })
-    await expect(canvas.getByText(asRead(line))).toBeVisible()
-    const at = asRead(m.dash_forecast_week_at({ hours }))
-    await expect(courseRow(canvasElement, args.plan, 'certs').getByText(at)).toBeVisible()
-    const borrowed = asRead(`${m.dash_forecast_range_all()}, ${m.dash_forecast_week_at({ hours })}`)
-    await expect(courseRow(canvasElement, args.plan, 'hfllm').getByText(borrowed)).toBeVisible()
-    const deadline = canvas.getByText((_, el) => el?.tagName === 'P' && asRead(el.textContent).endsWith(` · ${at}`))
-    await expect(deadline).toBeVisible()
+    const line = asRead(m.dash_forecast_week_worked({ share: fmtPercent(0.6), count: 4 }))
+    await expect(canvas.getByText(line)).toBeVisible()
+    await expect(canvas.getAllByText(asRead(fmtPercent(0.6)), { exact: false })).toHaveLength(1)
+    await expect(canvasElement.querySelectorAll('[data-week]')).toHaveLength(1)
+    await expect(asRead(canvasElement.textContent)).not.toContain(asRead(fmtHours(0.6 * budget)))
+  },
+}
+
+/**
+ * Times logged in the week of 23 November from its Tuesday, then nothing done for four full weeks: a week ahead gets
+ * none of its plan done, so no course has a date, and each says why instead of a day years away (SC-forecast-no-date).
+ */
+export const NoDateWhenTheWeeksGotNothingDone: Story = {
+  args: { plan: fixtureIdle, now: fixtureIdleNow },
+  play: async ({ canvasElement, args }) => {
+    await expect(weekShare(args.plan, fixtureIdleNow)).toEqual({ basis: 'worked', weeks: 4, share: 0 })
+    const open = courseProgress(args.plan)
+      .map((course) => course.calendar.id)
+      .filter((id) => paceForecast(args.plan, fixtureIdleNow, id).basis !== null)
+    await expect(open.length).toBeGreaterThan(0)
+    for (const id of open) {
+      await expect(courseRow(canvasElement, args.plan, id).getByText(m.dash_forecast_no_date_share())).toBeVisible()
+    }
+    await expect(canvasElement.querySelectorAll('[data-no-date]')).toHaveLength(open.length)
+    await expect(finishRange(args.plan, fixtureIdleNow)).toBeNull()
   },
 }

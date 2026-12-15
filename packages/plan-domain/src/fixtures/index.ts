@@ -5,7 +5,7 @@ import { DAY, mondayOf, parseLocal } from '../core/dates'
 import { applyEdits, emptyEdits, type PlanEdits } from '../core/edits'
 import { isSession } from '../core/progress'
 import { trashOf } from '../core/trash'
-import { isPlan, type Plan } from '../core/types'
+import { isPlan, type Plan, type PlanEvent } from '../core/types'
 import basePlan from './base-plan.json'
 
 /** The item a story or a test counts on. A list that is too short fails here, by name, not later as `undefined`. */
@@ -57,7 +57,7 @@ export const fixtureWorkedNow = parseLocal('2026-12-21T09:00')
 /**
  * The generated plan with the certificates' four weeks before `fixtureWorkedNow` worked: in each, the first sessions
  * up to `share` of the week's hours done at their planned length with the time logged, the rest skipped. From four
- * such weeks a forecast gives each week ahead `share` of its budget (SC-forecast-worked-hours).
+ * such weeks a forecast takes each week ahead to do `share` of its work (SC-forecast-worked-hours).
  */
 export function fixtureWorked(share: number): Plan {
   const weeks = new Map<number, number>()
@@ -76,5 +76,28 @@ export function fixtureWorked(share: number): Plan {
   }
   return applyEdits(generated, { ...emptyEdits(), events }).plan
 }
+
+/** Monday 28 December 09:00: four full weeks after the last logged session of `fixtureIdle`. */
+export const fixtureIdleNow = parseLocal('2026-12-28T09:00')
+
+const logged = (e: PlanEvent) => e.start >= '2026-11-24' && e.start < '2026-11-30'
+const idle = (e: PlanEvent) => e.start >= '2026-11-30' && parseLocal(e.start) < fixtureIdleNow
+
+/**
+ * The generated plan with its sessions from Tuesday 24 to Sunday 29 November done with their planned time logged,
+ * and none done after them up to `fixtureIdleNow`: the four full weeks counted got none of their plan done, so a
+ * forecast has no date (SC-forecast-no-date).
+ */
+export const fixtureIdle: Plan = applyEdits(generated, {
+  ...emptyEdits(),
+  events: Object.fromEntries(
+    generated.events
+      .filter((e) => isSession(e) && (logged(e) || idle(e)))
+      .map((e) => [
+        e.uid,
+        logged(e) ? { done: true, actual: (parseLocal(e.end) - parseLocal(e.start)) / 60_000 } : { done: false },
+      ]),
+  ),
+}).plan
 
 export { intakeCourses, intakePages, recordedRead, type RecordedPage } from './intake'

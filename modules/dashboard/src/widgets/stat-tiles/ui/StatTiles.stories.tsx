@@ -1,8 +1,25 @@
-import { fmtHours } from '@lc/i18n/format'
+import { fmtHours, fmtPercent } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, MIN_LOGGED, isSession, parseLocal, startOfDay, type Plan, type PlanEvent } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan, fixtureWorked, fixtureWorkedNow } from '@lc/plan-domain/fixtures'
-import { paceForecast, planStats, weekHours } from '@lc/plan-domain/insights'
+import {
+  DAY,
+  MIN_LOGGED,
+  countdown,
+  isSession,
+  parseLocal,
+  startOfDay,
+  ymd,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
+import {
+  fixtureIdle,
+  fixtureIdleNow,
+  fixtureNow,
+  fixturePlan,
+  fixtureWorked,
+  fixtureWorkedNow,
+} from '@lc/plan-domain/fixtures'
+import { forecastGap, paceForecast, planStats, scheduleStatus, weekShare } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -138,13 +155,57 @@ export const BehindThePlan: Story = {
 
 const worked = fixtureWorked(0.6)
 
-/** From four worked weeks the deadline's forecast names the hours a week it took (SC-forecast-week-named). */
-export const ForecastAtTheHoursWorked: Story = {
+/** The deadline tile's note on the worked fixture: the verdict, then what the forecast took */
+function workedNote(): { verdict: string; note: string } {
+  const target = countdown(worked, fixtureWorkedNow)
+  if (!target) throw new Error('the fixture has a deadline')
+  const { finish, basis } = paceForecast(worked, fixtureWorkedNow, target.calendar)
+  if (finish === null || basis !== 'course') throw new Error('the certificates have a measured date')
+  const gap = forecastGap(scheduleStatus(worked, fixtureWorkedNow, target.calendar), ymd(finish))
+  if (gap === null) throw new Error('the certificates have a target')
+  const verdict = gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time()
+  return {
+    verdict,
+    note: m.dash_forecast_vs_target_week({ share: fmtPercent(0.6), verdict }).replaceAll('\u00a0', ' '),
+  }
+}
+
+/**
+ * From four worked weeks the deadline's forecast names the share of its plan a week ahead gets done, after the
+ * verdict (SC-forecast-week-named).
+ */
+export const ForecastAtTheShareOfTheWeek: Story = {
   args: { plan: worked, stats: planStats(worked, fixtureWorkedNow), now: fixtureWorkedNow },
   play: async ({ canvasElement, args }) => {
-    const week = weekHours(args.plan, fixtureWorkedNow)
-    await expect(week.basis).toBe('worked')
-    const label = m.dash_forecast_vs_target_week({ hours: fmtHours(week.hours), verdict: '' }).trim()
-    await expect(within(canvasElement).getByText(label.replaceAll('\u00a0', ' '), { exact: false })).toBeVisible()
+    await expect(weekShare(args.plan, fixtureWorkedNow)).toMatchObject({ basis: 'worked', share: 0.6 })
+    const { verdict, note } = workedNote()
+    const shown = within(canvasElement).getByText(note)
+    await expect(shown).toBeVisible()
+    await expect(shown.textContent.startsWith(verdict)).toBe(true)
+  },
+}
+
+/** On a phone the deadline tile's note wraps instead of cutting: its verdict leads, whole, on the first line. */
+export const TheVerdictLeadsOnAPhone: Story = {
+  args: { plan: worked, stats: planStats(worked, fixtureWorkedNow), now: fixtureWorkedNow },
+  decorators: [
+    (Story) => (
+      <div className="w-[343px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const shown = within(canvasElement).getByText(workedNote().note)
+    await expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth)
+    await expect(shown.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** Four full weeks with nothing done: the deadline tile says why there is no forecast, never a day years away (SC-forecast-no-date). */
+export const NoDateSaysWhy: Story = {
+  args: { plan: fixtureIdle, stats: planStats(fixtureIdle, fixtureIdleNow), now: fixtureIdleNow },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(m.dash_forecast_no_date_share())).toBeVisible()
   },
 }

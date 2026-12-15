@@ -5,12 +5,12 @@ import Testing
 @Suite struct DayHintTests {
     private func progress(
         today: Double = 120, limit: Double? = nil, weekDone: Double = 120, pace: Double? = nil,
-        planned: String? = nil, finish: String? = nil, weekly: Double? = nil, pulledDays: Int = 0
+        planned: String? = nil, finish: String? = nil, weekShare: Double? = nil, pulledDays: Int = 0
     ) -> StudyProgress {
         StudyProgress(
             today: DayCount(planned: today, done: today, spent: today, pulled: 0),
             week: WeekCount(planned: 600, done: weekDone, budget: 720),
-            dayLimit: limit, pace: pace, streak: 2, planned: planned, finish: finish, weekly: weekly,
+            dayLimit: limit, pace: pace, streak: 2, planned: planned, finish: finish, weekShare: weekShare,
             days: (0..<14).map {
                 ProgressDay(day: "2026-11-\(String(format: "%02d", 17 + $0))", planned: 60, done: 60, pulled: $0 < pulledDays ? 60 : 0)
             }
@@ -39,15 +39,16 @@ import Testing
         #expect(DayHint.of(progress(pace: 1, planned: "2027-03-12", finish: "2027-03-15")) == [.late(days: 3)])
     }
 
-    /// From four worked weeks the forecast takes the hours they gave, and the line names them (SC-forecast-week-reported)
-    @Test func theHoursAWeekAreNamedOnceTheyAreTheWeeksWorked() {
+    /// From four worked weeks the forecast takes the share of their work they did, and the line names it in percent
+    /// (SC-forecast-week-reported)
+    @Test func theWeekShareIsNamedOnceItIsTheWorkedWeeks() {
         #expect(
-            DayHint.of(progress(pace: 1, planned: "2027-03-12", finish: "2027-03-15", weekly: 612))
-                == [.late(days: 3, weekly: 612)]
+            DayHint.of(progress(pace: 1, planned: "2027-03-12", finish: "2027-03-15", weekShare: 0.81))
+                == [.late(days: 3, share: 81)]
         )
         #expect(
-            DayHint.of(progress(pace: 1, planned: "2027-03-12", finish: "2027-02-26", weekly: 612))
-                == [.early(days: 14, weekly: 612)]
+            DayHint.of(progress(pace: 1, planned: "2027-03-12", finish: "2027-02-26", weekShare: 0.81))
+                == [.early(days: 14, share: 81)]
         )
     }
 

@@ -5,7 +5,7 @@ import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
 import { isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase } from '../fixtures'
-import { MIN_WEEKS, forecastWeek, workedWeeks, type WorkedWeek } from './weeks'
+import { MIN_WEEKS, forecastShare, workedWeeks, type WorkedWeek } from './weeks'
 
 const HORIZON = 183 * DAY
 const certs = fixtureBase.events.filter((e) => e.calendar === 'certs' && isSession(e))
@@ -19,14 +19,14 @@ const logged = (sessions: PlanEvent[], ratio: number) =>
 const planOf = (...patches: [string, EventPatch][][]): Plan =>
   applyEdits(fixtureBase, { ...emptyEdits(), events: Object.fromEntries(patches.flat()) }).plan
 
-const shown = (weeks: WorkedWeek[]) => weeks.map((w) => [ymd(w.monday), w.asked, w.worked, w.share])
+const shown = (weeks: WorkedWeek[]) => weeks.map((w) => [ymd(w.monday), w.asked, w.done, w.share])
 
 describe('worked weeks (SC-forecast-worked-hours)', () => {
-  test('a worked week is a full week: its hours worked over its hours asked, at most 1', () => {
-    const plan = planOf(logged(weekOf('2026-11-23'), 0.5), logged(weekOf('2026-11-30'), 1.5))
+  test('a worked week is a full week: its hours done over its hours asked, however long the sessions took', () => {
+    const plan = planOf(logged(weekOf('2026-11-23'), 0.5), logged(weekOf('2026-11-30').slice(0, 2), 1.5))
     expect(shown(workedWeeks(plan, parseLocal('2026-12-09T10:00'), HORIZON))).toEqual([
-      ['2026-11-23', 10, 5, 0.5],
-      ['2026-11-30', 10, 15, 1],
+      ['2026-11-23', 10, 10, 1],
+      ['2026-11-30', 10, 2, 0.2],
     ])
   })
 
@@ -40,10 +40,10 @@ describe('worked weeks (SC-forecast-worked-hours)', () => {
     ])
   })
 
-  test('a skipped session gives no hours, and one done without a time its planned hours', () => {
+  test('a skipped session gives no hours, and a done one its planned hours, whatever time it logged', () => {
     const [first, second, third, ...rest] = weekOf('2026-11-23')
     const plan = planOf(
-      logged(first ? [first] : [], 1),
+      logged(first ? [first] : [], 2),
       [second, third].flatMap((e): [string, EventPatch][] => (e ? [[e.uid, { done: true, skipped: true }]] : [])),
       rest.map((e): [string, EventPatch] => [e.uid, { done: true }]),
     )
@@ -70,20 +70,20 @@ describe('worked weeks (SC-forecast-worked-hours)', () => {
   })
 })
 
-const week = (share: number, i: number): WorkedWeek => ({ monday: i * 7 * DAY, asked: 10, worked: share * 10, share })
+const week = (share: number, i: number): WorkedWeek => ({ monday: i * 7 * DAY, asked: 10, done: share * 10, share })
 
-describe('the forecast week (SC-forecast-worked-hours, SC-forecast-worked-plan)', () => {
+describe('the forecast share (SC-forecast-worked-hours, SC-forecast-worked-plan)', () => {
   const four = [0.5, 1, 0.75, 0.75].map(week)
 
-  test(`below ${MIN_WEEKS} worked weeks a week ahead gives its budget, and says how many there are`, () => {
-    expect(forecastWeek(four.slice(0, 3), 12, false)).toEqual({ basis: 'budget', weeks: 3, share: 1, hours: 12 })
+  test(`below ${MIN_WEEKS} worked weeks a week ahead does all its work, and says how many there are`, () => {
+    expect(forecastShare(four.slice(0, 3), false)).toEqual({ basis: 'budget', weeks: 3, share: 1 })
   })
 
-  test(`from ${MIN_WEEKS}, the mean of their shares of the budget`, () => {
-    expect(forecastWeek(four, 12, false)).toEqual({ basis: 'worked', weeks: 4, share: 0.75, hours: 9 })
+  test(`from ${MIN_WEEKS}, the mean of their shares`, () => {
+    expect(forecastShare(four, false)).toEqual({ basis: 'worked', weeks: 4, share: 0.75 })
   })
 
-  test('a forecast by plan gives the budget, whatever the worked weeks', () => {
-    expect(forecastWeek(four, 12, true)).toEqual({ basis: 'budget', weeks: 4, share: 1, hours: 12 })
+  test('a forecast by plan takes all of it, whatever the worked weeks', () => {
+    expect(forecastShare(four, true)).toEqual({ basis: 'budget', weeks: 4, share: 1 })
   })
 })
