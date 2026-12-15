@@ -24,7 +24,7 @@ export function PullOfferBar({ offer, course, onRebalance, onDismiss }: Props) {
       </span>
       <button
         type="button"
-        className="font-semibold text-focus hover:underline"
+        className="font-semibold text-focus hover:underline max-md:hit-44"
         aria-label={m.pull_offer_rebalance_course({ course })}
         onClick={onRebalance}
       >
@@ -32,7 +32,7 @@ export function PullOfferBar({ offer, course, onRebalance, onDismiss }: Props) {
       </button>
       <button
         type="button"
-        className="grid place-items-center text-muted hover:text-ink"
+        className="grid place-items-center text-muted hover:text-ink max-md:hit-44"
         aria-label={m.close()}
         onClick={onDismiss}
       >

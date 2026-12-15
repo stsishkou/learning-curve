@@ -47,7 +47,7 @@ export function UndoBar({ label, said, hideAfter = 8000, notice = false, onUndo,
         {label}
         {said && <span className="sr-only">. {said}</span>}
       </span>
-      <button type="button" className="font-semibold text-focus hover:underline" onClick={onUndo}>
+      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onUndo}>
         {m.undo()}
       </button>
       <button type="button" className="text-muted hover:text-ink" onClick={onHistory}>
@@ -55,7 +55,7 @@ export function UndoBar({ label, said, hideAfter = 8000, notice = false, onUndo,
       </button>
       <button
         type="button"
-        className="grid place-items-center text-muted hover:text-ink"
+        className="grid place-items-center text-muted hover:text-ink max-md:hit-44"
         aria-label={m.close()}
         onClick={onDismiss}
       >

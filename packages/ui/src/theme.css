@@ -540,3 +540,21 @@ html:active-view-transition-type(lc-axis-y) {
   font-weight: 400;
   opacity: 0.8;
 }
+
+/*
+ * A small control in a line of text keeps its look and still takes a finger: its hit area grows to at least 44 × 44 px
+ * around it, over the line's spacing, without moving anything. Used under a phone's width as `max-md:hit-44`.
+ */
+@utility hit-44 {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}

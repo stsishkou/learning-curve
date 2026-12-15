@@ -1400,6 +1400,38 @@ export const TheAttentionRowExplainsItself: Story = {
 }
 
 /**
+ * On a phone every control of the attention row takes a finger: its line, and once opened each bar's links and ✕,
+ * whose hit area grows to 44 × 44 px around them without moving the text.
+ */
+export const TheAttentionRowTakesAFinger: Story = {
+  globals: PHONE_375,
+  beforeEach: clockAt(FORTNIGHT_ON),
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const line = await within(notices).findByRole('button', { expanded: false })
+    await userEvent.click(line)
+    const open = notices.querySelector<HTMLElement>('[data-attention-open]')
+    if (!open) throw new Error('the row did not open')
+    const hit = (el: HTMLElement) => {
+      const box = el.getBoundingClientRect()
+      const after = getComputedStyle(el, '::after')
+      const grown = after.content !== 'none' && after.position === 'absolute'
+      return {
+        width: Math.max(box.width, grown ? parseFloat(after.width) : 0),
+        height: Math.max(box.height, grown ? parseFloat(after.height) : 0),
+      }
+    }
+    const small = [line, ...open.querySelectorAll<HTMLElement>('button')]
+      .filter((el) => el.getClientRects().length)
+      .map((el) => ({ el, ...hit(el) }))
+      .filter(({ width, height }) => width < 43.5 || height < 43.5)
+      .map(({ el, width, height }) => `${el.getAttribute('aria-label') ?? el.textContent}: ${width}×${height}`)
+    await expect(small).toEqual([])
+  },
+}
+
+/**
  * Everything that waits, warns or reports takes one line until it is opened: Ждут ответа counts the asks and the
  * warnings, the results stand at its end and are not counted. Opened, the results come after what waits, and the
  * chips of the missed sessions show only then.

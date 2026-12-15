@@ -3,6 +3,8 @@ import {
   AppBar,
   CircleHelp,
   Keyboard,
+  Maximize,
+  Maximize2,
   Popover,
   ScreenButtons,
   Settings,
@@ -23,7 +25,7 @@ const root = getRouteApi('__root__')
 
 // The router marks the link of the page on screen with aria-current.
 const TAB =
-  'rounded-[10px] px-3 py-2 text-[13.5px] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
+  'rounded-[10px] px-3 py-2 max-md:px-2.5 text-[13.5px] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
 const ROW =
   'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2'
 
@@ -141,8 +143,8 @@ export function ShellBar() {
             fullscreenExit: m.fullscreen_exit(),
             fullscreenHint: m.fullscreen_hint(),
           }}
-          // On a phone the two keep only their icons, to leave the row to the sections.
-          className="py-1.5 text-[13.5px] max-md:px-2.5 max-md:[&>.lc-label]:sr-only"
+          // On a phone the row is the sections' alone, the same four on every page: the two move into the settings.
+          className="py-1.5 text-[13.5px] max-md:hidden"
         />
       )}
       <Popover label={m.app_menu()} icon={<Settings size={17} aria-hidden />}>
@@ -153,6 +155,26 @@ export function ShellBar() {
           <Choice label={m.theme()}>
             <ThemeSwitcher />
           </Choice>
+          {expandHint && (
+            <div className="grid gap-0.5 border-t border-line-soft pt-2 md:hidden">
+              <button
+                type="button"
+                className={ROW}
+                onClick={() =>
+                  void navigate({ to: '.', search: (prev) => ({ ...prev, expanded: true }), resetScroll: false })
+                }
+              >
+                <Maximize2 size={16} aria-hidden className="text-muted" />
+                {m.expand()}
+              </button>
+              {fullscreen.supported && (
+                <button type="button" className={ROW} onClick={fullscreen.toggle}>
+                  <Maximize size={16} aria-hidden className="text-muted" />
+                  {m.fullscreen()}
+                </button>
+              )}
+            </div>
+          )}
           <div className="grid gap-0.5 border-t border-line-soft pt-2">
             <Switch
               icon={<Type size={16} />}

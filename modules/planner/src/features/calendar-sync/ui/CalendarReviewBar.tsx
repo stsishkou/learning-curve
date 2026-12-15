@@ -15,7 +15,7 @@ export function CalendarReviewBar({ count, onReview }: Props) {
       <span role="status" className="min-w-0 flex-1">
         {m.sync_review_bar({ count })}
       </span>
-      <button type="button" className="font-semibold text-focus hover:underline" onClick={onReview}>
+      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onReview}>
         {m.sync_review()}
       </button>
     </div>

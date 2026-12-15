@@ -121,7 +121,7 @@ export function CourseFinishCard({ plan, finish, burst, onClose, home = false }:
         title={m.finish_close()}
         data-finish-close
         onClick={onClose}
-        className={`-mt-1 grid flex-none place-items-center rounded-lg text-muted hover:bg-line-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-focus ${home ? 'size-11' : 'size-8'}`}
+        className={`-mt-1 grid flex-none place-items-center rounded-lg text-muted hover:bg-line-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-focus ${home ? 'size-11' : 'size-8 max-md:hit-44'}`}
       >
         <X size={home ? 18 : 16} aria-hidden />
       </button>

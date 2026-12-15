@@ -51,12 +51,12 @@ export function ModuleResult({ offer, numbers, more, onPlan, onDismiss }: Props)
       <span className="min-w-0 flex-1 basis-[calc(100%-2rem)] md:basis-0 md:truncate" data-tip={`${head} · ${dates}`}>
         {head} · <span className="text-muted tabular-nums">{dates}</span>
       </span>
-      <button type="button" className="font-semibold text-focus hover:underline" onClick={onPlan}>
+      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onPlan}>
         {m.reviews_plan()}
       </button>
       <button
         type="button"
-        className="grid place-items-center text-muted hover:text-ink"
+        className="grid place-items-center text-muted hover:text-ink max-md:hit-44"
         aria-label={m.reviews_decline()}
         data-tip={m.reviews_decline()}
         onClick={onDismiss}
