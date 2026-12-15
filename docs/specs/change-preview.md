@@ -80,6 +80,11 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   it.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const LitFromTheGrid"
+- **PV-still-pointer** (holds) A block that comes under a pointer that has not moved since the change was shown lights
+  nothing: the list opens at its top. The first real move lights what the pointer is over.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const APreviewKeepsItsPriceInSight"
+  Why: the block under the resting pointer lit at once and scrolled the list, price and all, out of sight (final
+  review, 15 Dec).
 - **PV-ghost-cause** (holds) A ghost names where its session goes and, when the cause is not pace, why it left; pace
   is said once in the price.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"
@@ -118,6 +123,11 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const ADayOffIsNoMove"
   Why: the panel counted the day off it added as a move (18 against the form's 17) and dropped the form's verdict
   (review, 15 Dec).
+- **PV-price-in-sight** (holds) In the side column the price and the week stepper stand above the list and the three
+  answers below it; only the list scrolls, and at 1024×768 all of them are on screen. What the panel means is a Hint
+  beside its title in help mode.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const APreviewKeepsItsPriceInSight"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const EveryMoveUnderItsWeek"
 
 ## Apply
 

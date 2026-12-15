@@ -1,6 +1,6 @@
 import { parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ChangePrice, ShownChange, ShownSource } from '../../../shared/ui'
 import type { ProposedSlot } from '../../../widgets/week-grid'
@@ -45,6 +45,54 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
   const [pointed, setLit] = useState<string | null>(null)
   const [chosen, choose] = useState<string | null>(null)
   const lit = pointed ?? chosen
+  // A block that comes under a still pointer as the change is drawn is not pointed at: the browser says the pointer
+  // entered it, and the list would scroll away from its top. Pointing lights only once the pointer has moved, a key
+  // was pressed or something was pressed since the change was shown.
+  const armed = useRef(false)
+  // What the pointer came over before it moved: a browser says it entered before it says it moved.
+  const waiting = useRef<string | null>(null)
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    const note = (e: PointerEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY }
+    }
+    window.addEventListener('pointermove', note, { passive: true })
+    window.addEventListener('pointerdown', note, { passive: true })
+    return () => {
+      window.removeEventListener('pointermove', note)
+      window.removeEventListener('pointerdown', note)
+    }
+  }, [])
+  useEffect(() => {
+    if (!shown) return undefined
+    armed.current = false
+    waiting.current = null
+    const from = pointer.current
+    function stop() {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerdown', arm)
+      window.removeEventListener('keydown', arm)
+    }
+    function arm() {
+      armed.current = true
+      stop()
+    }
+    // The browser's own move after a layout change leaves the pointer where it was. A real move lights what it is
+    // over, since the browser said it entered that before the move.
+    function move(e: PointerEvent) {
+      if (from && Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y) <= 2) return
+      arm()
+      if (waiting.current !== null) setLit(waiting.current)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerdown', arm)
+    window.addEventListener('keydown', arm)
+    return stop
+  }, [shown])
+  const light = (uid: string | null) => {
+    if (uid === null || armed.current) setLit(uid)
+    if (!armed.current) waiting.current = uid
+  }
   const [storing, setStoring] = useState<Storing>({ busy: false, error: null })
   const [refused, setRefused] = useState(false)
   const [settling, setSettling] = useState<Settling | null>(null)
@@ -143,5 +191,5 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
     return true
   }
 
-  return { shown, preview, proposed, added, dayMarks, stale, lit, setLit, choose, storing, show, drop, store }
+  return { shown, preview, proposed, added, dayMarks, stale, lit, setLit: light, choose, storing, show, drop, store }
 }

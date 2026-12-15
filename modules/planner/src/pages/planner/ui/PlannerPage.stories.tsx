@@ -2434,6 +2434,46 @@ export const AChangeOverAnOlderPlanIsWorkedOutAgain: Story = {
   },
 }
 
+/**
+ * The preview keeps its price in sight: a block that comes under a still pointer as the change is drawn lights
+ * nothing, so the list stays at its top; at 1024×768 the price and the three answers are on screen, and the list alone
+ * scrolls. A pointer that moves lights the pair as before.
+ */
+export const APreviewKeepsItsPriceInSight: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }) },
+  play: async ({ canvasElement }) => {
+    await showAnHourLater(canvasElement)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no panel')
+      return found
+    })
+    const blocks = [...canvasElement.querySelectorAll<HTMLElement>('[data-proposed]')]
+    const [still, moved] = blocks
+    if (!still || !moved) throw new Error('two moved blocks are needed')
+    still.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+    // A render's time for the light to come, if it were to.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(side.querySelector('[data-lit]')).toBeNull()
+    await expect(side.querySelector<HTMLElement>('[data-preview-list]')?.scrollTop).toBe(0)
+    const head = side.querySelector<HTMLElement>('[data-preview-head]')
+    await expect(head?.querySelector('[data-preview-price]')?.textContent).not.toBe('')
+    await expect(head?.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    const apply = within(side).getByRole('button', { name: m.reschedule_apply() })
+    await expect(apply.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    // The pointer moves onto another block: a move with a place, which the test pointer's own events lack.
+    const box = moved.getBoundingClientRect()
+    const at = { bubbles: true, pointerType: 'mouse', clientX: box.x + 8, clientY: box.y + 8 }
+    moved.dispatchEvent(new PointerEvent('pointermove', at))
+    await userEvent.hover(moved)
+    const uid = moved.dataset.proposed ?? ''
+    await waitFor(() =>
+      expect(side.querySelector(`[data-change-row="${CSS.escape(uid)}"]`)).toHaveAttribute('data-lit'),
+    )
+  },
+}
+
 /** In the narrowest window with a side column, 1024 px, the whole week stands beside the preview, Monday included. */
 export const AShownChangeKeepsTheWholeWeek: Story = {
   globals: { viewport: { value: 'laptop1024', isRotated: false } },

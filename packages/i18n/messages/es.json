@@ -660,7 +660,6 @@
   "proposal_ghost": "→ {to}",
   "proposal_failed": "No guardado: {reason}",
   "preview_title": "Vista previa",
-  "preview_hint": "Aún no se ha guardado nada. El contorno discontinuo es donde estaba la sesión; el anillo, donde estará.",
   "preview_unsaved": "sin guardar",
   "preview_finish": "termina el {day}, antes el {before}",
   "preview_finish_same": "termina el {day}, como antes",
@@ -2435,5 +2434,7 @@
   "help_attention_title": "Esperan respuesta",
   "help_attention": "Una línea sobre el calendario reúne todo lo que espera respuesta: primero las preguntas (como una baja que terminó ayer), luego los avisos (sesiones sin marcar) y al final los resultados. Pulse la línea para abrir cada uno con sus botones; el calendario no se mueve.",
   "help_results_title": "Resultados",
-  "help_results": "Lo que ya se logró: la semana pasada con sus horas y su racha, un módulo terminado con sus repasos por planificar, un curso terminado. No es una tarea: los resultados no cuentan en Esperan respuesta y cada uno se cierra con su cruz."
+  "help_results": "Lo que ya se logró: la semana pasada con sus horas y su racha, un módulo terminado con sus repasos por planificar, un curso terminado. No es una tarea: los resultados no cuentan en Esperan respuesta y cada uno se cierra con su cruz.",
+  "help_preview_title": "Vista previa del cambio",
+  "help_preview": "No se guarda nada hasta pulsar Aplicar. Arriba, el precio: cuándo termina cada curso, cuántas sesiones se mueven y cuántas quedan después de la fecha límite, y las semanas que toca; abajo, cada sesión que se mueve. En el calendario el contorno discontinuo es donde estaba una sesión y el anillo, donde estará. Señale una sesión o elija una fila para ver la pareja. Editar vuelve al formulario, Descartar quita el cambio."
 }

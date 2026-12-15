@@ -660,7 +660,6 @@
   "proposal_ghost": "→ {to}",
   "proposal_failed": "Not stored: {reason}",
   "preview_title": "Preview",
-  "preview_hint": "Nothing is saved yet. A dashed outline is where a session was; a ring is where it will be.",
   "preview_unsaved": "not saved",
   "preview_finish": "ends {day}, was {before}",
   "preview_finish_same": "ends {day}, as before",
@@ -2435,5 +2434,7 @@
   "help_attention_title": "Waiting for you",
   "help_attention": "One line above the calendar gathers everything that waits for you: questions first (such as a sick leave that ended yesterday), then warnings (sessions not marked), then results. Press the line to open each with its buttons; the calendar stays where it is.",
   "help_results_title": "Results",
-  "help_results": "What you achieved: last week with its hours and run, a finished module with its reviews to plan, a finished course. Not a duty: results are not counted in Waiting for you, and each closes with its cross."
+  "help_results": "What you achieved: last week with its hours and run, a finished module with its reviews to plan, a finished course. Not a duty: results are not counted in Waiting for you, and each closes with its cross.",
+  "help_preview_title": "Change preview",
+  "help_preview": "Nothing is saved until you press Apply. At the top, the price: when each course finishes, how many sessions move and how many land after the deadline, and the weeks it touches; below, every session that moves. On the calendar a dashed outline is where a session was, a ring where it will be. Point at a session or pick a row to see the pair. Edit goes back to the form, Discard drops the change."
 }
