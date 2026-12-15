@@ -14,9 +14,9 @@ import {
   type PlanEvent,
   type SessionGroup,
 } from '@lc/plan-domain'
+import { restRatio } from '@lc/plan-domain/insights'
 import { useEffect, useMemo, useState } from 'react'
 
-import { ratioOf } from '../../../shared/lib'
 import { carriedRest } from './rest'
 
 /** What a chip of the row offers. */
@@ -74,7 +74,8 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus, se
   }
 
   async function continueNow(group: SessionGroup, open: (uid: string, start: boolean) => void) {
-    const offer = continueAt(group, nowMinsk(), restMinutes(group, ratioOf(wholePlan, group)))
+    const at = nowMinsk()
+    const offer = continueAt(group, at, restMinutes(group, restRatio(wholePlan, at, group)))
     if (!(await run(offer.change))) return
     if (offer.uid) open(offer.uid, true)
     else setArriving({ key: group.key, start: offer.start, to: 'focus' })
@@ -84,7 +85,8 @@ export function useUnfinished({ plan, hidden, wholePlan, busy, change, focus, se
   const openBooked = (key: string, offer: ContinueOffer) => setArriving({ key, start: offer.start, to: 'dialog' })
 
   async function book(group: SessionGroup) {
-    const offer = bookRest(wholePlan, group, { now: nowMinsk(), ratio: ratioOf(wholePlan, group), busy })
+    const now = nowMinsk()
+    const offer = bookRest(wholePlan, group, { now, ratio: restRatio(wholePlan, now, group), busy })
     if (!offer) setError(m.free_slot_none())
     else if (await run(offer.change)) openBooked(group.key, offer)
   }

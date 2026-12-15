@@ -2,7 +2,8 @@ import { MIN_LOGGED, accuracyOf, paceSessions, type Accuracy } from '../core/acc
 import { blockedDays } from '../core/blocked-days'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
-import { groupKey } from '../core/sitting-state'
+import { groupKey, rootOf } from '../core/sitting-state'
+import type { SessionGroup } from '../core/sittings'
 import { studyTimeOf } from '../core/study-time'
 import { windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
@@ -260,6 +261,18 @@ export function coursePace(plan: Plan, now: number, calendar: string): CoursePac
   if (own.pace !== null) return { pace: own.pace, logged: own.logged, basis: 'course' }
   const every = forecastAccuracy(plan, now)
   return every.pace === null ? null : { pace: every.pace, logged: every.logged, basis: 'all' }
+}
+
+/**
+ * What the rest of a session is booked at, as a ratio to its first plan (`restMinutes`): the pace of its course's pool
+ * (`forecastPools`, ×1 while there is none) on the stated length the session keeps, else on its plan, and none on a
+ * session a catch-up already paced. So the rest is as long as the course's forecast takes it to be (PL-rest-pace).
+ */
+export function restRatio(plan: Plan, now: number, group: SessionGroup): number {
+  const pace = forecastPools(plan, now).of(group.calendar)?.pace ?? 1
+  const root = rootOf(group.sittings, group.key)
+  if (root?.stated !== undefined && group.firstPlan > 0) return (root.stated * pace) / group.firstPlan
+  return root?.paced ? 1 : pace
 }
 
 /**

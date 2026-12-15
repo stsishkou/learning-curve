@@ -6,6 +6,7 @@ import {
   AWAY_CATEGORIES,
   applyEdits,
   DAY,
+  deadlineOf,
   HOUR,
   doneWithoutTime,
   editedUids,
@@ -25,7 +26,6 @@ import {
   PERSONAL_CALENDAR,
   planWithDay,
   recordChange,
-  referenceClass,
   restMinutes,
   startOfDay,
   startOfMonth,
@@ -45,6 +45,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
+import { restRatio } from '@lc/plan-domain/insights'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
 import {
@@ -1287,8 +1288,7 @@ export const UnfinishedDroppedOnTheGrid: Story = {
     const [change] = restDropped.mock.calls[0] ?? []
     if (change?.type !== 'session.continue') throw new Error('The drop did not book the rest')
     const group = groupOf(stoppedPlan, STOPPED)
-    const root = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
-    const rest = group && restMinutes(group, referenceClass(stoppedPlan, root)?.typical.ratio ?? 1)
+    const rest = group && restMinutes(group, restRatio(stoppedPlan, nowMinsk(), group))
     await expect(change.uid).toBe(STOPPED)
     await expect(change.start.slice(0, 10)).toBe(wednesday)
     await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(rest)
@@ -1383,14 +1383,8 @@ const FORTNIGHT_ON = fixtureNow + 13 * DAY
 /** In help mode the attention row explains what waits and what the results are, beside its one line. */
 export const TheAttentionRowExplainsItself: Story = {
   globals: DESKTOP,
-  beforeEach: () => {
-    const stop = clockAt(FORTNIGHT_ON)()
-    localStorage.setItem('lc-help', '1')
-    return () => {
-      localStorage.removeItem('lc-help')
-      stop()
-    }
-  },
+  parameters: { help: true },
+  beforeEach: clockAt(FORTNIGHT_ON),
   play: async ({ canvasElement }) => {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
@@ -2608,6 +2602,22 @@ export const AShownChangeKeepsTheWholeWeek: Story = {
   },
 }
 
+/**
+ * At 1024 px the side column stands beside the week with no change shown too: the columns narrow so that Monday is in
+ * sight with Thursday, today, rather than the grid scrolling to today and cutting off the start of the week.
+ */
+export const TheWholeWeekAt1024: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  beforeEach: clockAt(fixtureWeek + 3 * DAY + 10 * HOUR),
+  play: async ({ canvasElement }) => {
+    const scroller = canvasElement.querySelector<HTMLElement>('.lc-calendar .snap-x')
+    const monday = scroller?.querySelector<HTMLElement>(`[data-day="${ymd(fixtureWeek)}"]`)
+    if (!scroller || !monday) throw new Error('no grid or no Monday')
+    await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth)
+    await expect(monday.getBoundingClientRect().left).toBeGreaterThanOrEqual(scroller.getBoundingClientRect().left)
+  },
+}
+
 /** On a phone the change is a sheet under the calendar; **Применить** stores it and the sheet goes. */
 export const AShownChangeOnAPhone: Story = {
   globals: PHONE,
@@ -2807,3 +2817,54 @@ export const FocusFollowsAShownChange: Story = {
     await waitFor(() => expect(said()).toBe(m.preview_said_stored({ count })))
   },
 }
+
+/** Every course with a deadline has its last two open sessions three days after it, so the runway says it is late. */
+const lateEverywhere: Plan = (() => {
+  const late = new Map<string, string>()
+  for (const calendar of fixturePlan.calendars) {
+    const day = deadlineOf(fixturePlan, calendar.id)
+    if (!day) continue
+    const open = fixturePlan.events.filter((e) => e.calendar === calendar.id && isSession(e) && !e.done)
+    for (const e of open.slice(-2)) late.set(e.uid, addDays(day, 3))
+  }
+  return {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => {
+      const day = late.get(e.uid)
+      return day ? { ...e, start: `${day}T${e.start.slice(11)}`, end: `${day}T${e.end.slice(11)}` } : e
+    }),
+  }
+})()
+
+/**
+ * A late plan beside the page title: the line says how late and offers **Перепланировать**; when the line is narrow
+ * its words go under the days, and the page never scrolls sideways, so the way to fix it and the chevron stay on screen.
+ */
+const lateLineAt = (viewport: string): Story => ({
+  globals: { viewport: { value: viewport, isRotated: false } },
+  args: { plan: { ...meta.args.plan, view: { ...viewOf('owner', fixtureEdited), plan: lateEverywhere } } },
+  beforeEach: () => {
+    localStorage.removeItem(RUNWAY_KEY)
+    return clockAt(fixtureNow)()
+  },
+  play: async ({ canvasElement }) => {
+    const heading = region(canvasElement, 'heading')
+    if (!heading) throw new Error('no heading')
+    const line = await within(heading).findByRole('region', { name: (name) => name.length > 0 })
+    const reschedule = within(line)
+      .getAllByRole('button')
+      .find((button) => button.textContent === m.reschedule())
+    if (!reschedule) throw new Error('no way to reschedule on the line')
+    const chevron = within(line).getByRole('button', { name: m.runway_expand() })
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    for (const button of [reschedule, chevron]) {
+      const box = button.getBoundingClientRect()
+      await expect(box.left).toBeGreaterThanOrEqual(0)
+      await expect(box.right).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    }
+  },
+})
+
+export const ALateLineFitsAt1024: Story = lateLineAt('laptop1024')
+
+export const ALateLineFitsAt1440: Story = lateLineAt('laptop1440')

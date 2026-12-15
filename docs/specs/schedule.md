@@ -151,6 +151,7 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const EveryCoursesPaceWhileTooFew"
   Why: the review of 15 Dec: on the owner's plan Focus said ×1,06 · n 13 (the typical study session of the course,
   of all time) while Progress said ×0,95 · n 17 for the same course; both now say ×0,95 · n 17.
+  Yields to: PL-rest-pace
 - **SC-one-pace** (planned) The pace labelled **темп** is the hours spent ÷ the planned hours of the done sessions with
   a logged time (`accuracy.pace`). Every other ratio is labelled by what it covers.
   Open: `docs/growing-plan-research.md`, C4

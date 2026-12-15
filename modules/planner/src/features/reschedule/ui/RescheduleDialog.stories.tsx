@@ -631,6 +631,8 @@ export const RhythmAgainstTheCurrentOne: Story = {
     await userEvent.click(body.getByRole('button', { name: m.reschedule_finish_by() }))
     await expect(body.queryByRole('button', { name: m.reschedule_rhythm_1_2() })).toBeNull()
     await expect(body.getByText(m.reschedule_finish_hint())).toBeVisible()
+    // axe runs when the play ends: the answer is faded while the new aim is worked out.
+    await waitFor(() => expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeEnabled())
   },
 }
 

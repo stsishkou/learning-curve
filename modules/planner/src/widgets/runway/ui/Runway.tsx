@@ -182,7 +182,8 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
         : days === 0
           ? m.deadline_today()
           : m.deadline_passed()
-  // On a phone the line keeps one of the two lateness notes, so it stays a line; the card shows both.
+  // On a phone the line keeps one of the two lateness notes, so they share a row with the way to fix it; the card
+  // shows both.
   const behind = (line: boolean) =>
     (passed || late > 0) && (
       <>
@@ -232,76 +233,79 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
   if (!open) {
     return (
       <section
-        className="@container flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
+        className="@container rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 md:pl-5 print:hidden"
         style={calendarColor(calendar.color)}
         aria-label={m.runway_label({ name: calendar.name })}
       >
-        <b className="font-display text-[20px] leading-none font-bold tracking-[-0.03em] tabular-nums">
-          {days === null ? '–' : Math.max(0, days)}
-        </b>
-        <span className="text-[13px] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
-        <span
-          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0"
-          data-tip={deadlineEvent(plan, calendar.id)?.title}
-        >
-          <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
-          <span className="truncate">{calendar.name}</span>
-        </span>
-        {/* Its own item of the row, so when the line is narrow the name gives way and the day keeps its room. */}
-        <span className="-ml-1.5 flex-none text-[13px] font-semibold whitespace-nowrap">· {fmtDay(deadline)}</span>
-        {/* Beside the page title the line can be narrow: the bar steps aside before the words do. */}
-        <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:@min-[34rem]:block">
-          <div className="absolute inset-0 overflow-hidden rounded bg-line-soft">
-            {groups.map((g, i) => (
-              <div
-                key={g.name}
-                className="absolute inset-y-0"
-                style={{
-                  left: x(startOfDay(g.start)),
-                  width: `calc(${x(startOfDay(g.end) + DAY)} - ${x(startOfDay(g.start))})`,
-                  background: `color-mix(in srgb, ${color} ${i ? 45 : 85}%, var(--surface))`,
-                }}
-              />
-            ))}
-          </div>
-          {groups.flatMap((g, i) =>
-            g.checkpoints.map((point, j) => (
-              <button
-                key={point.uid}
-                type="button"
-                // A 24px target around an 8px dot.
-                className="absolute top-1/2 -mt-3 -ml-3 grid size-6 place-items-center"
-                style={{
-                  left: x(parseLocal(point.start) + 12 * HOUR),
-                  color: i ? `color-mix(in srgb, ${color} 60%, var(--ink))` : color,
-                }}
-                data-kind={point.kind}
-                data-tip={markName(g.checkpoints, j)}
-                aria-label={markName(g.checkpoints, j)}
-                onClick={() => onSelect(point)}
-              >
-                <i
-                  className={`size-2 border-2 border-current ${dotShape(point)} ${isDone(point) ? 'bg-current' : 'bg-surface'}`}
+        <div className="flex items-center gap-x-3">
+          <b className="font-display text-[20px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+            {days === null ? '–' : Math.max(0, days)}
+          </b>
+          <span className="text-[13px] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
+          <span
+            className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0"
+            data-tip={deadlineEvent(plan, calendar.id)?.title}
+          >
+            <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
+            <span className="truncate">{calendar.name}</span>
+          </span>
+          {/* Its own item of the row, so when the line is narrow the name gives way and the day keeps its room. */}
+          <span className="-ml-1.5 flex-none text-[13px] font-semibold whitespace-nowrap">· {fmtDay(deadline)}</span>
+          {/* Beside the page title the line can be narrow: the bar steps aside before the words do. */}
+          <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:@min-[34rem]:block">
+            <div className="absolute inset-0 overflow-hidden rounded bg-line-soft">
+              {groups.map((g, i) => (
+                <div
+                  key={g.name}
+                  className="absolute inset-y-0"
+                  style={{
+                    left: x(startOfDay(g.start)),
+                    width: `calc(${x(startOfDay(g.end) + DAY)} - ${x(startOfDay(g.start))})`,
+                    background: `color-mix(in srgb, ${color} ${i ? 45 : 85}%, var(--surface))`,
+                  }}
                 />
-              </button>
-            )),
-          )}
-          {now !== null && now >= start && now < end && (
-            <i className="absolute -inset-y-1 -ml-px w-0.5 bg-ink" style={{ left: x(now) }} data-tip={m.today()} />
-          )}
+              ))}
+            </div>
+            {groups.flatMap((g, i) =>
+              g.checkpoints.map((point, j) => (
+                <button
+                  key={point.uid}
+                  type="button"
+                  // A 24px target around an 8px dot.
+                  className="absolute top-1/2 -mt-3 -ml-3 grid size-6 place-items-center"
+                  style={{
+                    left: x(parseLocal(point.start) + 12 * HOUR),
+                    color: i ? `color-mix(in srgb, ${color} 60%, var(--ink))` : color,
+                  }}
+                  data-kind={point.kind}
+                  data-tip={markName(g.checkpoints, j)}
+                  aria-label={markName(g.checkpoints, j)}
+                  onClick={() => onSelect(point)}
+                >
+                  <i
+                    className={`size-2 border-2 border-current ${dotShape(point)} ${isDone(point) ? 'bg-current' : 'bg-surface'}`}
+                  />
+                </button>
+              )),
+            )}
+            {now !== null && now >= start && now < end && (
+              <i className="absolute -inset-y-1 -ml-px w-0.5 bg-ink" style={{ left: x(now) }} data-tip={m.today()} />
+            )}
+          </div>
+          <span className="ml-auto flex flex-none items-center gap-1">
+            <Hint title={m.help_runway_title()} text={m.help_runway()} />
+            {toggle}
+          </span>
         </div>
+        {/* Beside the page title the first row has no room left for them (RWY-late-below). */}
         {behind(true) && (
           <p
             data-red="late"
-            className="flex flex-none flex-wrap items-baseline gap-x-3 text-[13px] whitespace-nowrap text-today-ink max-md:order-last max-md:basis-full max-md:pb-1.5"
+            className="flex flex-wrap items-baseline gap-x-3 pb-1.5 text-[13px] whitespace-nowrap text-today-ink"
           >
             {behind(true)}
           </p>
         )}
-        <span className="ml-auto flex flex-none items-center gap-1">
-          <Hint title={m.help_runway_title()} text={m.help_runway()} />
-          {toggle}
-        </span>
       </section>
     )
   }

@@ -42,6 +42,7 @@ export {
   forecastPools,
   newCoursePace,
   paceForecast,
+  restRatio,
   type CoursePace,
   type FinishRange,
   type NewCoursePace,

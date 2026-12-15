@@ -35,6 +35,15 @@ function toggle(): void {
   for (const listener of listeners) listener()
 }
 
+/**
+ * Sets the help mode of this page alone, apart from the browser's storage that other pages share: a story starts with
+ * its own, whatever a story beside it switched. A press on `HelpToggle` still changes it.
+ */
+export function holdHelpMode(on: boolean): void {
+  remembered = on
+  for (const listener of listeners) listener()
+}
+
 const off = () => false
 
 /** Whether the help marks are shown, and the switch for it. The choice is kept in the browser, for every page. */

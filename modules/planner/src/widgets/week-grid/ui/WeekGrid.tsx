@@ -134,8 +134,8 @@ interface Props {
    */
   proposed?: ReadonlyMap<string, ProposedSlot> | undefined
   /**
-   * The week fits the width it is given from 1024 px on, its columns narrowing instead of scrolling sideways: beside a
-   * shown change, so that no day of it is out of sight
+   * The week fits the width it is given from 1024 px on, its columns narrowing instead of scrolling sideways, so that
+   * beside the side column no day of it is out of sight
    */
   fit?: boolean | undefined
   /** The uids of the events a shown change adds, as the sittings of a split: ringed like a moved block, no ghost */

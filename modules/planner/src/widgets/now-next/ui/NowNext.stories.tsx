@@ -164,10 +164,7 @@ export const HomeSessionNow: Story = {
 export const HomeWithHelpOn: Story = {
   args: home,
   globals: PHONE_375,
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const mark = within(canvasElement).getByRole('button', { name: m.help_next_title() })
     await expect(mark).toBeVisible()
@@ -595,10 +592,7 @@ export const MovedInsideTheBudgetThenNowhere: Story = {
 /** In help mode the close strip explains itself beside its first line. */
 export const DayCloseExplainsItself: Story = {
   args: { plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR },
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const strip = canvasElement.querySelector<HTMLElement>('[data-close]')
     if (!strip) throw new Error('no close strip')

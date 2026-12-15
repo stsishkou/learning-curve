@@ -114,6 +114,8 @@ export async function typeDateTime(field: HTMLElement, value: string): Promise<v
   }
 }
 
+export { holdHelpMode } from './hint'
+
 export {
   contrast,
   deltaEOK,

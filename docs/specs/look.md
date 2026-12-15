@@ -1,6 +1,6 @@
 # Look rules
 
-Reviewed: 2026-12-14 at 3c26b5e. Prefix: LOOK. Why and how: `docs/visual-system-research.md` (§2.4, §3.4, V1, V4, V6)
+Reviewed: 2026-12-15 at c59a33e0. Prefix: LOOK. Why and how: `docs/visual-system-research.md` (§2.4, §3.4, V1, V4, V6)
 and the design `docs/superpowers/specs/2026-12-14-v2-look-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/calendar-views.md`.
 
@@ -13,8 +13,9 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
 - **stored colour**: the colour a calendar keeps in the plan, as the person picked it.
 - **mark**: what says which calendar an event belongs to: a block's left edge, a chip's or a row's dot, a lane, a bar, a legend key.
 - **derived colour**: the colour a mark is drawn in, made from the stored colour for the theme in use.
-- **outcome**: what became of an event by now: done, skipped, missed, now or ahead.
-- **missed**: a session neither done nor skipped whose end is at or before now.
+- **outcome**: what became of an event by now: done, skipped, missed, waiting, now or ahead (LOOK-outcome).
+- **missed**: a session neither done nor skipped that has ended, once its study day is over.
+- **waiting**: a session neither done nor skipped that has ended, while its study day lasts.
 
 ## Course colours
 
@@ -41,8 +42,15 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnEndedSessionWaitsUntilItsDayEnds"
   Pin: `packages/plan-domain/src/insights/lanes.test.ts` "a session ended earlier on its own study day waits for its mark: open, not missed"
   Pin: `packages/plan-domain/src/core/outcome.test.ts` "a week counts a session waiting for its mark as not missed until its study day ends"
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "studyDayPassed(parseLocal(e.start), now, plan.meta.studyTime)"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` ".filter((e) => isMissed(e, now, plan.meta.studyTime))"
   Why: a session ended ten minutes ago read red «не отмечено» while the person was still ticking it (final review, 15 Dec).
+- **LOOK-one-missed** (holds) Whatever counts, lists or moves missed sessions asks one test, `isMissed`, which is
+  LOOK-outcome: the overdue count, the backlog chips, the missed lanes, a week's tally and Catch-up, whose numbers
+  count no waiting session and whose scenarios never move one.
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "catch-up leaves a session that waits for its mark, and takes it up once its study day is over"
+  Pin: `packages/plan-domain/src/core/outcome.ts` "export const isMissed"
+  Why: Catch-up counted a session ended ten minutes ago as missed and offered to move it while the look drew it
+  waiting (re-check of v2, 15 Dec).
 - **LOOK-mark-kept** (holds) In every outcome the mark keeps its derived colour at full strength.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const KeptSkippedAndMissed"
 - **LOOK-done-quiet** (holds) A done session has a grey title without a strikethrough and a ✓ in the colour of done; in the week its edge is 2 px and its fill 6 %.

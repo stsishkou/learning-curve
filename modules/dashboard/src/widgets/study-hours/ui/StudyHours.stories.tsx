@@ -153,10 +153,7 @@ export const NothingMeasured: Story = {
 /** In help mode «Лучшие часы» explains what the table measures and that the plan is not built on it. */
 export const BestHoursExplained: Story = {
   args: { plan: settled },
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('button', { name: m.help_best_title() })).toBeVisible()
   },

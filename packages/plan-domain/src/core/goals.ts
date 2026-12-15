@@ -1,7 +1,7 @@
 import { accuracyOf, type Accuracy } from './accuracy'
 import { DAY, mondayOf, parseLocal, startOfDay, ymd } from './dates'
 import { isCustomEvent } from './edits'
-import { studyDayPassed } from './outcome'
+import { isMissed } from './outcome'
 import { isDone, isSession, plannedHours, spentHours } from './progress'
 import { topicOf } from './topics'
 import type { Plan, PlanEvent, StudyWindow } from './types'
@@ -187,7 +187,7 @@ function tally(week: PlanEvent[], now: number, studyTime: readonly StudyWindow[]
     } else if (e.skipped) {
       review.missed += 1
       review.skipped += 1
-    } else if (parseLocal(e.end) <= now && studyDayPassed(parseLocal(e.start), now, studyTime)) {
+    } else if (isMissed(e, now, studyTime)) {
       review.missed += 1
     }
   }

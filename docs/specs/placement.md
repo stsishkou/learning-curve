@@ -1,6 +1,6 @@
 # Placement rules
 
-Reviewed: 2026-12-15 at 837817e. Prefix: PL. Why and how: the design
+Reviewed: 2026-12-15 at c59a33e0. Prefix: PL. Why and how: the design
 `docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/free-slot.md` and `README.md` beside it.
 
@@ -53,6 +53,14 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Pin: `modules/planner/src/pages/focus/model/rest-busy.test.ts` "reads the busy events of the other calendars over that window too, a free one aside"
   Why: the own calendar reached the placers only for the stretch on screen, the other calendars for four weeks from
   today, and New course went around neither (final review of v2, 15 Dec).
+- **PL-rest-pace** (holds) The rest of a session, booked or carried from the unfinished row, the event card or Focus,
+  is as long as its course's forecast takes it: the pace of the course's pool (SC-forecast-one-pool, ×1 below 6
+  logged) on the stated length the session keeps, else on its plan, and its plan as it is when a catch-up paced it.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "is booked at the pace of its course's pool, the one its forecast takes (PL-rest-pace)"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "takes that pace on the stated length a session keeps, and none on one a catch-up paced (PL-rest-pace)"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "is booked as planned while too few sessions are logged"
+  Why: the rest took the typical ratio of the course's sessions of its kind, of all time, a pace no other placer and no
+  forecast used (re-check of v2, 15 Dec).
 
 ## The offers
 

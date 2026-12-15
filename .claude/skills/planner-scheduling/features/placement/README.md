@@ -1,8 +1,8 @@
 # Placers
 
-Reviewed: 2026-12-15 at e81120ed. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-15 at c59a33e0. Source of truth: the code of each placer named below.
 
-A **placer** is any code that picks a day or a time for a session. There are eight. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
+A **placer** is any code that picks a day or a time for a session. Seven are built and an eighth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
 ## Intent
 
@@ -36,6 +36,12 @@ over the free slot's 28 days and, for a session open in its card, over the 28 da
 from its first day, eight weeks at a time until the stretch covers its last session; the Focus page over the rest's
 window. `readAll` in `modules/planner/src/shared/lib/placing/place-busy.ts` cuts a stretch into reads of 56 days, as the
 server takes two months at most.
+
+Catch-up counts and moves only missed sessions, by the look's one test `isMissed` (LOOK-one-missed, 15 Dec): a
+session ended today and still waiting for its mark is neither in its numbers nor in its moves.
+
+The rest of a session, wherever it is booked or carried, takes its course's forecast pace (PL-rest-pace, 15 Dec), as
+New course offers lengths and the forecast pours them.
 
 Only re-balance spreads a day's sessions over its windows and splits a session into sittings, as a last resort
 (14 Dec); the others place whole sessions where they first fit.

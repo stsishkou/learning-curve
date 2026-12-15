@@ -29,7 +29,7 @@ import {
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
-import { answeredBy, coursePace, type CoursePace } from '@lc/plan-domain/insights'
+import { answeredBy, coursePace, restRatio, type CoursePace } from '@lc/plan-domain/insights'
 import { fromLastTime } from '@lc/plan-domain/notes'
 import {
   Button,
@@ -52,7 +52,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
-import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
+import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
 import { ScreenButtons, SessionBrief, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
@@ -520,7 +520,7 @@ export function FocusPage(props: Props) {
     setBusy(true)
     setError('')
     const taken = await busyForRest(ownCalendar, others, group, at)
-    const ratio = ratioOf(afterFinish, group)
+    const ratio = restRatio(afterFinish, at, group)
     const offer = bookRest(afterFinish, group, { now: at, ratio, busy: taken.blocks })
     if (!offer) {
       setBusy(false)
@@ -562,7 +562,8 @@ export function FocusPage(props: Props) {
   /** Takes an open session up again: a sitting from now for the rest, picked and timed once the plan holds it. */
   function continueNow(group: SessionGroup) {
     // The page's clock moves by the minute: a sitting starts at the present one.
-    const offer = continueAt(group, fixed ?? nowMinsk(), restMinutes(group, ratioOf(plan, group)))
+    const at = fixed ?? nowMinsk()
+    const offer = continueAt(group, at, restMinutes(group, restRatio(plan, at, group)))
     void store([offer.change], () => arrive(group.key, offer))
   }
   const reset = () => {

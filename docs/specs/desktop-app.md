@@ -1,6 +1,6 @@
 # Desktop app rules
 
-Reviewed: 2026-12-14 at f953910. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+Reviewed: 2026-12-15 at c59a33e0. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-01-shared-stopwatch-and-apple-apps-design.md`.
 
 These rules cover the Mac menu-bar app in `apps/apple`: its contract with the server, its presses and connection, its
@@ -123,6 +123,14 @@ pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows th
 - **MAC-today-view** (holds) The Today view lists the day alone. A timed session of another day stands first and keeps
   the day open.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/DayBoardTests.swift` "func aTimedSessionOfAnotherDayStandsFirstAndKeepsTheDayOpen"
+- **MAC-row-outcome** (holds) A done or skipped row has a grey title without a strikethrough and its word in the
+  colour of done or in grey, as LOOK-done-quiet and LOOK-skipped-quiet draw them in the planner. The words for missed
+  and skipped are the planner's (LOOK-words): «Не отмечено», "Not marked", "Sin marcar"; «Пропущено», "Skipped",
+  "Omitida".
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/WordsTests.swift` "func missedAndSkippedReadAsThePlannerSaysThem"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/WordsTests.swift` "func theWordsThePlannerDroppedForMissedAreGone"
+  Pin: `apps/apple/Mac/Sessions/SessionRow.swift` "never struck through"
+  Why: D6 (14 Dec) and R1 (15 Dec): the Mac struck a skipped row through and headed missed sessions «Пропущено».
 - **MAC-day-done** (holds) A day is done when nothing of it is open and nothing is timed. The Today view then offers:
   - the missed sessions first;
   - or else the sessions of the next day that has any, under "tomorrow" when that day is tomorrow.
