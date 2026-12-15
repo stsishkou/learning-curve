@@ -164,6 +164,10 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   by the entry's own switch or its kind's in Settings.
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "EachRowSaysWhatItDoesToStudy"
   Why: 31 Dec read «Канун Нового года» over «Метка · Метка», and a vacation open to study «Отпуск · Метка» (15 Dec).
+- **TA-days-off-order** (holds) Days off lists the entries still ahead by the next day each covers, the soonest
+  first, and folds the ones that have ended under «Раньше», the latest first.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ListsTheDaysByDate"
+  Why: the list kept the order the entries were stored in, so a day added later sat below the days after it (15 Dec).
 
 ## Out to calendar apps
 

@@ -7,6 +7,7 @@ import {
   SYSTEM_CALENDAR,
   blocksStudy,
   dayEntries,
+  entryDays,
   isSystemCalendar,
   lastDayOf,
   parseDayDraft,
@@ -164,8 +165,13 @@ function DaysOff({
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
-  const ahead = entries.filter((entry) => lastDayOf(entry) >= today)
-  const earlier = entries.filter((entry) => lastDayOf(entry) < today)
+  const nextDay = (entry: DayEntry) => entryDays(entry).find((d) => d >= today) ?? entry.from
+  const ahead = entries
+    .filter((entry) => lastDayOf(entry) >= today)
+    .toSorted((a, b) => nextDay(a).localeCompare(nextDay(b)))
+  const earlier = entries
+    .filter((entry) => lastDayOf(entry) < today)
+    .toSorted((a, b) => lastDayOf(b).localeCompare(lastDayOf(a)))
   const personal = plan.calendars.find((c) => isSystemCalendar(c.id))?.name ?? SYSTEM_CALENDAR.name
 
   const [editing, setEditing] = useState<DayEntry | null>(null)

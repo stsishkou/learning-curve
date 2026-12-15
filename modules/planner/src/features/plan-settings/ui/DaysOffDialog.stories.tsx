@@ -80,6 +80,51 @@ export const ListsDaysAheadAndFoldsThePast: Story = {
   },
 }
 
+/** What the pencils of a list are called, row by row: «Изменить: <title>» without the days */
+const pencils = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole('listitem')
+    .map((row) => within(row).getAllByRole('button')[0]?.getAttribute('aria-label')?.split(', ')[0])
+const pencilOf = (title: string) => m.days_off_change({ name: title })
+
+/**
+ * The days still ahead come by the next day each covers, soonest first, so one under way and a repeat's next turn
+ * lead; the ones that ended are folded away, the latest first.
+ */
+export const ListsTheDaysByDate: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        days: [
+          { id: 'day-feast', kind: 'holiday', from: '2027-01-07', name: 'Рождество' },
+          { id: 'day-old', kind: 'off', from: '2026-10-01', name: 'Old' },
+          {
+            id: 'day-clinic',
+            kind: 'off',
+            from: '2026-09-04',
+            name: 'Clinic',
+            repeat: { weeks: 8, until: '2027-03-01' },
+          },
+          { id: 'day-pay', kind: 'note', from: '2026-12-05', name: 'Payday' },
+          { id: 'day-sick', kind: 'sick', from: '2026-11-10', to: '2026-11-12', name: 'Flu' },
+          { id: 'day-trip', kind: 'vacation', from: '2026-11-20', to: '2026-11-25', name: 'Trip' },
+          { id: 'day-recent', kind: 'off', from: '2026-11-16', name: 'Recent' },
+        ],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.click(await body.findByText(m.days_off_earlier({ count: 3 })))
+    const [ahead, earlier] = body.getAllByRole('list')
+    if (!ahead || !earlier) throw new Error('Two lists expected')
+    await expect(pencils(ahead)).toEqual(['Trip', 'Payday', 'Clinic', 'Рождество'].map(pencilOf))
+    await expect(pencils(earlier)).toEqual(['Recent', 'Flu', 'Old'].map(pencilOf))
+  },
+}
+
 /** The hint says what the days do, that a pause of one course is set elsewhere, and where the days show. */
 export const TheHintSaysWhereTheDaysShow: Story = {
   args: {
