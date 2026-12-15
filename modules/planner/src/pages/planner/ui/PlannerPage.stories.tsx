@@ -2444,7 +2444,7 @@ export const NoticesWaitForTheLanding: Story = {
       if (!found) throw new Error('no side')
       return found
     })
-    const top = calendar.getBoundingClientRect().top
+    const before = Math.round(calendar.getBoundingClientRect().top)
     const tops: number[] = []
     let watching = true
     const watch = () => {
@@ -2457,7 +2457,7 @@ export const NoticesWaitForTheLanding: Story = {
     await waitFor(() => expect(canvasElement.querySelector('[data-landed]')).toBeNull(), { timeout: 3000 })
     watching = false
     await expect(tops.length).toBeGreaterThan(0)
-    await expect(new Set(tops)).toEqual(new Set([Math.round(top)]))
+    await expect(new Set(tops)).toEqual(new Set([before]))
     await waitFor(() => expect(canvasElement.textContent).toContain(m.pull_offer_title({ title: 'Ahead (1/3)' })))
   },
 }
