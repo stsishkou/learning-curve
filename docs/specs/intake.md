@@ -11,8 +11,8 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 ## Terms
 
 - **provider**: a site on the list in `plan-domain/src/intake/providers.ts`, recorded with its terms.
-- **read**: the server fetching a course's pages and answering a draft, after a press of **Заполнить по ссылке**.
-- **draft**: what a read answers: the course's name, modules and lessons with their links and lengths, and where they
+- **read**: the server fetching a course's pages and answering a course draft, after a press of **Заполнить по ссылке**.
+- **course draft**: what a read answers: the course's name, modules and lessons with their links and lengths, and where they
   came from. It is never stored.
 - **lesson**: a line of the **Модули** text indented deeper than its first line; it belongs to the module above.
 - **stated length**: a module's own length, else the sum of its lessons when each has one.
@@ -65,7 +65,7 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 - **IN-fetch-owner** (holds) Only the person who may edit the plan can make the server read.
   Pin: `packages/plan-service/src/services/intake.test.ts` "only the person who may edit the plan makes the server read (IN-fetch-owner)"
 
-## The draft in the form
+## The course draft in the form
 
 - **IN-press** (holds) A read starts only on a press of **Заполнить по ссылке**, never while the link is typed, and
   can be cancelled.
@@ -73,7 +73,7 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
   Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const CancelARead: Story"
 - **IN-nothing-stored** (holds) A read changes nothing in the plan; only **Добавить курс** stores the course.
   Pin: `packages/plan-service/src/services/intake.test.ts` "a read stores nothing (IN-nothing-stored)"
-- **IN-fill** (holds) A draft writes its modules and lessons into **Модули** as lines the parser reads, the course's
+- **IN-fill** (holds) A course draft writes its modules and lessons into **Модули** as lines the parser reads, the course's
   name into an empty **Название курса**, and each module's link into its empty **Ссылка**; a list with text is
   replaced only after **Заменить**.
   Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const FillFromALink: Story"
@@ -89,7 +89,7 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
   module line without one, as one change to the text; a rate the page states fills the field first, quoted.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "hours a module write a length into every module line without one, before its link (IN-hours-fill)"
   Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const HoursFromTheStatedRate: Story"
-- **IN-shared-total** (holds) A draft whose modules give no length but whose course gives a total shares the total
+- **IN-shared-total** (holds) A course draft whose modules give no length but whose course gives a total shares the total
   among the modules by their lessons, rounded to 5 minutes, and is marked shared.
   Pin: `packages/plan-domain/src/intake/draft.test.ts` "a course total is shared among silent modules by their lessons, labs aside, to 5 minutes (IN-shared-total)"
 
@@ -132,5 +132,5 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 
 ## Agents
 
-- **IN-agent-preview** (holds) The MCP tool `read_course` answers the same draft as the form and stores nothing.
+- **IN-agent-preview** (holds) The MCP tool `read_course` answers the same course draft as the form and stores nothing.
   Pin: `apps/mcp/src/server.test.ts` "read_course answers the draft New course would get and stores nothing (IN-agent-preview)"
