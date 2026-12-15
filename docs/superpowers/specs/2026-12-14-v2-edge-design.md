@@ -272,7 +272,12 @@ A new spec, `docs/specs/change-preview.md`, prefix PV, `planned` first, then `ho
 - **RB-preview-on-grid** (in `rebalance.md`, The service and the dialog): a re-balance can be shown on the calendar
   before it is stored, with its price, its weeks and its reasons.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
 
 | # | Call | Cost if wrong |
 |---|---|---|

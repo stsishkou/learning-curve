@@ -121,6 +121,8 @@ of the plan, the sign-in and the dialogs' other notes are in `calendar-sync.md`,
   Pin: `packages/plan-service/src/testing/contracts/account-reader.ts` "a free event comes marked free, and a cancelled one does not come"
   Pin: `packages/plan-service/src/testing/contracts/account-reader.ts` "an invitation the owner declined does not come; one accepted, tentative or unanswered does"
   Pin: `packages/plan-data/src/outlook/outlook-from.test.ts` "a shown calendar blocks with its busy events; a free one is drawn and takes no time"
+  Why: the owner, 15 Dec, on the v2 calls, this one named ("go ahead"): an unanswered invitation blocks study until
+  it is declined.
 - **SYNC-from-no-budget** (holds) Events of shown calendars never count toward a week's study hours or its budget.
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const OtherCalendars: Story"
   Pin: `packages/plan-service/src/services/calendar-sync/reading.test.ts` "showing calendars and reading them is no change of the plan: its edits, history and revision stay"
