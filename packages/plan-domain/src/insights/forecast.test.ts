@@ -369,6 +369,17 @@ const roomy = (plan: Plan): Plan => {
   return { ...days, meta: { ...days.meta, dayLimit: 2, weeklyBudgetHours: 100 } }
 }
 
+/** The plan with only the certificates' sessions left open */
+const certsAlone = (plan: Plan): Plan => ({
+  ...plan,
+  events: plan.events.filter((e) => e.calendar === 'certs' || !isSession(e) || e.done),
+})
+/** The plan with none of the certificates' sessions left open */
+const certsDone = (plan: Plan): Plan => ({
+  ...plan,
+  events: plan.events.filter((e) => e.calendar !== 'certs' || !isSession(e) || e.done),
+})
+
 describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-forecast-worked-plan)', () => {
   const monday = parseLocal('2026-12-21T00:00')
   const weeks = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14']
@@ -428,9 +439,10 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
   })
 
   test("the share leaves (1 − share) of the budget's hours undone, which each later day pays at the share of its room", () => {
-    // The plan pays one hour a day at a share of 0.5.
-    const half = roomy(worked([0.5]))
-    const budget = roomy(worked([0.5], { from: 1 }))
+    // The certificates alone are left, so the plan pays one hour a day at a share of 0.5.
+    const half = roomy(certsAlone(worked([0.5])))
+    const budget = roomy(certsAlone(worked([0.5], { from: 1 })))
+    expect(openCourses(half)).toEqual(['certs'])
     const forecast = paceForecast(half, monday)
     expect(forecast.week.share).toBe(0.5)
     const atBudget = paceForecast(budget, monday).finish ?? 0
@@ -451,21 +463,25 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
   // So that the pace is each course's own, not the plan's, at a share where few sessions are done.
   const logged = took(studyOf('pypy').slice(-MIN_LOGGED), [1])
 
-  // At a pace of ×1 with nothing over, the budget's date of a course, or of the plan, is its last session's day.
-  test("a day off with nothing booked before the budget's date leaves the date where it was, for the plan or one course", () => {
+  // At a pace of ×1 with nothing over, the budget's date of a course, or of the plan, is its last session's day. The
+  // certificates' sessions end on 23 Dec, so from then on they catch up on the free days: without them, every course's
+  // budget's date comes after all of those days.
+
+  test("a day off with nothing booked before every course's budget's date leaves every date where it was", () => {
     for (const share of [0.2, 0.5]) {
-      const plan = worked([share], { also: logged })
+      const plan = certsDone(worked([share], { also: logged }))
       expect(paceForecast(plan, monday).week).toMatchObject({ basis: 'worked', share })
+      const first = Math.min(...openCourses(plan).map((id) => paceForecast(plan, monday, id).planned ?? 0))
+      const free = freeDays(plan, monday).filter((day) => parseLocal(`${day}T00:00`) < first)
+      expect(free.length).toBeGreaterThanOrEqual(4)
       for (const calendar of [undefined, ...openCourses(plan)]) {
         const date = paceForecast(plan, monday, calendar).finish
-        for (const free of freeDays(plan, monday, calendar)) {
-          expect(paceForecast(withHolidays(plan, [free]), monday, calendar).finish).toBe(date)
+        for (const day of free) {
+          expect(paceForecast(withHolidays(plan, [day]), monday, calendar).finish).toBe(date)
           if (!calendar) continue
           const paused: Plan = {
             ...plan,
-            calendars: plan.calendars.map((c) =>
-              c.id === calendar ? { ...c, pauses: [{ from: free, to: free }] } : c,
-            ),
+            calendars: plan.calendars.map((c) => (c.id === calendar ? { ...c, pauses: [{ from: day, to: day }] } : c)),
           }
           expect(paceForecast(paused, monday, calendar).finish).toBe(date)
         }
@@ -478,15 +494,17 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
     const free = freeDays(plan, monday)
     const off = withHolidays(plan, free)
     expect(free.length).toBeGreaterThanOrEqual(4)
-    // Days off before the budget's date held none of the work; days off after it are days the shortfall is not paid.
-    for (const calendar of [undefined, ...openCourses(plan)]) {
-      const { finish, planned } = paceForecast(plan, monday, calendar)
-      const taken = paceForecast(off, monday, calendar).finish
-      if (free.every((day) => parseLocal(`${day}T00:00`) < (planned ?? 0))) expect(taken).toBe(finish)
-      else expect(taken).toBeGreaterThan(finish ?? Infinity)
-    }
-    // The certificates end on 23 Dec by the budget, before any of the free days.
+    // The certificates end on 23 Dec by the budget, before any of the free days: those are days they catch up on, so
+    // taking them off puts the certificates off, and the courses below them in the queue with them.
     expect(paceForecast(plan, monday, 'certs').planned).toBe(parseLocal('2026-12-23T00:00'))
+    for (const calendar of [undefined, ...openCourses(plan)]) {
+      expect(paceForecast(off, monday, calendar).finish).toBeGreaterThanOrEqual(
+        paceForecast(plan, monday, calendar).finish ?? Infinity,
+      )
+    }
+    expect(paceForecast(off, monday, 'certs').finish).toBeGreaterThan(
+      paceForecast(plan, monday, 'certs').finish ?? Infinity,
+    )
   })
 
   test("a course's pause that keeps its sessions on it moves none of its dates, at 0.2 or at 0.5", () => {
@@ -525,6 +543,32 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
         const date = paceForecast(plan, monday, calendar).finish ?? 0
         expect(paceForecast(moved, monday, calendar).finish).toBe(date >= start ? date + 14 * DAY : date)
       }
+    }
+  })
+
+  test('the plan ends with its last course, at any share and any pace: the courses pay their shortfalls in one pass (SC-forecast-plan-last)', () => {
+    for (const share of [1, 0.5, 0.2]) {
+      for (const ratio of [1, 1.5]) {
+        const plan = worked([share], { ratio, also: logged })
+        const dates = openCourses(plan).map((calendar) => paceForecast(plan, monday, calendar).finish ?? Infinity)
+        expect(paceForecast(plan, monday).finish).toBe(Math.max(...dates))
+      }
+    }
+  })
+
+  test('where courses catch up in the same days, the one higher in the queue catches up first', () => {
+    const plan = worked([0.5], { also: logged })
+    const first = (id: string, other: string): Plan => ({
+      ...plan,
+      meta: { ...plan.meta, queue: [id, other, ...openCourses(plan).filter((c) => c !== id && c !== other)] },
+    })
+    for (const [id, other] of [
+      ['hfllm', 'hfagents'],
+      ['hfagents', 'hfllm'],
+    ] as const) {
+      const ahead = paceForecast(first(id, other), monday, id).finish ?? Infinity
+      const behind = paceForecast(first(other, id), monday, id).finish ?? 0
+      expect(ahead).toBeLessThan(behind)
     }
   })
 

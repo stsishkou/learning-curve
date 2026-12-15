@@ -2,6 +2,7 @@ import { MIN_LOGGED, accuracyOf, paceSessions, type Accuracy } from '../core/acc
 import { blockedDays } from '../core/blocked-days'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
+import { queueRank } from '../core/queue'
 import { groupKey, rootOf } from '../core/sitting-state'
 import type { SessionGroup } from '../core/sittings'
 import { studyTimeOf } from '../core/study-time'
@@ -50,157 +51,219 @@ const REACH = 3 * 366
 
 const add = (to: Map<number, number>, key: number, hours: number) => to.set(key, (to.get(key) ?? 0) + hours)
 
+/** One course in the forecast's pass: its sessions ahead, in order, and the days it may not study on */
+interface Track {
+  id: string
+  slots: { day: number; hours: number; event: PlanEvent }[]
+  over: PlanEvent[]
+  held: number
+  lastDay: number
+  off: ReadonlySet<string>
+  /** Its sessions ahead, by day and by Monday */
+  booked: Map<number, number>
+  week: Map<number, number>
+}
+
+/** Where a course stands in a pass: pouring its work, paying its shortfall after its budget's date, or finished */
+interface Standing {
+  track: Track
+  state: 'pour' | 'pay' | 'done'
+  work: Map<number, number>
+  carry: number
+  /** Hours of its work each week holds up to its budget's date, by Monday, and of them what went past its sessions */
+  poured: Map<number, number>
+  extra: Map<number, number>
+  owed: number
+  /** Its budget's date */
+  from: number
+  finish: number | null
+}
+
 /**
- * The day the open sessions of `courses` are finished when each takes the hours `need` gives it, which may differ from
- * its planned length, and each week ahead does `share` of its work, all of it without one; null when that is more
- * than `REACH` days past the last session or the budget's date.
+ * The day each course with open sessions is finished when each session takes the hours `need` gives it, which may
+ * differ from its planned length, and each week ahead does `share` of its work, all of it without one; null for a
+ * course not finished within `REACH` days of its last session or its budget's date.
  *
- * Work that takes no longer than planned is poured into the slots of the sessions ahead, in order, and ends in the
- * slot where it runs out. Work that takes longer stays on its own day while the day has room: the study windows of
- * the day, within the day limit, less what the other courses hold there. What a day cannot take, and the hours of
- * sessions whose time has passed, is carried to the next days with room, there also within what the weekly budget
- * leaves free. A day off has no room. So a session that runs a few minutes long ends the course on the same day, and
- * only work a day cannot hold moves the finish. That day is the budget's date.
+ * Each course first works its own sessions. Work that takes no longer than planned is poured into its slots, in
+ * order, and ends in the slot where it runs out. Work that takes longer stays on its own day while the day has room:
+ * the study windows of the day, within the day limit, less what every course holds there. What a day cannot take, and
+ * the hours of sessions whose time has passed, is carried to the next days with room, within what the weekly budget
+ * leaves free. A day off has no room, and a course's pause none for it. So a session that runs a few minutes long
+ * ends the course on the same day, and only work a day cannot hold moves the finish. That day is its budget's date.
  *
  * With a share, the work stretches, not the days (SC-forecast-worked-hours): each week leaves (1 − its share) of the
  * hours poured into it undone, and each day after the budget's date pays its share of the room it has, within the
  * week's budget, until that is paid. A day off with nothing booked held none of the work, so it leaves the date where
  * it was; a break whose sessions moved past it moves the budget's date by its length, and the stretch after it is
  * the same.
+ *
+ * Every course is followed in one pass over the days, so they share the room past their sessions: work carried and
+ * shortfalls take it in the queue order, the course higher in it first (SC-forecast-plan-last, SC-queue-reads).
  */
-function pourer(plan: Plan, open: readonly PlanEvent[], courses: ReadonlySet<string>, now: number) {
+function simulator(plan: Plan, open: readonly PlanEvent[], now: number) {
   const today = startOfDay(now)
-  const ahead = open.filter((e) => parseLocal(e.end) > now)
-  const over = open.filter((e) => parseLocal(e.end) <= now)
-  const slots = ahead.map((e) => ({ day: Math.max(today, startOfDay(parseLocal(e.start))), hours: plannedHours(e) }))
-  const held = slots.reduce((sum, slot) => sum + slot.hours, 0)
-  const lastDay = slots.at(-1)?.day ?? today
-
   const windows = windowsByDay(studyTimeOf(plan))
-  // One course's forecast leaves out the days that course alone is paused on.
-  const [only] = courses.size === 1 ? courses : []
-  const blocked = blockedDays(plan, only)
   const limit = plan.meta.dayLimit ?? Infinity
-  const others = new Map<number, number>()
-  const othersWeek = new Map<number, number>()
-  const week = new Map<number, number>()
+  const rank = queueRank(plan)
+  const bookedDay = new Map<number, number>()
+  const weekAll = new Map<number, number>()
   for (const event of plan.events) {
     if (!isSession(event) || event.done || parseLocal(event.end) <= now) continue
-    const day = startOfDay(parseLocal(event.start))
-    const hours = plannedHours(event)
-    week.set(mondayOf(day), (week.get(mondayOf(day)) ?? 0) + hours)
-    if (courses.has(event.calendar)) continue
-    others.set(day, (others.get(day) ?? 0) + hours)
-    othersWeek.set(mondayOf(day), (othersWeek.get(mondayOf(day)) ?? 0) + hours)
+    const day = Math.max(today, startOfDay(parseLocal(event.start)))
+    add(bookedDay, day, plannedHours(event))
+    add(weekAll, mondayOf(day), plannedHours(event))
   }
-  const own = new Map<number, number>()
-  for (const slot of slots) own.set(slot.day, (own.get(slot.day) ?? 0) + slot.hours)
+  const tracks: Track[] = [...new Set(open.map((e) => e.calendar))]
+    .toSorted((a, b) => rank(a) - rank(b))
+    .map((id) => {
+      const own = open.filter((e) => e.calendar === id)
+      const slots = own
+        .filter((e) => parseLocal(e.end) > now)
+        .map((event) => ({
+          day: Math.max(today, startOfDay(parseLocal(event.start))),
+          hours: plannedHours(event),
+          event,
+        }))
+      const booked = new Map<number, number>()
+      const week = new Map<number, number>()
+      for (const slot of slots) {
+        add(booked, slot.day, slot.hours)
+        add(week, mondayOf(slot.day), slot.hours)
+      }
+      return {
+        id,
+        slots,
+        over: own.filter((e) => parseLocal(e.end) <= now),
+        held: slots.reduce((sum, slot) => sum + slot.hours, 0),
+        lastDay: slots.at(-1)?.day ?? today,
+        off: blockedDays(plan, id),
+        booked,
+        week,
+      }
+    })
   const budgets = new Map<number, number>()
-  // A thousand futures each walk up to three years of days: the budget of a week is worked out once.
+  // A thousand futures each walk up to three years of days: a week's budget and a day's free room are worked out once.
   const budgetOf = (monday: number): number =>
     budgets.get(monday) ?? budgets.set(monday, weekBudget(plan, monday)).get(monday) ?? 0
-  const rooms = new Map<number, number>()
-  /** Hours these courses can work on a day: what its windows hold, never less than the plan already put there */
-  const roomOn = (day: number): number => {
-    const known = rooms.get(day)
+  const frees = new Map<number, number>()
+  /** The hours of a day's study windows, within the day limit, that no session holds */
+  const freeOn = (day: number): number => {
+    const known = frees.get(day)
     if (known !== undefined) return known
-    const taken = others.get(day) ?? 0
-    const planned = taken + (own.get(day) ?? 0)
-    const spans = blocked.has(ymd(day)) ? [] : (windows.get(weekday(day)) ?? [])
-    const hours = spans.reduce((sum, span) => sum + (span.close - span.open) / 60, 0)
-    const room = Math.max(planned, Math.min(hours, limit)) - taken
-    rooms.set(day, room)
-    return room
+    const hours = (windows.get(weekday(day)) ?? []).reduce((sum, span) => sum + (span.close - span.open) / 60, 0)
+    const free = Math.max(0, Math.min(hours, limit) - (bookedDay.get(day) ?? 0))
+    frees.set(day, free)
+    return free
   }
 
-  /** The budget's date and the hours of the work each week holds up to it, by Monday */
-  const pour = (need: (e: PlanEvent) => number): { day: number; poured: Map<number, number> } | null => {
-    const poured = new Map<number, number>()
-    const needs = ahead.map(need)
-    const missed = over.reduce((sum, e) => sum + need(e), 0)
-    const needed = needs.reduce((sum, hours) => sum + hours, 0) + missed
-    if (needed <= held + EPS) {
-      let left = needed
-      for (const slot of slots) {
-        add(poured, mondayOf(slot.day), Math.min(slot.hours, Math.max(0, left)))
-        left -= slot.hours
-        if (left <= EPS) return { day: slot.day, poured }
+  return (need: (e: PlanEvent) => number, share?: (monday: number) => number): Map<string, number | null> => {
+    const settle = (standing: Standing, day: number) => {
+      standing.from = day
+      let owed = 0
+      if (share) for (const [monday, hours] of standing.poured) owed += (1 - share(monday)) * hours
+      standing.owed = owed
+      standing.state = owed > EPS ? 'pay' : 'done'
+      if (owed <= EPS) standing.finish = day
+    }
+    const standings = tracks.map((track): Standing => {
+      const needs = track.slots.map((slot) => need(slot.event))
+      const needed = needs.reduce((sum, hours) => sum + hours, 0) + track.over.reduce((sum, e) => sum + need(e), 0)
+      const standing: Standing = {
+        track,
+        state: 'pour',
+        work: new Map(),
+        carry: needed - needs.reduce((sum, hours) => sum + hours, 0),
+        poured: new Map(),
+        extra: new Map(),
+        owed: 0,
+        from: today,
+        finish: null,
       }
-      return { day: lastDay, poured }
-    }
-    const work = new Map<number, number>()
-    for (const [i, slot] of slots.entries()) add(work, slot.day, needs[i] ?? slot.hours)
-    const extra = new Map<number, number>()
-    let carry = missed
-    for (let day = today; day <= lastDay + REACH * DAY; day += DAY) {
+      if (needed > track.held + EPS) {
+        for (const [i, slot] of track.slots.entries()) add(standing.work, slot.day, needs[i] ?? slot.hours)
+        return standing
+      }
+      let left = needed
+      let day = track.lastDay
+      for (const slot of track.slots) {
+        add(standing.poured, mondayOf(slot.day), Math.min(slot.hours, Math.max(0, left)))
+        left -= slot.hours
+        if (left <= EPS) {
+          day = slot.day
+          break
+        }
+      }
+      settle(standing, day)
+      return standing
+    })
+    // The room past the sessions, and the hours of each week's budget the courses took beyond them.
+    const beyond = new Map<number, number>()
+    for (let day = today; standings.some((s) => s.state !== 'done'); day += DAY) {
+      const key = ymd(day)
       const monday = mondayOf(day)
-      const placed = work.get(day) ?? 0
-      const free = roomOn(day) - placed
-      if (free < 0) {
-        carry -= free
-        add(poured, monday, placed + free)
-      } else if (carry > EPS) {
-        const spare = Math.max(0, budgetOf(monday) - (week.get(monday) ?? 0)) - (extra.get(monday) ?? 0)
-        const taken = Math.min(carry, free, Math.max(0, spare))
-        add(extra, monday, taken)
-        add(poured, monday, placed + taken)
-        carry -= taken
-      } else add(poured, monday, placed)
-      if (day >= lastDay && carry <= EPS) return { day, poured }
+      let free = freeOn(day)
+      // In the queue order, each course works its own sessions, its booked hours its own, then carries or pays in the
+      // room left past every session, so a course higher in the queue is never held up by one below it.
+      for (const standing of standings) {
+        const { track } = standing
+        const mine = track.booked.get(day) ?? 0
+        if (standing.state === 'pour') {
+          const work = standing.work.get(day) ?? 0
+          const use = Math.min(work, mine + (track.off.has(key) ? 0 : free))
+          free -= Math.max(0, use - mine)
+          standing.carry += work - use
+          add(standing.poured, monday, use)
+          if (standing.carry > EPS) {
+            const left = Math.max(0, mine - use) + (track.off.has(key) ? 0 : free)
+            const spare = Math.max(0, budgetOf(monday) - (weekAll.get(monday) ?? 0)) - (beyond.get(monday) ?? 0)
+            const taken = Math.min(standing.carry, left, Math.max(0, spare))
+            free -= Math.max(0, taken - Math.max(0, mine - use))
+            add(beyond, monday, taken)
+            add(standing.extra, monday, taken)
+            add(standing.poured, monday, taken)
+            standing.carry -= taken
+          }
+          if (day >= track.lastDay && standing.carry <= EPS) settle(standing, day)
+          else if (day >= track.lastDay + REACH * DAY) standing.state = 'done'
+          continue
+        }
+        if (standing.state !== 'pay' || day <= standing.from) continue
+        if (day > standing.from + REACH * DAY) {
+          standing.state = 'done'
+          continue
+        }
+        // Past its budget's date a course's own sessions are free for it; the week's budget is what the other
+        // courses' sessions, its own work and what every course took beyond its sessions leave of it.
+        const budget =
+          budgetOf(monday) -
+          ((weekAll.get(monday) ?? 0) - (track.week.get(monday) ?? 0)) -
+          (standing.poured.get(monday) ?? 0) -
+          ((beyond.get(monday) ?? 0) - (standing.extra.get(monday) ?? 0))
+        const room = Math.max(0, Math.min(mine + (track.off.has(key) ? 0 : free), budget))
+        const part = share?.(monday) ?? 1
+        const spent = part > 0 ? Math.min(room, standing.owed / part) : room
+        standing.owed -= part * spent
+        free -= Math.max(0, spent - mine)
+        add(beyond, monday, spent)
+        if (standing.owed <= EPS) {
+          standing.state = 'done'
+          standing.finish = day
+        }
+      }
     }
-    return null
-  }
-
-  return (need: (e: PlanEvent) => number, share?: (monday: number) => number): number | null => {
-    const budget = pour(need)
-    if (budget === null || !share) return budget?.day ?? null
-    let owed = 0
-    for (const [monday, hours] of budget.poured) owed += (1 - share(monday)) * hours
-    if (owed <= EPS) return budget.day
-    // A later day's room is free of this work, so the week's budget is what the other courses, the work and the
-    // days paid so far leave of it.
-    const used = new Map<number, number>()
-    for (let day = budget.day + DAY; day <= budget.day + REACH * DAY; day += DAY) {
-      const monday = mondayOf(day)
-      if (!used.has(monday)) used.set(monday, (othersWeek.get(monday) ?? 0) + (budget.poured.get(monday) ?? 0))
-      const room = Math.max(0, Math.min(roomOn(day), budgetOf(monday) - (used.get(monday) ?? 0)))
-      add(used, monday, room)
-      owed -= share(monday) * room
-      if (owed <= EPS) return day
-    }
-    return null
+    return new Map(standings.map((s) => [s.track.id, s.finish]))
   }
 }
 
-/**
- * The day the open sessions are finished when each needs the hours `need` gives it and each week ahead does `share`
- * of its work: the latest of the day they are poured together and the day each course alone is, since the plan is not
- * finished before any of its courses (SC-forecast-plan-last). Null when the work is not finished within `REACH` days.
- */
-function finisher(plan: Plan, open: readonly PlanEvent[], now: number) {
-  const ids = new Set(open.map((e) => e.calendar))
-  const pours = [
-    pourer(plan, open, ids, now),
-    ...(ids.size > 1
-      ? [...ids].map((id) =>
-          pourer(
-            plan,
-            open.filter((e) => e.calendar === id),
-            new Set([id]),
-            now,
-          ),
-        )
-      : []),
-  ]
-  return (need: (e: PlanEvent) => number, share?: (monday: number) => number): number | null => {
-    let last = -Infinity
-    for (const pour of pours) {
-      const day = pour(need, share)
-      if (day === null) return null
-      last = Math.max(last, day)
-    }
-    return last
+/** The day the courses of `ids` are all finished; null when one of them is not (SC-forecast-plan-last) */
+function lastOf(finished: ReadonlyMap<string, number | null>, ids: Iterable<string>): number | null {
+  let last = -Infinity
+  for (const id of ids) {
+    const day = finished.get(id)
+    if (day === null || day === undefined) return null
+    last = Math.max(last, day)
   }
+  return Number.isFinite(last) ? last : null
 }
 
 /** Simulated futures behind a finish range: enough that its 90th percentile settles to within a day. */
@@ -371,18 +434,22 @@ export function weekShare(plan: Plan, now: number): WeekShare {
 
 /**
  * When the work that is left will really be finished. Each open session is taken to need its planned length
- * times the pace of its course's pool (`forecastPools`), ×1 while there is none, and the days are counted as `pourer`
- * says.
+ * times the pace of its course's pool (`forecastPools`), ×1 while there is none, and the days are counted as
+ * `simulator` says, every course at once.
  *
- * `calendar` limits the forecast to one course; `now` is wall-clock ms.
+ * `calendar` limits the forecast to one course, whose date is still worked out among all of them; `now` is
+ * wall-clock ms.
  */
 export function paceForecast(plan: Plan, now: number, calendar?: string): PaceForecast {
-  const courses = courseProgress(plan).filter((c) => !calendar || c.calendar.id === calendar)
+  const every = courseProgress(plan)
   const pools = forecastPools(plan, now)
-  const paceOf = new Map(courses.map((c) => [c.calendar.id, pools.of(c.calendar.id)?.pace ?? 1]))
-  const sessions = plan.events
+  const paceOf = new Map(every.map((c) => [c.calendar.id, pools.of(c.calendar.id)?.pace ?? 1]))
+  const ids = new Set(every.map((c) => c.calendar.id).filter((id) => !calendar || id === calendar))
+  // Every course is followed, as they share the room past their sessions; the forecast reads its own.
+  const all = plan.events
     .filter((e) => isSession(e) && paceOf.has(e.calendar))
     .toSorted((a, b) => a.start.localeCompare(b.start))
+  const sessions = all.filter((e) => ids.has(e.calendar))
   const open = sessions.filter((e) => !e.done)
   const accuracy = accuracyOf(sessions.filter(recentAt(now)), plan.events)
   const basis = open.length ? pools.basis(new Set(open.map((e) => e.calendar))) : null
@@ -402,21 +469,24 @@ export function paceForecast(plan: Plan, now: number, calendar?: string): PaceFo
   if (!last) return forecast
 
   const needs = new Map<PlanEvent, number>()
-  const statedOf = statedShares(sessions)
-  for (const event of open) {
+  const statedOf = statedShares(all)
+  const opened = all.filter((e) => !e.done)
+  for (const event of opened) {
     const hours = plannedHours(event)
     const stated = statedOf(event)
     const pace = paceOf.get(event.calendar) ?? 1
     // A session that keeps its stated length needs it at the pool's pace; one paced by a catch-up, its hours as they are.
     const need = stated === null ? hours * (event.paced ? 1 : pace) : stated * pace
     needs.set(event, need)
+    if (!ids.has(event.calendar)) continue
     forecast.remaining += hours
     forecast.needed += need
     if (parseLocal(event.end) <= now) forecast.missed += hours
   }
   forecast.planned = startOfDay(parseLocal(last.start))
   const share = week.basis === 'worked' ? () => week.share : undefined
-  forecast.finish = finisher(plan, open, now)((e) => needs.get(e) ?? 0, share)
+  const finished = simulator(plan, opened, now)((e) => needs.get(e) ?? 0, share)
+  forecast.finish = lastOf(finished, new Set(open.map((e) => e.calendar)))
   return forecast
 }
 
@@ -489,34 +559,57 @@ export function finishRange(
   now: number,
   { calendar, seed = 1, runs = RUNS }: RangeOptions = {},
 ): FinishRange | NoRange | null {
-  const courses = new Set(
-    courseProgress(plan)
-      .map((c) => c.calendar.id)
-      .filter((id) => !calendar || id === calendar),
+  const ids = new Set(
+    plan.events
+      .filter((e) => isSession(e) && !e.done && (!calendar || e.calendar === calendar))
+      .map((e) => e.calendar)
+      .filter((id) => courseProgress(plan).some((c) => c.calendar.id === id)),
   )
+  if (ids.size === 0) return null
+  const scope = forecastPools(plan, now).basis(ids)
+  if (scope === 'plan') return null
+  const every = futures(plan, now, seed, runs)
+  const days = Array.from({ length: runs }, (_, run) => {
+    let last = -Infinity
+    for (const id of ids) last = Math.max(last, every.get(id)?.[run] ?? Infinity)
+    return last
+  })
+  const sorted = days.toSorted((a, b) => a - b)
+  const at = (share: number) => sorted[Math.max(0, Math.ceil(share * sorted.length) - 1)] ?? Infinity
+  const [likely, late] = [at(0.5), at(0.9)]
+  return Number.isFinite(late) ? { likely, late, scope } : { beyond: true, scope }
+}
+
+/**
+ * The simulated futures of a plan, by plan object: the card, the tile, the burn-up and the progress each ask for a
+ * course's range or the plan's, and each future follows every course at once, so they are drawn once and read many
+ * times. A plan is never changed in place, so an object always has the same futures.
+ */
+const drawnFutures = new WeakMap<Plan, Map<string, Map<string, number[]>>>()
+
+/** Each course's finish in each simulated future, Infinity where it is not finished within `REACH` */
+function futures(plan: Plan, now: number, seed: number, runs: number): Map<string, number[]> {
+  const key = `${now}:${seed}:${runs}`
+  const known = drawnFutures.get(plan)?.get(key)
+  if (known) return known
+  const courses = new Set(courseProgress(plan).map((c) => c.calendar.id))
   const open = plan.events
     .filter((e) => isSession(e) && !e.done && courses.has(e.calendar))
     .toSorted((a, b) => a.start.localeCompare(b.start))
-  const last = open.at(-1)
-  if (!last) return null
   const forecast = forecastPools(plan, now)
-  const ids = new Set(open.map((e) => e.calendar))
-  const scope = forecast.basis(ids)
-  if (scope === 'plan') return null
   const pools = new Map<string, Pool>()
-  for (const id of ids) {
+  for (const id of courses) {
     const pool = forecast.of(id)
     if (pool) pools.set(id, pool)
   }
-
-  const finish = finisher(plan, open, now)
+  const finish = simulator(plan, open, now)
   const statedOf = statedShares(plan.events.filter((e) => isSession(e) && courses.has(e.calendar)))
   const next = random(seed)
   const distinct = [...new Set(pools.values())]
   const weeks = workedWeeks(plan, now, HORIZON)
   const shares = forecastShare(weeks, false).basis === 'worked' ? weeks.map((w) => w.share) : []
   const pick = (from: readonly number[]) => from[Math.floor(next() * from.length)] ?? 1
-  const days: number[] = []
+  const days = new Map([...courses].map((id) => [id, [] as number[]]))
   for (let run = 0; run < runs; run++) {
     const resampled = new Map(distinct.map((pool) => [pool, pool.ratios.map(() => draw(pool, next()))]))
     // As with the ratios, each future resamples the worked weeks first, then draws a share for each week ahead.
@@ -534,10 +627,11 @@ export function finishRange(
         stated === null ? plannedHours(event) * (event.paced && pool ? ratio / pool.pace : ratio) : stated * ratio,
       )
     }
-    days.push(finish((e) => needs.get(e) ?? 0, weekly.length ? share : undefined) ?? Infinity)
+    const finished = finish((e) => needs.get(e) ?? 0, weekly.length ? share : undefined)
+    for (const [id, list] of days) list.push(finished.get(id) ?? Infinity)
   }
-  const sorted = days.toSorted((a, b) => a - b)
-  const at = (share: number) => sorted[Math.max(0, Math.ceil(share * sorted.length) - 1)] ?? Infinity
-  const [likely, late] = [at(0.5), at(0.9)]
-  return Number.isFinite(late) ? { likely, late, scope } : { beyond: true, scope }
+  const byKey = drawnFutures.get(plan) ?? new Map<string, Map<string, number[]>>()
+  byKey.set(key, days)
+  drawnFutures.set(plan, byKey)
+  return days
 }
