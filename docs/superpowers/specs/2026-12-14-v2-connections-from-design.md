@@ -291,7 +291,16 @@ calendars), `placement/README.md` (the busy column of each placer).
 - The order of rows in the From list beyond "the default first".
 - Paging sizes and time-outs of the new calls.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
+
+Of the four named, this list holds unanswered invitations blocking study until declined: the first call after the
+review of 15 Dec (SYNC-from-free). The colour call holds for the events drawn; the calendar list's rows take the
+colour the theme derives, as a course's do (CL-others, its review of 15 Dec).
 
 Each with what it costs if it is wrong.
 
