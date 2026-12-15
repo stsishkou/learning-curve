@@ -15,6 +15,7 @@ import {
 } from '@lc/plan-domain'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { askedCourses } from './asked'
 import { followOf, rebalanceAround, type AroundOutcome, type Rebalance } from './rebalance'
 
 /** Waits this long after the last change of the days before asking, as Reschedule does. */
@@ -85,9 +86,7 @@ export function useDayOffAsk(
   const under = after ? sessionsNewlyBlocked(plan, after) : []
   const from = under[0]?.start.slice(0, 10) ?? ''
   const slide = after && under.length ? slideMoves(after, { from: start }) : []
-  const courses = plan.calendars
-    .map((c) => c.id)
-    .filter((id) => under.some((e) => e.calendar === id && e.kind !== 'review'))
+  const courses = askedCourses(plan, under)
   // The days a week's budget leaves out change what a re-balance works out, though they block nothing new.
   const days = after
     ? JSON.stringify([idOf(plan), from, under.map((e) => e.uid), [...blockedDays(after)], [...budgetDaysOff(after)]])

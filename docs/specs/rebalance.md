@@ -255,7 +255,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the first course leads, the rest follow in `also`: a deadline aims at it, none aims at the finish of now"
   Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "a rhythm picked for a course without a deadline is asked as it is; a deadline still wins"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const CourseOrderChangesTheRequest:"
-  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the order of the Calendars list"
+  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the queue order"
 - **RB-gain-each** (holds) With several courses, the dialog says the whole in a line and gives each course a card:
   its gain, its moves, and what is late or left out. A reason that binds more than one course is said once, under
   the whole.

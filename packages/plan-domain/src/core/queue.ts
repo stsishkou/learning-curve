@@ -10,3 +10,10 @@ export function queueOrder(plan: Plan): PlanCalendar[] {
   const rank = new Map((plan.meta.queue ?? []).map((id, at) => [id, at]))
   return courses.toSorted((a, b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size))
 }
+
+/** Each calendar's place in the queue order, for sorting; «Личное» and an unknown id come after every course. */
+export function queueRank(plan: Plan): (calendar: string) => number {
+  const queue = queueOrder(plan)
+  const place = new Map(queue.map((c, at) => [c.id, at]))
+  return (calendar) => place.get(calendar) ?? queue.length
+}

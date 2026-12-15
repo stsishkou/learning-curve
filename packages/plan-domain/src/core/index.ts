@@ -30,7 +30,7 @@ export {
   nextDeadline,
   type Countdown,
 } from './deadlines'
-export { queueOrder } from './queue'
+export { queueOrder, queueRank } from './queue'
 export {
   FREE_SLOT_DAYS,
   freeSlots,

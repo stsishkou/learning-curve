@@ -2,9 +2,11 @@ import {
   applyChange,
   applyEdits,
   emptyEdits,
+  queueOrder,
   sessionsNewlyBlocked,
   type Plan,
   type PlanChange,
+  type PlanEvent,
   type SessionMove,
   type SessionSplit,
   type SlideMove,
@@ -82,3 +84,9 @@ export function withFollow(
   }
   return [...changes]
 }
+
+/** The courses with sessions under the new days, in the turn they are re-balanced: the queue order (SC-queue-reads). */
+export const askedCourses = (plan: Plan, under: readonly PlanEvent[]): string[] =>
+  queueOrder(plan)
+    .map((c) => c.id)
+    .filter((id) => under.some((e) => e.calendar === id && e.kind !== 'review'))

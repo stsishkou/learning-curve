@@ -455,8 +455,8 @@ course's moves and `calendars`, every course named, beside `calendar`, the first
 («Перераспределено: HF LLM, HF Agents»), and one Undo takes all of it back.
 
 **In the dialog** (RB-dialog-several, RB-gain-each), Re-balance takes every course picked. With two or more, they are
-listed in order of priority: the nearest deadline first, then the ones without one in the order of the Calendars
-list. ↑ and ↓ move a course, and the order is the request. Each row has its deadline field. A course without a
+listed in order of priority: the nearest deadline first, then the ones without one in the queue order, set in
+Calendars apart from the list (SC-queue-reads). ↑ and ↓ move a course, and the order is the request. Each row has its deadline field. A course without a
 deadline has a rhythm in its row: **As now, done by** its last open session's day, the default, aims at the day after
 it as Finish by does, so the course keeps its own pace, never rounded to an offered rhythm, and ends no later than now
 while the room allows; or one of the offered rhythms (`severalRequest`). The answer is the whole in a line, what binds

@@ -9,8 +9,10 @@ const FROM = '2026-12-07'
 const windows = windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' })
 
 describe('defaultOrder', () => {
-  test('the nearest deadline first, then the courses without one in the order of the Calendars list', () => {
+  test('the nearest deadline first, then the courses without one in the queue order', () => {
     expect(defaultOrder(fixturePlan, ['pypy', 'hfllm', 'certs'])).toEqual(['certs', 'hfllm', 'pypy'])
+    const queued = { ...fixturePlan, meta: { ...fixturePlan.meta, queue: ['pypy'] } }
+    expect(defaultOrder(queued, ['pypy', 'hfllm', 'certs'])).toEqual(['certs', 'pypy', 'hfllm'])
   })
 })
 
