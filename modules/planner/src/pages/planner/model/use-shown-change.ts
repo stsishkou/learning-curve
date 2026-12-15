@@ -60,7 +60,10 @@ const SETTLE_MS = 400
  */
 export function useShownChange(wholePlan: Plan, revision: string | undefined) {
   const [shown, setShown] = useState<Shown | null>(null)
-  const [lit, setLit] = useState<string | null>(null)
+  // What is pointed at or focused lights over what was chosen; once it is left, the chosen session is lit again.
+  const [pointed, setLit] = useState<string | null>(null)
+  const [chosen, choose] = useState<string | null>(null)
+  const lit = pointed ?? chosen
   const [storing, setStoring] = useState<Storing>({ busy: false, error: null })
   const [refused, setRefused] = useState(false)
   const [settling, setSettling] = useState<Settling | null>(null)
@@ -100,6 +103,7 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
     if (worked.problem) return false
     setShown({ changes, price, source, base: wholePlan, preview: worked, over: revision })
     setLit(null)
+    choose(null)
     setStoring({ busy: false, error: null })
     setRefused(false)
     return true
@@ -107,6 +111,7 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
   const drop = () => {
     setShown(null)
     setLit(null)
+    choose(null)
     setStoring({ busy: false, error: null })
     setRefused(false)
     setSettling(null)
@@ -157,5 +162,5 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
     return true
   }
 
-  return { shown, preview, proposed, added, dayMarks, stale, lit, setLit, storing, show, drop, store }
+  return { shown, preview, proposed, added, dayMarks, stale, lit, setLit, choose, storing, show, drop, store }
 }

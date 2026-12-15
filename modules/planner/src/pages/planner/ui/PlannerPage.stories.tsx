@@ -2220,6 +2220,10 @@ export const AShownChangeStandsBesideTheGrid: Story = {
       return found
     })
     await expect(block).toHaveAttribute('data-lit')
+    // Chosen, it stays lit when the pointer leaves its row, and again once a block pointed at is left.
+    await userEvent.unhover(later)
+    await expect(block).toHaveAttribute('data-lit')
+    await expect(later).toHaveAttribute('data-lit')
     const another = [...canvasElement.querySelectorAll<HTMLElement>('[data-proposed]')].find((b) => b !== block)
     if (another) {
       await userEvent.hover(another)
@@ -2228,6 +2232,8 @@ export const AShownChangeStandsBesideTheGrid: Story = {
           'data-lit',
         ),
       )
+      await userEvent.unhover(another)
+      await waitFor(() => expect(later).toHaveAttribute('data-lit'))
     }
     await userEvent.click(within(side).getByRole('button', { name: m.preview_edit() }))
     const again = await body.findByRole('dialog')

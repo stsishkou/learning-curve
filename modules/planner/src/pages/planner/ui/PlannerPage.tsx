@@ -723,7 +723,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     return () => cancelAnimationFrame(frame)
   }, [chosen, nav.grid.start])
   const chooseRow = (row: ChangeRow) => {
-    shownChange.setLit(row.uid)
+    shownChange.choose(row.uid)
     turnTo(parseLocal(row.event.start))
     setChosen({ uid: row.uid })
   }
