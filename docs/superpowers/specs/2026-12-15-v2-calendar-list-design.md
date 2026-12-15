@@ -120,7 +120,7 @@ Bar:  [ ●●●●● Календари ⌄ ]                       filtered:
   mode the word goes and the dots stay.
 - **The popover** (`Popover` of `@lc/ui`, a dialog): opening puts the focus on its first control; a checkbox or a
   pressed button keeps it open; «Показать все» and «Управлять календарями…» close it; Escape, a click outside and Tab
-  past the end close it. It is at most `min(70vh, 520px)` tall and scrolls inside.
+  past the end close it. It is at most 520 px tall, cut to the room on the side it opens to, and scrolls inside.
 - **A row** is a label around a checkbox drawn in the calendar's colour (filled when on, a ring when off, the way the
   chip's dot was), the full name wrapping, and «Только» at the end.
 - **Order:** the plan's calendar order, as the dialog sets it; other calendars after, as a section with its own head.
