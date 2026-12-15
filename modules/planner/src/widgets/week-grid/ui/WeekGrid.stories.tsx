@@ -1377,6 +1377,8 @@ export const ALitGhostStandsOverTheBlockOnItsSlot: Story = {
   },
 }
 
+const z = (el: Element) => Number(getComputedStyle(el).zIndex)
+
 /**
  * In a chain shift each moved block stands on the old slot of the one before, so its ghost is under a block: a tab on
  * each moved block says where it came from, an arrow and the hour on its own day. The lit pair's line runs above the
@@ -1405,6 +1407,13 @@ export const AMovedBlockSaysWhereItCameFrom: Story = {
     if (!block || !line) throw new Error('no lit pair')
     await expect(Number(getComputedStyle(line).zIndex)).toBeGreaterThan(Number(getComputedStyle(block).zIndex))
     await expect(line.querySelectorAll('line')).toHaveLength(2)
+    // Scrolled sideways on a phone, a tab and the line pass under the pinned hours, never over them; the header and
+    // its days stay over the hours.
+    const hours = canvasElement.querySelector<HTMLElement>('[data-hour-column]')
+    const head = canvasElement.querySelector<HTMLElement>('[data-grid-head]')
+    if (!hours || !head) throw new Error('no hours or head')
+    await expect(z(hours)).toBeGreaterThan(Math.max(z(tab), z(line)))
+    await expect(z(head)).toBeGreaterThan(z(hours))
   },
 }
 

@@ -1346,7 +1346,11 @@ export function WeekGrid({
         >
           {/* One sticky block for the day names and the all-day row: its height, whatever the row holds, is what
               stays pinned. */}
-          <div ref={header} className="sticky top-0 z-5 col-span-full grid grid-cols-subgrid rounded-t-2xl bg-surface">
+          <div
+            ref={header}
+            data-grid-head
+            className="sticky top-0 z-7 col-span-full grid grid-cols-subgrid rounded-t-2xl bg-surface"
+          >
             <div
               className={`${HEAD} ${PINNED} flex items-end justify-end gap-2 rounded-tl-2xl pr-2 pb-2 text-[10.5px]`}
             >
@@ -1521,7 +1525,8 @@ export function WeekGrid({
 
           <div
             ref={hoursTop}
-            className={`${PINNED} relative rounded-bl-2xl border-r border-line-soft`}
+            data-hour-column
+            className="sticky left-0 z-6 rounded-bl-2xl border-r border-line-soft bg-surface"
             style={{ height }}
           >
             {hours.map((h) => (
