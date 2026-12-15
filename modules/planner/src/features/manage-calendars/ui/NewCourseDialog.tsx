@@ -34,6 +34,7 @@ import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, u
 import { useKept } from '../../../shared/lib'
 import { DateField, RuleWarningList, TimeField } from '../../../shared/ui'
 import { markLines, type MarkedLines } from '../model/mark-lines'
+import { PACE_MAX, PACE_MIN, PACE_STEP, paceOf, paceValue, roundPace } from '../model/pace'
 import { freeColor } from '../model/palette'
 import { CourseReadStatus, type ReadState } from './CourseRead'
 import { ModuleGoals, type ModuleAim } from './ModuleGoals'
@@ -85,17 +86,7 @@ const dayName = (weekday: number) => dowShort(A_MONDAY + ((weekday + 6) % 7) * D
 const DAY_FORMAT = /^\d{4}-\d{2}-\d{2}$/
 const TIME_FORMAT = /^\d{2}:\d{2}$/
 const NO_AIM: ModuleAim = { goal: '', link: '' }
-// The pace field's range and step: real hours per hour the page states.
-const PACE_MIN = 0.5
-const PACE_MAX = 3
-const PACE_STEP = 0.05
-const roundPace = (pace: number) => Math.round(pace / PACE_STEP) * PACE_STEP
 const numberIn = (text: string) => Number(text.trim().replace(',', '.'))
-
-function paceOf(text: string): number | null {
-  const pace = numberIn(text)
-  return text.trim() && pace >= PACE_MIN && pace <= PACE_MAX ? pace : null
-}
 
 function hostOf(address: string): string {
   try {
@@ -143,7 +134,7 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit
   const readCount = useRef(0)
   const [hoursEach, setHoursEach] = useState('')
   const offered = useMemo<NewCoursePace>(() => newCoursePace(plan, now), [plan, now])
-  const [paceText, setPaceText] = useState(() => String(roundPace(offered.pace)))
+  const [paceText, setPaceText] = useState(() => paceValue(offered.pace))
   const pace = paceOf(paceText) ?? roundPace(offered.pace)
 
   const listed = useMemo<CourseModule[]>(() => parseModules(text), [text])
