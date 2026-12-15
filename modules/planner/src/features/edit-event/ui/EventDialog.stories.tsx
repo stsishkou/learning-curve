@@ -24,7 +24,14 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { RebalanceAnswer } from '@lc/plan-domain/rebalance'
-import { dateTimeField, findDateTimeField, modalScroller, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
+import {
+  asRead,
+  dateTimeField,
+  findDateTimeField,
+  modalScroller,
+  queryDateTimeField,
+  typeDateTime,
+} from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -80,9 +87,6 @@ const upcoming = pick((e) => isSession(e) && parseLocal(e.start) > fixtureNow)
 const finished = pick((e) => isSession(e) && Boolean(e.done) && e.actual === undefined)
 const MINUTE = 60_000
 const plannedOf = (e: PlanEvent) => Math.round((parseLocal(e.end) - parseLocal(e.start)) / MINUTE)
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/EventDialog',
@@ -232,7 +236,7 @@ export const DoneLogged: Story = {
   args: { event: { ...finished, actual: 75 } },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const logged = await body.findByText(fmtDuration(75 * MINUTE))
+    const logged = await body.findByText(asRead(fmtDuration(75 * MINUTE)))
     await waitFor(() => expect(logged).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: m.spent_more() }))
     await expect(args.onChange).toHaveBeenCalledWith({ type: 'event.patch', uid: finished.uid, patch: { actual: 90 } })
@@ -247,7 +251,7 @@ export const DoneMeasured: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const record = `${m.spent_measured({ time: '14:03' })} · ${m.spent_paused({ time: fmtDuration(8 * MINUTE) })}`
-    await waitFor(() => expect(body.getByText(record)).toBeVisible())
+    await waitFor(() => expect(body.getByText(asRead(record))).toBeVisible())
   },
 }
 
@@ -338,8 +342,8 @@ export const SittingOfThree: Story = {
     const list = body.getByRole('list', { name: m.sitting_list() })
     const rows = within(list).getAllByRole('listitem')
     await expect(rows).toHaveLength(3)
-    await expect(rows[0]).toHaveTextContent(m.sitting_row_done({ minutes: 25 }))
-    await expect(rows[1]).toHaveTextContent(m.sitting_row_done({ minutes: 20 }))
+    await expect(rows[0]).toHaveTextContent(asRead(m.sitting_row_done({ minutes: 25 })))
+    await expect(rows[1]).toHaveTextContent(asRead(m.sitting_row_done({ minutes: 20 })))
     await expect(rows[2]).toHaveTextContent(m.sitting_row_booked())
     const last = rows.at(2)
     if (!last) throw new Error('no third row')
@@ -363,7 +367,7 @@ export const SittingSkipped: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const rows = within(await body.findByRole('list', { name: m.sitting_list() })).getAllByRole('listitem')
     await expect(rows[1]).toHaveTextContent(m.skipped_mark())
-    await expect(rows[1]).not.toHaveTextContent(m.sitting_row_done({ minutes: 20 }))
+    await expect(rows[1]).not.toHaveTextContent(asRead(m.sitting_row_done({ minutes: 20 })))
   },
 }
 
@@ -449,7 +453,7 @@ export const FreeSlotLongerThanTheDayLimit: Story = {
   play: async ({ canvasElement }) => {
     const dlg = within(dialogOf(canvasElement))
     await userEvent.click(dlg.getByRole('button', { name: m.free_slot_find() }))
-    await waitFor(() => expect(dlg.getByText(m.free_slot_longer({ hours: hoursRead(2) }))).toBeVisible())
+    await waitFor(() => expect(dlg.getByText(asRead(m.free_slot_longer({ hours: fmtHours(2) })))).toBeVisible())
     await expect(dlg.queryByText(m.free_slot_none())).toBeNull()
   },
 }
@@ -470,7 +474,7 @@ export const FreeSlotPastFullWeeks: Story = {
     const inside = mondayOf(nowMinsk()) + 14 * DAY + 14 * HOUR
     const text = m.free_slot_inside({ when: `${fmtDay(inside)} ${hm(inside)}–${hm(inside + HOUR)}` })
     await waitFor(() => expect(dlg.getByText(text)).toBeVisible())
-    const sooner = m.free_slot_sooner({ when: '§', hours: hoursRead(16), budget: hoursRead(12) }).split('§')
+    const sooner = asRead(m.free_slot_sooner({ when: '§', hours: fmtHours(16), budget: fmtHours(12) })).split('§')
     await expect(dlg.getByText((line) => sooner.every((part) => line.includes(part)))).toBeVisible()
     const moves = dlg.getAllByRole('button', { name: m.free_slot_move() })
     await expect(moves).toHaveLength(2)
@@ -1120,7 +1124,7 @@ export const AnEndTimeBeforeTheStartEndsTheNextDay: Story = {
     await typeDateTime(dateTimeField(document.body, m.field_start_time()), '23:00')
     await typeDateTime(dateTimeField(document.body, m.field_end_time()), '01:00')
     await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-05')
-    await expect(body.getByText(m.field_ends_next_day({ length: fmtDuration(2 * HOUR) }))).toBeVisible()
+    await expect(body.getByText(asRead(m.field_ends_next_day({ length: fmtDuration(2 * HOUR) })))).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({ start: '2026-12-04T23:00', end: '2026-12-05T01:00' })
   },

@@ -2,14 +2,12 @@ import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, HOUR, isSession, MIN_LOGGED, parseLocal } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { WeekReviewDialog } from './WeekReviewDialog'
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/WeekReviewDialog',
@@ -69,7 +67,7 @@ export const MissedMovedOverTheBudget: Story = {
     await userEvent.click(await body.findByRole('button', { name: m.session_actions({ title: missedOne.title }) }))
     await userEvent.click(await body.findByRole('menuitem', { name: m.move_next_free() }))
     await expect(args.actions?.move).toHaveBeenCalledWith(expect.objectContaining({ uid: missedOne.uid }))
-    const over = await body.findByText(m.moved_over_week({ hours: hoursRead(2) }))
+    const over = await body.findByText(asRead(m.moved_over_week({ hours: fmtHours(2) })))
     await expect(over.closest('[role="status"]')).toHaveTextContent(m.moved_to({ when: '' }).trim())
   },
 }

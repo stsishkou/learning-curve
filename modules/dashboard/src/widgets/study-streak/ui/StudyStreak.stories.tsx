@@ -2,6 +2,7 @@ import { m } from '@lc/i18n/messages'
 import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
 import { fixtureBase, fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { weekStreak } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -60,8 +61,8 @@ export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     const streak = weekStreak(args.plan, fixtureNow)
-    await expect(canvas.getByText(m.dash_weeks({ count: streak.current }))).toBeVisible()
-    await expect(canvas.getByText(m.streak_spare_ready())).toBeVisible()
+    await expect(canvas.getByText(asRead(m.dash_weeks({ count: streak.current })))).toBeVisible()
+    await expect(canvas.getByText(asRead(m.streak_spare_ready()))).toBeVisible()
     const met = streak.weeks.filter((w) => w.state === 'met').length
     await expect(canvasElement.querySelectorAll('[data-week="met"]')).toHaveLength(met)
     // The legend names every mark a week can have: in the run, kept by the spare, under way
@@ -79,7 +80,7 @@ export const SpareWeek: Story = {
     const streak = weekStreak(args.plan, SPARE_NOW)
     await expect(streak.weeks.map((w) => w.state)).toContain('spare')
     await expect(canvasElement.querySelector('[data-week="spare"]')).not.toBeNull()
-    await expect(within(canvasElement).getByText(m.dash_weeks({ count: streak.current }))).toBeVisible()
+    await expect(within(canvasElement).getByText(asRead(m.dash_weeks({ count: streak.current })))).toBeVisible()
     await expect(canvasElement.querySelector('[data-streak="lines"]')?.textContent).not.toContain(
       m.streak_spare_ready(),
     )
@@ -97,8 +98,8 @@ export const RunEnded: Story = {
     const canvas = within(canvasElement)
     const streak = weekStreak(args.plan, ENDED_NOW)
     await expect(streak.current).toBe(0)
-    await expect(canvas.getByText(m.dash_weeks({ count: 0 }))).toBeVisible()
-    await expect(canvas.getByText(m.streak_best({ weeks: m.dash_weeks({ count: streak.best }) }))).toBeVisible()
+    await expect(canvas.getByText(asRead(m.dash_weeks({ count: 0 })))).toBeVisible()
+    await expect(canvas.getByText(asRead(m.streak_best({ weeks: m.dash_weeks({ count: streak.best }) })))).toBeVisible()
     await expect(canvasElement.querySelector('[data-streak="run"] svg')?.getAttribute('class')).toContain('text-muted')
     await expectNoRed(canvasElement)
   },

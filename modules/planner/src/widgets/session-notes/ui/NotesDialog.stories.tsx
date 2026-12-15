@@ -1,6 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { notesByKey, type DeletedNote, type ImportRow, type SessionNote } from '@lc/plan-domain/notes'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -208,9 +209,9 @@ export const DeletedNotes: Story = {
     const ui = within(canvasElement)
     const bin = await ui.findByRole('region', { name: m.notes_deleted_group() })
     await expect(bin).toHaveTextContent(third.title)
-    await expect(bin).toHaveTextContent(m.trash_days_left({ count: 30 }))
+    await expect(bin).toHaveTextContent(asRead(m.trash_days_left({ count: 30 })))
     await expect(bin).toHaveTextContent(m.notes_deleted_no_session())
-    await expect(bin).toHaveTextContent(m.trash_days_left({ count: 3 }))
+    await expect(bin).toHaveTextContent(asRead(m.trash_days_left({ count: 3 })))
     const row = within(bin).getByText(third.title).closest('li')
     if (!row) throw new Error('No row for the deleted note')
     await userEvent.click(within(row).getByText(third.title))

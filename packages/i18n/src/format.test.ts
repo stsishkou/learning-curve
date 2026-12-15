@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import en from '../messages/en.json'
+import es from '../messages/es.json'
+import ru from '../messages/ru.json'
 import { dowShort, fmtDay, fmtDirection, fmtFactor, fmtHours, fmtRatio, fmtShort } from './format'
 import { m } from './paraglide/messages.js'
 import { overwriteGetLocale } from './paraglide/runtime.js'
@@ -208,6 +211,23 @@ describe('a number and its unit', () => {
       overwriteGetLocale(() => locale)
       expect(`−${fmtHours(30)}`).toBe(hour)
       expect(m.dash_days({ count: 5 })).toBe(day)
+    }
+  })
+
+  test('no message parts a number from its unit of time, or from a percent sign, with a breaking space', () => {
+    const units = [
+      'ч час часа часов часами мин минут минуты минуту секунд секунды',
+      'д дн день дня дней нед неделя недели недель неделю',
+      'h hour hours min minute minutes second seconds d day days wk week weeks',
+      'hora horas minuto minutos segundo segundos día días sem semana semanas %',
+    ].flatMap((words) => words.split(' '))
+    // A digit, or a placeholder a number fills, then a plain space and a whole unit: «{count} дн.», «4 hours», «95 %»
+    const parted = new RegExp(`(?:\\d|\\{\\w+\\}) (?:${units.join('|')})(?![\\p{L}\\d])`, 'u')
+    for (const messages of [ru, en, es]) {
+      const found = Object.entries(messages)
+        .filter(([, value]) => parted.test(JSON.stringify(value)))
+        .map(([key]) => key)
+      expect(found).toEqual([])
     }
   })
 })

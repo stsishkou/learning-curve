@@ -2,6 +2,7 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, deadlineOf, isSession, parseLocal, type EventKind, type Plan, type PlanEvent, ymd } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -138,7 +139,7 @@ export const SessionsOnTheDeadlineDay: Story = {
     ).length
     await expect(late).toBeGreaterThan(0)
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(m.runway_plan_late({ days: 1 }))).toBeVisible()
+    await expect(canvas.getByText(asRead(m.runway_plan_late({ days: 1 })))).toBeVisible()
     await expect(canvas.getByText(m.runway_late({ count: late }))).toBeVisible()
   },
 }

@@ -20,7 +20,7 @@ import { focusSnapshot, EMPTY_FOCUS, reduceFocus, type FocusCommand, type FocusS
 import { coursePace, forecastAccuracy } from '@lc/plan-domain/insights'
 import { afterFinish, type NoteSection, type SessionNote } from '@lc/plan-domain/notes'
 import { INPUT } from '@lc/ui'
-import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
+import { asRead, clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -222,7 +222,7 @@ export const AdjustAfterFinish: Story = {
     await userEvent.click(body.getByRole('button', { name: m.focus_log_time({ time: fmtDuration(50 * MINUTE) }) }))
     await expect(args.onChange).toHaveBeenLastCalledWith({ type: 'event.patch', uid: open.uid, patch: { actual: 50 } })
     const logged = m.focus_logged({ title: open.title, time: fmtDuration(50 * MINUTE) })
-    await expect(await canvas.findByText(logged)).toBeVisible()
+    await expect(await canvas.findByText(asRead(logged))).toBeVisible()
   },
 }
 
@@ -260,7 +260,7 @@ export const FinishShowsPause: Story = {
       name: m.focus_check_all({ time: fmtDuration(20 * MINUTE) }),
     })
     if (all) await userEvent.click(all)
-    await expect(await canvas.findByText(m.spent_paused({ time: fmtDuration(10 * MINUTE) }))).toBeVisible()
+    await expect(await canvas.findByText(asRead(m.spent_paused({ time: fmtDuration(10 * MINUTE) })))).toBeVisible()
   },
 }
 
@@ -282,11 +282,6 @@ const paceOf = (plan: Plan, calendar: string) => {
   return pace
 }
 const alike = paceOf(slower, nextStudy.calendar).logged
-/**
- * Text as Testing Library reads it off the page: its default normalizer turns the no-break space that `Intl` puts
- * before `%` in Russian into a plain one in the page's text, but not in the text it is asked to find.
- */
-const asRead = (text: string) => text.replaceAll('\u00a0', ' ')
 const hiddenGlass = () => {
   clearFocus()
   localStorage.setItem('learning-curve:focus-breaks', JSON.stringify({ mode: 'session', face: 'none' }))
@@ -758,7 +753,7 @@ export const TheNextBreakOnTheGridAndTheStrip: Story = {
     await waitFor(() => expect(canvasElement.querySelector('[data-break]')).not.toBeNull())
     const squares = [...canvasElement.querySelectorAll('[data-minute]')]
     await expect(squares.findIndex((el) => el.hasAttribute('data-break'))).toBe(24)
-    await expect(within(canvasElement).getByText(m.focus_break_in({ minutes: 15 }))).toBeVisible()
+    await expect(within(canvasElement).getByText(asRead(m.focus_break_in({ minutes: 15 })))).toBeVisible()
     await choose(canvasElement, m.focus_face_strip())
     await waitFor(() => expect(canvasElement.querySelector('[data-tick="break"]')).not.toBeNull())
   },
@@ -882,7 +877,7 @@ export const FinishedBookRest: Story = {
     await expect(parseLocal(change.end) - parseLocal(change.start)).toBe(35 * MINUTE)
     await expect(parseLocal(change.start)).toBeGreaterThanOrEqual(parseLocal(nextStudy.end))
     const booked = m.focus_rest_booked({ time: dayTime(parseLocal(change.start)), minutes: 35 })
-    await expect(await canvas.findByText(booked)).toBeVisible()
+    await expect(await canvas.findByText(asRead(booked))).toBeVisible()
     await expect(canvas.queryByRole('button', { name: m.focus_unfinished_open() })).toBeNull()
   },
 }
@@ -903,7 +898,7 @@ export const BookRestEndsUndo: Story = {
     const change = changesOf(args.onChange).at(-1)
     if (change?.type !== 'session.continue') throw new Error('The rest was not booked with session.continue')
     const booked = m.focus_rest_booked({ time: dayTime(parseLocal(change.start)), minutes: 35 })
-    await expect(await canvas.findByText(booked)).toBeVisible()
+    await expect(await canvas.findByText(asRead(booked))).toBeVisible()
     await expect(canvas.queryByRole('button', { name: m.undo() })).toBeNull()
   },
 }
@@ -997,7 +992,7 @@ export const SittingInHand: Story = {
     const group = groupOf(inHand, restOfStopped.uid)
     if (!group) throw new Error('The sitting has no group')
     await waitFor(() => glassOf(canvasElement))
-    const before = m.focus_before_sitting({ done: 45, total: 60 })
+    const before = asRead(m.focus_before_sitting({ done: 45, total: 60 }))
     await expect(canvas.getByText(before)).toBeVisible()
     await expect(canvas.getByRole('img', { name: sittingLabel(group) })).toBeVisible()
     await choose(canvasElement, m.focus_face_none())
@@ -1059,7 +1054,7 @@ export const ContinueOpen: Story = {
     })
     await expect(await canvas.findByRole('button', { name: PAUSE })).toBeVisible()
     await expect(canvas.getByRole('heading', { level: 2, name: leftOpenRoot.title })).toBeVisible()
-    await expect(canvas.getByText(m.focus_before_sitting({ done: 40, total: 60 }))).toBeVisible()
+    await expect(canvas.getByText(asRead(m.focus_before_sitting({ done: 40, total: 60 })))).toBeVisible()
     await expect(canvas.queryByRole('list', { name: m.unfinished_row() })).toBeNull()
   },
 }

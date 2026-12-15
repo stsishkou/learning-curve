@@ -20,6 +20,7 @@ import {
   fixtureWorkedNow,
 } from '@lc/plan-domain/fixtures'
 import { finishRange, forecastGap, paceForecast, planStats, scheduleStatus, weekShare } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -27,8 +28,6 @@ import { CARD_ID } from '../../../shared/ui'
 import { StatTiles } from './StatTiles'
 
 const stats = planStats(fixturePlan, fixtureNow)
-/** A message as Testing Library reads the page: a no-break space is a space to it */
-const plain = (text: string) => text.replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Dashboard/Widgets/StatTiles',
@@ -47,9 +46,9 @@ type Story = StoryObj<typeof meta>
  */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(plain(m.dash_days({ count: 28 })))).toBeVisible()
+    await expect(within(canvasElement).getByText(asRead(m.dash_days({ count: 28 })))).toBeVisible()
     await expect(
-      within(canvasElement).getByText(m.dash_forecast_vs_target_plan({ verdict: m.gap_spare({ count: 6 }) })),
+      within(canvasElement).getByText(asRead(m.dash_forecast_vs_target_plan({ verdict: m.gap_spare({ count: 6 }) }))),
     ).toBeVisible()
   },
 }
@@ -66,7 +65,7 @@ export const MeasuredForecast: Story = {
   args: { plan: logged, stats: planStats(logged, fixtureNow) },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(m.dash_forecast_vs_target({ verdict: m.gap_spare({ count: 6 }) })),
+      within(canvasElement).getByText(asRead(m.dash_forecast_vs_target({ verdict: m.gap_spare({ count: 6 }) }))),
     ).toBeVisible()
   },
 }
@@ -149,8 +148,8 @@ export const BehindThePlan: Story = {
     const hours = (parseLocal(missed.end) - parseLocal(missed.start)) / 3_600_000
     const tile = within(canvasElement).getByText(m.dash_done_vs_plan()).parentElement
     if (!tile) throw new Error('no tile')
-    await expect(within(tile).getByText(plain(`▼ −${m.dash_days({ count: late })}`))).toBeVisible()
-    await expect(within(tile).getByText(plain(m.dash_in_hours({ hours: `−${fmtHours(hours)}` })))).toBeVisible()
+    await expect(within(tile).getByText(asRead(`▼ −${m.dash_days({ count: late })}`))).toBeVisible()
+    await expect(within(tile).getByText(asRead(m.dash_in_hours({ hours: `−${fmtHours(hours)}` })))).toBeVisible()
     await expect(within(tile).getByRole('button', { name: m.catchup() })).toBeVisible()
   },
 }
@@ -199,7 +198,7 @@ function workedNote(): { verdict: string; note: string } {
   const verdict = gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time()
   return {
     verdict,
-    note: plain(m.dash_forecast_vs_target_week({ share: fmtPercent(0.6), verdict })),
+    note: asRead(m.dash_forecast_vs_target_week({ share: fmtPercent(0.6), verdict })),
   }
 }
 

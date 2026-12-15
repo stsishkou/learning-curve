@@ -5,15 +5,13 @@ import { fixtureNow, fixturePlan, intakeCourses, recordedRead } from '@lc/plan-d
 import { newCoursePace } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { defaultStudyHours } from '@lc/plan-domain/rebalance'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { NewCourseDialog } from './NewCourseDialog'
 
 const MODULES = ['Graphs and state — 1h 30m', 'Tools — 1h', 'Lab: A tool-calling agent — 1h 30m'].join('\n')
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/NewCourseDialog',
@@ -43,7 +41,7 @@ export const PasteAndAdd: Story = {
     await userEvent.type(body.getByLabelText(m.course_modules()), MODULES)
     await expect(
       await body.findByText(
-        `${m.course_modules_count({ count: 3 })}, ${hoursRead(5)} · ${m.course_labs({ count: 1 })}`,
+        asRead(`${m.course_modules_count({ count: 3 })}, ${fmtHours(5)} · ${m.course_labs({ count: 1 })}`),
         {
           exact: false,
         },
@@ -269,7 +267,7 @@ export const RefusedAndFailedReads: Story = {
       // oxlint-disable-next-line no-await-in-loop -- one read after another in the same form
       await userEvent.click(body.getByRole('button', { name: m.course_read() }))
       // oxlint-disable-next-line no-await-in-loop -- one read after another in the same form
-      await expect(await body.findByText(line, { exact: false })).toBeInTheDocument()
+      await expect(await body.findByText(asRead(line), { exact: false })).toBeInTheDocument()
     }
     await expect(body.queryByText(/Internal server error|address is required/)).toBeNull()
     await expect(body.getByLabelText(m.course_link())).toHaveValue('https://timeout.test/course')
@@ -323,7 +321,7 @@ export const PaceShown: Story = {
     await userEvent.type(field, '1.5')
     await expect(body.getByText(m.course_pace_own(), { exact: false })).toBeInTheDocument()
     await expect(
-      body.getByText(`${m.course_modules_count({ count: 1 })}, ${hoursRead(6)}`, { exact: false }),
+      body.getByText(asRead(`${m.course_modules_count({ count: 1 })}, ${fmtHours(6)}`), { exact: false }),
     ).toBeInTheDocument()
   },
 }

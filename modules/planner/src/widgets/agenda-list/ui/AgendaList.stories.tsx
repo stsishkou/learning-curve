@@ -13,6 +13,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -72,7 +73,7 @@ export const TookLongerPointsUp: Story = {
       throw new Error('The first done session must be planned shorter than the 75 minutes it took')
     }
     const took = `${m.grid_took({ time: fmtDuration(75 * 60_000) })} ▲`
-    await expect(within(canvasElement).getByText(took)).toBeVisible()
+    await expect(within(canvasElement).getByText(asRead(took))).toBeVisible()
   },
 }
 

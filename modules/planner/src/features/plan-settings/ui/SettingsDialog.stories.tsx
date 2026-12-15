@@ -3,13 +3,11 @@ import { m } from '@lc/i18n/messages'
 import { HOUR, parseLocal, studyTimeOf, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { studyHoursOffer } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { SettingsDialog } from './SettingsDialog'
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/SettingsDialog',
@@ -155,7 +153,9 @@ export const RealHoursFillTheEditor: Story = {
       within(hint).getByText(m.study_hours_real({ hours: '09:30–14:00, 15:00–18:00, 23:00–02:30' })),
     ).toBeInTheDocument()
     await expect(
-      within(hint).getByText(m.study_hours_week({ before: hoursRead(15), after: hoursRead(55) }), { exact: false }),
+      within(hint).getByText(asRead(m.study_hours_week({ before: fmtHours(15), after: fmtHours(55) })), {
+        exact: false,
+      }),
     ).toBeInTheDocument()
     await expect(within(hint).getByText(m.study_hours_night(), { exact: false })).toBeInTheDocument()
     await userEvent.click(within(hint).getByRole('button', { name: m.study_hours_apply() }))

@@ -19,6 +19,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { OtherEvent } from '@lc/plan-domain/sync'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
@@ -33,9 +34,6 @@ function month(offset: number, plan: Plan = fixturePlan) {
   const items = occurrences(plan, gridStart, gridStart + weeks * 7 * DAY, new Set())
   return { monthStart, gridStart, weeks, items }
 }
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Widgets/MonthGrid',
@@ -84,7 +82,7 @@ export const OtherCalendars: Story = {
       .filter((o) => startOfDay(o.s) === otherDay && countsToBudget(o))
       .reduce((sum, o) => sum + durationHours(o), 0)
     const hours = cell.querySelector(`[data-tip="${m.study_that_day()}"]`)
-    if (study > 0) await expect(hours).toHaveTextContent(hoursRead(study))
+    if (study > 0) await expect(hours).toHaveTextContent(asRead(fmtHours(study)))
     else await expect(hours).toBeNull()
     const [first] = shown
     if (!(first instanceof HTMLElement)) throw new Error('No event of an other calendar')

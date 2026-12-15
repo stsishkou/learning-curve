@@ -29,6 +29,7 @@ import {
   weekShare,
   workedWeeks,
 } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -58,9 +59,6 @@ const loggedAt = (ratios: number[]): Plan => {
     }),
   }
 }
-
-/** Text as the page reads: Testing Library turns a no-break space into a plain one. */
-const asRead = (text: string) => text.replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Dashboard/Widgets/PaceForecast',
@@ -303,11 +301,15 @@ export const ForecastAgainstTheTarget: Story = {
     if (certs === null || llm === null || python === null) throw new Error('every course has a forecast')
     await expect(rowOf('certs').getByText(asRead(m.target_deadline({ date: day('2026-12-30') })))).toBeVisible()
     await expect(
-      rowOf('certs').getByText(certs < 0 ? `▼ ${m.gap_late({ count: -certs })}` : `▲ ${m.gap_spare({ count: certs })}`),
+      rowOf('certs').getByText(
+        asRead(certs < 0 ? `▼ ${m.gap_late({ count: -certs })}` : `▲ ${m.gap_spare({ count: certs })}`),
+      ),
     ).toBeVisible()
     await expect(rowOf('hfllm').getByText(asRead(m.target_planned({ date: day('2027-02-28') })))).toBeVisible()
     await expect(
-      rowOf('hfllm').getByText(llm < 0 ? `▼ ${m.gap_late({ count: -llm })}` : `▲ ${m.gap_spare({ count: llm })}`),
+      rowOf('hfllm').getByText(
+        asRead(llm < 0 ? `▼ ${m.gap_late({ count: -llm })}` : `▲ ${m.gap_spare({ count: llm })}`),
+      ),
     ).toBeVisible()
     // Without a target the forecast is measured against the course's own plan.
     const planVerdict =
@@ -316,7 +318,7 @@ export const ForecastAgainstTheTarget: Story = {
         : python > 0
           ? `▲ ${m.forecast_early({ count: python })}`
           : `✓ ${m.forecast_on_time()}`
-    await expect(rowOf('pypy').getByText(planVerdict)).toBeVisible()
+    await expect(rowOf('pypy').getByText(asRead(planVerdict))).toBeVisible()
     await expect(rowOf('pypy').queryByText(/дедлайн|плановому|deadline|planned finish/)).toBeNull()
   },
 }

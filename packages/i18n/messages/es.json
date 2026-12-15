@@ -95,8 +95,8 @@
         "budgetPlural"
       ],
       "match": {
-        "budgetPlural=one": "{total} de {budget} hora",
-        "budgetPlural=*": "{total} de {budget} horas"
+        "budgetPlural=one": "{total} de {budget}\u00a0hora",
+        "budgetPlural=*": "{total} de {budget}\u00a0horas"
       }
     }
   ],
@@ -216,7 +216,7 @@
   "repeat_ends_count": "Tras un número de veces",
   "repeat_count": "Veces",
   "repeat_text_weekly": "cada semana: {days}",
-  "repeat_text_every": "cada {weeks} semanas: {days}",
+  "repeat_text_every": "cada {weeks}\u00a0semanas: {days}",
   "repeat_text_until": "{rule}, hasta el {date}",
   "repeat_text_count": "{rule}, {count} veces",
   "repeat_scope_change": "Cambiar el evento que se repite",
@@ -258,7 +258,7 @@
   "howto_single": "El archivo contiene todos los eventos seleccionados: impórtalo en el calendario que quieras.",
   "download_ics": "Descargar .ics",
   "export_done_single": "Se descargó {name}.",
-  "full_day": "24 horas",
+  "full_day": "24\u00a0horas",
   "full_day_hint": "Mostrar todas las horas del día, no solo las que tienen eventos",
   "calendar_display": "Visualización del calendario",
   "expand": "Ampliar",
@@ -385,10 +385,10 @@
   "plan_map": "Mapa del plan",
   "plan_map_week": "Semana del {date}: {hours}",
   "plan_map_hint": "Cada barra son las horas de estudio de una semana, roja si supera el presupuesto de {budget}. Cada celda es un día con el color de su curso principal; pálida significa todo hecho.",
-  "duration_d": "{count} d",
-  "duration_m": "{minutes} min",
-  "duration_hm": "{hours} h {minutes} min",
-  "duration_h": "{hours} h",
+  "duration_d": "{count}\u00a0d",
+  "duration_m": "{minutes}\u00a0min",
+  "duration_hm": "{hours}\u00a0h {minutes}\u00a0min",
+  "duration_h": "{hours}\u00a0h",
   "insights": "Resumen",
   "tab_week": "Semana",
   "tab_courses": "Cursos",
@@ -403,7 +403,7 @@
   "theme_light": "Claro",
   "theme_dark": "Oscuro",
   "trash": "Papelera",
-  "trash_hint": "Lo eliminado se guarda {days} días y se puede restaurar; después se borra definitivamente.",
+  "trash_hint": "Lo eliminado se guarda {days}\u00a0días y se puede restaurar; después se borra definitivamente.",
   "trash_empty": "La papelera está vacía.",
   "trash_select_all": "Seleccionar todo",
   "trash_restore_selected": "Restaurar lo seleccionado: {count}",
@@ -427,7 +427,7 @@
   ],
   "trash_empty_now": "Vaciar la papelera",
   "trash_restore_all": "Restaurar todo",
-  "trash_days_left": "quedan {count} d",
+  "trash_days_left": "quedan {count}\u00a0d",
   "restore": "Restaurar",
   "trashed": "En la papelera: {name}",
   "calendar_cleared": "Eventos de «{name}» en la papelera",
@@ -438,11 +438,11 @@
   "nudge_day_back": "Un día antes",
   "nudge_day_forward": "Un día después",
   "nudge_time": "Hora",
-  "nudge_earlier": "30 minutos antes",
-  "nudge_later": "30 minutos después",
+  "nudge_earlier": "30\u00a0minutos antes",
+  "nudge_later": "30\u00a0minutos después",
   "nudge_length": "Duración",
-  "nudge_shorter": "30 minutos menos",
-  "nudge_longer": "30 minutos más",
+  "nudge_shorter": "30\u00a0minutos menos",
+  "nudge_longer": "30\u00a0minutos más",
   "move_to": "Mover",
   "move_ends_next_day": "Terminará al día siguiente, a las {time}",
   "turn_soon_back": "Mantén para ir antes",
@@ -551,8 +551,8 @@
   "dash_on_track": "según el plan",
   "dash_done_vs_plan": "Hecho frente al plan",
   "dash_in_hours": "en horas del plan: {hours}",
-  "gap_late": "{count} d de retraso",
-  "gap_spare": "{count} d de margen",
+  "gap_late": "{count}\u00a0d de retraso",
+  "gap_spare": "{count}\u00a0d de margen",
   "gap_on_time": "a tiempo",
   "gap_unknown": "desconocido",
   "target_deadline": "hasta la fecha límite, {date}",
@@ -603,9 +603,9 @@
   "shift_all": "Todos los calendarios",
   "shift_from": "Desde",
   "shift_days": "Cuántos días",
-  "shift_week_later": "+1 semana",
-  "shift_day_later": "+1 día",
-  "shift_week_earlier": "−1 semana",
+  "shift_week_later": "+1\u00a0semana",
+  "shift_day_later": "+1\u00a0día",
+  "shift_week_earlier": "−1\u00a0semana",
   "shift_count": "Sesiones que se moverán: {count}",
   "reschedule": "Reprogramar",
   "reschedule_hint": "Desplaza las sesiones pendientes por días u horas, o reprograma uno o varios cursos: más sesiones al día para terminar antes, menos para aliviar las semanas, o de forma pareja hasta su fecha límite. Las sesiones hechas no se mueven; cualquier cambio se puede deshacer desde el historial.",
@@ -613,15 +613,15 @@
   "reschedule_move": "Mover",
   "reschedule_rebalance": "Reprogramar",
   "reschedule_hours": "Cuántas horas",
-  "reschedule_hour_later": "+1 h",
-  "reschedule_hour_earlier": "−1 h",
+  "reschedule_hour_later": "+1\u00a0h",
+  "reschedule_hour_earlier": "−1\u00a0h",
   "reschedule_deadline": "Fecha límite",
   "reschedule_deadline_hint": "Terminar antes de este día; queda como fecha límite del calendario",
   "reschedule_rhythm": "Cadencia",
-  "reschedule_rhythm_1_3": "1 cada 3 días",
-  "reschedule_rhythm_1_2": "1 cada 2 días",
+  "reschedule_rhythm_1_3": "1 cada 3\u00a0días",
+  "reschedule_rhythm_1_2": "1 cada 2\u00a0días",
   "reschedule_rhythm_1": "1 al día",
-  "reschedule_rhythm_3_2": "3 en 2 días",
+  "reschedule_rhythm_3_2": "3 en 2\u00a0días",
   "reschedule_rhythm_2": "2 al día",
   "reschedule_rhythm_3": "3 al día",
   "reschedule_finish_by": "Terminar antes del",
@@ -640,7 +640,7 @@
   "timeline_finish_stays": "el final sigue el {day}",
   "help_timeline_title": "Cronograma",
   "help_timeline": "Cada curso en su color, de su primera a su última sesión: un punto es una sesión, relleno si está hecha, hueco si se omitió, con un anillo rojo si está sin marcar. ◆ es la fecha límite del curso, el rayado es el margen antes de ella y el rojo después, el retraso. Bajo los meses cada semana tiene sus horas de estudio frente al presupuesto: una barra roja es una semana por encima de él y una marca azul, dónde estaba la semana antes del borrador.\nArrastra un curso para mover por semanas sus sesiones sin hacer, con las sin marcar y su fecha límite, su inicio para empezar más tarde y terminar el mismo día, su final para reprogramarlo hacia un nuevo fin, ◆ para mover la fecha límite; o elige un curso y cámbialo en el panel. Los cambios se reúnen en un borrador dibujado sobre el plan tal como está: una línea discontinua muestra dónde estaba el curso. Revisa el borrador y luego aplícalo o descártalo.",
-  "reschedule_over_budget": "Puede pasar de {hours} h a la semana",
+  "reschedule_over_budget": "Puede pasar de {hours}\u00a0h a la semana",
   "reschedule_ends": "Termina: {day} (antes {before})",
   "reschedule_peak": "semana más cargada: {hours}",
   "reschedule_moves": [
@@ -670,8 +670,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} semana por encima del presupuesto",
-        "countPlural=*": "{count} semanas por encima del presupuesto"
+        "countPlural=one": "{count}\u00a0semana por encima del presupuesto",
+        "countPlural=*": "{count}\u00a0semanas por encima del presupuesto"
       }
     }
   ],
@@ -792,8 +792,8 @@
   "history_done_many": "Marcadas como hechas: {count}",
   "spent_label": "Tiempo real",
   "spent_planned": "previsto {time}",
-  "spent_less": "15 minutos menos",
-  "spent_more": "15 minutos más",
+  "spent_less": "15\u00a0minutos menos",
+  "spent_more": "15\u00a0minutos más",
   "spent_hint": "Con este tiempo se calculan tu ritmo y la previsión de fin.",
   "spent_not_logged": "sin registrar",
   "spent_as_planned": "Lo previsto",
@@ -841,7 +841,7 @@
   "dash_strip_n_typical": "n {count} · sesión típica {ratio}",
   "dash_strip_n_wait": "n {count} · sesión típica desde {min} registradas",
   "dash_strip_typical_label": "sesión típica",
-  "dash_strip_interval_label": "intervalo del 95 %",
+  "dash_strip_interval_label": "intervalo del 95\u00a0%",
   "dash_strip_of_planned": "de {time} previstos",
   "dash_strip_plan": "el plan",
   "kind_study": "estudio",
@@ -853,18 +853,18 @@
   "dash_strip_logged": "Registrado",
   "dash_strip_ratio": "Real ÷ plan",
   "help_strip_title": "Cada sesión frente a su plan",
-  "help_strip": "Cada sesión con tiempo registrado es una marca: un círculo para una sesión de estudio, un triángulo para un laboratorio, un cuadrado para un repaso. Su lugar es el tiempo que llevó dividido por su plan, en una escala donde ×2 y ×0,5 quedan igual de lejos de la línea del plan. Desde 6 sesiones registradas un curso muestra también su sesión típica, el rombo, con la franja en la que está con un 95 % de certeza; con menos, un resumen sería una conjetura. Pasa el puntero por una marca para ver su sesión, o llega a una fila con Tab y recórrela con las flechas, Inicio y Fin; la tabla bajo el gráfico las lista todas.",
+  "help_strip": "Cada sesión con tiempo registrado es una marca: un círculo para una sesión de estudio, un triángulo para un laboratorio, un cuadrado para un repaso. Su lugar es el tiempo que llevó dividido por su plan, en una escala donde ×2 y ×0,5 quedan igual de lejos de la línea del plan. Desde 6 sesiones registradas un curso muestra también su sesión típica, el rombo, con la franja en la que está con un 95\u00a0% de certeza; con menos, un resumen sería una conjetura. Pasa el puntero por una marca para ver su sesión, o llega a una fila con Tab y recórrela con las flechas, Inicio y Fin; la tabla bajo el gráfico las lista todas.",
   "dash_trend_title": "La sesión típica con el tiempo",
-  "dash_trend_hint": "La línea es la sesión típica del curso tras cada una registrada; la franja, dónde está con un 95 % de certeza. Si la franja se estrecha, la estimación se asienta; si la línea se aleja de ×1, el plan se desvía del trabajo.",
+  "dash_trend_hint": "La línea es la sesión típica del curso tras cada una registrada; la franja, dónde está con un 95\u00a0% de certeza. Si la franja se estrecha, la estimación se asienta; si la línea se aleja de ×1, el plan se desvía del trabajo.",
   "dash_trend_none": "Ninguna sesión tiene aún tiempo registrado. La línea de un curso empieza con {min} registradas.",
   "dash_trend_wait": "La línea empieza cuando haya {min} registradas: faltan {left}.",
   "dash_trend_from": "con n {count} era {ratio}",
   "dash_trend_axis": "En horizontal: cuántas sesiones del curso se habían registrado hasta entonces.",
   "dash_trend_table": "Las líneas en tabla",
   "dash_trend_typical": "Sesión típica",
-  "dash_trend_interval": "Intervalo del 95 %",
+  "dash_trend_interval": "Intervalo del 95\u00a0%",
   "help_trend_title": "La sesión típica con el tiempo",
-  "help_trend": "Cada curso con tiempo registrado tiene su propio panel. En horizontal, cuántas de sus sesiones están registradas; en vertical, su sesión típica en ese momento: la media geométrica de real ÷ previsto, en una escala logarítmica común a todos los paneles. La franja es el intervalo del 95 %: ancha al principio, se estrecha cuando las sesiones registradas coinciden. Una línea que se mantiene lejos de ×1 es un sesgo duradero del plan y no el azar, y un motivo para cambiar la duración de las próximas sesiones. La línea empieza con 6 registradas: con menos no hay intervalo. Pasa el puntero por un panel para leer sus valores, o llega a él con Tab y recorre la línea con las flechas, Inicio y Fin; la tabla bajo los paneles los lista todos.",
+  "help_trend": "Cada curso con tiempo registrado tiene su propio panel. En horizontal, cuántas de sus sesiones están registradas; en vertical, su sesión típica en ese momento: la media geométrica de real ÷ previsto, en una escala logarítmica común a todos los paneles. La franja es el intervalo del 95\u00a0%: ancha al principio, se estrecha cuando las sesiones registradas coinciden. Una línea que se mantiene lejos de ×1 es un sesgo duradero del plan y no el azar, y un motivo para cambiar la duración de las próximas sesiones. La línea empieza con 6 registradas: con menos no hay intervalo. Pasa el puntero por un panel para leer sus valores, o llega a él con Tab y recorre la línea con las flechas, Inicio y Fin; la tabla bajo los paneles los lista todos.",
   "dash_modules_title": "Módulos: real frente al plan",
   "dash_modules_count": "con resultado: {count}",
   "dash_modules_hint": "El plan estimó módulos, no sesiones: una sesión puede acabar a tiempo y dejar el objetivo de su módulo a otra añadida. Aquí están las horas con que se planificó cada módulo al principio frente a las registradas en todas sus sesiones, añadidas incluidas. El resultado aparece cuando todas las sesiones del módulo están hechas con tiempo registrado y la última cumplió su objetivo.",
@@ -883,9 +883,9 @@
   "focus_unfinished_book": "Sin terminar: reservar el resto",
   "focus_unfinished_open": "Sin terminar: dejarla abierta",
   "focus_unfinished_done": "Marcado: sigue la próxima vez",
-  "focus_rest_booked": "Reservada: {time}, {minutes} min",
+  "focus_rest_booked": "Reservada: {time}, {minutes}\u00a0min",
   "focus_goal_met_drop": "Objetivo cumplido: quitar el resto",
-  "focus_before_sitting": "{done} de {total} min antes de esta sesión",
+  "focus_before_sitting": "{done} de {total}\u00a0min antes de esta sesión",
   "focus_check_title": "¿Estuviste trabajando todo este tiempo?",
   "focus_check_hint": "El cronómetro contó {time} frente a un plan de {planned}.",
   "focus_check_overnight": "También siguió pasada la medianoche.",
@@ -898,8 +898,8 @@
   "focus_log_time": "Registrar {time}",
   "focus_adjust": "Corregir el tiempo",
   "focus_undone": "Deshecho: el cronómetro vuelve a tener {time}",
-  "forecast_late": "{count} d más tarde de lo previsto",
-  "forecast_early": "{count} d antes de lo previsto",
+  "forecast_late": "{count}\u00a0d más tarde de lo previsto",
+  "forecast_early": "{count}\u00a0d antes de lo previsto",
   "forecast_on_time": "a tiempo",
   "dash_forecast_title": "Previsión a tu ritmo",
   "dash_forecast_hint": "Cuánto dura en realidad una hora del plan, según el tiempo registrado, y cuándo terminará el resto a ese ritmo.",
@@ -917,7 +917,7 @@
   "dash_forecast_no_range": "sin rango",
   "dash_forecast_no_range_card": "Previsión sin rango: uno de cada diez futuros simulados no termina en tres años.",
   "dash_forecast_range_all": "según los registros de todos los cursos",
-  "dash_forecast_week_budget": "Una semana de la previsión cumple todo su plan. Desde {needed} semanas completas, la previsión toma la parte del plan que sus semanas cumplen de verdad; han pasado {count} de {needed} semanas.",
+  "dash_forecast_week_budget": "Una semana de la previsión cumple todo su plan. Desde {needed}\u00a0semanas completas, la previsión toma la parte del plan que sus semanas cumplen de verdad; han pasado {count} de {needed}\u00a0semanas.",
   "dash_forecast_week_plan": "Una semana de la previsión cumple todo su plan: mientras la previsión sigue el plan, no toma nada de las semanas pasadas.",
   "dash_forecast_no_date_share": "sin fecha: las semanas contadas no cumplieron nada de su plan",
   "dash_forecast_no_date_room": "sin fecha: el trabajo lleva más de tres años",
@@ -935,7 +935,7 @@
   "catchup_title": "Cómo ponerse al día",
   "catchup_hint": "Sesiones sin marcar: {count}. Compara las opciones: cada una se aplica en un paso y se puede deshacer desde el historial.",
   "catchup_nothing": "Todas las sesiones pasadas están marcadas y tu ritmo coincide con el plan: no hay nada que cambiar.",
-  "catchup_plan_late": "Todas las sesiones pasadas están marcadas, pero el plan de {name} termina {days} d después de su fecha límite.",
+  "catchup_plan_late": "Todas las sesiones pasadas están marcadas, pero el plan de {name} termina {days}\u00a0d después de su fecha límite.",
   "catchup_rebalance": "Replanificar hasta la fecha límite",
   "catchup_keep": "Dejar el plan como está",
   "catchup_keep_hint": "No cambia nada.",
@@ -945,8 +945,8 @@
   "catchup_squeeze_hint": "Solo se mueven las sesiones sin marcar: a los sábados de reserva y una hora más tras las sesiones del día. El final se mantiene y las semanas pesan más.",
   "catchup_finish": "Fin del plan",
   "catchup_deadline": "Fecha límite",
-  "catchup_late": "{count} d tarde",
-  "catchup_spare": "{count} d de margen",
+  "catchup_late": "{count}\u00a0d tarde",
+  "catchup_spare": "{count}\u00a0d de margen",
   "catchup_peak": "Semana más cargada",
   "catchup_over": "semanas sobre el presupuesto: {count}",
   "catchup_moved": "Sesiones que se mueven",
@@ -1012,8 +1012,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Avisar {count} minuto antes de empezar",
-        "countPlural=*": "Avisar {count} minutos antes de empezar"
+        "countPlural=one": "Avisar {count}\u00a0minuto antes de empezar",
+        "countPlural=*": "Avisar {count}\u00a0minutos antes de empezar"
       }
     }
   ],
@@ -1094,7 +1094,7 @@
   "notes_history": "Historial",
   "notes_history_title": "Historial de la nota",
   "notes_history_close": "Cerrar historial",
-  "notes_history_hint": "Se guarda una versión como mucho cada {minutes} min, durante {days} días.",
+  "notes_history_hint": "Se guarda una versión como mucho cada {minutes}\u00a0min, durante {days}\u00a0días.",
   "notes_history_empty": "Aún no hay versiones.",
   "notes_history_loading": "Cargando…",
   "notes_history_failed": "No se pudo: {reason}",
@@ -1119,7 +1119,7 @@
   "notes_restore_version": "Restaurar esta versión",
   "notes_restored": "Restaurada. El texto anterior está en el historial.",
   "notes_deleted_group": "Notas eliminadas",
-  "notes_deleted_hint": "Una nota vaciada se guarda {days} días y luego se elimina para siempre.",
+  "notes_deleted_hint": "Una nota vaciada se guarda {days}\u00a0días y luego se elimina para siempre.",
   "notes_deleted_when": "eliminada {date}",
   "notes_deleted_no_session": "La sesión ya no existe",
   "notes_restore": "Restaurar",
@@ -1148,7 +1148,7 @@
     }
   ],
   "history_reviews": "Repasos planificados: {name}",
-  "export_alarms": "Añadir un aviso {minutes} minutos antes de cada inicio",
+  "export_alarms": "Añadir un aviso {minutes}\u00a0minutos antes de cada inicio",
   "export_alarms_google": "Al importar, Google Calendar sustituye el aviso del archivo por la notificación predeterminada del calendario de destino. Ajústala en la configuración del calendario.",
   "overlaps_with": "A la misma hora:",
   "busy_calendar": "Mi calendario detrás del plan",
@@ -1231,7 +1231,7 @@
   "letter_keys_hint": "Teclas sueltas sin ⌘ ni Ctrl: D, W, M, T, N, ? y otras. Desactívalas si molestan al lector de pantalla o al dictado por voz. Se guarda en este navegador.",
   "letter_keys_off": "desact.",
   "help_views_title": "Vistas del calendario",
-  "help_views": "Día, semana, mes, año y todo el plan como lista. Las teclas D, W, M, Y, L cambian la vista, las flechas ← → pasan de período y la fecha del título abre un selector de día.\nEn una pantalla ancha están también la escala de tiempo (+ y −), el menú Visualización del calendario con Semana laboral y 24 horas, y Ampliar, que da al calendario toda la ventana.",
+  "help_views": "Día, semana, mes, año y todo el plan como lista. Las teclas D, W, M, Y, L cambian la vista, las flechas ← → pasan de período y la fecha del título abre un selector de día.\nEn una pantalla ancha están también la escala de tiempo (+ y −), el menú Visualización del calendario con Semana laboral y 24\u00a0horas, y Ampliar, que da al calendario toda la ventana.",
   "help_event_title": "Nuevo evento y búsqueda",
   "help_event": "Tres formas de añadir un evento: el botón Evento, doble clic en un hueco libre o arrastrar sobre un día; el formulario se abre al lado.\nLo más rápido es una línea en la búsqueda (Ctrl/⌘ K o /): «Repaso mañana 14:00 1h». La misma búsqueda encuentra eventos y comandos.\nEn el formulario: Todo el día convierte las horas en un rango de días (vacaciones, baja, día libre) sin estudio; Repetición lo hace semanal, en los días que marques, hasta un día o sin fin.",
   "help_calendars_title": "Calendarios",
@@ -1239,7 +1239,7 @@
   "help_grid_title": "Mover eventos",
   "help_grid": "Arrastra un evento a otra hora o día; arrastra un borde para cambiar su duración. Un evento repetido pregunta qué mover: solo esta repetición, esta y las siguientes o todas.\nMantén un evento arrastrado en el borde de la semana para pasar a la siguiente o a la anterior; Esc cancela el arrastre. La tarjeta del evento lo mueve a cualquier fecha y hora.\nCon el teclado: Alt + flechas mueven, Alt Mayús ↑ ↓ cambian la duración, Supr lo envía a la papelera. El número junto al día es las horas de estudio de ese día.\nVarios a la vez: ⌘/Ctrl o Mayús + clic selecciona un evento, Mayús + arrastrar sobre tiempo vacío selecciona lo que toca el recuadro, Mayús + Enter selecciona el enfocado. Después arrastra uno de ellos, pulsa Alt + flechas o usa los botones de la barra, y se moverán todos; una repetición en un grupo se mueve sola, sin preguntar. Esc quita la selección.",
   "help_more_title": "Más acciones",
-  "help_more": "En el menú ⋮: el archivo del plan, las integraciones con calendarios (un punto en ⋮ indica que algo te espera allí), el historial de cambios, la papelera (guarda lo eliminado 30 días), desplazar el plan unos días, Ponerse al día, una segunda zona horaria, tu calendario real en gris detrás del plan, recordatorios antes de empezar, Ajustes (presupuesto semanal, límite diario, con cuánta antelación avisar) y la lista de teclas.",
+  "help_more": "En el menú ⋮: el archivo del plan, las integraciones con calendarios (un punto en ⋮ indica que algo te espera allí), el historial de cambios, la papelera (guarda lo eliminado 30\u00a0días), desplazar el plan unos días, Ponerse al día, una segunda zona horaria, tu calendario real en gris detrás del plan, recordatorios antes de empezar, Ajustes (presupuesto semanal, límite diario, con cuánta antelación avisar) y la lista de teclas.",
   "help_history_title": "Deshacer e historial",
   "help_history": "Cada cambio es un paso que se puede deshacer y rehacer: las flechas de aquí, Ctrl/⌘ Z y Ctrl/⌘ Mayús Z. La ventana Historial (tecla H) devuelve el plan a cualquier punto; se guardan los últimos 100 pasos.",
   "help_next_title": "Ahora y después",
@@ -1257,14 +1257,14 @@
   "help_file_title": "Archivo del plan, chat de IA y exportación",
   "help_file": "Archivo del plan muestra el plan como resumen, lista de eventos y JSON; su pestaña Biblioteca guarda archivos del plan con versiones y los compara, y la pestaña Chat de IA da un texto para cualquier modelo de lenguaje y aplica la respuesta como pasos que se pueden deshacer.\nExportar al calendario envía los cursos a Google, Outlook o Apple Calendar.",
   "help_burnup_title": "Cómo leer este gráfico",
-  "help_burnup": "Dos líneas de horas acumuladas: lo que el plan espera cada día y lo realmente hecho. Tu línea por encima de la planificada significa que vas por delante; por debajo, con retraso. El tramo discontinuo prolonga la previsión hasta el final del plan: tu ritmo y, desde 4 semanas completas, también la parte del plan que cumplen tus semanas. La franja junto al tramo discontinuo va del día en que acaba la mitad de los futuros simulados al día en que acaban nueve de cada diez.",
+  "help_burnup": "Dos líneas de horas acumuladas: lo que el plan espera cada día y lo realmente hecho. Tu línea por encima de la planificada significa que vas por delante; por debajo, con retraso. El tramo discontinuo prolonga la previsión hasta el final del plan: tu ritmo y, desde 4\u00a0semanas completas, también la parte del plan que cumplen tus semanas. La franja junto al tramo discontinuo va del día en que acaba la mitad de los futuros simulados al día en que acaban nueve de cada diez.",
   "help_forecast_title": "De dónde sale la previsión",
   "help_forecast_read": "Cómo leerlo",
-  "help_forecast_legend_pace": "Ritmo ×1,2: una hora del plan te lleva 1 h 12 min. Aparece cuando {count} sesiones del curso tienen tiempo registrado; hasta entonces la fecha y el rango del curso toman los registros de todos los cursos, y mientras haya menos de {count} registradas entre todos los cursos, la previsión sigue el plan. Solo cuentan las sesiones de los últimos seis meses.",
-  "help_forecast_legend_left": "Queda 27 → 28 h: las horas del plan que quedan y lo que llevan a tu ritmo.",
+  "help_forecast_legend_pace": "Ritmo ×1,2: una hora del plan te lleva 1\u00a0h 12\u00a0min. Aparece cuando {count} sesiones del curso tienen tiempo registrado; hasta entonces la fecha y el rango del curso toman los registros de todos los cursos, y mientras haya menos de {count} registradas entre todos los cursos, la previsión sigue el plan. Solo cuentan las sesiones de los últimos seis meses.",
+  "help_forecast_legend_left": "Queda 27 → 28\u00a0h: las horas del plan que quedan y lo que llevan a tu ritmo.",
   "help_forecast_legend_dates": "Plan es el día de la última sesión; Previsión es el día en que el trabajo termina de verdad. ▲ antes, ▼ después, ✓ el mismo día.",
   "help_forecast_legend_range": "50% para · 90% para: de 1000 futuros simulados, la mitad termina para el primer día y nueve de cada diez para el segundo. «Según los registros de todos los cursos» significa que el curso tiene pocas sesiones propias registradas, así que su fecha y su rango se calculan con todos los cursos; «según el plan», que aún hay muy poco registrado para calcular.",
-  "help_forecast_legend_week": "Una semana de la previsión: hasta que pasen {count} semanas completas desde la primera sesión registrada, una semana cumple todo su plan; después, la parte de su plan que de media cumplieron las semanas pasadas: las sesiones hechas por sus horas previstas, lo que sea que tardaran. Una semana sin nada planeado no cuenta.",
+  "help_forecast_legend_week": "Una semana de la previsión: hasta que pasen {count}\u00a0semanas completas desde la primera sesión registrada, una semana cumple todo su plan; después, la parte de su plan que de media cumplieron las semanas pasadas: las sesiones hechas por sus horas previstas, lo que sea que tardaran. Una semana sin nada planeado no cuenta.",
   "help_forecast_expect": "Qué esperar",
   "help_forecast_expect_text": "Una sesión que se alarga un poco no mueve el final del curso mientras las horas de estudio de ese día tengan sitio. Solo pasa adelante lo que no cabe en el día: a los siguientes días de estudio, saltando los días libres, dentro del presupuesto semanal. Cuantas menos sesiones registradas, más ancho el intervalo.",
   "help_forecast_advice": "Qué hacer ahora",
@@ -1314,9 +1314,9 @@
   "list_selected": "Seleccionados: {count}",
   "bulk_done": "Hecho",
   "bulk_undone": "Quitar marca",
-  "bulk_day_back": "−1 día",
-  "bulk_day_forward": "+1 día",
-  "bulk_week_forward": "+7 días",
+  "bulk_day_back": "−1\u00a0día",
+  "bulk_day_forward": "+1\u00a0día",
+  "bulk_week_forward": "+7\u00a0días",
   "bulk_trash": "A la papelera",
   "bulk_clear": "Quitar la selección",
   "bulk_actions": "Acciones sobre la selección",
@@ -1342,18 +1342,18 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} semana",
-        "countPlural=*": "{count} semanas"
+        "countPlural=one": "{count}\u00a0semana",
+        "countPlural=*": "{count}\u00a0semanas"
       }
     }
   ],
   "help_streak_title": "Cómo se cuenta la racha",
-  "help_streak": "Una semana entra en la racha cuando se hace al menos la mitad de su plan y al menos una sesión. El plan de la semana es el que tenía al empezar el lunes: las sesiones movidas o añadidas después no lo cambian. Nunca pide más de la mitad del presupuesto de la semana, y los días entre semana sin estudio lo reducen. Una semana sin nada planificado no rompe la racha. Si una semana se queda corta, la semana de reserva mantiene la racha: una cada 8 semanas. Esta semana se suma en cuanto llega a su mitad.",
+  "help_streak": "Una semana entra en la racha cuando se hace al menos la mitad de su plan y al menos una sesión. El plan de la semana es el que tenía al empezar el lunes: las sesiones movidas o añadidas después no lo cambian. Nunca pide más de la mitad del presupuesto de la semana, y los días entre semana sin estudio lo reducen. Una semana sin nada planificado no rompe la racha. Si una semana se queda corta, la semana de reserva mantiene la racha: una cada 8\u00a0semanas. Esta semana se suma en cuanto llega a su mitad.",
   "streak_best": "mejor: {weeks}",
   "streak_this_week": "Esta semana: {done} de {bar} para la racha",
   "streak_this_week_met": "Esta semana está en la racha: {done} hecho",
   "streak_this_week_empty": "Nada planificado esta semana: no rompe la racha",
-  "streak_spare_ready": "La semana de reserva está lista: una cada 8 semanas",
+  "streak_spare_ready": "La semana de reserva está lista: una cada 8\u00a0semanas",
   "streak_spare_used": "La semana de reserva se usó en {dates}; vuelve el {back}",
   "streak_week": "{dates}: {done} hecho, {bar} para la racha — {state}",
   "streak_week_empty": "{dates}: nada planificado",
@@ -1388,8 +1388,8 @@
   "history_continued": "Continuación planificada: {name}, {time}",
   "split_in_two": "Dividir en dos",
   "split_hint": "La segunda parte empieza justo después de la primera: arrástrala a otra hora",
-  "focus_breaks_short": "25 + 5 min",
-  "focus_breaks_long": "50 + 10 min",
+  "focus_breaks_short": "25 + 5\u00a0min",
+  "focus_breaks_long": "50 + 10\u00a0min",
   "focus_break_due": "Toca un descanso de {time}",
   "focus_break_take": "Descansar",
   "focus_break_skip": "Más tarde",
@@ -1403,7 +1403,7 @@
   "focus_glass_still": "Arena quieta",
   "focus_glass_still_hint": "Sin chorro ni giro: la arena cae grano a grano",
   "focus_glass_out": "El tiempo previsto ha terminado.",
-  "focus_break_in": "Descanso en {minutes} min",
+  "focus_break_in": "Descanso en {minutes}\u00a0min",
   "focus_settings": "Aspecto del temporizador y descansos",
   "focus_face": "Aspecto del temporizador",
   "focus_face_grid": "Cuadrícula de minutos",
@@ -1417,8 +1417,8 @@
   "focus_caption_break": "de descanso por delante",
   "focus_worked_time": "{time} de trabajo",
   "focus_break_on": "En descanso",
-  "focus_title_left": "Quedan {minutes} min",
-  "focus_title_break": "Descanso, {minutes} min",
+  "focus_title_left": "Quedan {minutes}\u00a0min",
+  "focus_title_break": "Descanso, {minutes}\u00a0min",
   "focus_title_due": "Hora de descansar",
   "focus_title_out": "Se acabó el tiempo",
   "week_summary": "{done} de {total} hecho · presupuesto {budget}",
@@ -1456,7 +1456,7 @@
   "sync_safe_title": "Qué hacen borrar y desconectar",
   "sync_safe_other": "Un calendario que no creó el planificador, borrado en {app}: el plan no cambia.",
   "sync_safe_ours": "Un calendario que creó el planificador, borrado en {app}: la próxima sincronización lo vuelve a crear, con sus eventos.",
-  "sync_safe_event": "Un evento borrado en {app}: la sesión va a la papelera del planificador; Deshacer o la papelera la recuperan durante 30 días.",
+  "sync_safe_event": "Un evento borrado en {app}: la sesión va a la papelera del planificador; Deshacer o la papelera la recuperan durante 30\u00a0días.",
   "sync_safe_disconnect": "Desconectar: el plan no cambia; los calendarios se quedan en {app} y al volver a conectar se retoman.",
   "sync_safe_planner": "Un calendario borrado en el planificador: su copia en {app} también se borra.",
   "google_problem_api": "La Google Calendar API está desactivada en el proyecto de Cloud de este cliente.",
@@ -1535,10 +1535,10 @@
   "timeline_legend_late": "tras la fecha límite",
   "timeline_legend_before": "como estaba",
   "timeline_legend_moved": "se mueve",
-  "timeline_spare": "{days} d de margen",
-  "timeline_late": "{days} d de retraso",
-  "timeline_delta_days": "{days} d",
-  "timeline_shift_weeks": "{weeks} sem",
+  "timeline_spare": "{days}\u00a0d de margen",
+  "timeline_late": "{days}\u00a0d de retraso",
+  "timeline_delta_days": "{days}\u00a0d",
+  "timeline_shift_weeks": "{weeks}\u00a0sem",
   "timeline_sessions": "sesiones: {count}",
   "timeline_dates": "{from} – {to}",
   "timeline_changed": "cambiado",
@@ -1565,7 +1565,7 @@
   "timeline_deadline_moves": "La fecha límite se mueve también",
   "timeline_remove_deadline": "Quitar la fecha límite",
   "timeline_row_paused": "Pausa",
-  "timeline_paused_days": "{days} d",
+  "timeline_paused_days": "{days}\u00a0d",
   "timeline_draft_summary": "Cursos: {courses} · sesiones: {sessions}",
   "timeline_warnings": "avisos: {count}",
   "timeline_problem": "El borrador no encaja en el plan: {reason}",
@@ -1693,7 +1693,7 @@
       }
     }
   ],
-  "runway_plan_late": "El plan termina {days} d después de la fecha límite",
+  "runway_plan_late": "El plan termina {days}\u00a0d después de la fecha límite",
   "runway_late": [
     {
       "declarations": [
@@ -1728,13 +1728,13 @@
   "dash_note": "Nota",
   "dash_course_missed": "no hechas: {count}",
   "runway_ahead": "Otras fechas límite",
-  "runway_in_days": "en {count} d",
+  "runway_in_days": "en {count}\u00a0d",
   "settings": "Ajustes",
   "settings_hint": "Los límites que sigue el plan y con cuánta antelación llega un aviso.",
   "settings_budget": "Horas de estudio por semana",
-  "settings_budget_hint": "De {min} a {max} h. Una semana que lo pasa se marca, y una reprogramación se queda dentro.",
+  "settings_budget_hint": "De {min} a {max}\u00a0h. Una semana que lo pasa se marca, y una reprogramación se queda dentro.",
   "settings_day_limit": "Máximo de horas de estudio en un día",
-  "settings_day_limit_hint": "De {min} a {max} h; vacío para no tener límite. Un día más largo se marca en la semana y se avisa al cambiar el plan, y una reprogramación nunca llena un día por encima.",
+  "settings_day_limit_hint": "De {min} a {max}\u00a0h; vacío para no tener límite. Un día más largo se marca en la semana y se avisa al cambiar el plan, y una reprogramación nunca llena un día por encima.",
   "settings_reminder": "Avisar antes de empezar",
   "settings_reminder_hint": "Para cada evento sin aviso propio, en este navegador mientras el planificador está abierto. Un evento define el suyo en su formulario.",
   "field_reminder": "Aviso",
@@ -1748,7 +1748,7 @@
   "reminder_before": "{time} antes",
   "event_reminder": "aviso: {text}",
   "settings_reminders_on": "Mostrar avisos en este navegador",
-  "settings_minutes": "{count} min",
+  "settings_minutes": "{count}\u00a0min",
   "history_budget": "Presupuesto semanal: {hours}",
   "history_day_limit": "Límite diario: {hours}",
   "history_day_saved": "Días marcados, {name}: {days}",
@@ -1878,7 +1878,7 @@
       ],
       "match": {
         "countPlural=one": "Cada semana",
-        "countPlural=*": "Cada {count} semanas"
+        "countPlural=*": "Cada {count}\u00a0semanas"
       }
     }
   ],
@@ -1913,7 +1913,7 @@
   "course_read_robots": "El robots.txt de {host} no permite leer esta página.",
   "course_read_page": "De {host} solo leemos páginas como {takes}.",
   "course_read_page_next": "Abra la página del curso y pegue su enlace.",
-  "course_read_timeout": "{host} no respondió en 10 segundos. Inténtelo de nuevo o pegue la lista a mano.",
+  "course_read_timeout": "{host} no respondió en 10\u00a0segundos. Inténtelo de nuevo o pegue la lista a mano.",
   "course_read_too_large": "La página pasa de 5 MB o el curso de 8 páginas; no las leemos. Pegue la lista a mano.",
   "course_read_unreachable": "No se pudo abrir {host}. Inténtelo de nuevo o pegue la lista a mano.",
   "course_read_robots_unreachable": "No se pudo leer el robots.txt de {host}, así que no leemos la página. Inténtelo más tarde.",
@@ -1963,8 +1963,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "según {count} sesión registrada de todos los cursos en medio año: una hora que indica el curso le lleva {minutes} min. Las duraciones ya tienen en cuenta este factor.",
-        "countPlural=*": "según {count} sesiones registradas de todos los cursos en medio año: una hora que indica el curso le lleva {minutes} min. Las duraciones ya tienen en cuenta este factor."
+        "countPlural=one": "según {count} sesión registrada de todos los cursos en medio año: una hora que indica el curso le lleva {minutes}\u00a0min. Las duraciones ya tienen en cuenta este factor.",
+        "countPlural=*": "según {count} sesiones registradas de todos los cursos en medio año: una hora que indica el curso le lleva {minutes}\u00a0min. Las duraciones ya tienen en cuenta este factor."
       }
     }
   ],
@@ -2061,8 +2061,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} sin duración cuenta como 1 h",
-        "countPlural=*": "{count} sin duración cuentan como 1 h cada uno"
+        "countPlural=one": "{count} sin duración cuenta como 1\u00a0h",
+        "countPlural=*": "{count} sin duración cuentan como 1\u00a0h cada uno"
       }
     }
   ],
@@ -2126,8 +2126,8 @@
   "course_starts_late": "No cabe nada antes del {day}: hasta entonces cada semana llega al presupuesto semanal o los días elegidos están llenos.",
   "label_add_named": "Etiqueta: añadir una a {name}",
   "sitting_part": "Parte {index} de {count}",
-  "sitting_progress": "{done} de {total} min",
-  "sitting_over": "{minutes} min por encima del plan",
+  "sitting_progress": "{done} de {total}\u00a0min",
+  "sitting_over": "{minutes}\u00a0min por encima del plan",
   "sitting_earlier": "Antes: {count}",
   "sitting_later": "Después: {count}",
   "unfinished_row": "Sin terminar",
@@ -2139,7 +2139,7 @@
   "sitting_continue_now": "Continuar ahora",
   "sitting_goal_met": "Objetivo cumplido",
   "sitting_list": "Sesiones",
-  "sitting_row_done": "{minutes} min hechos",
+  "sitting_row_done": "{minutes}\u00a0min hechos",
   "sitting_row_booked": "reservada",
   "focus_start_held": "El cronómetro aún mide «{title}»: termínala o reinícialo primero",
   "timeline_load": "Horas por semana",
@@ -2184,8 +2184,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Termina {count} día antes: {day}.",
-        "countPlural=*": "Termina {count} días antes: {day}."
+        "countPlural=one": "Termina {count}\u00a0día antes: {day}.",
+        "countPlural=*": "Termina {count}\u00a0días antes: {day}."
       }
     }
   ],
@@ -2199,8 +2199,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Termina {count} día después: {day}.",
-        "countPlural=*": "Termina {count} días después: {day}."
+        "countPlural=one": "Termina {count}\u00a0día después: {day}.",
+        "countPlural=*": "Termina {count}\u00a0días después: {day}."
       }
     }
   ],
@@ -2223,7 +2223,7 @@
   "reschedule_options_ask": "¿Cómo terminar antes?",
   "reschedule_options_working": "Probando fines de semana, días más largos y semanas por encima del presupuesto…",
   "reschedule_options_none": "Nada de lo probado termina antes: ni los fines de semana, ni una hora más al día, ni semanas por encima del presupuesto.",
-  "reschedule_option_over_budget": "Pasar de {hours} h a la semana",
+  "reschedule_option_over_budget": "Pasar de {hours}\u00a0h a la semana",
   "reschedule_option_saturday": "Estudiar también los sábados",
   "reschedule_option_weekend": "Estudiar también sábados y domingos",
   "reschedule_option_longer_days": "Una hora más cada día de estudio",
@@ -2261,7 +2261,7 @@
   "sync_from_what_blocks": "La reprogramación, «Buscar hueco» y la fila «Sesiones sin marcar» nunca colocan estudio en su tiempo; un evento marcado «libre» no ocupa tiempo.",
   "sync_from_what_budget": "No cuentan para el presupuesto semanal ni para las horas de estudio.",
   "sync_from_what_titles": "El chat de IA y MCP nunca ven sus títulos.",
-  "sync_from_what_cycle": "El planificador los lee cada 10 minutos mientras el servidor funciona, y con «Sincronizar».",
+  "sync_from_what_cycle": "El planificador los lee cada 10\u00a0minutos mientras el servidor funciona, y con «Sincronizar».",
   "sync_from_what_hide": "Oculta un calendario en la fila de calendarios: sale de la cuadrícula pero sigue ocupando su tiempo.",
   "sync_from_what_stop": "Desmárcalo o desconecta la cuenta y sus eventos salen del planificador; en {app} no cambia nada.",
   "sync_from_loading": "Cargando la lista de calendarios…",
@@ -2489,8 +2489,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} día",
-        "countPlural=*": "{count} días"
+        "countPlural=one": "{count}\u00a0día",
+        "countPlural=*": "{count}\u00a0días"
       }
     }
   ],

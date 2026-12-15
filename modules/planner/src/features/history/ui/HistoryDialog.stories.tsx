@@ -2,7 +2,7 @@ import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import type { HistoryView } from '@lc/plan-domain'
 import { fixtureNow } from '@lc/plan-domain/fixtures'
-import { modalScroller } from '@lc/ui/testing'
+import { asRead, modalScroller } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -29,9 +29,6 @@ const history: HistoryView = {
     { at: '2026-12-02T09:20:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'c' } },
   ],
 }
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/HistoryDialog',
@@ -99,9 +96,13 @@ export const ShiftsAndRebalance: Story = {
   },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const amount = `+${m.duration_d({ count: 1 })} −${hoursRead(1)}`
-    await waitFor(() => expect(body.getByText(m.history_shifted({ amount, name: 'Gemini Certs' }))).toBeVisible())
-    await expect(body.getByText(m.history_shifted({ amount: `+${hoursRead(0.5)}`, name: m.shift_all() }))).toBeVisible()
+    const amount = `+${m.duration_d({ count: 1 })} −${fmtHours(1)}`
+    await waitFor(() =>
+      expect(body.getByText(asRead(m.history_shifted({ amount, name: 'Gemini Certs' })))).toBeVisible(),
+    )
+    await expect(
+      body.getByText(asRead(m.history_shifted({ amount: `+${fmtHours(0.5)}`, name: m.shift_all() }))),
+    ).toBeVisible()
     await expect(body.getByText(m.history_rebalanced({ name: 'Gemini Certs' }))).toBeVisible()
   },
 }

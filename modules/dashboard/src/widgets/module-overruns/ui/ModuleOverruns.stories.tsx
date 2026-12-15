@@ -2,6 +2,7 @@ import { fmtRatio } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, isSession, moduleOverruns, parseLocal, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
 
@@ -10,8 +11,6 @@ import { ModuleOverruns } from './ModuleOverruns'
 const RATIOS = [1.25, 1, 1.5, 0.75, 1.25, 2, 1, 0.9]
 const minutesOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / 60_000
 const later = (time: string) => toLocalString(parseLocal(time) + 7 * DAY)
-/** The text as a matcher reads it: Testing Library turns the DOM's no-break spaces into plain ones. */
-const asRead = (text: string) => text.replaceAll('\u00a0', ' ')
 
 /**
  * The fixture with every done session logged at one of `RATIOS`, one module given an extra session and one whose only

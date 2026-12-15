@@ -14,6 +14,7 @@ import {
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { calendarLanes, compareLanes, lanesRange, movedSessions, weekLoads } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -62,7 +63,7 @@ export const Default: Story = {
       // oxlint-disable-next-line no-await-in-loop -- one assertion per legend entry
       await expect(legend.getByText(label)).toBeVisible()
     }
-    await expect(region.getByText(m.timeline_spare({ days: 6 }))).toBeVisible()
+    await expect(region.getByText(asRead(m.timeline_spare({ days: 6 })))).toBeVisible()
   },
 }
 
@@ -182,8 +183,8 @@ export const ChangedLane: Story = {
     const region = within(chart(canvasElement))
     await expect(canvasElement.querySelectorAll('[data-before]').length).toBe(1)
     await expect(canvasElement.querySelectorAll('[data-moved]').length).toBe(26)
-    await expect(region.getByText(m.timeline_delta_days({ days: '+14' }))).toBeVisible()
-    await expect(region.getByText(m.timeline_late({ days: 8 }))).toBeVisible()
+    await expect(region.getByText(asRead(m.timeline_delta_days({ days: '+14' })))).toBeVisible()
+    await expect(region.getByText(asRead(m.timeline_late({ days: 8 })))).toBeVisible()
     await userEvent.click(region.getByRole('checkbox', { name: m.timeline_show_before() }))
     await expect(canvasElement.querySelector('[data-before]')).toBeNull()
   },
@@ -219,11 +220,11 @@ export const MoveTipSaysTheResult: Story = {
     const region = within(chart(canvasElement))
     const lane = region.getByRole('button', { name: CERTS })
     const end = await pressAndMove(lane, 1.2)
-    const tip = region.getByText(m.timeline_shift_weeks({ weeks: '+1' }), { exact: false })
+    const tip = region.getByText(asRead(m.timeline_shift_weeks({ weeks: '+1' })), { exact: false })
     await expect(tip).toBeVisible()
     await expect(tip).toHaveTextContent(m.timeline_sessions({ count: 26 }))
     await expect(tip).toHaveTextContent(m.deadline_on({ date: fmtShort(parseLocal('2027-01-06T00:00')) }))
-    await expect(tip).not.toHaveTextContent(m.timeline_late({ days: 1 }))
+    await expect(tip).not.toHaveTextContent(asRead(m.timeline_late({ days: 1 })))
     const course = lane.parentElement?.querySelector('[data-course]')
     await expect(course && getComputedStyle(course).opacity).toBe('0.4')
     await fireEvent.keyDown(lane, { key: 'Escape' })
@@ -238,8 +239,8 @@ export const MoveTipWithADeadlineThatStays: Story = {
     const region = within(chart(canvasElement))
     const lane = region.getByRole('button', { name: CERTS })
     const end = await pressAndMove(lane, 1.2)
-    const tip = region.getByText(m.timeline_shift_weeks({ weeks: '+1' }), { exact: false })
-    await expect(tip).toHaveTextContent(m.timeline_late({ days: 1 }))
+    const tip = region.getByText(asRead(m.timeline_shift_weeks({ weeks: '+1' })), { exact: false })
+    await expect(tip).toHaveTextContent(asRead(m.timeline_late({ days: 1 })))
     await fireEvent.keyDown(lane, { key: 'Escape' })
     await fireEvent.pointerUp(lane, end)
   },
@@ -311,7 +312,7 @@ export const PlannedFinish: Story = {
     const date = fmtDay(parseLocal('2027-02-15T00:00'))
     await expect(region.getByRole('img', { name: m.planned_finish_on({ date }) })).toBeInTheDocument()
     // The last sessions are on 22 February, a week after the planned finish.
-    const late = region.getByText(m.timeline_late({ days: 7 }))
+    const late = region.getByText(asRead(m.timeline_late({ days: 7 })))
     await expect(late).toBeVisible()
     await expect(late).toHaveAttribute('data-tip', m.target_planned({ date: fmtShort(parseLocal('2027-02-15T00:00')) }))
   },
@@ -325,7 +326,7 @@ export const DeadlineTipSaysSpare: Story = {
     const deadline = region.getByRole('slider', { name: m.timeline_deadline({ name: 'Gemini Certs' }) })
     deadline.focus()
     await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
-    await expect(region.getByText(m.timeline_spare({ days: 9 }), { exact: false })).toBeVisible()
+    await expect(region.getByText(asRead(m.timeline_spare({ days: 9 })), { exact: false })).toBeVisible()
   },
 }
 
