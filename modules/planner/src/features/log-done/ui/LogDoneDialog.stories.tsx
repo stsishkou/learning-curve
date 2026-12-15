@@ -142,3 +142,96 @@ export const ClosingReturnsTheFocus: Story = {
     await expect(opener).toHaveFocus()
   },
 }
+
+/** A day card in small: a tick per open session, gone once it is done, under the card's **Сегодня** heading. */
+function DayCardTicks(args: ComponentProps<typeof LogDoneDialog>) {
+  const [done, setDone] = useState<string[]>([])
+  const [ticked, setTicked] = useState<string[]>([])
+  return (
+    <>
+      <section aria-label="Day">
+        <h3 tabIndex={-1} data-today-heading>
+          {m.today_title()}
+        </h3>
+        <ul>
+          {open.slice(0, 2).map((e) => (
+            <li key={e.uid}>
+              {!done.includes(e.uid) && (
+                <button
+                  type="button"
+                  data-tick
+                  aria-label={m.tick_done({ title: e.title })}
+                  onClick={() => setTicked([e.uid])}
+                >
+                  ○
+                </button>
+              )}
+              <button type="button">{e.title}</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <LogDoneDialog
+        {...args}
+        uids={ticked}
+        onChange={async (change) => {
+          if (change.type === 'events.done') setDone((sofar) => [...sofar, ...change.uids])
+        }}
+        onClose={() => setTicked([])}
+      />
+    </>
+  )
+}
+
+/**
+ * A tick takes its control away with it: after «Выполнено» the focus goes to the next session's tick, and after the
+ * last one to the card's **Сегодня** heading, never to the page.
+ */
+export const DoneGivesTheFocusToTheNextTick: Story = {
+  render: (args) => <DayCardTicks {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const [one, two] = open
+    if (!one || !two) throw new Error('No two sessions to tick')
+    await userEvent.click(await body.findByRole('button', { name: m.tick_done({ title: one.title }) }))
+    await userEvent.click(await body.findByRole('button', { name: m.mark_done() }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(body.getByRole('button', { name: m.tick_done({ title: two.title }) })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await body.findByRole('button', { name: m.mark_done() }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(canvasElement.querySelector('[data-today-heading]')).toHaveFocus()
+  },
+}
+
+/** A notice in small: it goes once its sessions are marked done, and the next control stays. */
+function NoticeThatGoes(args: ComponentProps<typeof LogDoneDialog>) {
+  const [answered, setAnswered] = useState(false)
+  const [ticked, setTicked] = useState<string[]>([])
+  return (
+    <>
+      <button type="button">{m.close()}</button>
+      {!answered && (
+        <div role="status">
+          <button type="button" onClick={() => setTicked(uids)}>
+            {m.overdue_mark()}
+          </button>
+        </div>
+      )}
+      <button type="button">{m.catchup()}</button>
+      <LogDoneDialog {...args} uids={ticked} onChange={async () => setAnswered(true)} onClose={() => setTicked([])} />
+    </>
+  )
+}
+
+/** Marked done from a notice that then goes, the focus goes to the control after where it stood. */
+export const DoneFromANoticeThatGoes: Story = {
+  render: (args) => <NoticeThatGoes {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.overdue_mark() }))
+    await userEvent.click(await body.findByRole('button', { name: m.mark_done() }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(body.getByRole('button', { name: m.catchup() })).toHaveFocus()
+  },
+}

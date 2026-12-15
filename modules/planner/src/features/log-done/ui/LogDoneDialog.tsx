@@ -2,12 +2,13 @@ import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, type Plan, type PlanChange, type PlanEvent } from '@lc/plan-domain'
 import { Button, calendarColor, Dot, Modal } from '@lc/ui'
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useKept } from '../../../shared/lib'
 import { TimeChoices } from '../../../shared/ui'
 
 const MINUTE = 60_000
+const CONTROL = 'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
 interface Props {
   plan: Plan
@@ -29,6 +30,50 @@ export function LogDoneDialog({ plan, uids, onChange, onClose }: Props) {
   return <Rows key={generation} plan={plan} uids={value ?? []} open={open} onChange={onChange} onClose={onClose} />
 }
 
+/**
+ * Where the focus may go back when the dialog closes, best first (LOOP-tick-focus-back): the control that opened it,
+ * then, for when marking the session done took that control away, the next tick of its card, the one before, the
+ * card's **Сегодня** heading, and the nearest control after where it stood, then before.
+ */
+function focusBackOrder(opener: Element | null): HTMLElement[] {
+  if (!(opener instanceof HTMLElement) || opener === opener.ownerDocument.body) return []
+  const follows = (el: Element) => (opener.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  const card = opener.closest('section')
+  const ticks = [...(card?.querySelectorAll<HTMLElement>('[data-tick]') ?? [])].filter((tick) => tick !== opener)
+  const heading = card?.querySelector<HTMLElement>('[data-today-heading]')
+  const controls = [...opener.ownerDocument.querySelectorAll<HTMLElement>(CONTROL)].filter(
+    (control) => control !== opener && !control.closest('dialog'),
+  )
+  return [
+    opener,
+    ...ticks.filter(follows),
+    ...ticks.filter((tick) => !follows(tick)).toReversed(),
+    ...(heading ? [heading] : []),
+    ...controls.filter(follows),
+    ...controls.filter((control) => !follows(control)).toReversed(),
+  ]
+}
+
+/**
+ * The dialog's native close gives the focus back to the control that opened it, but a tick is gone once its session
+ * is done, and the focus would fall to the page: then it goes to the first of `focusBackOrder` still on screen.
+ */
+function useFocusBack(open: boolean) {
+  const order = useRef<HTMLElement[]>([])
+  // Before the dialog's own effect opens it and moves the focus inside.
+  useLayoutEffect(() => {
+    if (open) order.current = focusBackOrder(document.activeElement)
+  }, [open])
+  // After the dialog's own effect has closed it: a parent's effects run after its children's.
+  useEffect(() => {
+    if (open || order.current.length === 0) return
+    const active = document.activeElement
+    const lost = !active || active === document.body || active.closest('dialog:not([open])') !== null
+    if (lost) order.current.find((el) => el.isConnected && el.checkVisibility() && !el.matches(':disabled'))?.focus()
+    order.current = []
+  }, [open])
+}
+
 const plannedOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / MINUTE
 
 function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }) {
@@ -41,6 +86,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const unlogged = sessions.filter((e) => times[e.uid] === undefined).length
+  useFocusBack(open)
 
   async function save() {
     const timed = Object.keys(times)

@@ -102,6 +102,12 @@ windows themselves are in `rebalance-room.md`.
   time."
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const Default"
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ATimeTakenBackLeavesTheSessionWithoutOne"
+- **LOOP-tick-focus-back** (holds) When the tick dialog closes, the focus goes back to the control that opened it;
+  when that control is gone, as a tick is once its session is done, to the next tick of its card, else the one
+  before, else the card's **Сегодня** heading, else the nearest control after where it stood, never to the page.
+  Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const DoneGivesTheFocusToTheNextTick"
+  Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const DoneFromANoticeThatGoes"
+  Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ClosingReturnsTheFocus"
 
 ## Where you really study
 
