@@ -244,11 +244,11 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-newest-answer** (holds) The dialog shows only the answer to its newest question.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const OlderAnswerNeverWins"
 - **RB-dialog-several** (holds) In Re-balance mode the dialog takes several courses. With two or more it lists them
-  in order of priority, the nearest deadline first and then the queue order (SC-queue-reads), each with its deadline; ↑ and ↓ move a
-  course, and the order is the request. A course without a deadline has a rhythm in its row: As now, the default,
-  aims at the day after its last open session at its own pace, never an offered rhythm rounded slower; or a rhythm
-  picked there. A deadline typed for a course is kept as its
-  calendar's. Tab takes a row's controls in the order they stand, on a phone and on a wide screen.
+  in order of priority, the nearest deadline first and then the queue order (SC-queue-reads), each with its deadline;
+  ↑ and ↓ move a course in this request alone, and the order is the request. A course without a deadline has a
+  rhythm in its row: As now, the default, aims at the day after its last open session at its own rhythm, never an
+  offered rhythm rounded slower; or a rhythm picked there. A deadline typed for a course is kept as its calendar's.
+  Tab takes a row's controls in the order they stand, on a phone and on a wide screen.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralCoursesInOrder:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralTabsInReadingOrder:"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ARhythmPerCourse:"
@@ -273,8 +273,9 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   left out. It is never written to.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "a calendar that does not answer leaves the busy time out, and none is read without an address"
 - **RB-ask-on-day-off** (holds) When new days set apart land on open sessions, the form asks, with re-balancing their
-  courses from that day first and chosen, then sliding them, then leaving them; the cost of the re-balance shows
-  before anything is stored, and the days and the moves are one change, the sittings with them (TA-ask-sittings).
+  courses from that day, in the queue order (SC-queue-reads), first and chosen, then sliding them, then leaving them;
+  the cost of the re-balance shows before anything is stored, and the days and the moves are one change, the sittings
+  with them (TA-ask-sittings).
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ReBalancesFromThatDayFirst"
   Pin: `modules/planner/src/shared/ui/day-off/rebalance.test.ts` "each course is re-balanced in turn, from that day, at its pace, on the plan with the moves before it"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "the days and the moves a re-balance worked out on them are stored together, as one step"

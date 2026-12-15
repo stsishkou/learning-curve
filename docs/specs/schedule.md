@@ -1,12 +1,12 @@
 # Schedule status rules
 
-Reviewed: 2026-12-15 at 10e142c. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
+Reviewed: 2026-12-15 at 10c271ef. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
 open items: `.claude/skills/planner-scheduling/trajectory.md` and `features/event-creation.md`.
 
 How far a course, or the whole plan, is ahead of or behind where it should be, and when it will be finished. The
 Plan, the Timeline and Progress all use one vocabulary: three gaps, each counted in days, one pace, and a forecast. A
-deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). How re-balance aims at a deadline is in
-[rebalance.md](rebalance.md).
+deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). The queue order says which course goes
+first where courses compete. How re-balance aims at a deadline is in [rebalance.md](rebalance.md).
 
 ## Terms
 
@@ -25,6 +25,8 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
 - **План к цели**: the gap between the plan finish and the target.
 - **Прогноз к цели**: the gap between the forecast finish and the target.
 - **logged session**: a done session with its real time logged; a session in sittings counts once (`paceSessions`).
+- **pace**: the hours spent ÷ the planned hours of the logged sessions (`accuracy.pace`), of a course or of every
+  course.
 - **pool**: the logged sessions of the last 183 days that a forecast takes its pace from.
 - **forecast**: the day the open sessions are finished at a pace (the date), and, from a pool, the range: a 50 % and a
   90 % day.
@@ -119,10 +121,10 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
   forecast's date is the plan's at ×1, labelled **по плану**, and it has no range.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "below six logged sessions in all, the date is the plan at ×1 and there is no range"
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TooFewLogged: Story"
-  Why: the owner, 14 Dec (D12): "**по плану** dates below 6 logged sessions".
-- **SC-forecast-pool-named** (planned) Wherever a forecast date or range is shown, one that borrows every course's
+  Why: the owner, 14 Dec (D12): "**по плану** dates below 6 logged sessions"; 15 Dec, told this counts all courses
+  together, not per course: "go ahead".
+- **SC-forecast-pool-named** (holds) Wherever a forecast date or range is shown, one that borrows every course's
   pool says **по записям всех курсов** and one at ×1 says **по плану**; one at the course's own pace says nothing more.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, One pace
   Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OnePaceForDateAndRange: Story"
   Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const MeasuredForecast: Story"
   Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
@@ -143,47 +145,68 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
   (50 %) and the day by which nine in ten are (90 %).
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a spread puts nine in ten of the futures later than half of them"
   Why: the owner, 14 Dec (D12): "Keep 50/90"; 85 % would change Progress, the burn-up, the help and C10 at once.
-- **SC-forecast-worked-hours** (planned) A forecast's date and range give each week ahead at most its forecast
+- **SC-forecast-worked-hours** (holds) A forecast's date and range give each week ahead at most its forecast
   week: the courses the forecast leaves out keep the share of their booked hours that the forecast week gives all of
   that week's bookings, and the forecast's courses take the rest.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, Worked hours
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a worked week is a full week: its hours worked over its hours asked, at most 1"
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "the weeks start on the first Monday on or after the first logged session, and the current week waits"
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a skipped session gives no hours, and one done without a time its planned hours"
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a week that asked nothing is no sample"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "below four worked weeks a week ahead gives its budget, and the forecast says how many there are"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "from four, a week ahead gives the mean share of its budget the worked weeks gave, so less finishes later"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course's own forecast keeps the share too, and never finishes before its plan at the pace"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "each future draws its weeks from the worked ones: a spread of them spreads the range past the date"
   Why: the owner, 14 Dec (D12): "worked hours after four full weeks".
-- **SC-forecast-worked-plan** (planned) A forecast **по плану** gives each week ahead its budget, whatever the worked
+- **SC-forecast-worked-plan** (holds) A forecast **по плану** gives each week ahead its budget, whatever the worked
   weeks.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, Worked hours
-- **SC-forecast-week-named** (planned) A forecast whose forecast week comes from worked weeks says so with its hours a
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a forecast by plan gives each week its budget, whatever the worked weeks"
+  Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a forecast by plan gives the budget, whatever the worked weeks"
+- **SC-forecast-week-named** (holds) A forecast whose forecast week comes from worked weeks says so with its hours a
   week wherever its date or range is shown: the forecast card, the deadline line under it, the tile and the burn-up's
   legend. The forecast card names the forecast week it took and, at the budget, how many of the 4 worked weeks there
   are.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, Worked hours
-- **SC-forecast-week-reported** (planned) `get_accuracy` and the progress of the focus snapshot carry the forecast
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsTheBudgetUntilFourWeeks: Story"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TheWeekIsTheHoursWorked: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const ForecastAtTheHoursWorked: Story"
+  Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtTheHoursWorked: Story"
+- **SC-forecast-week-reported** (holds) `get_accuracy` and the progress of the focus snapshot carry the forecast
   week: its kind, its hours and the count of worked weeks.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, Worked hours
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says which week the forecasts took: the budget, and the worked weeks counted so far (SC-forecast-week-reported)"
+  Pin: `packages/plan-domain/src/insights/progress.test.ts` "the progress carries the hours a week the forecast took, once they are the worked weeks' (SC-forecast-week-reported)"
 
 ## Queue
 
-- **SC-queue-order** (planned) The queue order is stored apart from the order of the Calendars list: a `queue.order`
+- **SC-queue-order** (holds) The queue order is stored apart from the order of the Calendars list: a `queue.order`
   change sets it as one step, and a change of the Calendars list's order never changes it.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, The queue order
+  Pin: `packages/plan-domain/src/core/queue.test.ts` "moving the Calendars list never reorders the queue: the first move keeps it as it was (SC-queue-order)"
+  Pin: `packages/plan-domain/src/core/queue.test.ts` "a move of the queue is one step of the history, and the queue survives the edits file (SC-queue-order)"
   Why: the owner, 14 Dec (D12): "a queue order apart from the Calendars list".
-- **SC-queue-default** (planned) A plan that never set a queue order has the Calendars order as its queue order. The
+- **SC-queue-default** (holds) A plan that never set a queue order has the Calendars order as its queue order. The
   first change of the Calendars list's order stores the queue order as it was, in the same step.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, The queue order
-- **SC-queue-change** (planned) `queue.order` puts the courses it names first, in its order, and the others after
+  Pin: `packages/plan-domain/src/core/queue.test.ts` "a plan that never set one has the Calendars order, without «Личное» (SC-queue-default)"
+  Pin: `packages/plan-domain/src/core/queue.test.ts` "moving the Calendars list never reorders the queue: the first move keeps it as it was (SC-queue-order)"
+- **SC-queue-change** (holds) `queue.order` puts the courses it names first, in its order, and the others after
   them in their queue order. It is refused for an id that is not a calendar of the plan, for «Личное», and for an id
   named twice.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, The queue order
-- **SC-queue-reads** (planned) Where courses compete, the queue order says which goes first: re-balance's default order
+  Pin: `packages/plan-domain/src/core/queue.test.ts` "queue.order puts the courses named first, the others after them in their queue order (SC-queue-change)"
+  Pin: `packages/plan-domain/src/core/queue.test.ts` "queue.order refuses a calendar not in the plan, «Личное», and a course named twice (SC-queue-change)"
+- **SC-queue-reads** (holds) Where courses compete, the queue order says which goes first: re-balance's default order
   of several courses after the nearest deadline, the day-off ask's turn of courses, and two deadlines on one day in the
   countdown and the runway.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, The queue order
-- **SC-queue-shown** (planned) The Calendars dialog shows the queue order under the list of calendars when two or
+  Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the queue order"
+  Pin: `modules/planner/src/shared/ui/day-off/asked.test.ts` "the courses under the new days are re-balanced in the queue order, not the order of the list (SC-queue-reads)"
+  Pin: `packages/plan-domain/src/core/deadlines.test.ts` "two deadlines on one day: the course higher in the queue counts first (SC-queue-reads)"
+- **SC-queue-shown** (holds) The Calendars dialog shows the queue order under the list of calendars when two or
   more courses have open sessions, each with ↑ and ↓. A press stores one step, focus stays on the pressed button, and a
   polite status says the course's new place.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, The queue order
-- **SC-queue-guide** (planned) The guide an agent reads lists the calendars in queue order and names the
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueIsSetApartFromTheList: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueByKeyboard: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const MovingTheListLeavesTheQueue: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheQueueOnAPhone: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const NoQueueForOneCourse: Story"
+- **SC-queue-guide** (holds) The guide an agent reads lists the calendars in queue order and names the
   `queue.order` change.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, The queue order
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide lists the courses in their queue order, each with its place, and «Личное» after them (SC-queue-guide)"
 
 ## Pace
 
@@ -198,8 +221,8 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
   Why: the review of 15 Dec: on the owner's plan Focus said ×1,06 · n 13 (the typical study session of the course,
   of all time) while Progress said ×0,95 · n 17 for the same course; both now say ×0,95 · n 17.
   Yields to: PL-rest-pace
-- **SC-one-pace** (planned) The pace labelled **темп** (pace, ritmo) is the hours spent ÷ the planned hours of the
-  done sessions with a logged time (`accuracy.pace`), of a course or of every course. Every other ratio is labelled by
-  what it covers: every course's records for a forecast's pool, a length factor in New course, a typical session in
-  «Лучшие часы», a rhythm in re-balance.
-  Open: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md`, One pace
+- **SC-one-pace** (holds) Only the pace is labelled **темп** (pace, ritmo). Every other ratio is labelled by what it
+  covers: every course's records for a forecast's pool, a length factor in New course, a typical session in
+  «Лучшие часы» and the ratio strip, a rhythm in re-balance.
+  Pin: `packages/i18n/src/words.test.ts` "темп, pace and ritmo name only the pace; every other ratio says what it covers (SC-one-pace)"
+  Why: the owner, 14 Dec (D12): one pace; the review of 15 Dec found **темп** on four different ratios.

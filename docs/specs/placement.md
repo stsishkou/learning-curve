@@ -54,8 +54,8 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Why: the own calendar reached the placers only for the stretch on screen, the other calendars for four weeks from
   today, and New course went around neither (final review of v2, 15 Dec).
 - **PL-rest-pace** (holds) The rest of a session, booked or carried from the unfinished row, the event card or Focus,
-  is as long as its course's forecast takes it: the pace of the course's pool (SC-forecast-one-pool, ×1 below 6
-  logged) on the stated length the session keeps, else on its plan, and its plan as it is when a catch-up paced it.
+  is as long as its course's forecast takes it: the pace of the course's pool (SC-forecast-one-pool; ×1 below 6
+  logged in all, SC-forecast-plan) on the stated length the session keeps, else on its plan, and its plan as it is when a catch-up paced it.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "is booked at the pace of its course's pool, the one its forecast takes (PL-rest-pace)"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "takes that pace on the stated length a session keeps, and none on one a catch-up paced (PL-rest-pace)"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "is booked as planned while too few sessions are logged"

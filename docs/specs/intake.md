@@ -4,9 +4,9 @@ Reviewed: 2026-12-15 at e7f21ae. Prefix: IN. Why and how: `docs/course-intake-re
 `docs/superpowers/specs/2026-12-14-v2-intake-design.md` and the planner-scheduling leaf `features/event-creation.md`.
 
 How New course fills its module list from a course's web page: which sites the server reads, how it fetches, what the
-form gets, how short lessons pack into sessions and how the learned pace sets their lengths. Where the sessions then
+form gets, how short lessons pack into sessions and how the length factor sets their lengths. Where the sessions then
 go (days, start, budget) is `planCourse`'s placement, told in the planner-scheduling leaf `features/placement/`; the
-pace itself is `schedule.md` (SC-forecast-one-pool).
+pool it comes from is `schedule.md` (SC-forecast-one-pool), and its label SC-one-pace.
 
 ## Terms
 
@@ -16,8 +16,9 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
   came from. It is never stored.
 - **lesson**: a line of the **Модули** text indented deeper than its first line; it belongs to the module above.
 - **stated length**: a module's own length, else the sum of its lessons when each has one.
-- **pace**: real hours per stated hour, offered from every course's pool of logged sessions.
-- **paced**: a session whose length is already at the pace, so a forecast takes it as it is.
+- **length factor**: real hours per stated hour, offered from every course's pool of logged sessions; the form labels
+  it **Поправка длин**, and `course.add` and `read_course` keep the key `pace`.
+- **paced**: a session whose length already has the length factor in it, so a forecast takes it as it is.
 
 ## Sites
 
@@ -96,7 +97,7 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 ## Packing
 
 - **IN-pack-hour** (holds) Consecutive short lessons of one module pack into the fewest one-hour sessions that hold
-  them at the pace, spread as evenly as they fit.
+  them with the length factor, spread as evenly as they fit.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "short lessons of a module pack into the fewest one-hour sessions, spread evenly (IN-pack-hour)"
 - **IN-pack-module** (holds) A session never holds lessons of two modules.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a session never holds lessons of two modules (IN-pack-module)"
@@ -112,18 +113,19 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 
 ## Pace
 
-- **IN-pace-pool** (holds) New course offers the pace of every course's pool, the one a course without logged
+- **IN-pace-pool** (holds) New course offers the length factor of every course's pool, the one a course without logged
   sessions borrows, and ×1 **по плану** while that pool holds fewer than 6 sessions. The pool measures a session's
   real time against the stated minutes it keeps (`stated`), against its planned hours where it keeps none.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "New course offers the pace every course logged, and ×1 by plan below six (IN-pace-pool)"
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a paced course logged at its pace measures that pace again, not its rounded hours (IN-pace-pool)"
-- **IN-pace-shown** (holds) The form shows the pace with the count it came from, and the person may change it.
+- **IN-pace-shown** (holds) The form shows the length factor with the count it came from, and the person may change
+  it.
   Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PaceShown: Story"
-- **IN-pace-lengths** (holds) Stated lengths are multiplied by the pace before packing.
+- **IN-pace-lengths** (holds) Stated lengths are multiplied by the length factor before packing.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "stated lengths take the pace before they pack, and those sessions are paced (IN-pace-lengths, IN-pace-once)"
 - **IN-pace-once** (holds) A session whose length came from a stated length keeps the stated minutes it covers
-  (`stated`), and one planned at a pace other than ×1 is `paced`; the forecast needs the stated minutes at the
-  course's pool, never the planned hours at the pace again. A session split into sittings shares its minutes by length.
+  (`stated`), and one planned at a length factor other than ×1 is `paced`; the forecast needs the stated minutes at
+  the course's pool, never the planned hours with the factor again. A session split into sittings shares its minutes by length.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a course planned at its pace keeps its planned finish in the forecast (IN-pace-once)"
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a paced course with a pool of its own needs its stated length at that pool (IN-pace-once)"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "a session course.add marks paced is stored paced, and only true is taken (IN-pace-once)"
