@@ -2300,6 +2300,7 @@
   "close_nothing_ahead": "Дальше занятий в плане нет",
   "finish_title": "Курс пройден",
   "finish_close": "Закрыть",
+  "finish_status": "Курс пройден: {name}",
   "finish_span": "{from} – {to} · {length}",
   "finish_hours": "{sessions} · {hours} по плану",
   "finish_logged": "записано {time} ({factor})",

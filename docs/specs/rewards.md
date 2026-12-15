@@ -84,7 +84,8 @@ in `docs/specs/session-loop.md`.
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const Default: Story"
 - **REW-finish-burst** (holds) The card plays one burst of at most 900 ms in the course colour only when the page's
   own answer (a tick, a skip, Finish) finished the course, and none when the person prefers reduced motion; a finish
-  that arrives from another screen, a re-read, an undo or a library file is quiet.
+  that arrives from another screen, a re-read, an undo or a library file is quiet. That card is scrolled into view
+  without taking focus and told in a polite status.
   Pin: `packages/plan-domain/src/insights/finishes.test.ts` "the sessions a change answers are those it marks done or skipped, never those it reopens (REW-finish-burst)"
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const Burst: Story"
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const ReducedMotion: Story"
@@ -104,7 +105,7 @@ in `docs/specs/session-loop.md`.
   Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const FoundOnLoad: Story"
   Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const FoundTooLate: Story"
 - **REW-finish-once** (holds) A card closed in a browser never returns there for the same course and last session;
-  a course that is open again loses its card.
+  a course that is open again loses its card. Its close hands focus to the next card, else to the **Сегодня** heading.
   Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const ClosedBefore: Story"
   Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const TickFinishes: Story"
 
@@ -124,11 +125,12 @@ in `docs/specs/session-loop.md`.
   hours after the planned end and past midnight.
 - **REW-close-says** (holds) The close strip states facts and asks nothing: how many of the day's sessions are done
   of all, their hours, how many were skipped, and how many are over without an answer; the rows keep their tick and
-  menu.
+  menu. Its first line is told in a polite status there before the strip.
   Pin: `packages/plan-domain/src/insights/day-close.test.ts` "with the last session answered, the close counts the sessions left without an answer (REW-close-says)"
   Pin: `packages/plan-domain/src/insights/day-close.test.ts` "a day with every session answered is closed: done, skipped and their hours (REW-close-says)"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayCloseOneOpen: Story"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const SkipsOnly: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosed: Story"
 - **REW-close-tomorrow** (holds) The close strip names tomorrow's sessions, their hours and the first one's time and
   title; without any tomorrow, the next session's day; with none ahead, that there is none.
   Pin: `packages/plan-domain/src/insights/day-close.test.ts` "the close names tomorrow’s open sessions and the first of them (REW-close-tomorrow)"

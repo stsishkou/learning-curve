@@ -2242,6 +2242,7 @@
   "close_nothing_ahead": "No more sessions in the plan",
   "finish_title": "Course finished",
   "finish_close": "Close",
+  "finish_status": "Course finished: {name}",
   "finish_span": "{from} – {to} · {length}",
   "finish_hours": "{sessions} · {hours} as planned",
   "finish_logged": "{time} logged ({factor})",

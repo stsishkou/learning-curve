@@ -3,7 +3,7 @@ import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import { useCourseFinish } from '../model/use-course-finish'
 import { FinishCards } from './FinishCards'
@@ -13,6 +13,7 @@ const certs = fixtureBase.events
   .filter((e) => isSession(e) && e.calendar === 'certs' && e.kind !== 'review')
   .toSorted((a, b) => a.start.localeCompare(b.start))
 const lastCert = certs.at(-1)
+const certsName = fixtureBase.calendars.find((c) => c.id === 'certs')?.name ?? 'certs'
 const doneBut = (open: string | undefined): Plan => ({
   ...fixtureBase,
   events: fixtureBase.events.map((e) =>
@@ -27,7 +28,10 @@ interface PageProps {
   by?: 'here' | 'elsewhere'
 }
 
-/** A page that holds a plan, sees the course's last session ticked, and shows the finish cards as the planner does */
+/**
+ * A page that holds a plan, sees the course's last session ticked, and shows the finish cards as the planner does: in
+ * the day card, under its **Сегодня** heading
+ */
 function Page({ start, now, by = 'here' }: PageProps) {
   const [plan, setPlan] = useState(start)
   const { shown, close, answering } = useCourseFinish(plan, now, { arrived: true })
@@ -39,14 +43,17 @@ function Page({ start, now, by = 'here' }: PageProps) {
     }))
   }
   return (
-    <div className="max-w-md">
+    <section className="max-w-md" data-layout="side">
+      <h3 tabIndex={-1} data-today-heading>
+        {m.today_title()}
+      </h3>
       {lastCert && !lastCert.done && plan === start && (
         <button type="button" className="underline" onClick={tick}>
           {m.tick_done({ title: lastCert.title })}
         </button>
       )}
       <FinishCards plan={plan} shown={shown} onClose={close} className="mt-3" />
-    </div>
+    </section>
   )
 }
 
@@ -66,20 +73,31 @@ type Story = StoryObj<typeof meta>
 
 /**
  * The course's last session ticked on the page: its card comes with the burst, which is over in a moment and does not
- * play again (REW-finish-burst). Closing the card keeps it closed in this browser (REW-finish-once).
+ * play again (REW-finish-burst), is told to a screen reader and scrolled into view without taking focus. Closing the
+ * card keeps it closed in this browser and puts focus on the Сегодня heading (REW-finish-once).
  */
 export const TickFinishes: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     if (!lastCert) throw new Error('no course in the fixture')
+    const scrolled = spyOn(HTMLElement.prototype, 'scrollIntoView')
     await expect(canvas.queryByRole('region', { name: m.finish_title() })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: m.tick_done({ title: lastCert.title }) }))
     await expect(canvas.getByRole('region', { name: m.finish_title() })).toBeVisible()
+    await expect(canvasElement.querySelector('[data-finish-status]')).toHaveTextContent(
+      m.finish_status({ name: certsName }),
+    )
+    await expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' })
+    await expect(canvas.getByRole('region', { name: m.finish_title() })).not.toContainElement(
+      document.activeElement instanceof HTMLElement ? document.activeElement : null,
+    )
+    scrolled.mockRestore()
     await expect(canvasElement.querySelector('[data-burst]')).not.toBeNull()
     await waitFor(() => expect(canvasElement.querySelector('[data-burst]')).toBeNull(), { timeout: 3000 })
     await expect(canvas.getByRole('region', { name: m.finish_title() })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: m.finish_close() }))
     await expect(canvas.queryByRole('region', { name: m.finish_title() })).toBeNull()
+    await expect(canvasElement.querySelector('[data-today-heading]')).toHaveFocus()
     await expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')).toEqual([`certs:${lastCert.uid}`])
   },
 }
@@ -96,6 +114,7 @@ export const FinishedElsewhere: Story = {
     await userEvent.click(canvas.getByRole('button', { name: m.tick_done({ title: lastCert.title }) }))
     await expect(canvas.getByRole('region', { name: m.finish_title() })).toBeVisible()
     await expect(canvasElement.querySelector('[data-burst]')).toBeNull()
+    await expect(canvasElement.querySelector('[data-finish-status]')).toBeEmptyDOMElement()
   },
 }
 

@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** What the day held, as facts: done of all, their hours, the skipped and the over without an answer (REW-close-says) */
-function held(close: Close): string {
+export function closeLine(close: Close): string {
   const { done, sessions, skipped, open, hours } = close
   return [
     open > 0 ? m.close_summary({ done, sessions }) : m.close_done({ done, sessions }),
@@ -49,7 +49,7 @@ export function DayClose({ close, home }: Props) {
     >
       <p className="flex items-baseline gap-2 font-medium">
         <Moon size={home ? 16 : 14} aria-hidden className="flex-none translate-y-0.5 text-done-ink" />
-        <span className="min-w-0">{held(close)}</span>
+        <span className="min-w-0">{closeLine(close)}</span>
       </p>
       {close.weekMet && (
         <p className="flex items-baseline gap-2 text-done-ink" data-close="week">

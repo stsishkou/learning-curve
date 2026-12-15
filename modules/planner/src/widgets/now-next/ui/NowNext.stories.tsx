@@ -369,6 +369,10 @@ export const DayClosed: Story = {
     ]
     await expect([...strip.querySelectorAll('p')].map((line) => line.textContent)).toEqual(lines)
     await expect(within(strip).queryByRole('button')).toBeNull()
+    // Told politely to a screen reader, from a status that was there before the close (REW-close-says)
+    await expect(canvasElement.querySelector('[data-close-status]')).toHaveTextContent(lines[0] ?? '')
+    // Where focus goes when a finish card above is closed (REW-finish-once)
+    await expect(canvasElement.querySelector('[data-today-heading]')).toHaveAttribute('tabindex', '-1')
   },
 }
 
@@ -455,6 +459,7 @@ export const NoCloseBeforeTheAnswer: Story = {
   args: { now: today + 23 * HOUR },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('[data-close]')).toBeNull()
+    await expect(canvasElement.querySelector('[data-close-status]')).toBeEmptyDOMElement()
   },
 }
 
@@ -466,6 +471,15 @@ export const HomeDayClosed: Story = {
     await expect(canvasElement.querySelector('[data-close="closed"]')).toBeVisible()
     await touchTargets(canvasElement, 375)
   },
+}
+
+/** The line a move leaves under the list: the status beside the close's own */
+function moveLine(root: HTMLElement): HTMLElement {
+  const [line] = within(root)
+    .getAllByRole('status')
+    .filter((status) => !status.hasAttribute('data-close-status'))
+  if (!line) throw new Error('no move line')
+  return line
 }
 
 /** Where a one-click move put the missed session: Thursday at 11, an hour over the week's budget. */
@@ -486,10 +500,10 @@ export const MovedOverTheBudget: Story = {
     now: today + 23 * HOUR,
     actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => thursday) },
   },
-  play: async ({ args, canvas, canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     await sessionMenu(canvasElement, 'Forgotten')
     await expect(args.actions?.move).toHaveBeenCalledTimes(1)
-    const line = canvas.getByRole('status')
+    const line = moveLine(canvasElement)
     await expect(line).toHaveTextContent(
       m.moved_to({ when: `${fmtDay(thursday.s)}, ${hm(thursday.s)}–${hm(thursday.e)}` }),
     )
@@ -510,10 +524,10 @@ export const MovedFromTheHome: Story = {
     actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => thursday) },
   },
   globals: PHONE_375,
-  play: async ({ args, canvas, canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     await sessionMenu(canvasElement, 'Forgotten')
     await expect(args.actions?.move).toHaveBeenCalledTimes(1)
-    const line = canvas.getByRole('status')
+    const line = moveLine(canvasElement)
     await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
     await expect(Number.parseFloat(getComputedStyle(line).fontSize)).toBeGreaterThanOrEqual(14)
     await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByRole('menu')).toBeNull())
@@ -534,9 +548,9 @@ export const MovedPastTheDayLimit: Story = {
     now: today + 23 * HOUR,
     actions: { done: fn(), skip: fn(), unskip: fn(), move: fn(() => friday) },
   },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     await sessionMenu(canvasElement, 'Forgotten')
-    const line = canvas.getByRole('status')
+    const line = moveLine(canvasElement)
     await expect(line).toHaveTextContent(m.moved_longer_than_day({ hours: fmtHours(2) }))
     await expect(line).toHaveTextContent(m.moved_over_day({ hours: fmtHours(1) }))
     await expect(line).not.toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
@@ -553,10 +567,10 @@ export const MovedInsideTheBudgetThenNowhere: Story = {
     now: today + 23 * HOUR,
     actions: { done: fn(), skip: fn(), unskip: fn(), move: moveThenNone },
   },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     moveThenNone.mockReturnValueOnce({ ...thursday, over: 0 })
     await sessionMenu(canvasElement, 'Forgotten')
-    const line = canvas.getByRole('status')
+    const line = moveLine(canvasElement)
     await expect(line).toHaveTextContent(
       m.moved_to({ when: `${fmtDay(thursday.s)}, ${hm(thursday.s)}–${hm(thursday.e)}` }),
     )

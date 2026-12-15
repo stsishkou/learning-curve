@@ -3,7 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { DAY, parseLocal, type Plan } from '@lc/plan-domain'
 import type { CourseFinish } from '@lc/plan-domain/insights'
 import { calendarColor, Check, X } from '@lc/ui'
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 
 declare module 'react' {
   interface CSSProperties {
@@ -71,8 +71,14 @@ export function CourseFinishCard({ plan, finish, burst, onClose, home = false }:
           factor: fmtFactor(finish.hours > 0 ? finish.logged / finish.hours : 1),
         })
   const target = targetLine(finish)
+  const card = useRef<HTMLElement>(null)
+  // A finish made here is brought into view, and focus stays on what the person was doing: the status tells it.
+  useEffect(() => {
+    if (burst) card.current?.scrollIntoView({ block: 'nearest' })
+  }, [burst])
   return (
     <section
+      ref={card}
       aria-label={m.finish_title()}
       data-finish={finish.key}
       style={calendarColor(calendar?.color)}
@@ -107,6 +113,7 @@ export function CourseFinishCard({ plan, finish, burst, onClose, home = false }:
         type="button"
         aria-label={m.finish_close()}
         title={m.finish_close()}
+        data-finish-close
         onClick={onClose}
         className={`-mt-1 grid flex-none place-items-center rounded-lg text-muted hover:bg-line-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-focus ${home ? 'size-11' : 'size-8'}`}
       >

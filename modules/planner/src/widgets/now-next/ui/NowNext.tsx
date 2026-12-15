@@ -17,7 +17,7 @@ import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
 import { DoneMark, MissedMark, MoveResult, SessionBrief, type MoveOutcome } from '../../../shared/ui'
-import { DayClose } from './DayClose'
+import { closeLine, DayClose } from './DayClose'
 
 interface Props {
   plan: Plan
@@ -208,7 +208,12 @@ export function NowNext({
       )}
       {(todays.length > 0 || shown) && (
         <>
-          <h3 className="mt-3.5 flex items-baseline border-t border-line-soft pt-3 text-[11.5px] font-semibold tracking-wide text-muted uppercase">
+          {/* Where focus goes when a finish card under the day is closed */}
+          <h3
+            tabIndex={-1}
+            data-today-heading
+            className="mt-3.5 flex items-baseline border-t border-line-soft pt-3 text-[11.5px] font-semibold tracking-wide text-muted uppercase focus-visible:outline-2 focus-visible:outline-focus"
+          >
             {m.today_title()}
           </h3>
           {todays.length === 0 && <p className="mt-1.5 text-[13px] text-muted">{m.today_none()}</p>}
@@ -290,6 +295,10 @@ export function NowNext({
           {close && <DayClose close={close} home={home} />}
         </>
       )}
+      {/* There before the close comes: a region added with its text is not always read. */}
+      <p role="status" className="sr-only" data-close-status>
+        {close ? closeLine(close) : ''}
+      </p>
       {moment}
       {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}
       {home && calendarId && (
