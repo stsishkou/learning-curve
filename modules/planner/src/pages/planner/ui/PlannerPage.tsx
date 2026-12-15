@@ -40,7 +40,7 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { reviewOffers } from '@lc/plan-domain/insights'
+import { answeredBy, reviewOffers } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { blocksOf, type OtherEvent } from '@lc/plan-domain/sync'
@@ -280,10 +280,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     saved: stored.saved,
     change: (next) => quiet.change(next),
   })
+  // The stored plan, not a proposal's preview: a preview that finishes a course is not a finish (REW-finish-burst). A
+  // library file open is a copy to try things on: what it finishes is not the owner's finish.
+  const finishes = useCourseFinish(wholePlan, now, { arrived: stored.canEdit && !stored.file })
+  const answering = (changes: readonly PlanChange[]) => {
+    if (!stored.file) finishes.answering(changes.flatMap(answeredBy))
+  }
   // Undo, redo and every jump along the history come through here: the group goes back to where it was, and a
   // selection kept would point at slots its events have left.
   const session: PlanSession = {
     ...stored,
+    change: (next) => {
+      answering([next])
+      return stored.change(next)
+    },
+    changeAll: (list) => {
+      answering(list)
+      return stored.changeAll(list)
+    },
     travel: (cursor) => {
       selection.clear()
       return stored.travel(cursor)
@@ -403,8 +417,6 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // The week the review dialog shows when it is opened for one other than the week on screen.
   const [reviewMonday, setReviewMonday] = useState<number | null>(null)
   const seenWeeks = useSeenWeeks()
-  // The stored plan, not a proposal's preview: a preview that finishes a course is not a finish (REW-finish-burst).
-  const finishes = useCourseFinish(wholePlan, now, { arrived: stored.canEdit })
   const finishCards = (home: boolean, className = 'mt-3') => (
     <FinishCards plan={wholePlan} shown={finishes.shown} onClose={finishes.close} home={home} className={className} />
   )

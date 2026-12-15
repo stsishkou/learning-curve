@@ -73,11 +73,16 @@ in `docs/specs/session-loop.md`.
   Pin: `packages/plan-domain/src/insights/finishes.test.ts` "a course is finished once each of its sessions is done or skipped, one done at least (REW-finish-card)"
   Pin: `packages/plan-domain/src/insights/finishes.test.ts` "a finish says its days, its sessions, its hours, its logged time and its target (REW-finish-card)"
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const Default: Story"
-- **REW-finish-burst** (holds) The card plays one burst of at most 900 ms in the course colour only when a tick on the
-  same page finished the course, and none when the person prefers reduced motion.
+- **REW-finish-burst** (holds) The card plays one burst of at most 900 ms in the course colour only when the page's
+  own answer (a tick, a skip, Finish) finished the course, and none when the person prefers reduced motion; a finish
+  that arrives from another screen, a re-read, an undo or a library file is quiet.
+  Pin: `packages/plan-domain/src/insights/finishes.test.ts` "the sessions a change answers are those it marks done or skipped, never those it reopens (REW-finish-burst)"
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const Burst: Story"
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const ReducedMotion: Story"
   Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const TickFinishes: Story"
+  Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const FinishedElsewhere: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "if (!stored.file) finishes.answering(changes.flatMap(answeredBy))"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.tsx` "finishes.answering(answeredBy(change))"
   Pin: `packages/ui/src/theme.css` "animation: lc-spark 800ms cubic-bezier(0.2, 0.7, 0.3, 1);"
   Why: the owner, 14 Dec (D10): "a course finish is a card with one short burst".
 - **REW-finish-where** (holds) The card shows under the close strip in the day card, in Focus under the line its

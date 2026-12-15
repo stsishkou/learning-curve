@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { DAY, HOUR, parseLocal, toLocalString } from '../core/dates'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 import { fixturePlan } from '../fixtures'
-import { courseFinishes } from './finishes'
+import { answeredBy, courseFinishes } from './finishes'
 
 const MON = parseLocal('2026-11-30T00:00')
 
@@ -63,4 +63,16 @@ test('a finish has no logged time unless every done session has its own, and no 
     planOf([session('a', 0, { done: true, actual: 70 }), session('b', 1, { done: true })]),
   )
   expect(finish).toMatchObject({ logged: null, target: null, gap: null })
+})
+
+test('the sessions a change answers are those it marks done or skipped, never those it reopens (REW-finish-burst)', () => {
+  expect(answeredBy({ type: 'event.patch', uid: 'a', patch: { done: true } })).toEqual(['a'])
+  expect(answeredBy({ type: 'event.patch', uid: 'a', patch: { done: true, skipped: true } })).toEqual(['a'])
+  expect(answeredBy({ type: 'event.patch', uid: 'a', patch: { done: false } })).toEqual([])
+  expect(answeredBy({ type: 'event.patch', uid: 'a', patch: { start: '2026-12-01T12:00' } })).toEqual([])
+  expect(answeredBy({ type: 'events.done', uids: ['a', 'b'], done: true })).toEqual(['a', 'b'])
+  expect(answeredBy({ type: 'events.done', uids: ['a'], done: false })).toEqual([])
+  expect(answeredBy({ type: 'session.finish', uid: 'a', actual: 50, began: '2026-12-01T12:00', paused: 0 })).toEqual([
+    'a',
+  ])
 })

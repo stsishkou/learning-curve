@@ -1,3 +1,4 @@
+import type { PlanChange } from '../core/changes'
 import { parseLocal, startOfDay, ymd } from '../core/dates'
 import { isDone, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
@@ -24,6 +25,16 @@ export interface CourseFinish {
   target: Target | null
   /** Days from the last day to the target's last allowed day: above 0 early, below 0 late */
   gap: number | null
+}
+
+/**
+ * The sessions a change answers: those it marks done, or done and skipped. A page that sent it knows the finish it
+ * makes is its own, and only that one bursts (REW-finish-burst).
+ */
+export function answeredBy(change: PlanChange): string[] {
+  if (change.type === 'event.patch') return change.patch?.done === true ? [change.uid] : []
+  if (change.type === 'events.done') return change.done ? change.uids : []
+  return change.type === 'session.finish' ? [change.uid] : []
 }
 
 /**

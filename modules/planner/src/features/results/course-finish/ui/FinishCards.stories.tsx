@@ -20,15 +20,24 @@ const doneBut = (open: string | undefined): Plan => ({
   ),
 })
 
-/** A page that holds a plan, ticks the course's last session, and shows the finish cards as the planner does */
-function Page({ start, now }: { start: Plan; now: number }) {
+interface PageProps {
+  start: Plan
+  now: number
+  /** Who ticks the last session: this page, or another screen whose change only arrives here */
+  by?: 'here' | 'elsewhere'
+}
+
+/** A page that holds a plan, sees the course's last session ticked, and shows the finish cards as the planner does */
+function Page({ start, now, by = 'here' }: PageProps) {
   const [plan, setPlan] = useState(start)
-  const { shown, close } = useCourseFinish(plan, now, { arrived: true })
-  const tick = () =>
+  const { shown, close, answering } = useCourseFinish(plan, now, { arrived: true })
+  const tick = () => {
+    if (lastCert && by === 'here') answering([lastCert.uid])
     setPlan((before) => ({
       ...before,
       events: before.events.map((e) => (e.uid === lastCert?.uid ? { ...e, done: true } : e)),
     }))
+  }
   return (
     <div className="max-w-md">
       {lastCert && !lastCert.done && plan === start && (
@@ -72,6 +81,21 @@ export const TickFinishes: Story = {
     await userEvent.click(canvas.getByRole('button', { name: m.finish_close() }))
     await expect(canvas.queryByRole('region', { name: m.finish_title() })).toBeNull()
     await expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')).toEqual([`certs:${lastCert.uid}`])
+  },
+}
+
+/**
+ * The same finish made on another screen reaches this page as a new plan: the card comes quietly, with no burst
+ * (REW-finish-burst).
+ */
+export const FinishedElsewhere: Story = {
+  args: { by: 'elsewhere' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    if (!lastCert) throw new Error('no course in the fixture')
+    await userEvent.click(canvas.getByRole('button', { name: m.tick_done({ title: lastCert.title }) }))
+    await expect(canvas.getByRole('region', { name: m.finish_title() })).toBeVisible()
+    await expect(canvasElement.querySelector('[data-burst]')).toBeNull()
   },
 }
 
