@@ -1,7 +1,9 @@
 import { m } from '@lc/i18n/messages'
+import { applyChange, applyEdits, emptyEdits, type PlanChange } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import { dateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { CalendarsDialog } from './CalendarsDialog'
@@ -129,5 +131,134 @@ export const ARowFitsTheDialog: Story = {
       .map((control) => control.getBoundingClientRect())
       .filter((at) => at.left < box.left || at.right > box.right)
     await expect(outside).toEqual([])
+  },
+}
+
+/** The dialog over a plan that takes each change as the server would, so a move shows where it lands. */
+function Stored(args: ComponentProps<typeof CalendarsDialog>) {
+  const [edits, setEdits] = useState(emptyEdits)
+  const plan = applyEdits(args.plan, edits).plan
+  async function onChange(change: PlanChange) {
+    await args.onChange(change)
+    setEdits((sofar) => applyChange(args.plan, sofar, change))
+  }
+  return <CalendarsDialog {...args} plan={plan} onChange={onChange} />
+}
+
+const queueOf = (body: HTMLElement) =>
+  [...body.querySelectorAll<HTMLElement>('[data-queue] li')].map((row) => row.dataset['id'])
+
+const nameOf = (id: string) => fixturePlan.calendars.find((c) => c.id === id)?.name ?? id
+
+/**
+ * The queue order stands under the calendars, apart from their list: only the courses with open sessions, AI Journey
+ * left out. ↓ moves a course one place and stores it as one change; the focus stays on the button pressed, and an
+ * end's button stays reachable but does nothing (SC-queue-shown).
+ */
+export const TheQueueIsSetApartFromTheList: Story = {
+  render: (args) => <Stored {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const body = canvasElement.ownerDocument.body
+    const dialog = within(body)
+    await dialog.findByRole('heading', { name: m.queue_title() })
+    await expect(queueOf(body)).toEqual(['certs', 'hfllm', 'hfagents', 'pypy'])
+    const down = dialog.getByRole('button', { name: m.queue_down({ name: nameOf('certs') }) })
+    await userEvent.click(down)
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'queue.order',
+      ids: ['hfllm', 'certs', 'hfagents', 'pypy', 'journey'],
+    })
+    await waitFor(() => expect(queueOf(body)).toEqual(['hfllm', 'certs', 'hfagents', 'pypy']))
+    await waitFor(() => expect(down).toHaveFocus())
+    await dialog.findByText(m.queue_moved({ name: nameOf('certs'), position: 2, count: 4 }))
+    const top = dialog.getByRole('button', { name: m.queue_up({ name: nameOf('hfllm') }) })
+    await expect(top).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(top)
+    await expect(args.onChange).toHaveBeenCalledTimes(1)
+  },
+}
+
+/** The keyboard alone: Tab reaches the arrows, Enter and Space press them, and the focus rides with the course. */
+export const TheQueueByKeyboard: Story = {
+  render: (args) => <Stored {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const body = canvasElement.ownerDocument.body
+    const dialog = within(body)
+    const up = await dialog.findByRole('button', { name: m.queue_up({ name: nameOf('pypy') }) })
+    up.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(queueOf(body)).toEqual(['certs', 'hfllm', 'pypy', 'hfagents']))
+    await waitFor(() => expect(up).toHaveFocus())
+    await userEvent.keyboard(' ')
+    await waitFor(() => expect(queueOf(body)).toEqual(['certs', 'pypy', 'hfllm', 'hfagents']))
+    await expect(up).toHaveFocus()
+    await userEvent.tab()
+    await expect(dialog.getByRole('button', { name: m.queue_down({ name: nameOf('pypy') }) })).toHaveFocus()
+    await expect(args.onChange).toHaveBeenCalledTimes(2)
+  },
+}
+
+/**
+ * Moving a calendar in the list above changes how the list is shown, never the queue order: the first such move
+ * keeps the queue as it was (SC-queue-change).
+ */
+export const MovingTheListLeavesTheQueue: Story = {
+  render: (args) => <Stored {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const body = canvasElement.ownerDocument.body
+    const dialog = within(body)
+    const handle = await dialog.findByLabelText(m.calendar_move({ name: nameOf('pypy') }))
+    handle.focus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(args.onChange).toHaveBeenCalledWith(expect.objectContaining({ type: 'calendars.order' }))
+    const listed = () => [...body.querySelectorAll<HTMLElement>('[data-handle]')].map((h) => h.dataset['handle'])
+    await waitFor(() => expect(listed()).toEqual(['certs', 'hfllm', 'pypy', 'hfagents', 'journey']))
+    await expect(queueOf(body)).toEqual(['certs', 'hfllm', 'hfagents', 'pypy'])
+  },
+}
+
+/** On a phone the arrows stay 44 px targets, a long name is cut on its row, and nothing scrolls sideways. */
+export const TheQueueOnAPhone: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c) =>
+        c.id === 'pypy' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development', hidden: true } : c,
+      ),
+    },
+  },
+  parameters: {
+    viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '740px' }, type: 'mobile' } } },
+  },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const body = canvasElement.ownerDocument.body
+    const dialog = within(body)
+    const section = await dialog.findByRole('region', { name: m.queue_title() })
+    await expect(window.innerWidth).toBeLessThan(400)
+    const arrows = within(section).getAllByRole('button')
+    await expect(Math.min(...arrows.map((arrow) => arrow.offsetHeight))).toBeGreaterThanOrEqual(44)
+    const hidden = within(section).getByText(m.calendar_hidden())
+    await waitFor(() => expect(hidden).toBeVisible())
+    const scroller = canvasElement.ownerDocument.querySelector('dialog .overflow-y-auto')
+    await expect(scroller?.scrollWidth ?? Infinity).toBeLessThanOrEqual(scroller?.clientWidth ?? 0)
+    const box = section.getBoundingClientRect()
+    const outside = arrows.map((arrow) => arrow.getBoundingClientRect()).filter((at) => at.right > box.right)
+    await expect(outside).toEqual([])
+  },
+}
+
+/** One course with open sessions has no order to set: the section is not there. */
+export const NoQueueForOneCourse: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      events: fixturePlan.events.filter((e) => e.calendar === 'certs' || e.kind === 'milestone' || e.done),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = within(canvasElement.ownerDocument.body)
+    await dialog.findAllByLabelText(m.field_calendar_name())
+    await expect(dialog.queryByRole('heading', { name: m.queue_title() })).toBeNull()
   },
 }

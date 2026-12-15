@@ -7,6 +7,7 @@ import { freeColor } from '../model/palette'
 import { useReorder, type HandleProps } from '../model/use-reorder'
 import { CalendarLabels } from './CalendarLabels'
 import { CoursePauses } from './CoursePauses'
+import { CourseQueue } from './CourseQueue'
 import { LabelsSection } from './LabelsSection'
 
 // One row is a handle, a color, a name, a short name and its actions. The widths are fixed where the captions
@@ -57,13 +58,19 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
   const shownCount = plan.calendars.filter((c) => !c.hidden).length
   const known = planLabels(plan).map((label) => label.name)
 
-  async function run(change: PlanChange) {
+  async function stored(change: PlanChange): Promise<boolean> {
     try {
       await onChange(change)
       setError('')
+      return true
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+      return false
     }
+  }
+
+  async function run(change: PlanChange) {
+    await stored(change)
   }
 
   async function takeBack(step: () => Promise<void>) {
@@ -220,6 +227,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
         events={null}
         onSave={(name, color, short) => run({ type: 'calendar.save', name, color, ...(short ? { short } : {}) })}
       />
+      <CourseQueue plan={plan} onChange={stored} />
       <LabelsSection plan={plan} onChange={run} />
       {error && (
         <p className="mt-2 text-[13px] text-today-ink" role="alert">
