@@ -438,3 +438,22 @@ below are the coordinator's, under the owner's standing rule.
 31. **The tick is offered while the order differs from the default** (SC-queue-from-reschedule; refines call 26). It
     no longer hangs on a flag set by the first move: a row moved and moved back offers nothing, and the list follows
     the priority again. Cost: none seen.
+
+## After the fourth review of 15 Dec
+
+The correctness review confirmed call 29's four cases and found the plan ending six weeks after its last course at a
+share of 0,5: each course paid its shortfall in the room the other courses' sessions left, as if their shortfalls
+were not there, and the plan's own pour paid one shortfall for them all. The call below is the coordinator's, under
+the owner's standing rule.
+
+32. **The courses catch up in one pass** (SC-forecast-plan-last, SC-forecast-worked-hours, SC-queue-reads; refines
+    call 29). Every course is followed over the same days: its sessions hold their day, and the work carried past
+    them and the shortfalls take the room left in the queue order, the course higher in it first. The plan's date
+    is its last course's; a course's date is the same whether the forecast asks for it or for the plan, and a range
+    draws its futures once per plan for every course. In the fixture at 0,5 the plan and Practical Python end 20
+    Apr, HF LLM 23 Mar, HF Agents 1 Apr, the certificates 28 Dec. Cost: a course's date now depends on the courses
+    above it, so a change to one course can move another's date, and a course low in the queue reads later than its
+    own work alone would say. A free day off is free only before every course's budget day: the certificates catch
+    up on the free December days, so taking them off puts the certificates off and the courses after them. A
+    forecast of one course follows them all; the futures of a range are drawn once per plan, so the card, the tile
+    and the burn-up share them.

@@ -44,9 +44,10 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   budget, as every forecast did before D12.
 - **shortfall**: the hours of a forecast's work its weeks up to the budget day leave undone, (1 − the forecast share
   of the week) of the hours poured into each.
-- **room** of a day after the budget day: the hours its study windows hold within the day limit, never less than the
-  plan put there, less the other courses' sessions, and within what the week's budget leaves after them, the work
-  poured into the week and the days before it in the week. A day off has none.
+- **room** of a day after a course's budget day: its own sessions on the day, and the hours the day's study windows
+  hold within the day limit that no session holds and no course before it in the queue order took that day; within
+  what the week's budget leaves after the other courses' sessions, the course's own work poured into the week and
+  what every course took past its sessions. A day off has none but the sessions left on it.
 - **queue order**: the courses in order of priority: the order stored for them, then every course it does not name in
   the order of the Calendars list. «Личное» is not in it.
 
@@ -157,7 +158,9 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   future of its range takes its own shares the same way. At a share of 1 the date and the range are the budget
   day's. A day off with nothing booked before the budget day leaves the date where it was, and so does a pause that
   keeps its sessions; a break whose sessions moved past it moves the date by its length, once; a day off while the
-  shortfall is paid puts it off. No day off brings a date earlier.
+  shortfall is paid puts it off. No day off brings a date earlier. Since the courses share the room past their
+  sessions, a day off on which one course catches up puts off that course and those after it in the queue order: a
+  free day off leaves every date where it was only before every course's budget day.
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a worked week is a full week: its hours done over its hours asked, however long the sessions took"
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "the weeks start on the first Monday on or after the first logged session, and the current week waits"
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a skipped session gives no hours, and a done one its planned hours, whatever time it logged"
@@ -168,7 +171,7 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "each future draws its weeks from the worked ones: a spread of them spreads the range past the date"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "the share leaves (1 − share) of the budget's hours undone, which each later day pays at the share of its room"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "two weeks off for the whole plan with its sessions left on them move no date: the plan studies on them"
-  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a day off with nothing booked before the budget's date leaves the date where it was, for the plan or one course"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a day off with nothing booked before every course's budget's date leaves every date where it was"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "taking every study day with nothing booked off, at a share of 0.2, brings no date earlier"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course's pause that keeps its sessions on it moves none of its dates, at 0.2 or at 0.5"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a break whose sessions moved past it moves every date by its length, once"
@@ -177,13 +180,19 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   9 to 24 Mar at a share of 1. Hours done count planned hours, since the pace already stretches each session to
   the time it takes. The second review of 15 Dec: two weeks off in January with their sessions left moved the plan
   from 21 May to 10 May at a share of 0,5. The third: stretching study days, a free day off brought a date in by
-  (1 ÷ share − 1) days; at 0,2 the eight free study days taken off moved 30 Dec to 8 Dec.
-- **SC-forecast-plan-last** (holds) The whole plan's date is no earlier than any of its courses' dates: the plan's
-  pour and each course's own are stretched by one forecast share, each paying its own shortfall in its own room, and
-  the plan takes the latest.
+  (1 ÷ share − 1) days; at 0,2 the eight free study days taken off moved 30 Dec to 8 Dec. The fourth: the
+  certificates catch up on the free December days, so those days are no longer free of work.
+- **SC-forecast-plan-last** (holds) The whole plan's date equals its last course's: every course is followed in one
+  pass over the days, its sessions hold their day, and the work carried past them and the shortfalls take the room
+  left in the queue order, the course higher in it first. The plan ends when the last shortfall is paid, and each
+  future of a range the same way.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "the plan ends with its last course, at any share and any pace: the courses pay their shortfalls in one pass (SC-forecast-plan-last)"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "where courses catch up in the same days, the one higher in the queue catches up first"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course never finishes after the plan, at any share and any pace (SC-forecast-plan-last)"
   Why: the review of 15 Dec: at a pace of ×0,5 HF Agents ended 9 Mar, after the whole plan's 8 Mar, and at a share
-  of 0,8 it slipped two weeks while the plan slipped one day.
+  of 0,8 it slipped two weeks while the plan slipped one day. The fourth review of 15 Dec: each course counted only
+  the other courses' sessions, not their shortfalls, so at a share of 0,5 the plan ended 4 May and its last course
+  24 Mar.
 - **SC-forecast-no-date** (holds) A forecast with open work whose forecast share is 0, or that would not finish
   within three years, has no date and no range. The forecast card says why once, above its rows, with the next step
   while the share is the worked weeks' (mark the sessions done); each such row has a dash, and the deadline line
@@ -241,11 +250,12 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `packages/plan-domain/src/core/queue.test.ts` "queue.order puts the courses named first, the others after them in their queue order (SC-queue-change)"
   Pin: `packages/plan-domain/src/core/queue.test.ts` "queue.order refuses a calendar not in the plan, «Личное», and a course named twice (SC-queue-change)"
 - **SC-queue-reads** (holds) Where courses compete, the queue order says which goes first: re-balance's default order
-  of several courses after the nearest deadline, the day-off ask's turn of courses, and two deadlines on one day in the
-  countdown and the runway.
+  of several courses after the nearest deadline, the day-off ask's turn of courses, two deadlines on one day in the
+  countdown and the runway, and the room a forecast's courses catch up in (SC-forecast-plan-last).
   Pin: `modules/planner/src/features/reschedule/model/courses.test.ts` "the nearest deadline first, then the courses without one in the queue order"
   Pin: `modules/planner/src/shared/ui/day-off/asked.test.ts` "the courses under the new days are re-balanced in the queue order, not the order of the list (SC-queue-reads)"
   Pin: `packages/plan-domain/src/core/deadlines.test.ts` "two deadlines on one day: the course higher in the queue counts first (SC-queue-reads)"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "where courses catch up in the same days, the one higher in the queue catches up first"
 - **SC-queue-shown** (holds) The Calendars dialog shows the queue order under the list of calendars when two or
   more courses have open sessions, each with ↑ and ↓ and its whole name, wrapped where it is long, its number and
   dot on the name's first line. A press stores one step, focus stays on the pressed button, and a polite status says

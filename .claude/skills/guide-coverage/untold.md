@@ -190,13 +190,15 @@ Features built after the guide's pinned commit that no chapter tells.
   same 183 days (`forecastAccuracy`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
   `TooFewLogged` and `OnePaceForDateAndRange` of `Dashboard/Widgets/PaceForecast`.
 - **A forecast at the share of its plan a week gets done** (area: Plan rules)
-  Source: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md` (calls 16 to 20, 25, 27, 29, 30),
+  Source: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md` (calls 16 to 20, 25, 27, 29, 30, 32),
   `docs/specs/schedule.md` (SC-forecast-worked-hours to SC-forecast-week-reported, SC-forecast-no-range); commits
-  `abe39117`, `8aea3070`, `bed5ba87`, `243cf40c`, `e25b8a3c`, `0761a8ab`, `ba890d5f`, `2bf6963c`, `d5ef4d23`. Chapter
+  `abe39117`, `8aea3070`, `bed5ba87`, `243cf40c`, `e25b8a3c`, `0761a8ab`, `ba890d5f`, `2bf6963c`, `d5ef4d23`,
+  `1596b6d2`. Chapter
   `dashboard-module` pours the work into the budget's slots; from four worked weeks (`workedWeeks`, `forecastShare` in
   `insights/weeks.ts`) each week ahead does the mean share of its plan they got done, by planned hours, and the hours
   a share leaves undone up to the budget's date are paid by the days after it, each at the share of its room, and a
-  share of 1 leaves it; the plan ends no earlier than a course, a share of 0 gives no date, said once above the card's
+  share of 1 leaves it; every course is followed in one pass, catching up in the room past the sessions in the
+  queue order, so the plan ends with its last course; a share of 0 gives no date, said once above the card's
   rows with the next step, the range draws a share per week from a resample and is dropped, saying why, when one
   future in ten does not end, **по плану** keeps 1, and `get_accuracy`, the focus snapshot's `weekShare` and the Mac's
   day-done line carry the share. Visual: the stories `TheWeekIsTheShareItsPlanGotDone`,
