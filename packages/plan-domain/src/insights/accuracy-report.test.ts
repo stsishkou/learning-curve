@@ -69,7 +69,7 @@ describe('accuracyReport', () => {
       plannedFinish: forecast.planned === null ? null : ymd(forecast.planned),
       forecastFinish: forecast.finish === null ? null : ymd(forecast.finish),
       forecastBasis: 'course',
-      range: range && { likely: ymd(range.likely), late: ymd(range.late), scope: range.scope },
+      range: range && !range.beyond ? { likely: ymd(range.likely), late: ymd(range.late), scope: range.scope } : null,
     })
     expect(range).not.toBeNull()
   })

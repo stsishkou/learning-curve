@@ -37,11 +37,11 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
   // The forecast of the course the days count to, not of the whole plan: Прогноз к цели of that course.
   const forecast = now === null || !target ? null : paceForecast(plan, now, target.calendar)
   const finish = forecast?.finish ?? null
-  const course = target?.calendar
-  const range = useMemo(
-    () => (now === null || course === undefined ? null : finishRange(plan, now, { calendar: course })),
-    [plan, now, course],
-  )
+  // Read from the props alone, so the thousand simulated futures run again only when the plan or the day changes.
+  const range = useMemo(() => {
+    const course = now === null ? null : countdown(plan, now)?.calendar
+    return now === null || course === undefined || course === null ? null : finishRange(plan, now, { calendar: course })
+  }, [plan, now])
   // A date whose futures do not all end within three years keeps its verdict and says why it has no range (SC-forecast-no-range).
   const noRange = finish !== null && range?.beyond ? ` · ${m.dash_forecast_no_range()}` : ''
   const gap =
