@@ -33,6 +33,10 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `apps/mcp/src/server.test.ts` "rebalance_calendar with further courses answers one update naming them all, and a report per course"
   Why: "re-balance moves several courses at once in one shared room, each with its own priority and deadline" (the
   owner, 14 Dec, "as recommended").
+- **RB-word** (holds) Wherever a person acts, re-balancing is called **Перепланировать** ("Reschedule", "Reprogramar"):
+  the Reschedule dialog's mode reads «Сдвинуть | Перепланировать», the pull offer, the day-off ask and the history say
+  the same verb.
+  Pin: `packages/i18n/src/words.test.ts` "one word per idea: missed, waiting, skipped, not done and reschedule read the same everywhere"
 - **RB-what-stays** (holds) Reviews, done sessions and sessions before the first day never move.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session at 21:00 whose day stays keeps 21:00, and reviews never move"
   Why: a review's spacing follows the module it reviews, not the course's rhythm.

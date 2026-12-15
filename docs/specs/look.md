@@ -45,6 +45,10 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthKeptSkippedAndMissed"
 - **LOOK-missed-word** (holds) The word for missed differs from the word for skipped in every language: «не отмечено», "not marked", "sin marcar".
   Pin: `packages/i18n/messages/ru.json` ""missed": "не отмечено""
+- **LOOK-words** (holds) One word per idea in ru, en and es: a session missed is «не отмечено», "not marked", "sin marcar" (in a list, «не отмеченные»); waiting, «ждёт отметки»; skipped, «пропущено», "skipped", "omitida"; both together, «не сделано», "not done", "no hechas"; re-balancing, **Перепланировать**, "Reschedule", "Reprogramar". «без отметки», «пропущенное» for missed, «Перераспределить» and «Перебалансировка» are in no message; «Догнать план» names the catch-up dialog alone.
+  Pin: `packages/i18n/src/words.test.ts` "one word per idea: missed, waiting, skipped, not done and reschedule read the same everywhere"
+  Pin: `packages/i18n/src/words.test.ts` "the words that stood for the same ideas are gone from every message"
+  Why: «без отметки», «пропущенное» and «не сделано» named overlapping things, and three verbs named one action (final review, 15 Dec).
 - **LOOK-lane-skipped** (holds) A timeline lane draws a skipped session apart from a missed one.
   Pin: `packages/plan-domain/src/insights/lanes.test.ts` "a skipped session is skipped, apart from a missed one"
 
