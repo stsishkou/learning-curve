@@ -2602,6 +2602,22 @@ export const AShownChangeKeepsTheWholeWeek: Story = {
   },
 }
 
+/**
+ * At 1024 px the side column stands beside the week with no change shown too: the columns narrow so that Monday is in
+ * sight with Thursday, today, rather than the grid scrolling to today and cutting off the start of the week.
+ */
+export const TheWholeWeekAt1024: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  beforeEach: clockAt(fixtureWeek + 3 * DAY + 10 * HOUR),
+  play: async ({ canvasElement }) => {
+    const scroller = canvasElement.querySelector<HTMLElement>('.lc-calendar .snap-x')
+    const monday = scroller?.querySelector<HTMLElement>(`[data-day="${ymd(fixtureWeek)}"]`)
+    if (!scroller || !monday) throw new Error('no grid or no Monday')
+    await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth)
+    await expect(monday.getBoundingClientRect().left).toBeGreaterThanOrEqual(scroller.getBoundingClientRect().left)
+  },
+}
+
 /** On a phone the change is a sheet under the calendar; **Применить** stores it and the sheet goes. */
 export const AShownChangeOnAPhone: Story = {
   globals: PHONE,

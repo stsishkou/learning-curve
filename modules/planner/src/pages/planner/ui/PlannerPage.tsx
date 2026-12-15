@@ -1227,7 +1227,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               draft={drafting.slot}
               proposed={proposed}
               added={shownChange.added}
-              fit={shown !== null}
+              fit
               lit={shownChange.lit}
               onLight={shown ? shownChange.setLit : undefined}
               dayMarks={shownChange.dayMarks}

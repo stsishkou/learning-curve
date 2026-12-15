@@ -39,5 +39,6 @@ How to check a scheduling change so the check finds what the owner would. Lesson
 
 - **A long-running Storybook cannot index story files that have moved since it started.** Start a fresh one on a free port for screenshots, and stop it afterwards.
 - **The week grid scrolls inside itself only from 1024 px wide** (`LAID_TO_WINDOW`). Narrower, the page scrolls and
-  the grid's own `scrollTop` stays 0, so a screenshot of a scrolled grid needs a desktop viewport; narrow the card, not
-  the window, to make the days scroll sideways too (10 Dec).
+  the grid's own `scrollTop` stays 0, so a screenshot of a scrolled grid needs a desktop viewport; narrow the card of a
+  `WeekGrid` story, not the window, to make the days scroll sideways too (10 Dec); the planner's own week never does
+  from 1024 px (`fit`).
