@@ -1,6 +1,6 @@
 import { DAY, parseLocal, startOfDay, type BusyBlock, type SessionGroup } from '@lc/plan-domain'
 
-import type { BusySource } from '../../../features/busy-overlay'
+import { placeBusyOf, type BusySource, type OthersSource } from '../../../features/busy-overlay'
 
 /** How many days ahead `nextFreeSlot` looks when not told otherwise */
 const SLOT_DAYS = 28
@@ -16,16 +16,28 @@ export function restWindow(group: SessionGroup, now: number): { from: number; to
 }
 
 /**
- * The busy time of the person's own calendar over the stretch the rest of `group` is looked for in. A calendar that
- * cannot be read gives no blocks and the reason: the planner books without it then too, and says why.
+ * The busy time of the person's own calendar and the busy events of the other calendars over the stretch the rest of
+ * `group` is looked for in. An own calendar that cannot be read gives no blocks and the reason: the planner books
+ * without it then too, and says why. An other calendar that cannot be read adds nothing.
  */
 export async function busyForRest(
   source: BusySource | undefined,
+  others: OthersSource | undefined,
   group: SessionGroup,
   now: number,
 ): Promise<{ blocks: BusyBlock[]; error: string }> {
-  if (!source?.host) return { blocks: [], error: '' }
   const { from, to } = restWindow(group, now)
+  const theirs = placeBusyOf(undefined, others)
+  const [own, other] = await Promise.all([ownBusy(source, from, to), theirs ? theirs(from, to) : []])
+  return { blocks: [...own.blocks, ...other], error: own.error }
+}
+
+async function ownBusy(
+  source: BusySource | undefined,
+  from: number,
+  to: number,
+): Promise<{ blocks: BusyBlock[]; error: string }> {
+  if (!source?.host) return { blocks: [], error: '' }
   try {
     return { blocks: await source.load(from, to), error: '' }
   } catch (err) {

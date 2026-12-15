@@ -150,9 +150,9 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
 
       {notes.length > 0 && (
         <>
-          <h3 className="mt-4 text-[12px] font-semibold tracking-wide text-muted uppercase">
+          <h4 className="mt-4 text-[12px] font-semibold tracking-wide text-muted uppercase">
             {m.dash_outcomes_notes()}
-          </h3>
+          </h4>
           <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[13.5px]">
             {notes.map((week) => (
               <li key={week.monday} className="min-w-0">

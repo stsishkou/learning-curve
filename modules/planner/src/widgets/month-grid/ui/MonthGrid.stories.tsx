@@ -1,6 +1,9 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  countsToBudget,
   DAY,
+  durationHours,
   mondayOf,
   occurrences,
   parseLocal,
@@ -15,6 +18,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { OtherEvent } from '@lc/plan-domain/sync'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
@@ -43,6 +47,48 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 export const NextMonth: Story = { args: month(1) }
+
+/** The day of the fixture's clock, at midnight, and that time of day */
+const otherDay = startOfDay(fixtureNow)
+const HOUR_MS = 3_600_000
+const others = (onOpen: (event: OtherEvent) => void) => ({
+  events: [
+    { title: 'Стендап', s: otherDay + 9.5 * HOUR_MS, e: otherDay + 10 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Ретро', s: otherDay + 16 * HOUR_MS, e: otherDay + 17 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Ужин', s: otherDay + 19 * HOUR_MS, e: otherDay + 20 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Лекция', s: otherDay + 21 * HOUR_MS, e: otherDay + 22 * HOUR_MS, calendar: 'outlook/main' },
+  ],
+  colorOf: () => '#0078d4',
+  nameOf: () => 'Calendar',
+  onOpen,
+})
+
+/**
+ * Each day lists the shown account calendars' events after the plan's, a ring in their calendar's colour; what does
+ * not fit is counted in "more", and a click opens the read-only card.
+ */
+export const OtherCalendars: Story = {
+  args: { others: others(fn()) },
+  play: async ({ args, canvasElement }) => {
+    const cell = canvasElement.querySelector(`[data-month-day="${otherDay}"]`)
+    if (!(cell instanceof HTMLElement)) throw new Error('No cell for the day')
+    const shown = cell.querySelectorAll('[data-other]')
+    await expect(shown.length).toBeGreaterThan(0)
+    await expect(shown.length).toBeLessThan(4)
+    await expect(cell).toHaveTextContent(new RegExp(m.and_more({ count: 9 }).replace('9', '\\d+')))
+    // The day's study hours are the plan's alone.
+    const study = args.items
+      .filter((o) => startOfDay(o.s) === otherDay && countsToBudget(o))
+      .reduce((sum, o) => sum + durationHours(o), 0)
+    const hours = cell.querySelector(`[data-tip="${m.study_that_day()}"]`)
+    if (study > 0) await expect(hours).toHaveTextContent(fmtHours(study))
+    else await expect(hours).toBeNull()
+    const [first] = shown
+    if (!(first instanceof HTMLElement)) throw new Error('No event of an other calendar')
+    await userEvent.click(first)
+    await expect(args.others?.onOpen).toHaveBeenCalled()
+  },
+}
 
 /** Without `onMove` the events cannot be dragged to another day. */
 export const ReadOnly: StoryObj<typeof MonthGrid> = { args: { onMove: undefined } }
@@ -606,5 +652,53 @@ export const MonthDragOutsideTheGroupClears: Story = {
     await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 10, clientY: start.y + 60 })
     await expect(picking.onClearPicks).toHaveBeenCalledOnce()
     await fireEvent.pointerUp(window, { ...pointer, clientX: start.x + 10, clientY: start.y + 60 })
+  },
+}
+
+const monthItems = month(0).items
+const [keptChip, passedChip, forgottenChip] = monthItems
+  .filter((o) => o.kind === 'study' && !o.allDay && o.e <= fixtureNow)
+  .slice(-3)
+const outcomeItems = monthItems.map((o) =>
+  o === keptChip
+    ? { ...o, done: true, skipped: false }
+    : o === passedChip
+      ? { ...o, done: true, skipped: true }
+      : o === forgottenChip
+        ? { ...o, done: false, skipped: false }
+        : o,
+)
+const keyed = (canvas: HTMLElement, o: Occurrence | undefined) => {
+  const chip = o && canvas.querySelector<HTMLElement>(`[data-key="${eventKey(o)}"]`)
+  if (!chip) throw new Error('no chip')
+  return chip
+}
+
+/**
+ * The month's chips tell the outcomes apart without a strikethrough: done a full dot and ✓, skipped a hollow dot in
+ * the course colour (the word for a screen reader), missed a red ring with «!» in it and its title in ink. Today's
+ * number is an ink circle.
+ */
+export const MonthKeptSkippedAndMissed: Story = {
+  args: { items: outcomeItems },
+  play: async ({ canvasElement }) => {
+    const [done, skipped, missed] = [keptChip, passedChip, forgottenChip].map((o) => keyed(canvasElement, o))
+    if (!done || !skipped || !missed) return
+    for (const chip of [done, skipped, missed]) {
+      const title = chip.querySelector('.truncate')
+      await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+    }
+    await expect(done).toHaveTextContent('✓')
+    await expect(skipped).toHaveTextContent(m.skipped_mark())
+    await expect(skipped.querySelector('.border-cal')).not.toBeNull()
+    await expect(missed.querySelector('[data-missed]')).toHaveTextContent(m.missed())
+    // A shape of its own, not only a colour: a skipped Gemini chip and a missed one are both near salmon in dark.
+    await expect(missed.querySelector('[data-missed] svg')).not.toBeNull()
+    await expect(skipped.querySelector('svg')).toBeNull()
+    await expect(getComputedStyle(missed).color).not.toBe(getComputedStyle(done).color)
+
+    const today = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    await expect(today).not.toBeNull()
+    await expect(today && getComputedStyle(today).backgroundColor).toBe(getComputedStyle(missed).color)
   },
 }

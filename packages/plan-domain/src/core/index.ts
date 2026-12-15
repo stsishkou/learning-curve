@@ -7,13 +7,17 @@ export {
   type RatioSummary,
   type TypicalAt,
 } from './accuracy'
+export { goalOf, sessionBrief, withGoal, type SessionBrief } from './brief'
 export type { BusyBlock } from './busy'
 export {
   markModuleLine,
   moduleHours,
   parseModules,
   planCourse,
+  statedMinutes,
+  fillModuleHours,
   type CourseInput,
+  type CourseLesson,
   type CourseModule,
   type CoursePlan,
 } from './course-plan'
@@ -26,7 +30,16 @@ export {
   nextDeadline,
   type Countdown,
 } from './deadlines'
-export { freeSlots, nextFreeSlot, type FreeSlot, type FreeSlotOptions, type FreeSlots } from './free-slot'
+export {
+  FREE_SLOT_DAYS,
+  freeSlots,
+  nearestFreeSlot,
+  nextFreeSlot,
+  type FreeSlot,
+  type FreeSlotOptions,
+  type FreeSlots,
+  type NearestSlot,
+} from './free-slot'
 export {
   DAY,
   HOUR,
@@ -54,9 +67,11 @@ export {
   splitInHalves,
   splitProblem,
   SPLIT_PARTS_MAX,
+  type GoalLine,
   type NewEvent,
   type NewSession,
   type PlanChange,
+  type SessionSplit,
   type Slot,
 } from './changes'
 export { changedFields, diffPlans, type ChangedField, type PlanDiff } from './diff'
@@ -185,7 +200,7 @@ export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
 export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
-export { planWithDay, slideMoves, type SlideMove } from './slide'
+export { planWithDay, sessionsNewlyBlocked, slideMoves, type SlideMove } from './slide'
 export {
   AWAY_DEFAULTS,
   AWAY_KINDS,
@@ -238,6 +253,7 @@ export {
   type CourseProgress,
   type ReferenceClass,
 } from './progress'
+export { isMissed, outcomeOf, studyDayPassed, type Outcome } from './outcome'
 export { doneMinutesOf, firstPlanOf, groupKey, groupState, isLinked, type GroupState } from './sitting-state'
 export {
   bookRest,
@@ -256,6 +272,7 @@ export {
   type SessionGroup,
 } from './sittings'
 export { weeklyHours } from './weekly-hours'
+export { changeWeeks, type ChangeWeek } from './change-weeks'
 export { feedAddress } from './feed-address'
 export {
   CALENDAR_PROVIDERS,

@@ -21,9 +21,21 @@ const fresh: CalendarSyncStatus = {
   error: null,
   errorCalendar: null,
   signInError: null,
-  choices: { calendars: {}, sendNew: true, saved: false },
+  choices: { calendars: {}, sendNew: true, saved: false, shown: [] },
   choosing: true,
+  reads: false,
+  accountCalendars: [],
+  readAt: null,
+  readError: null,
+  readFailed: [],
+  readGone: [],
 }
+/** An Outlook account's own calendars, as a read lists them */
+const OWN = [
+  { id: 'AAMk-main', name: 'Calendar', color: '#0078d4', main: true },
+  { id: 'AAMk-birthdays', name: 'Birthdays', color: '#e3008c', main: false },
+  { id: 'AAMk-holidays', name: 'Праздники Беларуси', color: null, main: false },
+]
 const connected: CalendarSyncStatus = {
   ...fresh,
   account: 'me@gmail.example',
@@ -35,7 +47,7 @@ const connected: CalendarSyncStatus = {
   events: 148,
   lastRound: Date.UTC(2026, 10, 23, 10, 15),
 }
-const outlook: CalendarSyncStatus = { ...fresh, connection: 'outlook', provider: 'outlook' }
+const outlook: CalendarSyncStatus = { ...fresh, connection: 'outlook', provider: 'outlook', reads: true }
 /** The plan's calendars, as the choice lists them */
 const PLAN_CALENDARS = [
   { id: 'python', name: 'Practical Python' },
@@ -50,6 +62,18 @@ const work: CalendarSyncStatus = {
   account: 'work@example.com',
   configured: true,
   connectedAt: Date.UTC(2026, 11, 10, 9),
+  accountCalendars: OWN,
+  readAt: Date.UTC(2026, 11, 10, 9),
+}
+/** The first Outlook account, connected and syncing, which reads its own calendars with the same sign-in */
+const reading: CalendarSyncStatus = {
+  ...connected,
+  connection: 'outlook',
+  provider: 'outlook',
+  account: 'me@outlook.example',
+  reads: true,
+  accountCalendars: OWN,
+  readAt: Date.UTC(2026, 11, 15, 6, 40),
 }
 const CALLBACK = '/api/google/callback'
 /** The JSON Google offers when a client is made */
@@ -269,11 +293,15 @@ export const ChoosingCalendars: Story = {
       await expect(body.getByRole('checkbox', { name: calendar.name })).toBeChecked()
     await userEvent.click(body.getByRole('checkbox', { name: 'Личное' }))
     await userEvent.selectOptions(body.getByLabelText(m.sync_mode_of({ name: 'AI Journey' })), 'one-way')
+    // The account's own calendars are offered in the same step, none ticked at first.
+    await expect(body.getByRole('checkbox', { name: /^Calendar/ })).not.toBeChecked()
+    await userEvent.click(body.getByRole('checkbox', { name: /^Calendar/ }))
     // Nothing was sent yet, so unticking asks nothing.
     await userEvent.click(body.getByRole('button', { name: m.sync_save_and_sync() }))
     await expect(args.onSaveChoices).toHaveBeenCalledWith({
       calendars: { python: 'two-way', agents: 'one-way', llm: 'two-way', personal: 'off' },
       sendNew: true,
+      shown: ['AAMk-main'],
     })
   },
 }
@@ -286,7 +314,7 @@ export const ConnectedWithChoices: Story = {
       connection: 'outlook',
       provider: 'outlook',
       account: 'me@outlook.example',
-      choices: { calendars: { agents: 'one-way', personal: 'off' }, sendNew: false, saved: true },
+      choices: { calendars: { agents: 'one-way', personal: 'off' }, sendNew: false, saved: true, shown: [] },
     },
   },
   play: async ({ canvasElement }) => {
@@ -318,6 +346,123 @@ export const UntickAsksFirst: Story = {
     await expect(args.onSaveChoices).toHaveBeenCalledWith({
       calendars: { python: 'two-way', agents: 'off', llm: 'two-way', personal: 'two-way' },
       sendNew: true,
+      shown: [],
     })
+  },
+}
+
+/**
+ * From Outlook: the account's own calendars, the default first and marked, each in its colour, none shown yet. Ticking
+ * one deletes nothing, so Save asks nothing; the fold says what showing does.
+ */
+export const ShowsOwnCalendars: Story = {
+  args: { status: reading },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const box = await waitFor(() => body.getByRole('checkbox', { name: /^Birthdays/ }))
+    await waitFor(() => expect(body.getByText(m.sync_from_main())).toBeVisible())
+    await expect(body.getByText(m.sync_from_hint())).toBeVisible()
+    await userEvent.click(body.getByText(m.sync_from_what()))
+    await expect(body.getByText(m.sync_from_what_titles())).toBeVisible()
+    await userEvent.click(box)
+    await userEvent.click(body.getByRole('button', { name: m.sync_save_choices() }))
+    await expect(body.queryByRole('button', { name: m.sync_untick_delete() })).toBeNull()
+    await expect(args.onSaveChoices).toHaveBeenCalledWith({
+      calendars: { python: 'two-way', agents: 'two-way', llm: 'two-way', personal: 'two-way' },
+      sendNew: true,
+      shown: ['AAMk-birthdays'],
+    })
+  },
+}
+
+const LONG = 'Generative AI for Software Development: Pair-Coding with an LLM, Testing and Documentation'
+
+/** A long calendar name is cut short in its row: the row's mode and box stay inside the dialog. */
+export const LongCalendarNames: Story = {
+  args: {
+    status: { ...reading, accountCalendars: [...OWN, { id: 'AAMk-long', name: LONG, color: null, main: false }] },
+    planCalendars: [...PLAN_CALENDARS, { id: 'long', name: LONG }],
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const mode = await waitFor(() => body.getByLabelText(m.sync_mode_of({ name: LONG })))
+    const dialog = body.getByRole('dialog').getBoundingClientRect()
+    await expect(mode.getBoundingClientRect().right).toBeLessThanOrEqual(dialog.right)
+    // Its box to send it and its box to show it.
+    const boxes = body.getAllByRole('checkbox', { name: new RegExp(`^${LONG}`) })
+    await expect(boxes).toHaveLength(2)
+    for (const box of boxes) await expect(box.getBoundingClientRect().left).toBeGreaterThanOrEqual(dialog.left)
+    await expect(canvasElement.ownerDocument.body.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** Before the first read the list is on its way. */
+export const ListLoading: Story = {
+  args: { status: { ...reading, readAt: null, accountCalendars: [] } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText(m.sync_from_loading())).toBeVisible())
+  },
+}
+
+/**
+ * A Google connection signed in to sync only cannot read the person's calendars: the section explains the second
+ * sign-in, read-only, and offers it; no tick is offered.
+ */
+export const GoogleCannotReadYet: Story = {
+  args: { status: connected },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByText(m.sync_from_no_read({ app: 'Google' }))).toBeVisible())
+    await expect(body.getByRole('link', { name: m.sync_from_allow() })).toHaveAttribute('href', '#connect?read=1')
+    await expect(body.queryByText(m.sync_from_hint())).toBeNull()
+  },
+}
+
+/** The second sign-in came back without reading: unticked on Google's page. Syncing goes on; it can be asked again. */
+export const ReadingRefused: Story = {
+  args: { status: connected, ended: 'no-read' },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByRole('alert')).toBeVisible())
+    await expect(body.getByRole('alert')).toHaveTextContent(m.sync_no_read({ app: 'Google' }))
+    await expect(within(body.getByRole('alert')).getByRole('link', { name: m.sync_from_allow() })).toBeVisible()
+  },
+}
+
+/**
+ * A read that failed keeps the events read before, still shown and still blocking, and says when they were read; a
+ * shown calendar gone from the account is named, to be unticked.
+ */
+export const ReadFailed: Story = {
+  args: {
+    status: {
+      ...reading,
+      choices: { ...reading.choices, shown: ['AAMk-main', 'AAMk-birthdays'] },
+      readError: 'offline',
+      readGone: ['AAMk-birthdays'],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const alerts = await waitFor(() => body.getAllByRole('alert'))
+    await expect(alerts.map((a) => a.textContent)).toEqual([
+      expect.stringContaining(m.sync_read_offline()),
+      m.sync_read_gone({ name: 'Birthdays', account: 'Outlook · me@outlook.example' }),
+    ])
+  },
+}
+
+/** Google took back the right to read, as when the person removed it in their account: the note offers it again. */
+export const ReadingTakenBack: Story = {
+  args: { status: { ...connected, reads: true, readAt: Date.parse('2026-12-15T07:00:00Z'), readError: 'scope' } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const alert = await waitFor(() => body.getByRole('alert'))
+    await expect(alert).toHaveTextContent(m.sync_read_scope({ app: 'Google' }))
+    await expect(within(alert).getByRole('link', { name: m.sync_from_allow() })).toHaveAttribute(
+      'href',
+      '#connect?read=1',
+    )
   },
 }

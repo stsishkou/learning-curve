@@ -1,6 +1,6 @@
 # Trajectory
 
-Reviewed: 2026-12-05 at 9abd09e.
+Reviewed: 2026-12-15 at 56d1b93.
 
 This is the plan across areas. Each leaf keeps its own trajectory; this file orders them against each other.
 
@@ -16,31 +16,30 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 ## Next
 
 1. **Sync D4, D6 and D7** ([sync](features/sync-export.md)); D5, the one that could corrupt data, is fixed. Size S each.
-2. **The rest of time off** ([time off](features/time-off.md)): the days in the update protocol, a pause read by every placer, the streak. The list of days, repeating entries, "Still sick?", one undo step for an entry and its slide, its dialog, the slide on save, the protocol, the pause in every placer, the day marks and the budget are built (6 Dec). Size M.
-3. **One room for every placer.** Free slot gets the day limit and course order; New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
+2. **The rest of time off** ([time off](features/time-off.md)): the days in the update protocol, a pause read by every placer. The list of days, repeating entries, "Still sick?", one undo step for an entry and its slide, its dialog, the slide on save, the protocol, the pause in every placer, the day marks and the budget are built (6 Dec). Size M.
+3. **One room for every placer.** Free slot gets course order (the day limit it reads since ruling 17); New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
 4. **The rest of the time field** ([calendar views](features/calendar-views.md), Open item 1): the end's list with durations. Size S.
 
 ## Soon
 
 - **The rest of the lateness vocabulary** (`docs/specs/schedule.md`): the New course form shows the planned finish it sets; the timeline legend names the planned finish and says "to the target" for its bands; one pace labelled темп everywhere (SC-one-pace); a cleared planned finish on an opened plan file comes back, because clearing only drops the edit.
-- **The growing plan,** ranked in `docs/growing-plan-research.md` §5: course tags, the course lifecycle with a queue and a Пройдено logbook, courses per day (1 to 3), the Progress hero, the Past / Now / Next timeline, course reviews, month reviews, a streak of weeks that met a minimum, and spaced reviews of finished courses inside the budget (both answered on 4 Dec, §6).
-- **The competitive direction** (`docs/competitive-direction.md`) orders the experience review's X1–X12 with the growing plan's C items into stages by competitive value: fix what is broken and reach the phone, show the edge (re-balance drawn on the calendar), the pipeline (course states, courses at once, the queue forecast, intake from any provider), the session loop, then beyond the laptop. Its §6 lists the twelve owner decisions that gate the stages. F1–F8 are done.
+- **The growing plan,** ranked in `docs/growing-plan-research.md` §5: course tags, the course lifecycle with a queue and a Пройдено logbook, courses per day (1 to 3), the Progress hero, the Past / Now / Next timeline, course reviews, month reviews, a streak of weeks that met a minimum, and spaced reviews of finished courses inside the budget (both answered on 4 Dec, §6). The streak of weeks is built (15 Dec, W10 of v2, `docs/specs/rewards.md`): half of a week's plan, never more than half its budget, with a spare week in 8; with it the finish card of a course and the close of the day. Left of W10: the finish card's **Запланировать повторения** (C6) and **Взять следующий** (C9), the **Пройдено** logbook (C1), and the close and the card in the Mac app.
+- **The competitive direction** (`docs/competitive-direction.md`) orders the experience review's X1–X12 with the growing plan's C items into stages by competitive value: fix what is broken and reach the phone, show the edge (re-balance drawn on the calendar), the pipeline (course states, courses at once, the queue forecast, intake from any provider), the session loop, then beyond the laptop. Its §6 lists the twelve owner decisions that gate the stages. F1–F8 are done. Stage 1 items 7–9 are built (14 Dec, W9 of v2): the phone reaches the Mac over Tailscale Serve (`docs/phone.md`), opens the Plan page on **Сейчас** and **Сегодня** (`docs/specs/phone.md`), and a course's date and range take one pace, **по плану** below 6 logged sessions (SC-forecast-one-pool, SC-forecast-plan). After review: the phone reaches the built server only, never `pnpm dev` (PH-built-only); the pace shown beside a forecast reads the same 183 days as the forecast (SC-forecast-horizon); a finished course names no pace (SC-forecast-finished). The rest of D12 is recorded as planned rules: a queue order of its own (SC-queue-order) and worked hours after four full weeks (SC-forecast-worked-hours).
 - **Time off A, E and H:** the list of days with kinds, the pro-rata budget, the streak, the Days off dialog, and the menu on day headers.
-- **Re-balance of several courses at once,** with the reasons shown on the timeline.
+- **Re-balance of several courses, finished:** options told which course is late, and the reasons shown on the timeline ([re-balance](features/placement/rebalance.md), Open 2, 4). The program, the dialog with a rhythm per course row and the MCP tool are built (14 Dec).
 - **Monthly repeats,** and turning an event into a repeat and back.
-- **Questions for the owner:**
-  - spread a day's sessions over its windows, or fill one window first (RB-spread-windows);
-  - split sessions into sittings to fit short windows (RB-split-sittings);
-  - re-balance several courses at once (RB-several-calendars);
-  - the time-off questions in [time off](features/time-off.md).
+- **Questions for the owner:** the time-off questions in [time off](features/time-off.md). Spreading over windows,
+  sittings and several courses were answered on 14 Dec and are built.
 
 ## Later
 
-- **Lengths from reality:** real pace in re-balance and in the forecast.
-- **Sessions split into sittings by the placers.**
+- **Lengths from reality:** real pace in re-balance; the forecast already takes it (SC-forecast-one-pool), and takes the hours worked once four full weeks are logged (SC-forecast-worked-hours).
+- **Sittings in the other placers.** Re-balance splits a session as a last resort (14 Dec); free slot, New course and
+  catch-up still never do.
 - **Explain and coach:** the room shown per week, and what-ifs compared side by side.
 - **Public holidays from a source;** sync and export of days off; overrides for single repeats.
-- **The 7-day carousel,** if the owner still wants it.
+
+The 7-day carousel is off the list: the owner ruled against it on 14 Dec (ruling 22).
 
 ## Harvest mark
 

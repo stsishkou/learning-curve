@@ -112,7 +112,10 @@ function subjectOf(plan: Plan, change: PlanChange): string {
         .filter(Boolean)
         .join(', ')
     case 'events.move':
-      return change.calendar ? (plan.calendars.find((c) => c.id === change.calendar)?.name ?? '') : ''
+      return (change.calendars ?? (change.calendar ? [change.calendar] : []))
+        .map((id) => plan.calendars.find((c) => c.id === id)?.name ?? '')
+        .filter(Boolean)
+        .join(', ')
     case 'events.done': {
       const [only, ...others] = change.uids
       return only && !others.length ? (plan.events.find((e) => e.uid === only)?.title ?? '') : ''
@@ -120,6 +123,15 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'trash.restore':
     case 'trash.empty':
       return ''
+    case 'goal.draft':
+    case 'goal.decide': {
+      const uids =
+        change.type === 'goal.draft'
+          ? change.goals.map((g) => g.uid)
+          : [...change.keep.map((g) => g.uid), ...change.drop]
+      const [only, ...others] = uids
+      return only && !others.length ? (plan.events.find((e) => e.uid === only)?.title ?? '') : ''
+    }
     default:
       // A new kind of change has to say what it is about, even when that is nothing.
       return change satisfies never

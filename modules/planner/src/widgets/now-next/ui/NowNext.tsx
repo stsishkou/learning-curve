@@ -1,28 +1,87 @@
 import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm, isSession, splitCounter, startOfDay, type Occurrence, type Plan, type PlanEvent } from '@lc/plan-domain'
-import { Button, calendarColor, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
+import {
+  hm,
+  isSession,
+  outcomeOf,
+  splitCounter,
+  startOfDay,
+  type Occurrence,
+  type Outcome,
+  type Plan,
+  type PlanEvent,
+} from '@lc/plan-domain'
+import { dayClose } from '@lc/plan-domain/insights'
+import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark } from '../../../shared/ui'
+import { DoneMark, MissedMark, MoveResult, SessionBrief, WaitingMark, type MoveOutcome } from '../../../shared/ui'
+import { closeLine, DayClose } from './DayClose'
 
 interface Props {
   plan: Plan
+  /**
+   * Whether the close of the day is read out here when it comes; off where the page says it in the message of the
+   * answer that closed the day, so one answer is one message
+   */
+  sayClose?: boolean | undefined
   /** Timed events from today on, in order */
   upcoming: Occurrence[]
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
   now: number | null
   /** Called with the event that was clicked: the page opens its dialog */
   onSelect: (e: PlanEvent) => void
-  /** Present when there is a focus page: called with the uid of the session to time there */
-  onFocus?: ((uid: string) => void) | undefined
+  /** Present when there is a focus page: called with the uid of the session to time there, and `start` to start it */
+  onFocus?: ((uid: string, start?: boolean) => void) | undefined
   actions?: SessionActions | undefined
   /** A further section of the card, under today's events */
   children?: ReactNode
+  /** A moment to show under today's close, such as a course just finished */
+  moment?: ReactNode
+  /**
+   * `panel` in the side column; `home` at the top of the page on a phone: 44 px controls, a row's focus in its menu,
+   * and a link to the calendar
+   */
+  layout?: 'panel' | 'home' | undefined
+  /** The id of the calendar's controls, which the home links to */
+  calendarId?: string | undefined
 }
 
-type TodayState = 'done' | 'skipped' | 'now' | 'missed' | 'later'
+interface Sizes {
+  title: string
+  action: string
+  row: string
+  /** A square control: the tick's target, the row's focus button and its menu */
+  control: string
+  /** The tick's ring inside its target */
+  tick: string
+  menu: string
+  /** The line a one-click move leaves under the list */
+  note: string
+}
+
+/** Sizes per layout: the home is for a thumb, the panel for a pointer (PH-touch). */
+const SIZES: Record<'panel' | 'home', Sizes> = {
+  panel: {
+    title: 'text-[14.5px]/[1.35]',
+    action: 'text-[13.5px]',
+    row: 'py-1 text-[13px]/[1.35]',
+    control: 'size-7',
+    tick: 'size-4',
+    menu: 'size-7! rounded-md! border-0! bg-transparent! text-[15px]! shadow-none!',
+    note: 'text-[12.5px]',
+  },
+  home: {
+    title: 'text-[16px]/[1.35]',
+    action: 'min-h-11 text-[15px]',
+    row: 'min-h-11 py-2 text-[15px]/[1.35]',
+    control: 'size-11',
+    tick: 'size-[22px]',
+    menu: 'size-11! rounded-lg! border-0! bg-transparent! text-[17px]! shadow-none!',
+    note: 'text-[14px]/[1.4]',
+  },
+}
 
 /** Only a session that is not done can be timed: a gym slot or a finished session has nothing to log. */
 const canFocus = (o: Occurrence) => isSession(o) && !o.done
@@ -30,22 +89,32 @@ const canFocus = (o: Occurrence) => isSession(o) && !o.done
 /** A session done or skipped before its time is up is behind you: the card goes on to the one still ahead. */
 const stillOpen = (o: Occurrence) => !o.done && !o.skipped
 
-function stateOf(o: Occurrence, now: number): TodayState {
-  if (o.skipped) return 'skipped'
-  if (o.done) return 'done'
-  if (o.s <= now && now < o.e) return 'now'
-  return o.e <= now ? 'missed' : 'later'
-}
-
 /**
  * The session in progress with the time left, or the next one with the time until it starts, and under it every
  * event of today with its state: done, skipped, now, missed or its time. Every session that is not done has its own
  * way into the focus page, so the one to sit down with is picked here: the next by the clock is not always the one.
- * With `actions`, a menu on each open session marks it done, skips it or moves it.
+ * With `actions`, each open session of today has a tick, and a menu that skips it or moves it.
+ * Once the day's last session is answered, the close of the day sits under the rows (REW-close-when).
+ *
+ * One component in two places (PH-one-widget): the side panel, and the home a phone opens on (`layout="home"`).
  */
-export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, children }: Props) {
-  const [noSlot, setNoSlot] = useState(false)
+export function NowNext({
+  plan,
+  upcoming,
+  now,
+  onSelect,
+  onFocus,
+  actions,
+  children,
+  moment,
+  layout = 'panel',
+  calendarId,
+  sayClose = true,
+}: Props) {
+  const [moved, setMoved] = useState<MoveOutcome>(null)
   if (now === null) return null
+  const home = layout === 'home'
+  const size = SIZES[layout]
   const today = startOfDay(now)
   const current = upcoming.find((o) => stillOpen(o) && o.s <= now && now < o.e)
   const next = upcoming.find((o) => stillOpen(o) && o.s > now)
@@ -53,27 +122,40 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
   const colorOf = (o: Occurrence | undefined) => plan.calendars.find((c) => c.id === o?.calendar)?.color
   // Every event of the day, done and skipped ones too: the day reads as a whole, with what is left of it.
   const todays = upcoming.filter((o) => startOfDay(o.s) === today)
+  const close = dayClose(plan, now)
+  // Ticking a session days ahead is taking it early: that stays in its menu, not under the thumb.
+  const doneNow = actions && shown && isSession(shown) && startOfDay(shown.s) === today ? actions : undefined
 
-  function menuOf(o: Occurrence, state: TodayState): MenuItem[] {
+  function menuOf(o: Occurrence, state: Outcome): MenuItem[] {
     if (!actions || !isSession(o)) return []
     if (state === 'skipped') return [{ id: 'unskip', label: m.unskip_session(), run: () => actions.unskip(o.uid) }]
     if (state === 'done') return []
+    const touch = home ? 'min-h-11' : undefined
     return [
-      { id: 'done', label: m.mark_done(), run: () => actions.done(o.uid) },
-      { id: 'skip', label: m.skip_session(), run: () => actions.skip(o.uid) },
-      { id: 'move', label: m.move_next_free(), run: () => setNoSlot(!actions.move(o)) },
+      ...(home && onFocus
+        ? [{ id: 'focus', label: m.focus_start_this(), run: () => onFocus(o.uid, true), className: touch }]
+        : []),
+      { id: 'skip', label: m.skip_session(), run: () => actions.skip(o.uid), className: touch },
+      { id: 'move', label: m.move_next_free(), run: () => setMoved(actions.move(o) ?? 'none'), className: touch },
     ]
   }
 
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-surface p-4" style={calendarColor(colorOf(shown))}>
+    <section
+      className="min-w-0 rounded-2xl border border-line bg-surface p-4"
+      style={calendarColor(colorOf(shown))}
+      data-layout={layout}
+    >
       <h2 className="flex items-center gap-2 text-[12px] font-semibold tracking-wide text-muted uppercase">
         {current && (
           // A few beats when the session starts, not for its whole length: blinking that goes on distracts.
-          <i className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]" />
+          <i
+            data-red="now"
+            className="size-2 rounded-full bg-today motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]"
+          />
         )}
         {current ? m.now_label() : m.next_label()}
-        <Hint title={m.help_next_title()} text={m.help_next()} />
+        <Hint title={m.help_next_title()} text={m.help_next()} touch={home} />
         {shown && (
           <em className="ml-auto font-medium tracking-normal normal-case not-italic tabular-nums">
             {current
@@ -85,13 +167,18 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
       {shown ? (
         <>
           <button type="button" className="mt-2 block w-full text-left" onClick={() => onSelect(shown)}>
-            <b className="flex items-baseline gap-2 text-[14.5px]/[1.35] font-semibold">
+            <b className={`flex items-baseline gap-2 font-semibold ${size.title}`}>
               <Dot className="size-2.5 -translate-y-px" />
               <span className="min-w-0">{shown.title}</span>
             </b>
             <span className="mt-1 block pl-[18px] text-[12.5px] text-muted tabular-nums">
               {startOfDay(shown.s) === today ? m.today() : fmtDay(shown.s)}, {hm(shown.s)}–{hm(shown.e)}
             </span>
+            {isSession(shown) && (
+              <span className="mt-1 block pl-[18px] empty:hidden">
+                <SessionBrief event={shown} density="line" />
+              </span>
+            )}
             {current && (
               <span className="mt-2.5 block h-1.5 overflow-hidden rounded bg-line-soft">
                 <i
@@ -101,29 +188,48 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
               </span>
             )}
           </button>
-          {onFocus && canFocus(shown) && (
-            <Button
-              className="mt-3 flex w-full items-center justify-center gap-1.5 text-[13.5px]"
-              icon={<Timer size={15} aria-hidden />}
-              label={m.focus_start_this()}
-              onClick={() => onFocus(shown.uid)}
-            />
+          {((onFocus && canFocus(shown)) || doneNow) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {onFocus && canFocus(shown) && (
+                <Button
+                  className={`flex flex-[1_1_9rem] items-center justify-center gap-1.5 ${size.action}`}
+                  icon={<Timer size={15} aria-hidden />}
+                  label={m.focus_start_this()}
+                  onClick={() => onFocus(shown.uid, true)}
+                />
+              )}
+              {doneNow && (
+                <Button
+                  className={`flex flex-[1_1_7rem] items-center justify-center gap-1.5 ${size.action}`}
+                  icon={<Check size={15} aria-hidden />}
+                  label={m.mark_done()}
+                  onClick={() => doneNow.done(shown.uid)}
+                />
+              )}
+            </div>
           )}
         </>
       ) : (
         <p className="mt-2 text-[13.5px] text-muted">{m.nothing_planned()}</p>
       )}
-      {todays.length > 0 && (
+      {(todays.length > 0 || shown) && (
         <>
-          <h3 className="mt-3.5 border-t border-line-soft pt-3 text-[11.5px] font-semibold tracking-wide text-muted uppercase">
+          {/* Where focus goes when a finish card under the day is closed */}
+          <h3
+            tabIndex={-1}
+            data-today-heading
+            className="mt-3.5 flex items-baseline border-t border-line-soft pt-3 text-[11.5px] font-semibold tracking-wide text-muted uppercase focus-visible:outline-2 focus-visible:outline-focus"
+          >
             {m.today_title()}
           </h3>
+          {todays.length === 0 && <p className="mt-1.5 text-[13px] text-muted">{m.today_none()}</p>}
           <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {todays.map((o) => {
-              const state = stateOf(o, now)
+              const state = outcomeOf(o, now, plan.meta.studyTime)
               const menu = menuOf(o, state)
               const closed = state === 'done' || state === 'skipped'
-              const struck = `${closed ? 'text-muted line-through' : ''} ${state === 'skipped' ? 'decoration-today' : 'decoration-done'}`
+              const quiet = closed ? 'text-muted' : ''
+              const tick = actions && isSession(o) && !closed ? actions : undefined
               // Parts of one long topic differ only in their counter, so it is kept whole and the topic is cut.
               const { topic, counter } = splitCounter(o.title)
               return (
@@ -132,34 +238,53 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
                   className="flex min-w-0 items-center gap-1"
                   style={calendarColor(colorOf(o))}
                 >
+                  {tick ? (
+                    <button
+                      type="button"
+                      className={`-ml-1.5 grid flex-none place-items-center rounded-full hover:bg-surface-2 ${size.control}`}
+                      aria-label={m.tick_done({ title: o.title })}
+                      data-tip={m.tick_done({ title: o.title })}
+                      data-tick
+                      onClick={() => tick.done(o.uid)}
+                    >
+                      <span aria-hidden className={`rounded-full border-2 border-cal ${size.tick}`} />
+                    </button>
+                  ) : (
+                    <span aria-hidden className={`-ml-1.5 grid flex-none place-items-center ${size.control}`}>
+                      <Dot className="size-2" />
+                    </span>
+                  )}
                   <button
                     type="button"
-                    className={`-ml-1.5 flex min-w-0 flex-1 items-baseline gap-2 rounded-md px-1.5 py-1 text-left text-[13px]/[1.35] hover:bg-surface-2 ${state === 'now' ? 'bg-surface-2 font-semibold' : ''}`}
+                    className={`flex min-w-0 flex-1 items-baseline gap-2 rounded-md px-1.5 text-left hover:bg-surface-2 ${size.row} ${state === 'now' ? 'bg-surface-2 font-semibold' : ''}`}
                     data-tip={o.title}
                     onClick={() => onSelect(o)}
                   >
-                    <Dot className={`size-2 flex-none -translate-y-px ${closed ? 'opacity-45' : ''}`} />
                     <span className="flex min-w-0 flex-1 gap-1">
-                      <span className={`min-w-0 truncate ${struck}`}>{topic}</span>
-                      {counter && <span className={`flex-none ${struck}`}>{counter}</span>}
+                      <span className={`min-w-0 truncate ${quiet}`}>{topic}</span>
+                      {counter && <span className={`flex-none ${quiet}`}>{counter}</span>}
                     </span>
                     <span
-                      className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'missed' ? 'text-today-ink' : state === 'now' ? 'text-focus' : 'text-muted'}`}
+                      className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'now' ? 'text-focus' : 'text-muted'}`}
                     >
                       {state === 'done' && <DoneMark unlogged={false} className="inline-block" />}
-                      {state === 'missed'
-                        ? m.missed()
-                        : state === 'skipped'
-                          ? m.skipped_mark()
-                          : state === 'now'
-                            ? m.now_short()
-                            : hm(o.s)}
+                      {state === 'missed' ? (
+                        <MissedMark />
+                      ) : state === 'waiting' ? (
+                        <WaitingMark />
+                      ) : state === 'skipped' ? (
+                        m.skipped_mark()
+                      ) : state === 'now' ? (
+                        m.now_short()
+                      ) : (
+                        hm(o.s)
+                      )}
                     </span>
                   </button>
-                  {onFocus && canFocus(o) && (
+                  {!home && onFocus && canFocus(o) && (
                     <button
                       type="button"
-                      className="grid size-7 flex-none place-items-center rounded-md text-focus hover:bg-surface-2"
+                      className={`grid flex-none place-items-center rounded-md text-focus hover:bg-surface-2 ${size.control}`}
                       aria-label={m.focus_on({ title: o.title })}
                       data-tip={m.focus_on({ title: o.title })}
                       onClick={() => onFocus(o.uid)}
@@ -168,24 +293,30 @@ export function NowNext({ plan, upcoming, now, onSelect, onFocus, actions, child
                     </button>
                   )}
                   {menu.length > 0 && (
-                    <Menu
-                      label={m.session_actions({ title: o.title })}
-                      items={menu}
-                      className="size-7! rounded-md! border-0! bg-transparent! text-[15px]! shadow-none!"
-                    />
+                    <Menu label={m.session_actions({ title: o.title })} items={menu} className={size.menu} />
                   )}
                 </li>
               )
             })}
           </ul>
-          {noSlot && (
-            <p className="mt-2 text-[12.5px] text-today-ink" role="status">
-              {m.free_slot_none()}
-            </p>
-          )}
+          <MoveResult outcome={moved} size={size.note} />
+          {close && <DayClose close={close} home={home} />}
         </>
       )}
+      {/* There before the close comes: a region added with its text is not always read. */}
+      <p role="status" className="sr-only" data-close-status>
+        {close && sayClose ? closeLine(close) : ''}
+      </p>
+      {moment}
       {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}
+      {home && calendarId && (
+        <a
+          href={`#${calendarId}`}
+          className="mt-2 -mb-2 flex min-h-11 items-center justify-end text-[14px] font-semibold text-focus"
+        >
+          {m.to_calendar()}
+        </a>
+      )}
     </section>
   )
 }

@@ -18,6 +18,8 @@ export interface ScheduleConfig {
   holidays: string[]
   /** What each of those days is, by day: the plan shows them by name */
   holidayNames?: Record<string, string>
+  /** Working days the plan names, by day: labels, which keep study on them and the week's budget whole */
+  labels?: Record<string, string>
   /** Certificates: weekdays 12:00–14:00 inside this range */
   certStart: string
   certEnd: string
@@ -33,13 +35,15 @@ export interface ScheduleConfig {
 export const DEFAULT_CONFIG: ScheduleConfig = {
   timezone: 'Europe/Minsk',
   weeklyBudgetHours: 12,
-  holidays: ['2026-12-25', '2026-12-31', '2027-01-01', '2027-01-07'],
+  holidays: ['2026-12-25', '2027-01-01', '2027-01-07', '2027-03-08'],
   holidayNames: {
     '2026-12-25': 'Рождество (католическое)',
-    '2026-12-31': 'Канун Нового года',
     '2027-01-01': 'Новый год',
     '2027-01-07': 'Рождество (православное)',
+    '2027-03-08': 'Международный женский день',
   },
+  // A working day in Belarus, one hour shorter (the owner's ruling of 14 Dec).
+  labels: { '2026-12-31': 'Канун Нового года' },
   certStart: '2026-11-23',
   certEnd: '2026-12-30',
   certDeadline: '2026-12-30',
@@ -168,10 +172,18 @@ export function buildPlan(
       generated,
       weeklyBudgetHours: config.weeklyBudgetHours,
       holidays: config.holidays,
-      days: config.holidays.map((day): DayEntry => {
-        const name = config.holidayNames?.[day]
-        return { id: contentDayId(day), kind: 'holiday', from: day, ...(name ? { name } : {}) }
-      }),
+      days: [
+        ...config.holidays.map((day): DayEntry => {
+          const name = config.holidayNames?.[day]
+          return { id: contentDayId(day), kind: 'holiday', from: day, ...(name ? { name } : {}) }
+        }),
+        ...Object.entries(config.labels ?? {}).map(([day, name]): DayEntry => ({
+          id: contentDayId(day),
+          kind: 'note',
+          from: day,
+          name,
+        })),
+      ].toSorted((a, b) => a.from.localeCompare(b.from)),
       planEnd: lastDay,
     },
     calendars: CALENDARS,

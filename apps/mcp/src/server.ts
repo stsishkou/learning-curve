@@ -1,6 +1,7 @@
-import { nowMinsk, type Plan } from '@lc/plan-domain'
-import { accuracyReport } from '@lc/plan-domain/insights'
-import { sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
+import { moduleHours, nowMinsk, parseModules, type Plan } from '@lc/plan-domain'
+import { accuracyReport, newCoursePace } from '@lc/plan-domain/insights'
+import { draftLinks, draftText, type IntakeAnswer } from '@lc/plan-domain/intake'
+import { parseNoteAppend, sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
 import {
   PLAN_SCHEMA,
   UPDATE_SCHEMA,
@@ -59,6 +60,15 @@ function noteRow(plan: Plan, note: SessionNote) {
   }
 }
 
+/** A read's answer, and for a draft what New course would make of it: its text, links, the pace offered and hours. */
+function courseRead(plan: Plan, answer: IntakeAnswer) {
+  if (answer.kind !== 'draft') return answer
+  const pace = newCoursePace(plan, nowMinsk())
+  const modules = draftText(answer.draft)
+  const hours = parseModules(modules).map((module) => ({ module: module.title, hours: moduleHours(module, pace.pace) }))
+  return { ...answer, modules, links: draftLinks(answer.draft), pace, hours }
+}
+
 /** The value of a call on the plan; its failure is thrown, for the handler to answer as a tool error. */
 function unwrap<T>(result: Result<T, PlanFailure>): T {
   if (!result.ok) throw new Error(failureMessage(result.error))
@@ -97,17 +107,26 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json(narrowed(plan, args))
         case 'get_accuracy':
           return json(accuracyReport(plan, nowMinsk(), typeof args.calendar === 'string' ? args.calendar : undefined))
+        case 'read_course': {
+          if (typeof args.url !== 'string') return refused('url is required')
+          return json(courseRead(plan, unwrap(await services.intake.read(actor, args.url))))
+        }
         case 'get_notes': {
           if (typeof args.uid === 'string') return json(unwrap(await services.notes.session(actor, args.uid)))
           const rows = unwrap(await services.notes.list(actor)).notes.map((n) => noteRow(plan, n))
           return json(typeof args.calendar === 'string' ? rows.filter((r) => r.calendar === args.calendar) : rows)
         }
+        case 'add_to_note': {
+          const line = parseNoteAppend(args)
+          const options = { title: line.title, locale: line.locale }
+          return json(unwrap(await services.notes.append(actor, line.uid, line.section, line.text, options)))
+        }
         case 'preview_update': {
-          const update = parseUpdate(args)
+          const update = parseUpdate(args, plan)
           return json(reportPreview(unwrap(await services.plans.preview(actor, update.changes))))
         }
         case 'apply_update': {
-          const update = parseUpdate(args)
+          const update = parseUpdate(args, plan)
           const report = reportPreview(unwrap(await services.plans.preview(actor, update.changes)))
           if (!report.ok) return { ...json(report), isError: true }
           // Read from what was stored: the ids of new events and calendars are given out only then.
@@ -121,6 +140,7 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json({
             update: change ? { changes: [change] } : null,
             report: result.report,
+            ...(result.courses ? { courses: result.courses } : {}),
             ...(result.options ? { options: result.options } : {}),
           })
         }

@@ -2,9 +2,9 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   hm,
+  nowMinsk,
   openGroups,
   parseLocal,
-  referenceClass,
   restMinutes,
   toLocalString,
   type Plan,
@@ -12,6 +12,7 @@ import {
   type SessionGroup,
 } from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { restRatio } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, fn, userEvent, within } from 'storybook/test'
 
@@ -110,6 +111,26 @@ export const Open: Story = {
 }
 
 /**
+ * In the phone's home the list takes a finger: each chip, each action and the help mark is a 44 px target
+ * (PH-touch).
+ */
+export const ListOnAPhone: Story = {
+  args: { variant: 'list', touch: true },
+  globals: { viewport: { value: 'phone375', isRotated: false } },
+  parameters: { help: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: m.unfinished_row() })).toBeVisible()
+    const shown = [...canvasElement.querySelectorAll<HTMLElement>('button')].filter((el) => el.getClientRects().length)
+    await expect(shown.length).toBeGreaterThan(4)
+    const small = shown
+      .map((el) => ({ el, box: el.getBoundingClientRect() }))
+      .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+      .map(({ el, box }) => `${el.getAttribute('aria-label') ?? el.textContent}: ${box.width}×${box.height}`)
+    await expect(small).toEqual([])
+  },
+}
+
+/**
  * A click opens the next sitting, or the latest when nothing is booked. Picked up, a chip carries its booked sitting
  * to the grid, or the rest of the session as long as `restMinutes` makes it.
  */
@@ -127,7 +148,7 @@ export const SelectAndCarry: Story = {
     await fireEvent.dragEnd(chipOf(canvasElement, booked))
     await expect(args.onCarry).toHaveBeenLastCalledWith(null)
 
-    const rest = restMinutes(open, referenceClass(plan, latest)?.typical.ratio ?? 1)
+    const rest = restMinutes(open, restRatio(plan, nowMinsk(), open))
     await fireEvent.dragStart(chipOf(canvasElement, open), { dataTransfer: new DataTransfer() })
     await expect(args.onCarry).toHaveBeenLastCalledWith(
       expect.objectContaining({

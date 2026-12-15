@@ -22,10 +22,52 @@ export {
   type LaneSessionState,
 } from './lanes'
 export { weekLoads, type WeekLoad } from './week-load'
-export { studyStreak, type StudyDay, type StudyStreak } from './streak'
+export {
+  SPARE_EVERY,
+  studyStreak,
+  weekBar,
+  weekStreak,
+  type StreakState,
+  type StreakWeek,
+  type StudyDay,
+  type StudyStreak,
+  type WeekBar,
+  type WeekStreak,
+} from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
-export { finishRange, paceForecast, type FinishRange, type PaceForecast, type RangeOptions } from './forecast'
+export {
+  coursePace,
+  finishRange,
+  forecastAccuracy,
+  forecastPools,
+  newCoursePace,
+  paceForecast,
+  restRatio,
+  type CoursePace,
+  type FinishRange,
+  type NewCoursePace,
+  type PaceBasis,
+  type PaceForecast,
+  type RangeOptions,
+} from './forecast'
 export { catchUpScenarios, planOutlook, withMoves, type CatchUpScenario, type PlanOutlook } from './replan'
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { planStats, type PlanStats, type WeekStats } from './stats'
+export {
+  BEST_HOURS_AT,
+  bestHours,
+  measuredSittings,
+  NIGHT_ENDS,
+  nightMinutes,
+  realHours,
+  studyHoursOffer,
+  type Band,
+  type BandId,
+  type BestHours,
+  type MeasuredSitting,
+  type RealHours,
+  type StudyHoursOffer,
+} from './study-hours'
+export { dayClose, type DayAhead, type DayClose, type SessionAhead } from './day-close'
+export { answeredBy, courseFinishes, FINISH_RECENT_DAYS, type CourseFinish } from './finishes'

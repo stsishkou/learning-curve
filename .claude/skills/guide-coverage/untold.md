@@ -31,9 +31,13 @@ then goes into its row of [coverage.md](coverage.md).
   the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`; its Later, the stopwatch's `postpone` command that
   moves a session in the plan (`382938b`); Shift later, the same press with `push`, and the mark for any event with
   a reminder (`ed7960e`, `bc076a0`, `1e3ba93`, `8d541f3`); the short card and the full one, whose head stays over
-  the mark, and controls lit by a pointer the controller hands in (`7b43070`, `9fe5b79`).
-  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks and Settings; a sequence
-  of launch, snapshot and event stream.
+  the mark, and controls lit by a pointer the controller hands in (`7b43070`, `9fe5b79`); v2's W4: the note panel's
+  link line, which reads the front browser tab through Apple Events after asking macOS without prompting, and falls
+  back to the clipboard without a paste alert (`4825297`, `93b71924`, `3730a1fe`), off the main actor with a
+  deadline and the app in front at launch known (`960eac02`, `2f121fb8`), the timed row's time as the timer's
+  (`50ecc92`), and staying awake on mains power with an IOKit assertion (`d428c835`).
+  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks, the note panel's link
+  line and Settings; a sequence of launch, snapshot and event stream.
 - **Plans in a database** (area: Database store)
   Blocked: the migration has no design and no code yet. Written in the change that lands the store.
   Visual: a topology of the ports with two stores behind them.
@@ -48,12 +52,39 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A course filled in from its web page** (area: Course intake)
+  Source: `docs/superpowers/specs/2026-12-14-v2-intake-design.md`, `docs/specs/intake.md`; v2's W12, branch
+  `feat/v2-intake`, commits `60c2226`, `a6c01ad`, `3de0e0b`, `b03d22d`, `5983182`, `7f63a05`, `8c52f04`. A port to
+  the open web (`CoursePages`) whose adapter refuses private addresses when the socket connects; robots and a list of
+  sites whose terms were read before any page; readers as pure step functions over recorded pages; short lessons
+  packed into hours and lengths at the learned pace, marked `paced` so the forecast does not count it twice; an MCP
+  tool that only reads. Visual: a sequence of one press through the use case, robots and the fetcher; the stories of
+  `Planner/Features/NewCourseDialog`.
 - **A window over the planner** (area: Desktop window)
   Source: `docs/superpowers/specs/2026-12-07-desktop-app-design.md`, `docs/specs/planner-window.md`; commits `ac7564a`, `fa903c6`, `f01b32a`, `eb43bc4`, `26bd009`. A Tauri shell with the server's address built in, its own page while the server does not answer, a link scheme that carries no address, and the menu-bar app choosing the window or the browser. Belongs after chapter 30, `mac-app`. Visual: a topology of one server and three clients with the two link schemes; the stories of `Desktop window/Own page`.
 - **A thread through a topic, and a forecast that keeps a small overrun on its day** (area: Planner)
   Source: `docs/reschedule-research.md`; commits `054c4f4`, `ad9538c`, `f17e1fc`. The chapter on the pace forecast still describes the overflow going to the weekly budget.
 - **Time off** (area: Planner)
-  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`. A week with days off holds less of the budget (`35d75ec`); the chapters on the budget describe one number for every week. Busy time away never counts as study (`7ccda90`): one rule, `isStudy`, behind `isSession`, `weeklyHours` and `countsToBudget`, and `kind: 'personal'` in `event.add` and `event.patch`; the chapters describe `weeklyHours` and `countsToBudget` as two filters. Since 9 Dec «Личное» is the system calendar of time away (design `docs/superpowers/specs/2026-12-09-time-away-calendar-design.md`, rules `docs/specs/time-away.md`): it is locked (`e63af32`, `e727820`), drawn as a layer in every view (`0e20e90`, `667e36b`), holds the days set apart as events (`63bf6a8`, `511ded1`), has two switches per kind and item (`d9ce5a1`, `23badb3`), goes out busy or free with a category and private properties (`f11bd3a`), comes in from a connected calendar or a file (`715613e`), reaches the Focus snapshot and the Mac strip (`c1bfc5d`), and a course is paused in its own row with `calendar.pause` (`7eb2f40`).
+  Source: `docs/superpowers/specs/2026-11-29-time-off-design.md`. Since 6 Dec the days are a list beside the calendars with three changes in the update protocol (`day.save`, `day.remove`, `events.slide`): commits `e6f7c17`, `95eb8ae`, `39e6b00`. A week with days off holds less of the budget (`35d75ec`); the chapters on the budget describe one number for every week. Busy time away never counts as study (`7ccda90`): one rule, `isStudy`, behind `isSession`, `weeklyHours` and `countsToBudget`, and `kind: 'personal'` in `event.add` and `event.patch`; the chapters describe `weeklyHours` and `countsToBudget` as two filters. Since 9 Dec «Личное» is the system calendar of time away (design `docs/superpowers/specs/2026-12-09-time-away-calendar-design.md`, rules `docs/specs/time-away.md`): it is locked (`e63af32`, `e727820`), drawn as a layer in every view (`0e20e90`, `667e36b`), holds the days set apart as events (`63bf6a8`, `511ded1`), has two switches per kind and item (`d9ce5a1`, `23badb3`), goes out busy or free with a category and private properties (`f11bd3a`), comes in from a connected calendar or a file (`715613e`), reaches the Focus snapshot and the Mac strip (`c1bfc5d`), and a course is paused in its own row with `calendar.pause` (`7eb2f40`). v2's W1 (design `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`, branch `feat/v2-time-away`): time away goes out busy and a label free by its kind (`11a4e4c`); 31 Dec is a named working day and 8 Mar 2027 a holiday (`e40d12a`); `day.save` and `event.add` carry `slide` or a re-balance's `moves` in one change (`b4065ba`), and `event.patch`, `event.detach`, `event.following` and `plan.away` too when they newly keep study off a day (`99ab96e`), and the re-balance's `splits` with its moves (branch `feat/v2-final-correctness`, TA-ask-sittings); every place that sets days apart asks, re-balancing from that day first (`c5fec53`, `4e97e83`, `66ee349`, `a720729`, `15180cf`).
+- **Re-balancing several courses in one room** (area: Planner)
+  Source: `docs/superpowers/specs/2026-12-14-v2-rebalance-design.md`, `docs/rebalancing.md` (Several courses,
+  Sittings), `docs/specs/rebalance.md`; commits `1c6153a`, `7291769`, `e366e37`, `c931fc9`, `de6a4bd`. A day's
+  sessions take one study window each first; a session no free run before its deadline holds goes in sittings, as a
+  last resort, inside the same `events.move`; several courses are one program with a level per course inside each
+  aim, a level at its floor bound without a solve, and the dialog's priority list with a card per course. The chapter
+  on the Reschedule dialog asks how one calendar is re-balanced and records `events.move` with one `calendar`. Visual:
+  the stories `Several Courses In Order` and `A Card Per Course`; the table of levels.
+- **A re-plan seen on the calendar before it is kept** (area: Planner, UI kit)
+  Source: `docs/superpowers/specs/2026-12-14-v2-edge-design.md`, `docs/specs/change-preview.md` (PV),
+  `docs/rebalance-preview-research.md`; commits `d01df7c`, `a5e8326`, `392631c`, `08dd8f9`, `9f32bbb`, `8ae5cc9`,
+  `262cf42`, `382ac26`, `1e1f102`. The report gives each week's room (`RebalanceReport.weeks`); `changeWeeks` and
+  `weekBindings` say what a change does to each week and what binds it; the preview stands in the side column or a
+  phone's sheet, its rows and the grid's pairs light each other, the form waits parked behind it, and a stored
+  re-plan lands with the motion tokens of `theme.css`. After review (`d2b26d9`, `7630faf`, `31d7e2e`, `d8c2af0`): Apply
+  stores what was shown over the revision it was worked out on, a plan written since answers `stale` (412) and the
+  panel offers to work it out again, and the calendar never moves under it. No chapter tells the preview yet; the chapter on the
+  Reschedule dialog ends at its Apply. Visual: the stories `A Shown Change Stands Beside The Grid`,
+  `A Lit Move Is Joined To Its Ghost` and `UI kit/Motion`; a sequence of Show, a row chosen, Apply landing.
 - **An event's own reminder** (area: Planner)
   Source: `.claude/skills/planner-scheduling/features/event-creation.md`. A `reminder` field on an event, in `event.add`, `event.patch` and the update schema; the chapter on reminders describes one lead for every event, switched on in the ⋮ menu.
 - **A course moves whole** (area: Planner)
@@ -69,6 +100,9 @@ Features built after the guide's pinned commit that no chapter tells.
   and the page add the same way, the fixtures both sides decode, Markdown in the card with a lazily loaded editor, and
   export to Markdown files an Obsidian vault reads. Belongs after chapter 30, `mac-app`. Visual: the stories of
   `Planner/Widgets/SessionNotes` and `Planner/Widgets/NotesDialog`; a sequence of a line from ⌃⌥N to the note.
+  Its second part (`docs/superpowers/specs/2026-12-14-v2-notes-design.md`, branch `feat/v2-notes`): versions in a
+  file of their own with pure caps the port runs under a lock, the bin as a cleared version, an import that replaces
+  only an unchanged note, and an agent's tool that may only add a line.
 - **Several events picked and moved as one** (area: Planner)
   Source: `docs/multi-select-research.md`, `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`,
   `docs/specs/event-selection.md`; commits `81c9bb7` (one `events.move` for a group), `aaf293a`, `96a6cff`,
@@ -76,6 +110,15 @@ Features built after the guide's pinned commit that no chapter tells.
   adds modifier clicks and a `Shift` box that live beside drag-to-create, a group drag clamped to the drawn hours,
   a bar that lays over the calendars line without changing its height, and an always-present live region. Visual:
   the stories of `Planner/Page/SelectionBar` and the group stories of `Planner/Widgets/WeekGrid`.
+- **A streak of weeks, a course's finish and the day's close** (area: Dashboard)
+  Source: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`, `docs/specs/rewards.md`; commits `8af4b98`
+  (`weekStreak` and `weeks` in the focus progress), `9b766f5` (`dayClose`, `courseFinishes`), `03cfa39` (the Progress
+  card), `3ecdd03` (the close strip and the run in last week's result), `1a6cb4d` (the finish card and its burst),
+  `f5f97c3` (the Mac strip). Chapter `dashboard-module` tells `studyStreak` as days in a row with a missed day in
+  red; now the headline is weeks that met half their plan with a spare week in 8, days not done are a neutral hatch,
+  and the planner and Focus show a finished course's card from the same domain. Visual: the stories of
+  `Dashboard/Widgets/StudyStreak`, `Planner/Features/CourseFinishCard` (`Burst`) and `Planner/Widgets/NowNext`
+  (`DayClosed`).
 - **Integrations that say what went wrong** (area: Planner)
   Source: `docs/superpowers/specs/2026-12-10-integration-errors-design.md`, `docs/specs/calendar-sync.md`; commits
   `874d38b`, `8ad42b9`, `1844ab0`, `cb4c60d`. Chapter 18, `calendar-sync`, has the callback turn `access_denied` into
@@ -93,5 +136,56 @@ Features built after the guide's pinned commit that no chapter tells.
   connection has a choice (Two-way, One-way, Send new plan calendars here) that is no `PlanChange`, and a history step
   names its connection. Visual: the stories `SeveralAccounts` of `Planner/Features/IntegrationsDialog` and
   `ChoosingCalendars`, `ConnectedWithChoices`, `UntickAsksFirst` of `Planner/Features/CalendarSyncDialog`.
+- **The person's own calendars beside the plan** (area: Planner)
+  Source: `docs/superpowers/specs/2026-12-14-v2-connections-from-design.md`,
+  `docs/superpowers/plans/2026-12-14-v2-connections-from.md`, `docs/specs/calendar-sync-from.md`; commits `54eb1bbd`,
+  `6c64e932`, `0fd43401`, `9a0ade1e`, `62644ea6`, `215be8c8`, `51f7c950`, `227bd703`. A new port, `AccountReader`
+  (`CalendarConnector.reader`), with a contract suite run by memory, Google and Outlook against their fakes; a new
+  store, `account-calendars.json` beside `sync.json`, written only by `plan-data/fs`; Google's second sign-in for the
+  read scopes (`no-read` when refused); a 10-minute read on the web server (`apps/web/src/server/reading.ts`) that the
+  MCP server, which never reads, relies on; `others.shown` for the owner only, and `otherBlocks`, untitled, for
+  re-balance. After review (15 Dec): `SyncStateStore.forgetAccountRead` on sign-out, the file owner-only and ignored,
+  declined invitations left out with the fields asked for narrowed (the fakes now answer only those), a read cycle held
+  with its services (`apps/web/src/server/cycle.ts`, tested with `node --test`), a sign-in that answers once listed,
+  and a kept whole day named «Занято» unless its own name is ticked. Chapter 18, `calendar-sync`, tells a connection
+  that only receives the plan. Visual: the stories `ShowsOwnCalendars`, `GoogleCannotReadYet`, `ReadFailed`,
+  `LongCalendarNames` of `Planner/Features/CalendarSyncDialog`, `OtherCalendars` of `Planner/Widgets/WeekGrid` and
+  `Planner/Page/PlannerPage`, `KeepingAnOtherDayByItsName` and `TheFreeSlotGoesAroundOtherCalendarsAhead` of
+  `Planner/Page/PlannerPage`.
 - **Continuing an unfinished session** (area: Planner)
   Source: `docs/superpowers/plans/2026-11-28-continue-unfinished-sessions.md`.
+- **Colour that holds in both themes, one meaning for red, and a switch for the letter keys** (area: UI kit)
+  Source: `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/specs/look.md`, `docs/specs/keys.md`; commits
+  `4641dd3`, `9f66395`, `e4b9a55`, `3c26b5e`, `44f21d5`. Course colours derived per theme with relative colour syntax
+  (the chapter `tokens-and-themes` shows them as stored); done, skipped and missed drawn apart; today in ink; the red
+  tokens at 4.5:1; «Клавиши-буквы» in `useShortcuts`. Stories `EveryMarkKeepsThreeToOne` of `UI kit/calendarColor`,
+  `KeptSkippedAndMissed` of `Planner/Widgets/WeekGrid`, `LetterKeysOff` of `UI kit/Shortcuts`.
+- **Before and after a session: its brief, goals an agent drafts, and the hours really studied** (area: Planner)
+  Source: `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`, `docs/specs/session-loop.md`; v2's W7,
+  branch `feat/v2-session-loop`. One parser reads a session's text into a brief shown in Focus, the card and Now/Next
+  (`7ba2dd8`, `f11e5a5`); New course asks each module's goal and link (`ed4d760`); `goal.draft` and `goal.decide`
+  keep an agent's goal a proposal, and `parseUpdate` refuses `goal.decide` from an update through `PERSON_ONLY_CHANGES`
+  (`970cf21`, `736d2ee`, `847475a`), an `event.patch` with `patch: null` and, given the plan, any change whose effect
+  touches a session's `Done:` line; the chapter `language-models` says an update holds any change the person agrees
+  to, and this is the first change only the planner may send. The measured sittings propose study windows in
+  Settings and show «Лучшие часы» on Progress, which no placer reads (`d91e931`, `2aa15c0`, `65700df`); last week
+  and a finished module read as results apart from Ждут ответа (`048d6ba`). Visual: the stories
+  `Planner/Shared/SessionBrief`, `Dashboard/Widgets/StudyHours` and `Planner/Features/ModuleResult`.
+- **The planner on the phone** (area: The phone)
+  Source: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/phone.md`, `docs/specs/phone.md`,
+  `docs/phone-reach-research.md` §5; commits `9f75f1c`, `ef4ff61`, `d68fc87`, `e4ee7fb`, `31c0f2b`, `f8c87d7`. A new way to run
+  the app: Tailscale Serve gives the Mac's planner an `https://…ts.net` name only the owner's devices open, the built
+  server only, started on loopback (`HOST=127.0.0.1`), because the dev server hands out raw files through `/@fs/`
+  (PH-built-only), and `pnpm run phone:check` reads Tailscale and `lsof` without changing them, its verdicts a pure
+  function. In the app, one `NowNext` in two
+  layouts chosen by the width alone (PH-width-only): the home a phone opens on, with 44 px controls, a tick per open
+  session and **Начать в фокусе** that starts the stopwatch; the tick's ring a mark in the course's derived colour. Belongs after chapter 27, `container`, as the other way to reach the planner. Visual: a topology of phone,
+  tailnet, Serve and server; the stories `HomeSessionNow`, `HomeAllDone` of `Planner/Widgets/NowNext` and
+  `PhoneOpensOnNowAndToday` of `Planner/Page/PlannerPage`; a terminal of `phone:check`.
+- **One pace for a course's date and its range** (area: Plan rules)
+  Source: `docs/superpowers/specs/2026-12-14-v2-phone-design.md` (Q7), `docs/specs/schedule.md` (Forecast); commits
+  `bdd168c`, `4ab32a7`, `6e3e352`, `9761c65`. `forecastPools` gives the date and the Monte Carlo range one pool per
+  course, its own from six logged sessions, else every course's, and **по плану** at ×1 below six in all; every
+  forecast says which pace it took (`PaceBasis`), none once nothing is left, and the pace shown beside it reads the
+  same 183 days (`forecastAccuracy`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
+  `TooFewLogged` and `OnePaceForDateAndRange` of `Dashboard/Widgets/PaceForecast`.

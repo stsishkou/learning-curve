@@ -1,10 +1,12 @@
 import { m } from '@lc/i18n/messages'
-import { isSession, parseLocal, type Plan } from '@lc/plan-domain'
+import { isSession, parseLocal, planWithDay, slideMoves, type Plan, type PlanChange } from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { RebalanceAnswer, RebalanceReport } from '@lc/plan-domain/rebalance'
 import { dateTimeField, findDateTimeField, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import type { Rebalance } from '../../../shared/ui'
 import { DaysOffDialog } from './DaysOffDialog'
 
 const NOW = parseLocal('2026-11-23T09:00')
@@ -36,6 +38,36 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const bodyOf = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body)
+
+/** A host whose re-balance slides the course's sessions past the days, reporting `over` */
+const sliding =
+  (over: Partial<RebalanceReport> = {}): Rebalance =>
+  (plan, request) => {
+    const moves = slideMoves(plan, { from: request.from, calendars: [request.calendar] })
+    const answer: RebalanceAnswer = {
+      moves,
+      report: {
+        finish: '2027-01-20',
+        finishBefore: '2027-01-19',
+        deadline: null,
+        peakWeek: 11,
+        peakWeekBefore: 11,
+        peakDay: 2,
+        overWeeks: [],
+        moved: moves.length,
+        late: 0,
+        lateBefore: 0,
+        unplaced: 0,
+        provenBest: true,
+        reasons: [],
+        causes: Object.fromEntries(moves.map((move) => [move.uid, 'day-off'])),
+        ...over,
+      },
+    }
+    return Promise.resolve(answer)
+  }
+const rebalanceChoice = (canvasElement: HTMLElement) =>
+  bodyOf(canvasElement).findByRole('radio', { name: m.day_off_ask_rebalance() })
 
 /** Days ahead are listed with their kind; the ones that passed are folded away. */
 export const ListsDaysAheadAndFoldsThePast: Story = {
@@ -95,7 +127,10 @@ export const SaysHowManySessionsAreOnTheDays: Story = {
   },
 }
 
-/** A day off over open sessions asks what to do with them, with sliding chosen: the entry and the slide go together. */
+/**
+ * A day off over open sessions asks what to do with them. Where the host cannot re-balance, sliding is chosen: the
+ * entry and the slide go together.
+ */
 export const SlidesTheSessionsPastTheDay: Story = {
   args: { plan: fixturePlan },
   play: async ({ args, canvasElement }) => {
@@ -119,19 +154,153 @@ const lastBefore = itemAt(
 ).start.slice(0, 10)
 
 /**
- * A slide that would carry a course past its deadline says so, and a re-balance of that course is one choice away:
- * the days are stored, then Reschedule opens from their first day.
+ * Where the host can re-balance, re-balancing the courses from that day comes first and is chosen, with what it costs
+ * before anything is stored; Add sends the days and the moves as one change.
  */
-export const OffersARebalanceWhenTheSlideIsLate: Story = {
-  args: { plan: fixturePlan, onRebalance: fn() },
+const applied = fn((_changes: PlanChange[]) => Promise.resolve())
+export const ReBalancesFromThatDayFirst: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()), onApply: applied },
   play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await expect(await rebalanceChoice(canvasElement)).toBeChecked()
+    await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
+    await expect(args.rebalance).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ calendar: open.calendar, from: day }),
+    )
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await waitFor(() => expect(applied).toHaveBeenCalled())
+    const [save] = applied.mock.lastCall?.[0] ?? []
+    await expect(save).toMatchObject({ type: 'day.save', entry: { kind: 'off', from: day } })
+    await expect(save?.type === 'day.save' ? save.moves?.map((move) => move.uid) : []).toContain(open.uid)
+  },
+}
+
+/**
+ * A screen reader hears the count once, as the name of the choices, and each choice's short hint: never the list of
+ * moves opened under it.
+ */
+export const TheAskIsReadOnce: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    const status = await body.findByRole('status')
+    const count = status.textContent
+    await expect(body.getAllByText(count)).toHaveLength(1)
+    // The dialog fades in from the first frame after it opens: typing can be over before that frame comes.
+    await waitFor(() => expect(body.getByRole('group', { name: count })).toBeVisible())
+    await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
+    const choice = await rebalanceChoice(canvasElement)
+    const described = (choice.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => canvasElement.ownerDocument.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    await expect(described).toContain(m.day_off_ask_moves({ count: 1 }).split(' ')[0] ?? '')
+    await expect(described).not.toContain(m.day_off_ask_what_moves())
+  },
+}
+
+/** While the re-balance is worked out the form says which course it is on, and Add waits for it. */
+export const WaitsWhileTheReBalanceIsWorkedOut: Story = {
+  args: { plan: fixturePlan, rebalance: fn(async () => new Promise<RebalanceAnswer>(() => {})) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await body.findByText(m.day_off_ask_working({ name: course.name, index: 1, count: 1 }))
+    await expect(body.getByRole('button', { name: m.add() })).toBeDisabled()
+  },
+}
+
+/** A re-balance with no room for every session cannot be chosen: it says so, and sliding is chosen instead. */
+export const NoRoomSlidesInstead: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding({ unplaced: 2 })) },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await body.findByText(m.day_off_ask_no_room({ count: 2 }))
+    await expect(await rebalanceChoice(canvasElement)).toBeDisabled()
+    await expect(body.getByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
+    await userEvent.click(body.getByRole('button', { name: m.add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'day.save', entry: { kind: 'off', from: day }, slide: true },
+    ])
+  },
+}
+
+/** A re-balance the host could not work out says why, and sliding is chosen instead. */
+export const AFailedReBalanceSlidesInstead: Story = {
+  args: { plan: fixturePlan, rebalance: fn(async () => Promise.reject(new Error('solver is busy'))) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await body.findByText(m.day_off_ask_failed({ reason: 'solver is busy' }))
+    await expect(body.getByRole('radio', { name: new RegExp(m.days_off_slide()) })).toBeChecked()
+  },
+}
+
+/** A slide that would carry a course past its deadline says so beside it. */
+export const WarnsWhenTheSlideIsLate: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()) },
+  play: async ({ canvasElement }) => {
     const body = bodyOf(canvasElement)
     await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), lastBefore)
     await waitFor(() => expect(canvasElement.ownerDocument.querySelector('[data-late]')).not.toBeNull())
-    await userEvent.click(body.getByRole('radio', { name: m.days_off_rebalance({ name: course.name }) }))
-    await userEvent.click(body.getByRole('button', { name: m.add() }))
-    await expect(args.onApply).toHaveBeenCalledWith([{ type: 'day.save', entry: { kind: 'off', from: lastBefore } }])
-    await waitFor(() => expect(args.onRebalance).toHaveBeenCalledWith(lastBefore, course.id))
+    await waitFor(() => expect(body.getByText(m.days_off_slide_late({ name: course.name }))).toBeVisible())
+  },
+}
+
+/** Changing only the name of days already kept off asks nothing: their sessions were asked about when they were set. */
+export const ANameOnlyChangeAsksNothing: Story = {
+  args: { plan: planWithDay(fixturePlan, { id: 'day-x', kind: 'off', from: day }), rebalance: fn(sliding()) },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.click(
+      await body.findByRole('button', { name: new RegExp(`^${m.days_off_change({ name: m.day_kind_off() })}`) }),
+    )
+    await userEvent.type(body.getByLabelText(m.days_off_name()), 'Dacha')
+    await expect(body.queryByRole('status')).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      { type: 'day.save', entry: { id: 'day-x', kind: 'off', from: day, name: 'Dacha' } },
+    ])
+    await expect(args.rebalance).not.toHaveBeenCalled()
+  },
+}
+
+/**
+ * The days a week's budget leaves out are part of what a re-balance is worked out on: turning «Считается выходным»
+ * off asks again.
+ */
+const counted = fn(sliding())
+export const ADayOffSwitchAsksAgain: Story = {
+  args: { plan: fixturePlan, rebalance: counted },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await waitFor(() => expect(counted).toHaveBeenCalled())
+    const asked = counted.mock.calls.length
+    await userEvent.click(body.getByRole('checkbox', { name: m.away_day_off() }))
+    await waitFor(() => expect(counted.mock.calls.length).toBeGreaterThan(asked))
+  },
+}
+
+const laterDay = itemAt(
+  fixturePlan.events.filter(
+    (e) => isSession(e) && !e.done && e.calendar === open.calendar && e.start.slice(0, 10) > day,
+  ),
+).start.slice(0, 10)
+
+/** Leaving the sessions is chosen for the days it was chosen on: other days ask afresh, re-balancing first. */
+export const OtherDaysAskAfresh: Story = {
+  args: { plan: fixturePlan, rebalance: fn(sliding()) },
+  play: async ({ canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), day)
+    await userEvent.click(await body.findByRole('radio', { name: new RegExp(m.days_off_leave()) }))
+    await typeDateTime(await findDateTimeField(document.body, m.days_off_from()), laterDay)
+    await waitFor(async () => expect(await rebalanceChoice(canvasElement)).toBeChecked())
   },
 }
 
@@ -215,6 +384,53 @@ export const ARepeatNeedsItsLastDay: Story = {
     await userEvent.click(body.getByRole('button', { name: m.add() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.days_off_error_repeat())
     await expect(args.onApply).not.toHaveBeenCalled()
+  },
+}
+
+/**
+ * On a phone the dialog never scrolls sideways, however long a day's name: the form's fields take one column, and
+ * the footer holds Add filled at the right with Close beside it, while the import is a link at the head of the list.
+ */
+export const FitsAPhoneWithAddInTheFooter: Story = {
+  args: {
+    onImport: fn(),
+    plan: {
+      ...withDays,
+      meta: {
+        ...withDays.meta,
+        days: [
+          ...(withDays.meta.days ?? []),
+          { id: 'day-long', kind: 'holiday', from: '2026-12-25', name: 'Рождество (католическое), день второй' },
+        ],
+      },
+    },
+  },
+  parameters: {
+    viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '812px' }, type: 'mobile' } } },
+  },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ args, canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const body = bodyOf(canvasElement)
+    await expect(window.innerWidth).toBeLessThan(400)
+    const add = await body.findByRole('button', { name: m.add() })
+    await waitFor(() => expect(add).toBeVisible())
+    const dialog = doc.querySelector('dialog')
+    const scroller = doc.querySelector<HTMLElement>('[data-modal-scroll]')
+    await expect(dialog?.scrollWidth ?? Infinity).toBeLessThanOrEqual(dialog?.clientWidth ?? 0)
+    await expect(scroller?.scrollWidth ?? Infinity).toBeLessThanOrEqual(scroller?.clientWidth ?? 0)
+    await expect(scroller?.scrollLeft).toBe(0)
+    const boxOf = (name: string) =>
+      body.getAllByRole('group', { name: (text) => text.startsWith(name) })[0]?.getBoundingClientRect()
+    await expect(boxOf(m.days_off_to())?.top ?? 0).toBeGreaterThanOrEqual(boxOf(m.days_off_from())?.bottom ?? 1)
+    const foot = doc.querySelector<HTMLElement>('[data-modal-foot]')
+    if (!foot) throw new Error('The dialog has no footer')
+    await expect(foot.lastElementChild).toBe(add)
+    await expect(within(foot).getByRole('button', { name: m.close() })).toBeVisible()
+    const importLink = body.getByRole('button', { name: m.away_import() })
+    await expect(foot.contains(importLink)).toBe(false)
+    await userEvent.click(importLink)
+    await expect(args.onImport).toHaveBeenCalled()
   },
 }
 

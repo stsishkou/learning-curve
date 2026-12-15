@@ -16,6 +16,7 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import type { OtherEvent } from '@lc/plan-domain/sync'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -231,6 +232,111 @@ export const AWholeBusyDayIsKeptAsTimeAway: Story = {
   play: async ({ args, canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: m.away_keep({ title: 'Day off' }) }))
     await expect(args.onKeepAway).toHaveBeenCalledWith(expect.objectContaining({ title: 'Day off', allDay: true }))
+  },
+}
+
+/** An Outlook calendar shown beside the plan: its events in its own colour, read-only */
+const otherLayer = (onOpen: (event: OtherEvent) => void) => ({
+  events: [
+    { title: 'Стендап', s: fixtureWeek + 9.5 * HOUR_MS, e: fixtureWeek + 10 * HOUR_MS, calendar: 'outlook/main' },
+    {
+      title: 'Обед',
+      s: fixtureWeek + DAY + 13 * HOUR_MS,
+      e: fixtureWeek + DAY + 14 * HOUR_MS,
+      free: true,
+      calendar: 'outlook/main',
+    },
+    {
+      title: 'Конференция',
+      s: fixtureWeek + 4 * DAY,
+      e: fixtureWeek + 5 * DAY,
+      allDay: true,
+      calendar: 'outlook/main',
+    },
+  ],
+  colorOf: () => '#e3008c',
+  nameOf: () => 'Calendar',
+  onOpen,
+})
+
+/**
+ * Events of an account calendar shown beside the plan: a light block in the calendar's colour behind the plan's events,
+ * with a bar at its start; a free one only outlined; a whole day as a chip in the all-day row. Each opens its
+ * read-only card; none is moved, picked or drawn over.
+ */
+export const OtherCalendars: Story = {
+  args: { fullDay: true, others: otherLayer(fn()) },
+  play: async ({ args, canvasElement }) => {
+    const grid = within(canvasElement)
+    const standup = grid.getByRole('button', {
+      name: m.others_event({ title: 'Стендап', time: '09:30–10:00', calendar: 'Calendar' }),
+    })
+    await userEvent.click(standup)
+    await expect(args.others?.onOpen).toHaveBeenCalledWith(expect.objectContaining({ title: 'Стендап' }))
+    await expect(args.onCreate).not.toHaveBeenCalled()
+    await expect(
+      grid.getByRole('button', {
+        name: m.others_event({ title: 'Конференция', time: m.all_day(), calendar: 'Calendar' }),
+      }),
+    ).toBeVisible()
+    await expect(canvasElement.querySelectorAll('[data-other]')).toHaveLength(3)
+  },
+}
+
+/** The hours drawn reach an evening event of an other calendar, as they reach the plan's own. */
+export const OtherCalendarsReachTheHours: Story = {
+  args: {
+    others: {
+      ...otherLayer(fn()),
+      events: [
+        {
+          title: 'Ужин',
+          s: fixtureWeek + 2 * DAY + 21 * HOUR_MS,
+          e: fixtureWeek + 2 * DAY + 22 * HOUR_MS,
+          calendar: 'outlook/main',
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dinner = m.others_event({ title: 'Ужин', time: '21:00–22:00', calendar: 'Calendar' })
+    await expect(within(canvasElement).getByRole('button', { name: dinner })).toBeInTheDocument()
+  },
+}
+
+/**
+ * A night flight reaches the hours only by its start on its first day and its end on its last, so the week does not
+ * open from midnight to midnight for it; a free event at night reaches nothing.
+ */
+export const OtherCalendarsReachOnlyTheirEnds: Story = {
+  args: {
+    others: {
+      ...otherLayer(fn()),
+      events: [
+        {
+          title: 'Рейс',
+          s: fixtureWeek + 2 * DAY + 22 * HOUR_MS,
+          e: fixtureWeek + 3 * DAY + 6 * HOUR_MS,
+          calendar: 'outlook/main',
+        },
+        {
+          title: 'Будильник',
+          s: fixtureWeek + 2 * HOUR_MS,
+          e: fixtureWeek + 3 * HOUR_MS,
+          free: true,
+          calendar: 'outlook/main',
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const grid = within(canvasElement)
+    const flight = m.others_event({ title: 'Рейс', time: '22:00–06:00', calendar: 'Calendar' })
+    // Its evening on Wednesday and its morning on Thursday.
+    await expect(grid.getAllByRole('button', { name: flight })).toHaveLength(2)
+    await expect(grid.getByText('06:00')).toBeInTheDocument()
+    await expect(grid.queryByText('01:00')).toBeNull()
+    await expect(grid.queryByText('03:00')).toBeNull()
   },
 }
 
@@ -1211,6 +1317,300 @@ export const AProposalShowsWhereASessionWas: Story = {
   },
 }
 
+/**
+ * The moved session lit with its row: its ring is thicker and its ghost solid. A dashed line joins the two only when
+ * they stand apart (AMovedBlockSaysWhereItCameFrom); an hour later they touch, and a line would cross words. The ghost
+ * says why the session left when it was not pace, the block names its old slot to a screen reader, a day's header
+ * carries the words of what bound it, and pointing at the block lights its row.
+ */
+export const ALitMoveIsJoinedToItsGhost: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    proposed: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e, cause: 'taken' as const }]]),
+    lit: proposedOpen.uid,
+    onLight: fn(),
+    dayMarks: new Map([[ymd(proposedOpen.s), [m.preview_mark_limit({ hours: '3 ч' })]]]),
+  },
+  play: async ({ canvasElement, args }) => {
+    const ghost = canvasElement.querySelector<HTMLElement>(`[data-ghost="${proposedOpen.uid}"]`)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${proposedOpen.uid}"]`)
+    if (!ghost || !block) throw new Error('no pair')
+    await expect(ghost).toHaveAttribute('data-lit')
+    await expect(block).toHaveAttribute('data-lit')
+    await expect(ghost).toHaveTextContent(m.reschedule_cause_taken())
+    await expect(block.getAttribute('aria-description') ?? '').toMatch(/\d{2}:\d{2}/)
+    await expect(canvasElement.querySelector('[data-lit-line] line')).toBeNull()
+    await expect(within(canvasElement).getByText(m.preview_mark_limit({ hours: '3 ч' }))).toBeVisible()
+    await userEvent.unhover(block)
+    await userEvent.hover(block)
+    await expect(args.onLight).toHaveBeenLastCalledWith(proposedOpen.uid)
+  },
+}
+
+const chainItems = occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
+const taker = itemAt(chainItems.filter((o) => isSession(o) && !o.allDay && o.uid !== proposedOpen.uid))
+
+/**
+ * A change that shifts a chain of sessions puts the next one's block on each old slot. The lit ghost is drawn again
+ * above that block, so where the lit session was stays in sight; the copy takes no pointer.
+ */
+export const ALitGhostStandsOverTheBlockOnItsSlot: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map([
+      [proposedOpen.uid, { s: taker.s, e: taker.e }],
+      [taker.uid, { s: taker.s - 2 * HOUR_LATER, e: taker.e - 2 * HOUR_LATER }],
+    ]),
+    lit: proposedOpen.uid,
+    onLight: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const over = canvasElement.querySelector<HTMLElement>(`[data-ghost-over="${proposedOpen.uid}"]`)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${taker.uid}"]`)
+    if (!over || !block) throw new Error('no lifted ghost or no block on its slot')
+    await expect(over).toBeVisible()
+    await expect(over).toHaveTextContent(proposedOpen.title)
+    await expect(Number(getComputedStyle(over).zIndex)).toBeGreaterThan(Number(getComputedStyle(block).zIndex))
+    await expect(getComputedStyle(over).pointerEvents).toBe('none')
+    await expect(canvasElement.querySelectorAll('[data-ghost-over]')).toHaveLength(1)
+  },
+}
+
+const z = (el: Element) => Number(getComputedStyle(el).zIndex)
+
+/**
+ * In a chain shift each moved block stands on the old slot of the one before, so its ghost is under a block: a tab on
+ * each moved block says where it came from, an arrow and the hour on its own day. The lit pair's line runs above the
+ * blocks, cased in the surface colour so it reads across their borders.
+ */
+export const AMovedBlockSaysWhereItCameFrom: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map([
+      [proposedOpen.uid, { s: taker.s, e: taker.e }],
+      [taker.uid, { s: taker.s - 2 * HOUR_LATER, e: taker.e - 2 * HOUR_LATER }],
+    ]),
+    lit: proposedOpen.uid,
+    onLight: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const tab = canvasElement.querySelector<HTMLElement>(`[data-from="${taker.uid}"]`)
+    if (!tab) throw new Error('no tab on the moved block')
+    const was = new Date(taker.s - 2 * HOUR_LATER)
+    const hour = `${String(was.getUTCHours()).padStart(2, '0')}:${String(was.getUTCMinutes()).padStart(2, '0')}`
+    await expect(tab).toHaveTextContent(`↑ ${hour}`)
+    await expect(canvasElement.querySelectorAll('[data-from]')).toHaveLength(2)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${proposedOpen.uid}"]`)
+    const line = canvasElement.querySelector<SVGElement>('[data-lit-line]')
+    if (!block || !line) throw new Error('no lit pair')
+    await expect(Number(getComputedStyle(line).zIndex)).toBeGreaterThan(Number(getComputedStyle(block).zIndex))
+    await expect(line.querySelectorAll('line')).toHaveLength(2)
+    // Scrolled sideways on a phone, a tab and the line pass under the pinned hours, never over them; the header and
+    // its days stay over the hours.
+    const hours = canvasElement.querySelector<HTMLElement>('[data-hour-column]')
+    const head = canvasElement.querySelector<HTMLElement>('[data-grid-head]')
+    if (!hours || !head) throw new Error('no hours or head')
+    await expect(z(hours)).toBeGreaterThan(Math.max(z(tab), z(line)))
+    await expect(z(head)).toBeGreaterThan(z(hours))
+    // A block's tab stands over the lit ghost drawn on its slot, and the line leaves the ghost and meets the block at
+    // their edges, so neither one's words are struck through.
+    const over = canvasElement.querySelector<HTMLElement>(`[data-ghost-over="${proposedOpen.uid}"]`)
+    const drawn = line.querySelector('line')
+    if (!over || !drawn) throw new Error('no lit ghost or line')
+    await expect(z(tab)).toBeGreaterThan(z(over))
+    const at = line.getBoundingClientRect()
+    const end = (n: string) => Number(drawn.getAttribute(n))
+    const inside = (r: DOMRect, x: number, y: number) =>
+      x > r.left - at.left + 2 && x < r.right - at.left - 2 && y > r.top - at.top + 2 && y < r.bottom - at.top - 2
+    await expect(inside(over.getBoundingClientRect(), end('x1'), end('y1'))).toBe(false)
+    await expect(inside(block.getBoundingClientRect(), end('x2'), end('y2'))).toBe(false)
+  },
+}
+
+const longDeadline = m.preview_mark_deadline({ name: 'Professional Cloud Architect Certification' })
+
+/** A mark under a day is read whole: a long one wraps inside its column rather than being cut short. */
+export const ALongDayMarkWraps: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map([[proposedOpen.uid, { s: taker.s, e: taker.e }]]),
+    dayMarks: new Map([[ymd(proposedOpen.s), [longDeadline]]]),
+  },
+  play: async ({ canvasElement }) => {
+    const mark = [...canvasElement.querySelectorAll<HTMLElement>('[data-day-mark]')].find(
+      (found) => found.textContent === longDeadline,
+    )
+    if (!mark) throw new Error('no mark')
+    await expect(mark.scrollWidth).toBeLessThanOrEqual(mark.clientWidth)
+    await expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(
+      mark.parentElement?.getBoundingClientRect().right ?? 0,
+    )
+  },
+}
+
+/**
+ * A sitting the change adds, as a split does, is ringed like a moved block and linked to its row both ways, with no
+ * ghost: it was nowhere before.
+ */
+export const AnAddedSittingIsRingedWithoutAGhost: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map(),
+    added: new Set([taker.uid]),
+    lit: null,
+    onLight: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${taker.uid}"]`)
+    if (!block) throw new Error('the added sitting is not ringed')
+    await expect(block.className).toMatch(/ring-2/)
+    await expect(block).toHaveAttribute('aria-description', m.preview_added())
+    await expect(canvasElement.querySelector('[data-ghost]')).toBeNull()
+    await userEvent.hover(block)
+    await expect(args.onLight).toHaveBeenLastCalledWith(taker.uid)
+  },
+}
+
+/** With nothing lit there is no line, and a ghost of a session moved for pace says only where it went. */
+export const NothingLitNoLine: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    proposed: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e, cause: 'pace' as const }]]),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-lit-line]')).toBeNull()
+    await expect(canvasElement.querySelector('[data-ghost]')).not.toHaveTextContent(m.reschedule_cause_pace())
+  },
+}
+
+/**
+ * A re-plan just stored from its preview: the old slot fades out in the colour of its course, still saying where its
+ * session went, and the session loses its ring, both over the glow token; nothing travels.
+ */
+export const ALandingFadesTheOldSlot: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    landing: { slots: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]), travel: false, id: 1 },
+  },
+  play: async ({ canvasElement }) => {
+    const left = canvasElement.querySelector<HTMLElement>(`[data-afterglow="${proposedOpen.uid}"]`)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-landed="${proposedOpen.uid}"]`)
+    if (!left || !block) throw new Error('no landing')
+    await expect(left).toHaveClass('lc-afterglow')
+    await expect(left).toHaveTextContent('→')
+    await expect(getComputedStyle(left).animationName).toBe('lc-afterglow')
+    await expect(block).toHaveClass('lc-landed')
+    await expect(block.getAnimations().some((a) => a instanceof CSSAnimation && a.animationName === 'lc-landed')).toBe(
+      true,
+    )
+  },
+}
+
+/**
+ * A chain shift lands each session on the next one's old slot: the fading old slot is drawn under the block that
+ * now stands there, so their two titles never print over each other.
+ */
+export const AnOldSlotFadesUnderTheBlockOnIt: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    landing: {
+      slots: new Map([
+        [proposedOpen.uid, { s: taker.s, e: taker.e }],
+        [taker.uid, { s: taker.s - 2 * HOUR_LATER, e: taker.e - 2 * HOUR_LATER }],
+      ]),
+      travel: false,
+      id: 3,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const left = canvasElement.querySelector<HTMLElement>(`[data-afterglow="${proposedOpen.uid}"]`)
+    const card = canvasElement.querySelector<HTMLElement>(`[data-landed="${taker.uid}"]`)
+    if (!left || !card) throw new Error('no fading slot or no block on it')
+    await expect(getComputedStyle(left).zIndex).toBe('auto')
+    await expect(left.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  },
+}
+
+/**
+ * A re-plan stored from its form without a preview: the session travels from its old slot to its new one; under
+ * reduced motion it does not travel.
+ */
+export const ALandingFromTheFormTravels: Story = {
+  args: {
+    plan: afterProposal,
+    items: occurrences(afterProposal, fixtureWeek, fixtureWeek + 7 * DAY, new Set()),
+    landing: { slots: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]), travel: true, id: 2 },
+  },
+  play: async ({ canvasElement }) => {
+    const block = canvasElement.querySelector<HTMLElement>(`[data-landed="${proposedOpen.uid}"]`)
+    if (!block) throw new Error('no landing')
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const travel = block.getAnimations().filter((a) => !(a instanceof CSSAnimation))
+    await expect(travel.length).toBe(reduced ? 0 : 1)
+  },
+}
+
+/** The page's order of things: the landing is set, then the stored plan arrives, then the landing ends. */
+function LandingInSteps(args: ComponentProps<typeof WeekGrid>) {
+  const [step, setStep] = useState<'stored' | 'arrived' | 'ended'>('stored')
+  const plan = step === 'stored' ? fixturePlan : afterProposal
+  return (
+    <>
+      <button
+        type="button"
+        data-step
+        aria-label={m.next_period()}
+        onClick={() => setStep(step === 'stored' ? 'arrived' : 'ended')}
+      />
+      <WeekGrid
+        {...args}
+        plan={plan}
+        items={occurrences(plan, fixtureWeek, fixtureWeek + 7 * DAY, new Set())}
+        landing={
+          step === 'ended'
+            ? null
+            : { slots: new Map([[proposedOpen.uid, { s: proposedOpen.s, e: proposedOpen.e }]]), travel: true, id: 4 }
+        }
+      />
+    </>
+  )
+}
+
+/**
+ * A landing set a render before the stored plan reaches the grid waits for it: nothing is ringed at the old slot, and
+ * the session travels once it stands in its new one. When the landing ends, the block does not rise in again.
+ */
+export const ALandingWaitsForTheStoredPlan: Story = {
+  render: (args) => <LandingInSteps {...args} />,
+  play: async ({ canvasElement }) => {
+    const step = canvasElement.querySelector<HTMLElement>('[data-step]')
+    if (!step) throw new Error('no step')
+    await expect(canvasElement.querySelector('[data-landed]')).toBeNull()
+    await userEvent.click(step)
+    const block = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(`[data-landed="${proposedOpen.uid}"]`)
+      if (!found) throw new Error('not landed')
+      return found
+    })
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    await expect(block.getAnimations().filter((a) => !(a instanceof CSSAnimation)).length).toBe(reduced ? 0 : 1)
+    // The page ends a landing after the glow, long after a rise would have run.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await userEvent.click(step)
+    await waitFor(() => expect(block).not.toHaveClass('lc-landed'))
+    const rising = block.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === 'lc-rise')
+    await expect(rising).toHaveLength(0)
+  },
+}
+
 const markedDay = ymd(fixtureWeek + DAY)
 const pausedDay = ymd(fixtureWeek + 2 * DAY)
 const withDays: Plan = {
@@ -1841,5 +2241,152 @@ export const AGroupHeldAtTheEdgeTurns: Story = {
     await expect(shift && startOfDay(mondayHour.s) + shift.days * DAY).toBe(fixtureWeek + 13 * DAY)
     await expect(shift?.time).toBe(0)
     await expect(grouping.onMove).not.toHaveBeenCalled()
+  },
+}
+
+/** A title that wraps in one hour's block, so the time line under it is cut. */
+const LONG_MISSED = 'Deploy an Agent with Agent Engine, memory and tools'
+const pastSessions = weekItems.filter((o) => isSession(o) && o.e <= fixtureNow)
+const [kept, passed, forgotten] = pastSessions.slice(-3)
+const outcomes = weekItems.map((o) =>
+  o === kept
+    ? { ...o, done: true, skipped: false }
+    : o === passed
+      ? { ...o, done: true, skipped: true }
+      : o === forgotten
+        ? { ...o, done: false, skipped: false, title: LONG_MISSED, e: o.s + HOUR_MS }
+        : o,
+)
+/** The course's colour as `--c` resolves on the card, read from a probe painted with it. */
+const courseColourOn = (card: HTMLElement) => {
+  const probe = document.createElement('i')
+  probe.className = 'bg-cal'
+  card.append(probe)
+  const colour = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  return colour
+}
+
+/** The colour of a card's time line, which is grey. */
+const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small') ?? card).color
+
+/**
+ * A session ended unticked on the study day still under way waits for its mark: «ждёт отметки» in grey, no red outline
+ * and no red ring. Once its study day ends it is missed.
+ */
+export const AnEndedSessionWaitsUntilItsDayEnds: Story = {
+  args: {
+    items: outcomes,
+    now: forgotten ? forgotten.s + 2 * HOUR_MS : fixtureNow,
+  },
+  play: async ({ canvasElement }) => {
+    if (!forgotten) throw new Error('the week has no past session')
+    const card = cardFor(canvasElement, forgotten)
+    // The card rises in; the word is in sight once it has.
+    await waitFor(() => expect(within(card).getByText(m.waiting_mark())).toBeVisible())
+    await expect(card).not.toHaveAttribute('data-red')
+    await expect(card.querySelector('[data-missed]')).toBeNull()
+  },
+}
+
+/**
+ * Done, skipped and missed told apart, none struck through and none faded by opacity. Done: a thin edge in the full
+ * course colour, a faint fill, a grey title and ✓. Skipped: a dashed edge and the word in grey, not red. Missed: the
+ * edge and fill as ahead, a red outline, and the red mark and «не отмечено» on the title line before an ink title, so
+ * a one-hour block whose title wraps still shows the word.
+ */
+export const KeptSkippedAndMissed: Story = {
+  args: { items: outcomes },
+  play: async ({ canvasElement }) => {
+    if (!kept || !passed || !forgotten) throw new Error('the week has fewer than three past sessions')
+    const [done, skipped, missed] = [kept, passed, forgotten].map((o) => cardFor(canvasElement, o))
+    if (!done || !skipped || !missed) return
+    for (const card of [done, skipped, missed]) {
+      const title = card.querySelector('b')
+      await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+      // The card rises in; once it has, nothing fades it.
+      await waitFor(() => expect(getComputedStyle(card).opacity).toBe('1'))
+      await expect(getComputedStyle(card).borderLeftColor).toBe(courseColourOn(card))
+    }
+
+    await expect(done).toHaveTextContent('✓')
+    await expect(getComputedStyle(done).borderLeftWidth).toBe('2px')
+
+    const word = within(skipped).getByText(m.skipped_mark())
+    await expect(getComputedStyle(word).color).toBe(time(skipped))
+    await expect(getComputedStyle(skipped).borderLeftStyle).toBe('dashed')
+
+    await expect(getComputedStyle(missed).borderLeftWidth).toBe('4px')
+    const title = missed.querySelector('b')
+    const ring = title?.querySelector<HTMLElement>('[data-missed]')
+    if (!title || !ring) throw new Error('no missed mark on the title line')
+    const said = within(ring).getByText(m.missed())
+    await expect(said.getBoundingClientRect().width).toBeGreaterThan(20)
+    const [inside, box] = [said.getBoundingClientRect(), missed.getBoundingClientRect()]
+    await expect(inside.bottom).toBeLessThanOrEqual(box.bottom)
+    await expect(inside.right).toBeLessThanOrEqual(box.right)
+    await expect(getComputedStyle(title).color).not.toBe(time(missed))
+    await expect(getComputedStyle(ring).color).not.toBe(time(missed))
+    const red = document.createElement('i')
+    red.className = 'bg-today'
+    missed.append(red)
+    const today = getComputedStyle(red).backgroundColor
+    red.remove()
+    await expect(getComputedStyle(missed).boxShadow).toContain(today)
+  },
+}
+
+/** Today's date sits in a filled ink badge: red is left to now, late and missed. */
+export const TodayIsInk: Story = {
+  play: async ({ canvasElement }) => {
+    const badge = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    await expect(badge).not.toBeNull()
+    const other = [...canvasElement.querySelectorAll<HTMLElement>('b.text-ink')].at(0)
+    await expect(other).toBeDefined()
+    await expect(badge && getComputedStyle(badge).backgroundColor).toBe(other && getComputedStyle(other).color)
+  },
+}
+
+const LONG_ALL_DAY = 'Теймур: день рождения, праздник у бабушки в деревне'
+
+/**
+ * An all-day event's chip wears its calendar's colour, a dot and a tint, as in the month: red is not today's. A long
+ * title is cut inside its own day, never running into the next.
+ */
+export const AnAllDayChipWearsItsCalendar: Story = {
+  args: {
+    items: occurrences(
+      {
+        ...fixturePlan,
+        events: [
+          ...fixturePlan.events,
+          extra({ allDay: true }),
+          extra({
+            uid: 'long@learning-curve',
+            title: LONG_ALL_DAY,
+            start: '2026-12-04T00:00',
+            end: '2026-12-05T00:00',
+            allDay: true,
+          }),
+        ],
+      },
+      fixtureWeek,
+      fixtureWeek + 7 * DAY,
+      new Set(),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const chips = [...canvasElement.querySelectorAll<HTMLElement>('[data-day]:not([data-column]) button')]
+    const long = chips.find((b) => b.textContent.includes(LONG_ALL_DAY))
+    const cell = long?.closest<HTMLElement>('[data-day]')
+    if (!long || !cell) throw new Error('no long all-day chip')
+    await expect(long.getBoundingClientRect().right).toBeLessThanOrEqual(cell.getBoundingClientRect().right + 0.5)
+    const chip = chips.find((b) => b.textContent.includes('Поездка'))
+    if (!chip) throw new Error('no all-day chip')
+    const dot = chip.querySelector<HTMLElement>('.bg-cal')
+    await expect(dot).not.toBeNull()
+    await expect(dot && getComputedStyle(dot).backgroundColor).toBe(courseColourOn(chip))
+    const ink = [...canvasElement.querySelectorAll<HTMLElement>('b')].find((b) => b.className.includes('text-ink'))
+    await expect(getComputedStyle(chip).color).toBe(ink && getComputedStyle(ink).color)
   },
 }

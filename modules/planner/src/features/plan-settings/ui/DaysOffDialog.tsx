@@ -8,12 +8,9 @@ import {
   dayEntries,
   lastDayOf,
   parseDayDraft,
-  deadlineOf,
   parseLocal,
   planWithDay,
-  sessionsUnder,
   switchesOf,
-  slideMoves,
   ymd,
   type DayDraft,
   type DayEntry,
@@ -25,7 +22,16 @@ import { Button, FIELD, INPUT, Modal, Pencil, Trash2 } from '@lc/ui'
 import { useId, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { AwaySwitchFields, DateField, dayKindName, ownSwitches } from '../../../shared/ui'
+import {
+  AwaySwitchFields,
+  DateField,
+  DayOffAsk,
+  dayKindName,
+  ownSwitches,
+  useDayOffAsk,
+  type ChangePrice,
+  type Rebalance,
+} from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -34,32 +40,34 @@ interface Props {
   now: number | null
   /** Present where the plan can be changed: stores the changes in order, rejecting with the reason */
   onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
-  /**
-   * Present where a course can be re-balanced: called once the days are stored, with their first day and the
-   * calendar to re-balance from it
-   */
-  onRebalance?: ((from: string, calendar: string) => void) | undefined
+  /** Present where a course can be re-balanced: new days over open sessions offer it first, with its cost */
+  rebalance?: Rebalance | undefined
   /** Present where the plan can be changed: opens the import of whole days from a calendar file */
   onImport?: (() => void) | undefined
   /** The day the form opens with, `YYYY-MM-DD`; today without it */
   day?: string | undefined
   /** What the form opens as when it was asked for a kind of time away: the kind and the last day of a range */
-  preset?: { kind: DayKind; to?: string | undefined } | undefined
+  preset?: { kind: DayKind; to?: string | undefined; name?: string | undefined } | undefined
+  /** Present where the calendar can show the days with what they move before they are stored */
+  onShow?: ((changes: PlanChange[], price: ChangePrice | null) => void) | undefined
+  /** Hidden while its change is shown on the calendar, keeping the form as it was */
+  parked?: boolean | undefined
   onClose: () => void
 }
 
 const ICON = { size: 15, 'aria-hidden': true } as const
 const CHIP =
   'inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
-const CHOICE = 'flex cursor-pointer items-center gap-2 text-[13.5px] text-ink'
-const CHOICE_HINT = 'pl-[1.6rem] text-[12.5px] text-muted'
 const ROW_BUTTON =
   'inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus'
+const LINK = 'inline-flex min-h-8 items-center text-[13px] font-semibold text-focus hover:underline max-md:min-h-11'
+const WRAP = '@max-[26rem]:whitespace-normal @max-[26rem]:[overflow-wrap:anywhere]'
+// Two fields to a row while the dialog has room; on a phone each takes the whole width.
+const PAIR = 'grid grid-cols-2 items-start gap-3 @max-[26rem]:grid-cols-1'
 
 const dayText = (day: string) => fmtShort(parseLocal(`${day}T00:00`))
 const rangeText = ({ from, to }: Pick<DayEntry, 'from' | 'to'>) =>
   to && to !== from ? `${dayText(from)} – ${dayText(to)}` : dayText(from)
-const lastEnd = (ends: (string | undefined)[]) => ends.reduce<string>((max, end) => (end && end > max ? end : max), '')
 const titleOf = (entry: Pick<DayEntry, 'name' | 'kind'>) => entry.name ?? dayKindName(entry.kind)
 
 /**
@@ -82,10 +90,14 @@ function Entry({
 }) {
   return (
     <li className="flex items-center gap-2 border-b border-line-soft py-1.5 last:border-b-0">
-      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums">{rangeText(entry)}</span>
+      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums @max-[26rem]:hidden">
+        {rangeText(entry)}
+      </span>
+      {/* On a phone the days lead the line under the title, so a long name wraps whole instead of being cut. */}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] text-ink">{titleOf(entry)}</span>
-        <span className="block truncate text-[12px] text-muted">
+        <span className={`block truncate text-[14px] text-ink ${WRAP}`}>{titleOf(entry)}</span>
+        <span className={`block truncate text-[12px] text-muted ${WRAP}`}>
+          <span className="hidden tabular-nums @max-[26rem]:inline">{rangeText(entry)} · </span>
           {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
           {blocksStudy(entry) ? m.days_off_scope_all_short() : m.day_kind_note()}
           {entry.repeat
@@ -117,7 +129,19 @@ function Entry({
   )
 }
 
-function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport, onClose }: Props) {
+function DaysOff({
+  plan,
+  open,
+  now,
+  day,
+  preset,
+  onApply,
+  rebalance,
+  onImport,
+  onShow,
+  parked = false,
+  onClose,
+}: Props) {
   const ids = useId()
   const today = now === null ? '' : ymd(now)
   const entries = dayEntries(plan)
@@ -128,12 +152,11 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
   const [kind, setKind] = useState<DayKind>(preset?.kind ?? 'off')
   const [from, setFrom] = useState(day ?? today)
   const [to, setTo] = useState(preset?.to && preset.to > (day ?? today) ? preset.to : '')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(preset?.name ?? '')
   // 0 is an entry that comes once.
   const [weeks, setWeeks] = useState(0)
   const [until, setUntil] = useState('')
   const [own, setOwn] = useState<{ dayOff?: boolean; study?: boolean }>({})
-  const [choice, setChoice] = useState<'slide' | 'rebalance' | 'leave'>('slide')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -148,24 +171,8 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
   }
   const usual = switchesOf({ kind }, plan.meta.away)
   const valid = Boolean(from) && (!to || to >= from) && parseDayDraft(draft) !== null
-  const under = valid ? sessionsUnder(plan, draft).length : 0
-  const moves = under ? slideMoves(planWithDay(plan, draft), { from }) : []
-  const moved = new Map(moves.map((move) => [move.uid, move.end]))
-  const ends = {
-    before: lastEnd(plan.events.filter((e) => moved.has(e.uid)).map((e) => e.end)),
-    after: lastEnd(moves.map((move) => move.end)),
-  }
-  // A course the slide would carry onto its deadline day or past it, as a re-balance counts it: the one a
-  // re-balance is offered for first.
-  const late = plan.calendars.filter((c) => {
-    const deadline = deadlineOf(plan, c.id)
-    const mine = plan.events.filter((e) => e.calendar === c.id && moved.has(e.uid))
-    return deadline !== null && mine.some((e) => (moved.get(e.uid) ?? '').slice(0, 10) >= deadline)
-  })
-  const [firstUnder] = under ? sessionsUnder(plan, draft) : []
-  const course = late[0] ?? plan.calendars.find((c) => c.id === firstUnder?.calendar)
-  const picked =
-    choice === 'slide' && !moves.length ? 'leave' : choice === 'rebalance' && !onRebalance ? 'leave' : choice
+  const after = valid ? planWithDay(plan, draft) : null
+  const ask = useDayOffAsk(rebalance, plan, after, from, open && Boolean(onApply))
 
   function load(entry: DayEntry | null) {
     setEditing(entry)
@@ -182,13 +189,13 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
     setError(null)
   }
 
-  async function send(changes: PlanChange[], after: () => void) {
+  async function send(changes: PlanChange[], then: () => void) {
     if (!onApply) return
     setBusy(true)
     setError(null)
     try {
       await onApply(changes)
-      after()
+      then()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
     } finally {
@@ -206,12 +213,9 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
       setError(m.days_off_error_repeat())
       return
     }
-    // One change, so one press of Undo takes back the days and the slide together.
-    const save: PlanChange = { type: 'day.save', entry: draft, ...(picked === 'slide' ? { slide: true } : {}) }
-    void send([save], () => {
-      load(null)
-      if (picked === 'rebalance' && course) onRebalance?.(from, course.id)
-    })
+    // One change, so one press of Undo takes back the days and what they moved together.
+    const save: PlanChange = { type: 'day.save', entry: draft, ...ask.follow }
+    void send([save], () => load(null))
   }
 
   const row = (entry: DayEntry) => (
@@ -230,25 +234,34 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
 
   return (
     <Modal
-      open={open}
+      open={open && !parked}
       title={m.days_off()}
       closeLabel={m.close()}
       meta={m.days_off_hint()}
       footer={
         <>
-          {onImport && (
-            <Button type="button" onClick={onImport}>
-              {m.away_import()}
-            </Button>
-          )}
           <Button type="button" onClick={onClose}>
             {m.close()}
           </Button>
+          {onApply && (
+            <Button primary type="submit" form={`${ids}-form`} disabled={busy || !from || ask.waiting}>
+              {editing ? m.save() : m.add()}
+            </Button>
+          )}
         </>
       }
-      onClose={onClose}
+      // Parking closes the native dialog too, and its close event must not end the form.
+      onClose={parked ? () => undefined : onClose}
     >
-      <div className="grid gap-4">
+      {/* One column that never grows past the dialog: a long name wraps instead of widening the form. */}
+      <div className="@container grid grid-cols-1 gap-4">
+        {onImport && (
+          <div className="-mb-3 flex justify-end">
+            <button type="button" className={LINK} onClick={onImport}>
+              {m.away_import()}
+            </button>
+          </div>
+        )}
         {entries.length === 0 ? (
           <p className="text-[13.5px] text-muted">{m.days_off_none()}</p>
         ) : (
@@ -265,10 +278,19 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
           </div>
         )}
         {onApply && (
-          <form className="grid gap-3 border-t border-line pt-3" onSubmit={submit}>
-            <h3 className="text-[14px] font-semibold text-ink">
-              {editing ? m.days_off_changing({ name: `${titleOf(editing)}, ${rangeText(editing)}` }) : m.days_off_new()}
-            </h3>
+          <form id={`${ids}-form`} className="grid grid-cols-1 gap-3 border-t border-line pt-3" onSubmit={submit}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <h3 className="text-[14px] font-semibold text-ink">
+                {editing
+                  ? m.days_off_changing({ name: `${titleOf(editing)}, ${rangeText(editing)}` })
+                  : m.days_off_new()}
+              </h3>
+              {editing && (
+                <button type="button" className={LINK} onClick={() => load(null)}>
+                  {m.cancel()}
+                </button>
+              )}
+            </div>
             <fieldset className={FIELD}>
               <legend>{m.preset_label()}</legend>
               <div className="flex flex-wrap gap-1.5">
@@ -287,7 +309,7 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
                 ))}
               </div>
             </fieldset>
-            <div className="grid grid-cols-2 items-start gap-3">
+            <div className={PAIR}>
               <DateField className={FIELD} label={m.days_off_from()} required value={from} onChange={setFrom} />
               <div className={FIELD}>
                 <DateField
@@ -301,7 +323,7 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
                 <p id={`${ids}-to-hint`}>{m.days_off_to_hint()}</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 items-start gap-3">
+            <div className={PAIR}>
               <div className={FIELD}>
                 <label htmlFor={`${ids}-name`}>{m.days_off_name()}</label>
                 <input
@@ -314,7 +336,7 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 items-start gap-3">
+            <div className={PAIR}>
               <div className={FIELD}>
                 <label htmlFor={`${ids}-repeat`}>{m.days_off_repeat()}</label>
                 <select
@@ -346,87 +368,19 @@ function DaysOff({ plan, open, now, day, preset, onApply, onRebalance, onImport,
               value={switchesOf({ kind, ...own }, plan.meta.away)}
               onChange={(next) => setOwn(ownSwitches(next, usual))}
             />
-            {under > 0 && (
-              <fieldset className="grid gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
-                <legend className="sr-only">{m.days_off_sessions({ count: under })}</legend>
-                <p className="text-[13px] font-medium text-ink" role="status">
-                  {m.days_off_sessions({ count: under })}
-                </p>
-                {moves.length > 0 && (
-                  <div>
-                    <label className={CHOICE}>
-                      <input
-                        type="radio"
-                        name="sessions"
-                        checked={picked === 'slide'}
-                        aria-describedby={`${ids}-slide-hint`}
-                        onChange={() => setChoice('slide')}
-                      />
-                      {m.days_off_slide()}
-                    </label>
-                    <p id={`${ids}-slide-hint`} className={CHOICE_HINT}>
-                      {m.days_off_slide_hint({
-                        count: moves.length,
-                        before: dayText(ends.before.slice(0, 10)),
-                        after: dayText(ends.after.slice(0, 10)),
-                      })}
-                    </p>
-                    {late.length > 0 && (
-                      <p className={`${CHOICE_HINT} text-today-ink`} data-late>
-                        {m.days_off_slide_late({ name: late.map((c) => c.name).join(', ') })}
-                      </p>
-                    )}
-                  </div>
-                )}
-                {onRebalance && course && (
-                  <div>
-                    <label className={CHOICE}>
-                      <input
-                        type="radio"
-                        name="sessions"
-                        checked={picked === 'rebalance'}
-                        aria-describedby={`${ids}-rebalance-hint`}
-                        onChange={() => setChoice('rebalance')}
-                      />
-                      {m.days_off_rebalance({ name: course.name })}
-                    </label>
-                    <p id={`${ids}-rebalance-hint`} className={CHOICE_HINT}>
-                      {m.days_off_rebalance_hint()}
-                    </p>
-                  </div>
-                )}
-                <div>
-                  <label className={CHOICE}>
-                    <input
-                      type="radio"
-                      name="sessions"
-                      checked={picked === 'leave'}
-                      aria-describedby={`${ids}-leave-hint`}
-                      onChange={() => setChoice('leave')}
-                    />
-                    {m.days_off_leave()}
-                  </label>
-                  <p id={`${ids}-leave-hint`} className={CHOICE_HINT}>
-                    {m.days_off_leave_hint()}
-                  </p>
-                </div>
-              </fieldset>
+            {after && (
+              <DayOffAsk
+                ask={ask}
+                plan={plan}
+                after={after}
+                onShow={onShow && ((price) => onShow([{ type: 'day.save', entry: draft, ...ask.follow }], price))}
+              />
             )}
             {error && (
               <p className="text-[13px] text-today-ink" role="alert">
                 {error}
               </p>
             )}
-            <div className="flex justify-end gap-2">
-              {editing && (
-                <Button type="button" onClick={() => load(null)}>
-                  {m.cancel()}
-                </Button>
-              )}
-              <Button primary type="submit" disabled={busy || !from}>
-                {editing ? m.save() : m.add()}
-              </Button>
-            </div>
           </form>
         )}
       </div>

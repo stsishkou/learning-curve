@@ -12,8 +12,8 @@ import {
   nowMinsk,
   openGroups,
   parseLocal,
-  referenceClass,
   restMinutes,
+  sessionBrief,
   startOfDay,
   type Plan,
   type PlanChange,
@@ -29,6 +29,7 @@ import {
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
+import { answeredBy, coursePace, restRatio, type CoursePace } from '@lc/plan-domain/insights'
 import { fromLastTime } from '@lc/plan-domain/notes'
 import {
   Button,
@@ -49,9 +50,10 @@ import {
 } from '@lc/ui'
 import { useEffect, useRef, useState } from 'react'
 
-import type { BusySource } from '../../../features/busy-overlay'
-import { planSummary, ratioOf, useFillHeight, useNow } from '../../../shared/lib'
-import { ScreenButtons, SittingBar, sittingLabel } from '../../../shared/ui'
+import type { BusySource, OthersSource } from '../../../features/busy-overlay'
+import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
+import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
+import { ScreenButtons, SessionBrief, SittingBar, sittingLabel } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
   FinishNotePrompt,
@@ -93,6 +95,8 @@ interface Props {
   onExpandedChange?: ((expanded: boolean) => void) | undefined
   /** Present when the host can read the person's own calendar: the rest of a session is booked clear of it */
   busy?: BusySource | undefined
+  /** Present where the owner's other calendars are read: the rest of a session is booked clear of them too */
+  others?: OthersSource | undefined
   /**
    * Present when the host reaches the server's stopwatch: it is then the one every screen shows. Without it, or
    * where the caller may not command, the stopwatch is kept in this browser
@@ -107,7 +111,6 @@ interface Props {
 }
 
 const MINUTE = 60_000
-const URL_PATTERN = /https?:\/\/\S+/
 
 const two = (value: number) => String(value).padStart(2, '0')
 /** A day and an hour, as the Unfinished row and the event dialog write when a sitting is */
@@ -176,8 +179,8 @@ interface Logged {
   ratio: number
   /** Minutes the stopwatch stood paused; 0 for a time set by hand */
   paused: number
-  /** What sessions like it took, when enough of them are logged */
-  typical: { ratio: number; count: number } | null
+  /** Its course's pace as Progress shows it, when enough are logged to say */
+  pace: CoursePace | null
   /** What became of the rest of the session, once the person said */
   rest: Rest | null
 }
@@ -198,11 +201,17 @@ interface Asking {
 const UNDO_MS = 10_000
 
 export function FocusPage(props: Props) {
-  const { plan, canEdit, session: wanted, onPick, onChange, now: fixed } = props
-  const { expanded = false, onExpandedChange, busy: ownCalendar, startNow = false, onStartHandled } = props
+  const { plan, canEdit, session: wanted, onPick, now: fixed } = props
+  const { expanded = false, onExpandedChange, busy: ownCalendar, others, startNow = false, onStartHandled } = props
   const clock = useNow()
   const now = fixed ?? clock
   const shared = useSharedWatch(props.focus)
+  // Only the finish that happens here: Focus is not where a finish found on load is told (REW-finish-arrived).
+  const finishes = useCourseFinish(plan, now, { arrived: false })
+  const onChange = (change: PlanChange) => {
+    finishes.answering(answeredBy(change))
+    return props.onChange(change)
+  }
   const watch = useStopwatch(shared)
   // Without a host that keeps the choice, the page keeps it itself.
   const [own, setOwn] = useState<string | undefined>(undefined)
@@ -236,16 +245,17 @@ export function FocusPage(props: Props) {
   const planned = session ? parseLocal(session.end) - parseLocal(session.start) : 0
   const found = session ? groupOf(plan, session.uid) : null
   const linked = found?.linked ? found : null
-  // The outside view of the session in hand: what the logged sessions most like it took. A sitting of a spread
-  // session gets what its others leave of the session's likely length: the rest was booked at the pace already.
-  const like = session ? referenceClass(plan, session) : null
+  // The outside view of the session in hand: its course's pace, the one Progress shows (SC-pace-focus). A sitting of
+  // a spread session gets what its others leave of the session's likely length: the rest was booked at the pace already.
+  const paceOf = (calendar: string) => (now === null ? null : coursePace(plan, now, calendar))
+  const like = session ? paceOf(session.calendar) : null
   const likely =
     like && session
       ? linked
-        ? likelySitting(linked, session.uid, like.typical.ratio) * MINUTE
-        : likelyLength(planned, like.typical.ratio)
+        ? likelySitting(linked, session.uid, like.pace) * MINUTE
+        : likelyLength(planned, like.pace)
       : null
-  // The bar reaches the plan or the typical length, whichever is longer, so the tick for the typical one fits on it.
+  // The bar reaches the plan or the likely length, whichever is longer, so the tick for the likely one fits on it.
   const span = Math.max(planned, likely ?? 0)
   const linkedBar = linked && groupBar(linked)
   const last = notes && session ? fromLastTime(plan, notes.byKey, session.uid) : null
@@ -309,17 +319,11 @@ export function FocusPage(props: Props) {
     ...(toggleExpanded && { e: toggleExpanded }),
     ...(fullscreen.supported && { 'shift+f': fullscreen.toggle }),
   })
-  const courseUrl = session?.description.match(URL_PATTERN)?.[0]
-  const courseLink = courseUrl && (
-    <a
-      className="flex items-center gap-1.5 text-[13.5px] text-focus hover:underline"
-      href={courseUrl}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {m.open_course()} <ExternalLink size={14} aria-hidden />
-    </a>
-  )
+  const brief = session ? sessionBrief(session) : null
+  const briefLinks = [
+    ...(brief?.moduleUrl ? [{ href: brief.moduleUrl, label: m.open_module() }] : []),
+    ...(brief?.courseUrl ? [{ href: brief.courseUrl, label: m.open_course() }] : []),
+  ]
   // Collapse and Exit full screen: the app's bar has Expand and Full screen, and the wide layout leaves it out.
   const screenRow = wide ? toggleExpanded : undefined
   // In Expand the link goes up beside the screen buttons, to leave the height to the watch.
@@ -344,7 +348,7 @@ export function FocusPage(props: Props) {
   async function log(event: PlanEvent, change: PlanChange, minutes: number) {
     const kept = watch.snapshot()
     const plannedMinutes = (parseLocal(event.end) - parseLocal(event.start)) / MINUTE
-    const alike = referenceClass(plan, event)
+    const pace = paceOf(event.calendar)
     setBusy(true)
     setError('')
     try {
@@ -361,7 +365,7 @@ export function FocusPage(props: Props) {
         planned: plannedMinutes,
         ratio: minutes / plannedMinutes,
         paused: change.type === 'session.finish' ? change.paused : 0,
-        typical: alike && { ratio: alike.typical.ratio, count: alike.count },
+        pace,
         rest: null,
       })
       setPrompt(event.uid)
@@ -380,9 +384,10 @@ export function FocusPage(props: Props) {
   async function finishShared(event: PlanEvent, as?: FinishAs) {
     if (!shared) return
     const plannedMinutes = (parseLocal(event.end) - parseLocal(event.start)) / MINUTE
-    const alike = referenceClass(plan, event)
+    const pace = paceOf(event.calendar)
     setBusy(true)
     setError('')
+    finishes.answering([event.uid])
     const reply = await shared.press(as === undefined ? { type: 'finish' } : { type: 'finish', as })
     setBusy(false)
     if (!reply) {
@@ -410,7 +415,7 @@ export function FocusPage(props: Props) {
       planned: plannedMinutes,
       ratio: minutes / plannedMinutes,
       paused,
-      typical: alike && { ratio: alike.typical.ratio, count: alike.count },
+      pace,
       rest: null,
     })
     setPrompt(event.uid)
@@ -507,15 +512,15 @@ export function FocusPage(props: Props) {
     )
 
   /**
-   * Books the rest of the session just finished in the next free slot, clear of the person's own calendar when the
-   * host can read it; `session.continue` marks it not finished.
+   * Books the rest of the session just finished in the next free slot, clear of the person's calendars the host can
+   * read; `session.continue` marks it not finished.
    */
   async function bookTheRest(done: Logged, group: SessionGroup) {
     const at = fixed ?? nowMinsk()
     setBusy(true)
     setError('')
-    const taken = await busyForRest(ownCalendar, group, at)
-    const ratio = ratioOf(afterFinish, group)
+    const taken = await busyForRest(ownCalendar, others, group, at)
+    const ratio = restRatio(afterFinish, at, group)
     const offer = bookRest(afterFinish, group, { now: at, ratio, busy: taken.blocks })
     if (!offer) {
       setBusy(false)
@@ -557,7 +562,8 @@ export function FocusPage(props: Props) {
   /** Takes an open session up again: a sitting from now for the rest, picked and timed once the plan holds it. */
   function continueNow(group: SessionGroup) {
     // The page's clock moves by the minute: a sitting starts at the present one.
-    const offer = continueAt(group, fixed ?? nowMinsk(), restMinutes(group, ratioOf(plan, group)))
+    const at = fixed ?? nowMinsk()
+    const offer = continueAt(group, at, restMinutes(group, restRatio(plan, at, group)))
     void store([offer.change], () => arrive(group.key, offer))
   }
   const reset = () => {
@@ -639,9 +645,9 @@ export function FocusPage(props: Props) {
       )}
       {like && likely !== null && (
         <p className="mt-0.5 text-[13px] text-muted tabular-nums">
-          {(like.scope === 'course' ? m.focus_like_course : m.focus_like_kind)({
-            ratio: fmtRatio(like.typical.ratio),
-            count: like.count,
+          {(like.basis === 'course' ? m.focus_pace_course : m.focus_pace_all)({
+            ratio: fmtRatio(like.pace),
+            count: like.logged,
             time: fmtDuration(likely),
           })}
         </p>
@@ -677,9 +683,23 @@ export function FocusPage(props: Props) {
         >
           {screenRow ? (
             <div
-              className={`flex flex-wrap items-center gap-2 ${linkOnTop && courseUrl ? 'justify-between' : 'justify-end'}`}
+              className={`flex flex-wrap items-center gap-2 ${linkOnTop && briefLinks.length ? 'justify-between' : 'justify-end'}`}
             >
-              {linkOnTop && courseLink}
+              {linkOnTop && briefLinks.length > 0 && (
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {briefLinks.map(({ href, label }) => (
+                    <a
+                      key={href}
+                      className="flex items-center gap-1.5 text-[13.5px] text-focus hover:underline"
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {label} <ExternalLink size={14} aria-hidden />
+                    </a>
+                  ))}
+                </span>
+              )}
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {tools}
                 <ScreenButtons
@@ -720,11 +740,16 @@ export function FocusPage(props: Props) {
                       </p>
                     </div>
                   )}
-                  {last && (
-                    <div className="mx-auto mt-3 max-w-[520px] text-left">
-                      <LastTimeNote last={last} />
-                    </div>
-                  )}
+                  <div className="mx-auto mt-3 grid max-w-[520px] justify-items-stretch gap-2.5 text-left empty:hidden">
+                    <SessionBrief
+                      key={session.uid}
+                      event={session}
+                      density="focus"
+                      links={!linkOnTop}
+                      onDecide={canEdit ? onChange : undefined}
+                    />
+                    {last && <LastTimeNote last={last} />}
+                  </div>
                 </div>
 
                 <div
@@ -901,7 +926,6 @@ export function FocusPage(props: Props) {
                 {notes?.canWrite && watch.timed === session.uid && (
                   <TimedNoteLine key={session.uid} notes={notes} uid={session.uid} />
                 )}
-                {!linkOnTop && courseLink}
               </>
             ) : (
               <p className="text-[15px] text-muted">{m.focus_empty()}</p>
@@ -919,9 +943,12 @@ export function FocusPage(props: Props) {
                 </span>
               )}
               {logged && <span className="text-muted tabular-nums">{fmtRatio(logged.ratio)}</span>}
-              {logged?.typical && (
+              {logged?.pace && (
                 <span className="text-muted tabular-nums">
-                  {m.focus_logged_typical({ factor: fmtFactor(logged.typical.ratio), count: logged.typical.count })}
+                  {(logged.pace.basis === 'course' ? m.focus_logged_pace_course : m.focus_logged_pace_all)({
+                    factor: fmtFactor(logged.pace.pace),
+                    count: logged.pace.logged,
+                  })}
                 </span>
               )}
               {logged && restLine(logged)}
@@ -958,6 +985,7 @@ export function FocusPage(props: Props) {
                 </span>
               )}
             </p>
+            <FinishCards plan={plan} shown={finishes.shown} onClose={finishes.close} />
             {notes?.canWrite && logged && prompt === logged.uid && (
               <FinishNotePrompt
                 key={logged.uid}

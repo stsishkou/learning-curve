@@ -144,6 +144,11 @@ const DESCRIPTION: Schema = {
     'Notes of the event. For a course session, three parts on separate lines: "Course: <URL of the course>", "Module: <URL of the module>", then a goal of one to three lines that ends with a line "Done: <how to tell the session is finished>". Leave out a URL line that is not known; never invent a URL. Empty for other events.',
 }
 
+const PATCH_DESCRIPTION: Schema = {
+  ...DESCRIPTION,
+  description: `${String(DESCRIPTION.description)} For a session already in the plan, keep its "Done:" lines as they are: a new goal is sent with \`goal.draft\`. A change that adds, changes or removes one is refused, and so is \`patch: null\`, which puts back the plan's own text.`,
+}
+
 const AVAILABILITY: Schema = {
   enum: ['busy', 'free'],
   description:
@@ -209,6 +214,13 @@ const EVENT: Schema = {
       description:
         'Minutes the session was first planned with, once a change made it longer or shorter. Kept by the app: read it, never send it.',
     },
+    goalDraft: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 300,
+      description:
+        'A goal drafted for the session with `goal.draft` and not answered yet: the person keeps, edits or drops it in the planner. Not the goal until kept; the goal is the `Done:` line of the description.',
+    },
     from: {
       type: 'string',
       description:
@@ -256,6 +268,13 @@ const EVENT: Schema = {
     paced: {
       type: 'boolean',
       description: 'true when the length of the session was already adjusted to the real pace of its course.',
+    },
+    stated: {
+      type: 'integer',
+      minimum: 1,
+      maximum: 1440,
+      description:
+        "Minutes of the course's own stated length the session covers, before the pace and the rounding to whole hours. The pace is measured and forecast against it.",
     },
     reminder: {
       anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off'] }],
@@ -434,6 +453,18 @@ const NEW_SESSION_PROPERTIES: Schema = {
     description:
       'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. Leave out unless the person asked for one: the event then takes their usual lead.',
   },
+  paced: {
+    type: 'boolean',
+    description:
+      "true when the session's length is already the person's real pace: the page's length times the pace `read_course` offered, which the person accepted. Forecasts then take it as it is. Leave out for a length as the course states it.",
+  },
+  stated: {
+    type: 'integer',
+    minimum: 1,
+    maximum: 1440,
+    description:
+      "Minutes of the course's stated length this session covers, before the pace and the rounding to whole hours: the sum of the lessons it holds, or its share of a module. Give it whenever the course states a length; forecasts then measure the pace against it.",
+  },
   rrule: {
     ...RRULE,
     description: `${String(RRULE.description)} \`start\` must fall on one of the named days. Only for a habit or a standing appointment (gym, a weekly call): a course session is never a repeat, because a repeat cannot be marked done. Give each session its own event.`,
@@ -460,6 +491,63 @@ const NEW_EVENT: Schema = {
 }
 
 const UID: Schema = { type: 'string', description: 'The `uid` of an event that is in the plan.' }
+
+/** The parts of a session split into sittings, as `event.split` takes them. */
+const PARTS: Schema = {
+  type: 'array',
+  minItems: 2,
+  maxItems: SPLIT_PARTS_MAX,
+  items: {
+    type: 'object',
+    required: ['start', 'end'],
+    additionalProperties: false,
+    properties: { start: LOCAL_TIME, end: LOCAL_TIME },
+  },
+}
+
+/** Sessions a re-balance puts in sittings, each as `event.split` splits it. */
+const SPLITS: Schema = {
+  type: 'array',
+  items: {
+    type: 'object',
+    required: ['uid', 'parts'],
+    additionalProperties: false,
+    properties: { uid: UID, parts: PARTS },
+  },
+}
+
+/**
+ * What a change that sets time away does with the open sessions on its days: slide them, or put them in `moves` and
+ * `splits`.
+ */
+const FOLLOW: Schema = {
+  slide: {
+    type: 'boolean',
+    description:
+      'true moves the open sessions on those days past them in the same step of the history, as `events.slide` from the first day would. Only when the person agreed to it. Not with `moves` or `splits`.',
+  },
+  moves: {
+    type: 'array',
+    minItems: 1,
+    description:
+      'The new slots of the open sessions on those days, worked out by a re-balance of their courses from the first day on the plan with these days, stored in the same step of the history. Each is an open single session, moved once, to a day its course still studies on. Only when the person agreed to it. Not with `slide`.',
+    items: {
+      type: 'object',
+      required: ['uid', 'start', 'end'],
+      additionalProperties: false,
+      properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME },
+    },
+  },
+  splits: {
+    ...SPLITS,
+    minItems: 1,
+    description:
+      'The sessions on those days the same re-balance put in sittings, in the same step: each split as `event.split` splits it, the first part keeping the `uid`, every part on a day its course still studies on. A session is in `moves` or in `splits`, never both. Not with `slide`.',
+  },
+}
+
+/** A change that sets time away slides its sessions or moves and splits them, never both. */
+const SLIDE_OR_MOVES: Schema = { not: { anyOf: [{ required: ['slide', 'moves'] }, { required: ['slide', 'splits'] }] } }
 
 const change = (type: string, description: string, properties: Schema, required: string[] = []): Schema => ({
   type: 'object',
@@ -498,126 +586,136 @@ const CHANGES: Schema[] = [
     { events: { type: 'array', minItems: 1, maxItems: 400, items: NEW_EVENT } },
     ['events'],
   ),
-  change('event.add', 'Adds one event.', { event: NEW_EVENT }, ['event']),
-  change(
-    'event.patch',
-    'Changes fields of one event. Only the fields that are named change.',
-    {
-      uid: UID,
-      patch: {
-        type: 'object',
-        additionalProperties: false,
-        minProperties: 1,
-        properties: {
-          title: TITLE,
-          description: DESCRIPTION,
-          start: LOCAL_TIME,
-          end: LOCAL_TIME,
-          calendar: { type: 'string', description: 'Moves the event to another calendar: its `id`.' },
-          reminder: {
-            anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off', 'usual'] }],
-            description:
-              'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. "usual" takes the event back to the lead the person keeps for every event.',
+  {
+    ...change(
+      'event.add',
+      'Adds one event. A busy whole day that keeps study off may say what happens to the open sessions on its days, in the same step: `slide`, or `moves` and `splits`.',
+      { event: NEW_EVENT, ...FOLLOW },
+      ['event'],
+    ),
+    ...SLIDE_OR_MOVES,
+  },
+  {
+    ...change(
+      'event.patch',
+      'Changes fields of one event. Only the fields that are named change. When it newly keeps study off days (time away moved onto them, or its `study` turned off), it may say what happens to the open sessions on them, in the same step: `slide`, or `moves` and `splits`.',
+      {
+        uid: UID,
+        patch: {
+          type: 'object',
+          additionalProperties: false,
+          minProperties: 1,
+          properties: {
+            title: TITLE,
+            description: PATCH_DESCRIPTION,
+            start: LOCAL_TIME,
+            end: LOCAL_TIME,
+            calendar: { type: 'string', description: 'Moves the event to another calendar: its `id`.' },
+            reminder: {
+              anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off', 'usual'] }],
+              description:
+                'Minutes before the start at which the person is reminded of the event: 0 is at the start, 1440 a day before. "off" for no reminder. "usual" takes the event back to the lead the person keeps for every event.',
+            },
+            kind: {
+              enum: ['study', 'lab', 'quiz', 'exam', 'personal'],
+              description:
+                'Makes a session an ordinary one or a checkpoint: a lab, a quiz or an exam. "personal" makes one dated block with hours busy time away, never study, and a session kind makes it a session again. A deadline, a review, spare time, a repeat and a day without hours keep their kind.',
+            },
+            done: {
+              type: 'boolean',
+              description: 'Marks a session finished or not. Only when the person said so.',
+            },
+            actual: {
+              type: 'integer',
+              minimum: 5,
+              maximum: 1440,
+              description: 'Minutes a done session really took.',
+            },
+            unfinished: {
+              type: 'boolean',
+              description:
+                'true when the person says a done session ended before its goal was met; false takes that back. Kept only while the session is done.',
+            },
+            skipped: {
+              type: 'boolean',
+              description:
+                'true, with `done: true`, when the person says they will not do the session: it leaves the open work and counts as missed. `done: false` takes it back.',
+            },
+            rrule: {
+              ...RRULE,
+              description:
+                'New days for an event that already repeats. An event that does not repeat cannot be turned into a repeat: remove it and add a repeating one.',
+            },
+            skip: {
+              type: 'array',
+              items: DAY,
+              description:
+                'The full list of days a repeating event does not happen on. It replaces the list in the plan.',
+            },
+            dayOff: SWITCH_DAY_OFF,
+            study: SWITCH_STUDY,
           },
-          kind: {
-            enum: ['study', 'lab', 'quiz', 'exam', 'personal'],
-            description:
-              'Makes a session an ordinary one or a checkpoint: a lab, a quiz or an exam. "personal" makes one dated block with hours busy time away, never study, and a session kind makes it a session again. A deadline, a review, spare time, a repeat and a day without hours keep their kind.',
-          },
-          done: {
-            type: 'boolean',
-            description: 'Marks a session finished or not. Only when the person said so.',
-          },
-          actual: {
-            type: 'integer',
-            minimum: 5,
-            maximum: 1440,
-            description: 'Minutes a done session really took.',
-          },
-          unfinished: {
-            type: 'boolean',
-            description:
-              'true when the person says a done session ended before its goal was met; false takes that back. Kept only while the session is done.',
-          },
-          skipped: {
-            type: 'boolean',
-            description:
-              'true, with `done: true`, when the person says they will not do the session: it leaves the open work and counts as missed. `done: false` takes it back.',
-          },
-          rrule: {
-            ...RRULE,
-            description:
-              'New days for an event that already repeats. An event that does not repeat cannot be turned into a repeat: remove it and add a repeating one.',
-          },
-          skip: {
-            type: 'array',
-            items: DAY,
-            description:
-              'The full list of days a repeating event does not happen on. It replaces the list in the plan.',
-          },
-          dayOff: SWITCH_DAY_OFF,
-          study: SWITCH_STUDY,
         },
+        ...FOLLOW,
       },
-    },
-    ['uid', 'patch'],
-  ),
-  change(
-    'event.detach',
-    'Moves one repeat of a repeating event and leaves the others: the repeat on `day` is skipped and an event of its own runs from `start` to `end`.',
-    {
-      uid: UID,
-      day: DAY,
-      start: LOCAL_TIME,
-      end: LOCAL_TIME,
-      fields: {
-        type: 'object',
-        additionalProperties: false,
-        description: 'What differs for this one repeat. Left out, it keeps what the series says.',
-        properties: { title: TITLE, description: { type: 'string' }, calendar: { type: 'string' } },
-      },
-    },
-    ['uid', 'day', 'start', 'end'],
-  ),
-  change(
-    'event.following',
-    'Changes a repeating event from its repeat on `day` on, and leaves the repeats before it: the series ends the day before, and a new series starts on `day` with the `patch` applied. `patch: null` stops the series on that day. On the first repeat the whole series changes or goes.',
-    {
-      uid: UID,
-      day: DAY,
-      patch: {
-        type: ['object', 'null'],
-        additionalProperties: false,
-        description:
-          'What the repeats from `day` on get. `start` and `end` are the first of them: give both to change the hour, on `day` or on the day the first of them moves to.',
-        properties: {
-          title: TITLE,
-          description: { type: 'string' },
-          calendar: { type: 'string' },
-          start: LOCAL_TIME,
-          end: LOCAL_TIME,
-          rrule: RRULE,
+      ['uid', 'patch'],
+    ),
+    ...SLIDE_OR_MOVES,
+  },
+  {
+    ...change(
+      'event.detach',
+      'Moves one repeat of a repeating event and leaves the others: the repeat on `day` is skipped and an event of its own runs from `start` to `end`. When it moves time away onto days that had study, it may say what happens to the open sessions on them, in the same step: `slide`, or `moves` and `splits`.',
+      {
+        uid: UID,
+        day: DAY,
+        start: LOCAL_TIME,
+        end: LOCAL_TIME,
+        fields: {
+          type: 'object',
+          additionalProperties: false,
+          description: 'What differs for this one repeat. Left out, it keeps what the series says.',
+          properties: { title: TITLE, description: { type: 'string' }, calendar: { type: 'string' } },
         },
+        ...FOLLOW,
       },
-    },
-    ['uid', 'day', 'patch'],
-  ),
+      ['uid', 'day', 'start', 'end'],
+    ),
+    ...SLIDE_OR_MOVES,
+  },
+  {
+    ...change(
+      'event.following',
+      'Changes a repeating event from its repeat on `day` on, and leaves the repeats before it: the series ends the day before, and a new series starts on `day` with the `patch` applied. `patch: null` stops the series on that day. On the first repeat the whole series changes or goes. When it moves time away onto days that had study, it may say what happens to the open sessions on them, in the same step: `slide`, or `moves` and `splits`.',
+      {
+        uid: UID,
+        day: DAY,
+        patch: {
+          type: ['object', 'null'],
+          additionalProperties: false,
+          description:
+            'What the repeats from `day` on get. `start` and `end` are the first of them: give both to change the hour, on `day` or on the day the first of them moves to.',
+          properties: {
+            title: TITLE,
+            description: { type: 'string' },
+            calendar: { type: 'string' },
+            start: LOCAL_TIME,
+            end: LOCAL_TIME,
+            rrule: RRULE,
+          },
+        },
+        ...FOLLOW,
+      },
+      ['uid', 'day', 'patch'],
+    ),
+    ...SLIDE_OR_MOVES,
+  },
   change(
     'event.split',
     'Splits one session into parts, as one step: the first part keeps the event and its `uid`, the others are new events with the same title and notes. The parts must add up to the length of the session; a part may run past midnight. A lab, a repeat or a finished session cannot be split.',
     {
       uid: UID,
-      parts: {
-        type: 'array',
-        minItems: 2,
-        maxItems: SPLIT_PARTS_MAX,
-        items: {
-          type: 'object',
-          required: ['start', 'end'],
-          additionalProperties: false,
-          properties: { start: LOCAL_TIME, end: LOCAL_TIME },
-        },
-      },
+      parts: PARTS,
     },
     ['uid', 'parts'],
   ),
@@ -633,28 +731,48 @@ const CHANGES: Schema[] = [
     { uid: UID },
     ['uid'],
   ),
-  change(
-    'events.move',
-    'Puts several sessions into new slots as one step: the way to rearrange a week or to catch up. A move with a `day` moves that one occurrence of a repeating event and leaves the series.',
-    {
-      moves: {
-        type: 'array',
-        minItems: 1,
-        items: {
-          type: 'object',
-          required: ['uid', 'start', 'end'],
-          additionalProperties: false,
-          properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME, day: DAY },
+  {
+    ...change(
+      'events.move',
+      'Puts several sessions into new slots as one step: the way to rearrange a week or to catch up. A move with a `day` moves that one occurrence of a repeating event and leaves the series. A re-balance that only splits sessions leaves `moves` empty.',
+      {
+        moves: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['uid', 'start', 'end'],
+            additionalProperties: false,
+            properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME, day: DAY },
+          },
+        },
+        reason: {
+          enum: ['rebalance'],
+          description: 'Only when the moves are a re-balance, given with its `calendar` (and `calendars` for several).',
+        },
+        calendar: {
+          type: 'string',
+          description: 'The `id` of the calendar that was re-balanced, the first of several.',
+        },
+        calendars: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string' },
+          description: 'The `id` of every calendar re-balanced together, in order of priority.',
+        },
+        splits: {
+          ...SPLITS,
+          description:
+            'Sessions a re-balance puts in sittings, in the same step: each split as `event.split` splits it, the first part keeping the `uid`.',
         },
       },
-      reason: {
-        enum: ['rebalance'],
-        description: 'Only when the moves are the re-balance of one calendar, given with that `calendar`.',
-      },
-      calendar: { type: 'string', description: 'The `id` of the calendar that was re-balanced.' },
-    },
-    ['moves'],
-  ),
+      ['moves'],
+    ),
+    // At least one session moves or splits, as the parser asks.
+    anyOf: [
+      { properties: { moves: { minItems: 1 } } },
+      { required: ['splits'], properties: { splits: { minItems: 1 } } },
+    ],
+  },
   {
     ...withOneOf(
       ['days', 'hours'],
@@ -710,19 +828,15 @@ const CHANGES: Schema[] = [
     },
     ['from'],
   ),
-  change(
-    'day.save',
-    'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session unless `slide` is true: the preview warns of each open session left on those days, so ask the person what to do with them.',
-    {
-      entry: DAY_ENTRY,
-      slide: {
-        type: 'boolean',
-        description:
-          'true moves the open sessions on those days past them in the same step of the history, as `events.slide` from the first day would. Only when the person agreed to it.',
-      },
-    },
-    ['entry'],
-  ),
+  {
+    ...change(
+      'day.save',
+      'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session unless `slide`, `moves` or `splits` is given: the preview warns of each open session left on those days, so ask the person what to do with them.',
+      { entry: DAY_ENTRY, ...FOLLOW },
+      ['entry'],
+    ),
+    ...SLIDE_OR_MOVES,
+  },
   change(
     'day.remove',
     "Takes away the entry with this `id`, one of the plan's own holidays too.",
@@ -783,6 +897,33 @@ const CHANGES: Schema[] = [
     },
     ['id', 'pauses'],
   ),
+  change(
+    'goal.draft',
+    'Drafts a goal for sessions that have none: each waits on its session until the person keeps, edits or drops it in the planner, and the description stays as it is until they keep it. Only for sessions; never write a drafted goal into a description yourself.',
+    {
+      goals: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 400,
+        items: {
+          type: 'object',
+          required: ['uid', 'goal'],
+          additionalProperties: false,
+          properties: {
+            uid: UID,
+            goal: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 300,
+              description:
+                'One line: how to tell the session is finished, drawn from its title, its module and its place in the module.',
+            },
+          },
+        },
+      },
+    },
+    ['goals'],
+  ),
   change('plan.rename', 'Gives the plan another name.', { title: { type: 'string', minLength: 1, maxLength: 80 } }, [
     'title',
   ]),
@@ -809,8 +950,22 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.labels',
   'calendar.finish',
   'calendar.pause',
+  'goal.draft',
   'plan.rename',
 ] as const
+
+/** Changes only the person makes, in the planner: an update that carries one is refused with the reason. */
+export const PERSON_ONLY_CHANGES: Readonly<Record<string, string>> = {
+  'goal.decide': "goal.decide is the person's answer in the planner; send goal.draft",
+}
+
+/** Why an update may not touch the `Done:` lines of a session already in the plan, by any change. */
+export const GOAL_PATCH_REFUSAL =
+  "the goal of a session in the plan is the person's: leave its Done: lines as they are and send goal.draft with the new goal"
+
+/** Why an update's `event.patch` names fields and never resets an event with `patch: null`. */
+export const PATCH_RESET_REFUSAL =
+  "patch: null puts back the plan's own text and may change a goal the person kept: name the fields that change, and send a new goal with goal.draft"
 
 /** Schema of an update: what a chat or a tool returns to change the plan. Also the input of the MCP tools. */
 export const UPDATE_SCHEMA: Schema = {

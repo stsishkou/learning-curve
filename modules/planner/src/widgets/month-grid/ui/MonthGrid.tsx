@@ -4,16 +4,19 @@ import {
   countsToBudget,
   DAY,
   daysOf,
+  doneWithoutTime,
   durationHours,
   groupKey,
   hm,
   isSession,
+  outcomeOf,
   splitCounter,
   startOfDay,
   startOfMonth,
   ymd,
   type GroupShift,
   type Occurrence,
+  type Outcome,
   type Plan,
   type PlanEvent,
   type SessionGroup,
@@ -32,7 +35,19 @@ import {
 } from 'react'
 
 import { chainsOf, type Chain, eventKey, linkedGroups, listen, useEdgeTurn, type Heard } from '../../../shared/lib'
-import { AWAY_OFF, awayStyle, DayMarks, PickedMark, useAwayDays } from '../../../shared/ui'
+import {
+  AWAY_OFF,
+  awayStyle,
+  DayMarks,
+  DoneMark,
+  MissedMark,
+  WaitingMark,
+  otherStyle,
+  otherTitle,
+  PickedMark,
+  useAwayDays,
+  type OtherLayer,
+} from '../../../shared/ui'
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
@@ -45,7 +60,7 @@ const TURN_ZONE = 32
 const DRAG_THRESHOLD = 5
 const CHIP = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none'
 // A chip that lands in a day, after a drop or as the preview of one, rises into it as the week's cards do.
-const RISE = 'motion-safe:animate-[lc-rise_180ms_ease-out]'
+const RISE = 'lc-rise'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
 const SISTER = 'ring-2 ring-(--c)'
 const FADED = 'opacity-35'
@@ -117,6 +132,11 @@ interface Props {
   onClearPicks?: (() => void) | undefined
   /** Present where the picks move together: a drag of a pick, one pick included, calls this with the days, not `onMove` */
   onMoveGroup?: ((shift: GroupShift) => void) | undefined
+  /**
+   * The account calendars shown beside the plan: each day lists their events after the plan's, with a ring in their
+   * calendar's colour, counted in "more" when they do not fit; a click opens the read-only card
+   */
+  others?: OtherLayer | undefined
 }
 
 /** The hatch of a day without study, as the week grid draws it */
@@ -139,6 +159,7 @@ export function MonthGrid({
   onPick,
   onClearPicks,
   onMoveGroup,
+  others,
 }: Props) {
   const turn = useEdgeTurn()
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -292,6 +313,10 @@ export function MonthGrid({
     return merged.filter((r) => r.preview || room-- > 0)
   }
   const shownOf = (day: number, list: Occurrence[]) => rowsOf(day, list).filter((row) => !row.preview).length
+  // The other calendars' events come after the plan's, in the rows the plan's leave.
+  const othersAll = (day: number) => others?.events.filter((o) => o.s < day + DAY && o.e > day) ?? []
+  const othersOf = (day: number) =>
+    othersAll(day).slice(0, Math.max(0, SHOWN - rowsOf(day, byDay.get(day) ?? []).length))
 
   const threadAt = drag ? undefined : [pointed, focused].flatMap((k) => items.filter((o) => eventKey(o) === k)).at(0)
   // A session of one sitting that is no part of a topic has nothing to join: the month is not faded for it.
@@ -342,8 +367,9 @@ export function MonthGrid({
                 <button
                   type="button"
                   className={`grid size-7 place-items-center rounded-full text-[13px] font-semibold tabular-nums hover:bg-surface-2 ${
-                    d === today ? 'bg-today text-surface hover:bg-today' : outside ? 'text-muted' : ''
+                    d === today ? 'bg-ink text-surface hover:bg-ink' : outside ? 'text-muted' : ''
                   }`}
+                  aria-current={d === today ? 'date' : undefined}
                   aria-label={m.open_week_of({ date: fmtDay(d) })}
                   onClick={() => onPickDay(d)}
                 >
@@ -372,6 +398,7 @@ export function MonthGrid({
                       </div>
                     )
                   const state = threadState(o)
+                  const outcome = outcomeOf(o, now, plan.meta.studyTime)
                   const joins = chains.has(o.uid)
                   const isPicked = pickedKeys.has(eventKey(o))
                   return (
@@ -381,7 +408,7 @@ export function MonthGrid({
                       data-thread={state}
                       {...(isPicked && { 'data-picked': '', 'aria-description': m.event_selected() })}
                       type="button"
-                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${o.done ? 'text-muted' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
+                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${outcome === 'done' || outcome === 'skipped' ? 'text-muted' : outcome === 'missed' ? 'text-ink' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
                       style={calendarColor(colorOf(o.calendar))}
                       onPointerDown={(e) => {
                         // Only the chip on the event's first day carries it: the others open it.
@@ -441,17 +468,43 @@ export function MonthGrid({
                       })}
                     >
                       {isPicked && <PickedMark />}
-                      <ChipBody o={o} group={group} continued={startOfDay(o.s) !== d} picked={isPicked} />
+                      <ChipBody
+                        o={o}
+                        group={group}
+                        outcome={outcome}
+                        continued={startOfDay(o.s) !== d}
+                        picked={isPicked}
+                      />
                     </button>
                   )
                 })}
-                {list.length > shownOf(d, list) && (
+                {othersOf(d).map((o) => (
+                  <button
+                    key={`${o.calendar}-${o.s}-${o.title}`}
+                    type="button"
+                    data-other={o.calendar}
+                    className={`${CHIP} hover:bg-surface-2 ${o.free ? 'text-muted' : ''}`}
+                    style={otherStyle(others?.colorOf(o.calendar) ?? '')}
+                    onClick={() => others?.onOpen(o)}
+                  >
+                    <i
+                      aria-hidden
+                      className={`size-2 flex-none rounded-full border-2 border-(--other) ${o.free ? 'border-dashed' : ''}`}
+                    />
+                    <span className="min-w-0 truncate">
+                      {!o.allDay && <span className="text-muted tabular-nums">{hm(o.s)} </span>}
+                      {otherTitle(o, m.others_untitled())}
+                      <span className="sr-only">, {others?.nameOf(o.calendar)}</span>
+                    </span>
+                  </button>
+                ))}
+                {list.length + othersAll(d).length > shownOf(d, list) + othersOf(d).length && (
                   <button
                     type="button"
                     className="px-1 text-left text-[11.5px] text-muted hover:text-ink"
                     onClick={() => onPickDay(d)}
                   >
-                    {m.and_more({ count: list.length - shownOf(d, list) })}
+                    {m.and_more({ count: list.length + othersAll(d).length - shownOf(d, list) - othersOf(d).length })}
                   </button>
                 )}
               </div>
@@ -483,7 +536,11 @@ export function MonthGrid({
               width: drag.width,
             }}
           >
-            <ChipBody o={drag.o} group={groups.get(groupKey(drag.o))} />
+            <ChipBody
+              o={drag.o}
+              group={groups.get(groupKey(drag.o))}
+              outcome={outcomeOf(drag.o, now, plan.meta.studyTime)}
+            />
           </div>
         )}
       </div>
@@ -494,6 +551,7 @@ export function MonthGrid({
 function ChipBody({
   o,
   group,
+  outcome = 'ahead',
   continued = false,
   picked = false,
 }: {
@@ -501,6 +559,8 @@ function ChipBody({
   group: SessionGroup | undefined
   /** On a later day of an event that began before it: the time belongs to the first day */
   continued?: boolean
+  /** What became of it by now; a preview or a dragged chip shows none */
+  outcome?: Outcome | undefined
   /** The ✓ sits in the corner: the title makes room for it */
   picked?: boolean
 }) {
@@ -508,11 +568,22 @@ function ChipBody({
   const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
   return (
     <>
-      <Dot className={`size-[7px] ${o.done ? 'opacity-45' : ''} ${picked ? 'ml-3.5' : ''}`} />
+      {outcome === 'skipped' ? (
+        <>
+          <i
+            aria-hidden
+            className={`size-[7px] flex-none rounded-full border-[1.5px] border-cal ${picked ? 'ml-3.5' : ''}`}
+          />
+          <span className="sr-only">{m.skipped_mark()}</span>
+        </>
+      ) : (
+        <Dot className={`size-[7px] ${picked ? 'ml-3.5' : ''}`} />
+      )}
+      {outcome === 'done' && <DoneMark unlogged={doneWithoutTime(o)} className="flex-none text-[11px]" />}
+      {outcome === 'missed' && <MissedMark compact className="flex-none text-[11px]" />}
+      {outcome === 'waiting' && <WaitingMark compact />}
       {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
-      <span
-        className={`min-w-0 truncate ${o.done ? `line-through ${o.skipped ? 'decoration-today' : 'decoration-done'}` : ''}`}
-      >
+      <span className="min-w-0 truncate">
         {topic}
         {counter && <span className="sr-only"> {counter}</span>}
       </span>

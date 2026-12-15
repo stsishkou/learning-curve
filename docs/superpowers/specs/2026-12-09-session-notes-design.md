@@ -152,7 +152,7 @@ Mac, the interchange format).
 ### Mac app
 
 - `FocusKit/Client` gains the notes calls and their Codable types, with tests. The rules go into
-  `docs/specs/desktop-app.md` as note rules with pins (`MAC-note-panel` and the rules beside it).
+  `docs/specs/desktop-app.md` as note rules with pins (`MAC-note-opens` and the rules beside it).
 - A notes panel (floating, like the timer's), the hotkey switch in Settings, a row action, and the two App Intents.
   The panel shows the note as plain Markdown text and sends only appends.
 
@@ -173,9 +173,10 @@ Mac, the interchange format).
 Built 2026-12-09 on `feat/session-notes`, merged in `055162f`. Each call, with its cost if wrong:
 
 1. Only the plan's owner reads notes; a read-only host reads but cannot write. A shared viewer sees none.
-2. Saving a blank note deletes it, and a note has no history of its own (NOTE-history). An overwrite or an
-   accidental clear cannot be taken back.
-3. Import replaces a note's whole text, no merge (NOTE-import-merge). Lines added since the export are lost.
+2. Saving a blank note deletes it, and a note has no history of its own (answered 2026-12-14 by ruling 10: versions
+   and a bin). An overwrite or an accidental clear cannot be taken back.
+3. Import replaces a note's whole text, no merge (answered 2026-12-14 by ruling 11). Lines added since the export are
+   lost.
 4. A conflict offers "Keep mine" or "Take that one", never a merged text.
 5. Autosave after an 800 ms pause, on blur and on close.
 6. The editor's section buttons insert a heading and an empty item, which is saved.

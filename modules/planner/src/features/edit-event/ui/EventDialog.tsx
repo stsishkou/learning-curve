@@ -1,6 +1,7 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  HOUR,
   DAY,
   bookRest,
   groupBar,
@@ -16,6 +17,7 @@ import {
   overlapping,
   parseLocal,
   removeRepeats,
+  sessionBrief,
   splitInHalves,
   toLocalString,
   type BusyBlock,
@@ -31,6 +33,7 @@ import {
   type SessionGroup,
   type Reminder,
 } from '@lc/plan-domain'
+import { restRatio } from '@lc/plan-domain/insights'
 import {
   Button,
   CalendarPlus,
@@ -48,16 +51,21 @@ import {
   Timer,
   Trash2,
 } from '@lc/ui'
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { ratioOf, reminderText, useKept } from '../../../shared/lib'
+import { reminderText, useKept } from '../../../shared/lib'
 import {
   AwaySwitchFields,
+  DayOffAsk,
   MarkdownText,
   PartMark,
+  planWithBusyDay,
   RepeatScopeDialog,
+  SessionBrief,
   SittingBar,
   sittingLabel,
+  useDayOffAsk,
+  type Rebalance,
 } from '../../../shared/ui'
 import { repeatText } from '../model/repeat-text'
 import { repeatOn, scopedSave, type RepeatValues } from '../model/scoped-save'
@@ -140,6 +148,8 @@ interface Props {
   onTimeOff?: ((away: TimeOff) => void) | undefined
   /** The event's notes, drawn under its description; told whether the card is expanded */
   renderNotes?: ((card: { expanded: boolean }) => ReactNode) | undefined
+  /** Present where a course can be re-balanced: a new busy whole day over open sessions offers it first */
+  rebalance?: Rebalance | undefined
 }
 
 const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
@@ -168,6 +178,7 @@ export function EventDialog({
   reminders,
   onTimeOff,
   renderNotes,
+  rebalance,
 }: Props) {
   // A closing dialog fades out with what it showed, not with the empty form for a new event.
   const kept = useKept(
@@ -191,6 +202,16 @@ export function EventDialog({
   // A new event's form stays beside its draft, which shows the event on the page while it is filled in.
   const big = expanded && event !== null
   const formId = useId()
+  // The new event's fields as they stand: a busy whole day asks about the open sessions on its days.
+  const [typed, setTyped] = useState<NewEvent | null>(null)
+  const busyDay = useMemo(() => (draft && !event ? planWithBusyDay(plan, typed) : null), [plan, typed, draft, event])
+  const dayOff = useDayOffAsk(
+    canEdit ? rebalance : undefined,
+    plan,
+    busyDay,
+    typed?.start.slice(0, 10) ?? '',
+    kept.open && busyDay !== null,
+  )
   const inside = useRef<HTMLSpanElement>(null)
   // Expand goes away when the window narrows: the focus it had would leave the dialog, so Close takes it.
   useLayoutEffect(() => {
@@ -267,7 +288,8 @@ export function EventDialog({
 
   /** Books the rest of a session in the next free slot after its latest sitting, and goes on to that sitting. */
   async function bookTheRest(group: SessionGroup) {
-    const offer = bookRest(plan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy: taken })
+    const now = nowMinsk()
+    const offer = bookRest(plan, group, { now, ratio: restRatio(plan, now, group), busy: taken })
     if (!offer) {
       setError(m.free_slot_none())
       return
@@ -287,6 +309,15 @@ export function EventDialog({
 
   // An offer made for another event is not shown on this one.
   const offer = free && free.uid === event?.uid ? free : null
+  // A study session longer than the day limit fits no day within it: the card says so rather than «no free time».
+  const limit = plan.meta.dayLimit
+  const longer =
+    event &&
+    event.calendar !== 'personal' &&
+    limit !== undefined &&
+    parseLocal(event.end) - parseLocal(event.start) > limit * HOUR
+      ? limit
+      : null
   const moveTo = (slot: FreeSlot) => (
     <Button
       className="px-2.5 py-1 text-[13px]"
@@ -324,7 +355,20 @@ export function EventDialog({
     series && event?.seriesDay
       ? m.repeat_moved_note({ name: series.title, date: fmtDay(parseLocal(`${event.seriesDay}T00:00`)) })
       : ''
-  const courseUrl = event?.description.match(URL_PATTERN)?.[0]
+  const brief = event ? sessionBrief(event) : null
+  // A text that is not a session's brief may still name a page: its first address opens as the course.
+  const courseUrl = brief?.courseUrl ?? event?.description.match(URL_PATTERN)?.[0]
+  const material = brief?.moduleUrl
+    ? { href: brief.moduleUrl, label: m.open_module() }
+    : courseUrl
+      ? { href: courseUrl, label: m.open_course() }
+      : null
+  // While the brief says what the session is for, the raw text it was read from waits behind a disclosure.
+  const briefShown =
+    event !== null &&
+    isSession(event) &&
+    brief !== null &&
+    (brief.goal !== null || brief.lines.length > 0 || event.goalDraft !== undefined)
   const halves = event ? splitInHalves(event) : null
   // A sitting may lie in its session's own slot, as one continued right after the session stopped: not a clash.
   const own = event ? groupKey(event) : null
@@ -361,22 +405,14 @@ export function EventDialog({
       >
         {m.cancel()}
       </Button>
-      <Button primary type="submit" form={formId} disabled={busy}>
+      <Button primary type="submit" form={formId} disabled={busy || (busyDay !== null && dayOff.waiting)}>
         {m.save()}
       </Button>
     </>
   )
   const frame = viewing
     ? {
-        title: (
-          <span
-            className={
-              event.done ? `text-muted line-through ${event.skipped ? 'decoration-today' : 'decoration-done'}` : ''
-            }
-          >
-            {event.title}
-          </span>
-        ),
+        title: <span className={event.done || event.skipped ? 'text-muted' : ''}>{event.title}</span>,
         titleSize: big ? ('large' as const) : ('normal' as const),
         // Absent rather than empty without Expand: an empty slot would still take a line of its own on a phone.
         actions: expandable ? (
@@ -527,14 +563,14 @@ export function EventDialog({
                   <CalendarPlus size={16} aria-hidden />
                 </a>
               )}
-              {courseUrl && (
+              {material && (
                 <a
                   className="flex items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3.5 py-2 font-medium shadow-card transition-colors duration-150 hover:bg-surface-2"
-                  href={courseUrl}
+                  href={material.href}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {m.open_course()} <ExternalLink size={14} aria-hidden />
+                  {material.label} <ExternalLink size={14} aria-hidden />
                 </a>
               )}
             </span>
@@ -587,6 +623,7 @@ export function EventDialog({
           key={draft.start}
           id={formId}
           initial={draft}
+          allDay={draft.allDay}
           calendars={offered}
           isNew
           kind="study"
@@ -605,12 +642,18 @@ export function EventDialog({
               {
                 type: 'event.add',
                 event: { ...values, ...(reminder === undefined || reminder === 'usual' ? {} : { reminder }) },
+                // One change, so one press of Undo takes back the day and what it moved together.
+                ...(busyDay ? dayOff.follow : {}),
               },
               'close',
             )
           }
           onProblem={setError}
-          onValues={onDraftChange}
+          onValues={(values) => {
+            setTyped(values)
+            onDraftChange?.(values)
+          }}
+          ask={busyDay && <DayOffAsk ask={dayOff} plan={plan} after={busyDay} />}
         />
       )}
       {event && editing && (
@@ -695,14 +738,32 @@ export function EventDialog({
               />
             </div>
           )}
-          {event.description && (
-            <div
-              data-description
-              className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
-            >
-              <MarkdownText text={event.description} />
+          {isSession(event) && (
+            <div className={`mt-3.5 empty:hidden ${big ? 'max-w-[75ch]' : ''}`}>
+              <SessionBrief key={event.uid} event={event} density="card" onDecide={canEdit ? onChange : undefined} />
             </div>
           )}
+          {event.description &&
+            (briefShown ? (
+              <details className="group mt-2.5 text-[13px] text-muted">
+                <summary className="w-fit cursor-pointer rounded-md py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                  {m.field_description()}
+                </summary>
+                <div
+                  data-description
+                  className={`mt-1.5 rounded-[10px] bg-surface-2 px-3.5 py-3 text-ink ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
+                >
+                  <MarkdownText text={event.description} />
+                </div>
+              </details>
+            ) : (
+              <div
+                data-description
+                className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
+              >
+                <MarkdownText text={event.description} />
+              </div>
+            ))}
           {renderNotes?.({ expanded: big })}
           {canEdit && (
             <EventNudge
@@ -798,7 +859,7 @@ export function EventDialog({
                   {moveTo(offer.inside)}
                 </p>
               ) : (
-                <p>{m.free_slot_none()}</p>
+                <p>{longer ? m.free_slot_longer({ hours: fmtHours(longer) }) : m.free_slot_none()}</p>
               )}
             </div>
           )}

@@ -6,7 +6,7 @@ import { isSession } from '../core/progress'
 import { defaultStudyHours, studyTimeOf } from '../core/study-time'
 import { isHalfHourClock, parseStudyTime } from '../core/study-window'
 import type { Plan, PlanEvent, StudyWindow } from '../core/types'
-import { RHYTHMS, type RebalanceRequest, type RebalanceTarget } from './types'
+import { RHYTHMS, type RebalanceCourse, type RebalanceRequest, type RebalanceTarget } from './types'
 
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/
 
@@ -24,14 +24,19 @@ function target(value: unknown): RebalanceTarget {
   throw new Error('The rhythm must be one of 1/3, 1/2, 1, 3/2, 2, 3 sessions a day')
 }
 
-/** A re-balance request as it comes from the dialog or a tool, checked against the plan it is for. */
-export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequest {
-  if (!isRecord(value)) throw new Error('The request must be an object')
-  const { calendar, from, deadline, overBudget } = value
+/** A calendar of the plan, by its id. */
+function known(calendar: unknown, plan: Plan): string {
   if (typeof calendar !== 'string' || !plan.calendars.some((c) => c.id === calendar)) {
     throw new Error(`Unknown calendar "${String(calendar)}"`)
   }
-  if (typeof from !== 'string' || !isDay(from)) throw new Error('from must look like 2026-11-23')
+  return calendar
+}
+
+/** A course of a request checked against the plan: known, its target offered, its deadline after the first day. */
+function courseOf(value: unknown, plan: Plan, from: string): RebalanceCourse {
+  if (!isRecord(value)) throw new Error('A course must be an object')
+  const { deadline } = value
+  const calendar = known(value.calendar, plan)
   if (deadline !== undefined && (typeof deadline !== 'string' || !isDay(deadline))) {
     throw new Error('deadline must look like 2026-11-23')
   }
@@ -41,18 +46,43 @@ export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequ
     throw new Error('The deadline mode needs a deadline: type one, or add a milestone to the calendar')
   }
   if (due !== null && due <= from) throw new Error('The deadline must come after the first day')
+  return { calendar, target: aim, deadline }
+}
+
+/** A re-balance request as it comes from the dialog or a tool, checked against the plan it is for. */
+export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequest {
+  if (!isRecord(value)) throw new Error('The request must be an object')
+  const { from, overBudget, also } = value
+  known(value.calendar, plan)
+  if (typeof from !== 'string' || !isDay(from)) throw new Error('from must look like 2026-11-23')
+  const first = courseOf(value, plan, from)
+  if (also !== undefined && !Array.isArray(also)) throw new Error('also must list courses')
+  const more = (also ?? []).map((course: unknown) => courseOf(course, plan, from))
+  const named = [first, ...more].map((c) => c.calendar)
+  if (new Set(named).size !== named.length) throw new Error('Each course can be named once')
   // Hours the request names in passing, or the plan keeps, are the person's; windows alone may be the plan's guess.
   const stated = Boolean(plan.meta.studyTime?.length) || value.hours !== undefined || value.days !== undefined
   const intoHours = typeof value.intoHours === 'boolean' ? value.intoHours : stated
   return {
-    calendar,
+    ...first,
     from,
-    deadline,
-    target: aim,
     overBudget: overBudget === true,
     windows: windowsOf(value, plan),
     ...(intoHours ? { intoHours } : {}),
+    ...(more.length ? { also: more } : {}),
   }
+}
+
+/** The courses of a request in order of priority: its own calendar first, then `also`. */
+export const coursesOf = (request: RebalanceRequest): RebalanceCourse[] => [
+  { calendar: request.calendar, target: request.target, deadline: request.deadline },
+  ...(request.also ?? []),
+]
+
+/** The request as one of its courses sees it: that course alone, with the shared first day, hours and budget. */
+export const courseRequest = (request: RebalanceRequest, course: RebalanceCourse): RebalanceRequest => {
+  const { also: _also, ...shared } = request
+  return { ...shared, calendar: course.calendar, target: course.target, deadline: course.deadline }
 }
 
 const isWeekday = (value: unknown): value is number =>
@@ -104,9 +134,14 @@ function windowsOf(value: Record<string, unknown>, plan: Plan): StudyWindow[] {
 
 /**
  * The sessions a re-balance moves: the calendar's open sessions from the first day on, in their order. Reviews stay:
- * their spacing after a finished module must not follow the course.
+ * their spacing after a finished module must not follow the course. With `now`, a session under way stays too: it is
+ * being studied, as one just taken ahead is, and its slot holds while the rest of the day is still room.
  */
-export const movingSessions = (plan: Plan, request: Pick<RebalanceRequest, 'calendar' | 'from'>): PlanEvent[] =>
+export const movingSessions = (
+  plan: Plan,
+  request: Pick<RebalanceRequest, 'calendar' | 'from'>,
+  now?: number,
+): PlanEvent[] =>
   plan.events
     .filter(
       (e) =>
@@ -114,7 +149,8 @@ export const movingSessions = (plan: Plan, request: Pick<RebalanceRequest, 'cale
         isSession(e) &&
         !e.done &&
         e.kind !== 'review' &&
-        e.start.slice(0, 10) >= request.from,
+        e.start.slice(0, 10) >= request.from &&
+        !(now !== undefined && parseLocal(e.start) <= now && now < parseLocal(e.end)),
     )
     .toSorted((a, b) => a.start.localeCompare(b.start))
 

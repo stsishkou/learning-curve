@@ -31,6 +31,26 @@ export const Default: Story = {
   },
 }
 
+/** A week goal met fades as a done session does: a grey title, no strikethrough, and ✓ in the colour of done. */
+export const AMetGoalFadesWithoutAStrikethrough: Story = {
+  play: async ({ canvasElement }) => {
+    const [met] = within(canvasElement)
+      .getAllByRole('listitem')
+      .filter((row) => row.textContent.endsWith('✓'))
+    const title = met?.querySelector('span:not([aria-hidden])')
+    const tick = within(met ?? canvasElement).getByText('✓')
+    if (!met || !(title instanceof HTMLElement)) throw new Error('No week goal met in the fixture week')
+    await expect(getComputedStyle(title).textDecorationLine).not.toContain('line-through')
+    await expect(getComputedStyle(tick).color).not.toBe(getComputedStyle(title).color)
+    const open = within(canvasElement)
+      .getAllByRole('listitem')
+      .find((row) => !row.textContent.endsWith('✓'))
+      ?.querySelector('span:not([aria-hidden])')
+    if (!(open instanceof HTMLElement)) throw new Error('No open week goal in the fixture week')
+    await expect(getComputedStyle(title).color).not.toBe(getComputedStyle(open).color)
+  },
+}
+
 const noDeadline: Plan = { ...fixturePlan, events: fixturePlan.events.filter((e) => e.kind !== 'milestone') }
 
 /** Without a deadline the ladder has no last line. */

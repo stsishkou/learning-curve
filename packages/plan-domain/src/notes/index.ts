@@ -4,7 +4,10 @@ export {
   noteFiles,
   noteSlug,
   parseNoteFile,
+  withImported,
+  type ImportAction,
   type ImportRow,
+  type ImportStatus,
   type IncomingFile,
   type NoteFile,
 } from './files'
@@ -12,10 +15,13 @@ export { NOTE_MAX_LENGTH, NOTES_VERSION, noteKeyOf, notesByKey, parseNotes, type
 export {
   parseIncomingFiles,
   parseNoteAppend,
+  parseNoteKey,
+  parseNoteRestore,
   parseNoteSave,
   parseNotesImport,
   parseSessionNoteView,
   type NoteAppend,
+  type NoteRestore,
   type NoteSave,
   type SessionNoteView,
 } from './protocol'
@@ -32,3 +38,19 @@ export {
   type NoteLocale,
   type NoteSection,
 } from './sections'
+export {
+  NOTE_VERSIONS_VERSION,
+  VERSION_DAYS,
+  VERSION_GAP_MS,
+  VERSIONS_MAX_BYTES,
+  VERSIONS_PER_NOTE,
+  deletedNotes,
+  keepVersion,
+  lastRevision,
+  linesGone,
+  parseNoteVersions,
+  versionsOf,
+  type DeletedNote,
+  type KeepHow,
+  type NoteVersion,
+} from './versions'

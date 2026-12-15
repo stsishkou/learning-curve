@@ -4,7 +4,7 @@ import { addDays } from '../core/dates'
 import { WORK_DAYS, defaultStudyHours, windowsOn } from '../core/study-time'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixturePlan } from '../fixtures'
-import { currentRhythm, movingSessions, nearestRhythm, parseRebalanceRequest } from './request'
+import { coursesOf, currentRhythm, movingSessions, nearestRhythm, parseRebalanceRequest } from './request'
 
 const event = (calendar: string, start: string, end: string, extra: Partial<PlanEvent> = {}): PlanEvent => ({
   uid: `${calendar}-${start}`,
@@ -198,6 +198,44 @@ describe('parseRebalanceRequest', () => {
     expect(parseRebalanceRequest({ ...rest, hours: { from: '15:00', to: '18:00' } }, guessed).intoHours).toBe(true)
     expect(parseRebalanceRequest({ ...valid, intoHours: true }, guessed).intoHours).toBe(true)
     expect(parseRebalanceRequest({ ...rest, intoHours: false }, own).intoHours).toBeUndefined()
+  })
+})
+
+describe('several courses', () => {
+  const both = plan([event('o', '2027-01-20T00:00', '2027-01-20T00:00', { kind: 'milestone', allDay: true })])
+
+  test('takes the courses after the first in order of priority, each with its own target and deadline', () => {
+    const request = parseRebalanceRequest({ ...valid, also: [{ calendar: 'o', target: { mode: 'deadline' } }] }, both)
+    expect(coursesOf(request)).toEqual([
+      { calendar: 'c', target: { mode: 'rhythm', perDay: 1 }, deadline: undefined },
+      { calendar: 'o', target: { mode: 'deadline' }, deadline: undefined },
+    ])
+    const typed = parseRebalanceRequest(
+      { ...valid, also: [{ calendar: 'o', target: { mode: 'rhythm', perDay: 0.5 }, deadline: '2027-02-01' }] },
+      both,
+    )
+    expect(typed.also).toEqual([{ calendar: 'o', target: { mode: 'rhythm', perDay: 0.5 }, deadline: '2027-02-01' }])
+  })
+
+  test('one course is the request alone', () => {
+    expect(coursesOf(parseRebalanceRequest(valid, both))).toEqual([
+      { calendar: 'c', target: { mode: 'rhythm', perDay: 1 }, deadline: undefined },
+    ])
+    expect(parseRebalanceRequest({ ...valid, also: [] }, both).also).toBeUndefined()
+  })
+
+  test('refuses a course named twice, an unknown one, or one aiming at a deadline it does not have', () => {
+    expect(refuse({ also: [{ calendar: 'c', target: { mode: 'deadline' } }] }, withMilestone)).toThrow(
+      'Each course can be named once',
+    )
+    expect(refuse({ also: [{ calendar: 'nope', target: { mode: 'rhythm', perDay: 1 } }] })).toThrow(
+      'Unknown calendar "nope"',
+    )
+    expect(refuse({ also: [{ calendar: 'o', target: { mode: 'deadline' } }] })).toThrow('The deadline mode needs')
+    expect(
+      refuse({ also: [{ calendar: 'o', target: { mode: 'rhythm', perDay: 1 }, deadline: '2026-12-01' }] }),
+    ).toThrow('The deadline must come after the first day')
+    expect(refuse({ also: 'o' })).toThrow('also must list courses')
   })
 })
 

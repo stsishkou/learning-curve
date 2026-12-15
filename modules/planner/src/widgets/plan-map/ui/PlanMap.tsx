@@ -14,6 +14,7 @@ import {
   type Plan,
   weekBudget,
 } from '@lc/plan-domain'
+import { calendarColor } from '@lc/ui'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { awayStyle, useAwayDays } from '../../../shared/ui'
@@ -108,6 +109,7 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
             >
               <span className="flex items-end" style={{ height: BAR_HEIGHT }}>
                 <i
+                  data-red={week.hours > week.budget ? 'late' : undefined}
                   className={`block w-full rounded-sm ${week.hours > week.budget ? 'bg-today' : 'bg-muted/50 group-hover:bg-muted'}`}
                   style={{ height: Math.max(week.hours ? 2 : 0, (week.hours / peak) * BAR_HEIGHT) }}
                 />
@@ -121,14 +123,17 @@ export function PlanMap({ plan, hidden, now, weekStart, onPickWeek }: Props) {
                     data-away={away.blocks(ymd(day)) ? '' : undefined}
                     className={`relative block aspect-square w-full rounded-[3px] ${
                       cell.color
-                        ? ''
+                        ? 'bg-cal'
                         : away.blocks(ymd(day))
                           ? 'bg-[color-mix(in_srgb,var(--away)_40%,var(--line-soft))]'
                           : 'bg-line-soft'
-                    } ${day === today ? 'outline-2 outline-offset-1 outline-today' : ''}`}
+                    } ${day === today ? 'outline-2 outline-offset-1 outline-ink' : ''}`}
                     style={
                       cell.color
-                        ? { background: cell.color, opacity: cell.done ? 0.35 : Math.min(1, 0.45 + cell.hours * 0.2) }
+                        ? {
+                            ...calendarColor(cell.color),
+                            opacity: cell.done ? 0.35 : Math.min(1, 0.45 + cell.hours * 0.2),
+                          }
                         : undefined
                     }
                   />

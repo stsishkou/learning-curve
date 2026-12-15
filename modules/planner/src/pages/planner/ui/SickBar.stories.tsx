@@ -25,4 +25,15 @@ export const AsksWhetherItGoesOn: Story = {
   },
 }
 
+/**
+ * A question among others on the attention row: both answers are plain buttons, none filled, so it is not the loudest
+ * control on the page.
+ */
+export const NeitherAnswerIsFilled: Story = {
+  play: async ({ canvasElement }) => {
+    for (const button of within(canvasElement).getAllByRole('button'))
+      await expect(button.className).not.toContain('bg-ink')
+  },
+}
+
 export const CouldNotBeStored: Story = { args: { error: 'The plan is read-only on this host' } }

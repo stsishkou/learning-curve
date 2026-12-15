@@ -9,6 +9,7 @@ import {
   deadlineOf,
   emptyHistory,
   emptyTrash,
+  entryOfUid,
   historyEdits,
   historyView,
   isSession,
@@ -30,7 +31,16 @@ import { calendarLanes, lanesRange } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
 import { AppBar } from '@lc/ui'
-import { clearIconsOnly, dateTimeField, fakeFullscreen, typeDateTime } from '@lc/ui/testing'
+import {
+  changedInThisTheme,
+  clearIconsOnly,
+  dateTimeField,
+  describeElement,
+  elementsPainting,
+  fakeFullscreen,
+  paintingStored,
+  typeDateTime,
+} from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -46,12 +56,17 @@ const later = (local: string) => toLocalString(parseLocal(local) + weeks * 7 * D
 const plan: Plan = {
   ...fixturePlan,
   meta: { ...fixturePlan.meta, planEnd: addDays(fixturePlan.meta.planEnd, weeks * 7) },
-  events: fixturePlan.events.map((e) => ({
-    ...e,
-    start: later(e.start),
-    end: later(e.end),
-    ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
-  })),
+  events: fixturePlan.events.map((e) =>
+    // An event that shows a day set apart stays with `meta.days`: moved, every preview would put it back.
+    entryOfUid(e.uid) !== null
+      ? e
+      : {
+          ...e,
+          start: later(e.start),
+          end: later(e.end),
+          ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
+        },
+  ),
 }
 
 const hiddenCalendar = plan.calendars.find((c) => plan.events.some((e) => e.calendar === c.id))
@@ -399,7 +414,9 @@ export const TwoCoursesInOrder: Story = {
     const review = await within(canvasElement.ownerDocument.body).findByRole('dialog')
     const { diff } = previewUpdate(plan, expected)
     // The dialog grows in: its content is visible once that is over.
-    await waitFor(() => expect(within(review).getByText(m.file_changed({ count: diff.changed.length }))).toBeVisible())
+    await waitFor(() =>
+      expect(within(review).getByText(m.reschedule_list({ count: diff.changed.length }))).toBeVisible(),
+    )
     await userEvent.click(within(review).getByRole('button', { name: m.reschedule_apply() }))
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
     await expect(args.onChangeAll).toHaveBeenCalledWith(expected)
@@ -690,10 +707,7 @@ export const ExpandAndFullScreenByKeys: Story = {
 
 /** How the page works is a help mark in the chart's own row, shown with the other marks. */
 export const HowItWorksIsAHelpMark: Story = {
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const region = within(await chart(canvasElement))
     await expect(region.getByRole('button', { name: m.help_timeline_title() })).toBeVisible()
@@ -905,5 +919,30 @@ export const LoadFollowsTheDraft: Story = {
     await select(canvasElement, CERTS)
     await laterWeek(canvasElement)
     await waitFor(() => expect(row.querySelectorAll('[data-was]').length).toBeGreaterThan(0))
+  },
+}
+
+/** No lane, mark or legend paints a calendar's stored colour as it is, in the theme in use. */
+export const NoMarkPaintsTheStoredColour: Story = {
+  render: (args) => {
+    const color = changedInThisTheme()
+    const recoloured = { ...args.view.plan, calendars: args.view.plan.calendars.map((c) => ({ ...c, color })) }
+    return <Host {...args} view={{ ...args.view, plan: recoloured }} />
+  },
+  play: async ({ canvasElement }) => {
+    await chart(canvasElement)
+    await expect(paintingStored(canvasElement, changedInThisTheme())).toEqual([])
+  },
+}
+
+/** On the timeline too, every element painted red is a mark of now, late or missed (`data-red`). */
+export const RedOnlyForNowLateAndMissed: Story = {
+  play: async ({ canvasElement }) => {
+    await chart(canvasElement)
+    const strays = elementsPainting(canvasElement, ['var(--today)', 'var(--today-ink)']).filter(
+      // An error or a warning is late's: it says something must be done.
+      (el) => !el.closest('[data-red="now"], [data-red="late"], [data-red="missed"], [role="alert"]'),
+    )
+    await expect(strays.map(describeElement)).toEqual([])
   },
 }

@@ -8,8 +8,8 @@ import {
   groupOf,
   hm,
   isSession,
+  likelyLength,
   parseLocal,
-  referenceClass,
   type BusyBlock,
   type Plan,
   type PlanChange,
@@ -17,6 +17,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { focusSnapshot, EMPTY_FOCUS, reduceFocus, type FocusCommand, type FocusState } from '@lc/plan-domain/focus'
+import { coursePace, forecastAccuracy } from '@lc/plan-domain/insights'
 import { afterFinish, type NoteSection, type SessionNote } from '@lc/plan-domain/notes'
 import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -273,9 +274,13 @@ const studyLoggedAt = (ratio: number): Plan => ({
 })
 const nextStudy = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done && e.kind === 'study'))
 const slower = studyLoggedAt(1.25)
-const alike = slower.events.filter(
-  (e) => e.calendar === nextStudy.calendar && e.kind === 'study' && e.actual !== undefined,
-).length
+/** The pace Progress shows for a course: the one Focus must tell its sessions (SC-pace-focus) */
+const paceOf = (plan: Plan, calendar: string) => {
+  const pace = coursePace(plan, fixtureNow, calendar)
+  if (!pace) throw new Error(`too few logged for a pace of ${calendar}`)
+  return pace
+}
+const alike = paceOf(slower, nextStudy.calendar).logged
 /**
  * Text as Testing Library reads it off the page: its default normalizer turns the no-break space that `Intl` puts
  * before `%` in Russian into a plain one in the page's text, but not in the text it is asked to find.
@@ -288,15 +293,15 @@ const hiddenGlass = () => {
 }
 
 /**
- * Enough sessions like this one are logged: under the time left the page says what they took and how long this one
- * will probably take, and a tick on the bar marks that length. The digits stand alone here, so the bar is drawn.
+ * Enough of the course's sessions are logged: under the time left the page says its pace and how long this one will
+ * probably take at it, and a tick on the bar marks that length. The digits stand alone here, so the bar is drawn.
  */
 export const SessionsLikeThis: Story = {
   args: { plan: slower, session: nextStudy.uid },
   beforeEach: hiddenGlass,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const line = m.focus_like_course({ ratio: fmtRatio(1.25), count: alike, time: fmtDuration(75 * MINUTE) })
+    const line = m.focus_pace_course({ ratio: fmtRatio(1.25), count: alike, time: fmtDuration(75 * MINUTE) })
     await expect(await canvas.findByText(asRead(line))).toBeVisible()
     await expect(canvasElement.querySelector('[data-tick="typical"]')).not.toBeNull()
   },
@@ -312,7 +317,7 @@ export const TooFewLikeThis: Story = {
   },
 }
 
-/** After Finish the status line puts the session's own ratio next to what sessions like it took. */
+/** After Finish the status line puts the session's own ratio next to the course's pace. */
 export const FinishedComparesWithTypical: Story = {
   args: { plan: slower, session: nextStudy.uid },
   beforeEach: fresh,
@@ -321,8 +326,63 @@ export const FinishedComparesWithTypical: Story = {
     await userEvent.click(canvas.getByRole('button', { name: START }))
     await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
     await userEvent.click(canvas.getByRole('button', { name: FINISH }))
-    const typical = m.focus_logged_typical({ factor: fmtFactor(1.25), count: alike })
-    await expect(await canvas.findByText(typical)).toBeVisible()
+    const pace = m.focus_logged_pace_course({ factor: fmtFactor(1.25), count: alike })
+    await expect(await canvas.findByText(pace)).toBeVisible()
+  },
+}
+
+/** The certificates' study sessions logged at ×1 and ×2 in turn: their typical session and their pace part. */
+const uneven: Plan = (() => {
+  let i = 0
+  return {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => {
+      if (!e.done || !isSession(e) || e.calendar !== nextStudy.calendar) return e
+      const ratio = i++ % 2 ? 2 : 1
+      return { ...e, actual: Math.round(((parseLocal(e.end) - parseLocal(e.start)) / MINUTE) * ratio) }
+    }),
+  }
+})()
+
+/**
+ * Focus tells a session the pace Progress shows for its course, the hours spent ÷ the hours planned of its logged
+ * sessions, and the same again after Finish: not the typical session of its kind, a second number beside the first
+ * (SC-pace-focus).
+ */
+export const OnePaceWithProgress: Story = {
+  args: { plan: uneven, session: nextStudy.uid },
+  beforeEach: fresh,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const shown = forecastAccuracy(uneven, fixtureNow, nextStudy.calendar)
+    const pace = paceOf(uneven, nextStudy.calendar)
+    await expect(pace).toMatchObject({ pace: shown.pace, logged: shown.logged, basis: 'course' })
+    const time = fmtDuration(likelyLength(parseLocal(nextStudy.end) - parseLocal(nextStudy.start), pace.pace))
+    const line = m.focus_pace_course({ ratio: fmtRatio(pace.pace), count: pace.logged, time })
+    await expect(await canvas.findByText(asRead(line))).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: START }))
+    await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
+    await userEvent.click(canvas.getByRole('button', { name: FINISH }))
+    const after = m.focus_logged_pace_course({ factor: fmtFactor(pace.pace), count: pace.logged })
+    await expect(await canvas.findByText(after)).toBeVisible()
+  },
+}
+
+const nextOfLlm = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done && e.calendar === 'hfllm'))
+
+/**
+ * A course with too few logged sessions of its own: its session is told every course's pace, as its forecast on
+ * Progress borrows it, and says so.
+ */
+export const EveryCoursesPaceWhileTooFew: Story = {
+  args: { plan: slower, session: nextOfLlm.uid },
+  beforeEach: hiddenGlass,
+  play: async ({ canvasElement }) => {
+    const pace = paceOf(slower, 'hfllm')
+    await expect(pace.basis).toBe('all')
+    const time = fmtDuration(likelyLength(parseLocal(nextOfLlm.end) - parseLocal(nextOfLlm.start), pace.pace))
+    const line = m.focus_pace_all({ ratio: fmtRatio(pace.pace), count: pace.logged, time })
+    await expect(await within(canvasElement).findByText(asRead(line))).toBeVisible()
   },
 }
 
@@ -441,10 +501,7 @@ export const FullScreen: Story = {
 
 /** How the page works is a help mark on the stopwatch, shown with the other marks. */
 export const HowItWorksIsAHelpMark: Story = {
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const box = within(stopwatchOf(canvasElement))
     await expect(box.getByRole('button', { name: m.help_focus_title() })).toBeVisible()
@@ -1072,9 +1129,8 @@ export const SittingOfTheRestAtThePace: Story = {
   args: { plan: pacedPlan, session: pacedRest.uid },
   beforeEach: hiddenGlass,
   play: async ({ canvasElement }) => {
-    const like = referenceClass(pacedPlan, pacedRest)
-    if (!like) throw new Error('Too few sessions like the rest are logged')
-    const line = m.focus_like_course({ ratio: fmtRatio(1.25), count: like.count, time: fmtDuration(50 * MINUTE) })
+    const { logged } = paceOf(pacedPlan, pacedRest.calendar)
+    const line = m.focus_pace_course({ ratio: fmtRatio(1.25), count: logged, time: fmtDuration(50 * MINUTE) })
     await expect(await within(canvasElement).findByText(asRead(line))).toBeVisible()
     await expect(canvasElement.querySelector<HTMLElement>('[data-tick="typical"]')?.style.left).toBe('100%')
   },
@@ -1338,5 +1394,50 @@ export const AfterTheLastPartEscSkips: Story = {
     await userEvent.keyboard('{Escape}')
     await expect(canvas.queryByRole('textbox', { name: m.notes_finish_key() })).toBeNull()
     await expect(args.notes?.append).not.toHaveBeenCalled()
+  },
+}
+
+const briefed: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.uid === open.uid
+      ? {
+          ...e,
+          description:
+            'Course: https://huggingface.co/learn/llm-course\nModule: https://huggingface.co/learn/llm-course/chapter2/1\nPipeline изнутри.\nDone: модель загружена и сохранена.',
+        }
+      : e,
+  ),
+}
+
+/** The session's brief sits under its title: the goal, its lines, and Open module before Open course. */
+export const BriefUnderTheTitle: Story = {
+  args: { plan: briefed, session: open.uid },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const brief = await canvas.findByRole('region', { name: m.brief_title() })
+    await expect(within(brief).getByText('модель загружена и сохранена.')).toBeVisible()
+    const links = within(brief)
+      .getAllByRole('link')
+      .map((a) => a.textContent.trim())
+    await expect(links).toEqual([m.open_module(), m.open_course()])
+    // The links are the brief's: no second Open course under the stopwatch.
+    await expect(canvas.getAllByRole('link', { name: m.open_course() })).toHaveLength(1)
+  },
+}
+
+/** An agent's draft is answered in Focus as in the card: Drop sends one goal.decide that drops it. */
+export const DraftDroppedInFocus: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => (e.uid === open.uid ? { ...e, goalDraft: 'доступ есть' } : e)),
+    },
+    session: open.uid,
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: m.brief_drop() }))
+    await expect(args.onChange).toHaveBeenCalledWith({ type: 'goal.decide', keep: [], drop: [open.uid] })
   },
 }

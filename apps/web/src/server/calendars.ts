@@ -1,9 +1,11 @@
 import {
+  parseBusyWindow,
   parseCalendarChoices,
   parseCalendarClient,
   parseConnection,
   parseProposalIds,
   type CalendarStatus,
+  type OtherCalendars,
 } from '@lc/plan-service'
 import { createServerFn } from '@tanstack/react-start'
 
@@ -40,7 +42,10 @@ export const rejectCalendarProposals = createServerFn({ method: 'POST' })
     unwrap(await services.calendars.reject(actorOf(), data.connection, data.ids)),
   )
 
-/** Keeps the plan calendars a connection receives, and how; a round then makes and deletes copies to match. */
+/**
+ * Keeps the plan calendars a connection receives, and how, and the account calendars it shows; a round then makes and
+ * deletes copies to match, and the shown calendars are read at once.
+ */
 export const saveCalendarChoicesFn = createServerFn({ method: 'POST' })
   .validator(parseCalendarChoices)
   .handler(async ({ data }): Promise<CalendarStatus> =>
@@ -48,6 +53,7 @@ export const saveCalendarChoicesFn = createServerFn({ method: 'POST' })
       await services.calendars.saveChoices(actorOf(), data.connection, {
         calendars: data.calendars,
         sendNew: data.sendNew,
+        shown: data.shown,
       }),
     ),
   )
@@ -56,3 +62,10 @@ export const saveCalendarChoicesFn = createServerFn({ method: 'POST' })
 export const disconnectCalendarFn = createServerFn({ method: 'POST' })
   .validator(parseConnection)
   .handler(async ({ data }): Promise<CalendarStatus> => unwrap(await services.calendars.disconnect(actorOf(), data)))
+
+/** The account calendars shown beside the plan, and their events between two Minsk wall-clock moments; read-only. */
+export const getOtherCalendars = createServerFn({ method: 'GET' })
+  .validator(parseBusyWindow)
+  .handler(async ({ data }): Promise<OtherCalendars> =>
+    unwrap(await services.others.shown(actorOf(), data.from, data.to)),
+  )

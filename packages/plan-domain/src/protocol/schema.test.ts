@@ -2,6 +2,11 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { expect, test } from 'vitest'
 
+import { applyChange, parseChange } from '../core/changes'
+import { parseLocal, toLocalString } from '../core/dates'
+import { applyEdits, emptyEdits } from '../core/edits'
+import { isSession } from '../core/progress'
+import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { compactPlan, planBrief, planGuide } from './guide'
 import { PLAN_SCHEMA, UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from './schema'
@@ -32,7 +37,7 @@ test('every example of the guide fits the update schema, parses and applies', ()
     const update =
       typeof example === 'object' && example !== null && 'changes' in example ? example : { changes: [example] }
     expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
-    const { changes } = parseUpdate(update)
+    const { changes } = parseUpdate(update, plan)
     expect(previewUpdate(plan, changes).problem).toBeNull()
   }
 })
@@ -66,6 +71,30 @@ test('an update is read out of a chat answer', () => {
 test('the schema takes a done session whose goal was not met, as the parser does', () => {
   const update = {
     changes: [{ type: 'event.patch', uid: 'certs-001@learning-curve', patch: { done: true, unfinished: true } }],
+  }
+  expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+  expect(parseUpdate(update).changes).toEqual(update.changes)
+})
+
+test('the schema takes a re-balance that only splits a session, as the parser does', () => {
+  const update = {
+    changes: [
+      {
+        type: 'events.move',
+        moves: [],
+        reason: 'rebalance',
+        calendar: 'certs',
+        splits: [
+          {
+            uid: 'certs-001@learning-curve',
+            parts: [
+              { start: '2026-11-25T12:30', end: '2026-11-25T13:30' },
+              { start: '2026-11-26T12:30', end: '2026-11-26T13:30' },
+            ],
+          },
+        ],
+      },
+    ],
   }
   expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
   expect(parseUpdate(update).changes).toEqual(update.changes)
@@ -111,6 +140,8 @@ test('what the schema refuses the parser refuses too', () => {
     { changes: [{ type: 'events.shift', from: '2026-11-25' }] },
     { changes: [{ type: 'events.shift', from: '2026-11-25', hours: 1, deadlines: true }] },
     { changes: [{ type: 'events.move', moves: [], reason: 'tidy' }] },
+    { changes: [{ type: 'events.move', moves: [] }] },
+    { changes: [{ type: 'events.move', moves: [], splits: [] }] },
     // The first planned length is the app's to keep.
     { changes: [{ type: 'event.patch', uid: 'certs-001@learning-curve', patch: { estimate: 60 } }] },
     // Stopwatch time comes only from the Focus page.
@@ -126,6 +157,138 @@ test('what the schema refuses the parser refuses too', () => {
     expect(validUpdate(update), JSON.stringify(update)).toBe(false)
     expect(() => parseUpdate(update), JSON.stringify(update)).toThrow()
   }
+})
+
+test('a goal is drafted by an update and kept only by the person: an update with goal.decide is refused', () => {
+  const uid = 'certs-001@learning-curve'
+  const drafted = { changes: [{ type: 'goal.draft', goals: [{ uid, goal: 'доступ есть' }] }] }
+  expect(validUpdate(drafted), JSON.stringify(validUpdate.errors)).toBe(true)
+  expect(previewUpdate(fixtureBase, parseUpdate(drafted).changes).problem).toBeNull()
+  const decided = { changes: [{ type: 'goal.decide', keep: [{ uid, goal: 'доступ есть' }], drop: [] }] }
+  expect(validUpdate(decided)).toBe(false)
+  expect(() => parseUpdate(decided)).toThrow("Change 1 (goal.decide): goal.decide is the person's answer")
+  const patched = { changes: [{ type: 'event.patch', uid, patch: { goalDraft: 'x' } }] }
+  expect(validUpdate(patched)).toBe(false)
+  expect(() => parseUpdate(patched)).toThrow(/never patched/)
+})
+
+test("an update that writes a session's goal into its description is refused and points to goal.draft", () => {
+  const session = fixtureBase.events.find((e) => e.uid === 'certs-001@learning-curve')
+  if (!session) throw new Error('The fixture plan has no certs-001')
+  const { uid, description } = session
+  const written = {
+    changes: [
+      { type: 'goal.draft', goals: [{ uid, goal: 'доступ есть' }] },
+      { type: 'event.patch', uid, patch: { description: `${description}\nDone: доступ есть` } },
+    ],
+  }
+  expect(() => parseUpdate(written, fixtureBase)).toThrow(/^Change 2 \(event\.patch\): .*goal\.draft/)
+  const replaced = { changes: [{ type: 'event.patch', uid, patch: { description: 'Done: другая цель' } }] }
+  expect(() => parseUpdate(replaced, fixtureBase)).toThrow(/goal\.draft/)
+  const dropped = { changes: [{ type: 'event.patch', uid, patch: { description: 'Course: https://a.test' } }] }
+  expect(() => parseUpdate(dropped, fixtureBase)).toThrow(/goal\.draft/)
+  // The goal left as it is, a new event's own text and the person's own edit all go through.
+  const kept = { changes: [{ type: 'event.patch', uid, patch: { description: `Заметка\n${description}` } }] }
+  expect(parseUpdate(kept, fixtureBase).changes).toHaveLength(1)
+  const added = {
+    changes: [
+      {
+        type: 'event.add',
+        event: {
+          calendar: 'certs',
+          title: 'Extra',
+          start: '2026-12-01T10:00',
+          end: '2026-12-01T11:00',
+          description: 'Done: x',
+        },
+      },
+    ],
+  }
+  expect(previewUpdate(fixtureBase, parseUpdate(added, fixtureBase).changes).problem).toBeNull()
+  const own = applyEdits(fixtureBase, applyChange(fixtureBase, emptyEdits(), parseChange(replaced.changes[0]))).plan
+  expect(own.events.find((e) => e.uid === uid)?.description).toBe('Done: другая цель')
+})
+
+test("an agent's reset of a goal the person kept is refused, by patch: null or by the plan's own text", () => {
+  const uid = 'certs-001@learning-curve'
+  const generated = fixtureBase.events.find((e) => e.uid === uid)?.description ?? ''
+  const own = { type: 'event.patch', uid, patch: { description: 'Done: моя цель' } }
+  const kept = applyChange(fixtureBase, emptyEdits(), parseChange(own))
+  const plan = applyEdits(fixtureBase, kept).plan
+  const reset = { changes: [{ type: 'event.patch', uid, patch: null }] }
+  // Applied for real, the reset goes back to the base and the person's goal is gone.
+  const undone = applyEdits(fixtureBase, applyChange(fixtureBase, kept, parseChange(reset.changes[0]))).plan
+  expect(undone.events.find((e) => e.uid === uid)?.description).toBe(generated)
+  expect(validUpdate(reset)).toBe(false)
+  expect(() => parseUpdate(reset, plan)).toThrow(/^Change 1 \(event\.patch\): patch: null .*goal\.draft/)
+  expect(() => parseUpdate(reset)).toThrow(/goal\.draft/)
+  const restored = { changes: [{ type: 'event.patch', uid, patch: { description: generated } }] }
+  expect(() => parseUpdate(restored, plan)).toThrow(/^Change 1 \(event\.patch\): .*goal\.draft/)
+})
+
+test('an update is judged by what it does to the goals: a split, a removal and a repeat of a series pass', () => {
+  const [first, second] = fixtureBase.events.filter(isSession)
+  if (!first || !second) throw new Error('The fixture plan has fewer than two sessions')
+  const half = toLocalString((parseLocal(first.start) + parseLocal(first.end)) / 2)
+  // A repeat is not a session (goal.draft refuses one): what it gets is a new event's own text.
+  const weekly: PlanEvent = {
+    uid: 'weekly-review@learning-curve',
+    calendar: first.calendar,
+    title: 'Weekly review',
+    start: '2026-12-07T10:00',
+    end: '2026-12-07T11:00',
+    description: 'Done: неделя разобрана',
+    kind: 'study',
+    availability: 'busy',
+    rrule: 'FREQ=WEEKLY;BYDAY=MO;COUNT=4',
+  }
+  const plan: Plan = { ...fixtureBase, events: [...fixtureBase.events, weekly] }
+  const at = { uid: weekly.uid, start: '2026-12-14T12:00', end: '2026-12-14T13:00' }
+  const update = {
+    changes: [
+      {
+        type: 'event.split',
+        uid: first.uid,
+        parts: [
+          { start: first.start, end: half },
+          { start: half, end: first.end },
+        ],
+      },
+      { type: 'event.remove', uid: second.uid },
+      { type: 'event.detach', ...at, day: '2026-12-14', fields: { description: 'Done: другое' } },
+      { type: 'event.following', uid: weekly.uid, day: '2026-12-21', patch: { description: 'Done: новое' } },
+    ],
+  }
+  const { changes } = parseUpdate(update, plan)
+  expect(changes).toHaveLength(4)
+  expect(previewUpdate(plan, changes).problem).toBeNull()
+})
+
+test('a change type that names a property of every object is unknown, not a crash', () => {
+  for (const type of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    expect(() => parseUpdate({ changes: [{ type }] })).toThrow(`Change 1 (${type}): an update cannot carry this type`)
+  }
+})
+
+test('the guide counts the open sessions of each course without a goal, and those with a draft waiting', () => {
+  const open = fixtureBase.events.filter((e) => e.calendar === 'hfllm' && isSession(e) && !e.done)
+  const [first, second] = open
+  if (!first || !second) throw new Error('The fixture plan has fewer than two open hfllm sessions')
+  const plan = {
+    ...fixtureBase,
+    events: fixtureBase.events.map((e) =>
+      e.calendar !== 'hfllm' || !isSession(e) || e.done
+        ? e
+        : e.uid === first.uid
+          ? { ...e, description: 'Done: модель загружена' }
+          : e.uid === second.uid
+            ? { ...e, description: '', goalDraft: 'черновик' }
+            : { ...e, description: '' },
+    ),
+  }
+  expect(validPlan(plan), JSON.stringify(validPlan.errors)).toBe(true)
+  expect(planGuide(plan, fixtureNow)).toContain(`, ${open.length - 1} not done without a goal (1 with a draft waiting)`)
+  expect(planGuide(plan, fixtureNow)).toContain('## Goals of sessions')
 })
 
 test('the guide carries an example that continues a session', () => {
@@ -213,4 +376,68 @@ test('the brief carries the guide, the plan and the request', () => {
   expect(brief).toContain('## How to add a new course')
   expect(brief).toContain(itemAt(fixturePlan.events).uid)
   expect(brief).toContain('Add a course')
+})
+
+test('a day off and a busy whole day carry their slide or the moves and sittings of a re-balance, never both', () => {
+  const move = { uid: 'certs-001@learning-curve', start: '2026-12-21T19:00', end: '2026-12-21T20:00' }
+  const split = {
+    uid: 'certs-002@learning-curve',
+    parts: [
+      { start: '2026-12-22T19:00', end: '2026-12-22T19:30' },
+      { start: '2026-12-23T19:00', end: '2026-12-23T19:30' },
+    ],
+  }
+  const entry = { kind: 'off', from: '2026-12-14' }
+  const day = { calendar: 'personal', title: 'Busy', start: '2026-12-14T00:00', end: '2026-12-15T00:00', allDay: true }
+  const good: unknown[] = [
+    { changes: [{ type: 'day.save', entry, moves: [move] }] },
+    { changes: [{ type: 'day.save', entry, moves: [move], splits: [split] }] },
+    { changes: [{ type: 'event.add', event: day, splits: [split] }] },
+    { changes: [{ type: 'event.add', event: day, slide: true }] },
+    { changes: [{ type: 'event.add', event: day, moves: [move] }] },
+    { changes: [{ type: 'event.patch', uid: 'personal-001@learning-curve', patch: { study: false }, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.detach',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          start: day.start,
+          end: day.end,
+          slide: true,
+        },
+      ],
+    },
+  ]
+  for (const update of good) {
+    expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+    expect(() => parseUpdate(update)).not.toThrow()
+  }
+  const bad: unknown[] = [
+    { changes: [{ type: 'day.save', entry, slide: true, moves: [move] }] },
+    { changes: [{ type: 'day.save', entry, slide: false, moves: [move] }] },
+    {
+      changes: [
+        {
+          type: 'event.following',
+          uid: 'x@learning-curve',
+          day: '2026-12-14',
+          patch: null,
+          slide: true,
+          moves: [move],
+        },
+      ],
+    },
+    { changes: [{ type: 'event.add', event: day, moves: [] }] },
+    { changes: [{ type: 'day.save', entry, moves: [{ ...move, day: '2026-12-14' }] }] },
+    { changes: [{ type: 'day.save', entry, slide: true, splits: [split] }] },
+    { changes: [{ type: 'day.save', entry, splits: [] }] },
+    { changes: [{ type: 'event.add', event: day, splits: [{ ...split, parts: split.parts.slice(0, 1) }] }] },
+  ]
+  for (const update of bad) {
+    expect(validUpdate(update), JSON.stringify(update)).toBe(false)
+    expect(() => parseUpdate(update), JSON.stringify(update)).toThrow()
+  }
+  expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves`/)
+  expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves` and `splits`/)
 })

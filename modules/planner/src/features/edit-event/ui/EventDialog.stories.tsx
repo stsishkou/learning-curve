@@ -1,7 +1,10 @@
 import { fmtDay, fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  applyChange,
+  applyEdits,
   DAY,
+  emptyEdits,
   groupOf,
   hm,
   HOUR,
@@ -10,19 +13,23 @@ import {
   nowMinsk,
   parseLocal,
   PERSONAL_CALENDAR,
+  sessionsNewlyBlocked,
+  slideMoves,
   splitInHalves,
   toLocalString,
+  type NewEvent as NewPlanEvent,
   type Plan,
   type PlanChange,
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { RebalanceAnswer } from '@lc/plan-domain/rebalance'
 import { dateTimeField, findDateTimeField, modalScroller, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import { sittingLabel } from '../../../shared/ui'
+import { sittingLabel, type Rebalance } from '../../../shared/ui'
 import { EVENT_EXPANDED_KEY } from '../model/use-event-expanded'
 import { EventDialog } from './EventDialog'
 
@@ -419,6 +426,29 @@ const fullWeeks = (): Plan => {
     meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: [] },
     events: [missed, ...days.flatMap((day) => [hour(day, 14), hour(day, 15), hour(day, 16)])],
   }
+}
+
+/**
+ * A three-hour session under a day limit of two fits no day within the limit: the search says why instead of «no
+ * free time» (PL-next-longer).
+ */
+export const FreeSlotLongerThanTheDayLimit: Story = {
+  render: (args) => {
+    const monday = mondayOf(nowMinsk())
+    const long: PlanEvent = {
+      ...upcoming,
+      start: toLocalString(monday - 7 * DAY + 9 * HOUR),
+      end: toLocalString(monday - 7 * DAY + 12 * HOUR),
+    }
+    const plan: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, dayLimit: 2 }, events: [long] }
+    return <EventDialog {...args} plan={plan} event={long} />
+  },
+  play: async ({ canvasElement }) => {
+    const dlg = within(dialogOf(canvasElement))
+    await userEvent.click(dlg.getByRole('button', { name: m.free_slot_find() }))
+    await waitFor(() => expect(dlg.getByText(m.free_slot_longer({ hours: fmtHours(2) }))).toBeVisible())
+    await expect(dlg.queryByText(m.free_slot_none())).toBeNull()
+  },
 }
 
 /**
@@ -876,7 +906,8 @@ const linkedLines = Array.from({ length: 60 }, (_, i) =>
 export const FocusClearsStickyRows: Story = {
   beforeEach: storeExpanded('1'),
   globals: DESKTOP,
-  args: { event: { ...upcoming, description: linkedLines } },
+  // Not a session: a session's brief would fold the long text under Описание.
+  args: { event: { ...upcoming, kind: 'personal', description: linkedLines } },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
@@ -1440,5 +1471,143 @@ export const TimeAwayHasItsSwitches: Story = {
       uid: dacha.uid,
       patch: { dayOff: true, study: false },
     })
+  },
+}
+
+const BRIEFED =
+  'Course: https://huggingface.co/learn/llm-course\nModule: https://huggingface.co/learn/llm-course/chapter2/1\nPipeline изнутри: токенизатор, модель, постобработка.\nDone: модель загружена, сохранена и перезагружена с диска.'
+
+/**
+ * A session's brief stands above its description, which folds under Описание while the brief says what the session
+ * is for; the card's button opens the module.
+ */
+export const BriefFoldsTheDescription: Story = {
+  args: { event: { ...upcoming, description: BRIEFED } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const brief = await body.findByRole('region', { name: m.brief_title() })
+    await expect(within(brief).getByText('модель загружена, сохранена и перезагружена с диска.')).toBeInTheDocument()
+    await expect(body.getByRole('link', { name: m.open_module() })).toHaveAttribute(
+      'href',
+      'https://huggingface.co/learn/llm-course/chapter2/1',
+    )
+    await expect(body.queryByRole('link', { name: m.open_course() })).toBeNull()
+    const folded = body.getByText(m.field_description()).closest('details')
+    await expect(folded).not.toHaveAttribute('open')
+  },
+}
+
+/** A drafted goal is answered in the card: Keep sends one goal.decide with the text as it stands. */
+export const DraftAnsweredInTheCard: Story = {
+  args: { event: { ...upcoming, goalDraft: 'Сертификат открыт, модули сверены' } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText(m.brief_draft_title())).toBeInTheDocument()
+    await userEvent.click(body.getByRole('button', { name: m.brief_keep() }))
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'goal.decide',
+      keep: [{ uid: upcoming.uid, goal: 'Сертификат открыт, модули сверены' }],
+      drop: [],
+    })
+  },
+}
+
+/** A host whose re-balance slides the course's sessions past the days */
+const sliding: Rebalance = (plan, request) => {
+  const moves = slideMoves(plan, { from: request.from, calendars: [request.calendar] })
+  const answer: RebalanceAnswer = {
+    moves,
+    report: {
+      finish: '2027-01-20',
+      finishBefore: '2027-01-19',
+      deadline: null,
+      peakWeek: 11,
+      peakWeekBefore: 11,
+      peakDay: 2,
+      overWeeks: [],
+      moved: moves.length,
+      late: 0,
+      lateBefore: 0,
+      unplaced: 0,
+      provenBest: true,
+      reasons: [],
+      causes: {},
+    },
+  }
+  return Promise.resolve(answer)
+}
+const studyDay = upcoming.start.slice(0, 10)
+const busyDraft: NewPlanEvent = {
+  calendar: PERSONAL_CALENDAR,
+  title: 'Занято',
+  start: `${studyDay}T15:00`,
+  end: `${studyDay}T16:00`,
+  description: '',
+  availability: 'busy',
+}
+const sentWith = (args: { onChange: { mock: { lastCall?: [PlanChange, ...unknown[]] | undefined } } }) => {
+  const change = args.onChange.mock.lastCall?.[0]
+  if (change?.type !== 'event.add') throw new Error('not an event.add')
+  return change
+}
+
+/**
+ * A busy whole day typed by hand over open sessions asks what to do with them, as Days off does: re-balancing their
+ * courses from that day first, with its cost; Save sends the day and the moves as one change.
+ */
+export const ABusyWholeDayAsksFirstToReBalance: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await expect(await body.findByRole('radio', { name: m.day_off_ask_rebalance() })).toBeChecked()
+    await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change.event).toMatchObject({ allDay: true, availability: 'busy', start: `${studyDay}T00:00` })
+    await expect(change.moves?.map((move) => move.uid)).toContain(upcoming.uid)
+  },
+}
+
+/**
+ * A busy whole day that repeats asks about the open sessions on every one of its days, and Save sends the series with
+ * what was chosen for them.
+ */
+export const ARepeatingBusyDayAsksAboutEachOfItsDays: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    await expect(await body.findByRole('radio', { name: m.day_off_ask_rebalance() })).toBeChecked()
+    await waitFor(() => expect(body.getByRole('button', { name: m.save() })).toBeEnabled())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change.event.rrule).toMatch(/WEEKLY/)
+    const added = applyChange(fixturePlan, emptyEdits(), { type: 'event.add', event: change.event })
+    const under = sessionsNewlyBlocked(fixturePlan, applyEdits(fixturePlan, added).plan)
+    await expect(new Set(under.map((e) => e.start.slice(0, 10))).size).toBeGreaterThan(1)
+    await expect(change.moves?.map((move) => move.uid)).toEqual(
+      expect.arrayContaining(under.filter((e) => e.kind !== 'review').map((e) => e.uid)),
+    )
+  },
+}
+
+/** Unticking "count as busy" makes the day a marker: the ask goes, and Save sends the event alone. */
+export const AFreeWholeDayAsksNothing: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await body.findByRole('radio', { name: m.day_off_ask_rebalance() })
+    await userEvent.click(body.getByLabelText(m.field_count_busy()))
+    await expect(body.queryByRole('radio', { name: m.day_off_ask_rebalance() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change).not.toHaveProperty('moves')
+    await expect(change).not.toHaveProperty('slide')
   },
 }

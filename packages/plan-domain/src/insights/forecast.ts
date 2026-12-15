@@ -1,16 +1,18 @@
-import { MIN_LOGGED, accuracyOf, paceSessions } from '../core/accuracy'
+import { MIN_LOGGED, accuracyOf, paceSessions, type Accuracy } from '../core/accuracy'
 import { blockedDays } from '../core/blocked-days'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
+import { groupKey, rootOf } from '../core/sitting-state'
+import type { SessionGroup } from '../core/sittings'
 import { studyTimeOf } from '../core/study-time'
 import { windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
 import { weekBudget } from '../core/weekly-hours'
 
 export interface PaceForecast {
-  /** Real hours per planned hour of the logged sessions; 1 until enough are logged to say (`MIN_LOGGED`) */
+  /** Real hours per planned hour of the sessions logged within `HORIZON`; 1 until enough are logged to say (`MIN_LOGGED`) */
   pace: number
-  /** Done sessions with a logged time, as the pace counts them: the forecast is only as good as this number */
+  /** Done sessions with a logged time within `HORIZON`, as the pace counts them: the forecast is only as good as this number */
   logged: number
   /** Hours of the sessions that are not done, as planned and as they will take at each course's pace */
   remaining: number
@@ -21,7 +23,19 @@ export interface PaceForecast {
   planned: number | null
   /** Day the work runs out at this pace, wall-clock ms; null when nothing is left */
   finish: number | null
+  /**
+   * Which logged sessions the pace of the date came from, the same ones its range draws from (`forecastPools`); null
+   * when nothing is left to forecast (SC-forecast-finished)
+   */
+  basis: PaceBasis | null
 }
+
+/**
+ * Where a forecast takes its pace from: `course`, every course's own logged sessions; `all`, every course's together,
+ * for at least one course with fewer than `MIN_LOGGED` of its own; `plan`, nothing, while every course together has
+ * fewer, so the date is the plan's at ×1 and there is no range.
+ */
+export type PaceBasis = 'course' | 'all' | 'plan'
 
 // Hours are sums of half-hour lengths: a remainder this small is the float, not work.
 const EPS = 1e-9
@@ -101,20 +115,182 @@ function pourer(plan: Plan, open: readonly PlanEvent[], courses: ReadonlySet<str
   }
 }
 
+/** Simulated futures behind a finish range: enough that its 90th percentile settles to within a day. */
+const RUNS = 1000
+/** Logged times older than this drop out of the draw: Evidence-Based Scheduling throws away velocities older than about six months */
+const HORIZON = 183 * DAY
+
+/** Whether a session falls within `HORIZON` of `now`, by the stopwatch's start where there is one. */
+const recentAt = (now: number) => (e: PlanEvent) => parseLocal(e.began ?? e.start) > now - HORIZON
+
+/**
+ * The hours a session is measured against: the course's stated length it covers where it keeps one (a session planned
+ * at a pace, or rounded up to whole hours), its planned hours otherwise.
+ */
+const measuredHours = (e: PlanEvent) => (e.stated === undefined ? plannedHours(e) : e.stated / 60)
+
+/**
+ * The stated hours an open session still holds: a session split into sittings shares its stated length among them by
+ * their planned hours, since each sitting keeps the whole session's. Null for a session without one.
+ */
+function statedShares(events: readonly PlanEvent[]): (e: PlanEvent) => number | null {
+  const whole = new Map<string, number>()
+  for (const e of events) {
+    if (e.stated !== undefined) whole.set(groupKey(e), (whole.get(groupKey(e)) ?? 0) + plannedHours(e))
+  }
+  return (e) => {
+    if (e.stated === undefined) return null
+    const hours = whole.get(groupKey(e)) ?? 0
+    return hours > 0 ? ((e.stated / 60) * plannedHours(e)) / hours : e.stated / 60
+  }
+}
+
+/**
+ * Logged ratios to draw from. Each is as likely as the planned hours it covers, so a planned hour drawn at random
+ * takes the course's pace on average, and the middle of the range stays with the pace forecast.
+ */
+interface Pool {
+  ratios: number[]
+  /** Running total of the planned hours, for a weighted draw */
+  upTo: number[]
+  /** Real ÷ measured hours of the pool: stated where a session keeps them, planned otherwise */
+  pace: number
+}
+
+function poolOf(logged: readonly PlanEvent[]): Pool | null {
+  if (logged.length < MIN_LOGGED) return null
+  const ratios: number[] = []
+  const upTo: number[] = []
+  let planned = 0
+  let spent = 0
+  for (const event of logged) {
+    const hours = measuredHours(event)
+    const real = (event.actual ?? 0) / 60
+    ratios.push(real / hours)
+    planned += hours
+    spent += real
+    upTo.push(planned)
+  }
+  return { ratios, upTo, pace: spent / planned }
+}
+
+/**
+ * The pool each course's forecast draws from: its own logged sessions once it has `MIN_LOGGED` of them, else every
+ * course's, else none. The date and the range of a course both take it, so they rest on one pace (SC-forecast-one-pool).
+ */
+export function forecastPools(plan: Plan, now: number) {
+  const within = recentAt(now)
+  const recent = paceSessions(plan.events.filter(isSession), plan.events).filter(
+    (e) => e.done && e.actual !== undefined && plannedHours(e) > 0 && within(e),
+  )
+  const every = poolOf(recent)
+  const own = new Map<string, Pool | null>()
+  const ownOf = (calendar: string) => {
+    if (!own.has(calendar)) own.set(calendar, poolOf(recent.filter((e) => e.calendar === calendar)))
+    return own.get(calendar) ?? null
+  }
+  return {
+    /** The pool a course draws from; null while every course together has too few */
+    of: (calendar: string): Pool | null => ownOf(calendar) ?? every,
+    /** Where the forecast of these courses takes its pace from */
+    basis: (calendars: Iterable<string>): PaceBasis => {
+      if (!every) return 'plan'
+      for (const calendar of calendars) if (!ownOf(calendar)) return 'all'
+      return 'course'
+    },
+  }
+}
+
+/** The pace New course plans a course's lengths at, and where it comes from. */
+export interface NewCoursePace {
+  /** Real hours per stated hour: every course's pool, 1 while it has too few */
+  pace: number
+  /** `all`: every course's logged sessions, as a course with none of its own borrows; `plan`: too few, ×1 */
+  basis: Exclude<PaceBasis, 'course'>
+  /** Logged sessions in that pool, within `HORIZON` */
+  logged: number
+}
+
+/**
+ * The pace a new course's lengths are planned at: the pool a course with no logged sessions of its own draws its
+ * forecast from (`forecastPools`), so the plan and the forecast of the course rest on one pace (IN-pace-pool).
+ */
+export function newCoursePace(plan: Plan, now: number): NewCoursePace {
+  const within = recentAt(now)
+  const logged = paceSessions(plan.events.filter(isSession), plan.events).filter(
+    (e) => e.done && e.actual !== undefined && plannedHours(e) > 0 && within(e),
+  ).length
+  const pool = forecastPools(plan, now).of('')
+  return pool ? { pace: pool.pace, basis: 'all', logged } : { pace: 1, basis: 'plan', logged }
+}
+
+/**
+ * What the times logged within `HORIZON` say about a course's planned lengths, or every course's: the sessions the
+ * forecast's pools draw from, so a pace shown beside a forecast is the one it took (SC-forecast-horizon).
+ */
+export function forecastAccuracy(plan: Plan, now: number, calendar?: string): Accuracy {
+  const courses = new Set(
+    courseProgress(plan)
+      .map((c) => c.calendar.id)
+      .filter((id) => !calendar || id === calendar),
+  )
+  const within = recentAt(now)
+  return accuracyOf(
+    plan.events.filter((e) => isSession(e) && courses.has(e.calendar) && within(e)),
+    plan.events,
+  )
+}
+
+/** The pace a course's sessions are told while it is studied, and the logged sessions it rests on. */
+export interface CoursePace {
+  /** Real hours per planned hour, as Progress shows it for the course */
+  pace: number
+  /** Logged sessions it rests on, within `HORIZON` */
+  logged: number
+  /** `course`: its own logged sessions, of every kind; `all`: every course's, while it has fewer than `MIN_LOGGED` */
+  basis: Exclude<PaceBasis, 'plan'>
+}
+
+/**
+ * The pace Focus tells a session of `calendar`: the course's line of Progress (`forecastAccuracy`), else every
+ * course's while it has too few of its own, as its forecast borrows; null while every course together has too few.
+ * One number on both screens (SC-pace-focus).
+ */
+export function coursePace(plan: Plan, now: number, calendar: string): CoursePace | null {
+  const own = forecastAccuracy(plan, now, calendar)
+  if (own.pace !== null) return { pace: own.pace, logged: own.logged, basis: 'course' }
+  const every = forecastAccuracy(plan, now)
+  return every.pace === null ? null : { pace: every.pace, logged: every.logged, basis: 'all' }
+}
+
+/**
+ * What the rest of a session is booked at, as a ratio to its first plan (`restMinutes`): the pace of its course's pool
+ * (`forecastPools`, ×1 while there is none) on the stated length the session keeps, else on its plan, and none on a
+ * session a catch-up already paced. So the rest is as long as the course's forecast takes it to be (PL-rest-pace).
+ */
+export function restRatio(plan: Plan, now: number, group: SessionGroup): number {
+  const pace = forecastPools(plan, now).of(group.calendar)?.pace ?? 1
+  const root = rootOf(group.sittings, group.key)
+  if (root?.stated !== undefined && group.firstPlan > 0) return (root.stated * pace) / group.firstPlan
+  return root?.paced ? 1 : pace
+}
+
 /**
  * When the work that is left will really be finished. Each open session is taken to need its planned length
- * times the pace of its course so far, and the days are counted as `pourer` says.
+ * times the pace of its course's pool (`forecastPools`), ×1 while there is none, and the days are counted as `pourer`
+ * says.
  *
  * `calendar` limits the forecast to one course; `now` is wall-clock ms.
  */
 export function paceForecast(plan: Plan, now: number, calendar?: string): PaceForecast {
   const courses = courseProgress(plan).filter((c) => !calendar || c.calendar.id === calendar)
-  const paceOf = new Map(courses.map((c) => [c.calendar.id, c.pace]))
+  const pools = forecastPools(plan, now)
+  const paceOf = new Map(courses.map((c) => [c.calendar.id, pools.of(c.calendar.id)?.pace ?? 1]))
   const sessions = plan.events
     .filter((e) => isSession(e) && paceOf.has(e.calendar))
     .toSorted((a, b) => a.start.localeCompare(b.start))
   const open = sessions.filter((e) => !e.done)
-  const accuracy = accuracyOf(sessions, plan.events)
+  const accuracy = accuracyOf(sessions.filter(recentAt(now)), plan.events)
   const forecast: PaceForecast = {
     pace: accuracy.pace ?? 1,
     logged: accuracy.logged,
@@ -123,15 +299,20 @@ export function paceForecast(plan: Plan, now: number, calendar?: string): PaceFo
     missed: 0,
     planned: null,
     finish: null,
+    basis: open.length ? pools.basis(new Set(open.map((e) => e.calendar))) : null,
   }
   const last = open.at(-1)
   if (!last) return forecast
 
   const needs: number[] = []
   let late = 0
+  const statedOf = statedShares(sessions)
   for (const event of open) {
     const hours = plannedHours(event)
-    const need = hours * (event.paced ? 1 : (paceOf.get(event.calendar) ?? 1))
+    const stated = statedOf(event)
+    const pace = paceOf.get(event.calendar) ?? 1
+    // A session that keeps its stated length needs it at the pool's pace; one paced by a catch-up, its hours as they are.
+    const need = stated === null ? hours * (event.paced ? 1 : pace) : stated * pace
     forecast.remaining += hours
     forecast.needed += need
     if (parseLocal(event.end) <= now) {
@@ -144,18 +325,13 @@ export function paceForecast(plan: Plan, now: number, calendar?: string): PaceFo
   return forecast
 }
 
-/** Simulated futures behind a finish range: enough that its 90th percentile settles to within a day. */
-const RUNS = 1000
-/** Logged times older than this drop out of the draw: Evidence-Based Scheduling throws away velocities older than about six months */
-const HORIZON = 183 * DAY
-
 /** When the work that is left will be finished, as a range over futures drawn from the logged times. */
 export interface FinishRange {
   /** Days by which half and nine in ten of the simulated futures are finished, wall-clock ms */
   likely: number
   late: number
   /** `course`: each course drew from its own logged sessions; `all`: one at least had too few and drew from every course's */
-  scope: 'course' | 'all'
+  scope: Exclude<PaceBasis, 'plan'>
 }
 
 export interface RangeOptions {
@@ -175,35 +351,6 @@ function random(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296
   }
-}
-
-/**
- * Logged ratios to draw from. Each is as likely as the planned hours it covers, so a planned hour drawn at random
- * takes the course's pace on average, and the middle of the range stays with the pace forecast.
- */
-interface Pool {
-  ratios: number[]
-  /** Running total of the planned hours, for a weighted draw */
-  upTo: number[]
-  /** Real ÷ planned hours of the pool */
-  pace: number
-}
-
-function poolOf(logged: readonly PlanEvent[]): Pool | null {
-  if (logged.length < MIN_LOGGED) return null
-  const ratios: number[] = []
-  const upTo: number[] = []
-  let planned = 0
-  let spent = 0
-  for (const event of logged) {
-    const hours = plannedHours(event)
-    const real = (event.actual ?? 0) / 60
-    ratios.push(real / hours)
-    planned += hours
-    spent += real
-    upTo.push(planned)
-  }
-  return { ratios, upTo, pace: spent / planned }
 }
 
 function draw(pool: Pool, u: number): number {
@@ -245,21 +392,18 @@ export function finishRange(
     .toSorted((a, b) => a.start.localeCompare(b.start))
   const last = open.at(-1)
   if (!last) return null
-  const recent = paceSessions(plan.events.filter(isSession), plan.events).filter(
-    (e) => e.done && e.actual !== undefined && plannedHours(e) > 0 && parseLocal(e.began ?? e.start) > now - HORIZON,
-  )
-  const every = poolOf(recent)
+  const forecast = forecastPools(plan, now)
+  const ids = new Set(open.map((e) => e.calendar))
+  const scope = forecast.basis(ids)
+  if (scope === 'plan') return null
   const pools = new Map<string, Pool>()
-  let scope: FinishRange['scope'] = 'course'
-  for (const id of new Set(open.map((e) => e.calendar))) {
-    const own = poolOf(recent.filter((e) => e.calendar === id))
-    const pool = own ?? every
-    if (!pool) return null
-    if (!own) scope = 'all'
-    pools.set(id, pool)
+  for (const id of ids) {
+    const pool = forecast.of(id)
+    if (pool) pools.set(id, pool)
   }
 
   const finish = pourer(plan, open, courses, now)
+  const statedOf = statedShares(plan.events.filter((e) => isSession(e) && courses.has(e.calendar)))
   const next = random(seed)
   const distinct = [...new Set(pools.values())]
   const days: number[] = []
@@ -271,7 +415,9 @@ export function finishRange(
       const pool = pools.get(event.calendar)
       const sample = pool && resampled.get(pool)
       const ratio = sample ? (sample[Math.floor(next() * sample.length)] ?? 1) : 1
-      const need = plannedHours(event) * (event.paced && pool ? ratio / pool.pace : ratio)
+      const stated = statedOf(event)
+      const need =
+        stated === null ? plannedHours(event) * (event.paced && pool ? ratio / pool.pace : ratio) : stated * ratio
       if (parseLocal(event.end) <= now) missed += need
       else needs.push(need)
     }

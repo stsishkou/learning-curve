@@ -41,4 +41,19 @@ describe('rebalanceChange', () => {
   test('is nothing while a session finds no room: the rest would move around it and leave it where it was', () => {
     expect(rebalanceChange({ moves: [move], report: report({ unplaced: 1 }) }, 'c')).toBeNull()
   })
+
+  test('with several courses, every course moves in the one step, and the step names them all', () => {
+    const other = { uid: 'o1', start: '2027-01-09T11:00', end: '2027-01-09T12:00' }
+    const courses = [
+      { calendar: 'c', report: report() },
+      { calendar: 'o', report: report() },
+    ]
+    expect(rebalanceChange({ moves: [move, other], report: report({ moved: 2 }), courses }, 'c')).toEqual({
+      type: 'events.move',
+      moves: [move, other],
+      reason: 'rebalance',
+      calendar: 'c',
+      calendars: ['c', 'o'],
+    })
+  })
 })

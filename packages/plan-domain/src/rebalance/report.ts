@@ -16,9 +16,21 @@ export interface ReportInput {
   /** The hours the week of a Monday (`YYYY-MM-DD`) may hold */
   budget: (week: string) => number
   dayLimit?: number | undefined
+  /**
+   * Every course's sessions and slots when the re-balance has several: the weeks and the day limit count them all,
+   * the rest of the report this course alone
+   */
+  shared?: { sessions: PlanEvent[]; slots: (SessionMove | null)[] } | undefined
+  /** Sittings after the first of a split session: they count with it, not as sessions of their own */
+  joined?: ReadonlySet<string> | undefined
+  /** The sessions split into sittings, with the longest free run that made it and how many sittings */
+  split?: { session: PlanEvent; longest: number; parts: number }[] | undefined
 }
 
 const round = (hours: number) => Math.round(hours * 100) / 100
+const weekOf = (day: string) => ymd(mondayOf(parseLocal(`${day}T00:00`)))
+const latest = (days: (string | null)[]) =>
+  days.reduce<string | null>((a, b) => (b !== null && (a === null || b > a) ? b : a), null)
 const hoursOf = (slot: { start: string; end: string }) => (parseLocal(slot.end) - parseLocal(slot.start)) / HOUR
 
 /** Runs of weeks next to each other, as first Monday and last Sunday. */
@@ -34,8 +46,8 @@ function runs(mondays: string[]): { from: string; to: string }[] {
 }
 
 /**
- * What the re-balance gives and why it cannot give more: the finish, the heaviest week and day, the weeks over the
- * budget, the binding facts in the room (full weeks, days off, days at the day limit, a deadline too close, a lab
+ * What the re-balance gives and why it cannot give more: the finish, the heaviest week and day, each week's room up to
+ * the finish, the weeks over the budget, the binding facts in the room (full weeks, days off, days at the day limit, a deadline too close, a lab
  * without a two-hour block, the limit of the horizon, a search stopped by its time limit), and for each moved
  * session what was wrong with the slot it left.
  */
@@ -48,17 +60,29 @@ export function reportOf(input: ReportInput): RebalanceReport {
   const days = placed.map((slot) => dayOf(slot.start))
   const finish = days.length ? days.reduce((a, b) => (b > a ? b : a)) : null
   const { deadline } = room
-  const late = deadline === null ? 0 : days.filter((day) => day >= deadline).length
-  const unplaced = slots.length - placed.length
+  // Each sitting counts with the session it is part of: the index of that session's first sitting.
+  const heads: number[] = []
+  for (const [i, e] of sessions.entries()) heads.push(input.joined?.has(e.uid) ? (heads.at(-1) ?? i) : i)
+  const count = (counted: (i: number) => boolean) =>
+    new Set(sessions.flatMap((_, i) => (counted(i) ? [heads[i]] : []))).size
+  const total = new Set(heads).size
+  const isLate = (start: string | undefined) => deadline !== null && start !== undefined && dayOf(start) >= deadline
+  const late = count((i) => isLate(slots[i]?.start))
+  const unplaced = count((i) => slots[i] === null)
 
-  const weekOf = new Map(room.days.map((d) => [d.day, d.week]))
+  const all = input.shared ?? { sessions, slots }
   const perWeek = new Map<string, number>()
   const perDay = new Map<string, number>()
+  const studiedOn = new Map<string, number>()
   for (const slot of placed) {
     const day = dayOf(slot.start)
-    const week = weekOf.get(day)
-    if (week !== undefined) perWeek.set(week, (perWeek.get(week) ?? 0) + hoursOf(slot))
     perDay.set(day, (perDay.get(day) ?? 0) + hoursOf(slot))
+  }
+  for (const slot of all.slots) {
+    if (slot === null) continue
+    const day = dayOf(slot.start)
+    perWeek.set(weekOf(day), (perWeek.get(weekOf(day)) ?? 0) + hoursOf(slot))
+    studiedOn.set(day, (studiedOn.get(day) ?? 0) + hoursOf(slot))
   }
   const weeks = [...room.weeks].map(([week, { fixed }]) => ({ week, hours: fixed + (perWeek.get(week) ?? 0) }))
   const overWeeks = weeks
@@ -66,15 +90,15 @@ export function reportOf(input: ReportInput): RebalanceReport {
     .map((w) => ({ week: w.week, hours: round(w.hours - budget(w.week)) }))
 
   const weekBefore = new Map<string, number>()
-  for (const e of sessions) {
-    const week = ymd(mondayOf(parseLocal(`${dayOf(e.start)}T00:00`)))
+  for (const e of all.sessions) {
+    const week = weekOf(dayOf(e.start))
     weekBefore.set(week, (weekBefore.get(week) ?? 0) + hoursOf(e))
   }
   const peakWeekBefore = [...new Set([...room.weeks.keys(), ...weekBefore.keys()])].reduce(
     (peak, week) => Math.max(peak, (room.weeks.get(week)?.fixed ?? 0) + (weekBefore.get(week) ?? 0)),
     0,
   )
-  const lateBefore = deadline === null ? 0 : sessions.filter((e) => dayOf(e.start) >= deadline).length
+  const lateBefore = count((i) => isLate(sessions[i]?.start))
 
   const reasons: RebalanceReason[] = []
   if (!sessions.length) reasons.push({ kind: 'nothing-to-move' })
@@ -89,21 +113,37 @@ export function reportOf(input: ReportInput): RebalanceReport {
   const away = room.daysOff.filter((day) => day <= until)
   if (away.length) reasons.push({ kind: 'days-off', days: away })
   const limit = room.days.filter(
-    (d) => d.limited && d.day <= until && (perDay.get(d.day) ?? 0) >= d.cap - 1e-9 && d.cap > 0,
+    (d) => d.limited && d.day <= until && (studiedOn.get(d.day) ?? 0) >= d.cap - 1e-9 && d.cap > 0,
   )
   const full = room.days.filter((d) => d.limited && d.day <= until && d.cap === 0)
   if (input.dayLimit !== undefined && (limit.length || full.length)) {
     reasons.push({ kind: 'day-limit', hours: input.dayLimit, days: [...limit, ...full].map((d) => d.day).toSorted() })
   }
+  for (const { session, longest, parts } of input.split ?? []) {
+    const hours = (parseLocal(session.end) - parseLocal(session.start)) / HOUR
+    reasons.push({ kind: 'split', title: session.title, hours, longest, parts, deadline })
+  }
   if (late && deadline !== null) {
-    reasons.push({ kind: 'late', placed: placed.length - late, total: sessions.length, deadline })
+    reasons.push({ kind: 'late', placed: total - unplaced - late, total, deadline })
   }
   const left = sessions.filter((_, i) => slots[i] === null)
-  const last = sessions.at(-1)
+  const last = sessions[heads.at(-1) ?? -1]
   const lab = room.days.some((d) => d.lab) ? undefined : left.find((e) => e.kind === 'lab')
   if (lab) reasons.push({ kind: 'no-lab-block', title: lab.title })
   if (left.some((e) => e !== lab)) reasons.push({ kind: 'limit' })
   if (!provenBest) reasons.push({ kind: 'not-proven', gap })
+
+  const free = new Map<string, number>()
+  for (const d of room.days) free.set(d.week, (free.get(d.week) ?? 0) + d.cap)
+  const lastWeek = weekOf(until)
+  const roomWeeks = [...room.weeks]
+    .filter(([week]) => week <= lastWeek)
+    .map(([week, budgetRoom]) => ({
+      week,
+      left: round(budgetRoom.left),
+      free: round(free.get(week) ?? 0),
+      used: round(perWeek.get(week) ?? 0),
+    }))
 
   return {
     finish,
@@ -113,12 +153,59 @@ export function reportOf(input: ReportInput): RebalanceReport {
     peakWeekBefore: round(peakWeekBefore),
     peakDay: round([...perDay.values()].reduce((peak, h) => Math.max(peak, h), 0)),
     overWeeks,
-    moved: moves.length,
+    moved: moves.length + (input.split?.length ?? 0),
     late,
     lateBefore,
     unplaced,
     provenBest,
     reasons,
-    causes: Object.fromEntries(moves.map((move) => [move.uid, room.causes.get(move.uid) ?? 'pace'])),
+    causes: Object.fromEntries(
+      [...moves, ...(input.split ?? []).map((s) => s.session)].map(({ uid }) => [uid, room.causes.get(uid) ?? 'pace']),
+    ),
+    weeks: roomWeeks,
+  }
+}
+
+/**
+ * The report of a re-balance of several courses as a whole, from each course's: the moves, late and left-out
+ * sessions added up, the latest finish before and after, the shared weeks, the heaviest day of all of them, and
+ * every reason once. A whole has no one deadline.
+ */
+export function wholeOf(
+  reports: RebalanceReport[],
+  sessions: PlanEvent[],
+  slots: (SessionMove | null)[],
+  request: RebalanceRequest,
+): RebalanceReport {
+  const byDay = windowsByDay(request.windows)
+  const perDay = new Map<string, number>()
+  for (const slot of slots) {
+    if (slot === null) continue
+    const day = ymd(studyDayOf(parseLocal(slot.start), byDay))
+    perDay.set(day, (perDay.get(day) ?? 0) + hoursOf(slot))
+  }
+  const sum = (count: (r: RebalanceReport) => number) => reports.reduce((total, r) => total + count(r), 0)
+  const [first] = reports
+  const reasons = new Map(reports.flatMap((r) => r.reasons).map((reason) => [JSON.stringify(reason), reason]))
+  return {
+    finish: latest(reports.map((r) => r.finish)),
+    finishBefore: latest(reports.map((r) => r.finishBefore)),
+    deadline: null,
+    peakWeek: first?.peakWeek ?? 0,
+    peakWeekBefore: first?.peakWeekBefore ?? 0,
+    peakDay: round([...perDay.values()].reduce((peak, h) => Math.max(peak, h), 0)),
+    overWeeks: first?.overWeeks ?? [],
+    moved: sum((r) => r.moved),
+    late: sum((r) => r.late),
+    lateBefore: sum((r) => r.lateBefore),
+    unplaced: sum((r) => r.unplaced),
+    provenBest: reports.every((r) => r.provenBest),
+    reasons: sessions.length ? [...reasons.values()] : [{ kind: 'nothing-to-move' }],
+    causes: Object.fromEntries(reports.flatMap((r) => Object.entries(r.causes))),
+    // One shared room: the weeks of the course whose finish is latest reach the furthest.
+    weeks: reports.reduce<RebalanceReport['weeks']>(
+      (longest, r) => ((r.weeks?.length ?? 0) > (longest?.length ?? 0) ? r.weeks : longest),
+      undefined,
+    ),
   }
 }

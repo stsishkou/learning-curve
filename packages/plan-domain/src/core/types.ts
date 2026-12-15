@@ -57,6 +57,11 @@ export interface PlanEvent {
   done?: boolean
   /** The session's length was already set to the real pace of its course: forecasts take it as it is */
   paced?: boolean
+  /**
+   * Minutes of the course's own stated length this session covers, before any pace and the rounding to whole hours:
+   * the pace is measured and forecast against it, so a session planned at a pace is not counted at it twice
+   */
+  stated?: number
   /** Minutes the finished session really took, when that was logged; otherwise it counts as planned */
   actual?: number
   /** `actual` was measured by the Focus page's stopwatch, not recalled and typed in */
@@ -87,6 +92,11 @@ export interface PlanEvent {
    * for every event
    */
   reminder?: number | 'off'
+  /**
+   * A goal drafted for the session, by an agent first, waiting for the person: not the goal until `goal.decide` keeps
+   * it as the `Done:` line of the description. Only `goal.draft` and `goal.decide` write it
+   */
+  goalDraft?: string
   /**
    * The kind of the day set apart this event shows: an entry for every calendar is drawn as an all-day event of
    * «Личное» with the uid `away-<id>@learning-curve`. Change it with `day.save` and `day.remove`; a patch or a removal
@@ -150,12 +160,17 @@ export interface WeekNote {
   goalsMet: number
 }
 
+/** Hours of sessions a week planned, by calendar id */
+export type WeekPlan = Record<string, number>
+
 export interface Plan {
   meta: PlanMeta
   calendars: PlanCalendar[]
   events: PlanEvent[]
   /** The weeks reviewed so far, in date order */
   weekNotes?: WeekNote[]
+  /** The plan of each begun week a change has altered since, as it stood at its Monday 00:00, by Monday `YYYY-MM-DD` */
+  weekPlans?: Record<string, WeekPlan>
 }
 
 /** Shape check for a plan read from JSON: the bundled database or a file the user opens. */
@@ -199,6 +214,8 @@ export interface StudyProgress {
   pace: number | null
   /** Study days in a row with something done */
   streak: number
+  /** Weeks in a row that met their bar, a spare week keeping the run (`docs/specs/rewards.md`) */
+  weeks: number
   /** The day of the last planned session, and the day the work runs out at this pace; null when nothing is left */
   planned: string | null
   finish: string | null

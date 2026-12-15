@@ -122,6 +122,11 @@ describe('the worked example of docs/rebalancing.md', () => {
       provenBest: true,
       reasons: [{ kind: 'days-off', days: ['2027-01-07'] }],
       causes: { s3: 'pace', s4: 'pace', s5: 'pace', s6: 'pace' },
+      // Each week to the finish: the budget left, the hours its study days hold, the hours the course takes there.
+      weeks: [
+        { week: '2027-01-04', left: 3.5, free: 11, used: 3 },
+        { week: '2027-01-11', left: 5, free: 14, used: 4 },
+      ],
     })
   })
 

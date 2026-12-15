@@ -1,3 +1,4 @@
+import { NOTE_LOCALES, NOTE_SECTIONS } from '@lc/plan-domain/notes'
 import { UPDATE_SCHEMA } from '@lc/plan-domain/protocol'
 
 const DAY = String.raw`^\d{4}-\d{2}-\d{2}$`
@@ -42,7 +43,7 @@ export const TOOLS = [
     name: 'get_accuracy',
     title: 'Read how long sessions really take',
     description:
-      'How the times logged on done sessions compare with their plan. Per course and per kind of session: the done, logged and unlogged counts, the pace (real ÷ planned hours, what a forecast multiplies by) and the typical session (geometric mean of real ÷ planned, with its 95% interval), both null below `minLogged` logged sessions. Per course also the hours left and the finish: as planned, at its pace, and the range by which half and nine in ten of simulated futures are done. Read it before resizing sessions to a pace or choosing the length of a new session, and quote the number of logged sessions with any ratio.',
+      "How the times logged on done sessions compare with their plan. Per course and per kind of session: the done, logged and unlogged counts, the pace (real ÷ planned hours of every logged session; a forecast takes the same ratio over the last 183 days only) and the typical session (geometric mean of real ÷ planned, with its 95% interval), both null below `minLogged` logged sessions. Per course also the hours left and the finish: as planned, at the pace of its forecast, and the range by which half and nine in ten of simulated futures are done. The date and the range take one pace, named by `forecastBasis`: `course` its own logged sessions, `all` every course's while it has fewer than `minLogged` of its own, `plan` ×1 with no range while every course together has fewer; null for a course with nothing left to forecast. Read it before resizing sessions to a pace or choosing the length of a new session, and quote the number of logged sessions with any ratio.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -54,6 +55,19 @@ export const TOOLS = [
       },
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'read_course',
+    title: 'Read a course page into a draft',
+    description:
+      "Reads a course page the planner may read (DeepLearning.AI, Hugging Face Learn, Microsoft Learn learning paths, Google Skills; never a site whose robots or terms forbid it) and returns its modules as a draft. It stores nothing: show the person the draft; they add the course in New course, or agree to a `course.add` you preview. A draft comes with `modules`, the module list as New course reads it (lessons indented, page lengths), `links` by module, `pace` (real hours per page hour from every course's logged sessions, `basis` `plan` and ×1 below six) and `hours`, each module's session hours at that pace. A refusal or failure says why in `reason`.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['url'],
+      properties: { url: { type: 'string', description: "The course page's address, as the person gave it." } },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
   },
   {
     name: 'get_notes',
@@ -69,6 +83,34 @@ export const TOOLS = [
       },
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'add_to_note',
+    title: "Add a line to a session's note",
+    description:
+      "Adds one line to the person's note on a study session, under one of its sections, as the Mac menu-bar panel does: the server puts it at the end of that section, writing the heading when the note has none; a Done line starts with the time it was added, and a web address under Resources becomes a link, titled with `title`. Nothing else in the note changes, and no tool rewrites or clears a note: those are the person's. Add a line when the person asks you to note something or agrees to your offer, and say what you added. Answers the note as stored; refused where the plan is read-only.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['uid', 'section', 'text'],
+      properties: {
+        uid: { type: 'string', description: 'The session, by the `uid` of any of its sittings.' },
+        section: {
+          type: 'string',
+          enum: [...NOTE_SECTIONS],
+          description: 'done (Done), key (Key notes), questions (Questions), next (Next) or resources (Resources).',
+        },
+        text: { type: 'string', minLength: 1, description: 'The line: plain Markdown, best kept to one line.' },
+        title: { type: 'string', description: 'For a web address under resources: the title of the link.' },
+        locale: {
+          type: 'string',
+          enum: [...NOTE_LOCALES],
+          description:
+            "The language of the section's heading when the note has none yet; the note's own headings win. Default ru.",
+        },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
     name: 'preview_update',
@@ -90,7 +132,7 @@ export const TOOLS = [
     name: 'rebalance_calendar',
     title: 'Re-balance a calendar',
     description:
-      "Works out new days and times for the sessions of one calendar from a day on, keeping the order of the course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\"; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. It can take several seconds.",
+      "Works out new days and times for the sessions of one calendar from a day on, or of several in one room (`also`), keeping the order of each course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. A day's sessions take a study window each before one window takes two. A session no free stretch before the deadline holds whole may be split into sittings, as a last resort; the report says so. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\", its `calendars` and any `splits`; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. With `also`, `report` is the whole and `courses` gives each course's own report. It can take several seconds.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -144,6 +186,27 @@ export const TOOLS = [
           default: false,
           description:
             'Leave the sessions that stand outside the study hours where they are. Left out, the person\'s hours win: when the plan keeps a study time (`meta.studyTime`) or this call names `hoursFrom`, `hoursTo` or `days`, every session outside them moves into them and says so in `causes` ("outside-hours"); while the hours are only a guess from where the sessions stand, such a session keeps its slot.',
+        },
+        also: {
+          type: 'array',
+          minItems: 1,
+          description:
+            'Further courses re-balanced together with `calendar` in one room, in order of priority after it: a course higher up gets its aim first, and the ones below take the room it leaves. Each course keeps its own target and deadline, and each calendar is named once.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['calendar', 'mode'],
+            properties: {
+              calendar: { type: 'string', description: 'The `id` of the calendar.' },
+              mode: { type: 'string', enum: ['rhythm', 'deadline'], description: 'As `mode` above, for this course.' },
+              perDay: { type: 'number', exclusiveMinimum: 0, description: 'As `perDay` above, for this course.' },
+              deadline: {
+                type: 'string',
+                pattern: DAY,
+                description: "As `deadline` above, for this course: its calendar's milestone when left out.",
+              },
+            },
+          },
         },
         options: {
           type: 'boolean',

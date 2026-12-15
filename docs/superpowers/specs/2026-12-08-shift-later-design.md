@@ -1,6 +1,7 @@
 # Shift later on the reminder mark
 
-Status: waiting for the owner's approval. Size: a small change across the focus protocol, the server and the Mac app.
+Status: approved and built (ed7960e9, 8d541f39); its rules are in `docs/specs/desktop-app-mark.md`. Size: a small change
+across the focus protocol, the server and the Mac app.
 
 ## Intent
 

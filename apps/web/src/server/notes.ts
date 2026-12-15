@@ -1,8 +1,12 @@
 import {
   parseIncomingFiles,
   parseNoteAppend,
+  parseNoteKey,
+  parseNoteRestore,
   parseNoteSave,
+  type DeletedNote,
   type ImportRow,
+  type NoteVersion,
   type SessionNote,
 } from '@lc/plan-domain/notes'
 import type { NotesView } from '@lc/plan-service'
@@ -44,7 +48,24 @@ export const previewNotesImport = createServerFn({ method: 'POST' })
   .validator(parseIncomingFiles)
   .handler(async ({ data }): Promise<ImportRow[]> => unwrap(await services.notes.previewImport(actorOf(), data)))
 
-/** Stores each new or changed file as its session's note. */
+/** The versions of a note, newest first. */
+export const getNoteVersions = createServerFn({ method: 'GET' })
+  .validator(parseNoteKey)
+  .handler(async ({ data }): Promise<NoteVersion[]> => unwrap(await services.notes.versions(actorOf(), data)))
+
+/** The cleared notes that can still be restored. */
+export const getDeletedNotes = createServerFn({ method: 'GET' }).handler(async (): Promise<DeletedNote[]> =>
+  unwrap(await services.notes.deleted(actorOf())),
+)
+
+/** Makes a version the note's text again, keeping what it replaces as a version. */
+export const restoreNote = createServerFn({ method: 'POST' })
+  .validator(parseNoteRestore)
+  .handler(async ({ data }): Promise<SessionNote> =>
+    unwrap(await services.notes.restore(actorOf(), data.key, data.revision)),
+  )
+
+/** Does with each file what its row says: adds it under a divider, replaces the note, or skips it. */
 export const applyNotesImport = createServerFn({ method: 'POST' })
   .validator(parseIncomingFiles)
   .handler(async ({ data }): Promise<ImportRow[]> => unwrap(await services.notes.applyImport(actorOf(), data)))

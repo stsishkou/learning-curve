@@ -209,7 +209,12 @@ test('an unticked calendar is dropped and its events are neither written nor rem
   const state = synced(fixturePlan)
   const off = itemAt(fixturePlan.calendars)
   const moved = changed(fixturePlan, ...fixturePlan.events.filter((e) => e.calendar === off.id).map(retitledIn))
-  const push = planPush(moved, state, new Set(), { calendars: { [off.id]: 'off' }, sendNew: true, saved: true })
+  const push = planPush(moved, state, new Set(), {
+    calendars: { [off.id]: 'off' },
+    sendNew: true,
+    saved: true,
+    shown: [],
+  })
   expect(push.drop).toEqual([off.id])
   const theirs = new Set(fixturePlan.events.filter((e) => e.calendar === off.id).map((e) => e.uid))
   expect(theirs.size).toBeGreaterThan(0)
@@ -222,8 +227,10 @@ test('a new plan calendar is made only where new calendars are sent', () => {
   const state = synced(fixturePlan)
   const added: PlanCalendar = { id: 'new-one', name: 'New', color: '#000000', isNew: false }
   const plan = { ...fixturePlan, calendars: [...fixturePlan.calendars, added] }
-  expect(planPush(plan, state, new Set(), { calendars: {}, sendNew: true, saved: true }).create).toEqual([added])
-  expect(planPush(plan, state, new Set(), { calendars: {}, sendNew: false, saved: true })).toMatchObject({
+  expect(planPush(plan, state, new Set(), { calendars: {}, sendNew: true, saved: true, shown: [] }).create).toEqual([
+    added,
+  ])
+  expect(planPush(plan, state, new Set(), { calendars: {}, sendNew: false, saved: true, shown: [] })).toMatchObject({
     create: [],
     // Calendars made before, never chosen since, stop being sent once new ones are not.
     drop: fixturePlan.calendars.map((c) => c.id),
@@ -235,11 +242,13 @@ test('a One-way calendar is pushed like a Two-way one', () => {
   const plan = changed(fixturePlan, retitledIn(session))
   const calendars: Record<string, CalendarChoice> = {}
   for (const c of fixturePlan.calendars) calendars[c.id] = 'one-way'
-  expect(planPush(plan, state, new Set(), { calendars, sendNew: false, saved: true })).toEqual(planPush(plan, state))
+  expect(planPush(plan, state, new Set(), { calendars, sendNew: false, saved: true, shown: [] })).toEqual(
+    planPush(plan, state),
+  )
 })
 
 test('a sync part keeps its choices', () => {
-  const choices: SyncChoices = { calendars: { a: 'one-way' }, sendNew: false, saved: true }
+  const choices: SyncChoices = { calendars: { a: 'one-way' }, sendNew: false, saved: true, shown: [] }
   expect(parseCalendarSync({ choices }).choices).toEqual(choices)
   expect(parseCalendarSync({}).choices).toBeUndefined()
 })

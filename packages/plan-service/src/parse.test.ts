@@ -9,6 +9,7 @@ import {
   parseCalendarClient,
   parseConnection,
   parseChanges,
+  parseChangesOver,
   parseCursor,
   parseFileRef,
   parseFileRename,
@@ -28,6 +29,20 @@ describe('parseChanges', () => {
     expect(parseChanges([{ type: 'plan.rename', title: ' X ' }])).toEqual([{ type: 'plan.rename', title: 'X' }])
     expect(() => parseChanges([{ type: 'plan.rename' }])).toThrow('title is required')
   })
+})
+
+describe('parseChangesOver', () => {
+  test('reads the changes and the revision they were worked out over', () => {
+    expect(parseChangesOver({ changes: [{ type: 'plan.rename', title: 'X' }], over: 'r1' })).toEqual({
+      changes: [{ type: 'plan.rename', title: 'X' }],
+      over: 'r1',
+    })
+  })
+
+  test.each([[{ changes: [{ type: 'plan.rename', title: 'X' }] }], [{ changes: [], over: 'r1' }], [null]])(
+    'refuses %j',
+    (input) => expect(() => parseChangesOver(input)).toThrow(/required/),
+  )
 })
 
 describe('parseCursor', () => {
@@ -120,6 +135,15 @@ describe('parseRebalanceInput', () => {
     expect(plan).toEqual(fixtureBase)
     expect(request).toMatchObject({ calendar: 'certs', from: '2026-12-07', overBudget: false })
   })
+
+  test('keeps the further courses of a request, each checked against the plan', () => {
+    const asked = { calendar: 'certs', from: '2026-12-07', target: { mode: 'rhythm', perDay: 1 } }
+    const also = [{ calendar: 'hfllm', target: { mode: 'rhythm', perDay: 2 } }]
+    expect(parseRebalanceInput({ plan: fixtureBase, request: { ...asked, also } }).request.also).toEqual(also)
+    expect(() =>
+      parseRebalanceInput({ plan: fixtureBase, request: { ...asked, also: [{ ...also[0], calendar: 'nope' }] } }),
+    ).toThrow('Unknown calendar "nope"')
+  })
 })
 
 describe('the calendar app parsers', () => {
@@ -170,19 +194,28 @@ describe('the calendar app parsers', () => {
 
   test('reads what a connection receives, two hundred calendars at most', () => {
     const calendars = { a: 'two-way', b: 'one-way', c: 'off' }
-    expect(parseCalendarChoices({ connection: 'outlook', calendars, sendNew: false })).toEqual({
+    expect(parseCalendarChoices({ connection: 'outlook', calendars, sendNew: false, shown: ['AAMk='] })).toEqual({
       connection: 'outlook',
       calendars,
       sendNew: false,
+      shown: ['AAMk='],
     })
     const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`c${i}`, 'off']))
-    expect(() => parseCalendarChoices({ connection: 'outlook', calendars: many, sendNew: true })).toThrow(
+    expect(() => parseCalendarChoices({ connection: 'outlook', calendars: many, sendNew: true, shown: [] })).toThrow(
       'Too many calendars chosen',
     )
-    expect(() => parseCalendarChoices({ connection: 'feed', calendars, sendNew: true })).toThrow(
+    expect(() => parseCalendarChoices({ connection: 'feed', calendars, sendNew: true, shown: [] })).toThrow(
       'Unknown calendar connection',
     )
   })
+
+  test.each([[undefined], [null], [[3]], [['']], [Array.from({ length: 201 }, (_, i) => `c${i}`)]])(
+    'refuses the shown calendars %j',
+    (shown) =>
+      expect(() => parseCalendarChoices({ connection: 'google', calendars: {}, sendNew: true, shown })).toThrow(
+        'The shown calendars are required',
+      ),
+  )
 
   test.each([
     [null],

@@ -125,7 +125,7 @@ checkboxes. Touch has no way to pick yet.
 - **SEL-mark-distinct** (holds) A member has a selected mark unlike the focus ring and unlike the ring of an open card.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const PickedLooksUnlikeFocus"
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthPicked"
-- **SEL-bar-over-filters** (holds) While there is a selection, the selection bar lies over the calendar filters of the calendars line, which keeps its height with its labels and holds the filters unseen and inert, so the grid does not move.
+- **SEL-bar-over-filters** (holds) While there is a selection, the selection bar lies over the «Календари» button of the calendars line, which keeps its height and holds the button unseen and inert, so the grid does not move.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PickingShowsTheBarInPlace"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PickingShowsTheBarInPlaceWithLabels"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SelectionBarFitsAPhone"

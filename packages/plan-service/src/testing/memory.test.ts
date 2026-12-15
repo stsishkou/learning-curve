@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { DEFAULT_PLAN, LOCAL_OWNER } from '../actor'
 import {
   createMemoryPorts,
+  describeCoursePages,
   describeFocusFeed,
   describeFocusStore,
   describeNotesStore,
@@ -12,6 +13,8 @@ import {
   describePlanRepository,
   describePrivateSettings,
   describeSyncStateStore,
+  createMemoryAccount,
+  describeAccountReader,
 } from './index'
 
 describePlanRepository('memory PlanRepository', () =>
@@ -30,6 +33,7 @@ describePrivateSettings('memory PrivateSettings', () =>
 describeFocusStore('memory FocusStore', () => Promise.resolve({ store: createMemoryPorts().focus, owner: LOCAL_OWNER }))
 describeFocusFeed('memory FocusFeed', () => createMemoryPorts().focusFeed)
 describeNotesStore('memory NotesStore', () => Promise.resolve({ store: createMemoryPorts().notes, owner: LOCAL_OWNER }))
+describeCoursePages('memory CoursePages', (pages) => createMemoryPorts({ pages }).coursePages)
 
 describe('createMemoryPorts', () => {
   test('holds the default plan of the local owner with no edits and no history', async () => {
@@ -112,3 +116,4 @@ describe('createMemoryPorts', () => {
     expect(Object.keys(ports.connectors).toSorted()).toEqual(['google', 'outlook'])
   })
 })
+describeAccountReader('memory AccountReader', () => Promise.resolve(createMemoryAccount()))

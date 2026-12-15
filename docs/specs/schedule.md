@@ -1,11 +1,12 @@
 # Schedule status rules
 
-Reviewed: 2026-12-04 at fc9a3e7. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
+Reviewed: 2026-12-15 at 10e142c. Prefix: SC. Why and how: `docs/growing-plan-research.md`, §3.2 and C4. Intent and
 open items: `.claude/skills/planner-scheduling/trajectory.md` and `features/event-creation.md`.
 
-How far a course, or the whole plan, is ahead of or behind where it should be. The Plan, the Timeline and Progress all
-use one vocabulary: three gaps, each counted in days, and one pace. A deadline is a milestone event
-(`packages/plan-domain/src/core/deadlines.ts`). How re-balance aims at a deadline is in [rebalance.md](rebalance.md).
+How far a course, or the whole plan, is ahead of or behind where it should be, and when it will be finished. The
+Plan, the Timeline and Progress all use one vocabulary: three gaps, each counted in days, one pace, and a forecast. A
+deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). How re-balance aims at a deadline is in
+[rebalance.md](rebalance.md).
 
 ## Terms
 
@@ -23,6 +24,10 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
 - **Сделано к плану**: the gap between the work done and the plan.
 - **План к цели**: the gap between the plan finish and the target.
 - **Прогноз к цели**: the gap between the forecast finish and the target.
+- **logged session**: a done session with its real time logged; a session in sittings counts once (`paceSessions`).
+- **pool**: the logged sessions of the last 183 days that a forecast takes its pace from.
+- **forecast**: the day the open sessions are finished at a pace (the date), and, from a pool, the range: a 50 % and a
+  90 % day.
 
 ## Gaps
 
@@ -91,8 +96,62 @@ use one vocabulary: three gaps, each counted in days, and one pace. A deadline i
   Pin: `modules/planner/src/pages/timeline/model/course-steps.test.ts` "a planned finish picked in the draft is one calendar.finish step, before the shift"
   Pin: `packages/plan-domain/src/insights/lanes.test.ts` "a course given a planned finish is changed, though no session moves"
 
+## Forecast
+
+- **SC-forecast-one-pool** (holds) A course's forecast date and its range take their pace from one pool: the course's
+  own logged sessions once it has `MIN_LOGGED` (6) of them, otherwise every course's.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course's date and its range take one pace: its own from six logged, else every course's"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "logged times older than the horizon leave the date as they leave the range"
+  Why: the owner, 14 Dec (D12, Q7): Progress showed **Прогноз 22 февр** above **50 % — к 1 мар** for one course.
+- **SC-forecast-plan** (holds) While the pool of every course together holds fewer than 6 logged sessions, a
+  forecast's date is the plan's at ×1, labelled **по плану**, and it has no range.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "below six logged sessions in all, the date is the plan at ×1 and there is no range"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const TooFewLogged: Story"
+  Why: the owner, 14 Dec (D12): "**по плану** dates below 6 logged sessions".
+- **SC-forecast-named** (holds) Wherever a forecast date or range is shown, one that borrows every course's pace
+  says **по темпу всех курсов** and one at ×1 says **по плану**; one at the course's own pace says nothing more.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OnePaceForDateAndRange: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const MeasuredForecast: Story"
+  Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
+  Pin: `modules/dashboard/src/widgets/stat-tiles/ui/StatTiles.stories.tsx` "export const ForecastAtEveryCoursesPace: Story"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const DeadlineLineNamesTheBorrowedPace: Story"
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "says which pace each forecast took: every course borrows, then by plan while too few are logged"
+- **SC-forecast-finished** (holds) A course with no open session has no forecast date, no range and no pace named.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course with nothing open has no date, no range and no pace named (SC-forecast-finished)"
+  Pin: `packages/plan-domain/src/insights/accuracy-report.test.ts` "names no pace for a course with nothing left to forecast (SC-forecast-finished)"
+  Pin: `apps/mcp/src/server.test.ts` "get_accuracy names no pace for a course with nothing left to forecast (SC-forecast-finished)"
+  Why: review of W9: a finished course reported `forecastBasis: 'course'` with no pace of its own.
+- **SC-forecast-horizon** (holds) A forecast reads only the sessions logged in the last 183 days: its pools, the pace
+  shown beside it, that pace's count of logged sessions, and the help's call for more of them.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "logged times older than the horizon leave the pace and its count as they leave the date (SC-forecast-horizon)"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OldTimesLeaveThePace: Story"
+  Why: review of W9: the Pace column counted every logged session ever and showed ×2 beside a date **по плану**.
+- **SC-forecast-50-90** (holds) A range gives two days: the day by which half of the simulated futures are finished
+  (50 %) and the day by which nine in ten are (90 %).
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a spread puts nine in ten of the futures later than half of them"
+  Why: the owner, 14 Dec (D12): "Keep 50/90"; 85 % would change Progress, the burn-up, the help and C10 at once.
+- **SC-forecast-worked-hours** (planned) Once four full weeks are logged, a forecast draws each future week's hours
+  from the hours worked in the logged weeks, never above the budget; until then it takes the budget.
+  Open: `docs/competitive-direction.md` §5, Stage 2 item 8 (Q8)
+  Why: the owner, 14 Dec (D12): "worked hours after four full weeks".
+- **SC-queue-order** (planned) The order of the queue of courses is its own, apart from the order of the Calendars
+  list, so sorting the list never reorders priorities.
+  Open: `docs/competitive-direction.md` §5, Stage 3 items 1 and 3 (C1, C11)
+  Why: the owner, 14 Dec (D12): "a queue order apart from the Calendars list".
+
 ## Pace
 
+- **SC-pace-focus** (holds) Focus tells a session its course's pace as Progress shows it, the hours spent ÷ the
+  planned hours of the course's sessions logged in the last 183 days, of every kind, with their count; while the course
+  has fewer than 6 of its own it tells every course's, named so, as the course's forecast borrows it; below 6 in all,
+  nothing. The likely length under the timer and the line after Finish take that same pace.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a session is told its course's pace as Progress shows it: every kind of its sessions, not its own kind"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course with fewer than six of its own is told every course's pace, and nothing below six in all"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const OnePaceWithProgress"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const EveryCoursesPaceWhileTooFew"
+  Why: the review of 15 Dec: on the owner's plan Focus said ×1,06 · n 13 (the typical study session of the course,
+  of all time) while Progress said ×0,95 · n 17 for the same course; both now say ×0,95 · n 17.
+  Yields to: PL-rest-pace
 - **SC-one-pace** (planned) The pace labelled **темп** is the hours spent ÷ the planned hours of the done sessions with
   a logged time (`accuracy.pace`). Every other ratio is labelled by what it covers.
   Open: `docs/growing-plan-research.md`, C4

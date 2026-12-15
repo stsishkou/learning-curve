@@ -84,7 +84,7 @@ of 12 already (m).
   ("Study time is a guess until the owner sets theirs"), now with a cost: it corrupts the reasons.
 - **C is the gap the owner sees.** At one a day the course runs to 30 Dec, places two sessions on 5 and 8 Jan, then
   nothing until 9 Feb: a hole of 32 days. The other three courses start on 4 Jan, fill the weeks, and never move
-  (RB-one-calendar). The course with a deadline in December waits behind three courses with none. RB-no-crunch then
+  (one calendar a re-balance, as then). The course with a deadline in December waits behind three courses with none. RB-no-crunch then
   keeps it at one a day in February. Each rule is sound; together, with no priority between courses, they give a plan
   no person would write.
 - **The options answer the wrong question.** For C the dialog offers the weekend, Saturday and weeks over the budget.
@@ -329,7 +329,7 @@ that is wanted is the person's call, and the preview prices it for each course.
 | **Replaces** | Other courses as walls (run C) |
 | **Backing** | RB-several-calendars, option (b); `growing-plan-research.md` C7 |
 | **Size** | L |
-| **Rules** | RB-one-calendar and RB-several-calendars |
+| **Rules** | RB-named-courses and RB-several-calendars |
 | **Ruling** | Is the order by deadline, by a priority the person drags, or both? |
 
 ### R8. A topic stays together

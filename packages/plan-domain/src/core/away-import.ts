@@ -36,10 +36,12 @@ const daysOfBlock = (block: BusyBlock) => ({ from: ymd(block.s), to: ymd(block.e
 /** Whether the plan keeps a whole busy day of a connected calendar already: an event or a day set apart so named. */
 export function keptAway(plan: Plan, block: BusyBlock): boolean {
   const { from } = daysOfBlock(block)
+  // A block without a name is kept under its kind's, as `offerChange` names it.
+  const title = block.title || AWAY_CATEGORIES.busy
   return (
     plan.events.some(
-      (e) => isSystemCalendar(e.calendar) && e.allDay === true && e.title === block.title && e.start.startsWith(from),
-    ) || dayEntries(plan).some((entry) => entry.from === from && entry.name === block.title)
+      (e) => isSystemCalendar(e.calendar) && e.allDay === true && e.title === title && e.start.startsWith(from),
+    ) || dayEntries(plan).some((entry) => entry.from === from && entry.name === title)
   )
 }
 

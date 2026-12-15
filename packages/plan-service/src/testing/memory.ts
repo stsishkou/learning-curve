@@ -11,16 +11,25 @@ import {
   type StoredPlanFile,
   type UserId,
 } from '@lc/plan-domain'
-import { fixtureBase } from '@lc/plan-domain/fixtures'
+import { fixtureBase, intakePages, type RecordedPage } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
-import type { SessionNote } from '@lc/plan-domain/notes'
+import type { NoteVersion, SessionNote } from '@lc/plan-domain/notes'
 import type { Solve } from '@lc/plan-domain/rebalance'
-import { parseCalendarSync, type CalendarSync } from '@lc/plan-domain/sync'
+import { parseAccountRead, parseCalendarSync, type AccountRead, type CalendarSync } from '@lc/plan-domain/sync'
 
 import { DEFAULT_PLAN, LOCAL_OWNER } from '../actor'
-import type { BusyFeedSetting, CalendarAdapter, CalendarConnector, PlanPorts, PlanRevision, StoredPlan } from '../ports'
+import type {
+  AccountReader,
+  BusyFeedSetting,
+  CalendarAdapter,
+  CalendarConnector,
+  PlanPorts,
+  PlanRevision,
+  StoredPlan,
+} from '../ports'
 import { ended } from '../queue'
 import { fail, ok } from '../result'
+import { memoryCoursePages } from './pages'
 
 /** What `createMemoryPorts` can be told; every field is optional. */
 export interface MemoryPortsOptions {
@@ -38,6 +47,8 @@ export interface MemoryPortsOptions {
   readonly solve?: Solve | undefined
   /** The fixed time `clock.now()` gives; default: real time */
   readonly now?: number | undefined
+  /** The course pages `coursePages` serves, by address; default: the recorded `intakePages` */
+  readonly pages?: Readonly<Record<string, RecordedPage>> | undefined
 }
 
 /**
@@ -61,10 +72,21 @@ const noAdapter: CalendarAdapter = {
   restoreRepeat: noApps,
 }
 
+const noReader: AccountReader = { calendars: noApps, events: noApps }
+
 const noConnector = (provider: CalendarProvider): CalendarConnector => ({
   provider,
-  auth: { authorize: '', token: '', scope: '', page: {}, scopeOnToken: false, granted: () => false },
+  auth: {
+    authorize: '',
+    token: '',
+    scope: '',
+    page: {},
+    scopeOnToken: false,
+    granted: () => false,
+    reads: () => false,
+  },
   adapter: () => noAdapter,
+  reader: () => noReader,
   problemOf: () => null,
   accountOf: () => Promise.resolve(null),
 })
@@ -98,6 +120,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
   const files = new Map<UserId, Map<string, StoredPlanFile>>()
   const feeds = new Map<PlanId, Revisions>()
   const syncs = new Map<string, CalendarSync>()
+  const reads = new Map<string, AccountRead>()
   const syncTails = new Map<PlanId, Promise<void>>()
   const addresses = new Map<UserId, string>()
   const focuses = new Map<UserId, FocusState>()
@@ -107,6 +130,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
     notes.set(who, mine)
     return mine
   }
+  const noteVersions = new Map<UserId, NoteVersion[]>()
   const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
   const fixed = options.busyFeed?.fixed ?? false
@@ -158,6 +182,16 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         syncs.set(`${plan}/${connection}`, structuredClone(sync))
         return Promise.resolve()
       },
+      accountRead: (plan, connection) =>
+        Promise.resolve(structuredClone(reads.get(`${plan}/${connection}`) ?? parseAccountRead(null))),
+      saveAccountRead: (plan, connection, read) => {
+        reads.set(`${plan}/${connection}`, structuredClone(read))
+        return Promise.resolve()
+      },
+      forgetAccountRead: (plan, connection) => {
+        reads.delete(`${plan}/${connection}`)
+        return Promise.resolve()
+      },
       exclusive: (plan, work) => {
         const before = syncTails.get(plan) ?? Promise.resolve()
         const next = (async () => {
@@ -198,6 +232,12 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         mine.delete(key)
         return Promise.resolve(ok(undefined))
       },
+      versions: (who) => Promise.resolve(structuredClone(noteVersions.get(who) ?? [])),
+      changeVersions: (who, change) => {
+        const next = change(structuredClone(noteVersions.get(who) ?? []))
+        if (next) noteVersions.set(who, structuredClone(next))
+        return Promise.resolve()
+      },
     },
     focusFeed: {
       publish: (who) => {
@@ -226,6 +266,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
           ),
         ),
     },
+    coursePages: memoryCoursePages(options.pages ?? intakePages),
     solve: options.solve ?? noSolver,
     connectors: { google: noConnector('google'), outlook: noConnector('outlook') },
     calendarSignIn: {

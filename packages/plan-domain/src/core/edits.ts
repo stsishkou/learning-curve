@@ -19,7 +19,7 @@ import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
 import { parseStudyTime } from './study-window'
-import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote } from './types'
+import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote, WeekPlan } from './types'
 
 /** Fields of an event that can be changed in the viewer. Times are Europe/Minsk wall-clock strings. */
 export type EventPatch = Partial<
@@ -52,7 +52,15 @@ export type EventPatch = Partial<
 > & {
   /** The event's own reminder; `usual` takes it back to the lead kept for every event */
   reminder?: Reminder | 'usual'
+  /** A goal drafted for the session; `null` takes it off */
+  goalDraft?: string | null
 }
+
+/** What only the goal changes write: a patch never may. */
+export const GOAL_FIELDS = ['goalDraft'] as const
+
+/** The longest goal, drafted or kept: one line that says how to tell the session is finished. */
+export const GOAL_MAX = 300
 
 /** What the stopwatch records with a time it measured. Only `session.finish` writes it; a patch never may. */
 export const STOPWATCH_FIELDS = ['measured', 'began', 'paused'] as const
@@ -117,6 +125,11 @@ export interface PlanEdits {
   finishes?: Record<string, string>
   /** The weeks reviewed in the viewer, in date order */
   weekNotes?: WeekNote[]
+  /**
+   * The plan of each begun week as it stood at its Monday 00:00, by Monday `YYYY-MM-DD`: kept by the first change
+   * that alters the week after that, so a move or an add does not change what the week asked (REW-week-frozen)
+   */
+  weekPlans?: Record<string, WeekPlan>
   /** Hours of study a week, when changed in the viewer */
   budget?: number
   /** The most hours of study in one day, when set in the viewer */
@@ -250,6 +263,10 @@ export function parsePatch(value: unknown): EventPatch | null {
     if (value.reminder !== 'usual' && !isReminder(value.reminder)) return null
     patch.reminder = value.reminder
   }
+  if (value.goalDraft !== undefined) {
+    if (value.goalDraft !== null && (typeof value.goalDraft !== 'string' || !value.goalDraft.trim())) return null
+    patch.goalDraft = value.goalDraft
+  }
   if (value.skip !== undefined) {
     if (!Array.isArray(value.skip)) return null
     const days = value.skip.filter((day): day is string => typeof day === 'string' && DATE.test(day))
@@ -313,6 +330,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.done && patch.unfinished) event.unfinished = true
   if (patch.done && patch.skipped) event.skipped = true
   if (patch.estimate) event.estimate = patch.estimate
+  if (typeof patch.goalDraft === 'string') event.goalDraft = patch.goalDraft
   if (patch.from) event.from = patch.from
   if (patch.series && patch.seriesDay) {
     event.series = patch.series
@@ -320,6 +338,8 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   }
   if (patch.pulled) event.pulled = patch.pulled
   if (patch.paced) event.paced = true
+  const { stated } = value
+  if (typeof stated === 'number' && Number.isInteger(stated) && stated >= 1 && stated <= 1440) event.stated = stated
   if (patch.reminder !== undefined && patch.reminder !== 'usual') event.reminder = patch.reminder
   if (value.allDay === true) event.allDay = true
   if (patch.dayOff !== undefined) event.dayOff = patch.dayOff
@@ -417,6 +437,17 @@ export function parseEdits(value: unknown): PlanEdits {
       return note ? [note] : []
     })
     if (notes.length) edits.weekNotes = notes.toSorted((a, b) => a.week.localeCompare(b.week))
+  }
+  if (isRecord(value.weekPlans)) {
+    const weeks = Object.entries(value.weekPlans).flatMap(([monday, raw]): [string, WeekPlan][] => {
+      if (!calendarDay(monday) || !isRecord(raw)) return []
+      const hours = Object.entries(raw).filter(
+        (entry): entry is [string, number] =>
+          typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] >= 0,
+      )
+      return [[monday, Object.fromEntries(hours)]]
+    })
+    if (weeks.length) edits.weekPlans = Object.fromEntries(weeks)
   }
   return edits
 }
@@ -530,17 +561,19 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
 
   // The events of the days set apart are drawn from the entries each time, never kept: a plan that has them already
   // gets them again as its entries now are.
-  const awayEvents = shared.map((entry) => entryEvent(entry, away))
+  const awayEvents = shared.map((entry) => entryEvent(entry))
   const events = [
     ...plan.events
       .filter((event) => event.away === undefined)
       .map((event) => {
         const patch = edits.events[event.uid]
         if (!patch || patchProblem(event, patch)) return event
-        const { reminder, ...fields } = patch
+        const { reminder, goalDraft, ...fields } = patch
         const next = { ...event, ...fields }
         if (reminder === 'usual') delete next.reminder
         else if (reminder !== undefined) next.reminder = reminder
+        if (goalDraft === null) delete next.goalDraft
+        else if (goalDraft !== undefined) next.goalDraft = goalDraft
         delete next.from
         delete next.series
         delete next.seriesDay
@@ -583,7 +616,8 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
   }
   const weekNotes = edits.weekNotes?.length ? { weekNotes: edits.weekNotes } : {}
-  return { plan: { ...plan, meta, calendars: shown, events, ...weekNotes }, orphans }
+  const weekPlans = edits.weekPlans ? { weekPlans: { ...plan.weekPlans, ...edits.weekPlans } } : {}
+  return { plan: { ...plan, meta, calendars: shown, events, ...weekNotes, ...weekPlans }, orphans }
 }
 
 /** Ids of the calendars hidden from the list in the viewer. */

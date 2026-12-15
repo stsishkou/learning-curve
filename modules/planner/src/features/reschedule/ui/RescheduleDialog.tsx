@@ -1,4 +1,4 @@
-import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
@@ -20,10 +20,8 @@ import {
   nearestRhythm,
   rebalanceChange,
   studyTimeOf,
-  type MoveCause,
   type RebalanceAnswer,
   type RebalanceOption,
-  type RebalanceReason,
   type RebalanceReport,
   type RebalanceRequest,
 } from '@lc/plan-domain/rebalance'
@@ -33,15 +31,22 @@ import { useId, useMemo, useState, type SubmitEvent } from 'react'
 import { useKept } from '../../../shared/lib'
 import {
   DateField,
+  moveCauseText,
   PlanDiffList,
+  priceOfAnswer,
   RuleWarningList,
   StudyTimeEditor,
   studyTimeProblem,
   studyTimeText,
+  type ChangePrice,
 } from '../../../shared/ui'
+import { arrange, defaultOrder, keepsUp, moveCourse, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
+import { CourseCards } from './CourseCards'
+import { CourseOrder } from './CourseOrder'
+import { gainText, reasonText } from './report-text'
 
 interface Props {
   plan: Plan
@@ -50,21 +55,29 @@ interface Props {
   /** Stores the changes in order, all or none. Rejects with the reason when they cannot be stored: the dialog shows it */
   onApply: (changes: PlanChange[]) => Promise<void>
   /**
-   * Present where the calendar can show a change before it is stored: takes the changes the dialog would store,
-   * and the dialog closes
+   * Present where the calendar can show a change before it is stored: takes the changes the dialog would store and,
+   * for a re-balance, what it costs. The page parks the dialog while the change is shown
    */
-  onShow?: ((changes: PlanChange[]) => void) | undefined
-  /** Works out a re-balance of one calendar; without it the dialog only moves */
+  onShow?: ((changes: PlanChange[], price: ChangePrice | null) => void) | undefined
+  /**
+   * Hidden while its change is shown on the calendar, keeping everything set in it, so that **Изменить** opens it
+   * again as it was
+   */
+  parked?: boolean | undefined
+  /** Works out a re-balance of one calendar or several; without it the dialog only moves */
   rebalance?: Rebalance | undefined
   /** What the dialog opens with, as a drag on the timeline asked */
   preset?: ReschedulePreset | undefined
   onClose: () => void
 }
 
-/** A calendar and a mode to open with: days to move by, or the day to finish by. Days are `YYYY-MM-DD`. */
+/**
+ * A calendar and a mode to open with: days to move by, or the day to finish by, or further courses to re-balance
+ * with it in one room (`also`). Days are `YYYY-MM-DD`.
+ */
 export type ReschedulePreset =
   | { calendar: string; mode: 'move'; days?: number | undefined }
-  | { calendar: string; mode: 'rebalance'; finishBy?: string | undefined }
+  | { calendar: string; mode: 'rebalance'; finishBy?: string | undefined; also?: string[] | undefined }
 
 type Mode = 'move' | 'rebalance'
 /** What a re-balance follows: a rhythm, or a day to finish by */
@@ -98,8 +111,8 @@ const HINT = 'text-[12.5px] text-muted'
 
 /**
  * Reschedules the open sessions from a day on: moves them by days and hours, in every calendar or in those picked, or
- * re-balances one calendar at a rhythm or towards its deadline, with the result worked out on the host and shown
- * before anything is stored.
+ * re-balances one calendar at a rhythm or towards its deadline, or several in one room in order of priority, with the
+ * result worked out on the host and shown before anything is stored.
  */
 export function RescheduleDialog({ from, ...rest }: Props) {
   const kept = useKept(from, (a, b) => a === b)
@@ -114,11 +127,19 @@ function RescheduleForm({
   onShow,
   rebalance,
   preset,
+  parked = false,
   onClose,
 }: Omit<Props, 'from'> & { from: string; open: boolean }) {
   const ids = useId()
   const formId = useId()
-  const [calendars, setCalendars] = useState<string[]>(preset ? [preset.calendar] : [])
+  const [calendars, setCalendars] = useState<string[]>(() =>
+    preset ? [preset.calendar, ...(preset.mode === 'rebalance' ? (preset.also ?? []) : [])] : [],
+  )
+  // The courses of a re-balance of several in order of priority, and whether the person has moved one of them.
+  const [order, setOrder] = useState<string[]>(() => defaultOrder(plan, calendars))
+  const [arranged, setArranged] = useState(false)
+  const [deadlines, setDeadlines] = useState<Record<string, string>>({})
+  const [paces, setPaces] = useState<Record<string, number>>({})
   const [from, setFrom] = useState(initial)
   const [deadline, setDeadline] = useState(() => (preset ? (deadlineOf(plan, preset.calendar) ?? '') : ''))
   const [mode, setMode] = useState<Mode>(preset?.mode === 'rebalance' && rebalance ? 'rebalance' : 'move')
@@ -142,8 +163,11 @@ function RescheduleForm({
   const [busy, setBusy] = useState(false)
 
   const rebalancing = mode === 'rebalance' && rebalance !== undefined
-  // A deadline and a re-balance belong to one course.
+  // A deadline field and an aim belong to one course; several courses each keep theirs in the priority list.
   const [calendar = ''] = calendars.length === 1 ? calendars : []
+  const several = rebalancing && calendars.length > 1
+  const courseDeadline = (id: string) => deadlines[id] ?? deadlineOf(plan, id) ?? ''
+  const steady = new Set(order.filter((id) => !(courseDeadline(id) > from) && keepsUp(plan, id, from, paces[id])))
   // A deadline on or before the first day cannot be aimed at: it is kept, but not sent.
   const due = deadline > from ? deadline : ''
   const lastDay = calendar ? (movingSessions(plan, { calendar, from }).at(-1)?.start.slice(0, 10) ?? '') : ''
@@ -161,7 +185,9 @@ function RescheduleForm({
   const stated = kept || edited
   const intoHours = stated && !keepOutside
   const request = useMemo<RebalanceRequest | null>(() => {
-    if (!rebalancing || !calendar || !from || studyTimeProblem(windows)) return null
+    if (!rebalancing || !from || studyTimeProblem(windows)) return null
+    if (several) return severalRequest(plan, { order, deadlines, paces, from, overBudget, windows, intoHours })
+    if (!calendar) return null
     if (aim === 'rhythm') {
       return {
         calendar,
@@ -176,22 +202,41 @@ function RescheduleForm({
     return finishable
       ? finishByRequest(plan, { calendar, from, finishBy: finish, overBudget, windows, intoHours })
       : null
-  }, [plan, rebalancing, calendar, from, due, aim, finish, finishable, perDay, overBudget, windows, intoHours])
+  }, [
+    plan,
+    rebalancing,
+    several,
+    order,
+    deadlines,
+    paces,
+    calendar,
+    from,
+    due,
+    aim,
+    finish,
+    finishable,
+    perDay,
+    overBudget,
+    windows,
+    intoHours,
+  ])
   const outcome = useRebalance(rebalance, plan, request, open)
   const { result } = outcome
-  // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks.
-  const short = result !== null && !outcome.working && (result.report.unplaced > 0 || result.report.late > 0)
+  // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks. Several
+  // courses ask only when the person does: each option solves them all again.
+  const short =
+    !several && result !== null && !outcome.working && (result.report.unplaced > 0 || result.report.late > 0)
   const comparing = request !== null && (short || compared === JSON.stringify(request))
   const more = useRebalance(rebalance, plan, comparing ? request : null, open, true)
   const notes = useMemo(
     () =>
-      Object.fromEntries(Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, causeText(cause)])),
+      Object.fromEntries(
+        Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, moveCauseText(cause)]),
+      ),
     [result],
   )
-  const moves = useMemo<PlanChange | null>(
-    () => (result ? rebalanceChange(result, calendar) : null),
-    [result, calendar],
-  )
+  const lead = several ? (order[0] ?? '') : calendar
+  const moves = useMemo<PlanChange | null>(() => (result ? rebalanceChange(result, lead) : null), [result, lead])
 
   const count = shiftTargets(plan, { calendars: calendars.length ? calendars : undefined, from }).length
   const shifting = count > 0 && (days !== 0 || hours !== 0)
@@ -202,7 +247,12 @@ function RescheduleForm({
   const canFollow = !rebalancing && shifting && days !== 0 && hasDeadline
   const follows = canFollow && moveDeadline
   const stored = calendar ? deadlineOf(plan, calendar) : null
-  const deadlineStep = calendar && !follows ? deadlineChange(plan, calendar, deadline || null) : null
+  // A deadline typed for a course is kept as its calendar's, a step of its own as with one course.
+  const deadlineSteps = several
+    ? order.flatMap((id) => (id in deadlines ? (deadlineChange(plan, id, courseDeadline(id) || null) ?? []) : []))
+    : calendar && !follows
+      ? [deadlineChange(plan, calendar, deadline || null)].filter((change) => change !== null)
+      : []
   const shift = useMemo<PlanChange>(
     () => ({
       type: 'events.shift',
@@ -243,12 +293,13 @@ function RescheduleForm({
     ? request !== null &&
       !outcome.working &&
       result?.report.unplaced === 0 &&
-      (moves !== null || deadlineStep !== null || hoursStep !== null)
-    : shifting || deadlineStep !== null
+      (moves !== null || deadlineSteps.length > 0 || hoursStep !== null)
+    : shifting || deadlineSteps.length > 0
 
   function chooseCalendars(next: string[]) {
     const [only] = next.length === 1 ? next : []
     setCalendars(next)
+    setOrder(arrange(plan, order, next, arranged))
     setDeadline(only ? (deadlineOf(plan, only) ?? '') : '')
     setMoveDeadline(true)
     setRhythm(rhythmNow(plan, only, from))
@@ -261,7 +312,7 @@ function RescheduleForm({
   }
 
   const changesNow = () =>
-    [hoursStep, deadlineStep, rebalancing ? moves : shifting ? shift : null].filter((change) => change !== null)
+    [hoursStep, ...deadlineSteps, rebalancing ? moves : shifting ? shift : null].filter((change) => change !== null)
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
@@ -277,9 +328,45 @@ function RescheduleForm({
     }
   }
 
+  /** The study days and hours of the re-balance, and whether weeks may go over the budget: one course or several */
+  const room = (
+    <>
+      <details className="rounded-xl border border-line-soft px-3 py-2">
+        <summary className="cursor-pointer text-[13.5px] font-medium">
+          {m.reschedule_study_time({ text: studyTimeText(windows) || '—' })}
+        </summary>
+        <div className="mt-2 grid gap-2">
+          <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
+          <p className={HINT}>{stated ? m.reschedule_study_time_hint() : m.reschedule_study_time_guess()}</p>
+          {(edited || !kept) && (
+            <label className={CHECK}>
+              <input type="checkbox" checked={saveHours} onChange={(e) => setSaveHours(e.target.checked)} />
+              {m.reschedule_save_study_time()}
+            </label>
+          )}
+          {stated && (
+            <label className={CHECK}>
+              <input type="checkbox" checked={keepOutside} onChange={(e) => setKeepOutside(e.target.checked)} />
+              {m.reschedule_keep_outside()}
+            </label>
+          )}
+        </div>
+      </details>
+      {studyTimeProblem(windows) && (
+        <p className="text-[13px] text-today-ink" role="alert">
+          {studyTimeProblem(windows)}
+        </p>
+      )}
+      <label className={CHECK}>
+        <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
+        {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
+      </label>
+    </>
+  )
+
   return (
     <Modal
-      open={open}
+      open={open && !parked}
       size="wide"
       title={m.reschedule()}
       closeLabel={m.close()}
@@ -293,10 +380,7 @@ function RescheduleForm({
             <Button
               type="button"
               disabled={busy || !ready}
-              onClick={() => {
-                onShow(changesNow())
-                onClose()
-              }}
+              onClick={() => onShow(changesNow(), rebalancing && result ? priceOfAnswer(result, lead) : null)}
             >
               {m.reschedule_show()}
             </Button>
@@ -306,7 +390,8 @@ function RescheduleForm({
           </Button>
         </>
       }
-      onClose={onClose}
+      // Parking closes the native dialog too, and its close event must not end the form.
+      onClose={parked ? () => undefined : onClose}
     >
       <form id={formId} className="grid gap-3" onSubmit={(e) => void submit(e)}>
         {/* Above the calendars: a re-balance takes one of them, a move takes several. */}
@@ -323,7 +408,13 @@ function RescheduleForm({
             />
           </div>
         )}
-        <CalendarPicker calendars={plan.calendars} value={calendars} single={rebalancing} onChange={chooseCalendars} />
+        <CalendarPicker
+          calendars={plan.calendars}
+          value={calendars}
+          single={false}
+          all={!rebalancing}
+          onChange={chooseCalendars}
+        />
         <div className="grid items-start gap-3 md:grid-cols-2">
           <DateField className={FIELD} label={m.shift_from()} value={from} required onChange={setFrom} />
           {calendar && (
@@ -390,36 +481,7 @@ function RescheduleForm({
                   </p>
                 </div>
               )}
-              <details className="rounded-xl border border-line-soft px-3 py-2">
-                <summary className="cursor-pointer text-[13.5px] font-medium">
-                  {m.reschedule_study_time({ text: studyTimeText(windows) || '—' })}
-                </summary>
-                <div className="mt-2 grid gap-2">
-                  <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
-                  <p className={HINT}>{stated ? m.reschedule_study_time_hint() : m.reschedule_study_time_guess()}</p>
-                  {(edited || !kept) && (
-                    <label className={CHECK}>
-                      <input type="checkbox" checked={saveHours} onChange={(e) => setSaveHours(e.target.checked)} />
-                      {m.reschedule_save_study_time()}
-                    </label>
-                  )}
-                  {stated && (
-                    <label className={CHECK}>
-                      <input type="checkbox" checked={keepOutside} onChange={(e) => setKeepOutside(e.target.checked)} />
-                      {m.reschedule_keep_outside()}
-                    </label>
-                  )}
-                </div>
-              </details>
-              {studyTimeProblem(windows) && (
-                <p className="text-[13px] text-today-ink" role="alert">
-                  {studyTimeProblem(windows)}
-                </p>
-              )}
-              <label className={CHECK}>
-                <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
-                {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
-              </label>
+              {room}
               {request && <Summary {...outcome} />}
               {request && result && !outcome.working && (
                 <Options
@@ -429,6 +491,41 @@ function RescheduleForm({
                   budget={plan.meta.weeklyBudgetHours}
                   // A course spread up to a day ends on that day whatever room it gets: there is nothing sooner to ask for.
                   canAsk={aim === 'rhythm'}
+                  onAsk={() => setCompared(JSON.stringify(request))}
+                  onUse={use}
+                />
+              )}
+              {moved}
+              <RuleWarningList warnings={warnings} />
+            </>
+          ) : several ? (
+            <>
+              <CourseOrder
+                plan={plan}
+                order={order}
+                deadlineOf={courseDeadline}
+                from={from}
+                rhythms={RHYTHM_OPTIONS}
+                paceOf={(id) => paces[id]}
+                onMove={(id, by) => {
+                  setOrder(moveCourse(order, id, by))
+                  setArranged(true)
+                }}
+                onDeadline={(id, value) => setDeadlines({ ...deadlines, [id]: value })}
+                onPace={(id, picked) => {
+                  const { [id]: _left, ...rest } = paces
+                  setPaces(picked === undefined ? rest : { ...rest, [id]: picked })
+                }}
+              />
+              {room}
+              {request && <CourseCards plan={plan} {...outcome} steady={steady} />}
+              {request && result && !outcome.working && (
+                <Options
+                  answer={comparing ? more.result : null}
+                  working={comparing && more.working}
+                  base={result.report}
+                  budget={plan.meta.weeklyBudgetHours}
+                  canAsk
                   onAsk={() => setCompared(JSON.stringify(request))}
                   onUse={use}
                 />
@@ -559,86 +656,6 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
       )}
     </div>
   )
-}
-
-/**
- * What the re-balance buys against the plan as it stands, the gain first: how the finish moves, how the heaviest
- * week changes and whether anything stops being late; or that nothing is gained, or that nothing needs to change.
- */
-function gainText(report: RebalanceReport): string {
-  const gain = gainOf(report)
-  if (gain.kind === 'nothing') return m.reschedule_gain_nothing()
-  if (gain.kind === 'none') return m.reschedule_gain_none()
-  const day = report.finish ? fmtDay(dayOf(report.finish)) : ''
-  const ends =
-    gain.days === null
-      ? null
-      : gain.days < 0
-        ? m.reschedule_gain_sooner({ count: -gain.days, day })
-        : gain.days > 0
-          ? m.reschedule_gain_later({ count: gain.days, day })
-          : m.reschedule_gain_same_day({ day })
-  const peak =
-    gain.peak === 0
-      ? m.reschedule_gain_peak_same({ hours: fmtHours(report.peakWeek) })
-      : m.reschedule_gain_peak({ hours: fmtHours(report.peakWeek), before: fmtHours(report.peakWeekBefore) })
-  const onTime = report.lateBefore > 0 && report.late === 0 ? m.reschedule_gain_on_time() : null
-  return [ends, peak, onTime].filter((part) => part !== null).join(' ')
-}
-
-/** A binding fact of the re-balance in the person's language. */
-function reasonText(reason: RebalanceReason): string {
-  switch (reason.kind) {
-    case 'nothing-to-move':
-      return m.reschedule_reason_nothing_to_move()
-    case 'full-weeks':
-      return m.reschedule_reason_full_weeks({ from: fmtShort(dayOf(reason.from)), to: fmtShort(dayOf(reason.to)) })
-    case 'days-off': {
-      const shown = reason.days.slice(0, 6).map((day) => fmtShort(dayOf(day)))
-      return m.reschedule_reason_days_off({ days: `${shown.join(', ')}${reason.days.length > 6 ? ', …' : ''}` })
-    }
-    case 'day-limit': {
-      const shown = reason.days.slice(0, 6).map((day) => fmtShort(dayOf(day)))
-      return m.reschedule_reason_day_limit({
-        hours: fmtHours(reason.hours),
-        days: `${shown.join(', ')}${reason.days.length > 6 ? ', …' : ''}`,
-      })
-    }
-    case 'late':
-      return m.reschedule_reason_late({
-        placed: reason.placed,
-        total: reason.total,
-        deadline: fmtShort(dayOf(reason.deadline)),
-      })
-    case 'no-lab-block':
-      return m.reschedule_reason_no_lab_block({ title: reason.title })
-    case 'limit':
-      return m.reschedule_reason_limit()
-    case 'not-proven':
-      return m.reschedule_reason_not_proven()
-    default:
-      return reason satisfies never
-  }
-}
-
-/** Why a session left its slot, in the person's language. */
-function causeText(cause: MoveCause): string {
-  switch (cause) {
-    case 'not-study-day':
-      return m.reschedule_cause_not_study_day()
-    case 'day-off':
-      return m.reschedule_cause_day_off()
-    case 'outside-hours':
-      return m.reschedule_cause_outside_hours()
-    case 'taken':
-      return m.reschedule_cause_taken()
-    case 'past':
-      return m.reschedule_cause_past()
-    case 'pace':
-      return m.reschedule_cause_pace()
-    default:
-      return cause satisfies never
-  }
 }
 
 /** What an option would bring, in a line: the end, what fits, and how heavy the weeks get. */

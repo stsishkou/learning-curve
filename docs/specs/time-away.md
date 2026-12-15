@@ -67,14 +67,70 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   entry; any other change of it is refused with a pointer to `day.save`.
   Pin: `packages/plan-domain/src/core/away-events.test.ts` "patching its title and days saves the entry"
   Pin: `packages/plan-domain/src/core/away-events.test.ts` "it stays in «Личное» with its kind, and cannot be split, detached or taken from its repeats"
-- **TA-entry-names** (holds) The content's holidays carry names and keep their `holiday-<day>` ids, so an edit that took
-  one back still applies.
+- **TA-entry-names** (holds) The content's holidays and the labels it names carry names and keep their `holiday-<day>`
+  ids, so an edit that took one back still applies: 31 Dec 2026 is the label «Канун Нового года», 8 Mar 2027 the
+  holiday «Международный женский день».
   Pin: `packages/plan-content/src/schedule.test.ts` "the plan’s holidays are days set apart with their names, kept by the ids edits know them by"
+  Pin: `packages/plan-content/src/schedule.test.ts` "31 Dec is a working day with a name, and on 8 Mar, a holiday, no session is planned"
+  Why: the owner, 14 Dec: 31 Dec is "a working day in Belarus, one hour shorter"; 8 Mar 2027 is "an official day off".
 - **TA-entry-elsewhere** (holds) Time away kept in a course's calendar (a busy all-day event or a personal event that
   does not repeat) is offered a move to «Личное» and never moved unasked.
   Pin: `packages/plan-domain/src/core/away.test.ts` "a busy all-day event or a personal event of a course is offered"
   Pin: `modules/planner/src/pages/planner/ui/AwayElsewhereBar.stories.tsx` "OffersAMoveToPersonal"
   Why: the owner, 9 Dec, via the research §6.1 stage 4: "never moved silently".
+
+## Sessions on new time away
+
+- **TA-ask-event** (holds) A busy whole day added in the event form over open sessions asks what to do with them as
+  Days off does (RB-ask-on-day-off), on every day of it when it repeats, and the event and the chosen moves are one
+  change.
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const ABusyWholeDayAsksFirstToReBalance"
+  Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const ARepeatingBusyDayAsksAboutEachOfItsDays"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a busy whole day added by hand takes its slide or its moves in the same change"
+  Why: the owner, 14 Dec (v2, ruling 8), and the index's gap "A busy all-day event typed by hand in the event form does
+  not ask".
+- **TA-ask-without-form** (holds) A change made without a form that newly keeps study off days with open sessions is
+  stored only after the same ask: a busy whole day or a day set apart dragged, resized or re-dated (the ask opens on
+  the drop), a repeat moved, «Можно учиться» turned off, a kind's default changed in Settings, «Ещё болею»; Cancel
+  keeps nothing, and the change and the chosen moves are one step.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ADayMovedOntoSessionsAsks"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StudyTurnedOffAsks"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AKindKeptOffInSettingsAsks"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StillSickAsks"
+  Pin: `modules/planner/src/shared/ui/day-off/DayOffAskDialog.stories.tsx` "export const LeavesOrCancels"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "study turned off on a whole day, a repeat moved one day, and a kind kept off by default carry them too"
+  Why: the owner, 14 Dec (v2, ruling 8): the planner asks whenever a new day off lands on open sessions.
+- **TA-ask-kept-day** (holds) A whole day of the connected calendar kept over open sessions opens its form filled in,
+  with the ask; over none it is kept at once.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const KeepingADayOverSessionsOpensItsForm"
+- **TA-ask-import** (holds) Days imported from a file ask once over all the days picked, and the moves ride on the last
+  change that can carry them.
+  Pin: `modules/planner/src/features/plan-settings/ui/ImportAwayDialog.stories.tsx` "export const AsksOnceOverAllTheDays"
+  Pin: `modules/planner/src/shared/ui/day-off/asked.test.ts` "what was chosen rides on one change: as it is alone, as moves on the last that can carry it among several"
+- **TA-ask-moves** (holds) The moves that ride on such a change are open single sessions, each moved once, onto a day
+  its course still studies on; a change that keeps no new day off takes none.
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "moves are for open single sessions, each once, never onto a day kept off"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "after midnight inside the evening's window it is the evening's study, for a re-balance and a day off alike"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "a change that keeps no new day off takes neither"
+- **TA-ask-sittings** (holds) The sessions a re-balance puts in sittings ride on the same change as its moves,
+  each split as `event.split` splits it, with every part on a day its course still studies on; a session is moved
+  or split, never both, and neither rides with a slide.
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "the days carry the re-balance's sittings too, each split as event.split splits it, in the same step"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a day off under a two-hour session stores its sittings with the day, and no session is left on it"
+  Pin: `modules/planner/src/shared/ui/day-off/rebalance.test.ts` "a course's sittings are kept with its moves, and the next course is asked on the plan with them"
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "a day off and a busy whole day carry their slide or the moves and sittings of a re-balance, never both"
+  Why: storing only the moves left a split session on the new day off while another moved to make room for it
+  (final review of v2, 15 Dec; the ruling: the ask stores what the re-balance found, splits included).
+- **TA-ask-new-days** (holds) Only days a change newly keeps study off ask, and only about the open sessions on them,
+  a skipped one being settled: a day already set apart, a label and a day where study may happen ask nothing, so
+  renaming an entry asks nothing.
+  Pin: `packages/plan-domain/src/core/slide.test.ts` "a day already kept off, a label, a free day and a day open to study land on nothing new"
+  Pin: `packages/plan-domain/src/core/slide.test.ts` "a skipped session is settled: a new day off does not land on it"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ANameOnlyChangeAsksNothing"
+- **TA-ask-fresh** (holds) The ask is worked out again whenever the days or the days counted as days off change, and
+  a choice holds only for the days it was made on.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ADayOffSwitchAsksAgain"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OtherDaysAskAfresh"
 
 ## The switches
 
@@ -82,7 +138,9 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   here": a holiday, a day off, sick leave and a vacation are a day off without study, a label is neither and lets
   study in, and a busy whole day keeps study off without being a day off.
   Pin: `packages/plan-domain/src/core/away.test.ts` "each kind has its defaults: a day set apart is a day off without study, a label and a busy day are neither"
-  Why: the owner, 9 Dec (research §7): two planner-only switches with per-kind defaults in Settings.
+  Why: the owner, 9 Dec (research §7): two planner-only switches with per-kind defaults in Settings; 14 Dec (v2,
+  rulings 6 and 7): "A holiday lowers the week's budget, as today." "A busy whole day blocks study and keeps the
+  budget, as today."
 - **TA-switch-override** (holds) Settings change a kind for every item that does not say otherwise, and an item (an
   entry, or an event of time away) may override either switch; the kind's defaults again are no edit.
   Pin: `packages/plan-domain/src/core/away.test.ts` "an item overrides its kind, and Settings change a kind for every item that does not"
@@ -100,11 +158,17 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 
 ## Out to calendar apps
 
-- **TA-export-category** (holds) Time away goes out to a calendar file, Google and Outlook as busy or free with its
-  kind as a category (Outlook's categories, a file's `CATEGORIES`), never as out of office; a session gets none.
+- **TA-export-category** (holds) Time away goes out to a calendar file, Google and Outlook with its kind as a category
+  (Outlook's categories, a file's `CATEGORIES`), the Russian title of its kind, never as out of office; a session gets
+  none.
   Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "a calendar file gives it a category and the planner’s own properties; a session gets neither"
   Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "Outlook gets a category, busy or free only, and the switches in one property of its own"
-  Why: the owner, 9 Dec (research §7): busy or free plus a category outward, never out of office.
+  Why: the owner, 9 Dec (research §7): a category outward, never out of office; 14 Dec: the categories stay Russian
+  and are never renamed.
+- **TA-export-busy** (holds) A day set apart goes out busy and a label free, whatever its two switches say; an event of
+  time away goes out as its own busy or free.
+  Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "an entry goes out busy and a label free, whatever its switches say; the planner still reads them"
+  Why: the owner, 14 Dec: "The planner's switches … never change what another calendar sees."
 - **TA-export-private** (holds) The switches go out only where the app keeps them for us: `X-LC-*` properties of a
   file, Google's private extended properties, one Outlook extended property.
   Pin: `packages/plan-domain/src/sync/away-marks.test.ts` "Google keeps the kind and the switches in private properties"

@@ -4,6 +4,7 @@ import type { Solve } from '@lc/plan-domain/rebalance'
 import type { BusyFeedReader } from './busy'
 import type { CalendarConnector, CalendarSignIn, CalendarTokens } from './calendar'
 import type { Clock } from './clock'
+import type { CoursePages } from './course-pages'
 import type { FocusFeed, FocusStore } from './focus'
 import type { HostRules } from './host'
 import type { PlanLibrary } from './library'
@@ -16,6 +17,7 @@ export type { BusyFeedReader } from './busy'
 export {
   CalendarAuthError,
   CalendarNameTaken,
+  type AccountReader,
   type CalendarAdapter,
   type CalendarConnector,
   type CalendarProblem,
@@ -27,6 +29,7 @@ export {
   type SignInProblem,
 } from './calendar'
 export type { Clock } from './clock'
+export type { CoursePages, FetchedPage, FetchFailure } from './course-pages'
 export type { FocusFeed, FocusStore } from './focus'
 export type { HostRules } from './host'
 export type { PlanLibrary } from './library'
@@ -50,6 +53,8 @@ export interface PlanPorts {
   /** Each person's session notes, apart from the plan */
   readonly notes: NotesStore
   readonly busy: BusyFeedReader
+  /** The pages of course sites, read when the person asks New course to fill a course in */
+  readonly coursePages: CoursePages
   /** The LP solver a re-balance runs on */
   readonly solve: Solve
   /** Every calendar app the plan can be kept in */

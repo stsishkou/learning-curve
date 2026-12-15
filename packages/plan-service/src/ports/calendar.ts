@@ -1,5 +1,13 @@
 import type { CalendarProvider, Plan, UserId } from '@lc/plan-domain'
-import type { RemoteEvent, SyncCalendarRow, SyncRow, SyncState, Written } from '@lc/plan-domain/sync'
+import type {
+  AccountCalendar,
+  AccountEvent,
+  RemoteEvent,
+  SyncCalendarRow,
+  SyncRow,
+  SyncState,
+  Written,
+} from '@lc/plan-domain/sync'
 
 /** An event as the app stored it: its id there and its version. */
 export interface Saved {
@@ -46,6 +54,21 @@ export interface CalendarAdapter {
 }
 
 /**
+ * Reads the calendars a connection's account has of its own, and their events, for the planner to show them
+ * read-only (From the app). It writes nothing. A call the app refuses rejects with the app's own error, which the
+ * connector's `problemOf` names.
+ */
+export interface AccountReader {
+  /** The account's own calendars, the planner's copies among them; calendars others shared with it are left out */
+  readonly calendars: () => Promise<readonly AccountCalendar[]>
+  /**
+   * The events of calendar `id` that touch the stretch between two Minsk wall-clock moments, each repeat of a series
+   * on its own, cancelled ones left out, sorted by start; `missing` when the calendar is gone.
+   */
+  readonly events: (id: string, from: number, to: number) => Promise<readonly AccountEvent[] | 'missing'>
+}
+
+/**
  * How a calendar app signs a person in: OAuth 2.0 with the authorization code, PKCE and the person's own client.
  * Where a host sets the client is the host's business, not the app's.
  */
@@ -61,6 +84,13 @@ export interface OAuthConfig {
   readonly scopeOnToken: boolean
   /** Whether the scope a sign-in granted covers the calendars */
   readonly granted: (scope: string) => boolean
+  /**
+   * The scope of a sign-in that also reads the account's own calendars, asked only when the person wants them shown;
+   * absent where `scope` already reads them
+   */
+  readonly readScope?: string | undefined
+  /** Whether the scope a sign-in granted lets the connection read the account's own calendars */
+  readonly reads: (scope: string) => boolean
 }
 
 /**
@@ -118,6 +148,8 @@ export interface CalendarConnector {
   readonly auth: OAuthConfig
   /** The app's calls, with `token` giving an access token, a new one when `renew` is set */
   readonly adapter: (token: (renew: boolean) => Promise<string>, timeZone: string) => CalendarAdapter
+  /** The app's reading calls for the account's own calendars, with `token` as for `adapter` */
+  readonly reader: (token: (renew: boolean) => Promise<string>, timeZone: string) => AccountReader
   /** The problem the planner explains for an error of the app's API; null for an error it does not know */
   readonly problemOf: (err: unknown) => CalendarProblem | null
   /**
@@ -143,6 +175,8 @@ export interface CalendarConnection {
   readonly account: string | null
   /** When it was signed in; null once it was disconnected */
   readonly connectedAt: number | null
+  /** Its sign-in lets it list and read the account's own calendars (`OAuthConfig.reads`) */
+  readonly reads: boolean
 }
 
 /**
@@ -165,19 +199,24 @@ export interface CalendarSignIn {
   readonly saveClient: (provider: CalendarProvider, id: string, secret: string) => Promise<void>
   /**
    * The app's sign-in page for the client, coming back to `redirect` with a code, for the connection `connection`
-   * or, when null, for an account not connected yet. Starts a one-time sign-in, which expires unless `finishConnect`
-   * finishes it soon. Rejects with `CalendarAuthError` `client` when no client is known. Called only where the store
-   * can be written.
+   * or, when null, for an account not connected yet. With `reads`, or for a connection that reads already, it asks
+   * for `readScope` too. Starts a one-time sign-in, which expires unless `finishConnect` finishes it soon. Rejects
+   * with `CalendarAuthError` `client` when no client is known. Called only where the store can be written.
    */
-  readonly connectAddress: (provider: CalendarProvider, redirect: string, connection: string | null) => Promise<string>
+  readonly connectAddress: (
+    provider: CalendarProvider,
+    redirect: string,
+    connection: string | null,
+    reads: boolean,
+  ) => Promise<string>
   /**
-   * The sign-in the app's page came back from with `state`: the connection it was started for, null for a new one.
-   * Null when no such sign-in was started or it expired.
+   * The sign-in the app's page came back from with `state`: the connection it was started for, null for a new one,
+   * and whether it asked to read the account's calendars. Null when no such sign-in was started or it expired.
    */
   readonly pending: (
     provider: CalendarProvider,
     state: string,
-  ) => Promise<{ readonly connection: string | null } | null>
+  ) => Promise<{ readonly connection: string | null; readonly reads: boolean } | null>
   /**
    * Finishes the sign-in `connectAddress` started and keeps the account: under the connection that already has its
    * address, else the one the sign-in was started for while that one's address is unknown or the same, else a new

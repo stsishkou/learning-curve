@@ -2,6 +2,8 @@
 // behind the `CalendarConnector` port.
 import { addDays, parseLocal, toMinsk } from '@lc/plan-domain'
 import {
+  accountCalendarOfOutlook,
+  accountEventOfOutlook,
   isGoneRepeat,
   OUTLOOK_SCOPES,
   outlookBody,
@@ -13,6 +15,7 @@ import {
 } from '@lc/plan-domain/sync'
 import {
   CalendarNameTaken,
+  type AccountReader,
   type CalendarAdapter,
   type CalendarConnector,
   type Saved,
@@ -132,6 +135,31 @@ function outlookAdapter(api: OutlookCalendarApi, timeZone: string): CalendarAdap
   }
 }
 
+/** A plan wall-clock moment as the UTC instant Graph takes for the ends of a range. */
+const instantOf = (wall: number) => new Date(wall - toMinsk(0)).toISOString()
+
+/**
+ * The account's own calendars and their events, which `Calendars.ReadWrite` already reads. A calendar is the
+ * account's own when its owner is the default calendar's.
+ */
+function outlookReader(api: OutlookCalendarApi): AccountReader {
+  return {
+    calendars: async () => {
+      const listed = await api.listCalendars()
+      const owner = listed.find((c) => c.isDefaultCalendar)?.owner?.address ?? (await api.owner())
+      return listed.flatMap((calendar) => accountCalendarOfOutlook(calendar, owner) ?? [])
+    },
+    events: async (id, from, to) => {
+      const items = await api.shownView(id, instantOf(from), instantOf(to))
+      if (items === 'missing') return items
+      return items
+        .flatMap((item) => accountEventOfOutlook(item) ?? [])
+        .filter((event) => event.s < to && event.e > from)
+        .toSorted((a, b) => a.s - b.s)
+    },
+  }
+}
+
 /** Microsoft's sign-in errors the planner explains, by the AADSTS code its description starts with. */
 const SIGN_IN_PROBLEMS: Readonly<Record<string, SignInProblem>> = {
   // The registration lets in its own directory only, and the planner signs in through `/common`.
@@ -174,8 +202,11 @@ export const outlookConnector: CalendarConnector = {
     page: { response_mode: 'query', prompt: 'select_account' },
     scopeOnToken: true,
     granted: (scope) => /calendars\.readwrite/i.test(decodeURIComponent(scope)),
+    // `Calendars.ReadWrite` reads every calendar of the account's own: no second sign-in.
+    reads: () => true,
   },
   adapter: (token, timeZone) => outlookAdapter(new OutlookCalendarApi(token, outlookZone(timeZone)), timeZone),
+  reader: (token, timeZone) => outlookReader(new OutlookCalendarApi(token, outlookZone(timeZone))),
   signInProblemOf: (_error, description) => SIGN_IN_PROBLEMS[/^AADSTS(\d+)\b/.exec(description)?.[1] ?? ''] ?? null,
   accountOf: ({ access }) => ownerOf(access),
   problemOf: (err) => {

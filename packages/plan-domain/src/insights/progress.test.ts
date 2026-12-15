@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest'
 
-import { parseLocal } from '../core/dates'
+import { parseLocal, ymd } from '../core/dates'
+import { shownPlan } from '../core/edits'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
+import { paceForecast } from './forecast'
 import { PROGRESS_DAYS, studyProgress } from './progress'
+import { studyStreak, weekStreak } from './streak'
 
 const NOW = parseLocal('2026-12-02T18:00')
 
@@ -90,4 +93,45 @@ test('the fixture plan has a day to finish on and a run of study days', () => {
   expect(progress.planned).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   expect(progress.finish).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   expect(progress.streak).toBeGreaterThan(0)
+})
+
+test('the progress carries the run of weeks as the streak counts it (REW-mac-weeks)', () => {
+  const progress = studyProgress(fixturePlan, fixtureNow)
+  expect(progress.weeks).toBe(weekStreak(fixturePlan, fixtureNow).current)
+  expect(progress.weeks).toBeGreaterThan(0)
+  expect(studyProgress(plan([]), NOW).weeks).toBe(0)
+})
+
+test('the run of weeks leaves out hidden calendars, as Progress shows it (REW-mac-weeks)', () => {
+  // Each week does its 2 h of «course» and leaves the 4 h of the hidden «parked» open.
+  const weeks = ['2026-11-16', '2026-11-23', '2026-11-30'].flatMap((monday) => [
+    event(`c${monday}`, `${monday}T10:00`, `${monday}T12:00`, { done: true }),
+    event(`p${monday}`, `${monday}T13:00`, `${monday}T17:00`, { calendar: 'parked' }),
+  ])
+  const progress = studyProgress(plan(weeks), NOW)
+  expect(progress.weeks).toBe(weekStreak(shownPlan(plan(weeks)), NOW).current)
+  expect(progress.weeks).toBe(3)
+})
+
+test('the forecast and the run of study days leave out hidden calendars too, as Progress shows it', () => {
+  // «course» was studied on 1 and 2 December and ends on the 3rd; the hidden «parked» was studied on 30 November
+  // and goes on to the 19th.
+  const whole = plan([
+    event('c1', '2026-12-01T10:00', '2026-12-01T11:00', { done: true }),
+    event('c2', '2026-12-02T10:00', '2026-12-02T11:00', { done: true }),
+    event('c3', '2026-12-03T10:00', '2026-12-03T11:00'),
+    event('p0', '2026-11-30T10:00', '2026-11-30T11:00', { calendar: 'parked', done: true }),
+    ...Array.from({ length: 10 }, (_, i) =>
+      event(`p${i + 1}`, `2026-12-${10 + i}T10:00`, `2026-12-${10 + i}T11:00`, { calendar: 'parked' }),
+    ),
+  ])
+  const shown = shownPlan(whole)
+  const progress = studyProgress(whole, NOW)
+  const forecast = paceForecast(shown, NOW)
+  expect(progress.streak).toBe(studyStreak(shown, NOW).current)
+  expect(progress.planned).toBe(forecast.planned === null ? null : ymd(forecast.planned))
+  expect(progress.finish).toBe(forecast.finish === null ? null : ymd(forecast.finish))
+  // Counted on the whole plan, the hidden course would show in both.
+  expect(studyStreak(whole, NOW).current).not.toBe(progress.streak)
+  expect(paceForecast(whole, NOW).planned).not.toBe(forecast.planned)
 })

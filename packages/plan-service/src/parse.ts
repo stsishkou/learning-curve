@@ -20,6 +20,8 @@ const MAX_WINDOW = 62 * DAY
 const MAX_CLIENT = 300
 /** The most plan calendars one choice names */
 const MAX_CHOSEN = 200
+/** The longest calendar id an app hands out, with room: Graph's run to about two hundred characters */
+const MAX_ID = 512
 
 const record = (value: unknown): Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) throw new Error('An object is required')
@@ -41,6 +43,12 @@ const fields = (value: unknown): Record<string, unknown> =>
 export function parseChanges(input: unknown): PlanChange[] {
   if (!Array.isArray(input) || !input.length) throw new Error('Changes are required')
   return input.map(parseChange)
+}
+
+/** The changes of a preview with the revision of the plan they were worked out on. */
+export function parseChangesOver(input: unknown): { changes: PlanChange[]; over: string } {
+  const { changes, over } = fields(input)
+  return { changes: parseChanges(changes), over: text(over, 'The revision') }
 }
 
 /** A step of the history to move to: a whole number from 0. */
@@ -67,6 +75,12 @@ export function parseBusyAddress(input: unknown): string | null {
   const valid = typeof input === 'string' ? feedAddress(input) : null
   if (!valid) throw new Error('An https or webcal address of an iCal file is required')
   return valid
+}
+
+/** A course address to read: any string; whether it is a web address is the read's to say. */
+export function parseIntakeAddress(input: unknown): string {
+  // The service refuses what is no address as an answer the person reads in their language, so nothing throws here.
+  return typeof input === 'string' ? input : ''
 }
 
 /** A file of the library and, optionally, one of its versions. */
@@ -135,8 +149,9 @@ export function parseCalendarChoices(input: unknown): {
   connection: string
   calendars: Record<string, CalendarChoice>
   sendNew: boolean
+  shown: string[]
 } {
-  const { connection, calendars, sendNew } = fields(input)
+  const { connection, calendars, sendNew, shown } = fields(input)
   if (typeof sendNew !== 'boolean' || typeof calendars !== 'object' || calendars === null) {
     throw new Error('Calendar choices are required')
   }
@@ -148,7 +163,10 @@ export function parseCalendarChoices(input: unknown): {
     if (!known || !id) throw new Error('Calendar choices are required')
     chosen[id] = known
   }
-  return { connection: parseConnection(connection), calendars: chosen, sendNew }
+  if (!Array.isArray(shown) || shown.length > MAX_CHOSEN) throw new Error('The shown calendars are required')
+  const ids = shown.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= MAX_ID)
+  if (ids.length !== shown.length) throw new Error('The shown calendars are required')
+  return { connection: parseConnection(connection), calendars: chosen, sendNew, shown: ids }
 }
 
 /**

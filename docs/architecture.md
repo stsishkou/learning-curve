@@ -100,7 +100,8 @@ Its `src/` is cut into areas, each with its own `index.ts` and its own entry in 
 | `./rebalance` | `rebalance` | the room, the neutral `LpModel`, placement, the report | core |
 | `./focus` | `focus` | the shared stopwatch: its state and commands, the rhythm, the Focus queue, what Finish logs, the protocol a device speaks | core |
 | `./notes` | `notes` | session notes: their sections, the sessions they are connected to, the Markdown files they export and import | core |
-| `./fixtures` | `fixtures` | a frozen copy of the generated plan, for tests and stories | anything in the package |
+| `./intake` | `intake` | reading a course page: the providers and their terms, robots, which addresses may be fetched, a reader per provider, the draft New course gets | core |
+| `./fixtures` | `fixtures` | a frozen copy of the generated plan, and recorded course pages, for tests and stories | anything in the package |
 
 `protocol` imports `insights` because the guide reports accuracy. The fixtures are a JSON file, not the courses, so editing
 a course never changes a test.
@@ -108,14 +109,17 @@ a course never changes a test.
 ### plan-service: the application layer
 
 - **Ports** (`src/ports/`): the interfaces every store and outside service implements: `PlanRepository`, `PlanLibrary`,
-  `SyncStateStore`, `PrivateSettings`, `BusyFeedReader`, the LP solver, `CalendarConnector`, `Clock`, `HostRules`. Each says
+  `SyncStateStore`, `PrivateSettings`, `BusyFeedReader`, `CoursePages`, the LP solver, `CalendarConnector`, `Clock`,
+  `HostRules`. Each says
   what every implementation guarantees. `PlanPorts` is the set a composition root passes in.
-- **Use cases** (`src/services/`): `createPlanServices(ports)` builds the plan, library, busy-time, re-balance and
-  calendar-sync services. A use case takes the `Actor` (who the call is for; today `LOCAL_ACTOR`), resolves the plan,
+- **Use cases** (`src/services/`): `createPlanServices(ports)` builds the plan, library, busy-time, re-balance,
+  calendar-sync, focus, notes and intake services. A use case takes the `Actor` (who the call is for; today `LOCAL_ACTOR`), resolves the plan,
   asks `accessOf` what the actor may do and writes only when the host is writable.
 - **Failures are values**: a call answers `Result<T, PlanFailure>`, never throws for an expected case. `signed-out` is 401,
-  `forbidden` 403, `not-found` 404, `conflict` 409, `invalid` 422; `apps/web/src/server/respond.ts` is the one mapping to HTTP.
-  A save that meets a moved revision is retried once on a fresh read; only a second conflict is reported.
+  `forbidden` 403, `not-found` 404, `conflict` 409, `stale` 412, `invalid` 422; `apps/web/src/server/respond.ts` is the
+  one mapping to HTTP. A save that meets a moved revision is retried once on a fresh read; only a second conflict is
+  reported. Changes a person saw worked out on a view are stored `over` its revision (`ApplyOptions`): once the plan
+  has moved on they are `stale` and nothing is stored, retry or not, since what was shown no longer holds.
 - **Parsers** (`src/parse.ts`): read each use case's input from untrusted JSON, with the messages a person sees.
 - **`./testing`**: the contract suites of every port (`describePlanRepository`, …) and `createMemoryPorts`, an in-memory
   `PlanPorts`. Every adapter runs them, so a new store is correct when the suites pass.
@@ -124,7 +128,8 @@ a course never changes a test.
 
 One entry per adapter, so a host takes what it needs: `./fs` (plans, library, settings and sync state as files; the **only
 writer** of the data files, atomically), `./ical` (the busy calendar), `./highs` (the solver), `./google`, `./outlook` (the
-calendar apps), and `./local`, which wires all of them into one `PlanPorts` for a checkout. `scripts/build-plan.ts` is
+calendar apps), `./course-pages` (course pages over HTTPS, refusing private addresses when the socket connects), and
+`./local`, which wires all of them into one `PlanPorts` for a checkout. `scripts/build-plan.ts` is
 `pnpm run plan`. The data directory is injected (`findDataDir`, or `PLAN_DATA_DIR`), never read from a global.
 
 ### plan-content
@@ -140,13 +145,16 @@ client of it, and a client holds no planning rule:
 | Client | Where | Owns | Never holds | Reached by |
 |---|---|---|---|---|
 | The web app | `apps/web` in a browser | the planner's whole UI | — | the server's address |
+| The phone's browser | Safari on an iPhone, through Tailscale Serve ([phone.md](phone.md)) | nothing: it is the web app at a phone's width | a copy of the plan, a client check of its own | the Mac's `https://<mac>.<tailnet>.ts.net` |
 | The desktop window | `apps/desktop` (Tauri, Rust) | a window, the address built into it, links in and out | a server, a copy of the plan, a UI of the planner | `learningcurve-planner://open[?event=<uid>]` |
-| The menu-bar app | `apps/apple` (Swift) | the stopwatch's screens and reminders; where "open the planner" goes | a stopwatch of its own, a plan rule | `learningcurve://focus[?session=<uid>]` |
+| The menu-bar app | `apps/apple` (Swift) | the stopwatch's screens and reminders; where "open the planner" goes; a line or a browser tab's link for a note; keeping the Mac awake on power | a stopwatch of its own, a plan rule, a note's text | `learningcurve://focus[?session=<uid>]` |
 | A watch app (planned) | a second target over `FocusKit` | the stopwatch on the wrist | the same | not decided |
 
 - **The desktop window is the web app, not a second UI.** It loads the planner from the server, so a feature built for
   the browser is in the window on its next reload, and nothing in `apps/web` or `modules/*` knows the window exists.
   Its address is fixed when it is built (WIN-address): the local planner for a local build, a deployed one otherwise.
+- **The phone is the web app too.** What it shows first follows the viewport's width, never the client
+  (PH-width-only), so a narrow window on the Mac shows the same home as the phone.
 - **One client opens another through a link, never through shared code.** The Rust crate, the Swift package and the
   TypeScript workspace share only the two link formats, each written in its spec (`docs/specs/planner-window.md`,
   `docs/specs/desktop-app.md`). A link names what to show, never a server: WIN-link.
@@ -184,7 +192,7 @@ router, or where data comes from. The app passes that in, in four groups:
 <PlannerPage
   plan={{ view, change, changeAll, travel, trimHistory }}   // the PlanView the app loaded, and how to change it
   url={{ search, onSearchChange }}                          // URL state: the app owns the router
-  abilities={{ library, rebalance, busy, sync, focus }}     // what this host can do; an absent one hides its UI
+  abilities={{ library, rebalance, intake, busy, sync, focus }}  // what this host can do; an absent one hides its UI
   slots={{ renderExport, commands }}                        // the host's own UI: another module, palette entries
 />
 ```
@@ -259,6 +267,17 @@ A folder with its own public entry is the default. It becomes a package only whe
 - **Something read from outside the plan** (the person's own calendar): fetched and parsed by an adapter (`plan-data/ical`)
   behind the `BusyFeedReader` port, offered by the busy-time service, and passed to the module as a prop with a `load`
   callback. It never becomes a `PlanChange`; a local setting such as its address lives in the untracked `data/local.json`.
+  The account calendars a connection shows are read the same way: `CalendarConnector.reader` answers the
+  `AccountReader` port (contract `describeAccountReader`), the calendar-sync service keeps each read in
+  `data/account-calendars.json`, and the `others` service offers them to the owner alone; re-balance takes their busy
+  time untitled. The web server reads every ten minutes (`apps/web/src/server/reading.ts`); the MCP server never reads
+  and uses what was kept. Rules: `docs/specs/calendar-sync-from.md`.
+- **A page of the open web** (a course page New course fills its list from): which sites, robots and the readers are
+  pure, in `plan-domain/src/intake`; `IntakeService` checks the list and robots before every page and each redirect and
+  counts the pages; the fetcher (`plan-data/course-pages`, behind `CoursePages`) only fetches, with the address guard at
+  connect time. The answer is a draft for the form, never a `PlanChange`; the module takes it as `abilities.intake`, and
+  an agent as the read-only MCP tool `read_course`. Tests read recorded pages (`intakePages` in the fixtures), never the
+  network. Rules: `docs/specs/intake.md`.
 - **Work that needs a heavy library** (re-balancing with the HiGHS solver): the rules and the model are pure, in
   `plan-domain/rebalance`; the library is an injected function (`planRebalance` asks for a `solve`, so the domain imports no
   solver, and its tests pass a fake); `plan-data/highs` supplies the real one through `PlanPorts.solve`; the re-balance
@@ -288,7 +307,11 @@ A folder with its own public entry is the default. It becomes a package only whe
   (sections, connected sessions, the Markdown files of an export) are pure, in `plan-domain/src/notes`, with the parsers
   and fixtures of what a client sends (`/api/notes`, `/api/notes/session`, `/api/notes/append`, `/api/notes-export`,
   `/api/notes-import`); `NotesService` decides who reads and writes. A device adds one line with `/api/notes/append`
-  and never sends a whole note, so it needs no rule of the note's layout. Rules: `docs/specs/session-notes.md`.
+  and never sends a whole note, so it needs no rule of the note's layout; an agent adds one the same way, with the MCP
+  tool `add_to_note`, and nothing rewrites a note but the person. Each write keeps the text it replaces as a version in
+  `data/note-versions.json`, a file of its own so the notes file stays small; a cleared note is its last version, and
+  the rules of how often, how long and how many (`plan-domain/src/notes/versions.ts`) are pure, run by the port's
+  `changeVersions`. Rules: `docs/specs/session-notes.md`.
 - **A shared dependency version**: the `catalog` in `pnpm-workspace.yaml`, referenced as `catalog:`.
 - **A backend** comes in as another directory under `apps/` with its own `Dockerfile`. Nx runs any project with a
   `package.json` or `project.json`, so a Python service takes part in `nx affected` like the TypeScript ones. A contract
@@ -302,8 +325,12 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/edits.json` | `plan-data/fs` | yes; the owner's manual edits |
 | `packages/plan-data/data/history.json` | `plan-data/fs` | no; undo and redo steps |
 | `packages/plan-data/data/focus.json` | `plan-data/fs`, for the web server only | no; the shared stopwatch, its rhythm and the place in it |
-| `packages/plan-data/data/notes.json` | `plan-data/fs`, for the web server only | no; the owner's session notes |
+| `packages/plan-data/data/notes.json` | `plan-data/fs`, for the web server and the MCP server | no; the owner's session notes |
+| `packages/plan-data/data/note-versions.json` | `plan-data/fs` | no; the notes' versions and Deleted notes, 30 days |
+| `packages/plan-data/data/notes.lock` | `plan-data/fs` | no; there while a write of the notes runs, in any process |
+| `packages/plan-data/data/*.json.corrupt` | `plan-data/fs` | no; a notes or versions file that could not be read, kept before a write replaced it |
 | `packages/plan-data/data/sync.json` | `plan-data/fs` | no; calendar sync state and choices, per connection |
+| `packages/plan-data/data/account-calendars.json` | `plan-data/fs` | no; the last read of each connection's shown calendars, owner-only (0600), dropped on sign-out |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |
 | `packages/plan-data/data/library/` | `plan-data/fs` | no; plan files with versions |

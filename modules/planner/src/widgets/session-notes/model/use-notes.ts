@@ -17,6 +17,8 @@ export interface Notes {
   canWrite: boolean
   save: (key: string, markdown: string, revision: number) => Promise<NoteSaved>
   append: (uid: string, section: NoteSection, text: string) => Promise<SessionNote>
+  /** Makes a version the note's text again; absent where the host keeps no versions or they cannot be changed */
+  restore?: ((key: string, revision: number) => Promise<SessionNote>) | undefined
   source: NotesSource
 }
 
@@ -31,6 +33,7 @@ export function useNotes(source: NotesSource | undefined): Notes | null {
   if (!source) return null
   const keep = (key: string, note: SessionNote | { removed: number }) =>
     setWritten((prev) => new Map(prev).set(key, note))
+  const { restore } = source
   return {
     byKey,
     canWrite: source.canWrite,
@@ -46,5 +49,14 @@ export function useNotes(source: NotesSource | undefined): Notes | null {
       keep(note.key, note)
       return note
     },
+    ...(restore && source.canWrite
+      ? {
+          restore: async (key: string, revision: number) => {
+            const note = await restore(key, revision)
+            keep(note.key, note)
+            return note
+          },
+        }
+      : {}),
   }
 }

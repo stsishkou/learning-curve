@@ -33,6 +33,11 @@ export interface PlannerPlan {
   change: (change: PlanChange) => Promise<void>
   /** Stores the changes of an update in order, all or none. Resolves once `view` is fresh. */
   changeAll: (changes: readonly PlanChange[]) => Promise<void>
+  /**
+   * Stores the changes of a preview worked out on `view` at revision `over`, all or none: `stale`, storing nothing,
+   * when the plan was written since. Resolves once `view` is fresh. A host without revisions leaves it out.
+   */
+  changeOver?: ((changes: readonly PlanChange[], over: string) => Promise<'stored' | 'stale'>) | undefined
   /** Moves the plan to a point of its history: 0 is before the first change. Resolves once `view` is fresh. */
   travel: (cursor: number) => Promise<void>
   /** Keeps only the first change and the current one in the history. Resolves once `view` is fresh. */
@@ -59,6 +64,7 @@ export function usePlanSession({
   view,
   change: onChange,
   changeAll: onChangeAll,
+  changeOver: onChangeOver,
   travel: onTravel,
   trimHistory: onTrimHistory,
 }: PlannerPlan) {
@@ -128,6 +134,23 @@ export function usePlanSession({
     [file, onChangeAll],
   )
 
+  /** Applies the changes of a preview worked out on the plan at `over`; `stale`, storing nothing, when it moved on. */
+  const changeOver = useCallback(
+    async (list: readonly PlanChange[], over: string | undefined): Promise<'stored' | 'stale'> => {
+      if (file || over === undefined || !onChangeOver) {
+        await changeAll(list)
+        return 'stored'
+      }
+      const answer = await onChangeOver(list, over)
+      if (answer === 'stored') {
+        setWarnings([])
+        setJustChanged(true)
+      }
+      return answer
+    },
+    [file, onChangeOver, changeAll],
+  )
+
   const history = useMemo(() => (file ? historyView(file.history) : view.history), [file, view.history])
 
   /** Moves the plan back or forward to a point of the history. */
@@ -163,6 +186,9 @@ export function usePlanSession({
     trash: file ? file.trash : view.trash,
     change,
     changeAll,
+    changeOver,
+    /** The revision of the plan on screen, where the host keeps one; a file has none */
+    revision: file ? undefined : view.revision,
     history,
     travel: go,
     trimHistory: trim,

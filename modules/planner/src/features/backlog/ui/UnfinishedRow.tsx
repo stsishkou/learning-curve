@@ -1,6 +1,6 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { groupBar, hm, parseLocal, type Plan, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
+import { groupBar, hm, nowMinsk, parseLocal, type Plan, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
 import { calendarColor, Dot, Hint } from '@lc/ui'
 
 import { SittingBar, sittingLabel } from '../../../shared/ui'
@@ -20,6 +20,8 @@ interface Props {
   actions?: UnfinishedActions | undefined
   /** `list` inside a card as wide as a column: a heading and full-width rows in place of the row of chips */
   variant?: 'row' | 'list' | undefined
+  /** Every control a 44 px target, for the phone's home (PH-touch) */
+  touch?: boolean | undefined
 }
 
 /** What the drag carries: a drop outside the page, into a text field or another app, gets the title. */
@@ -39,17 +41,18 @@ function summary(group: SessionGroup): string {
  * sitting; dragged onto the grid it moves that sitting there, or books the rest there while nothing is booked.
  * As a list it is a section of the side panel: the hint moves behind a mark and each session takes a full row.
  */
-export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, variant = 'row' }: Props) {
+export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, variant = 'row', touch = false }: Props) {
   if (!groups.length) return null
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color
   const { book, continueNow, goalMet } = actions ?? {}
   const list = variant === 'list'
+  const action = touch ? `${ACTION} inline-flex min-h-11 items-center` : ACTION
   return (
     <section aria-label={m.unfinished_row()} className={list ? 'grid gap-1.5' : 'mb-3 grid gap-1.5'}>
       {list ? (
         <h3 className="flex items-center gap-2 text-[11.5px] font-semibold tracking-wide text-muted uppercase">
           {m.unfinished_row()}
-          <Hint title={m.unfinished_row()} text={m.unfinished_row_hint()} />
+          <Hint title={m.unfinished_row()} text={m.unfinished_row_hint()} touch={touch} />
         </h3>
       ) : (
         <p className="text-[12.5px] text-muted">{m.unfinished_row_hint()}</p>
@@ -67,14 +70,14 @@ export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, varian
                 type="button"
                 draggable={actions !== undefined}
                 data-tip={group.title}
-                className={`-mx-1 grid gap-1 rounded px-1 py-0.5 text-left hover:bg-surface-2 ${actions ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                className={`-mx-1 grid gap-1 rounded px-1 py-0.5 text-left hover:bg-surface-2 ${touch ? 'min-h-11' : ''} ${actions ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 onClick={() => {
                   if (shown) onSelect(shown)
                 }}
                 onDragStart={(ev) => {
                   ev.dataTransfer.effectAllowed = 'move'
                   ev.dataTransfer.setData(TEXT, group.title)
-                  onCarry(group.next ?? restCarry(plan, group))
+                  onCarry(group.next ?? restCarry(plan, group, nowMinsk()))
                 }}
                 onDragEnd={() => onCarry(null)}
               >
@@ -86,19 +89,19 @@ export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, varian
                 <span className="text-muted tabular-nums">{summary(group)}</span>
               </button>
               {actions && (
-                <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+                <span className={`flex flex-wrap gap-x-3 ${touch ? '' : 'gap-y-0.5'}`}>
                   {book && !group.next && (
-                    <button type="button" className={`${ACTION} text-focus`} onClick={() => book(group)}>
+                    <button type="button" className={`${action} text-focus`} onClick={() => book(group)}>
                       {m.sitting_book_rest()}
                     </button>
                   )}
                   {continueNow && (
-                    <button type="button" className={`${ACTION} text-focus`} onClick={() => continueNow(group)}>
+                    <button type="button" className={`${action} text-focus`} onClick={() => continueNow(group)}>
                       {m.sitting_continue_now()}
                     </button>
                   )}
                   {goalMet && !group.next && (
-                    <button type="button" className={`${ACTION} text-done-ink`} onClick={() => goalMet(group)}>
+                    <button type="button" className={`${action} text-done-ink`} onClick={() => goalMet(group)}>
                       {m.sitting_goal_met()}
                     </button>
                   )}

@@ -46,6 +46,28 @@
         }
       }
     },
+    "%lld weeks in a row": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld нед. подряд"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weeks in a row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld semanas seguidas"
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "ru": {
@@ -464,6 +486,28 @@
         }
       }
     },
+    "A link is on the clipboard": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В буфере обмена есть ссылка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link is on the clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay un enlace en el portapapeles"
+          }
+        }
+      }
+    },
     "A second button that also moves the events the move would overlap, each to the end of the one before it.": {
       "localizations": {
         "ru": {
@@ -596,6 +640,28 @@
         }
       }
     },
+    "Add to Resources": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в Ресурсы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Resources"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a Recursos"
+          }
+        }
+      }
+    },
     "Add to the note": {
       "localizations": {
         "ru": {
@@ -684,6 +750,28 @@
         }
       }
     },
+    "Added to Resources": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлено в Ресурсы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to Resources"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadido a Recursos"
+          }
+        }
+      }
+    },
     "Added to the note of %@": {
       "localizations": {
         "ru": {
@@ -728,24 +816,24 @@
         }
       }
     },
-    "Adds a web address under Resources in the note of the session timed or due now: the one given, or the one on the clipboard.": {
+    "Adds a web address under Resources in the note of the session timed or due now: the one given, else the front tab of Safari or a Chromium browser, else the one on the clipboard.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавляет адрес в раздел «Ресурсы» заметки занятия, которое идёт или наступило: данный или из буфера обмена."
+            "value": "Добавляет адрес в раздел «Ресурсы» заметки занятия, которое идёт или наступило: данный, иначе открытую вкладку Safari или браузера на Chromium, иначе из буфера обмена."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds a web address under Resources in the note of the session timed or due now: the one given, or the one on the clipboard."
+            "value": "Adds a web address under Resources in the note of the session timed or due now: the one given, else the front tab of Safari or a Chromium browser, else the one on the clipboard."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade una dirección web en Recursos de la nota de la sesión en curso o la que toca ahora: la indicada o la del portapapeles."
+            "value": "Añade una dirección web en Recursos de la nota de la sesión en curso o la que toca ahora: la indicada, si no la pestaña abierta de Safari o de un navegador Chromium, si no la del portapapeles."
           }
         }
       }
@@ -1305,19 +1393,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Наверстать пропущенную сессию"
+            "value": "Наверстать не отмеченную сессию"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catch up on a missed session"
+            "value": "Catch up on a session not marked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recuperar una sesión perdida"
+            "value": "Recuperar una sesión sin marcar"
           }
         }
       }
@@ -2048,6 +2136,28 @@
         }
       }
     },
+    "From the front tab of %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из открытой вкладки %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the front tab of %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la pestaña abierta de %@"
+          }
+        }
+      }
+    },
     "Fruit fly": {
       "localizations": {
         "ru": {
@@ -2752,6 +2862,28 @@
         }
       }
     },
+    "Looking for the tab…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищу вкладку…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for the tab…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando la pestaña…"
+          }
+        }
+      }
+    },
     "Magic clinger": {
       "localizations": {
         "ru": {
@@ -2823,19 +2955,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущено"
+            "value": "Не отмечено"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed"
+            "value": "Not marked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atrasadas"
+            "value": "Sin marcar"
           }
         }
       }
@@ -2845,19 +2977,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущено в прошлые дни: %lld"
+            "value": "Не отмечено в прошлые дни: %lld"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed on earlier days: %lld"
+            "value": "Not marked on earlier days: %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pendientes de días anteriores: %lld"
+            "value": "Sin marcar de días anteriores: %lld"
           }
         }
       }
@@ -2928,6 +3060,28 @@
         }
       }
     },
+    "Neither the front tab nor the clipboard holds a web address.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ни в открытой вкладке, ни в буфере обмена нет веб-адреса."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neither the front tab nor the clipboard holds a web address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni la pestaña abierta ni el portapapeles contienen una dirección web."
+          }
+        }
+      }
+    },
     "Never": {
       "localizations": {
         "ru": {
@@ -2968,6 +3122,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Siguiente"
+          }
+        }
+      }
+    },
+    "No access to the tabs of %@. To allow it: System Settings → Privacy & Security → Automation → Learning Curve.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к вкладкам %@. Разрешите: Системные настройки → Конфиденциальность и безопасность → Автоматизация → Learning Curve."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access to the tabs of %@. To allow it: System Settings → Privacy & Security → Automation → Learning Curve."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin acceso a las pestañas de %@. Para permitirlo: Ajustes del Sistema → Privacidad y seguridad → Automatización → Learning Curve."
           }
         }
       }
@@ -3346,6 +3522,28 @@
         }
       }
     },
+    "On mains power the Mac does not fall asleep by itself, so the phone reaches the planner over Tailscale; the display may still sleep.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От сети Mac не уснёт сам, и телефон достанет планировщик через Tailscale; экран может гаснуть."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On mains power the Mac does not fall asleep by itself, so the phone reaches the planner over Tailscale; the display may still sleep."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a la corriente, el Mac no se duerme solo y el teléfono llega al planificador por Tailscale; la pantalla puede apagarse."
+          }
+        }
+      }
+    },
     "Open at login": {
       "localizations": {
         "ru": {
@@ -3386,6 +3584,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir en el planificador"
+          }
+        }
+      }
+    },
+    "Open settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes"
           }
         }
       }
@@ -3452,28 +3672,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pasado su momento, la marca deambula despacio alrededor de su sitio, más lejos cuanto más espera."
-          }
-        }
-      }
-    },
-    "Paste link": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вставить ссылку"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste link"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pegar enlace"
           }
         }
       }
@@ -4341,7 +4539,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущена"
+            "value": "Пропущено"
           }
         },
         "en": {
@@ -4354,6 +4552,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Omitida"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reposo"
           }
         }
       }
@@ -4556,6 +4776,28 @@
         }
       }
     },
+    "Stay awake on power": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не засыпать на зарядке"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay awake on power"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dormir con el cargador"
+          }
+        }
+      }
+    },
     "Study hours of the last two weeks": {
       "localizations": {
         "ru": {
@@ -4640,6 +4882,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adelantar una sesión"
+          }
+        }
+      }
+    },
+    "Take the link": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Взять ссылку"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the link"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomar el enlace"
           }
         }
       }
@@ -4816,6 +5080,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "El primero es el color del calendario de la sesión. Un descanso es verde y un bloque agotado es naranja, se elija lo que se elija."
+          }
+        }
+      }
+    },
+    "The link of the open tab in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка из открытой вкладки %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link of the open tab in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace de la pestaña abierta de %@"
           }
         }
       }
@@ -5634,6 +5920,28 @@
         }
       }
     },
+    "With the missed sessions moved on, the plan runs past its end. Days over: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С перенесёнными не отмеченными занятиями план выйдет за свой конец. Дней сверх плана: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the sessions not marked moved on, the plan runs past its end. Days over: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con las sesiones sin marcar movidas, el plan pasa de su final. Días de más: %lld"
+          }
+        }
+      }
+    },
     "Work block": {
       "localizations": {
         "ru": {
@@ -5740,6 +6048,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adelantaste trabajo en %lld de los últimos %lld días. Los días admiten más."
+          }
+        }
+      }
+    },
+    "macOS asks for permission once.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS спросит разрешение один раз."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS asks for permission once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS pedirá permiso una vez."
           }
         }
       }

@@ -18,7 +18,11 @@ function shiftAmount(days = 0, hours = 0): string {
 export function describeStep({ change, subject }: HistoryStep): string {
   switch (change.type) {
     case 'event.add':
-      return m.history_added({ name: subject })
+      return change.moves || change.splits
+        ? m.history_added_rebalanced({ name: subject })
+        : change.slide
+          ? m.history_added_slid({ name: subject })
+          : m.history_added({ name: subject })
     case 'event.remove':
     case 'calendar.remove':
       return m.trashed({ name: subject })
@@ -103,7 +107,9 @@ export function describeStep({ change, subject }: HistoryStep): string {
           : `${fmtShort(parseLocal(`${from}T00:00`))} – ${fmtShort(parseLocal(`${to}T00:00`))}`
       return change.slide
         ? m.history_day_saved_slid({ name: name ?? dayKindName(kind), days })
-        : m.history_day_saved({ name: name ?? dayKindName(kind), days })
+        : change.moves || change.splits
+          ? m.history_day_saved_rebalanced({ name: name ?? dayKindName(kind), days })
+          : m.history_day_saved({ name: name ?? dayKindName(kind), days })
     }
     case 'day.remove':
       return m.history_day_removed({ name: subject })
@@ -117,6 +123,12 @@ export function describeStep({ change, subject }: HistoryStep): string {
       return m.history_course({ name: subject, count: change.sessions.length })
     case 'events.add':
       return subject ? m.history_added({ name: subject }) : m.history_added_many({ count: change.events.length })
+    case 'goal.draft':
+      return subject
+        ? m.history_goal_drafted({ name: subject })
+        : m.history_goals_drafted({ count: change.goals.length })
+    case 'goal.decide':
+      return m.history_goals_decided({ kept: change.keep.length, dropped: change.drop.length })
     case 'event.patch':
       break
   }

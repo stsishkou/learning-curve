@@ -16,7 +16,7 @@ quotes them, it never adds a claim of its own.
 | [An action on a selection: delete](#an-action-on-a-selection-delete) | not built; Open 11 |
 | [An event that crosses midnight, dragged](#an-event-that-crosses-midnight-dragged) | any part moves the whole |
 | [A session that crosses midnight](#a-session-that-crosses-midnight) | allowed; counted by study windows |
-| [A change shown before it is kept](#a-change-shown-before-it-is-kept) | at once with Undo; re-balance previewed |
+| [A change shown before it is kept](#a-change-shown-before-it-is-kept) | at once with Undo; re-balance previewed beside the grid |
 | [A computed re-balance on the grid](#a-computed-re-balance-on-the-grid) | ghost and block, first cut |
 | [Lanes on the course timeline](#lanes-on-the-course-timeline) | a course moves whole |
 | [The event card, larger](#the-event-card-larger) | grows in place |
@@ -144,8 +144,8 @@ next day's column: Open 6.
 - Staged until Apply where the change is broad or computed (Jira Plans, Reclaim's Preview Mode).
 
 **Chosen here**: a move and a deadline at once with Undo; a re-balance previewed, drawn as a dashed ghost at the old
-slot and a ringed block at the new one. The drag tooltip, the flash after a drop and a list of changes are
-recommended, not built.
+slot and a ringed block at the new one, with the complete list of changes beside the grid. The drag tooltip and the
+flash after a drop are recommended, not built.
 **Read**: `docs/timeline-preview-research.md`, §1, §4.
 
 ## A computed re-balance on the grid
@@ -155,9 +155,12 @@ recommended, not built.
 - A panel docked beside the grid, each moving session drawn twice, a path for the focused one — recommended; no
   product read offers it.
 
-**Chosen here**: the ghost-and-block first cut; one `events.move`, one undo (RB-one-step); picking stays off while it
-shows (SEL-preview-not-picked, planned). The docked panel and the rest: `.claude/skills/planner-scheduling/features/placement/rebalance.md`, Open.
-**Read**: `docs/rebalance-preview-research.md`, §1, §2.
+**Chosen here** (15 Dec): the panel docked in the side column (a sheet on a phone), each moved session drawn twice,
+the row and the pair lit together with a dashed line between them, the weeks with their room, the reasons on the grid
+and an Apply that fades the old slots out; the form stays parked behind it (PV in `docs/specs/change-preview.md`).
+One `events.move`, one undo (RB-one-step); picking stays off while it shows (SEL-preview-not-picked, planned). Left:
+`.claude/skills/planner-scheduling/features/placement/rebalance.md`, Open 8.
+**Read**: `docs/rebalance-preview-research.md`, §1, §2; `docs/superpowers/specs/2026-12-14-v2-edge-design.md`.
 
 ## Lanes on the course timeline
 
@@ -189,8 +192,11 @@ review step before it is kept (the leaf's Now, Timeline page).
 - Keys only on the focused session, exempt from 2.1.4 (Todoist, Superhuman, Gmail).
 - A "Move by…" menu or a form as the path without dragging (Atlassian, Project for the web).
 
-**Chosen here**: `Alt` + arrows and `Delete` on a focused event, a click opens the card. The off switch, keys on the
-session and the palette on every page are recommended (K1–K3), not built.
+**Chosen here**: `Alt` + arrows and `Delete` on a focused event, a click opens the card. The off switch is built (K1,
+14 Dec): «Клавиши-буквы» in the app bar's settings and atop **Горячие клавиши**, kept per browser, turns every
+character shortcut off on every page, and keys match by the typed character with the physical key as a fallback, so
+ЙЦУКЕН and AZERTY work (KEY-switch-off, KEY-per-device, KEY-any-layout). Keys on the session and the palette on every
+page (K2–K3) are recommended, not built.
 **Read**: `docs/rebalance-preview-research.md`, §3 (X12), K1–K4.
 
 ## A drag found and trusted

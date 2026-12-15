@@ -1,4 +1,5 @@
 import { MIN_LOGGED } from '../core/accuracy'
+import { goalOf } from '../core/brief'
 import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { isSession, plannedHours } from '../core/progress'
 import { studyTimeOf } from '../core/study-time'
@@ -34,8 +35,13 @@ function calendarLines(plan: Plan): string[] {
     const sessions = plan.events.filter((e) => e.calendar === c.id && isSession(e))
     const left = sessions.filter((e) => !e.done)
     const titles = c.short ? `, short name: "${c.short}"` : ''
+    const goalless = left.filter((e) => goalOf(e) === null)
+    const drafted = goalless.filter((e) => e.goalDraft !== undefined).length
+    const goals = goalless.length
+      ? `, ${goalless.length} not done without a goal${drafted ? ` (${drafted} with a draft waiting)` : ''}`
+      : ''
     const facts = sessions.length
-      ? `${sessions.length} sessions, ${left.length} not done (${left.reduce((sum, e) => sum + plannedHours(e), 0)} h)${titles}`
+      ? `${sessions.length} sessions, ${left.length} not done (${left.reduce((sum, e) => sum + plannedHours(e), 0)} h)${goals}${titles}`
       : 'no sessions'
     const labels = c.labels?.length ? `, labels: ${c.labels.map((label) => `"${label}"`).join(', ')}` : ''
     const finish = c.finish ? `, planned finish: ${c.finish}` : ''
@@ -145,7 +151,9 @@ never "restore" or rewrite a description you were not asked to change.
 
 The person's notes on their sessions (Markdown, with the sections Done, Key notes, Questions, Next and Resources)
 are kept apart from the plan: read them with the \`get_notes\` tool or \`GET /api/notes\`. They are no part of an
-update, and an update never changes them.
+update, and an update never changes them. You may add one line under a section with the \`add_to_note\` tool or
+\`POST /api/notes/append\`, when the person asks you to note something or agrees to your offer; never rewrite or
+clear a note, which is the person's own writing.
 
 Calendars now:
 
@@ -240,26 +248,46 @@ The changes you can use:
 | \`event.split\` | Splits the session \`uid\` into \`parts\` (\`start\`, \`end\`) that add up to its length; the first part keeps the uid |
 | \`session.continue\` | Adds another sitting of the session \`uid\` at \`start\`–\`end\`, linked to it; its latest done sitting is marked unfinished |
 | \`event.remove\` | Moves the event \`uid\` to the trash (restorable for 30 days) |
-| \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step; a move with a \`day\` moves that one occurrence of a repeat |
+| \`events.move\` | New \`start\` and \`end\` for several sessions (\`moves\`), as one step; a move with a \`day\` moves that one occurrence of a repeat; a re-balance names its \`calendar\`, and \`calendars\` when it took several, and puts a session it splits into sittings in \`splits\` (\`uid\`, \`parts\` as in \`event.split\`), with \`moves\` empty when it only splits |
 | \`events.shift\` | Moves every not-done session from the day \`from\` on by \`days\`, \`hours\` or both, in the \`calendars\` named or in all; with \`deadlines: true\` their deadlines move by the same days |
 | \`events.slide\` | Moves the open sessions past the days without study from the day \`from\` on, in the \`calendars\` named or in all: each takes the next slot its course already studies in |
-| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them |
+| \`day.save\` | Sets the days of \`entry\` apart for every calendar (\`kind\`, \`from\`, optional \`to\`, \`name\`, \`repeat\` for days that come back every few weeks); with an \`id\` it changes that entry; \`slide: true\` also moves the open sessions on those days past them, or \`moves\` and \`splits\` put them in the slots and sittings a re-balance gave them, in the same step |
 | \`day.remove\` | Takes away the entry \`id\` |
 | \`events.done\` | Marks the sessions \`uids\` done or not done |
 | \`calendar.save\` | Renames or recolors the calendar \`id\` |
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
 | \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
+| \`goal.draft\` | Drafts a goal, one line each, for the sessions in \`goals\` (\`uid\`, \`goal\`); the person keeps, edits or drops each in the planner |
 | \`plan.rename\` | Gives the plan another \`title\` |
 
 The JSON Schema of the update describes every field; follow it when you have it.
 
+## Goals of sessions
+
+A session's goal is its \`Done:\` line. The calendars above count the open sessions without one. To give them a
+goal, send \`goal.draft\` with one line per session: how to tell that session is finished, drawn from its title, its
+module and its place in the module; never invent a URL. A session with \`goalDraft\` already has a draft waiting:
+leave it. The person keeps, edits or drops each draft in the planner; \`goal.decide\` is theirs alone and an update
+that carries it is refused. Never write a goal into a description yourself: a change that adds, changes or removes a
+\`Done:\` line of a session already in the plan is refused, by whatever path, and so is an \`event.patch\` with
+\`patch: null\`, which puts back the plan's own text. A new event you add keeps the description you give it, and so
+does a repeat of a series: a repeat is not a session.
+
+${code({ type: 'goal.draft', goals: [{ uid, goal: 'конспект модуля готов, три вопроса к следующей части записаны' }] })}
+
 ## How to add a new course
 
 1. Find out, from the person or a page they gave: the course's name and URL, its modules with their URLs, and how
-   many hours each takes. Do not invent modules.
+   many hours each takes. Do not invent modules. For a page's address, call \`read_course\` first: it reads only the
+   sites whose robots and terms allow it, stores nothing, and answers the modules and lessons with their lengths and
+   the pace New course would offer. Show the person that draft; they add the course in New course, or agree to the
+   \`course.add\` you preview. When it refuses or fails, say why and ask for the modules instead.
 2. Choose a short name (two or three words, the \`short\` of \`course.add\`) and a color.
-3. Split each module into sessions of 1 hour; a lab or an exam is one block of 2 hours.
+3. Split each module into sessions of 1 hour; a lab or an exam is one block of 2 hours. Short lessons of one module
+   share a session of an hour; never put two modules in one session. Where the person accepted the pace
+   \`read_course\` offered, the hours are the page's times that pace, and each such session carries \`"paced": true\`.
+   Every session whose length the course states carries \`"stated"\`: the minutes it covers before pace and rounding.
 4. Put the sessions on free slots in order, inside the weekly budget, skipping holidays and days that are taken.
    Start after the sessions the plan already has for those hours, or on the date the person named.
 5. Answer with **one** \`course.add\` change that carries every session:
@@ -318,8 +346,12 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   They keep sessions out of that time and never count as study. In a course's calendar, \`"kind": "personal"\` does
   the same.
 - **Time off** (a trip, sick leave, a day off): \`day.save\` with the days. Its preview warns of each open session
-  left on them. Ask the person whether to slide those sessions past the days (\`slide: true\` in the same \`day.save\`,
-  one step to undo), to re-balance a course, or to leave them.
+  left on them. Ask the person what happens to those sessions, offering first to re-balance their courses from that
+  day (store the \`day.save\`, then \`rebalance_calendar\` for each course from its first day, and apply its moves),
+  then to slide them past the days (\`slide: true\` in the same \`day.save\`, one step to undo), then to leave them.
+  The planner itself sends a re-balance with the days as \`moves\` and \`splits\` in one \`day.save\`. The same
+  \`slide\`, or \`moves\` and \`splits\`, ride on \`event.add\` of a busy whole day, and on \`event.patch\`,
+  \`event.detach\` or \`event.following\` when they move time away onto days with sessions or turn its \`study\` off.
 - **One course on pause** (the others go on): \`calendar.pause\` with the course's whole list of \`pauses\`, the
   ones in \`get_plan\` kept; \`slide: true\` moves its open sessions on those days past them. It is not time away.
 - **A late start**: \`events.shift\` from the first affected day, then check that nothing landed on a holiday or a
@@ -332,7 +364,11 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   the planner's Reschedule dialog or with the \`rebalance_calendar\` tool. Its result is an \`events.move\` with
   \`reason: "rebalance"\`, previewed and applied like any update. It keeps to the study days and hours, the days off,
   the budget and the day limit, and says why each session moved; called with \`options: true\` the tool also says
-  what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose.
+  what would finish sooner (a weekend day, a longer day, a week over the budget), for the person to choose. Several
+  courses that share the time go in one call (\`also\`, in order of priority), and their moves are one step. A
+  session no free stretch before the deadline holds whole comes back in \`splits\` as sittings, and the report says
+  why: tell the person before applying it. A session marked done or skipped after the re-balance was worked out
+  stops it: work it out again.
 - **A course is dropped**: \`event.remove\` for each session that is not done. Removing a calendar is left to the
   person.
 - **Renaming**: \`event.patch\` with \`title\`, keeping the naming pattern.

@@ -1,6 +1,8 @@
 # Calendar connections: several accounts, chosen calendars, both directions
 
-Status: waiting for the owner's approval. Size: a project, built in two phases. Follows
+Status: approved; phase 1 built on `develop` (rules in `docs/specs/calendar-sync.md`), phase 2 built on `v2` by ruling 23
+of 2026-12-14 (`2026-12-14-v2-connections-from-design.md`, rules in `docs/specs/calendar-sync-from.md`). Size: a
+project, built in two phases. Follows
 [2026-12-10-integration-errors-design.md](2026-12-10-integration-errors-design.md), whose messages and explanations
 it keeps.
 

@@ -1,13 +1,13 @@
 # Desktop app rules
 
-Reviewed: 2026-12-06 at 5da557a. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+Reviewed: 2026-12-15 at c59a33e0. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-01-shared-stopwatch-and-apple-apps-design.md`.
 
 These rules cover the Mac menu-bar app in `apps/apple`: its contract with the server, its presses and connection, its
-lists, its timer and how it adds to a session's note. The reminder mark is in `desktop-app-mark.md`, the notes
-themselves in `session-notes.md`. The stopwatch's own rules belong to the server. Those rules are the queue, the
-rhythm, what Finish logs and taking a session ahead. They are pinned by the tests in
-`packages/plan-domain/src/focus/`, and the app follows them as the snapshot gives them.
+lists, its timer and how it keeps the Mac awake. The reminder mark is in `desktop-app-mark.md`, how the app adds to a
+session's note in `desktop-app-notes.md`, the notes themselves in `session-notes.md`. The stopwatch's own rules
+belong to the server. Those rules are the queue, the rhythm, what Finish logs and taking a session ahead. They are
+pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows them as the snapshot gives them.
 
 ## Terms
 
@@ -123,6 +123,14 @@ rhythm, what Finish logs and taking a session ahead. They are pinned by the test
 - **MAC-today-view** (holds) The Today view lists the day alone. A timed session of another day stands first and keeps
   the day open.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/DayBoardTests.swift` "func aTimedSessionOfAnotherDayStandsFirstAndKeepsTheDayOpen"
+- **MAC-row-outcome** (holds) A done or skipped row has a grey title without a strikethrough and its word in the
+  colour of done or in grey, as LOOK-done-quiet and LOOK-skipped-quiet draw them in the planner. The words for missed
+  and skipped are the planner's (LOOK-words): «Не отмечено», "Not marked", "Sin marcar"; «Пропущено», "Skipped",
+  "Omitida".
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/WordsTests.swift` "func missedAndSkippedReadAsThePlannerSaysThem"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/WordsTests.swift` "func theWordsThePlannerDroppedForMissedAreGone"
+  Pin: `apps/apple/Mac/Sessions/SessionRow.swift` "never struck through"
+  Why: D6 (14 Dec) and R1 (15 Dec): the Mac struck a skipped row through and headed missed sessions «Пропущено».
 - **MAC-day-done** (holds) A day is done when nothing of it is open and nothing is timed. The Today view then offers:
   - the missed sessions first;
   - or else the sessions of the next day that has any, under "tomorrow" when that day is tomorrow.
@@ -151,6 +159,11 @@ rhythm, what Finish logs and taking a session ahead. They are pinned by the test
   passed.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func aBreakAlwaysCountsDown"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func pastTheBlockTheRingShowsTheStopwatch"
+- **MAC-row-time** (holds) The small time in the timed session's row is the floating timer's time: MAC-time-shown
+  and MAC-break-time set it.
+  Pin: `apps/apple/Mac/Sessions/SessionRow.swift` "model.focus.reading()?.shownTime(for: settings.face, counting: settings.counting)"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/TimeTextTests.swift` "func theWayCanBeSetForEveryFace"
+  Why: the owner's ruling of 2026-12-14 (v2 ruling 20), option (b): the row and the timer never disagree.
 - **MAC-tint** (holds) At work, the floating timer takes the session's calendar colour unless Settings picks another.
   Green is kept for a break and orange for a block that ran out, so neither can be picked.
   Pin: `apps/apple/Mac/Settings/TimerTint.swift` "Green and orange are not offered"
@@ -192,31 +205,22 @@ rhythm, what Finish logs and taking a session ahead. They are pinned by the test
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ProtocolTests.swift` "AwayDay(day: "2026-12-02", kind: "vacation", name: "Горы", blocks: true)"
   Pin: `apps/apple/Mac/Today/DayStrip.swift` "let today = away.filter { $0.day == MinskDay.of(now) }"
 
-## Session notes
+## Power
 
-- **MAC-note-server-appends** (holds) The app never writes a note. It sends one line with its section, and the server
-  places it: under its heading, with the time on a Done line, a link with its title. The notes protocol's fixtures are
-  the files in `packages/plan-domain/src/notes/fixtures/`.
-  Pin: `apps/apple/FocusKit/Sources/FocusKit/Notes/NoteAppend.swift` "The app never edits a note"
-  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NotesClientTests.swift` "func aLineIsPostedFlatWithoutTheFieldsItLacks"
-  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NotesClientTests.swift` "func theSharedFixturesDecode"
-- **MAC-note-panel** (holds) ⌃⌥N, or Add to the note in a row's menu, opens a small panel in front of every app for
-  one line of the note of the session timed or due now, or of the row's. It shows the note as its Markdown text,
-  and the person picks the section. Paste link
-  takes the web address on the clipboard as a Resources line, and nothing else that is there. Esc closes the panel.
-  Pin: `apps/apple/Mac/Notes/NotePanelController.swift` "A small panel in front of every app for one line of a session's note"
-  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NotesClientTests.swift` "func onlyAWebAddressIsALink"
-- **MAC-note-hot-key** (holds) ⌃⌥N is off until the person turns it on in Settings. Like ⌃⌥P, it needs no permission
-  to watch the keyboard.
-  Pin: `apps/apple/Mac/Settings/AppSettings.swift` "⌃⌥N opens a line for the session's note from any app; off until the person turns it on"
-- **MAC-note-intents** (holds) Shortcuts offers Add to the session's note and Add a link to the session's note. Each
-  adds to the session timed or due now. A link comes from the clipboard when none is given.
-  Pin: `apps/apple/Mac/Notes/AddLinkToSessionNote.swift` "guard let url = link ?? copied else { throw NoteIntentError.noLink }"
+- **MAC-awake-on-power** (holds) While Stay awake on power is on, as it is until the person turns it off, and the
+  Mac runs on mains power, the app keeps the Mac from idle sleep. The display may still sleep.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func onMainsWithTheSwitchOnTheMacIsKeptAwake"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func theProvidingSourceIsMainsOrABattery"
+  Pin: `apps/apple/Mac/Power/AwakeOnPower.swift` "kIOPMAssertPreventUserIdleSystemSleep as CFString"
+  Why: D2 of 2026-12-14, "the Mac stays awake on power": the phone reaches the server over Tailscale only then.
+- **MAC-awake-released** (holds) The app lets the Mac sleep again as soon as it runs on battery or the switch is
+  turned off, and keeps it awake again once both allow it.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func onBatteryOrSwitchedOffItIsReleased"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/AwakeHoldTests.swift` "func itIsTakenOnceAndReleasedOnce"
+  Pin: `apps/apple/Mac/Power/AwakeOnPower.swift` "notify_register_dispatch(kIOPSNotifyPowerSource, &token, .main)"
 
 ## Open
 
-- **MAC-row-time** (question) The small time in a session's row shows the time spent, whatever the time-shown setting.
-  Options: (a) the time spent, as today; (b) follow the time-shown setting, as the floating timer does
 - **MAC-watch** (planned) A watch app shows and drives the same stopwatch, built on the shared Swift package.
   Open: `docs/superpowers/specs/2026-12-01-shared-stopwatch-and-apple-apps-design.md`, "Later projects, as agreed"
 - **MAC-sign-in** (planned) The app signs in to a server that has accounts, and keeps the device token it is given in
