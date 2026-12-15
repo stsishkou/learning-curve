@@ -264,7 +264,12 @@ ask. Save waits while the re-balance is worked out and chosen. It sends `event.a
 The names of the helpers and messages, the exact wording of hints within the sketches' meaning, and how the cost line
 breaks on a phone.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
 
 Each with what it costs if it is wrong.
 

@@ -291,7 +291,16 @@ calendars), `placement/README.md` (the busy column of each placer).
 - The order of rows in the From list beyond "the default first".
 - Paging sizes and time-outs of the new calls.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
+
+Of the four named, this list holds unanswered invitations blocking study until declined: the first call after the
+review of 15 Dec (SYNC-from-free). The colour call holds for the events drawn; the calendar list's rows take the
+colour the theme derives, as a course's do (CL-others, its review of 15 Dec).
 
 Each with what it costs if it is wrong.
 
@@ -313,7 +322,8 @@ Each with what it costs if it is wrong.
   without an owner is left out.
 - **The colour is the app's** (Google `backgroundColor`, Outlook `hexColor`); with none, a neutral grey. Both themes use
   it as given, as the 12-10 design asks, not mirrored like course colours (D5). If wrong: a dark calendar colour is
-  harder to read in the dark theme.
+  harder to read in the dark theme. Later narrowed: in the calendar list the box takes the colour the theme derives
+  (CL-others).
 - **Reading runs in the web server only;** the MCP server reads the file. If wrong: with the web server stopped, the
   MCP's re-balance uses the last read, however old.
 - **Sync now and the page's 10-minute loop read too,** at most once a minute; the server's cycle skips a connection read

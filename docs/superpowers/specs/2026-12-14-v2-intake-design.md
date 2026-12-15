@@ -388,7 +388,12 @@ written `planned` first and moves to `holds` with its pin as it lands.
 - Whether the pace field is a number input or a stepper (a number input: it is one value).
 - The trimmed fixtures' exact cut, as long as each test reads real page bytes.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
 
 | Call | Cost if wrong |
 |---|---|

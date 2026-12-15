@@ -1,6 +1,6 @@
 # Session notes rules
 
-Reviewed: 2026-12-14 at c1acfa5. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
+Reviewed: 2026-12-15 at 22f44f77. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
 open items: `docs/superpowers/specs/2026-12-09-session-notes-design.md`.
 
 These rules cover a person's notes on their study sessions: what a note is and who may change it, its versions and the
@@ -176,6 +176,11 @@ behind the versions, the import and the agents' line are in `docs/superpowers/sp
   Why: the owner, 2026-12-14 (ruling 11): "An import replaces a note only when it is unchanged since that export".
 - **NOTE-import-add** (holds) Any other file of a stored note is added after the note's text under a `---` divider.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "a file added to a note goes after its text under a divider"
+  Yields to: NOTE-import-fits
+- **NOTE-import-fits** (holds) Add is offered only while the joined note stays within the note's limit (NOTE-limit);
+  past it a file is offered Replace and Skip, and one that would have been added is skipped.
+  Pin: `packages/plan-domain/src/notes/files.test.ts` "add is not offered when the joined note would pass the limit, and a changed file then skips"
+  Why: what an import writes past the limit is cut (NOTE-import-long), so the added file would lose its end.
 - **NOTE-import-same** (holds) A file whose text the note already holds changes nothing.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "a file whose text the note already holds changes nothing, so a second import adds nothing"
   Why: importing one file twice must not add it twice.
@@ -190,9 +195,9 @@ behind the versions, the import and the agents' line are in `docs/superpowers/sp
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportPreview: Story"
 - **NOTE-import-choice** (holds) The preview offers Replace, Add and Skip for each file that has a choice, and
   Import does what each says; a choice the person left as it was is decided again at Import.
-  Why: a line added between the preview and Import (from the Mac) must not be replaced by a stale default.
   Pin: `packages/plan-domain/src/notes/files.test.ts` "the choice that comes with a file wins when its row offers it"
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportChoosesPerFile: Story"
+  Why: a line added between the preview and Import (from the Mac) must not be replaced by a stale default.
 
 ## Agents
 

@@ -286,7 +286,15 @@ The help note of the card says the rule: «Темп появляется, ког
 - The ring's exact drawing and the done glyph; the spacing of the home layout.
 - The names of the strings and of the helpers.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
+
+Of the four named, this list holds «по плану» counting all courses together: call 1, below 6 logged sessions in every
+course together (SC-forecast-plan).
 
 Each with its cost if wrong.
 

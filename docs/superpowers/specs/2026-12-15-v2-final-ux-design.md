@@ -206,7 +206,15 @@ change preview's head and «Лучшие часы». Each in ru, en, es.
   colours out of the now line's hue (5a). The re-balance spec for R2's word. The session loop spec for the attention
   row, the tick dialog (R4, 7) and the one announcement (8).
 
-## Calls made in this design, for the owner to check
+## Calls made in this design, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
+
+Of the four named, this list holds red at midnight: «ждёт отметки» lasts until its study day ends, so a session ended
+at 23:50 turns red at 00:00 unless a study window crosses midnight (LOOK-outcome).
 
 | Call | Cost if wrong |
 |---|---|

@@ -232,7 +232,12 @@ deleted; NOTE-import-preview loses "a stored file replaces the note's text"; the
 - Exact names, the layout of the History panel and the dialog section within the app's design system.
 - Whether the list of versions caches between openings (it does not: it loads each time it opens).
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
 
 Each with its cost if wrong.
 

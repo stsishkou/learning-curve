@@ -1,6 +1,6 @@
 # Event shapes
 
-Reviewed: 2026-12-15 at 59c76763. Source of truth:
+Reviewed: 2026-12-15 at bc91cc01. Source of truth:
 
 - `packages/plan-domain/src/core/types.ts` and `packages/plan-domain/src/core/kinds.ts`;
 - `packages/plan-domain/src/core/sittings.ts` and `packages/plan-domain/src/core/recurrence.ts`;
@@ -11,7 +11,6 @@ Reviewed: 2026-12-15 at 59c76763. Source of truth:
 - **30 Nov:** "Better to have addition set up for `lab` or better `milestone` (something common, becase not all cources has labs, but some quize or exams)".
 - **28 Nov:** "event could be splitted between multiple sessions during day or week … need to see what is partially done, probably good to have a progress bar on event".
 - **1 Dec:** "looks like some events more similar to the tasks". The ruling that followed is to keep every plan item a calendar event, with no mirror in Google Tasks (google-compatibility research, section 5.5).
-
 - **3 Dec:** "Why names of events contains Cource name, but didn't display on the calendar? … calendar name already available, does it realle need to duplicate in the event name?" The ruling: a session's title is its topic alone, and the course is the calendar.
 
 ## Now
@@ -21,7 +20,7 @@ Reviewed: 2026-12-15 at 59c76763. Source of truth:
   - A quiz or an exam only marks the session; it moves and splits like any other (ruling of 30 Nov, 9fd01147).
 - **Sittings.** One session can be spread over linked sittings, made by `session.continue` and `event.split`.
   - A drafted goal stays on the part that keeps the uid; the other parts carry none (LOOP-goal-draft-split).
-  - Re-balance makes them too, as a last resort, when no free run before the deadline holds a session whole (RB-split-sittings, 14 Dec); the split rides in its `events.move` as `splits`, one undo step.
+  - Re-balance makes them too, as a last resort, when no free run before the deadline holds a session whole (RB-split-sittings, 14 Dec); the split rides in its `events.move` as `splits`, one undo step, and on the change that sets a day off when the ask's re-balance found it (TA-ask-sittings). A stored part never lands on a day its course keeps off (RB-stays-off-days).
   - It counts once in the pace, in re-balance too (RB-split-pace).
   - It is drawn as one bar, with a thread between the sittings in the week and the month.
 - **Personal event** (`kind: 'personal'`). It is busy or free and is never a session of a course. An all-day event added in the form is personal.
@@ -34,7 +33,7 @@ Reviewed: 2026-12-15 at 59c76763. Source of truth:
 
 ## Rules that hold
 
-- **Lengths are the plan's estimate.** A resized or split session keeps the length it was first planned with (59118eb). Placers do not change lengths; re-balance's sittings split one, and their lengths add up to it.
+- **Lengths are the plan's estimate.** A resized or split session keeps the length it was first planned with (59118eb). Re-balance, shift and free slot keep a session's length; re-balance's sittings split one, and their lengths add up to it. Three placers set a length from the pace instead: New course (IN-pace-lengths), the rest of a session (PL-rest-pace), and catch-up's pace scenario, which resizes the sessions ahead and marks them `paced` (`atPace` in `insights/replan.ts`).
 - **A session's own sittings never warn as overlaps** in its dialog (cb5217f).
 - **No view cuts a title.** What is stored is what is shown; only `titleOutside` adds the course, and it leaves alone a title that names a course itself (`course-title.test.ts`).
 - **Saving a calendar takes its own course off its sessions' titles,** exactly that lead and nothing else (`changes.test.ts`, "calendar.save takes the course off…"). This is how a plan with old titles is brought over.
