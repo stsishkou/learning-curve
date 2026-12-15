@@ -19,7 +19,7 @@ import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
 import { parseStudyTime } from './study-window'
-import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote } from './types'
+import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote, WeekPlan } from './types'
 
 /** Fields of an event that can be changed in the viewer. Times are Europe/Minsk wall-clock strings. */
 export type EventPatch = Partial<
@@ -125,6 +125,11 @@ export interface PlanEdits {
   finishes?: Record<string, string>
   /** The weeks reviewed in the viewer, in date order */
   weekNotes?: WeekNote[]
+  /**
+   * The plan of each begun week as it stood at its Monday 00:00, by Monday `YYYY-MM-DD`: kept by the first change
+   * that alters the week after that, so a move or an add does not change what the week asked (REW-week-frozen)
+   */
+  weekPlans?: Record<string, WeekPlan>
   /** Hours of study a week, when changed in the viewer */
   budget?: number
   /** The most hours of study in one day, when set in the viewer */
@@ -433,6 +438,17 @@ export function parseEdits(value: unknown): PlanEdits {
     })
     if (notes.length) edits.weekNotes = notes.toSorted((a, b) => a.week.localeCompare(b.week))
   }
+  if (isRecord(value.weekPlans)) {
+    const weeks = Object.entries(value.weekPlans).flatMap(([monday, raw]): [string, WeekPlan][] => {
+      if (!calendarDay(monday) || !isRecord(raw)) return []
+      const hours = Object.entries(raw).filter(
+        (entry): entry is [string, number] =>
+          typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] >= 0,
+      )
+      return [[monday, Object.fromEntries(hours)]]
+    })
+    if (weeks.length) edits.weekPlans = Object.fromEntries(weeks)
+  }
   return edits
 }
 
@@ -600,7 +616,8 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
   }
   const weekNotes = edits.weekNotes?.length ? { weekNotes: edits.weekNotes } : {}
-  return { plan: { ...plan, meta, calendars: shown, events, ...weekNotes }, orphans }
+  const weekPlans = edits.weekPlans ? { weekPlans: { ...plan.weekPlans, ...edits.weekPlans } } : {}
+  return { plan: { ...plan, meta, calendars: shown, events, ...weekNotes, ...weekPlans }, orphans }
 }
 
 /** Ids of the calendars hidden from the list in the viewer. */

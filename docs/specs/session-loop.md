@@ -148,7 +148,7 @@ windows themselves are in `rebalance-room.md`.
   Why: the motivation research, M2: "Ждут ответа holds what needs an answer."
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
 - **LOOP-results-week** (holds) The week's result gives last week's done of planned hours and module goals met,
-  with Итоги as an option, and closing it marks that week seen in this browser.
+  with Итоги as an option, and closing it marks that week seen in this browser. The run of weeks: REW-week-line.
   Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const Default"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const WeekResultClosedAsSeen"
 - **LOOP-results-module** (holds) A finished module's result leads with its sessions and hours, keeps Plan the

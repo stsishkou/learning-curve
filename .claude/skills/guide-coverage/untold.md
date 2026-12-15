@@ -99,6 +99,15 @@ Features built after the guide's pinned commit that no chapter tells.
   adds modifier clicks and a `Shift` box that live beside drag-to-create, a group drag clamped to the drawn hours,
   a bar that lays over the calendars line without changing its height, and an always-present live region. Visual:
   the stories of `Planner/Page/SelectionBar` and the group stories of `Planner/Widgets/WeekGrid`.
+- **A streak of weeks, a course's finish and the day's close** (area: Dashboard)
+  Source: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`, `docs/specs/rewards.md`; commits `8af4b98`
+  (`weekStreak` and `weeks` in the focus progress), `9b766f5` (`dayClose`, `courseFinishes`), `03cfa39` (the Progress
+  card), `3ecdd03` (the close strip and the run in last week's result), `1a6cb4d` (the finish card and its burst),
+  `f5f97c3` (the Mac strip). Chapter `dashboard-module` tells `studyStreak` as days in a row with a missed day in
+  red; now the headline is weeks that met half their plan with a spare week in 8, days not done are a neutral hatch,
+  and the planner and Focus show a finished course's card from the same domain. Visual: the stories of
+  `Dashboard/Widgets/StudyStreak`, `Planner/Features/CourseFinishCard` (`Burst`) and `Planner/Widgets/NowNext`
+  (`DayClosed`).
 - **Integrations that say what went wrong** (area: Planner)
   Source: `docs/superpowers/specs/2026-12-10-integration-errors-design.md`, `docs/specs/calendar-sync.md`; commits
   `874d38b`, `8ad42b9`, `1844ab0`, `cb4c60d`. Chapter 18, `calendar-sync`, has the callback turn `access_denied` into

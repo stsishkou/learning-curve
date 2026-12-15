@@ -160,12 +160,17 @@ export interface WeekNote {
   goalsMet: number
 }
 
+/** Hours of sessions a week planned, by calendar id */
+export type WeekPlan = Record<string, number>
+
 export interface Plan {
   meta: PlanMeta
   calendars: PlanCalendar[]
   events: PlanEvent[]
   /** The weeks reviewed so far, in date order */
   weekNotes?: WeekNote[]
+  /** The plan of each begun week a change has altered since, as it stood at its Monday 00:00, by Monday `YYYY-MM-DD` */
+  weekPlans?: Record<string, WeekPlan>
 }
 
 /** Shape check for a plan read from JSON: the bundled database or a file the user opens. */
@@ -209,6 +214,8 @@ export interface StudyProgress {
   pace: number | null
   /** Study days in a row with something done */
   streak: number
+  /** Weeks in a row that met their bar, a spare week keeping the run (`docs/specs/rewards.md`) */
+  weeks: number
   /** The day of the last planned session, and the day the work runs out at this pace; null when nothing is left */
   planned: string | null
   finish: string | null

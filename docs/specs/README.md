@@ -28,6 +28,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [runway.md](runway.md) | RWY | The strip above the calendar from a course's first session to its deadline: what its names do when clicked, and its rows on a phone |
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
 | [intake.md](intake.md) | IN | New course from a course's web page: the sites read, robots, the fetcher's guards, the draft in the form, packing short lessons and the learned pace |
+| [rewards.md](rewards.md) | REW | How the plan answers what the person did: the streak of weeks with a spare week, the card of a finished course, and the close of the day |
 
 Specs not written yet, in the order the work is likely to need them:
 

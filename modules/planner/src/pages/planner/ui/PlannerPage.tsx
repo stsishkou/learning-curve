@@ -40,7 +40,7 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { reviewOffers } from '@lc/plan-domain/insights'
+import { answeredBy, reviewOffers } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
@@ -85,6 +85,7 @@ import { ModuleResult, useDismissedReviews } from '../../../features/plan-review
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { pullOffer, PullOfferBar, RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
+import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { useSeenWeeks, WeekResult, WeekReviewDialog } from '../../../features/week-review'
@@ -285,10 +286,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     saved: stored.saved,
     change: (next) => quiet.change(next),
   })
+  // The stored plan, not a proposal's preview: a preview that finishes a course is not a finish (REW-finish-burst). A
+  // library file open is a copy to try things on: what it finishes is not the owner's finish.
+  const finishes = useCourseFinish(wholePlan, now, { arrived: stored.canEdit && !stored.file })
+  const answering = (changes: readonly PlanChange[]) => {
+    if (!stored.file) finishes.answering(changes.flatMap(answeredBy))
+  }
   // Undo, redo and every jump along the history come through here: the group goes back to where it was, and a
   // selection kept would point at slots its events have left.
   const session: PlanSession = {
     ...stored,
+    change: (next) => {
+      answering([next])
+      return stored.change(next)
+    },
+    changeAll: (list) => {
+      answering(list)
+      return stored.changeAll(list)
+    },
     travel: (cursor) => {
       selection.clear()
       return stored.travel(cursor)
@@ -408,6 +423,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // The week the review dialog shows when it is opened for one other than the week on screen.
   const [reviewMonday, setReviewMonday] = useState<number | null>(null)
   const seenWeeks = useSeenWeeks()
+  const finishCards = (home: boolean, className = 'mt-3') => (
+    <FinishCards plan={wholePlan} shown={finishes.shown} onClose={finishes.close} home={home} className={className} />
+  )
   const [unloggedHidden, setUnloggedHidden] = useState(false)
   // Done sessions without a time, in date order: the pace cannot count them until their time is filled in.
   const unlogged = useMemo(
@@ -888,6 +906,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onSelect={select}
             onFocus={onFocus}
             actions={sessionActions}
+            moment={finishCards(true)}
           >
             {unfinishedIn(true)}
           </NowNext>
@@ -971,6 +990,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   },
                 ]
               : []),
+            // Without the day card on screen, a finish is shown with the results (REW-finish-card).
+            ...(!side.next && finishes.shown.length ? [{ key: 'finish', row: finishCards(false, '') }] : []),
             ...(offer
               ? [
                   {
@@ -1060,7 +1081,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         <OtherChips calendars={others.calendars} hidden={hiddenOthers.hidden} onToggle={hiddenOthers.toggle} />
       </PlannerToolbar>
       {/* There from the start, whether or not anything is picked: a region added with its text is not always read. */}
-      <p role="status" className="sr-only">
+      <p role="status" className="sr-only" data-selection-status>
         {selection.announce}
       </p>
 
@@ -1161,6 +1182,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onSelect={select}
                   onFocus={onFocus}
                   actions={sessionActions}
+                  moment={finishCards(false)}
                 >
                   {unfinishedIn(false)}
                 </NowNext>
