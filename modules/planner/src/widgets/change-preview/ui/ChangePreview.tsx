@@ -2,6 +2,7 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { parseLocal, type Plan } from '@lc/plan-domain'
 import type { UpdatePreview } from '@lc/plan-domain/protocol'
+import { gainOf } from '@lc/plan-domain/rebalance'
 import { Button, calendarColor, Dot } from '@lc/ui'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
@@ -51,21 +52,30 @@ const dayText = (day: string) => fmtDay(parseLocal(`${day}T00:00`))
 // their rows and headers.
 const SAID_ELSEWHERE = new Set(['nothing-to-move', 'full-weeks', 'days-off', 'day-limit', 'late'])
 
-/** Each course's finish before and after, its moves, and what is late; or the count of a move without a price. */
+/**
+ * Each course it moves, with its finish before and after, its moves and what is late, and whether it gains anything;
+ * or the count of the moves of a change without a price. On a phone the course that moves most leads.
+ */
 function Price({
   before,
   price,
-  count,
+  moves,
   short,
 }: {
   before: Plan
   price: ChangePrice | null
-  count: number
+  moves: number
   short: boolean
 }) {
-  if (!price) return <p className="text-[13px] text-ink">{m.preview_moves({ count })}</p>
-  const courses = short ? price.courses.slice(0, 1) : price.courses
-  const pace = Object.values(price.causes).includes('pace')
+  if (!price) return <p className="text-[13px] text-ink">{m.preview_moves({ count: moves })}</p>
+  const moving = price.courses.filter((course) => course.moved > 0 || course.late > 0)
+  const courses = short ? moving.toSorted((a, b) => b.moved - a.moved).slice(0, 1) : moving
+  const [only] = price.reports
+  // The form's verdict when the re-balance gains nothing: its moves are all for pace, which it says.
+  const none = price.reports.length === 1 && only !== undefined && gainOf(only).kind === 'none'
+  const causes = Object.values(price.causes)
+  const pace = causes.includes('pace')
+  const allPace = pace && causes.every((cause) => cause === 'pace')
   const nameOf = (id: string) => before.calendars.find((c) => c.id === id)
   return (
     <div className="grid gap-1.5 text-[13px]" data-price>
@@ -100,10 +110,13 @@ function Price({
           )
         })}
       </ul>
-      {short && price.courses.length > 1 && (
-        <p className="text-[12.5px] text-muted">{m.and_more({ count: price.courses.length - 1 })}</p>
+      {short && moving.length > 1 && (
+        <p className="text-[12.5px] text-muted">{m.and_more({ count: moving.length - 1 })}</p>
       )}
-      {!short && pace && <p className="text-[12.5px] text-muted">{m.preview_pace()}</p>}
+      {none && <p className="text-[12.5px] text-ink">{m.reschedule_gain_none()}</p>}
+      {!short && !none && pace && (
+        <p className="text-[12.5px] text-muted">{allPace ? m.preview_pace_all() : m.preview_pace()}</p>
+      )}
       {!short &&
         price.reasons
           .filter((reason) => !SAID_ELSEWHERE.has(reason.kind))
@@ -133,6 +146,7 @@ export function ChangePreview(props: Props) {
     [before, preview.after, preview.diff, price],
   )
   const count = groups.reduce((sum, g) => sum + g.rows.length, 0)
+  const moves = groups.reduce((sum, g) => sum + g.rows.filter((row) => row.kind === 'moved').length, 0)
   // The person asked to see it: the focus goes to it, without scrolling the calendar away. The form it came from
   // steps aside as it opens, and a closing dialog hands the focus back to its opener: the heading takes it after that.
   useEffect(() => {
@@ -201,12 +215,12 @@ export function ChangePreview(props: Props) {
       <section
         aria-labelledby={`${ids}-title`}
         data-preview="sheet"
-        className="fixed inset-x-0 bottom-0 z-30 flex max-h-[80dvh] flex-col gap-2 rounded-t-2xl border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-12px_32px_rgb(10_16_30/0.22)] lg:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex max-h-[60dvh] flex-col gap-2 rounded-t-2xl border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-12px_32px_rgb(10_16_30/0.22)] lg:hidden print:hidden"
       >
         <h2 id={`${ids}-title`} ref={heading} tabIndex={-1} className="text-[14px] font-semibold outline-none">
           {m.preview_title()} <span className="font-normal text-muted">· {m.preview_unsaved()}</span>
         </h2>
-        <Price before={before} price={price} count={count} short />
+        <Price before={before} price={price} moves={moves} short />
         <ChangeWeeks weeks={weeks} current={current} onChoose={onChooseWeek} variant="stepper" />
         <button
           type="button"
@@ -218,7 +232,7 @@ export function ChangePreview(props: Props) {
           {listOpen ? m.preview_list_hide() : m.reschedule_list({ count })}
           <span aria-hidden>{listOpen ? '▴' : '▾'}</span>
         </button>
-        <div id={`${ids}-list`} hidden={!listOpen} className="max-h-[45dvh] min-h-0 overflow-y-auto overscroll-contain">
+        <div id={`${ids}-list`} hidden={!listOpen} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {listOpen && list(3)}
         </div>
         {failed}
@@ -241,7 +255,7 @@ export function ChangePreview(props: Props) {
       </header>
       <div className="lc-scroll-fade grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-2.5 py-3">
         <div className="px-1.5">
-          <Price before={before} price={price} count={count} short={false} />
+          <Price before={before} price={price} moves={moves} short={false} />
         </div>
         <RuleWarningList warnings={preview.warnings} />
         {weeks.length > 0 && (

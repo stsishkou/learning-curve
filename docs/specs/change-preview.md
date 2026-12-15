@@ -28,8 +28,10 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 
 - **PV-beside** (holds) While a change is shown, the preview stands in the side column from 1024 px wide and in a
   sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit. Beside
-  it the whole week stays in sight: its columns narrow instead of scrolling sideways.
+  it the whole week stays in sight: its columns narrow instead of scrolling sideways. On a phone the sheet, its list
+  open, takes at most 60 % of the screen.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const OnAPhone"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeKeepsTheWholeWeek"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
 - **PV-focus** (holds) Shown, the change takes the focus on the panel's heading once its form has stepped aside;
@@ -76,17 +78,37 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 
 ## Weeks and reasons
 
-- **PV-weeks** (holds) The preview has one row per week of the change: the moves out and in, the hours before and
-  after against the week's budget, and the room left.
+- **PV-weeks** (holds) The preview has one row per week of the change that says in words what leaves it, arrives and
+  moves inside it, a count of none left out («ушло 1 · пришло 1 · внутри 4»); its hours before against its budget
+  before and after against its budget after; and the room left. On a phone the week on screen says the same.
   Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "the weeks of a change, with the full week between them the change skipped, their room and what binds them"
   Pin: `packages/plan-domain/src/core/change-weeks.test.ts` "each week a change touches: what leaves it, arrives and moves inside it, and its hours against its budget"
-- **PV-binding** (holds) A week whose room the change used up names one binding, the first of: the budget, the day
-  limit, days off, the study hours; a full week the change skipped is listed with the budget.
+  Pin: `packages/plan-domain/src/core/change-weeks.test.ts` "the hours before are against the budget before: a day off the change adds lowers only the one after"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const EachWeekInWords"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const OnAPhone"
+  Why: «11 → 9 из 9,5» read as over before the change when the day off it adds had lowered only the budget after
+  (review, 15 Dec).
+- **PV-binding** (holds) A week whose room the change used up names one binding in words («упёрлось в бюджет»), the
+  first of: the budget, the day limit, days off, the study hours; a full week the change skipped is listed with the
+  budget.
   Pin: `packages/plan-domain/src/rebalance/binding.test.ts` "a week whose room is used up names the budget first, then the day limit, then days off, then the hours"
   Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "the weeks of a change, with the full week between them the change skipped, their room and what binds them"
 - **PV-day-marks** (holds) In the week on screen, a day's header names the day limit, a day off or a deadline that
-  binds the shown change.
+  binds the shown change, each once: a day off the header already names is not marked again, and a long mark wraps
+  whole in its column.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"
+  Pin: `modules/planner/src/pages/planner/model/day-marks.test.ts` "a day off the header already names is not marked again; one it does not name is"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALongDayMarkWraps"
+- **PV-price** (holds) The price names each course the change moves, with its finish before and after and its moves;
+  a course it moves nothing of is left out, and on a phone the course that moves most leads. A re-balance that gains
+  nothing says so in its form's words instead of the line about pace; when every move is for pace the price says that
+  once. A change without a price counts its moves alone: an event it adds, as a day off, is a row and no move, and an
+  all-day row reads «весь день».
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const AReBalanceThatGainsNothing"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const EveryMoveForPace"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const ADayOffIsNoMove"
+  Why: the panel counted the day off it added as a move (18 against the form's 17) and dropped the form's verdict
+  (review, 15 Dec).
 
 ## Apply
 

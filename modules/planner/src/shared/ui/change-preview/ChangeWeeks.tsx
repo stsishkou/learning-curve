@@ -18,35 +18,31 @@ interface Props {
 
 const number = (hours: number) => String(Math.round(hours * 10) / 10)
 
-/** What used a week's room up, in a word. */
+/** What used a week's room up, said of the week: «упёрлось в бюджет». */
 export function bindingText(binding: WeekBinding): string {
   switch (binding) {
     case 'budget':
-      return m.preview_binding_budget()
+      return m.preview_bound_budget()
     case 'day-limit':
-      return m.preview_binding_day_limit()
+      return m.preview_bound_day_limit()
     case 'days-off':
-      return m.preview_binding_days_off()
+      return m.preview_bound_days_off()
     case 'hours':
-      return m.preview_binding_hours()
+      return m.preview_bound_hours()
     default:
       return binding satisfies never
   }
 }
 
-/** −2 +3 ↔1: what leaves the week, arrives and moves inside it, with the whole said for a screen reader. */
+/** «ушло 1 · пришло 1 · внутри 4»: what leaves the week, arrives and moves inside it, a count of none left out. */
 function Moves({ week }: { week: WeekRow }) {
   if (week.skipped) return <span className="text-muted">{m.preview_week_skipped()}</span>
-  return (
-    <span
-      className="tabular-nums"
-      role="img"
-      aria-label={m.preview_week_moves({ out: week.out, in: week.in, within: week.within })}
-    >
-      <span className="text-muted">−{week.out}</span> <span className="text-ink">+{week.in}</span>
-      {week.within > 0 && <span className="text-muted"> ↔{week.within}</span>}
-    </span>
-  )
+  const words = [
+    week.out > 0 ? m.preview_week_out({ count: week.out }) : null,
+    week.in > 0 ? m.preview_week_in({ count: week.in }) : null,
+    week.within > 0 ? m.preview_week_within({ count: week.within }) : null,
+  ].filter((word) => word !== null)
+  return <span className="text-muted tabular-nums">{words.join(' · ')}</span>
 }
 
 /** The week's hours after the change against its budget, with a tick where they were before; past the budget in red. */
@@ -79,14 +75,25 @@ function Hours({ week }: { week: WeekRow }) {
   const over = week.after > week.budget + 1e-6
   return (
     <span className={`tabular-nums ${over ? 'text-today-ink' : 'text-ink'}`} {...(over ? { 'data-red': 'late' } : {})}>
-      {m.preview_week_hours({ before: number(week.before), after: number(week.after), budget: fmtHours(week.budget) })}
+      {week.budgetBefore === week.budget
+        ? m.preview_week_hours({
+            before: number(week.before),
+            after: number(week.after),
+            budget: fmtHours(week.budget),
+          })
+        : m.preview_week_hours_both({
+            before: number(week.before),
+            budgetBefore: fmtHours(week.budgetBefore),
+            after: number(week.after),
+            budget: fmtHours(week.budget),
+          })}
     </span>
   )
 }
 
 function Room({ week }: { week: WeekRow }) {
   return (
-    <span className="text-[12px] text-muted">
+    <span className="text-[12px] text-muted" data-room>
       {week.binding ? (
         <b className="font-medium text-ink" data-binding={week.binding}>
           {bindingText(week.binding)}
@@ -131,6 +138,7 @@ export function ChangeWeeks({ weeks, current, onChoose, variant = 'list' }: Prop
             <Hours week={shown} />
           </span>
           <Meter week={shown} />
+          <Room week={shown} />
           <span className="sr-only">{m.preview_week_of({ index: weeks.indexOf(shown) + 1, count: weeks.length })}</span>
         </div>
         <button

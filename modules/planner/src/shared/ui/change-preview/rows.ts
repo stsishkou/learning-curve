@@ -93,6 +93,7 @@ export function weekRows(before: Plan, after: Plan, diff: PlanDiff, price: Chang
       before: Math.round((hours[week] ?? 0) * 100) / 100,
       after: Math.round((hours[week] ?? 0) * 100) / 100,
       budget: weekBudget(after, parseLocal(`${week}T00:00`)),
+      budgetBefore: weekBudget(before, parseLocal(`${week}T00:00`)),
     }))
   return [...touched, ...skipped]
     .toSorted((a, b) => a.week.localeCompare(b.week))

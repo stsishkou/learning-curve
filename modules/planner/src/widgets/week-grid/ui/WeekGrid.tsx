@@ -1398,7 +1398,7 @@ export function WeekGrid({
                     <small
                       key={mark}
                       data-day-mark
-                      className="mt-0.5 block w-fit max-w-full truncate rounded-full bg-surface-2 px-1.5 py-px text-[11px] font-medium text-ink"
+                      className="mt-0.5 block w-fit max-w-full rounded-lg bg-surface-2 px-1.5 py-px text-[11px]/[1.3] font-medium wrap-break-word text-ink"
                     >
                       {mark}
                     </small>

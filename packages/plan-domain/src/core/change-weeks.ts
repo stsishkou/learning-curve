@@ -16,8 +16,10 @@ export interface ChangeWeek {
   /** Hours that count toward the budget, before and after the change */
   before: number
   after: number
-  /** The hours the week may hold, a holiday taken off */
+  /** The hours the week may hold after the change, a holiday taken off */
   budget: number
+  /** The hours it may hold before: a day off the change adds lowers only `budget` */
+  budgetBefore: number
 }
 
 const round = (hours: number) => Math.round(hours * 100) / 100
@@ -64,5 +66,6 @@ export function changeWeeks(before: Plan, after: Plan, diff: PlanDiff): ChangeWe
       before: round(hoursBefore[week] ?? 0),
       after: round(hoursAfter[week] ?? 0),
       budget: weekBudget(after, parseLocal(`${week}T00:00`)),
+      budgetBefore: weekBudget(before, parseLocal(`${week}T00:00`)),
     }))
 }

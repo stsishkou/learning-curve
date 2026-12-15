@@ -1408,6 +1408,28 @@ export const AMovedBlockSaysWhereItCameFrom: Story = {
   },
 }
 
+const longDeadline = m.preview_mark_deadline({ name: 'Professional Cloud Architect Certification' })
+
+/** A mark under a day is read whole: a long one wraps inside its column rather than being cut short. */
+export const ALongDayMarkWraps: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map([[proposedOpen.uid, { s: taker.s, e: taker.e }]]),
+    dayMarks: new Map([[ymd(proposedOpen.s), [longDeadline]]]),
+  },
+  play: async ({ canvasElement }) => {
+    const mark = [...canvasElement.querySelectorAll<HTMLElement>('[data-day-mark]')].find(
+      (found) => found.textContent === longDeadline,
+    )
+    if (!mark) throw new Error('no mark')
+    await expect(mark.scrollWidth).toBeLessThanOrEqual(mark.clientWidth)
+    await expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(
+      mark.parentElement?.getBoundingClientRect().right ?? 0,
+    )
+  },
+}
+
 /**
  * A sitting the change adds, as a split does, is ringed like a moved block and linked to its row both ways, with no
  * ghost: it was nowhere before.

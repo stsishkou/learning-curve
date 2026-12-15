@@ -1,12 +1,12 @@
 import { m } from '@lc/i18n/messages'
-import { DAY, isSession, parseLocal, toLocalString, ymd } from '@lc/plan-domain'
+import { DAY, isSession, parseLocal, toLocalString, ymd, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceReport } from '@lc/plan-domain/rebalance'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
-import type { ChangePrice } from '../../../shared/ui'
+import { weekRows, type ChangePrice } from '../../../shared/ui'
 import { ChangePreview } from './ChangePreview'
 
 // Every open session of one course from the fixed now on, two days later: some stay in their week, some leave it.
@@ -113,7 +113,7 @@ export const EveryMoveUnderItsWeek: Story = {
     await expect(panel.getByText(m.reschedule_cause_day_off())).toBeVisible()
     await expect(panel.getByText(m.preview_pace())).toBeVisible()
     const full = canvasElement.querySelector(`[data-week="${week(2)}"] [data-binding]`)
-    await expect(full).toHaveTextContent(m.preview_binding_budget())
+    await expect(full).toHaveTextContent(m.preview_bound_budget())
     await expect(canvasElement.querySelector(`[data-week="${week(0)}"]`)).toHaveAttribute('aria-current', 'date')
     await expect(panel.getByRole('heading', { name: m.preview_title() })).toHaveFocus()
     // The three buttons stay inside the panel in the side column's width: they wrap rather than stick out.
@@ -182,10 +182,110 @@ export const OnAPhone: Story = {
     if (!sheet) throw new Error('no sheet')
     const inside = within(sheet)
     await expect(sheet.querySelectorAll('[data-change-row]')).toHaveLength(0)
+    // The week on screen says its room or what bound it, as a row of the list does.
+    await expect(sheet.querySelector('[data-weeks="stepper"] [data-room]')).not.toBeNull()
     await userEvent.click(inside.getByRole('button', { name: m.reschedule_list({ count }) }))
     await expect(sheet.querySelectorAll('[data-change-row]')).toHaveLength(count)
     await expect(sheet.scrollWidth).toBeLessThanOrEqual(sheet.clientWidth)
+    // Open, the list keeps the sheet to 60 % of the screen: the calendar stays in sight above it.
+    await expect(sheet.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight * 0.6 + 1)
     await userEvent.click(inside.getByRole('button', { name: m.preview_week_next() }))
     await expect(args.onChooseWeek).toHaveBeenCalledWith(week(1))
+  },
+}
+
+/**
+ * Each week says in words what leaves it, arrives and moves inside it, leaving out a count of none, and what used its
+ * room up.
+ */
+export const EachWeekInWords: Story = {
+  play: async ({ canvasElement }) => {
+    const [shown] = weekRows(fixturePlan, preview.after, preview.diff, price)
+    if (!shown) throw new Error('no week')
+    const row = canvasElement.querySelector<HTMLElement>(`[data-week="${shown.week}"]`)
+    if (!row) throw new Error('no row')
+    const words = [
+      shown.out > 0 ? m.preview_week_out({ count: shown.out }) : null,
+      shown.in > 0 ? m.preview_week_in({ count: shown.in }) : null,
+      shown.within > 0 ? m.preview_week_within({ count: shown.within }) : null,
+    ].filter((word) => word !== null)
+    await expect(words.length).toBeGreaterThan(0)
+    for (const word of words) await expect(row).toHaveTextContent(word)
+    await expect(canvasElement.querySelector(`[data-week="${week(2)}"] [data-binding]`)).toHaveTextContent(
+      m.preview_bound_budget(),
+    )
+  },
+}
+
+const sameFinish: RebalanceReport = {
+  ...report,
+  finish: report.finishBefore,
+  causes: Object.fromEntries(moving.map((e) => [e.uid, 'pace' as const])),
+}
+
+/**
+ * A re-balance that gains nothing says so, as its form did, instead of the line about pace; a course it moves nothing
+ * of is left out.
+ */
+export const AReBalanceThatGainsNothing: Story = {
+  args: {
+    price: {
+      ...price,
+      courses: [
+        {
+          calendar,
+          moved: moving.length,
+          finish: sameFinish.finish,
+          finishBefore: sameFinish.finishBefore,
+          deadline: null,
+          late: 0,
+          lateBefore: 0,
+        },
+        { calendar: 'personal', moved: 0, finish: null, finishBefore: null, deadline: null, late: 0, lateBefore: 0 },
+      ],
+      causes: sameFinish.causes,
+      reports: [sameFinish],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText(m.reschedule_gain_none())).toBeVisible()
+    await expect(canvas.queryByText(m.preview_pace())).toBeNull()
+    await expect(canvasElement.querySelectorAll('[data-price] li')).toHaveLength(1)
+  },
+}
+
+const allPace = Object.fromEntries(moving.map((e) => [e.uid, 'pace' as const]))
+
+/** When every move is for pace, the price says so once, plainly. */
+export const EveryMoveForPace: Story = {
+  args: { price: { ...price, causes: allPace, reports: [{ ...report, causes: allPace }] } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(m.preview_pace_all())).toBeVisible()
+    await expect(canvas.queryByText(m.preview_pace())).toBeNull()
+  },
+}
+
+const dayOff: PlanEvent = {
+  uid: 'day-off@story',
+  calendar: 'personal',
+  title: 'Выходной',
+  start: `${week(1)}T00:00`,
+  end: toLocalString(parseLocal(`${week(1)}T00:00`) + DAY),
+  description: '',
+  kind: 'personal',
+  availability: 'free',
+  allDay: true,
+}
+const withDayOff = { ...preview, diff: { ...preview.diff, added: [...preview.diff.added, dayOff] } }
+const moves = preview.diff.changed.filter((c) => c.before.start !== c.after.start).length
+
+/** A day off the change adds is a row of its own, «весь день», and does not count as a move. */
+export const ADayOffIsNoMove: StoryObj<typeof ChangePreview> = {
+  args: { price: null, preview: withDayOff },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText(m.preview_moves({ count: moves }))).toBeVisible()
+    const row = canvasElement.querySelector(`[data-change-row="${dayOff.uid}"]`)
+    await expect(row).toHaveTextContent(m.all_day())
+    await expect(row).not.toHaveTextContent('00:00')
   },
 }

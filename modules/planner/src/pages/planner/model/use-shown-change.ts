@@ -1,29 +1,10 @@
-import { fmtHours } from '@lc/i18n/format'
-import { m } from '@lc/i18n/messages'
 import { parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
-import { dayBindings } from '@lc/plan-domain/rebalance'
 import { useEffect, useMemo, useState } from 'react'
 
 import type { ChangePrice, ShownChange, ShownSource } from '../../../shared/ui'
 import type { ProposedSlot } from '../../../widgets/week-grid'
-
-/** The words under the days of the week on screen: where the day limit bound, a day off was stepped over, a deadline */
-function marksOf(plan: Plan, price: ChangePrice | null): Map<string, string[]> | undefined {
-  if (!price) return undefined
-  const marks = new Map<string, string[]>()
-  const add = (day: string, text: string) => marks.set(day, [...(marks.get(day) ?? []), text])
-  for (const [day, binding] of dayBindings(price.reports))
-    add(
-      day,
-      binding.kind === 'day-limit' ? m.preview_mark_limit({ hours: fmtHours(binding.hours) }) : m.preview_mark_off(),
-    )
-  for (const { calendar, deadline } of price.courses) {
-    const found = plan.calendars.find((c) => c.id === calendar)
-    if (deadline) add(deadline, m.preview_mark_deadline({ name: found?.short ?? found?.name ?? calendar }))
-  }
-  return marks
-}
+import { marksOf } from './day-marks'
 
 export interface Storing {
   busy: boolean
@@ -87,7 +68,7 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
     [shown],
   )
   const dayMarks = useMemo<Map<string, string[]> | undefined>(
-    () => (shown ? marksOf(shown.base, shown.price) : undefined),
+    () => (shown ? marksOf(shown.preview.after, shown.price) : undefined),
     [shown],
   )
   // Written since it was worked out: by another client while it stood here, or as the host said when asked to store it.
