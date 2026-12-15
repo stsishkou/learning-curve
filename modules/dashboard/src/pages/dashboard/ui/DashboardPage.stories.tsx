@@ -61,26 +61,65 @@ export const DataTableMarksThisWeek: Story = {
 }
 
 /**
- * From 1500 px the cards between the tiles and the weekly load stand two to a row, each pair one height; the tiles
- * keep the whole width. A narrower window keeps one column.
+ * The cards stand under three headings, each a region of its own: **Сейчас**, the tiles; **Темп и сроки**, the
+ * forecast, the burn-up, the courses, the module overruns and the sessions against the plan; **Привычки**, the
+ * streak, the weeks, the weekly load, where you study and the table of weeks. Each card is a heading a level below.
+ */
+export const ThreeSectionsUnderHeadings: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const sections = [m.dash_section_now(), m.dash_section_pace(), m.dash_section_habits()]
+    const titles = page.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    await expect(titles).toEqual([fixturePlan.meta.title, ...sections])
+    const region = (name: string) => within(page.getByRole('region', { name }))
+    await expect(region(m.dash_section_now()).getByText(m.dash_progress())).toBeVisible()
+    const cards = {
+      [m.dash_section_pace()]: [
+        m.dash_forecast_title(),
+        m.dash_burnup(),
+        m.dash_courses(),
+        m.dash_strip_title(),
+        m.dash_trend_title(),
+      ],
+      [m.dash_section_habits()]: [m.dash_streak(), m.dash_outcomes(), m.dash_weekly(), m.dash_hours_title()],
+    }
+    for (const [section, names] of Object.entries(cards)) {
+      for (const name of names) {
+        await expect(region(section).getByRole('heading', { level: 3, name })).toBeInTheDocument()
+      }
+    }
+    await expect(region(m.dash_section_pace()).getByText(m.dash_modules_title())).toBeInTheDocument()
+    await expect(region(m.dash_section_habits()).getByText(m.dash_table())).toBeInTheDocument()
+  },
+}
+
+/**
+ * From 1500 px the cards of a section stand two to a row where they pair, each pair one height; the tiles keep the
+ * whole width. A narrower window keeps one column.
  */
 export const CardsPairUpOnAWideWindow: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
     const page = pageOf(canvasElement)
     const card = (title: string) => {
-      const section = within(page).getByRole('heading', { level: 2, name: title }).closest('section')
+      const section = within(page).getByRole('heading', { level: 3, name: title }).closest('section')
       if (!section) throw new Error(`No card is titled ${title}`)
       return section.getBoundingClientRect()
     }
-    const streak = card(m.dash_streak())
-    const outcomes = card(m.dash_outcomes())
-    if (window.innerWidth >= 1500) {
-      await expect(outcomes.top).toBe(streak.top)
-      await expect(outcomes.height).toBe(streak.height)
-      await expect(outcomes.left).toBeGreaterThan(streak.right)
-    } else {
-      await expect(outcomes.top).toBeGreaterThanOrEqual(streak.bottom)
+    const pairs = [
+      [m.dash_forecast_title(), m.dash_burnup()],
+      [m.dash_strip_title(), m.dash_trend_title()],
+      [m.dash_streak(), m.dash_outcomes()],
+    ]
+    for (const [first = '', second = ''] of pairs) {
+      const [left, right] = [card(first), card(second)]
+      if (window.innerWidth >= 1500) {
+        await expect(right.top, second).toBe(left.top)
+        await expect(right.height, second).toBe(left.height)
+        await expect(right.left, second).toBeGreaterThan(left.right)
+      } else {
+        await expect(right.top, second).toBeGreaterThanOrEqual(left.bottom)
+      }
     }
     const tiles = within(page).getAllByText(m.dash_progress()).at(0)?.closest('.grid')
     const padding =

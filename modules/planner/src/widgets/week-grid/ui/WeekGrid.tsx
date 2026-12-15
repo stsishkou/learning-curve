@@ -72,6 +72,7 @@ import {
   DayMarks,
   DoneMark,
   MissedMark,
+  WaitingMark,
   moveCauseText,
   OTHER_BUSY,
   OTHER_FREE,
@@ -1695,7 +1696,7 @@ export function WeekGrid({
                   .filter((o) => startOfDay(o.s) < d && o.e > d)
                   .map((o) => {
                     const state = threadState(o)
-                    const outcome = outcomeOf(o, now)
+                    const outcome = outcomeOf(o, now, plan.meta.studyTime)
                     const goesOn = o.e > d + DAY
                     return (
                       // The rest of an event that began on an earlier day: it carries the whole event, as its first
@@ -1742,7 +1743,7 @@ export function WeekGrid({
                   const real = dragged ? null : realLength(o)
                   const group = groups.get(groupKey(o))
                   const state = threadState(o)
-                  const outcome = outcomeOf(o, now)
+                  const outcome = outcomeOf(o, now, plan.meta.studyTime)
                   // Parts of one topic differ only in their counter: it is kept whole, and the topic is what gets cut.
                   const { topic, counter } = isSession(o) ? splitCounter(o.title) : { topic: o.title, counter: null }
                   const left = `calc(${(lane / count) * 100}% + 4px)`
@@ -2035,5 +2036,6 @@ function OutcomeMark({ o, outcome, fresh }: { o: Occurrence; outcome: Outcome; f
       />
     )
   }
+  if (outcome === 'waiting') return <WaitingMark className="mr-1" />
   return outcome === 'missed' ? <MissedMark className="mr-1" /> : null
 }

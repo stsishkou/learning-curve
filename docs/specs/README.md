@@ -23,12 +23,13 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [event-selection.md](event-selection.md) | SEL | Selecting several events in the week, day and month grids and moving them together: picking, ending, moving, the bar and its help |
 | [calendar-sync.md](calendar-sync.md) | SYNC | Keeping the plan in Google Calendar or Outlook: the calendars on either side, the connections and what each receives, how a sign-in ends, and what the dialogs say |
 | [calendar-sync-from.md](calendar-sync-from.md) | SYNC | Showing a connection's own calendars in the planner, read-only: what is offered, Google's reading access, the reads, the grids, and what they do to placement, the budget and agents |
-| [session-loop.md](session-loop.md) | LOOP | Before and after a session: its brief, a goal for every session (an agent's draft, New course), where the person really studies, «Лучшие часы», and results apart from what waits for an answer |
+| [session-loop.md](session-loop.md) | LOOP | Before and after a session: its brief, a goal for every session (an agent's draft, New course), the tick dialog, where the person really studies, «Лучшие часы», and results apart from what waits for an answer |
 | [look.md](look.md) | LOOK | How course colours are drawn in each theme, how a session's outcome (done, skipped, missed) is drawn, and what red means |
 | [change-preview.md](change-preview.md) | PV | A re-plan looked at on the calendar before it is stored: where the preview stands, the list linked to the grid, the weeks with their room, reasons on the grid, and Apply |
 | [runway.md](runway.md) | RWY | The strip above the calendar from a course's first session to its deadline: what its names do when clicked, and its rows on a phone |
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
 | [intake.md](intake.md) | IN | New course from a course's web page: the sites read, robots, the fetcher's guards, the draft in the form, packing short lessons and the learned pace |
+| [progress.md](progress.md) | PRG | The Progress page: the three sections its cards stand in, the pairs on a wide window, and its tables at a phone's width |
 | [rewards.md](rewards.md) | REW | How the plan answers what the person did: the streak of weeks with a spare week, the card of a finished course, and the close of the day |
 
 Specs not written yet, in the order the work is likely to need them:

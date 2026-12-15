@@ -387,6 +387,53 @@ export const ARepeatNeedsItsLastDay: Story = {
   },
 }
 
+/**
+ * On a phone the dialog never scrolls sideways, however long a day's name: the form's fields take one column, and
+ * the footer holds Add filled at the right with Close beside it, while the import is a link at the head of the list.
+ */
+export const FitsAPhoneWithAddInTheFooter: Story = {
+  args: {
+    onImport: fn(),
+    plan: {
+      ...withDays,
+      meta: {
+        ...withDays.meta,
+        days: [
+          ...(withDays.meta.days ?? []),
+          { id: 'day-long', kind: 'holiday', from: '2026-12-25', name: 'Рождество (католическое), день второй' },
+        ],
+      },
+    },
+  },
+  parameters: {
+    viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '812px' }, type: 'mobile' } } },
+  },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ args, canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const body = bodyOf(canvasElement)
+    await expect(window.innerWidth).toBeLessThan(400)
+    const add = await body.findByRole('button', { name: m.add() })
+    await waitFor(() => expect(add).toBeVisible())
+    const dialog = doc.querySelector('dialog')
+    const scroller = doc.querySelector<HTMLElement>('[data-modal-scroll]')
+    await expect(dialog?.scrollWidth ?? Infinity).toBeLessThanOrEqual(dialog?.clientWidth ?? 0)
+    await expect(scroller?.scrollWidth ?? Infinity).toBeLessThanOrEqual(scroller?.clientWidth ?? 0)
+    await expect(scroller?.scrollLeft).toBe(0)
+    const boxOf = (name: string) =>
+      body.getAllByRole('group', { name: (text) => text.startsWith(name) })[0]?.getBoundingClientRect()
+    await expect(boxOf(m.days_off_to())?.top ?? 0).toBeGreaterThanOrEqual(boxOf(m.days_off_from())?.bottom ?? 1)
+    const foot = doc.querySelector<HTMLElement>('[data-modal-foot]')
+    if (!foot) throw new Error('The dialog has no footer')
+    await expect(foot.lastElementChild).toBe(add)
+    await expect(within(foot).getByRole('button', { name: m.close() })).toBeVisible()
+    const importLink = body.getByRole('button', { name: m.away_import() })
+    await expect(foot.contains(importLink)).toBe(false)
+    await userEvent.click(importLink)
+    await expect(args.onImport).toHaveBeenCalled()
+  },
+}
+
 /** An entry may say otherwise than its kind: a vacation where study may happen keeps that switch as its own. */
 export const AnEntryKeepsItsOwnSwitches: Story = {
   args: { plan: fixturePlan },

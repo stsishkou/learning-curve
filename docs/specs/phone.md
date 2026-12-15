@@ -68,6 +68,18 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "async function touchTargets(canvasElement: HTMLElement, width: number)"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeWithHelpOn: Story"
   Pin: `modules/planner/src/features/backlog/ui/UnfinishedRow.stories.tsx` "export const ListOnAPhone: Story"
+- **PH-notice-touch** (holds) Under 768 px every control of the attention row takes a finger: its line is 44 px tall,
+  and each bar's links and ✕ keep their look while their hit area grows to 44 × 44 px around them (`hit-44`); the
+  backlog chips are 44 px tall.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheAttentionRowTakesAFinger"
+  Pin: `packages/ui/src/theme.css` "@utility hit-44 {"
+- **PH-bar-sections** (holds) Under 768 px the app bar holds the four sections and the settings alone, the same on
+  every page; Expand and Full screen move into the settings, so no page pushes a section out of the row, and at
+  375 px the four Russian names fit without scrolling; the row's end fades only while there is more to scroll.
+  Pin: `apps/web/src/shell/ShellBar.tsx` "py-1.5 text-[13.5px] max-md:hidden"
+  Pin: `apps/web/src/shell/ShellBar.tsx` "max-md:px-2 max-md:text-[13px]"
+  Pin: `packages/ui/src/app-bar.stories.tsx` "export const PhoneSectionsThatFitDoNotFade"
+  Why: on the Focus page Expand and Full screen pushed «План» out of the row (final review, 15 Dec).
 - **PH-safe-area** (holds) The page keeps its content inside the safe area on all four sides.
   Pin: `packages/ui/src/theme.css` "padding-left: env(safe-area-inset-left, 0px);"
 - **PH-day-empty** (holds) **Сегодня** with no timed event today says «На сегодня ничего не запланировано».

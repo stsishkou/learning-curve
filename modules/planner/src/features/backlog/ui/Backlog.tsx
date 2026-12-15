@@ -34,7 +34,7 @@ export function Backlog({ plan, events, onSelect, onCarry }: Props) {
               type="button"
               draggable
               data-tip={e.title}
-              className="flex max-w-[260px] cursor-grab items-baseline gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1 text-left text-[12.5px] hover:bg-surface-2 active:cursor-grabbing"
+              className="flex max-w-[260px] cursor-grab items-baseline gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1 text-left text-[12.5px] hover:bg-surface-2 active:cursor-grabbing max-md:min-h-11 max-md:items-center"
               onClick={() => onSelect(e)}
               onDragStart={(ev) => {
                 ev.dataTransfer.effectAllowed = 'move'

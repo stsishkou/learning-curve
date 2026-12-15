@@ -16,11 +16,16 @@ import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } f
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark, MissedMark, MoveResult, SessionBrief, type MoveOutcome } from '../../../shared/ui'
+import { DoneMark, MissedMark, MoveResult, SessionBrief, WaitingMark, type MoveOutcome } from '../../../shared/ui'
 import { closeLine, DayClose } from './DayClose'
 
 interface Props {
   plan: Plan
+  /**
+   * Whether the close of the day is read out here when it comes; off where the page says it in the message of the
+   * answer that closed the day, so one answer is one message
+   */
+  sayClose?: boolean | undefined
   /** Timed events from today on, in order */
   upcoming: Occurrence[]
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
@@ -104,6 +109,7 @@ export function NowNext({
   moment,
   layout = 'panel',
   calendarId,
+  sayClose = true,
 }: Props) {
   const [moved, setMoved] = useState<MoveOutcome>(null)
   if (now === null) return null
@@ -219,7 +225,7 @@ export function NowNext({
           {todays.length === 0 && <p className="mt-1.5 text-[13px] text-muted">{m.today_none()}</p>}
           <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {todays.map((o) => {
-              const state = outcomeOf(o, now)
+              const state = outcomeOf(o, now, plan.meta.studyTime)
               const menu = menuOf(o, state)
               const closed = state === 'done' || state === 'skipped'
               const quiet = closed ? 'text-muted' : ''
@@ -264,6 +270,8 @@ export function NowNext({
                       {state === 'done' && <DoneMark unlogged={false} className="inline-block" />}
                       {state === 'missed' ? (
                         <MissedMark />
+                      ) : state === 'waiting' ? (
+                        <WaitingMark />
                       ) : state === 'skipped' ? (
                         m.skipped_mark()
                       ) : state === 'now' ? (
@@ -297,7 +305,7 @@ export function NowNext({
       )}
       {/* There before the close comes: a region added with its text is not always read. */}
       <p role="status" className="sr-only" data-close-status>
-        {close ? closeLine(close) : ''}
+        {close && sayClose ? closeLine(close) : ''}
       </p>
       {moment}
       {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}

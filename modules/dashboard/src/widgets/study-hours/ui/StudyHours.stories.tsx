@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { HOUR, parseLocal, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { bestHours } from '@lc/plan-domain/insights'
+import { describeElement, elementsPainting } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -77,6 +78,32 @@ export const WhereYouStudy: Story = {
   },
 }
 
+/**
+ * Red says now, late and missed (LOOK-red-roles), and a session started outside study time is none of them: it is a
+ * grey mark, one inside study time is in the colour of done, and nothing on the card is red.
+ */
+export const OutsideStudyTimeIsGreyNotRed: Story = {
+  play: async ({ canvasElement }) => {
+    const reds = elementsPainting(canvasElement, ['var(--today)', 'var(--today-ink)'])
+    await expect(reds.map(describeElement), 'painting red').toEqual([])
+    const named = [...canvasElement.querySelectorAll('[style]')].filter((el) =>
+      el.getAttribute('style')?.includes('--today'),
+    )
+    await expect(named.map(describeElement), 'mixing red').toEqual([])
+    // A sitting's mark names it in its tip, «date, from–to · title · time, place»; a legend key names only its label.
+    const marks = (place: string) =>
+      [...canvasElement.querySelectorAll<HTMLElement>('[data-tip*=" · "]')].filter((el) =>
+        el.dataset.tip?.endsWith(place),
+      )
+    const [outside, inside] = [marks(m.dash_hours_outside_place()), marks(m.dash_hours_inside())]
+    await expect([outside.length, inside.length]).toEqual([10, 3])
+    const grey = elementsPainting(canvasElement, ['var(--muted)'])
+    const done = elementsPainting(canvasElement, ['var(--done)'])
+    await expect(outside.every((mark) => grey.includes(mark))).toBe(true)
+    await expect(inside.every((mark) => done.includes(mark))).toBe(true)
+  },
+}
+
 const DAYS = Array.from({ length: 22 }, (_, i) => toLocalString(parseLocal('2026-10-01T00:00') + i * 24 * HOUR))
 const spread = (i: number) => 1 + 0.1 * Math.sin(i * 2.3)
 const settled: Plan = {
@@ -120,5 +147,17 @@ export const NothingMeasured: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(m.dash_hours_none(), { exact: false })).toBeInTheDocument()
     await expect(canvas.queryByRole('table')).toBeNull()
+  },
+}
+
+/** In help mode «Лучшие часы» explains what the table measures and that the plan is not built on it. */
+export const BestHoursExplained: Story = {
+  args: { plan: settled },
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: m.help_best_title() })).toBeVisible()
   },
 }

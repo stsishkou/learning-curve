@@ -2,7 +2,7 @@ import { fmtFactor, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, parseLocal, type Plan } from '@lc/plan-domain'
 import type { CourseFinish } from '@lc/plan-domain/insights'
-import { calendarColor, Check, X } from '@lc/ui'
+import { calendarColor, Check, Hint, X } from '@lc/ui'
 import { useEffect, useRef, type CSSProperties } from 'react'
 
 declare module 'react' {
@@ -40,16 +40,19 @@ const sparks: { angle: number; style: CSSProperties }[] = Array.from({ length: S
 /** The calendar weeks a course took, counting its first and last day */
 const weeksBetween = (first: number, last: number) => Math.max(1, Math.ceil((last - first + DAY) / (7 * DAY)))
 
-function targetLine({ target, gap }: CourseFinish): string | null {
-  if (!target || gap === null) return null
+/** How the last day stands to the target's own day, by the calendar (REW-finish-target) */
+function targetLine({ target, toTarget }: CourseFinish): string | null {
+  if (!target || toTarget === null) return null
   const date = fmtShort(parseLocal(`${target.day}T00:00`))
-  const days = m.finish_days({ count: Math.abs(gap) })
+  const days = m.finish_days({ count: Math.abs(toTarget) })
   if (target.kind === 'deadline') {
-    if (gap === 0) return m.finish_deadline_on({ date })
-    return gap > 0 ? m.finish_deadline_early({ days, date }) : m.finish_deadline_late({ days, date })
+    if (toTarget === 0) return m.finish_deadline_on({ date })
+    if (toTarget === 1) return m.finish_deadline_day_before({ date })
+    if (toTarget === -1) return m.finish_deadline_day_after({ date })
+    return toTarget > 0 ? m.finish_deadline_early({ days, date }) : m.finish_deadline_late({ days, date })
   }
-  if (gap === 0) return m.finish_planned_on({ date })
-  return gap > 0 ? m.finish_planned_early({ days, date }) : m.finish_planned_late({ days, date })
+  if (toTarget === 0) return m.finish_planned_on({ date })
+  return toTarget > 0 ? m.finish_planned_early({ days, date }) : m.finish_planned_late({ days, date })
 }
 
 /**
@@ -95,7 +98,10 @@ export function CourseFinishCard({ plan, finish, burst, onClose, home = false }:
         )}
       </span>
       <div className="grid min-w-0 gap-0.5">
-        <h3 className="font-semibold">{m.finish_title()}</h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="font-semibold">{m.finish_title()}</h3>
+          <Hint title={m.help_finish_title()} text={m.help_finish()} />
+        </div>
         <p className="font-medium [overflow-wrap:anywhere]">{calendar?.name ?? finish.calendar}</p>
         <p className="text-muted">
           {m.finish_span({
@@ -115,7 +121,7 @@ export function CourseFinishCard({ plan, finish, burst, onClose, home = false }:
         title={m.finish_close()}
         data-finish-close
         onClick={onClose}
-        className={`-mt-1 grid flex-none place-items-center rounded-lg text-muted hover:bg-line-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-focus ${home ? 'size-11' : 'size-8'}`}
+        className={`-mt-1 grid flex-none place-items-center rounded-lg text-muted hover:bg-line-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-focus ${home ? 'size-11' : 'size-8 max-md:hit-44'}`}
       >
         <X size={home ? 18 : 16} aria-hidden />
       </button>

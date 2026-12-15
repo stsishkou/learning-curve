@@ -21,7 +21,7 @@ import { Button, calendarColor, Check, Dot, Segmented, Trash2, X } from '@lc/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { eventKey, linkedGroups, useFillHeight, useJustDone } from '../../../shared/lib'
-import { DoneMark, MissedMark, PartMark } from '../../../shared/ui'
+import { DoneMark, MissedMark, PartMark, WaitingMark } from '../../../shared/ui'
 
 type Filter = 'all' | 'open' | 'done' | 'overdue'
 
@@ -120,7 +120,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
     }
     const real = realLength(o)
     const group = groups.get(groupKey(o))
-    const outcome = outcomeOf(o, now)
+    const outcome = outcomeOf(o, now, plan.meta.studyTime)
     rows.push(
       <div
         key={`${o.uid}-${o.s}`}
@@ -168,6 +168,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
               />
             )}
             {outcome === 'missed' && <MissedMark />}
+            {outcome === 'waiting' && <WaitingMark />}
             {real !== null && real !== o.e - o.s && (
               <small className="inline-block text-[12px] text-muted tabular-nums">
                 {m.grid_took({ time: fmtDuration(real) })} {fmtDirection(real / (o.e - o.s))}

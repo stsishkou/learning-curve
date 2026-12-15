@@ -112,9 +112,14 @@ export const EveryMoveUnderItsWeek: Story = {
     await expect(canvasElement.querySelectorAll('[data-change-row]')).toHaveLength(count)
     await expect(panel.getByText(m.reschedule_cause_day_off())).toBeVisible()
     await expect(panel.getByText(m.preview_pace())).toBeVisible()
-    const full = canvasElement.querySelector(`[data-week="${week(2)}"] [data-binding]`)
+    // The head keeps the week on screen between its steppers; the list under it has every week with what binds it.
+    await expect(canvasElement.querySelector('[data-preview-head] [data-weeks="stepper"]')).not.toBeNull()
+    const full = canvasElement.querySelector(`[data-preview-list] [data-week="${week(2)}"] [data-binding]`)
     await expect(full).toHaveTextContent(m.preview_bound_budget())
-    await expect(canvasElement.querySelector(`[data-week="${week(0)}"]`)).toHaveAttribute('aria-current', 'date')
+    await expect(canvasElement.querySelector(`[data-preview-list] [data-week="${week(0)}"]`)).toHaveAttribute(
+      'aria-current',
+      'date',
+    )
     await expect(panel.getByRole('heading', { name: m.preview_title() })).toHaveFocus()
     // The three buttons stay inside the panel in the side column's width: they wrap rather than stick out.
     const edge = canvasElement.querySelector('[data-preview="panel"]')?.getBoundingClientRect().right ?? 0
@@ -331,5 +336,18 @@ export const ADayOffIsNoMove: StoryObj<typeof ChangePreview> = {
     const row = canvasElement.querySelector(`[data-change-row="${dayOff.uid}"]`)
     await expect(row).toHaveTextContent(m.all_day())
     await expect(row).not.toHaveTextContent('00:00')
+  },
+}
+
+/** In help mode the preview explains itself beside its title, in place of the hint line it had. */
+export const ExplainsItselfInHelpMode: Story = {
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const head = canvasElement.querySelector<HTMLElement>('[data-preview-head]')
+    if (!head) throw new Error('no head')
+    await expect(within(head).getByRole('button', { name: m.help_preview_title() })).toBeVisible()
   },
 }

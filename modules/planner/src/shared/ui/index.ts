@@ -7,6 +7,7 @@ export { OTHER_BUSY, OTHER_FREE, OTHER_GREY, otherStyle, otherTitle, type OtherL
 export { DoneMark } from './DoneMark'
 export { MarkdownText } from './Markdown'
 export { MissedMark } from './MissedMark'
+export { WaitingMark } from './WaitingMark'
 export { MoveResult, type MoveOutcome } from './MoveResult'
 export { PickedMark } from './PickedMark'
 export { PlanDiffList, changeText, slotText } from './PlanDiffList'

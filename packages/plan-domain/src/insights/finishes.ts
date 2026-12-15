@@ -1,8 +1,8 @@
 import type { PlanChange } from '../core/changes'
-import { parseLocal, startOfDay, ymd } from '../core/dates'
+import { DAY, parseLocal, startOfDay } from '../core/dates'
 import { isDone, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
-import { courseTarget, gapTo, type Target } from './schedule'
+import { courseTarget, type Target } from './schedule'
 
 /** On load, a finish older than this many days shows no card (REW-finish-arrived) */
 export const FINISH_RECENT_DAYS = 7
@@ -23,8 +23,11 @@ export interface CourseFinish {
   /** Hours really spent on the done sessions, when every one of them has its time; otherwise null */
   logged: number | null
   target: Target | null
-  /** Days from the last day to the target's last allowed day: above 0 early, below 0 late */
-  gap: number | null
+  /**
+   * Calendar days from the last day to the target's own day: above 0 before it, 0 on it, below 0 after it. Not the
+   * schedule's gap (`gapTo`), which counts to the day before a deadline: the card names the days as a calendar does.
+   */
+  toTarget: number | null
 }
 
 /**
@@ -70,7 +73,7 @@ export function courseFinishes(plan: Plan): CourseFinish[] {
         hours: done.reduce((sum, e) => sum + plannedHours(e), 0),
         logged,
         target,
-        gap: target === null ? null : gapTo(target, ymd(last)),
+        toTarget: target === null ? null : Math.round((parseLocal(`${target.day}T00:00`) - last) / DAY),
       },
     ]
   })

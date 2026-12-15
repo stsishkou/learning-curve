@@ -141,6 +141,16 @@ deadline is a milestone event (`packages/plan-domain/src/core/deadlines.ts`). Ho
 
 ## Pace
 
+- **SC-pace-focus** (holds) Focus tells a session its course's pace as Progress shows it, the hours spent ÷ the
+  planned hours of the course's sessions logged in the last 183 days, of every kind, with their count; while the course
+  has fewer than 6 of its own it tells every course's, named so, as the course's forecast borrows it; below 6 in all,
+  nothing. The likely length under the timer and the line after Finish take that same pace.
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a session is told its course's pace as Progress shows it: every kind of its sessions, not its own kind"
+  Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course with fewer than six of its own is told every course's pace, and nothing below six in all"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const OnePaceWithProgress"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const EveryCoursesPaceWhileTooFew"
+  Why: the review of 15 Dec: on the owner's plan Focus said ×1,06 · n 13 (the typical study session of the course,
+  of all time) while Progress said ×0,95 · n 17 for the same course; both now say ×0,95 · n 17.
 - **SC-one-pace** (planned) The pace labelled **темп** is the hours spent ÷ the planned hours of the done sessions with
   a logged time (`accuracy.pace`). Every other ratio is labelled by what it covers.
   Open: `docs/growing-plan-research.md`, C4

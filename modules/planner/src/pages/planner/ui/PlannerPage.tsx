@@ -1,3 +1,4 @@
+import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -26,6 +27,7 @@ import {
   shownPlan,
   startOfDay,
   startOfMonth,
+  studyDayPassed,
   toLocalString,
   ymd,
   zoneShift,
@@ -40,13 +42,13 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { answeredBy, reviewOffers } from '@lc/plan-domain/insights'
+import { answeredBy, dayClose, reviewOffers } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { blocksOf, type OtherEvent } from '@lc/plan-domain/sync'
 import { Hint, motionDuration, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Backlog, UnfinishedRow, useUnfinished } from '../../../features/backlog'
 import {
@@ -116,7 +118,7 @@ import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { ChangePreview } from '../../../widgets/change-preview'
 import { MonthGrid } from '../../../widgets/month-grid'
-import { NowNext } from '../../../widgets/now-next'
+import { closeLine, NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
 import { NotesDialog, SessionNotes, useNotes, type NotesSource } from '../../../widgets/session-notes'
 import { WeekGrid, type Landing } from '../../../widgets/week-grid'
@@ -136,13 +138,12 @@ import { useRunwayOpen } from '../model/use-runway-open'
 import { useShownChange } from '../model/use-shown-change'
 import { useSickLeave } from '../model/use-sick-leave'
 import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
+import { AttentionRow, type Notice } from './AttentionRow'
 import { AwayElsewhereBar } from './AwayElsewhereBar'
 import { InsightTabs } from './InsightTabs'
-import { NoticeFold } from './NoticeFold'
 import { OverdueBar } from './OverdueBar'
 import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
-import { ResultsLine } from './ResultsLine'
 import { RuleWarningBar } from './RuleWarningBar'
 import { SelectionBar } from './SelectionBar'
 import { SickBar } from './SickBar'
@@ -569,7 +570,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       now === null
         ? []
         : plan.events
-            .filter((e) => isSession(e) && !e.done && parseLocal(e.end) < now)
+            // A session ended on the study day still under way waits for its mark and is not overdue yet.
+            .filter(
+              (e) =>
+                isSession(e) &&
+                !e.done &&
+                parseLocal(e.end) < now &&
+                studyDayPassed(parseLocal(e.start), now, plan.meta.studyTime),
+            )
             .toSorted((a, b) => a.start.localeCompare(b.start)),
     [plan, now],
   )
@@ -839,7 +847,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   const elsewhere = useAwayElsewhere(wholePlan, noticing ? session.changeAll : undefined)
   const drafts = useMemo(() => (canEdit ? draftedSessions(wholePlan) : []), [canEdit, wholePlan])
-  const notices: { key: string; title: string; bar: ReactNode }[] = [
+  const asks: Notice[] = [
     ...(elsewhere.events.length
       ? [
           {
@@ -888,40 +896,6 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           },
         ]
       : []),
-    ...(noticing && overdue.length > 0 && !overdueHidden
-      ? [
-          {
-            key: 'overdue',
-            title: m.overdue({ count: overdue.length }),
-            bar: (
-              <>
-                <OverdueBar
-                  count={overdue.length}
-                  onMarkDone={() => setLogDone(overdue.map((e) => e.uid))}
-                  onCatchUp={() => dialogs.show('catchUp')}
-                  onDismiss={() => setOverdueHidden(true)}
-                />
-                {timeGrid && <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />}
-              </>
-            ),
-          },
-        ]
-      : []),
-    ...(noticing && unlogged.length > 0 && !unloggedHidden
-      ? [
-          {
-            key: 'unlogged',
-            title: m.unlogged_bar({ count: unlogged.length }),
-            bar: (
-              <UnloggedBar
-                count={unlogged.length}
-                onFill={() => setLogDone(unlogged)}
-                onDismiss={() => setUnloggedHidden(true)}
-              />
-            ),
-          },
-        ]
-      : []),
     ...(drafts.length > 0
       ? [
           {
@@ -958,6 +932,89 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         ]
       : []),
   ]
+  const warnings: Notice[] = [
+    ...(noticing && overdue.length > 0 && !overdueHidden
+      ? [
+          {
+            key: 'overdue',
+            title: m.overdue({ count: overdue.length }),
+            bar: (
+              <>
+                <OverdueBar
+                  count={overdue.length}
+                  onMarkDone={() => setLogDone(overdue.map((e) => e.uid))}
+                  onCatchUp={() => dialogs.show('catchUp')}
+                  onDismiss={() => setOverdueHidden(true)}
+                />
+                {timeGrid && <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />}
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(noticing && unlogged.length > 0 && !unloggedHidden
+      ? [
+          {
+            key: 'unlogged',
+            title: m.unlogged_bar({ count: unlogged.length }),
+            bar: (
+              <UnloggedBar
+                count={unlogged.length}
+                onFill={() => setLogDone(unlogged)}
+                onDismiss={() => setUnloggedHidden(true)}
+              />
+            ),
+          },
+        ]
+      : []),
+  ]
+
+  // What was achieved: folded last into the same line, and never counted with what waits (LOOP-results-apart).
+  const results: Notice[] = [
+    ...(noticing && lastWeekOpen && lastMonday !== null && now !== null && !seenWeeks.seen.includes(ymd(lastMonday))
+      ? [
+          {
+            key: 'week',
+            title: m.attention_week({ dates: `${fmtShort(lastMonday)} – ${fmtShort(lastMonday + 6 * DAY)}` }),
+            bar: (
+              <WeekResult
+                plan={plan}
+                monday={lastMonday}
+                now={now}
+                onReview={() => setReviewMonday(lastMonday)}
+                onSeen={() => seenWeeks.markSeen(ymd(lastMonday))}
+              />
+            ),
+          },
+        ]
+      : []),
+    // Without the day card on screen, a finish is shown with the results (REW-finish-card).
+    ...(!side.next && finishes.shown.length
+      ? [{ key: 'finish', title: m.attention_finish({ count: finishes.shown.length }), bar: finishCards(false, '') }]
+      : []),
+    ...(offer
+      ? [
+          {
+            key: 'module',
+            title: m.attention_module({ title: offer.title }),
+            bar: (
+              <ModuleResult
+                offer={offer}
+                numbers={offerNumbers}
+                more={waiting.length - 1}
+                onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
+                onDismiss={() => declined.dismiss(offer.key)}
+              />
+            ),
+          },
+        ]
+      : []),
+  ]
+
+  // An answer that closes the day says the close in its own message (the Undo bar's), not in a second one.
+  const close = useMemo(() => (now === null ? null : dayClose(storedPlan, now)), [storedPlan, now])
+  const closeSaid =
+    close && session.lastStep && answeredBy(session.lastStep.change).length > 0 ? closeLine(close) : undefined
 
   const unfinishedIn = (touch: boolean) =>
     timeGrid &&
@@ -1005,6 +1062,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onSelect={select}
             onFocus={onFocus}
             actions={dayActions}
+            sayClose={false}
             moment={finishCards(true)}
           >
             {unfinishedIn(true)}
@@ -1013,38 +1071,43 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       )}
 
       {!expanded && (
-        <>
-          <PlanHeading
-            plan={plan}
-            onRename={canEdit ? (title) => quiet.change({ type: 'plan.rename', title }) : undefined}
-            actions={renderActions?.({ plan, hidden })}
-          >
-            <Hint title={m.help_file_title()} text={m.help_file()} />
-          </PlanHeading>
-
-          <Runway
-            plan={plan}
-            now={now}
-            open={runway.open}
-            onToggle={runway.toggle}
-            onSelect={select}
-            onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
-            onFollow={canEdit ? (calendar) => quiet.change({ type: 'plan.countdown', calendar }) : undefined}
-            onReschedule={
-              canEdit
-                ? (calendar) => {
-                    const from = ymd(today ?? weekStart)
-                    setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-                  }
-                : undefined
-            }
-          />
-        </>
+        // The runway's line stands beside the plan's name, so the calendar keeps the row a line of its own would take;
+        // opened, its card takes the whole width under them.
+        <div data-region="heading" className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="max-w-full min-w-0 flex-none">
+            <PlanHeading
+              plan={plan}
+              onRename={canEdit ? (title) => quiet.change({ type: 'plan.rename', title }) : undefined}
+              actions={renderActions?.({ plan, hidden })}
+            >
+              <Hint title={m.help_file_title()} text={m.help_file()} />
+            </PlanHeading>
+          </div>
+          <div className={runway.open ? 'min-w-0 basis-full' : 'min-w-0 flex-[1_1_320px] max-md:basis-full'}>
+            <Runway
+              plan={plan}
+              now={now}
+              open={runway.open}
+              onToggle={runway.toggle}
+              onSelect={select}
+              onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
+              onFollow={canEdit ? (calendar) => quiet.change({ type: 'plan.countdown', calendar }) : undefined}
+              onReschedule={
+                canEdit
+                  ? (calendar) => {
+                      const from = ymd(today ?? weekStart)
+                      setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        </div>
       )}
 
       {/* What waits for an answer is above the calendar's controls, never between them and the calendar, and never
-          takes the calendar's room: past a third of the page it scrolls. */}
-      <div data-region="notices" className="lg:max-h-[30%] lg:flex-none lg:overflow-y-auto">
+          takes the calendar's room: one line until it is opened, and opened it scrolls past two fifths of the page. */}
+      <div data-region="notices" className="lg:max-h-[40%] lg:flex-none lg:overflow-y-auto">
         {/* What failed comes first: at the end it could be under the fold of this region. */}
         {unfinished.error && (
           <p className="mb-3 text-[13px] text-today-ink" role="alert">
@@ -1066,55 +1129,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             {quiet.saveError}
           </p>
         )}
+        {/* What the change just made broke is said at once, not folded away. */}
         <RuleWarningBar warnings={session.lastWarnings} onDismiss={session.dismissWarnings} />
         <div data-notices inert={proposedPlan !== null}>
-          <ResultsLine
-            results={[
-              ...(noticing &&
-              lastWeekOpen &&
-              lastMonday !== null &&
-              now !== null &&
-              !seenWeeks.seen.includes(ymd(lastMonday))
-                ? [
-                    {
-                      key: 'week',
-                      row: (
-                        <WeekResult
-                          plan={plan}
-                          monday={lastMonday}
-                          now={now}
-                          onReview={() => setReviewMonday(lastMonday)}
-                          onSeen={() => seenWeeks.markSeen(ymd(lastMonday))}
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-              // Without the day card on screen, a finish is shown with the results (REW-finish-card).
-              ...(!side.next && finishes.shown.length ? [{ key: 'finish', row: finishCards(false, '') }] : []),
-              ...(offer
-                ? [
-                    {
-                      key: 'module',
-                      row: (
-                        <ModuleResult
-                          offer={offer}
-                          numbers={offerNumbers}
-                          more={waiting.length - 1}
-                          onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
-                          onDismiss={() => declined.dismiss(offer.key)}
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-          <NoticeFold titles={notices.map((notice) => notice.title)}>
-            {notices.map((notice) => (
-              <Fragment key={notice.key}>{notice.bar}</Fragment>
-            ))}
-          </NoticeFold>
+          <AttentionRow asks={asks} warnings={warnings} results={results} />
         </div>
         {/* With Next on screen they are a section of it; this row is for when it is not. Work in hand, so never folded. */}
         {timeGrid && !side.next && (
@@ -1130,6 +1148,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         {!appsNotice && quiet.lastStep && (
           <UndoBar
             label={quiet.lastStep.label}
+            said={closeSaid}
             onUndo={quiet.undo}
             onHistory={() => dialogs.show('history')}
             onDismiss={session.dismissLastStep}
@@ -1304,8 +1323,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             {side.next && (
               <div
                 data-panel="next"
-                // Under Insights it keeps at most half of the column; beside it, or alone, the whole height.
-                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${expanded ? '' : 'max-md:hidden'} ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
+                // Above Insights it takes the whole day it holds, up to the column less 8 rem that Insights keeps;
+                // beside it, or alone, the whole height.
+                className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${expanded ? '' : 'max-md:hidden'} ${bothPanels ? 'lg:max-h-[calc(100%-9rem)] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
               >
                 <NowNext
                   plan={storedPlan}
@@ -1314,6 +1334,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onSelect={select}
                   onFocus={onFocus}
                   actions={sessionActions}
+                  sayClose={false}
                   moment={finishCards(false)}
                 >
                   {unfinishedIn(false)}
@@ -1323,7 +1344,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             {side.insights && (
               <div
                 data-panel="insights"
-                className={`min-w-0 lg:min-h-0 lg:flex-1 print:hidden ${view === 'list' ? 'max-lg:order-first' : ''}`}
+                className={`min-w-0 lg:min-h-32 lg:flex-1 print:hidden ${view === 'list' ? 'max-lg:order-first' : ''}`}
               >
                 <InsightTabs
                   plan={plan}

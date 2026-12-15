@@ -48,7 +48,7 @@ interface Props {
         redoLabel?: string | undefined
       }
     | undefined
-  /** The label and calendar filters: one line above the bar */
+  /** The label and calendar filters: on the actions' line of the bar */
   children: ReactNode
   /**
    * Shown over the calendar filters of the line while it is given: they stay under it, unseen, so the height does not
@@ -82,8 +82,8 @@ const STEP =
   'grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
 
 /**
- * The calendars on one line, then one bar that touches the calendar: which view and period, how it shows (zoom, work
- * week, whole day), search and editing. Nothing else stands between the bar and the days it drives.
+ * One bar that touches the calendar: which view and period, how it shows (zoom, work week, whole day), the calendars
+ * shown, search and editing. Nothing else stands between the bar and the days it drives.
  */
 export function PlannerToolbar({
   nav,
@@ -104,31 +104,7 @@ export function PlannerToolbar({
   const selecting = selection !== undefined && selection !== null && selection !== false
   return (
     // The single column may not grow with its content: the calendar chips scroll inside their row instead.
-    <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 print:hidden">
-      {/* One line whatever the number of calendars: it scrolls sideways and never pushes the calendar down. */}
-      <div data-row="filters" className="flex items-center">
-        <div className="relative min-w-0 flex-1">
-          <div
-            inert={selecting}
-            className={`flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin] ${selecting ? 'invisible' : ''}`}
-          >
-            {children}
-          </div>
-          {/* Over the filters, not in their place: the line keeps its height, its labels and its scrollbar, and the
-              calendar stays. The inset leaves room for the focus rings, which the sideways scroll would cut. */}
-          {selecting && (
-            <div className="absolute -inset-1 flex [scrollbar-width:none] items-center overflow-x-auto p-1">
-              {selection}
-            </div>
-          )}
-        </div>
-        {/* Beside the bar too: the week's hours are what a moved group changes. */}
-        {summary !== undefined && summary !== false && (
-          <div data-summary className="flex-none pl-2">
-            {summary}
-          </div>
-        )}
-      </div>
+    <div className="mb-3 grid grid-cols-[minmax(0,1fr)] print:hidden">
       <div
         ref={pinned ? stickyTop : undefined}
         data-row="controls"
@@ -253,7 +229,37 @@ export function PlannerToolbar({
             />
           )}
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
+        {/* The calendars share the actions' line, never a row of their own over the calendar: from `lg` they take
+            what the line has to spare and, with too little, wrap with the actions under the period. Narrower, where
+            the page scrolls, they are the bar's first line. */}
+        <div
+          data-row="filters"
+          className="flex min-w-0 basis-full items-center max-lg:order-first lg:order-none lg:flex-[1_1_420px]"
+        >
+          <div className="relative min-w-0 flex-1">
+            <div
+              inert={selecting}
+              className={`flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin] ${selecting ? 'invisible' : ''}`}
+            >
+              {children}
+            </div>
+            {/* Over the filters, not in their place: the line keeps its height, its labels and its scrollbar, and the
+                calendar stays. The inset leaves room for the focus rings, which the sideways scroll would cut. */}
+            {selecting && (
+              <div className="absolute -inset-1 flex [scrollbar-width:none] items-center overflow-x-auto p-1">
+                {selection}
+              </div>
+            )}
+          </div>
+          {/* Beside the bar too: the week's hours are what a moved group changes. */}
+          {summary !== undefined && summary !== false && (
+            <div data-summary className="flex-none pl-2">
+              {summary}
+            </div>
+          )}
+        </div>
+        {/* As tall with New event as without it, so the calendar stays put while a change is shown. */}
+        <div className="ml-auto flex min-h-10 items-center gap-1.5">
           <Hint title={m.help_event_title()} text={m.help_event()} />
           <Button
             className={`hidden items-center gap-2 text-muted md:flex ${COMPACT}`}

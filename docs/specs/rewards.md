@@ -83,10 +83,19 @@ in `docs/specs/session-loop.md`.
 ## Finish card
 
 - **REW-finish-card** (holds) A finished course shows a card with its name, its first and last days, its done and
-  skipped sessions, its done hours, the hours logged when any were, and the days between its last day and its target.
+  skipped sessions, its done hours, the hours logged when any were, and how its last day stands to its target
+  (REW-finish-target).
   Pin: `packages/plan-domain/src/insights/finishes.test.ts` "a course is finished once each of its sessions is done or skipped, one done at least (REW-finish-card)"
   Pin: `packages/plan-domain/src/insights/finishes.test.ts` "a finish says its days, its sessions, its hours, its logged time and its target (REW-finish-card)"
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const Default: Story"
+- **REW-finish-target** (holds) The card names how its last day stands to its target's own day, by the calendar:
+  on a deadline «В день дедлайна», a day before or after «За день до дедлайна» or «Через день после дедлайна», and
+  further «За N дней до» or «Через N дней после»; a planned finish in the same way, in its own words.
+  Why: a review, 2026-12-15: a course finished on 24 Dec read «В день дедлайна (25 дек)», counted to the last
+  allowed day as SC-plan-vs-target counts, which for a deadline is the day before it.
+  Pin: `packages/plan-domain/src/insights/finishes.test.ts` "a finish counts the calendar days to the day of its deadline: the day before is one day before (REW-finish-target)"
+  Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const TheDayBeforeTheDeadline: Story"
+  Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const AfterTheDeadline: Story"
 - **REW-finish-burst** (holds) The card plays one burst of at most 900 ms in the course colour only when the page's
   own answer (a tick, a skip, Finish) finished the course, and none when the person prefers reduced motion; a finish
   that arrives from another screen, a re-read, an undo or a library file is quiet. That card is scrolled into view
@@ -103,7 +112,7 @@ in `docs/specs/session-loop.md`.
 - **REW-finish-where** (holds) The card shows under the close strip in the day card, in Focus under the line its
   Finish writes, and with the results (LOOP-results-apart) while the day card is off; Focus shows only a finish made
   there.
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "...(!side.next && finishes.shown.length ? [{ key: 'finish', row: finishCards(false, '') }] : []),"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "{ key: 'finish', title: m.attention_finish({ count: finishes.shown.length }), bar: finishCards(false, '') }"
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.tsx` "const finishes = useCourseFinish(plan, now, { arrived: false })"
 - **REW-finish-arrived** (holds) A course found finished when the page loads shows its card without the burst, and
   only when its last day is within the last 7 days.

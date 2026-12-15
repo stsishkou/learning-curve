@@ -2,7 +2,19 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
 
 import { calendarColor } from './calendar-color'
-import { CHECKED_COLOURS, contrast, deltaEOK, paintedRgb } from './testing'
+import {
+  CHECKED_COLOURS,
+  contrast,
+  deltaEOK,
+  hexRgb,
+  MARK_LIGHTNESS,
+  NOW_HUE_BAND,
+  offNowHue,
+  oklchOf,
+  painted as paint,
+  paintedRgb,
+  schemeInUse,
+} from './testing'
 
 /**
  * The grounds red text sits on: the surfaces, the red tint of a warning, and the focus tint of a picked row or a
@@ -118,5 +130,43 @@ export const RedKeepsClearOfEveryCourse: Story = {
         )
       }
     }
+  },
+}
+
+/** The owner's darkest course: the dark mirror alone turns it into a salmon beside the salmon now line. */
+const DEEP_RED = '#740f06'
+
+/**
+ * In dark no course mark is drawn within the band around the now line's hue unless it reads grey: the mirror's
+ * salmon for #740f06 is turned to the band's edge, further from the now line than the mirror alone puts it. The band
+ * is centred on the dark `--today` as painted. In light the band is not applied: lightness keeps the reds apart.
+ */
+export const NoCourseTakesTheNowLinesHue: Story = {
+  play: async ({ canvasElement }) => {
+    const fill = canvasElement.querySelector('[data-fill]')
+    if (!fill) throw new Error('no now line red')
+    const now = painted(fill, 'backgroundColor')
+    const marks = [...canvasElement.querySelectorAll<HTMLElement>('[data-course]')]
+    const deep = marks.find((mark) => mark.dataset.course === DEEP_RED)
+    if (!deep) throw new Error(`no ${DEEP_RED} mark`)
+    const [, , deepHue] = oklchOf(painted(deep, 'backgroundColor'))
+    const [l, c, h] = oklchOf(hexRgb(DEEP_RED))
+    if (schemeInUse() === 'light') {
+      await expect(Math.abs(offNowHue(deepHue) - offNowHue(h)), 'the stored hue in light').toBeLessThan(1)
+      return
+    }
+    const [, , nowHue] = oklchOf(now)
+    await expect(Math.abs(offNowHue(nowHue)), 'the band is centred on the dark --today').toBeLessThan(1)
+    for (const mark of marks) {
+      const [, chroma, hue] = oklchOf(painted(mark, 'backgroundColor'))
+      if (chroma <= NOW_HUE_BAND.greyChroma) continue
+      await expect(Math.abs(offNowHue(hue)), `${mark.dataset.course} off the now hue`).toBeGreaterThanOrEqual(
+        NOW_HUE_BAND.half - 1,
+      )
+    }
+    const mirrorOnly = paint([MARK_LIGHTNESS.dark(l), c, h]).mapped
+    await expect(deltaEOK(painted(deep, 'backgroundColor'), now)).toBeGreaterThan(deltaEOK(mirrorOnly, now) + 0.02)
+    const cssHue = Number(getComputedStyle(document.documentElement).getPropertyValue('--now-hue'))
+    await expect(Math.abs(cssHue - NOW_HUE_BAND.hue), '--now-hue').toBeLessThan(0.05)
   },
 }

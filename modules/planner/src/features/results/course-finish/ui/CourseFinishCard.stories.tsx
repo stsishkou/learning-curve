@@ -18,7 +18,7 @@ const finish: CourseFinish = {
   hours: 37,
   logged: 40.2,
   target: { kind: 'planned', day: '2026-12-21' },
-  gap: 3,
+  toTarget: 3,
 }
 
 /** The colour `value` resolves to in this document, to compare with what an element draws */
@@ -87,21 +87,41 @@ export const Default: Story = {
 
 /** Two days past a deadline: the card says so in ink, like a finish on time, never in red (REW-no-shame). */
 export const AfterTheDeadline: Story = {
-  args: { finish: { ...finish, target: { kind: 'deadline', day: '2026-12-17' }, gap: -2 } },
+  args: { finish: { ...finish, target: { kind: 'deadline', day: '2026-12-16' }, toTarget: -2 } },
   play: async ({ canvasElement }) => {
     const line = canvasElement.querySelector<HTMLElement>('[data-finish="target"]')
     if (!line) throw new Error('no target line')
     await expect(line).toHaveTextContent(
-      m.finish_deadline_late({ days: m.finish_days({ count: 2 }), date: fmtShort(parseLocal('2026-12-17T00:00')) }),
+      m.finish_deadline_late({ days: m.finish_days({ count: 2 }), date: fmtShort(parseLocal('2026-12-16T00:00')) }),
     )
     const reds = new Set([resolved('var(--today)'), resolved('var(--today-ink)')])
     await expect(reds.has(getComputedStyle(line).color)).toBe(false)
   },
 }
 
+/**
+ * Finished on 24 Dec for a deadline on 25 Dec: the day before it, not on it (REW-finish-target). A day either side
+ * reads as a word, more as the count of days.
+ */
+export const TheDayBeforeTheDeadline: Story = {
+  args: {
+    finish: {
+      ...finish,
+      last: parseLocal('2026-12-24T00:00'),
+      target: { kind: 'deadline', day: '2026-12-25' },
+      toTarget: 1,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-finish="target"]')).toHaveTextContent(
+      m.finish_deadline_day_before({ date: fmtShort(parseLocal('2026-12-25T00:00')) }),
+    )
+  },
+}
+
 /** No target and no time logged: those lines are left out; skipped sessions are counted apart. */
 export const WithoutTarget: Story = {
-  args: { finish: { ...finish, target: null, gap: null, logged: null, skipped: 2 } },
+  args: { finish: { ...finish, target: null, toTarget: null, logged: null, skipped: 2 } },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('[data-finish="target"]')).toBeNull()
     const sessions = `${m.close_sessions({ count: 37 })}, ${m.finish_skipped({ count: 2 })}`
@@ -150,5 +170,17 @@ export const Home: Story = {
     const box = close.getBoundingClientRect()
     await expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375)
+  },
+}
+
+/** In help mode the finish card explains itself beside its title. */
+export const ExplainsItselfInHelpMode: Story = {
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole('region', { name: m.finish_title() })
+    await expect(within(card).getByRole('button', { name: m.help_finish_title() })).toBeVisible()
   },
 }

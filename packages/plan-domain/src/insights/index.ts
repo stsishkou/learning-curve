@@ -36,11 +36,13 @@ export {
 } from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
 export {
+  coursePace,
   finishRange,
   forecastAccuracy,
   forecastPools,
   newCoursePace,
   paceForecast,
+  type CoursePace,
   type FinishRange,
   type NewCoursePace,
   type PaceBasis,

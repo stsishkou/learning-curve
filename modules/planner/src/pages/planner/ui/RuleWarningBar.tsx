@@ -28,7 +28,7 @@ export function RuleWarningBar({ warnings, onDismiss }: Props) {
       </span>
       <button
         type="button"
-        className="grid place-items-center text-muted hover:text-ink"
+        className="grid place-items-center text-muted hover:text-ink max-md:hit-44"
         aria-label={m.close()}
         onClick={onDismiss}
       >

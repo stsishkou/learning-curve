@@ -318,10 +318,11 @@ const at = (hour: number, title: string, done: boolean, skipped: boolean): Occur
 const evening = [...at(8, 'Kept', true, false), ...at(10, 'Passed', true, true), ...at(12, 'Forgotten', false, false)]
 
 /**
- * Late in the day the list under Сегодня reads the outcomes apart: ✓ for done, the word for skipped in grey, a red
- * ring and «не отмечено» for missed. Done and skipped titles are grey, none struck through.
+ * Late in the day the list under Сегодня reads the outcomes apart: ✓ for done, the word for skipped in grey, and for a
+ * session ended unticked «ждёт отметки» in grey: its study day is not over, so it is not red yet. Done and skipped
+ * titles are grey, none struck through.
  */
-export const TodayKeptSkippedAndMissed: Story = {
+export const TodayKeptSkippedAndWaiting: Story = {
   args: { upcoming: evening, now: today + 23 * HOUR },
   play: async ({ canvas }) => {
     if (!base) throw new Error('no session today')
@@ -335,12 +336,10 @@ export const TodayKeptSkippedAndMissed: Story = {
     }
     await expect(row('Kept')).toHaveTextContent('✓')
     const skipped = within(row('Passed')).getByText(m.skipped_mark())
-    const missed = row('Forgotten').querySelector<HTMLElement>('[data-missed]')
-    await expect(missed).toHaveTextContent(m.missed())
-    await expect(missed && getComputedStyle(missed).color).not.toBe(getComputedStyle(skipped).color)
-    await expect(getComputedStyle(canvas.getByText('Forgotten')).color).not.toBe(
-      getComputedStyle(canvas.getByText('Passed')).color,
-    )
+    const waiting = row('Forgotten').querySelector<HTMLElement>('[data-waiting]')
+    await expect(waiting).toHaveTextContent(m.waiting_mark())
+    await expect(waiting && getComputedStyle(waiting).color).toBe(getComputedStyle(skipped).color)
+    await expect(row('Forgotten').querySelector('[data-missed], [data-red]')).toBeNull()
   },
 }
 
@@ -437,6 +436,18 @@ const skippedToday = {
     isSession(e) && startOfDay(parseLocal(e.start)) === today ? { ...e, done: true, skipped: true } : e,
   ),
 }
+/**
+ * Where the page says the close in the message of the answer that closed the day, the day card's own region stays
+ * silent: one answer, one message.
+ */
+export const DayClosedSaidElsewhere: Story = {
+  args: { plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR, sayClose: false },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-close="closed"]')).not.toBeNull()
+    await expect(canvasElement.querySelector('[data-close-status]')).toBeEmptyDOMElement()
+  },
+}
+
 /** A day answered by skips alone reads as what it was, none done and all skipped, not as a shortfall (REW-close-says). */
 export const SkipsOnly: Story = {
   args: {
@@ -578,5 +589,19 @@ export const MovedInsideTheBudgetThenNowhere: Story = {
     await sessionMenu(canvasElement, 'Forgotten')
     await expect(line).toHaveTextContent(m.move_next_none())
     await expect(line).toHaveAttribute('data-red', 'late')
+  },
+}
+
+/** In help mode the close strip explains itself beside its first line. */
+export const DayCloseExplainsItself: Story = {
+  args: { plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR },
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const strip = canvasElement.querySelector<HTMLElement>('[data-close]')
+    if (!strip) throw new Error('no close strip')
+    await expect(within(strip).getByRole('button', { name: m.help_close_title() })).toBeVisible()
   },
 }

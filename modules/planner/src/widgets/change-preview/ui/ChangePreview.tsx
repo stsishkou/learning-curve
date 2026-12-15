@@ -3,7 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { parseLocal, type Plan } from '@lc/plan-domain'
 import type { UpdatePreview } from '@lc/plan-domain/protocol'
 import { gainOf } from '@lc/plan-domain/rebalance'
-import { Button, calendarColor, Dot } from '@lc/ui'
+import { Button, calendarColor, Dot, Hint } from '@lc/ui'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { reasonText } from '../../../features/reschedule'
@@ -247,16 +247,25 @@ export function ChangePreview(props: Props) {
       data-preview="panel"
       className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-focus bg-surface lg:h-full print:hidden"
     >
-      <header className="grid gap-1 border-b border-line-soft px-4 pt-3.5 pb-3">
-        <h2 id={`${ids}-title`} ref={heading} tabIndex={-1} className="text-[15px] font-semibold outline-none">
-          {m.preview_title()}
-        </h2>
-        <p className="text-[12.5px] text-muted">{m.preview_hint()}</p>
-      </header>
-      <div className="lc-scroll-fade grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-2.5 py-3">
-        <div className="px-1.5">
+      {/* What it costs and which weeks it touches stay in sight above the list, and the three answers below it:
+          only the list scrolls. */}
+      <header className="grid gap-2 border-b border-line-soft px-4 pt-3.5 pb-3" data-preview-head>
+        <div className="flex items-center gap-2">
+          <h2 id={`${ids}-title`} ref={heading} tabIndex={-1} className="text-[15px] font-semibold outline-none">
+            {m.preview_title()}
+          </h2>
+          <span className="min-w-0 flex-1 text-[13px] text-muted">· {m.preview_unsaved()}</span>
+          <Hint title={m.help_preview_title()} text={m.help_preview()} />
+        </div>
+        <div className="max-h-48 overflow-y-auto" data-preview-price>
           <Price before={before} price={price} moves={moves} short={false} />
         </div>
+        {weeks.length > 0 && <ChangeWeeks weeks={weeks} current={current} onChoose={onChooseWeek} variant="stepper" />}
+      </header>
+      <div
+        className="lc-scroll-fade grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-2.5 py-3"
+        data-preview-list
+      >
         <RuleWarningList warnings={preview.warnings} />
         {weeks.length > 0 && (
           <section aria-labelledby={`${ids}-weeks`} className="grid gap-1">

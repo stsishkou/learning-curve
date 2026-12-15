@@ -34,6 +34,12 @@ open card and its closed line. How its colours and today's ink are drawn is in `
 
 ## Phone
 
+- **RWY-line-narrow** (holds) Beside the page title the closed line may be narrow: under 34rem the bar steps aside,
+  a long course name is cut with an ellipsis, and the count, its words and the deadline's day stay whole inside the
+  line, never under the bar or past its edge.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const TheLineKeepsItsDayWhenNarrow"
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const ALongNameGivesWayOnTheLine"
+  Why: at 1024 px the day ran under the bar once the runway stood inline with the title (final review, 15 Dec).
 - **RWY-today-clear** (holds) Below 768 px the dates sit one row under «сегодня», so the two never overlap.
   Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const TodayClearOfTheStartOnAPhone: Story"
   Why: the owner, 14 Dec (ruling 21): "«сегодня» moves clear of the start date on a phone".

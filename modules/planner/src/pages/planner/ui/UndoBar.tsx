@@ -5,6 +5,8 @@ import { useEffect, useEffectEvent, useState } from 'react'
 interface Props {
   /** What was just changed */
   label: string
+  /** Read after the label and not shown: what else the change brought, said in the same message */
+  said?: string | undefined
   /** Milliseconds it floats for before it goes by itself */
   hideAfter?: number | undefined
   /** In the flow of the page, and there until it is answered: for a change the person did not just make */
@@ -23,7 +25,7 @@ const NOTICE = 'mb-3 px-3.5 py-2'
  * Offers to take back the change that was just made. Over the calendar it would cover the last events of the day,
  * so it goes by itself after a moment, unless the pointer or the keyboard is on it; the toolbar's Undo stays.
  */
-export function UndoBar({ label, hideAfter = 8000, notice = false, onUndo, onHistory, onDismiss }: Props) {
+export function UndoBar({ label, said, hideAfter = 8000, notice = false, onUndo, onHistory, onDismiss }: Props) {
   const [held, setHeld] = useState(false)
   const dismiss = useEffectEvent(onDismiss)
   useEffect(() => {
@@ -35,14 +37,17 @@ export function UndoBar({ label, hideAfter = 8000, notice = false, onUndo, onHis
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only watches whether someone is on it
     <div
       className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface text-[13.5px] ${notice ? NOTICE : FLOATING}`}
-      role="status"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      <button type="button" className="font-semibold text-focus hover:underline" onClick={onUndo}>
+      {/* The words alone are the live region, so the buttons are not read with them; one message says the step. */}
+      <span className="min-w-0 flex-1 truncate" role="status" data-undo-label>
+        {label}
+        {said && <span className="sr-only">. {said}</span>}
+      </span>
+      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onUndo}>
         {m.undo()}
       </button>
       <button type="button" className="text-muted hover:text-ink" onClick={onHistory}>
@@ -50,7 +55,7 @@ export function UndoBar({ label, hideAfter = 8000, notice = false, onUndo, onHis
       </button>
       <button
         type="button"
-        className="grid place-items-center text-muted hover:text-ink"
+        className="grid place-items-center text-muted hover:text-ink max-md:hit-44"
         aria-label={m.close()}
         onClick={onDismiss}
       >

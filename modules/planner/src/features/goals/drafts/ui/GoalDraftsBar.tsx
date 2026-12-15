@@ -11,13 +11,12 @@ interface Props {
 /** Says how many sessions hold a goal an agent drafted, and opens them to answer. */
 export function GoalDraftsBar({ plan, drafts, onReview }: Props) {
   return (
-    <div
-      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]"
-      role="status"
-    >
+    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]">
       <ClipboardList size={15} aria-hidden className="flex-none text-muted" />
-      <span className="min-w-0 flex-1">{draftsText(plan, drafts)}</span>
-      <button type="button" className="font-semibold text-focus hover:underline" onClick={onReview}>
+      <span role="status" className="min-w-0 flex-1">
+        {draftsText(plan, drafts)}
+      </span>
+      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onReview}>
         {m.goal_drafts_review()}
       </button>
     </div>

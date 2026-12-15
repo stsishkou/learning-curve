@@ -253,7 +253,7 @@ export {
   type CourseProgress,
   type ReferenceClass,
 } from './progress'
-export { outcomeOf, type Outcome } from './outcome'
+export { outcomeOf, studyDayPassed, type Outcome } from './outcome'
 export { doneMinutesOf, firstPlanOf, groupKey, groupState, isLinked, type GroupState } from './sitting-state'
 export {
   bookRest,

@@ -65,10 +65,13 @@ function Basis({ basis }: { basis: PaceBasis | null }) {
   )
 }
 
-/** A course's pace with the logged sessions it rests on; no pace until there are enough of them. */
-function Pace({ accuracy }: { accuracy: Accuracy }) {
+/**
+ * A course's pace with the logged sessions it rests on; no pace until there are enough of them. Its notes stand under
+ * it in the table's column, and follow it on its line where the row folds it.
+ */
+function Pace({ accuracy, inline = false }: { accuracy: Accuracy; inline?: boolean }) {
   if (!accuracy.done) return '—'
-  const note = 'block text-[12px] text-muted'
+  const note = inline ? 'text-muted before:content-["_·_"]' : 'block text-[12px] text-muted'
   return (
     <>
       {accuracy.pace === null ? '—' : fmtRatio(accuracy.pace)}
@@ -83,6 +86,9 @@ function Pace({ accuracy }: { accuracy: Accuracy }) {
     </>
   )
 }
+
+/** A cell of the columns a table narrower than 560 px folds into the second line of its row (PRG-forecast-phone). */
+const WIDE_ONLY = 'hidden @min-[560px]:table-cell'
 
 /** Runs an action offered inside a help note, and closes the note it was pressed in. */
 const act = (run: () => void) => (e: MouseEvent<HTMLElement>) => {
@@ -217,8 +223,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
           )}
         </p>
       )}
-      <div className="overflow-x-auto">
-        <table className={`${DATA_TABLE} min-w-[560px]`}>
+      {/* Narrower than 560 px, the pace and what is left fold under each row, so По плану and Прогноз stay in view. */}
+      <div className="@container overflow-x-auto">
+        <table className={`${DATA_TABLE} @min-[560px]:min-w-[560px]`}>
           <thead>
             <tr className="border-b border-line text-left text-muted">
               {[
@@ -228,20 +235,34 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                 m.dash_forecast_plan(),
                 m.dash_forecast_real(),
               ].map((label, i) => (
-                <th key={label} scope="col" className={`py-1.5 font-medium ${i ? 'pl-3' : 'pr-3'}`}>
+                <th
+                  key={label}
+                  scope="col"
+                  className={`py-1.5 font-medium ${i ? 'pl-3' : 'pr-3'} ${i === 1 || i === 2 ? WIDE_ONLY : ''}`}
+                >
                   {label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
-            {rows.map(({ course, forecast, accuracy }) => {
-              const range = ranges.get(course.calendar.id)
-              const target = statuses.get(course.calendar.id)?.target ?? null
-              const gap = gapOf(course.calendar.id, forecast.finish)
-              const late = target?.kind === 'deadline' && gap !== null && gap < 0
-              return (
-                <tr key={course.calendar.id} className="border-b border-line-soft align-top last:border-b-0">
+          {rows.map(({ course, forecast, accuracy }) => {
+            const range = ranges.get(course.calendar.id)
+            const target = statuses.get(course.calendar.id)?.target ?? null
+            const gap = gapOf(course.calendar.id, forecast.finish)
+            const late = target?.kind === 'deadline' && gap !== null && gap < 0
+            const left =
+              forecast.finish === null
+                ? m.dash_forecast_done()
+                : Math.abs(forecast.needed - forecast.remaining) < 0.05
+                  ? fmtHours(forecast.remaining)
+                  : m.dash_forecast_left_value({
+                      planned: fmtHours(forecast.remaining),
+                      needed: fmtHours(forecast.needed),
+                    })
+            // A course's two rows are one group; the second shows only where the table folds.
+            return (
+              <tbody key={course.calendar.id} className="border-b border-line-soft last:border-b-0">
+                <tr className="align-top">
                   <th
                     scope="row"
                     className="py-2 pr-3 text-left font-medium"
@@ -252,19 +273,10 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                       {course.calendar.name}
                     </span>
                   </th>
-                  <td className="py-2 pl-3">
+                  <td className={`py-2 pl-3 ${WIDE_ONLY}`}>
                     <Pace accuracy={accuracy} />
                   </td>
-                  <td className="py-2 pl-3">
-                    {forecast.finish === null
-                      ? m.dash_forecast_done()
-                      : Math.abs(forecast.needed - forecast.remaining) < 0.05
-                        ? fmtHours(forecast.remaining)
-                        : m.dash_forecast_left_value({
-                            planned: fmtHours(forecast.remaining),
-                            needed: fmtHours(forecast.needed),
-                          })}
-                  </td>
+                  <td className={`py-2 pl-3 ${WIDE_ONLY}`}>{left}</td>
                   <td className="py-2 pl-3">{forecast.planned === null ? '—' : fmtShort(forecast.planned)}</td>
                   <td className="py-2 pl-3">
                     {forecast.finish === null || forecast.planned === null ? (
@@ -304,9 +316,17 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                     )}
                   </td>
                 </tr>
-              )
-            })}
-          </tbody>
+                <tr className="@min-[560px]:hidden">
+                  <td colSpan={3} className="pb-2 text-[12px]">
+                    <span className="text-muted">{m.dash_forecast_pace()}</span> <Pace accuracy={accuracy} inline />
+                    <span className="ml-3 inline-block">
+                      <span className="text-muted">{m.dash_forecast_left()}</span> {left}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            )
+          })}
         </table>
       </div>
       {margin !== null && deadline !== null && (

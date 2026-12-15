@@ -128,7 +128,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
     if (!onConfigure) return null
     return (
       <section
-        className="mt-5 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:px-5 print:hidden"
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:px-5 print:hidden"
         aria-label={m.countdown_title()}
       >
         <p className="mr-auto text-[14px] text-muted">
@@ -232,7 +232,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
   if (!open) {
     return (
       <section
-        className="mt-3 mb-3 flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
+        className="@container flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
         style={calendarColor(calendar.color)}
         aria-label={m.runway_label({ name: calendar.name })}
       >
@@ -246,9 +246,11 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
         >
           <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
           <span className="truncate">{calendar.name}</span>
-          <span className="flex-none whitespace-nowrap">· {fmtDay(deadline)}</span>
         </span>
-        <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:block">
+        {/* Its own item of the row, so when the line is narrow the name gives way and the day keeps its room. */}
+        <span className="-ml-1.5 flex-none text-[13px] font-semibold whitespace-nowrap">· {fmtDay(deadline)}</span>
+        {/* Beside the page title the line can be narrow: the bar steps aside before the words do. */}
+        <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:@min-[34rem]:block">
           <div className="absolute inset-0 overflow-hidden rounded bg-line-soft">
             {groups.map((g, i) => (
               <div
@@ -306,7 +308,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
 
   return (
     <section
-      className="relative mt-5 mb-4 grid grid-cols-[minmax(0,1fr)] items-center gap-x-7 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:grid-cols-[auto_1fr] md:px-5 md:pt-[18px] md:pb-4 print:hidden"
+      className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-7 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:grid-cols-[auto_1fr] md:px-5 md:pt-[18px] md:pb-4 print:hidden"
       style={calendarColor(calendar.color)}
       aria-label={m.runway_label({ name: calendar.name })}
     >

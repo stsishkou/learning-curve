@@ -6,7 +6,7 @@ import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, itemAt } from '../fixtures'
-import { finishRange, forecastAccuracy, newCoursePace, paceForecast } from './forecast'
+import { coursePace, finishRange, forecastAccuracy, newCoursePace, paceForecast } from './forecast'
 
 const base = fixtureBase
 const before = parseLocal('2026-11-22T00:00')
@@ -234,6 +234,31 @@ describe('one pool for the date and the range (SC-forecast-one-pool, SC-forecast
     const later = parseLocal('2027-07-01T00:00')
     expect(forecastAccuracy(plan, later, 'certs')).toMatchObject({ done: 0, logged: 0, pace: null })
     expect(paceForecast(plan, later, 'certs')).toMatchObject({ pace: 1, logged: 0, basis: 'plan' })
+  })
+})
+
+describe('one pace for Focus and Progress (SC-pace-focus)', () => {
+  const labs = base.events.filter((e) => e.calendar === 'certs' && isSession(e) && e.kind === 'lab')
+
+  test("a session is told its course's pace as Progress shows it: every kind of its sessions, not its own kind", () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [1.5]), took(labs, [0.5]))
+    const shown = forecastAccuracy(plan, before, 'certs')
+    expect(coursePace(plan, before, 'certs')).toEqual({ pace: shown.pace, logged: shown.logged, basis: 'course' })
+    expect(shown.logged).toBe(MIN_LOGGED + labs.length)
+    expect(coursePace(plan, before, 'certs')?.pace).toBeCloseTo(paceForecast(plan, before, 'certs').pace, 9)
+    expect(coursePace(plan, before, 'certs')?.pace).toBeLessThan(1.4)
+  })
+
+  test("a course with fewer than six of its own is told every course's pace, and nothing below six in all", () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    const every = forecastAccuracy(plan, before)
+    expect(coursePace(plan, before, 'hfllm')).toEqual({ pace: every.pace, logged: every.logged, basis: 'all' })
+    expect(coursePace(planOf(took(certs.slice(0, MIN_LOGGED - 1), [2])), before, 'certs')).toBeNull()
+  })
+
+  test('logged times older than the horizon leave the pace a session is told', () => {
+    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [2]))
+    expect(coursePace(plan, parseLocal('2027-07-01T00:00'), 'certs')).toBeNull()
   })
 })
 

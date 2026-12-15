@@ -67,6 +67,14 @@ describe('calendarLanes', () => {
     expect(sessions.find((s) => s.uid === itemAt(certs, 39).uid)?.state).toBe('open')
   })
 
+  test('a session ended earlier on its own study day waits for its mark: open, not missed', () => {
+    const forgotten = itemAt(certs, 0)
+    const plan = withEvents((e) => (e.uid === forgotten.uid ? { ...e, done: false } : e))
+    const sameDay = parseLocal(forgotten.end) + 60_000
+    const sessions = laneOf(plan, sameDay, 'certs')?.sessions ?? []
+    expect(sessions.find((s) => s.uid === forgotten.uid)?.state).toBe('open')
+  })
+
   test('a skipped session is skipped, apart from a missed one', () => {
     const passed = itemAt(certs, 0)
     const plan = withEvents((e) => (e.uid === passed.uid ? { ...e, done: true, skipped: true } : e))
