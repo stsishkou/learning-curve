@@ -1,12 +1,13 @@
 # Session loop rules
 
-Reviewed: 2026-12-15 at 253ee79. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
+Reviewed: 2026-12-15 at 22f44f77. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`.
 
 These rules cover what a session says before it starts (its brief), how a session gets a goal (an agent's draft the
 person answers, New course), how the tick dialog marks it done with its time, where the person really studies and when
-it goes best, and the results that stand apart from what waits for an answer. The note after a session is in `session-notes.md` (NOTE-after-finish); the study
-windows themselves are in `rebalance-room.md`.
+it goes best, the attention row with the results that stand apart in it, and the room the planner keeps for the
+calendar and the day card. The note after a session is in `session-notes.md` (NOTE-after-finish); the study windows
+themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice-touch in `phone.md`.
 
 ## Terms
 
@@ -19,6 +20,8 @@ windows themselves are in `rebalance-room.md`.
 - **real hours**: the windows of the day the measured sittings were really worked in.
 - **band**: one of three parts of the day by real start: before 12:00, 12:00–18:00, from 18:00 through the night.
 - **result**: last week's numbers or a finished module's, shown as what happened, not as a question.
+- **attention row**: the one line above the calendar's bar that holds whatever asks, warns or reports: Ждут ответа
+  and Итоги.
 - **tick dialog**: «Отметить выполненными», which marks one or several sessions done and asks the time each took; it
   opens from a session's tick or «Выполнено» in the day card, from the overdue notice and from the agenda.
 
@@ -66,6 +69,7 @@ windows themselves are in `rebalance-room.md`.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "a change type that names a property of every object is unknown, not a crash"
   Pin: `apps/mcp/src/server.test.ts` "apply_update takes drafted goals and refuses to keep one: keeping is the person's answer"
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a patch never writes a draft, and a goal is one line of at most 300 characters"
+  Why: the owner, 15 Dec, on the v2 calls, this one named ("go ahead"): agents can't keep goals.
 - **LOOP-goal-patch-refused** (holds) MCP `preview_update` and `apply_update`, `POST /api/plan-update` and the AI
   chat tab refuse any change whose effect adds, changes or removes a `Done:` line of a session already in the plan,
   judged by applying the update change by change, and every `event.patch` with `patch: null`, whose reset to the
@@ -77,8 +81,8 @@ windows themselves are in `rebalance-room.md`.
   Pin: `apps/mcp/src/server.test.ts` "preview_update and apply_update refuse a goal written into a description: the goal is drafted"
   Pin: `apps/mcp/src/server.test.ts` "preview_update and apply_update refuse a reset that would drop the goal the person kept"
   Pin: `modules/planner/src/features/open-plan-file/ui/PlanFileReader.stories.tsx` "export const AiChatGoalIsDrafted"
-  Why: the conductor, 2026-12-15, after a review: an agent could draft a goal and write it into the description in
-  the same update, keeping its own draft past the person; then, that a reset could drop a goal the person kept.
+  Why: an agent could write its own draft into the description in the same update, and a reset could drop a kept
+  goal (review, 15 Dec); the owner, 15 Dec, on the v2 calls ("go ahead"): any agent change to a `Done:` line is refused.
 - **LOOP-goal-guide** (holds) The guide counts each course's sessions without a goal and tells an agent to send
   drafts, never to keep one.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide counts the open sessions of each course without a goal, and those with a draft waiting"
@@ -103,10 +107,10 @@ windows themselves are in `rebalance-room.md`.
 - **LOOP-tick-planned** (holds) The tick dialog opens with each open session's planned length chosen, so
   «Выполнено» at once records the planned lengths; the chosen time pressed again is taken back, and a session left
   without a time is marked done without one and counted in the footer.
-  Why: the owner, 2026-12-15 (R4): "The tick dialog chooses the planned length by default, so a quick tick records a
-  time."
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const Default"
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ATimeTakenBackLeavesTheSessionWithoutOne"
+  Why: the owner, 2026-12-15 (R4): "The tick dialog chooses the planned length by default, so a quick tick records a
+  time."
 - **LOOP-tick-focus-back** (holds) When the tick dialog closes, the focus goes back to the control that opened it;
   when that control is gone, as a tick is once its session is done, to the next tick of its card, else the one
   before, else the card's **Сегодня** heading, else the nearest control after where it stood, never to the page.
@@ -127,11 +131,11 @@ windows themselves are in `rebalance-room.md`.
   counted with the night before, merged across gaps under an hour; each needs two sittings, at most three are kept,
   and there are none below 6 measured sittings.
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "the real hours of the owner: three stretches, the lone morning and evening sittings left out"
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "below six measured sittings there are no real hours, and at most the three fullest stretches are kept"
 - **LOOP-hours-break** (holds) A sitting runs from its real start through its worked minutes and its paused ones up
   to 30; after a break it ends with its work, and a break is no paused time in «Лучшие часы».
-  Why: a review, 2026-12-15: two breaks of 279 and 244 minutes made the owner's real hours 60 h a week.
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "a pause of half an hour or less stays in the sitting; a longer one is a break, and the sitting ends with its work"
-  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "below six measured sittings there are no real hours, and at most the three fullest stretches are kept"
+  Why: a review, 2026-12-15: two breaks of 279 and 244 minutes made the owner's real hours 60 h a week.
 - **LOOP-hours-offer** (holds) When the real hours differ from the study time, Settings offers them on the plan's
   study days; the offer fills the editor and Save stores one `plan.studyTime`.
   Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "export const RealHoursFillTheEditor"
@@ -147,8 +151,8 @@ windows themselves are in `rebalance-room.md`.
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const StudyHoursCountHiddenCourses"
 - **LOOP-hours-grey** (holds) Progress draws a measured sitting outside the study windows in grey (`--muted`) and
   one inside in the colour of done, and paints nothing on the card red.
-  Why: red says now, late and missed (LOOK-red-roles); a review, 2026-12-15, found the sittings outside drawn red.
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const OutsideStudyTimeIsGreyNotRed"
+  Why: red says now, late and missed (LOOK-red-roles); a review, 2026-12-15, found the sittings outside drawn red.
 - **LOOP-hours-link** (holds) Progress opens Settings with `?open=settings`; closing Settings takes the parameter
   off, so a reload or a step back does not open it again.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SettingsFromALinkClosesForGood"
@@ -156,8 +160,8 @@ windows themselves are in `rebalance-room.md`.
 ## «Лучшие часы»
 
 - **LOOP-best-shown-only** (holds) No placer reads the bands.
-  Why: the owner, 2026-12-14 (D8): "«Лучшие часы» are only shown until about 60 measured sessions."
   Pin: `packages/plan-domain/src/insights/study-hours.ts` "/** «Лучшие часы»: only shown, never read by a placer. */"
+  Why: the owner, 2026-12-14 (D8): "«Лучшие часы» are only shown until about 60 measured sessions."
 - **LOOP-best-bands** (holds) Each band gives its measured sittings, its ratio shrunk toward the course's pace,
   paused minutes per hour worked and the share left unfinished.
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "«Лучшие часы» name nothing below sixty measured sittings, however clear the bands look"
@@ -165,6 +169,7 @@ windows themselves are in `rebalance-room.md`.
 - **LOOP-best-named** (holds) A band is named as going best only from 60 measured sittings, when its 95 % interval
   against the others, Bonferroni over three, lies wholly below ×1 and its shrunk gap is at least ×1.15; a slower band is
   never named, and before 60 the card says it is not clear yet, with the count of about 60.
+  Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "«Лучшие часы» name nothing below sixty measured sittings, however clear the bands look"
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "from sixty on a real gap is named, with its shrunk ratio against the others"
   Pin: `packages/plan-domain/src/insights/study-hours.test.ts` "from sixty on noise alone names no band"
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const BestHoursNamed"
@@ -172,33 +177,35 @@ windows themselves are in `rebalance-room.md`.
 
 ## The attention row
 
-- **LOOP-attention-row** (holds) Everything that asks, warns or reports folds into one line above the calendar's bar
-  from one notice on: Ждут ответа counts the asks and the warnings, Итоги the results at its end; opened, the asks
-  come first, then the warnings, then the results, and the chips of the missed sessions show only then. An error and
-  the rule warning of the change just made are not folded.
-  Why: the 15 Dec review, the calendar pushed below the fold (`2026-12-15-v2-final-ux-design.md`).
+- **LOOP-attention-row** (holds) Everything that asks, warns or reports folds into the attention row from one notice
+  on: opened, the asks come first, then the warnings, then the results (LOOP-results-apart), and the chips of the
+  missed sessions show only then. An error and the rule warning of the change just made are not folded.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
-- **LOOP-calendar-room** (holds) From 1024 px the runway's line stands beside the plan's name and the calendars share
-  the line of the bar's actions, so at 1024×768 the week starts within 240 px of the page's top and shows six hours or
-  more under the app's bar.
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheCalendarKeepsItsRoom"
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneBarOnTheGrid"
+  Why: the 15 Dec review, the calendar pushed below the fold (`2026-12-15-v2-final-ux-design.md`).
 - **LOOP-ask-plain** (holds) An ask on the attention row has plain buttons only: none is filled.
   Pin: `modules/planner/src/pages/planner/ui/SickBar.stories.tsx` "export const NeitherAnswerIsFilled"
-
-- **LOOP-day-card-height** (holds) From 1024 px, above Insights, the day card takes the whole day it holds (the
-  session, its buttons, the day's rows, the close strip, a finish) up to the column less 8 rem; Insights keeps those
-  8 rem and scrolls inside them.
-  Why: the 15 Dec review found Дальше cut after its first button at 1440×790.
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheDayCardKeepsItsDay"
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const LongDayLeavesRoomForInsights"
 - **LOOP-one-message** (holds) One answer to a session is one polite message: the live region of a bar on the
   attention row and of the Undo bar is its words, never its buttons; the overdue warning's count changes silently; and
   the close of the day that an answer brings is read in the Undo bar's message, not in a region of its own.
-  Why: the 15 Dec review heard one tick read three times.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneMessagePerTick"
   Pin: `modules/planner/src/pages/planner/ui/UndoBar.stories.tsx` "export const OneMessageWithoutTheButtons"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosedSaidElsewhere"
+  Why: the 15 Dec review heard one tick read three times.
+
+## Room on the page
+
+- **LOOP-calendar-room** (holds) From 1024 px the runway's line stands beside the plan's name and the «Календари»
+  button (CL-one-button) shares the line of the bar's actions, so at 1024×768 the week starts within 240 px of the
+  page's top and shows six hours or more under the app's bar.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheCalendarKeepsItsRoom"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneBarOnTheGrid"
+  Yields to: RWY-late-below
+- **LOOP-day-card-height** (holds) From 1024 px, above Insights, the day card takes the whole day it holds (the
+  session, its buttons, the day's rows, the close strip, a finish) up to the column less 8 rem; Insights keeps those
+  8 rem and scrolls inside them.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheDayCardKeepsItsDay"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const LongDayLeavesRoomForInsights"
+  Why: the 15 Dec review found Дальше cut after its first button at 1440×790.
 - **LOOP-help-explains** (holds) In help mode each new surface explains itself with a Hint in ru, en and es: the
   attention row (what waits) and its results, the close strip, the finish card, the change preview and «Лучшие часы».
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheAttentionRowExplainsItself"
@@ -209,8 +216,8 @@ windows themselves are in `rebalance-room.md`.
 
 ## Results apart
 
-- **LOOP-results-apart** (holds) Last week's result and a finished module's are folded at the end of the attention row,
-  after what waits, and are not counted in Ждут ответа.
+- **LOOP-results-apart** (holds) Last week's result and a finished module's are counted under Итоги at the end of the
+  attention row, never in Ждут ответа, which counts the asks and the warnings.
   Why: the motivation research, M2: "Ждут ответа holds what needs an answer."
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
 - **LOOP-results-week** (holds) The week's result gives last week's done of planned hours and module goals met,
