@@ -697,7 +697,7 @@
   "preview_finish": "ends {day}, was {before}",
   "preview_finish_same": "ends {day}, as before",
   "preview_late": "after the deadline {day}: {count}",
-  "preview_pace": "The other moves keep the pace.",
+  "preview_pace": "The other moves keep the rhythm.",
   "preview_moves": "Moves: {count}",
   "preview_weeks": "Weeks of the change",
   "preview_week_hours": "{before} → {after} of {budget}",
@@ -709,7 +709,7 @@
   "preview_bound_day_limit": "hit the day limit",
   "preview_bound_days_off": "hit the days off",
   "preview_bound_hours": "hit the study hours",
-  "preview_pace_all": "Every move is for an even pace.",
+  "preview_pace_all": "Every move is for an even rhythm.",
   "preview_week_room": "{hours} free",
   "preview_week_skipped": "no room",
   "preview_week_of": "Week {index} of {count}",
@@ -782,7 +782,7 @@
   "dash_strip_title": "Each session against its plan",
   "dash_strip_hint": "One mark per session with a logged time, on a log scale: ×2 and ×0.5 lie equally far from the plan. Right of the line it took longer.",
   "dash_strip_none": "No session has a logged time yet. Each one you log adds a mark here.",
-  "dash_strip_n_typical": "n {count} · typical {ratio}",
+  "dash_strip_n_typical": "n {count} · typical session {ratio}",
   "dash_strip_n_wait": "n {count} · a typical session from {min} logged",
   "dash_strip_typical_label": "typical session",
   "dash_strip_interval_label": "95% interval",
@@ -1198,7 +1198,7 @@
   "help_burnup": "Two lines of hours added up: what the plan expects by each day and what is really done. Your line above the planned one means you are ahead, below it means behind. The dashed part continues the forecast to the end of the plan: your pace, and from 4 full weeks also the hours your weeks get. The band by the dashed line runs from the day half of the simulated futures are done to the day nine in ten are.",
   "help_forecast_title": "Where the forecast comes from",
   "help_forecast_read": "How to read it",
-  "help_forecast_legend_pace": "Pace ×1.2: an hour of the plan takes you 1 h 12 min. It appears once {count} sessions of the course have a logged time; until then the course's date and range take every course's pace, and while fewer than {count} are logged in all courses together, the forecast follows the plan. Only sessions of the last six months count.",
+  "help_forecast_legend_pace": "Pace ×1.2: an hour of the plan takes you 1 h 12 min. It appears once {count} sessions of the course have a logged time; until then the course's date and range take every course's records, and while fewer than {count} are logged in all courses together, the forecast follows the plan. Only sessions of the last six months count.",
   "help_forecast_legend_left": "Left 27 → 28 h: the planned hours that are left, and what they take at your pace.",
   "help_forecast_legend_dates": "Planned is the day of the last session; Forecast is the day the work really ends. ▲ earlier, ▼ later, ✓ the same day.",
   "help_forecast_legend_range": "50% by · 90% by: of 1,000 simulated futures, half end by the first day and nine in ten by the second. “From every course's records” means the course has too few logged sessions of its own, so its date and range are counted from every course; “as planned” means too little is logged yet to count.",
@@ -1749,7 +1749,7 @@
   "days_off_leave": "Leave them where they are",
   "days_off_leave_hint": "Each gets a warning. Reschedule can move them later.",
   "day_off_ask_rebalance": "Reschedule from that day",
-  "day_off_ask_rebalance_hint": "The courses go on at their pace from {day}; one that would miss its deadline goes faster. The budget and study hours are kept.",
+  "day_off_ask_rebalance_hint": "The courses go on at their rhythm from {day}; one that would miss its deadline goes faster. The budget and study hours are kept.",
   "day_off_ask_working": "Working it out: {name} ({index} of {count})…",
   "day_off_ask_moves": [
     {
@@ -1890,7 +1890,7 @@
       }
     }
   ],
-  "course_pace": "Pace",
+  "course_pace": "Length factor",
   "course_pace_all": [
     {
       "declarations": [
@@ -1916,12 +1916,12 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "as planned: {count} session logged, the pace shows from 6.",
-        "countPlural=*": "as planned: {count} sessions logged, the pace shows from 6."
+        "countPlural=one": "as planned: {count} session logged, the factor shows from 6.",
+        "countPlural=*": "as planned: {count} sessions logged, the factor shows from 6."
       }
     }
   ],
-  "course_pace_own": "You set the pace yourself.",
+  "course_pace_own": "You set the factor yourself.",
   "course_modules": "Modules",
   "course_modules_hint": "Paste a Google Skills path copied from its page, or one module a line: “Title — 2h 30m”. A word in front marks a checkpoint: “Lab:” or “Skill badge” a two-hour lab, “Quiz:” a quiz, “Exam:” an exam. The buttons above put it on the line with the cursor.",
   "course_mark_line": "Mark the line",
@@ -2146,7 +2146,7 @@
   "reschedule_gain_peak": "Heaviest week {hours}, was {before}.",
   "reschedule_gain_peak_same": "Heaviest week stays {hours}.",
   "reschedule_gain_on_time": "Nothing is late any more.",
-  "reschedule_gain_none": "Nothing gained: the same finish and no lighter week. The sessions would move only to even out the pace.",
+  "reschedule_gain_none": "Nothing gained: the same finish and no lighter week. The sessions would move only to even out the rhythm.",
   "reschedule_gain_nothing": "Nothing to change: the plan already does this.",
   "reschedule_save_study_time": "Save as my study days and hours",
   "settings_study_time_guess": "Not saved yet: suggested from where your sessions stand. Tick them as yours or change them, and a reschedule will move sessions into them.",
@@ -2156,7 +2156,7 @@
   "reschedule_cause_outside_hours": "was outside the study hours",
   "reschedule_cause_taken": "its time is taken",
   "reschedule_cause_past": "its time has passed",
-  "reschedule_cause_pace": "to keep the pace",
+  "reschedule_cause_pace": "to keep the rhythm",
   "reschedule_options": "What would give more",
   "reschedule_options_ask": "What would finish sooner?",
   "reschedule_options_working": "Trying weekend days, longer days and weeks over the budget…",
@@ -2365,7 +2365,7 @@
   "dash_best_evening": "evening and night",
   "dash_best_part": "Part of the day",
   "dash_best_sittings": "Sessions",
-  "dash_best_ratio": "Usually",
+  "dash_best_ratio": "Typical session",
   "dash_best_paused": "Paused per hour",
   "dash_best_unfinished": "Unfinished",
   "dash_best_unclear": "Not clear yet · {count} of ~{need} measured.",

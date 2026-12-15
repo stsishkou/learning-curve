@@ -258,7 +258,7 @@ export function forecastPools(plan: Plan, now: number) {
   }
 }
 
-/** The pace New course plans a course's lengths at, and where it comes from. */
+/** The length factor New course plans a course's lengths with, and where it comes from (SC-one-pace). */
 export interface NewCoursePace {
   /** Real hours per stated hour: every course's pool, 1 while it has too few */
   pace: number

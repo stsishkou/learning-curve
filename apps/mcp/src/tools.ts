@@ -60,7 +60,7 @@ export const TOOLS = [
     name: 'read_course',
     title: 'Read a course page into a draft',
     description:
-      "Reads a course page the planner may read (DeepLearning.AI, Hugging Face Learn, Microsoft Learn learning paths, Google Skills; never a site whose robots or terms forbid it) and returns its modules as a draft. It stores nothing: show the person the draft; they add the course in New course, or agree to a `course.add` you preview. A draft comes with `modules`, the module list as New course reads it (lessons indented, page lengths), `links` by module, `pace` (real hours per page hour from every course's logged sessions, `basis` `plan` and ×1 below six) and `hours`, each module's session hours at that pace. A refusal or failure says why in `reason`.",
+      "Reads a course page the planner may read (DeepLearning.AI, Hugging Face Learn, Microsoft Learn learning paths, Google Skills; never a site whose robots or terms forbid it) and returns its modules as a draft. It stores nothing: show the person the draft; they add the course in New course, or agree to a `course.add` you preview. A draft comes with `modules`, the module list as New course reads it (lessons indented, page lengths), `links` by module, `pace`, the length factor (real hours per hour a page states, from every course's logged sessions; `basis` `plan` and ×1 below six), and `hours`, each module's session hours with that factor. A refusal or failure says why in `reason`.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
