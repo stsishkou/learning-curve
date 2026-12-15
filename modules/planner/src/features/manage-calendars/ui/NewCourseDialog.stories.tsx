@@ -237,9 +237,11 @@ export const CancelARead: Story = {
 export const RefusedAndFailedReads: Story = {
   args: {
     intake: fn((url: string) =>
-      url.includes('timeout.test')
-        ? Promise.resolve<IntakeAnswer>({ kind: 'failed', reason: 'timeout', host: 'timeout.test' })
-        : readRecorded(url),
+      url.includes('server.test')
+        ? Promise.reject(new Error('Internal server error'))
+        : url.includes('timeout.test')
+          ? Promise.resolve<IntakeAnswer>({ kind: 'failed', reason: 'timeout', host: 'timeout.test' })
+          : readRecorded(url),
     ),
   },
   play: async ({ canvasElement }) => {
@@ -253,6 +255,8 @@ export const RefusedAndFailedReads: Story = {
         'https://learn.microsoft.com/en-us/training/modules/get-started-with-ai-in-azure/',
         m.course_read_page({ host: 'learn.microsoft.com', takes: 'learn.microsoft.com/…/training/paths/…' }),
       ],
+      ['курс по агентам', m.course_read_invalid()],
+      ['https://server.test/course', m.course_read_failed()],
       ['https://timeout.test/course', m.course_read_timeout({ host: 'timeout.test' })],
     ]
     for (const [url, line] of cases) {
@@ -263,6 +267,7 @@ export const RefusedAndFailedReads: Story = {
       // oxlint-disable-next-line no-await-in-loop -- one read after another in the same form
       await expect(await body.findByText(line, { exact: false })).toBeInTheDocument()
     }
+    await expect(body.queryByText(/Internal server error|address is required/)).toBeNull()
     await expect(body.getByLabelText(m.course_link())).toHaveValue('https://timeout.test/course')
     const area = await textareaOf(canvasElement)
     await expect(area.value).toBe(MODULES)

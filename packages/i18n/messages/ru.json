@@ -1774,7 +1774,8 @@
   "course_read_unreachable": "Не удалось открыть {host}. Попробуйте ещё раз или вставьте список вручную.",
   "course_read_robots_unreachable": "robots.txt сайта {host} не прочитался, поэтому страницу не читаем. Попробуйте позже.",
   "course_read_no_course": "На странице не нашлось списка уроков. Вставьте его вручную.",
-  "course_read_failed": "Не получилось прочитать: {reason}.",
+  "course_read_invalid": "Это не похоже на адрес страницы. Вставьте ссылку на курс, например https://learn.deeplearning.ai/courses/…",
+  "course_read_failed": "Не получилось прочитать страницу. Попробуйте ещё раз или вставьте список вручную.",
   "course_lessons_count": [
     {
       "declarations": [

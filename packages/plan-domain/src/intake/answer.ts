@@ -1,7 +1,7 @@
 import type { CourseDraft } from './draft'
 
 /** Why a read did not reach the course's pages: the site's own rules. */
-export type IntakeRefusal = 'terms' | 'unknown-site' | 'robots' | 'page'
+export type IntakeRefusal = 'invalid' | 'terms' | 'unknown-site' | 'robots' | 'page'
 
 /** Why a read that was allowed ended without a draft. */
 export type IntakeFailure =

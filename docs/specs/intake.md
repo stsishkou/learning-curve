@@ -29,6 +29,10 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
   Codecademy, freeCodeCamp, AWS Skill Builder) is refused with that reason; any other unknown host is refused as a
   site whose terms are not known.
   Pin: `packages/plan-domain/src/intake/providers.test.ts` "a site whose terms forbid automated access is refused by name (IN-sites-terms)"
+- **IN-invalid** (holds) An address without a scheme is read as `https://`; one that is still no web address is
+  refused in the person's language, and a read that fails on the server says so without the server's words.
+  Pin: `packages/plan-service/src/services/intake.test.ts` "an address without a scheme is read as https; one that is no address is refused, not failed (IN-invalid)"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const RefusedAndFailedReads: Story"
 - **IN-robots** (holds) Before the first page of a host, its `robots.txt` is read, and a page whose path it
   disallows for `learning-curve` (else `*`) is refused; the longest rule wins, `Allow` on a tie. A group is named by
   its product token (`learning-curve/1.0` is `learning-curve`), paths are compared percent-encoded, and a rule's

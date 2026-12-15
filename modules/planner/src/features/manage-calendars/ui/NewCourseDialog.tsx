@@ -258,9 +258,8 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit
       // What is in the list now, typed while the page was read too, is asked about before it goes.
       else if (modulesField.current?.value.trim()) setRead({ kind: 'ask', draft: answer.draft })
       else fill(answer.draft)
-    } catch (err) {
-      if (mine === readCount.current)
-        setRead({ kind: 'error', reason: err instanceof Error ? err.message : String(err) })
+    } catch {
+      if (mine === readCount.current) setRead({ kind: 'error' })
     }
   }
 

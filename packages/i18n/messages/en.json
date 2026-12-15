@@ -1752,7 +1752,8 @@
   "course_read_unreachable": "Could not open {host}. Try again or paste the list by hand.",
   "course_read_robots_unreachable": "The robots.txt of {host} could not be read, so the page is not read. Try later.",
   "course_read_no_course": "No lesson list was found on the page. Paste it by hand.",
-  "course_read_failed": "Could not read it: {reason}.",
+  "course_read_invalid": "That does not look like a page address. Paste the course’s link, such as https://learn.deeplearning.ai/courses/…",
+  "course_read_failed": "The page could not be read. Try again or paste the list by hand.",
   "course_lessons_count": [
     {
       "declarations": [

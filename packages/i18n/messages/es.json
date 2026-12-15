@@ -1752,7 +1752,8 @@
   "course_read_unreachable": "No se pudo abrir {host}. Inténtelo de nuevo o pegue la lista a mano.",
   "course_read_robots_unreachable": "No se pudo leer el robots.txt de {host}, así que no leemos la página. Inténtelo más tarde.",
   "course_read_no_course": "No se encontró una lista de lecciones en la página. Péguela a mano.",
-  "course_read_failed": "No se pudo leer: {reason}.",
+  "course_read_invalid": "Eso no parece la dirección de una página. Pega el enlace del curso, por ejemplo https://learn.deeplearning.ai/courses/…",
+  "course_read_failed": "No se pudo leer la página. Inténtalo de nuevo o pega la lista a mano.",
   "course_lessons_count": [
     {
       "declarations": [

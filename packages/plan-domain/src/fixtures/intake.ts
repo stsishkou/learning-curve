@@ -61,7 +61,6 @@ export function recordedRead(url: string): IntakeAnswer {
   const address = intakeAddress(url)
   if (!address.ok) {
     const { reason, host, provider, takes } = address
-    if (reason === 'invalid') return { kind: 'failed', reason: 'unreachable', host }
     return { kind: 'refused', reason, host, provider, ...(takes ? { takes } : {}) }
   }
   const pages = new Map<string, string>()

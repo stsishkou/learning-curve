@@ -82,8 +82,20 @@ test('a refused address fetches nothing, and a string that is no address is inva
       takes: 'learn.microsoft.com/…/training/paths/…',
     }),
   )
-  expect(await intake.read(LOCAL_ACTOR, 'курс')).toMatchObject(fail({ kind: 'invalid' }))
   expect(asked()).toEqual([])
+})
+
+test('an address without a scheme is read as https; one that is no address is refused, not failed (IN-invalid)', async () => {
+  const { intake } = intakeOf()
+  expect(await intake.read(LOCAL_ACTOR, 'learn.deeplearning.ai/courses/ai-agents-in-langgraph')).toMatchObject(
+    ok({ kind: 'draft', draft: { provider: 'deeplearning-ai' } }),
+  )
+  expect(await intake.read(LOCAL_ACTOR, 'курс по агентам')).toEqual(
+    ok({ kind: 'refused', reason: 'invalid', host: '', provider: null }),
+  )
+  expect(await intake.read(LOCAL_ACTOR, `https://huggingface.co/learn/${'a'.repeat(2100)}`)).toEqual(
+    ok({ kind: 'refused', reason: 'invalid', host: '', provider: null }),
+  )
 })
 
 test('a page robots disallows is refused, and a redirect off the providers is refused', async () => {

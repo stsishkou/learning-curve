@@ -4,6 +4,11 @@ import { INTAKE_PROVIDERS, intakeAddress, KNOWN_REFUSALS } from './providers'
 
 describe('intakeAddress', () => {
   test('only a provider’s host is read; any other host is refused before a fetch (IN-sites-list)', () => {
+    expect(intakeAddress('learn.deeplearning.ai/courses/ai-agents-in-langgraph')).toMatchObject({
+      ok: true,
+      address: { link: 'https://learn.deeplearning.ai/courses/ai-agents-in-langgraph' },
+    })
+    expect(intakeAddress('mailto:someone')).toMatchObject({ ok: false, reason: 'invalid' })
     expect(intakeAddress('https://learn.deeplearning.ai/courses/ai-agents-in-langgraph/lesson/qyrpc/x')).toMatchObject({
       ok: true,
       address: { provider: 'deeplearning-ai', slug: 'ai-agents-in-langgraph' },

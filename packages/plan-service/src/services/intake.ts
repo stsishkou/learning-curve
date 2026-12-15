@@ -10,7 +10,7 @@ import {
 import type { Actor } from '../actor'
 import type { PlanFailure } from '../failure'
 import type { FetchedPage, PlanPorts } from '../ports'
-import { fail, ok, type Result } from '../result'
+import { ok, type Result } from '../result'
 import { ownPlace } from './place'
 
 /** The most pages one read fetches, robots files aside */
@@ -122,8 +122,6 @@ export function createIntakeService(ports: PlanPorts): IntakeService {
       if (!place.ok) return place
       const address = intakeAddress(url)
       if (!address.ok) {
-        if (address.reason === 'invalid')
-          return fail({ kind: 'invalid', index: 0, message: 'A web address is required' })
         const { reason, host, provider, takes } = address
         return ok({ kind: 'refused', reason, host, provider, ...(takes ? { takes } : {}) })
       }

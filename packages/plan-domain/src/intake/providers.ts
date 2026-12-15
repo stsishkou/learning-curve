@@ -198,15 +198,23 @@ function courseAddress(url: URL, id: IntakeProviderId): IntakeAddress | null {
  * whose terms forbid it named as such (IN-sites-terms), any other page of a provider refused with the kind it takes
  * (IN-page-kind). An `http:` address is read as `https:`.
  */
+/** The longest address read */
+export const MAX_ADDRESS = 2048
+
 export function intakeAddress(raw: string): AddressAnswer {
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.length > MAX_ADDRESS) return { ok: false, reason: 'invalid', host: '', provider: null }
   let url: URL
   try {
-    url = new URL(raw.trim())
+    // An address copied without its scheme, as a browser's bar shows it, is a web page.
+    url = new URL(/^[a-z][\d+.a-z-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
   } catch {
     return { ok: false, reason: 'invalid', host: '', provider: null }
   }
   const host = url.hostname.toLowerCase().replace(/\.$/, '')
-  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) {
+  // Browsers differ on what a host may hold (Chromium escapes a space where Node refuses it), so a name is checked here.
+  const named = /^[\da-z-]+(?:\.[\da-z-]+)+$/.test(host)
+  if (!named || (url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) {
     return { ok: false, reason: 'invalid', host, provider: null }
   }
   url.protocol = 'https:'

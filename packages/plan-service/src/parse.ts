@@ -71,14 +71,10 @@ export function parseBusyAddress(input: unknown): string | null {
   return valid
 }
 
-/** The longest course address read */
-const MAX_ADDRESS = 2048
-
-/** A course address to read: a string of at most 2048 characters; whether it is a web address is the read's to say. */
+/** A course address to read: any string; whether it is a web address is the read's to say. */
 export function parseIntakeAddress(input: unknown): string {
-  const url = typeof input === 'string' ? input.trim() : ''
-  if (!url || url.length > MAX_ADDRESS) throw new Error('A course address of at most 2048 characters is required')
-  return url
+  // The service refuses what is no address as an answer the person reads in their language, so nothing throws here.
+  return typeof input === 'string' ? input : ''
 }
 
 /** A file of the library and, optionally, one of its versions. */

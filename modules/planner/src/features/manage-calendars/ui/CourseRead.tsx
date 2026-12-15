@@ -11,8 +11,8 @@ export type ReadState =
   | { kind: 'ask'; draft: CourseDraft }
   | { kind: 'done'; draft: CourseDraft }
   | { kind: 'answer'; answer: Exclude<IntakeAnswer, { kind: 'draft' }> }
-  /** The host could not be asked: the server's own reason */
-  | { kind: 'error'; reason: string }
+  /** The host could not be asked; its reason is the server's, in English, so the person is not shown it */
+  | { kind: 'error' }
 
 const LINE = 'flex items-start gap-2 text-[13px]/[1.45]'
 const minutes = (count: number) => fmtDuration(count * 60_000)
@@ -40,6 +40,8 @@ export function answerLine(answer: Exclude<IntakeAnswer, { kind: 'draft' }>): st
   if (answer.kind === 'refused') {
     const { reason } = answer
     switch (reason) {
+      case 'invalid':
+        return [m.course_read_invalid()]
       case 'terms':
         return [m.course_read_terms({ site: answer.provider ?? host }), m.course_read_paste()]
       case 'unknown-site':
@@ -120,7 +122,7 @@ export function CourseReadStatus({ state, onReplace, onKeep }: Props) {
       {state.kind === 'error' && (
         <p className={`${LINE} text-today-ink`}>
           <TriangleAlert size={15} aria-hidden className="mt-0.5 flex-none" />
-          {m.course_read_failed({ reason: state.reason })}
+          {m.course_read_failed()}
         </p>
       )}
     </div>
