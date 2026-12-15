@@ -1,9 +1,9 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, countdown, parseLocal, startOfDay, ymd, type Plan } from '@lc/plan-domain'
-import { forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
+import { finishRange, forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
 import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 import { noDateText, weekShareText } from '../../../shared/lib'
 import { CARD_ID } from '../../../shared/ui'
@@ -37,6 +37,13 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
   // The forecast of the course the days count to, not of the whole plan: Прогноз к цели of that course.
   const forecast = now === null || !target ? null : paceForecast(plan, now, target.calendar)
   const finish = forecast?.finish ?? null
+  const course = target?.calendar
+  const range = useMemo(
+    () => (now === null || course === undefined ? null : finishRange(plan, now, { calendar: course })),
+    [plan, now, course],
+  )
+  // A date whose futures do not all end within three years keeps its verdict and says why it has no range (SC-forecast-no-range).
+  const noRange = finish !== null && range?.beyond ? ` · ${m.dash_forecast_no_range()}` : ''
   const gap =
     now === null || !target || finish === null
       ? null
@@ -107,7 +114,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
             ? vsTarget({
                 verdict:
                   gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time(),
-              })
+              }) + noRange
             : forecast !== null && forecast.basis !== null && finish === null
               ? noDateText(forecast.week)
               : deadline !== null

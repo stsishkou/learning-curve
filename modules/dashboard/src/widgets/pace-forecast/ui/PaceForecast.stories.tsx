@@ -182,7 +182,7 @@ export const OnePaceForDateAndRange: Story = {
   play: async ({ canvasElement, args }) => {
     const forecast = paceForecast(args.plan, fixtureNow, 'hfllm')
     const range = finishRange(args.plan, fixtureNow, { calendar: 'hfllm' })
-    if (forecast.finish === null || !range) throw new Error('the LLM course has a forecast and a range')
+    if (forecast.finish === null || !range || range.beyond) throw new Error('the LLM course has a forecast and a range')
     await expect(forecast.basis).toBe('all')
     const row = courseRow(canvasElement, args.plan, 'hfllm')
     const date = fmtShort(forecast.finish)
@@ -258,7 +258,7 @@ export const WithRange: Story = {
     const canvas = within(canvasElement)
     const lines = fixturePlan.calendars.flatMap((calendar) => {
       const range = finishRange(args.plan, fixtureNow, { calendar: calendar.id })
-      if (!range) return []
+      if (!range || range.beyond) return []
       return [asRead(m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) }))]
     })
     await expect(lines.length).toBeGreaterThan(1)
@@ -405,6 +405,31 @@ export const NoDateWhenTheWeeksGotNothingDone: Story = {
       await expect(courseRow(canvasElement, args.plan, id).getByText(m.dash_forecast_no_date_share())).toBeVisible()
     }
     await expect(canvasElement.querySelectorAll('[data-no-date]')).toHaveLength(open.length)
-    await expect(finishRange(args.plan, fixtureIdleNow)).toBeNull()
+    await expect(finishRange(args.plan, fixtureIdleNow)).toMatchObject({ beyond: true })
+  },
+}
+
+const unranged = fixtureWorked([1, 0, 0, 0])
+
+/**
+ * Of four worked weeks only the first got its plan done: the date is the mean's, a quarter of each week, but a future
+ * that draws only the empty weeks never ends, so there is no range, and each row says why in its place
+ * (SC-forecast-no-range).
+ */
+export const NoRangeSaysWhy: Story = {
+  args: { plan: unranged, now: fixtureWorkedNow },
+  play: async ({ canvasElement, args }) => {
+    await expect(weekShare(args.plan, fixtureWorkedNow)).toEqual({ basis: 'worked', weeks: 4, share: 0.25 })
+    const open = courseProgress(args.plan)
+      .map((course) => course.calendar.id)
+      .filter((id) => paceForecast(args.plan, fixtureWorkedNow, id).finish !== null)
+    await expect(open.length).toBeGreaterThan(0)
+    for (const id of open) {
+      await expect(finishRange(args.plan, fixtureWorkedNow, { calendar: id })).toMatchObject({ beyond: true })
+      const row = courseRow(canvasElement, args.plan, id)
+      await expect(row.getByText(m.dash_forecast_no_range())).toBeVisible()
+      await expect(row.queryByText(/50\s?%/)).toBeNull()
+    }
+    await expect(canvasElement.querySelectorAll('[data-no-range]')).toHaveLength(open.length)
   },
 }

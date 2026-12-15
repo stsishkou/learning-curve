@@ -439,6 +439,18 @@ export interface FinishRange {
   late: number
   /** `course`: each course drew from its own logged sessions; `all`: one at least had too few and drew from every course's */
   scope: Exclude<PaceBasis, 'plan'>
+  beyond?: never
+}
+
+/**
+ * No range: one simulated future in ten or more is not finished within `REACH` of its last session, so there is no
+ * day nine in ten are finished by, while the date may still be there (SC-forecast-no-range).
+ */
+export interface NoRange {
+  beyond: true
+  scope: Exclude<PaceBasis, 'plan'>
+  likely?: never
+  late?: never
 }
 
 export interface RangeOptions {
@@ -478,7 +490,7 @@ function draw(pool: Pool, u: number): number {
  * `MIN_LOGGED`; a session spread over sittings is one of them, as `paceSessions` counts it. A session already resized
  * to the pace takes the drawn ratio over the pool's pace, so only the spread is added to it. Each future's days are
  * counted as `paceForecast` counts them. Null while some open session has nothing to draw from
- * (docs/estimate-accuracy-research.md, 5.1).
+ * (docs/estimate-accuracy-research.md, 5.1); `NoRange` when one future in ten is not finished within `REACH`.
  *
  * Each future first resamples the logged sessions and draws from that resample. Drawn straight from the log, the
  * ratios of thirty sessions average out and the range shrinks to a day or two, as if six logged sessions had settled
@@ -488,7 +500,7 @@ export function finishRange(
   plan: Plan,
   now: number,
   { calendar, seed = 1, runs = RUNS }: RangeOptions = {},
-): FinishRange | null {
+): FinishRange | NoRange | null {
   const courses = new Set(
     courseProgress(plan)
       .map((c) => c.calendar.id)
@@ -539,6 +551,5 @@ export function finishRange(
   const sorted = days.toSorted((a, b) => a - b)
   const at = (share: number) => sorted[Math.max(0, Math.ceil(share * sorted.length) - 1)] ?? Infinity
   const [likely, late] = [at(0.5), at(0.9)]
-  // A future that never finishes has no day to give; a range with one in ten of them past `REACH` is none (SC-forecast-no-date).
-  return Number.isFinite(late) ? { likely, late, scope } : null
+  return Number.isFinite(late) ? { likely, late, scope } : { beyond: true, scope }
 }

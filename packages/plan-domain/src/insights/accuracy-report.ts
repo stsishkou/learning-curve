@@ -102,7 +102,8 @@ export function accuracyReport(plan: Plan, now: number, calendar?: string): Accu
           plannedFinish: forecast.planned === null ? null : ymd(forecast.planned),
           forecastFinish: forecast.finish === null ? null : ymd(forecast.finish),
           forecastBasis: forecast.basis,
-          range: range && { likely: ymd(range.likely), late: ymd(range.late), scope: range.scope },
+          range:
+            range && !range.beyond ? { likely: ymd(range.likely), late: ymd(range.late), scope: range.scope } : null,
         }
       }),
     kinds: byKind(sessions),

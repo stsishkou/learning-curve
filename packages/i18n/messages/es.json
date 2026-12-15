@@ -909,6 +909,7 @@
   "dash_forecast_plan": "Previsto",
   "dash_forecast_real": "Previsión",
   "dash_forecast_range": "50 % antes del {likely} · 90 % antes del {late}",
+  "dash_forecast_no_range": "sin rango: uno de cada diez futuros simulados no termina en tres años",
   "dash_forecast_range_all": "según los registros de todos los cursos",
   "dash_forecast_week_budget": "Una semana del pronóstico cumple todo su plan. Desde {needed} semanas completas, el pronóstico toma la parte del plan que sus semanas cumplen de verdad; han pasado {count} de {needed} semanas.",
   "dash_forecast_week_plan": "Una semana del pronóstico cumple todo su plan: mientras el pronóstico sigue el plan, no toma nada de las semanas pasadas.",

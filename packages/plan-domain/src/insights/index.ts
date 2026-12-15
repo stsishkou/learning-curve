@@ -46,6 +46,7 @@ export {
   weekShare,
   type CoursePace,
   type FinishRange,
+  type NoRange,
   type NewCoursePace,
   type PaceBasis,
   type PaceForecast,

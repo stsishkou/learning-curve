@@ -102,7 +102,10 @@ export function DashboardPage({
   const stats = useMemo(() => planStats(plan, now ?? 0), [plan, now])
   const forecast = useMemo<Forecast | null>(() => (now === null ? null : paceForecast(plan, now)), [plan, now])
   const rows = useMemo(() => tableRows(stats.weeks), [stats])
-  const range = useMemo(() => (now === null ? null : finishRange(plan, now)), [plan, now])
+  const range = useMemo(() => {
+    const all = now === null ? null : finishRange(plan, now)
+    return all?.beyond ? null : all
+  }, [plan, now])
   const [byLabel, setByLabel] = useByLabel()
   const labelled = plan.calendars.some((c) => c.labels?.length)
   const fullscreen = useFullscreen()

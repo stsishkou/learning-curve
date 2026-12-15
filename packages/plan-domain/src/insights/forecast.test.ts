@@ -351,10 +351,14 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
   /**
    * Each week's sessions: a share of their hours done, each logged at its planned length × `ratio`, and the rest
    * skipped. Without `logTimes` only the first is logged; from `from` on, a week's done sessions are logged, so the
-   * weeks before it are no worked weeks.
+   * weeks before it are no worked weeks. `also` are more patches.
    */
-  const worked = (shares: number[], { ratio = 1, logTimes = true, from = 0 } = {}) =>
+  const worked = (
+    shares: number[],
+    { ratio = 1, logTimes = true, from = 0, also = [] as [string, EventPatch][] } = {},
+  ) =>
     planOf(
+      also,
       ...weeks.map((start, i) => {
         const sessions = certsWeekOf(start)
         const total = sessions.reduce((sum, e) => sum + minutesOf(e), 0)
@@ -500,6 +504,22 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
     expect(forecast.basis).not.toBeNull()
     expect(forecast.finish).toBeNull()
     expect(paceForecast(idle, now, 'hfllm').finish).toBeNull()
-    expect(finishRange(idle, now)).toBeNull()
+    expect(finishRange(idle, now)).toMatchObject({ beyond: true })
+  })
+
+  test('a date with one future in ten unfinished within three years has no range, and says so (SC-forecast-no-range)', () => {
+    // Three weeks of four did nothing: a future that draws only those never finishes, about one in three of them.
+    // Sessions logged in March make the pace a course's own, so the forecast is not by plan.
+    const also = took(studyOf('pypy').slice(-MIN_LOGGED), [1])
+    const plan = worked([0.5, 0, 0, 0], { also })
+    const forecast = paceForecast(plan, monday)
+    expect(forecast.week).toMatchObject({ basis: 'worked', weeks: 4 })
+    expect(forecast.week.share).toBeCloseTo(0.125)
+    expect(forecast.finish).not.toBeNull()
+    expect(finishRange(plan, monday)).toEqual({ beyond: true, scope: forecast.basis })
+    const even = finishRange(worked([0.5], { also }), monday)
+    expect(even?.scope).toBe(forecast.basis)
+    expect(even?.beyond).toBeUndefined()
+    expect(even?.late).toBeLessThan(Infinity)
   })
 })

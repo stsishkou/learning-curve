@@ -19,7 +19,7 @@ import {
   fixtureWorked,
   fixtureWorkedNow,
 } from '@lc/plan-domain/fixtures'
-import { forecastGap, paceForecast, planStats, scheduleStatus, weekShare } from '@lc/plan-domain/insights'
+import { finishRange, forecastGap, paceForecast, planStats, scheduleStatus, weekShare } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -207,5 +207,28 @@ export const NoDateSaysWhy: Story = {
   args: { plan: fixtureIdle, stats: planStats(fixtureIdle, fixtureIdleNow), now: fixtureIdleNow },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(m.dash_forecast_no_date_share())).toBeVisible()
+  },
+}
+
+const unranged = fixtureWorked([1, 0, 0, 0])
+
+/**
+ * Three of four worked weeks got nothing done: the deadline keeps its date and verdict, and the tile says why the
+ * forecast has no range (SC-forecast-no-range).
+ */
+export const NoRangeSaysWhy: Story = {
+  args: { plan: unranged, stats: planStats(unranged, fixtureWorkedNow), now: fixtureWorkedNow },
+  play: async ({ canvasElement }) => {
+    const target = countdown(unranged, fixtureWorkedNow)
+    if (!target) throw new Error('the fixture has a deadline')
+    const { finish } = paceForecast(unranged, fixtureWorkedNow, target.calendar)
+    if (finish === null) throw new Error('the certificates keep a date')
+    const gap = forecastGap(scheduleStatus(unranged, fixtureWorkedNow, target.calendar), ymd(finish))
+    if (gap === null) throw new Error('the certificates have a target')
+    await expect(finishRange(unranged, fixtureWorkedNow, { calendar: target.calendar })).toMatchObject({ beyond: true })
+    const shown = within(canvasElement).getByText((text) => text.endsWith(m.dash_forecast_no_range()))
+    await expect(shown).toBeVisible()
+    const verdict = gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time()
+    await expect(shown.textContent.startsWith(verdict)).toBe(true)
   },
 }

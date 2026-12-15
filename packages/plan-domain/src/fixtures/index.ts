@@ -57,9 +57,12 @@ export const fixtureWorkedNow = parseLocal('2026-12-21T09:00')
 /**
  * The generated plan with the certificates' four weeks before `fixtureWorkedNow` worked: in each, the first sessions
  * up to `share` of the week's hours done at their planned length with the time logged, the rest skipped. From four
- * such weeks a forecast takes each week ahead to do `share` of its work (SC-forecast-worked-hours).
+ * such weeks a forecast takes each week ahead to do `share` of its work (SC-forecast-worked-hours). A list gives each
+ * week its own share, in order.
  */
-export function fixtureWorked(share: number): Plan {
+export function fixtureWorked(share: number | readonly number[]): Plan {
+  const shares = typeof share === 'number' ? [share] : share
+  const first = mondayOf(fixtureWorkedNow) - 4 * 7 * DAY
   const weeks = new Map<number, number>()
   const events: PlanEdits['events'] = {}
   for (const e of generated.events) {
@@ -70,7 +73,8 @@ export function fixtureWorked(share: number): Plan {
       .filter((o) => o.calendar === 'certs' && isSession(o) && mondayOf(parseLocal(o.start)) === monday)
       .reduce((sum, o) => sum + (parseLocal(o.end) - parseLocal(o.start)) / 60_000, 0)
     const done = weeks.get(monday) ?? 0
-    const kept = done + minutes <= asked * share + 1e-9
+    const ofWeek = shares[Math.round((monday - first) / (7 * DAY)) % shares.length] ?? 1
+    const kept = done + minutes <= asked * ofWeek + 1e-9
     weeks.set(monday, done + (kept ? minutes : 0))
     events[e.uid] = kept ? { done: true, actual: minutes } : { done: true, skipped: true }
   }

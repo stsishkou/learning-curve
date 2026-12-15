@@ -20,6 +20,7 @@ import {
   scheduleStatus,
   weekShare,
   type FinishRange,
+  type NoRange,
   type PaceBasis,
   type ScheduleStatus,
   type WeekShare,
@@ -178,7 +179,7 @@ function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: Hel
 export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   const ranges = useMemo(
     () =>
-      new Map<string, FinishRange | null>(
+      new Map<string, FinishRange | NoRange | null>(
         now === null
           ? []
           : courseProgress(plan).map((c) => [c.calendar.id, finishRange(plan, now, { calendar: c.calendar.id })]),
@@ -313,10 +314,16 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                             <Verdict gap={gap} target={target !== null} />
                           </span>
                         )}
-                        {range && (
-                          <span className="block text-[12px] text-muted">
-                            {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
+                        {range?.beyond ? (
+                          <span className="block text-[12px] text-muted" data-no-range>
+                            {m.dash_forecast_no_range()}
                           </span>
+                        ) : (
+                          range && (
+                            <span className="block text-[12px] text-muted">
+                              {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
+                            </span>
+                          )
                         )}
                         <Basis basis={forecast.basis} />
                         {target && (
