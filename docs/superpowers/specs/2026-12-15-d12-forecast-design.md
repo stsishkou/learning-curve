@@ -121,8 +121,8 @@ is read: a write on a read. Declined.
 - **full week**: a week from Monday to Sunday that is over.
 - **worked week**: a full week of the last 183 days that starts on or after the day of the first logged session, and
   whose plan asked hours: the smaller of its plan (`weekBar`) and its budget is above 0.
-- **hours worked**: the real hours of the sessions done in a week, by the stopwatch's start where there is one: the
-  logged time, or the planned hours of a session done without one. A skipped session gives none.
+- **hours worked**: the real hours of the sessions done in a week, by session day, as the week streak counts its
+  plan: the logged time, or the planned hours of a session done without one. A skipped session gives none.
 - **week share**: a worked week's hours worked ÷ the hours it asked, never above 1.
 - **forecast week**: the hours a forecast gives a week ahead: from 4 worked weeks, its budget × a week share (the date
   takes the mean of the shares; each future of the range draws one per week from a resample of them); otherwise its
@@ -277,15 +277,16 @@ and fails on any other.
 Into `docs/specs/schedule.md`, first `planned`, then `holds` with pins:
 
 - the terms above;
-- **SC-forecast-worked-hours** (holds) as written, with the share of what a week asked;
-- **SC-forecast-worked-plan**: while a forecast is **по плану** it takes the budget (yields the worked hours to
-  SC-forecast-plan);
+- **SC-forecast-worked-hours**: each week ahead gets at most its forecast week, shared with the courses left out;
+- **SC-forecast-worked-plan**: while a forecast is **по плану** it takes the budget;
 - **SC-forecast-week-named**: a forecast at worked hours says so with the hours a week; the forecast card names the
-  week it took, and at the budget the count of worked weeks; `get_accuracy` and the snapshot carry it;
-- **SC-forecast-named** is replaced by **SC-forecast-pool-named**: «по записям всех курсов» in place of «по темпу всех
-  курсов» (a rule whose words change gets a new ID);
-- **SC-queue-order** (holds), **SC-queue-default**, **SC-queue-apart**, **SC-queue-reads**, **SC-queue-shown**;
-- **SC-one-pace** (holds).
+  week it took, and at the budget the count of worked weeks;
+- **SC-forecast-week-reported**: `get_accuracy` and the snapshot carry it;
+- **SC-forecast-pool-named** takes the place of the rule that named the borrowed pace: «по записям всех курсов» in
+  place of «по темпу всех курсов» (a rule whose words change gets a new ID);
+- **SC-queue-order**, **SC-queue-default**, **SC-queue-change**, **SC-queue-reads**, **SC-queue-shown**,
+  **SC-queue-guide**;
+- **SC-one-pace**.
 - RB-dialog-several: "then the Calendars list" becomes "then the queue order".
 
 ### Where the code goes

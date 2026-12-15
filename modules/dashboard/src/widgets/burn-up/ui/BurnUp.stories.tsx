@@ -38,7 +38,7 @@ export const WithRange: Story = {
   },
 }
 
-/** A forecast with too little logged to measure is the plan's, and the legend says so (SC-forecast-named). */
+/** A forecast with too little logged to measure is the plan's, and the legend says so (SC-forecast-pool-named). */
 export const ForecastAsPlanned: Story = {
   args: { forecast: parseLocal('2027-04-06T00:00'), basis: 'plan' },
   play: async ({ canvasElement }) => {

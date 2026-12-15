@@ -159,7 +159,7 @@ export const TooFewLogged: Story = {
 
 /**
  * Six or more logged, all in the certificates at twice their plan: the LLM course has none of its own, so its date
- * and its range both take every course's ×2, agree, and say so (SC-forecast-one-pool, SC-forecast-named).
+ * and its range both take every course's ×2, agree, and say so (SC-forecast-one-pool, SC-forecast-pool-named).
  */
 export const OnePaceForDateAndRange: Story = {
   args: { plan: logged(2) },
@@ -194,7 +194,7 @@ const borrowing: Plan = {
   events: fixturePlan.events.map((e) => (timed.has(e.uid) ? { ...e, done: true, actual: minutesOf(e) } : e)),
 }
 
-/** The line under the table names the pace the deadline's course borrows, as its row does (SC-forecast-named). */
+/** The line under the table names the pace the deadline's course borrows, as its row does (SC-forecast-pool-named). */
 export const DeadlineLineNamesTheBorrowedPace: Story = {
   args: { plan: borrowing },
   play: async ({ canvasElement, args }) => {

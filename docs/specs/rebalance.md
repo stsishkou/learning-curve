@@ -244,7 +244,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-newest-answer** (holds) The dialog shows only the answer to its newest question.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const OlderAnswerNeverWins"
 - **RB-dialog-several** (holds) In Re-balance mode the dialog takes several courses. With two or more it lists them
-  in order of priority, the nearest deadline first and then the Calendars list, each with its deadline; ↑ and ↓ move a
+  in order of priority, the nearest deadline first and then the queue order (SC-queue-reads), each with its deadline; ↑ and ↓ move a
   course, and the order is the request. A course without a deadline has a rhythm in its row: As now, the default,
   aims at the day after its last open session at its own pace, never an offered rhythm rounded slower; or a rhythm
   picked there. A deadline typed for a course is kept as its

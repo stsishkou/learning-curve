@@ -70,7 +70,7 @@ const borrowing: Plan = {
   events: fixturePlan.events.map((e) => (timed.has(e.uid) ? { ...e, done: true, actual: minutesOf(e) } : e)),
 }
 
-/** The deadline's course borrows every course's pace: the note says so (SC-forecast-named). */
+/** The deadline's course borrows every course's pace: the note says so (SC-forecast-pool-named). */
 export const ForecastAtEveryCoursesPace: Story = {
   args: { plan: borrowing, stats: planStats(borrowing, fixtureNow) },
   play: async ({ canvasElement, args }) => {

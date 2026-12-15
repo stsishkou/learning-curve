@@ -55,7 +55,7 @@ function Verdict({ gap, target }: { gap: number; target: boolean }) {
   return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
 }
 
-/** Which pace a forecast took, under its date and range (SC-forecast-named); nothing for the course's own. */
+/** Which pace a forecast took, under its date and range (SC-forecast-pool-named); nothing for the course's own. */
 function Basis({ basis }: { basis: PaceBasis | null }) {
   if (basis === 'course' || basis === null) return null
   return (
