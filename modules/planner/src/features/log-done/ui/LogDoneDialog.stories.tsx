@@ -27,8 +27,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Several sessions marked done at once each get a time: one click per row. A row left without one is marked done
- * without a time, as a choice the dialog counts, and all of it is one step to undo.
+ * Several sessions marked done at once each start with their planned length chosen (R4), so a quick «Выполнено»
+ * records a time for every one; a row's time is one click to change. All of it is one step to undo.
  */
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
@@ -36,17 +36,47 @@ export const Default: Story = {
     const rows = await body.findAllByRole('listitem')
     const [row] = rows
     if (!row || !first) throw new Error('No session to log')
+    for (const each of rows) {
+      await expect(within(each).getByRole('button', { name: m.spent_as_planned() })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    }
+    await expect(body.queryByText(m.log_done_unlogged({ count: uids.length }))).toBeNull()
     await userEvent.click(
       within(row).getByRole('button', { name: m.spent_over_plan({ time: fmtDuration(15 * MINUTE) }) }),
     )
-    const left = body.getByText(m.log_done_unlogged({ count: uids.length - 1 }))
-    await waitFor(() => expect(left).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: m.mark_done() }))
     await expect(args.onChange).toHaveBeenCalledWith({
       type: 'events.done',
       uids,
       done: true,
-      actual: { [first.uid]: plannedOf(first.start, first.end) + 15 },
+      actual: Object.fromEntries(open.map((e) => [e.uid, plannedOf(e.start, e.end) + (e.uid === first.uid ? 15 : 0)])),
+    })
+  },
+}
+
+/**
+ * The chosen time pressed again is taken back: that session is marked done without a time, as a choice the
+ * dialog counts in its footer.
+ */
+export const ATimeTakenBackLeavesTheSessionWithoutOne: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const [row] = await body.findAllByRole('listitem')
+    if (!row || !first) throw new Error('No session to log')
+    await waitFor(() => expect(row).toBeVisible())
+    const planned = within(row).getByRole('button', { name: m.spent_as_planned() })
+    await userEvent.click(planned)
+    await expect(planned).toHaveAttribute('aria-pressed', 'false')
+    await expect(within(row).getByText(m.spent_not_logged(), { exact: false })).toBeVisible()
+    await expect(body.getByText(m.log_done_unlogged({ count: 1 }))).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.mark_done() }))
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'events.done',
+      uids,
+      done: true,
+      actual: Object.fromEntries(open.slice(1).map((e) => [e.uid, plannedOf(e.start, e.end)])),
     })
   },
 }

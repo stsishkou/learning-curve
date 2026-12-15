@@ -4,8 +4,8 @@ Reviewed: 2026-12-15 at 253ee79. Prefix: LOOP. Why and how: `docs/session-loop-r
 `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`.
 
 These rules cover what a session says before it starts (its brief), how a session gets a goal (an agent's draft the
-person answers, New course), where the person really studies and when it goes best, and the results that stand apart
-from what waits for an answer. The note after a session is in `session-notes.md` (NOTE-after-finish); the study
+person answers, New course), how the tick dialog marks it done with its time, where the person really studies and when
+it goes best, and the results that stand apart from what waits for an answer. The note after a session is in `session-notes.md` (NOTE-after-finish); the study
 windows themselves are in `rebalance-room.md`.
 
 ## Terms
@@ -19,6 +19,8 @@ windows themselves are in `rebalance-room.md`.
 - **real hours**: the windows of the day the measured sittings were really worked in.
 - **band**: one of three parts of the day by real start: before 12:00, 12:00–18:00, from 18:00 through the night.
 - **result**: last week's numbers or a finished module's, shown as what happened, not as a question.
+- **tick dialog**: «Отметить выполненными», which marks one or several sessions done and asks the time each took; it
+  opens from a session's tick or «Выполнено» in the day card, from the overdue notice and from the agenda.
 
 ## The brief
 
@@ -90,6 +92,16 @@ windows themselves are in `rebalance-room.md`.
   writes them into every session of the module as its `Done:` and `Module:` lines.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "a module's goal and link go into every session of it, and the brief reads them back"
   Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const ModuleGoalsGoIntoSessions"
+
+## The tick dialog
+
+- **LOOP-tick-planned** (holds) The tick dialog opens with each open session's planned length chosen, so
+  «Выполнено» at once records the planned lengths; the chosen time pressed again is taken back, and a session left
+  without a time is marked done without one and counted in the footer.
+  Why: the owner, 2026-12-15 (R4): "The tick dialog chooses the planned length by default, so a quick tick records a
+  time."
+  Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const Default"
+  Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ATimeTakenBackLeavesTheSessionWithoutOne"
 
 ## Where you really study
 

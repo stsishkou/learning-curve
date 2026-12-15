@@ -16,6 +16,8 @@ interface Props {
   chosen?: number | undefined
   disabled?: boolean
   onChoose: (minutes: number) => void
+  /** Present where no time is a choice too: the chosen time pressed again is taken back */
+  onClear?: (() => void) | undefined
 }
 
 function labelOf(offset: number) {
@@ -27,20 +29,21 @@ function labelOf(offset: number) {
 }
 
 /** One-click times for a finished session, around its plan: 15 minutes less, as planned, and up to an hour more. */
-export function TimeChoices({ planned, chosen, disabled = false, onChoose }: Props) {
+export function TimeChoices({ planned, chosen, disabled = false, onChoose, onClear }: Props) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {OFFSETS.filter((offset) => planned + offset >= LEAST && planned + offset <= MOST).map((offset) => {
         const { text, name } = labelOf(offset)
+        const pressed = chosen === planned + offset
         return (
           <button
             key={offset}
             type="button"
             className={CHIP}
             aria-label={name}
-            aria-pressed={chosen === undefined ? undefined : chosen === planned + offset}
+            aria-pressed={chosen === undefined && !onClear ? undefined : pressed}
             disabled={disabled}
-            onClick={() => onChoose(planned + offset)}
+            onClick={() => (pressed && onClear ? onClear() : onChoose(planned + offset))}
           >
             {text}
           </button>

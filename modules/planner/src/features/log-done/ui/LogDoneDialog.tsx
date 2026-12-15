@@ -1,6 +1,6 @@
 import { fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm, parseLocal, type Plan, type PlanChange } from '@lc/plan-domain'
+import { hm, parseLocal, type Plan, type PlanChange, type PlanEvent } from '@lc/plan-domain'
 import { Button, calendarColor, Dot, Modal } from '@lc/ui'
 import { useState } from 'react'
 
@@ -20,21 +20,27 @@ interface Props {
 
 /**
  * Marks several sessions done at once and asks how long each took, so a bulk action does not leave them all
- * without a time. A row left without one is marked done without a time, as a choice the dialog counts. Given
- * sessions that are all done already, it only fills in the times that are chosen.
+ * without a time. Each open session starts with its planned length chosen (LOOP-tick-planned); a row whose time is
+ * taken back is marked done without one, as a choice the dialog counts. Given sessions that are all done already,
+ * it only fills in the times that are chosen.
  */
 export function LogDoneDialog({ plan, uids, onChange, onClose }: Props) {
   const { value, open, generation } = useKept(uids.length > 0 ? uids : null, (a, b) => a.join() === b.join())
   return <Rows key={generation} plan={plan} uids={value ?? []} open={open} onChange={onChange} onClose={onClose} />
 }
 
+const plannedOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / MINUTE
+
 function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }) {
-  const [times, setTimes] = useState<Record<string, number>>({})
+  const sessions = uids.flatMap((uid) => plan.events.find((e) => e.uid === uid) ?? [])
+  const filling = sessions.every((e) => e.done)
+  // A done session keeps what it has: only an open one is given its plan to start from.
+  const [times, setTimes] = useState<Record<string, number>>(() =>
+    Object.fromEntries(sessions.filter((e) => !e.done).map((e) => [e.uid, plannedOf(e)])),
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const sessions = uids.flatMap((uid) => plan.events.find((e) => e.uid === uid) ?? [])
   const unlogged = sessions.filter((e) => times[e.uid] === undefined).length
-  const filling = sessions.every((e) => e.done)
 
   async function save() {
     const timed = Object.keys(times)
@@ -78,7 +84,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
       <ul className="mt-3 grid max-h-[55dvh] gap-3 overflow-y-auto">
         {sessions.map((e) => {
           const s = parseLocal(e.start)
-          const planned = (parseLocal(e.end) - s) / MINUTE
+          const planned = plannedOf(e)
           const chosen = times[e.uid]
           return (
             <li
@@ -99,6 +105,12 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
                 chosen={chosen}
                 disabled={busy}
                 onChoose={(minutes) => setTimes((sofar) => ({ ...sofar, [e.uid]: minutes }))}
+                onClear={
+                  filling
+                    ? undefined
+                    : () =>
+                        setTimes((sofar) => Object.fromEntries(Object.entries(sofar).filter(([uid]) => uid !== e.uid)))
+                }
               />
             </li>
           )

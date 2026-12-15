@@ -730,7 +730,7 @@
       }
     }
   ],
-  "log_done_hint": "Choose how long each one took. A session left without a time is marked done without one, and the pace does not count it.",
+  "log_done_hint": "Each session has its planned time chosen: change it if it went otherwise. Press a chosen time again to take it back: the session is marked done without a time, and the pace does not count it.",
   "log_done_unlogged": "{count} without a time",
   "log_fill_title": "Done sessions without a time: {count}",
   "log_fill_hint": "Choose how long each one took. A session left without a choice stays as it is.",
