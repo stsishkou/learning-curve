@@ -2217,22 +2217,10 @@
   "week_result_streak": "streak {weeks}",
   "week_result_spare": "spare week · streak {weeks}",
   "close_label": "The day's close",
-  "close_done": "Day closed: {done} of {sessions} done, {hours}",
-  "close_open": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "Close the day: {count} session has no answer yet — mark it above",
-        "countPlural=*": "Close the day: {count} sessions have no answer yet — mark them above"
-      }
-    }
-  ],
+  "close_done": "Day closed: {done} of {sessions} done",
+  "close_summary": "The day so far: {done} of {sessions} done",
+  "close_skipped": "{count} skipped",
+  "close_unanswered": "{count} not answered",
   "close_week": "This week now counts toward the streak",
   "close_sessions": [
     {

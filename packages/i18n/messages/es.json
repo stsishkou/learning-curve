@@ -2217,22 +2217,10 @@
   "week_result_streak": "racha de {weeks}",
   "week_result_spare": "semana de reserva · racha de {weeks}",
   "close_label": "Cierre del día",
-  "close_done": "Día cerrado: hecho {done} de {sessions}, {hours}",
-  "close_open": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "Cerrar el día: {count} sesión sin respuesta — márcala arriba",
-        "countPlural=*": "Cerrar el día: {count} sesiones sin respuesta — márcalas arriba"
-      }
-    }
-  ],
+  "close_done": "Día cerrado: hecho {done} de {sessions}",
+  "close_summary": "El día: hecho {done} de {sessions}",
+  "close_skipped": "omitidas: {count}",
+  "close_unanswered": "sin respuesta: {count}",
   "close_week": "Esta semana ya cuenta para la racha",
   "close_sessions": [
     {

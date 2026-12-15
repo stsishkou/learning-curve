@@ -96,3 +96,31 @@ test('the close says the week counts only on the day today’s work made it coun
   const skipped = session('wed', WED + 12 * HOUR, SKIPPED)
   expect(dayClose(planOf([...week, skipped]), WED + 20 * HOUR)?.weekMet).toBe(false)
 })
+
+test('after midnight the close is still the evening’s: a 23:24 session ticked at 00:47 closes its day (REW-close-when)', () => {
+  const events = [
+    session('a', WED + 12 * HOUR, DONE),
+    session('late', WED + 23 * HOUR + 24 * 60_000, { ...DONE, end: toLocalString(WED + DAY + 24 * 60_000) }),
+    session('thu', WED + DAY + 12 * HOUR),
+  ]
+  const close = dayClose(planOf(events), WED + DAY + 47 * 60_000)
+  expect(close).toMatchObject({ day: WED, sessions: 2, done: 2, open: 0 })
+  expect(close?.tomorrow?.first.title).toBe('Тема thu')
+  // In the morning the new day has begun, and its session is not answered yet.
+  expect(dayClose(planOf(events), WED + DAY + 9 * HOUR)).toBeNull()
+})
+
+test('a session after midnight inside a window that crosses it is of the evening before (REW-close-when)', () => {
+  const night = [{ day: 3, from: '21:00', to: '06:00' }]
+  const events = [session('a', WED + 22 * HOUR, DONE), session('b', WED + DAY + 5 * HOUR, DONE)]
+  const plan = { ...planOf(events), meta: { ...planOf(events).meta, studyTime: night } }
+  expect(dayClose(plan, WED + DAY + 5 * HOUR + 45 * 60_000)).toMatchObject({ day: WED, sessions: 2, done: 2 })
+})
+
+test('a session ticked early closes nothing while an unanswered one of the day is still ahead (REW-close-when)', () => {
+  const events = [session('a', WED + 13 * HOUR), session('b', WED + 15 * HOUR), session('c', WED + 18 * HOUR, DONE)]
+  expect(dayClose(planOf(events), WED + 10 * HOUR)).toBeNull()
+  expect(dayClose(planOf(events), WED + 15 * HOUR + 30 * 60_000)).toBeNull()
+  // Once both are over, the close counts them as without an answer.
+  expect(dayClose(planOf(events), WED + 16 * HOUR + 30 * 60_000)).toMatchObject({ done: 1, open: 2 })
+})

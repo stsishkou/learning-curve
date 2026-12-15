@@ -358,7 +358,7 @@ export const DayClosed: Story = {
     const strip = canvasElement.querySelector<HTMLElement>('[data-close="closed"]')
     if (!strip) throw new Error('no close strip')
     const lines = [
-      m.close_done({ done: close.done, sessions: close.sessions, hours: fmtHours(close.hours) }),
+      `${m.close_done({ done: close.done, sessions: close.sessions })} · ${fmtHours(close.hours)}`,
       ...(close.weekMet ? [m.close_week()] : []),
       m.close_tomorrow({
         sessions: m.close_sessions({ count: tomorrow.sessions }),
@@ -376,7 +376,10 @@ const closeDay = today + DAY
 const [firstThursday, lastThursday] = fixturePlan.events
   .filter((e) => isSession(e) && startOfDay(parseLocal(e.start)) === closeDay)
   .toSorted((a, b) => a.start.localeCompare(b.start))
-/** The day's last session done, an earlier one not: the close counts it and leaves its answer to its row (REW-close-says). */
+/**
+ * The day's last session done, an earlier one over and not: the close counts it as a fact and asks nothing; its row
+ * keeps the tick (REW-close-says).
+ */
 const oneOpen = {
   ...fixturePlan,
   events: fixturePlan.events.map((e) => (e.uid === lastThursday?.uid ? { ...e, done: true } : e)),
@@ -390,8 +393,60 @@ export const DayCloseOneOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     if (!firstThursday) throw new Error('no session on Thursday')
-    await expect(canvasElement.querySelector('[data-close="open"]')).toHaveTextContent(m.close_open({ count: 1 }))
+    const strip = canvasElement.querySelector<HTMLElement>('[data-close="open"]')
+    await expect(strip).toHaveTextContent(m.close_unanswered({ count: 1 }))
+    await expect(strip).toHaveTextContent(m.close_summary({ done: 1, sessions: 2 }))
     await expect(canvas.getByRole('button', { name: m.tick_done({ title: firstThursday.title }) })).toBeVisible()
+  },
+}
+
+/**
+ * The evening's session ticked in the morning, before the day's others: no close while they are still to come
+ * (REW-close-when).
+ */
+export const TickedEarly: Story = {
+  args: {
+    plan: oneOpen,
+    upcoming: occurrences(oneOpen, closeDay, closeDay + 21 * DAY, new Set()).filter((o) => !o.allDay),
+    now: closeDay + 10 * HOUR,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-close]')).toBeNull()
+  },
+}
+
+/** After midnight the close is still the evening's: the day's sessions done late keep their strip (REW-close-when). */
+export const ClosedAfterMidnight: Story = {
+  args: { plan: todayDone, upcoming: from(today + DAY), now: today + DAY + 47 * 60_000 },
+  play: async ({ canvasElement }) => {
+    const close = dayClose(todayDone, today + DAY + 47 * 60_000)
+    await expect(close?.day).toBe(today)
+    await expect(canvasElement.querySelector('[data-close="closed"]')).toHaveTextContent(
+      m.close_done({ done: close?.done ?? -1, sessions: close?.sessions ?? -1 }),
+    )
+  },
+}
+
+const skippedToday = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    isSession(e) && startOfDay(parseLocal(e.start)) === today ? { ...e, done: true, skipped: true } : e,
+  ),
+}
+/** A day answered by skips alone reads as what it was, none done and all skipped, not as a shortfall (REW-close-says). */
+export const SkipsOnly: Story = {
+  args: {
+    plan: skippedToday,
+    upcoming: occurrences(skippedToday, today, today + 21 * DAY, new Set()).filter((o) => !o.allDay),
+    now: today + 23 * HOUR,
+  },
+  play: async ({ canvasElement }) => {
+    const close = dayClose(skippedToday, today + 23 * HOUR)
+    if (!close) throw new Error('no close')
+    const [line] = canvasElement.querySelectorAll('[data-close="closed"] p')
+    await expect(line?.textContent).toBe(
+      `${m.close_done({ done: 0, sessions: close.sessions })} · ${m.close_skipped({ count: close.sessions })}`,
+    )
   },
 }
 

@@ -2273,24 +2273,10 @@
   "week_result_streak": "серия {weeks}",
   "week_result_spare": "запасная неделя · серия {weeks}",
   "close_label": "Итог дня",
-  "close_done": "День закрыт: сделано {done} из {sessions}, {hours}",
-  "close_open": [
-    {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
-      "match": {
-        "countPlural=one": "Закрыть день: {count} занятие без ответа — отметьте его выше",
-        "countPlural=few": "Закрыть день: {count} занятия без ответа — отметьте их выше",
-        "countPlural=many": "Закрыть день: {count} занятий без ответа — отметьте их выше",
-        "countPlural=*": "Закрыть день: {count} занятия без ответа — отметьте их выше"
-      }
-    }
-  ],
+  "close_done": "День закрыт: сделано {done} из {sessions}",
+  "close_summary": "Итог дня: сделано {done} из {sessions}",
+  "close_skipped": "пропущено {count}",
+  "close_unanswered": "без ответа {count}",
   "close_week": "Неделя засчитана в серию",
   "close_sessions": [
     {

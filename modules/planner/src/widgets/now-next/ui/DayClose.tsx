@@ -10,6 +10,17 @@ interface Props {
   home: boolean
 }
 
+/** What the day held, as facts: done of all, their hours, the skipped and the over without an answer (REW-close-says) */
+function held(close: Close): string {
+  const { done, sessions, skipped, open, hours } = close
+  return [
+    open > 0 ? m.close_summary({ done, sessions }) : m.close_done({ done, sessions }),
+    ...(hours > 0 ? [fmtHours(hours)] : []),
+    ...(skipped > 0 ? [m.close_skipped({ count: skipped })] : []),
+    ...(open > 0 ? [m.close_unanswered({ count: open })] : []),
+  ].join(' · ')
+}
+
 function ahead(close: Close): string {
   const { tomorrow, next } = close
   if (tomorrow) {
@@ -25,9 +36,9 @@ function ahead(close: Close): string {
 }
 
 /**
- * The close of the day (REW-close-when, REW-close-says): once the day's last session is answered, what the day
- * held and what comes next. It asks nothing of its own: a session still open is answered on its row above, with the
- * tick and the menu it already has, and a day ignored is asked about tomorrow by the overdue bar, as before.
+ * The close of the day (REW-close-when, REW-close-says): once the day's last session is answered and nothing of the day
+ * waits ahead, what the day held and what comes next. It states facts and asks nothing: a session without an answer is
+ * answered on its row or in the overdue bar, as before.
  */
 export function DayClose({ close, home }: Props) {
   return (
@@ -38,11 +49,7 @@ export function DayClose({ close, home }: Props) {
     >
       <p className="flex items-baseline gap-2 font-medium">
         <Moon size={home ? 16 : 14} aria-hidden className="flex-none translate-y-0.5 text-done-ink" />
-        <span className="min-w-0">
-          {close.open > 0
-            ? m.close_open({ count: close.open })
-            : m.close_done({ done: close.done, sessions: close.sessions, hours: fmtHours(close.hours) })}
-        </span>
+        <span className="min-w-0">{held(close)}</span>
       </p>
       {close.weekMet && (
         <p className="flex items-baseline gap-2 text-done-ink" data-close="week">

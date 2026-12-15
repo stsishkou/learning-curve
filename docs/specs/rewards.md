@@ -96,17 +96,25 @@ in `docs/specs/session-loop.md`.
 
 ## Close of the day
 
-- **REW-close-when** (holds) The close strip shows under **Сегодня** once today's session that ends last is
-  answered, never by the clock alone.
+- **REW-close-when** (holds) The close strip shows under **Сегодня** once the study day's session that ends last is
+  answered and no session of that day without an answer is still to come, never by the clock alone; the study day runs
+  past midnight inside a window that crosses it, and until 05:00 (`NIGHT_ENDS`).
   Pin: `packages/plan-domain/src/insights/day-close.test.ts` "the close waits for the answer to the day’s last session, not for the clock (REW-close-when)"
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "after midnight the close is still the evening’s: a 23:24 session ticked at 00:47 closes its day (REW-close-when)"
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "a session after midnight inside a window that crosses it is of the evening before (REW-close-when)"
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "a session ticked early closes nothing while an unanswered one of the day is still ahead (REW-close-when)"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const NoCloseBeforeTheAnswer: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TickedEarly: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const ClosedAfterMidnight: Story"
   Why: the owner, 14 Dec (D10): "the close strip appears after the day's last session"; the owner studies at night,
-  hours after the planned end.
-- **REW-close-says** (holds) The close strip says how many of today's sessions are done and their hours, or how many
-  are not answered, and asks nothing of its own: the rows keep their tick and menu.
+  hours after the planned end and past midnight.
+- **REW-close-says** (holds) The close strip states facts and asks nothing: how many of the day's sessions are done
+  of all, their hours, how many were skipped, and how many are over without an answer; the rows keep their tick and
+  menu.
   Pin: `packages/plan-domain/src/insights/day-close.test.ts` "with the last session answered, the close counts the sessions left without an answer (REW-close-says)"
   Pin: `packages/plan-domain/src/insights/day-close.test.ts` "a day with every session answered is closed: done, skipped and their hours (REW-close-says)"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayCloseOneOpen: Story"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const SkipsOnly: Story"
 - **REW-close-tomorrow** (holds) The close strip names tomorrow's sessions, their hours and the first one's time and
   title; without any tomorrow, the next session's day; with none ahead, that there is none.
   Pin: `packages/plan-domain/src/insights/day-close.test.ts` "the close names tomorrow’s open sessions and the first of them (REW-close-tomorrow)"
