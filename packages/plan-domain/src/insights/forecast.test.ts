@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest'
 
 import { MIN_LOGGED } from '../core/accuracy'
-import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
+import { DAY, HOUR, parseLocal, startOfDay, toLocalString, weekday, ymd } from '../core/dates'
 import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
 import { isSession, referenceClass } from '../core/progress'
 import { groupOf } from '../core/sittings'
+import { studyTimeOf } from '../core/study-time'
+import { windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, itemAt } from '../fixtures'
 import {
@@ -335,6 +337,22 @@ const openCourses = (plan: Plan) => [
   ...new Set(plan.events.filter((e) => isSession(e) && !e.done && e.calendar !== 'personal').map((e) => e.calendar)),
 ]
 const twoWeeksLater = (moment: string) => toLocalString(parseLocal(moment) + 14 * DAY)
+/** Every study day from `now` to the last session of a course, or of the plan, that holds no open session of any course */
+const freeDays = (plan: Plan, now: number, calendar?: string): string[] => {
+  const booked = new Set(plan.events.filter((e) => isSession(e) && !e.done).map((e) => e.start.slice(0, 10)))
+  const windows = windowsByDay(studyTimeOf(plan))
+  const last = paceForecast(plan, now, calendar).planned ?? 0
+  const days: string[] = []
+  for (let day = startOfDay(now); day <= last; day += DAY) {
+    const key = ymd(day)
+    if (!booked.has(key) && !plan.meta.holidays.includes(key) && windows.has(weekday(day))) days.push(key)
+  }
+  return days
+}
+const withHolidays = (plan: Plan, days: readonly string[]): Plan => ({
+  ...plan,
+  meta: { ...plan.meta, holidays: [...plan.meta.holidays, ...days] },
+})
 /** The plan with every day a study day, so the study days from today are the days. */
 const everyDay = (plan: Plan): Plan => ({
   ...plan,
@@ -344,6 +362,12 @@ const everyDay = (plan: Plan): Plan => ({
     studyTime: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: '09:00', to: '21:00' })),
   },
 })
+
+/** Every day with two hours of room, and a budget that never binds */
+const roomy = (plan: Plan): Plan => {
+  const days = everyDay(plan)
+  return { ...days, meta: { ...days.meta, dayLimit: 2, weeklyBudgetHours: 100 } }
+}
 
 describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-forecast-worked-plan)', () => {
   const monday = parseLocal('2026-12-21T00:00')
@@ -403,18 +427,14 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
     }
   })
 
-  test('a course and the plan cut a week alike: each takes 1 ÷ the share as many study days, its last one counted', () => {
-    const today = startOfDay(monday)
-    const half = everyDay(worked([0.5]))
-    const budget = everyDay(worked([0.5], { from: 1 }))
-    expect(paceForecast(half, monday).week.share).toBe(0.5)
-    expect(paceForecast(budget, monday).week.basis).toBe('budget')
-    for (const calendar of [undefined, ...openCourses(half)]) {
-      const days = (finish: number | null) => ((finish ?? 0) - today) / DAY + 1
-      expect(days(paceForecast(half, monday, calendar).finish)).toBe(
-        2 * days(paceForecast(budget, monday, calendar).finish),
-      )
-    }
+  test("the share leaves (1 − share) of the budget's hours undone, which each later day pays at the share of its room", () => {
+    // The plan pays one hour a day at a share of 0.5.
+    const half = roomy(worked([0.5]))
+    const budget = roomy(worked([0.5], { from: 1 }))
+    const forecast = paceForecast(half, monday)
+    expect(forecast.week.share).toBe(0.5)
+    const atBudget = paceForecast(budget, monday).finish ?? 0
+    expect(forecast.finish).toBe(atBudget + Math.ceil(forecast.needed / 2 - 1e-9) * DAY)
   })
 
   test('two weeks off for the whole plan with its sessions left on them move no date: the plan studies on them', () => {
@@ -428,27 +448,83 @@ describe('the share of its work a week ahead does (SC-forecast-worked-hours, SC-
     }
   })
 
-  test("a course's pause, which moves its sessions past it, is none of that course's forecast days", () => {
-    const today = startOfDay(monday)
-    const pause = new Set(Array.from({ length: 14 }, (_, i) => ymd(today + i * DAY)))
-    const paused = (plan: Plan, id: string): Plan => ({
-      ...plan,
-      calendars: plan.calendars.map((c) =>
-        c.id === id ? { ...c, pauses: [{ from: '2026-12-21', to: '2027-01-03' }] } : c,
-      ),
-      events: plan.events.map((e) =>
-        e.calendar === id && isSession(e) && !e.done && parseLocal(e.start) >= today
-          ? { ...e, start: twoWeeksLater(e.start), end: twoWeeksLater(e.end) }
-          : e,
-      ),
-    })
-    const half = everyDay(worked([0.5]))
-    const budget = everyDay(worked([0.5], { from: 1 }))
-    const forecastDays = Array.from({ length: 400 }, (_, i) => today + i * DAY).filter((day) => !pause.has(ymd(day)))
-    for (const calendar of openCourses(half)) {
-      const atBudget = paceForecast(paused(budget, calendar), monday, calendar).finish ?? 0
-      const counted = forecastDays.filter((day) => day <= atBudget).length
-      expect(paceForecast(paused(half, calendar), monday, calendar).finish).toBe(forecastDays[2 * counted - 1])
+  // So that the pace is each course's own, not the plan's, at a share where few sessions are done.
+  const logged = took(studyOf('pypy').slice(-MIN_LOGGED), [1])
+
+  // At a pace of ×1 with nothing over, the budget's date of a course, or of the plan, is its last session's day.
+  test("a day off with nothing booked before the budget's date leaves the date where it was, for the plan or one course", () => {
+    for (const share of [0.2, 0.5]) {
+      const plan = worked([share], { also: logged })
+      expect(paceForecast(plan, monday).week).toMatchObject({ basis: 'worked', share })
+      for (const calendar of [undefined, ...openCourses(plan)]) {
+        const date = paceForecast(plan, monday, calendar).finish
+        for (const free of freeDays(plan, monday, calendar)) {
+          expect(paceForecast(withHolidays(plan, [free]), monday, calendar).finish).toBe(date)
+          if (!calendar) continue
+          const paused: Plan = {
+            ...plan,
+            calendars: plan.calendars.map((c) =>
+              c.id === calendar ? { ...c, pauses: [{ from: free, to: free }] } : c,
+            ),
+          }
+          expect(paceForecast(paused, monday, calendar).finish).toBe(date)
+        }
+      }
+    }
+  })
+
+  test('taking every study day with nothing booked off, at a share of 0.2, brings no date earlier', () => {
+    const plan = worked([0.2], { also: logged })
+    const free = freeDays(plan, monday)
+    const off = withHolidays(plan, free)
+    expect(free.length).toBeGreaterThanOrEqual(4)
+    // Days off before the budget's date held none of the work; days off after it are days the shortfall is not paid.
+    for (const calendar of [undefined, ...openCourses(plan)]) {
+      const { finish, planned } = paceForecast(plan, monday, calendar)
+      const taken = paceForecast(off, monday, calendar).finish
+      if (free.every((day) => parseLocal(`${day}T00:00`) < (planned ?? 0))) expect(taken).toBe(finish)
+      else expect(taken).toBeGreaterThan(finish ?? Infinity)
+    }
+    // The certificates end on 23 Dec by the budget, before any of the free days.
+    expect(paceForecast(plan, monday, 'certs').planned).toBe(parseLocal('2026-12-23T00:00'))
+  })
+
+  test("a course's pause that keeps its sessions on it moves none of its dates, at 0.2 or at 0.5", () => {
+    for (const share of [0.2, 0.5]) {
+      const plan = worked([share], { also: logged })
+      const paused: Plan = {
+        ...plan,
+        calendars: plan.calendars.map((c) =>
+          c.id === 'pypy' ? { ...c, pauses: [{ from: '2027-01-04', to: '2027-01-15' }] } : c,
+        ),
+      }
+      for (const calendar of [undefined, ...openCourses(plan)]) {
+        expect(paceForecast(paused, monday, calendar).finish).toBe(paceForecast(plan, monday, calendar).finish)
+      }
+    }
+  })
+
+  test('a break whose sessions moved past it moves every date by its length, once', () => {
+    const start = parseLocal('2027-01-04T00:00')
+    const days = Array.from({ length: 14 }, (_, i) => ymd(start + i * DAY))
+    const later = (day: string) =>
+      parseLocal(`${day}T00:00`) >= start ? ymd(parseLocal(`${day}T00:00`) + 14 * DAY) : day
+    for (const share of [0.2, 0.5, 1]) {
+      const plan = worked([share], { also: logged })
+      // The days off after the break move with its sessions, so the weeks after it are the weeks before, two weeks on.
+      const moved: Plan = {
+        ...plan,
+        meta: { ...plan.meta, holidays: [...plan.meta.holidays.map(later), ...days] },
+        events: plan.events.map((e) =>
+          isSession(e) && !e.done && parseLocal(e.start) >= start
+            ? { ...e, start: twoWeeksLater(e.start), end: twoWeeksLater(e.end) }
+            : e,
+        ),
+      }
+      for (const calendar of [undefined, ...openCourses(plan)]) {
+        const date = paceForecast(plan, monday, calendar).finish ?? 0
+        expect(paceForecast(moved, monday, calendar).finish).toBe(date >= start ? date + 14 * DAY : date)
+      }
     }
   })
 
