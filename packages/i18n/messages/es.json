@@ -2443,5 +2443,11 @@
   "help_results": "Lo que ya se logró: la semana pasada con sus horas y su racha, un módulo terminado con sus repasos por planificar, un curso terminado. No es una tarea: los resultados no cuentan en Esperan respuesta y cada uno se cierra con su cruz.",
   "help_preview_title": "Vista previa del cambio",
   "help_preview": "No se guarda nada hasta pulsar Aplicar. Arriba, el precio: cuándo termina cada curso, cuántas sesiones se mueven y cuántas quedan después de la fecha límite, y las semanas que toca; abajo, cada sesión que se mueve. En el calendario el contorno discontinuo es donde estaba una sesión y el anillo, donde estará. Señale una sesión o elija una fila para ver la pareja. Editar vuelve al formulario, Descartar quita el cambio.",
-  "waiting_mark": "por marcar"
+  "waiting_mark": "por marcar",
+  "help_close_title": "Sobre el cierre del día",
+  "help_close": "El cierre bajo Hoy: cuántas sesiones están hechas y sus horas, si la semana está cumplida y qué viene: las sesiones que quedan o la primera de mañana. No pregunta nada: una sesión se marca en su propia fila.",
+  "help_finish_title": "Sobre el fin de un curso",
+  "help_finish": "La tarjeta aparece cuando se marca la última sesión de un curso: cuántas semanas duró, sus sesiones y horas, las horas registradas y cómo quedó el final frente a la fecha límite: antes, ese mismo día o después. Queda entre los resultados hasta que la cierres con ✕.",
+  "help_best_title": "Sobre las mejores horas",
+  "help_best": "Las sesiones cronometradas, por parte del día: cuántas hubo, cuánto más largas o más rápidas que lo planeado suelen ir, cuántas pausas hay por hora y cuántas quedaron sin terminar. Con suficientes, muestra qué parte del día te va mejor. Solo se muestra: el plan no se construye con ello."
 }

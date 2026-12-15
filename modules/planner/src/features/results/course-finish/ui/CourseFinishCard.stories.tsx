@@ -172,3 +172,15 @@ export const Home: Story = {
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375)
   },
 }
+
+/** In help mode the finish card explains itself beside its title. */
+export const ExplainsItselfInHelpMode: Story = {
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole('region', { name: m.finish_title() })
+    await expect(within(card).getByRole('button', { name: m.help_finish_title() })).toBeVisible()
+  },
+}

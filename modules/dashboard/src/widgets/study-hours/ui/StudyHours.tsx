@@ -11,6 +11,7 @@ import {
   type BandId,
   type MeasuredSitting,
 } from '@lc/plan-domain/insights'
+import { Hint } from '@lc/ui'
 
 import { Card, DATA_TABLE, DISCLOSURE, LegendKey } from '../../../shared/ui'
 
@@ -171,7 +172,10 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
             </ol>
           </details>
 
-          <h4 className="mt-5 text-[13.5px] font-semibold">{m.dash_best_title()}</h4>
+          <div className="mt-5 flex items-center gap-1.5">
+            <h4 className="text-[13.5px] font-semibold">{m.dash_best_title()}</h4>
+            <Hint title={m.help_best_title()} text={m.help_best()} />
+          </div>
           <div className="mt-2 overflow-x-auto">
             <table className={`${DATA_TABLE} min-w-[420px]`}>
               <thead>

@@ -338,3 +338,16 @@ export const ADayOffIsNoMove: StoryObj<typeof ChangePreview> = {
     await expect(row).not.toHaveTextContent('00:00')
   },
 }
+
+/** In help mode the preview explains itself beside its title, in place of the hint line it had. */
+export const ExplainsItselfInHelpMode: Story = {
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const head = canvasElement.querySelector<HTMLElement>('[data-preview-head]')
+    if (!head) throw new Error('no head')
+    await expect(within(head).getByRole('button', { name: m.help_preview_title() })).toBeVisible()
+  },
+}

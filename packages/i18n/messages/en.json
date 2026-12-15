@@ -2443,5 +2443,11 @@
   "help_results": "What you achieved: last week with its hours and run, a finished module with its reviews to plan, a finished course. Not a duty: results are not counted in Waiting for you, and each closes with its cross.",
   "help_preview_title": "Change preview",
   "help_preview": "Nothing is saved until you press Apply. At the top, the price: when each course finishes, how many sessions move and how many land after the deadline, and the weeks it touches; below, every session that moves. On the calendar a dashed outline is where a session was, a ring where it will be. Point at a session or pick a row to see the pair. Edit goes back to the form, Discard drops the change.",
-  "waiting_mark": "awaiting a mark"
+  "waiting_mark": "awaiting a mark",
+  "help_close_title": "About the day's close",
+  "help_close": "The close under Today: how many sessions are done and their hours, whether the week is met, and what is ahead: the sessions left or tomorrow's first one. It asks nothing: a session is marked on its own row.",
+  "help_finish_title": "About a course's finish",
+  "help_finish": "The card shows once a course's last session is marked: how many weeks it ran, its sessions and hours, the hours logged and how the finish fell against the deadline: before it, on its day or after. It stays among the results until you close it with ✕.",
+  "help_best_title": "About best hours",
+  "help_best": "The sessions timed with the stopwatch, by part of the day: how many there were, how much longer or quicker than planned they usually go, how many pauses fall in an hour and how many were left unfinished. With enough of them it shows which part of the day suits you best. It is shown only: the plan is not built on it."
 }

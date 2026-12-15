@@ -1380,6 +1380,25 @@ const clockAt = (minsk: number) => () => {
 /** A fortnight past the fixture's now: sessions stand overdue and last week has its result. */
 const FORTNIGHT_ON = fixtureNow + 13 * DAY
 
+/** In help mode the attention row explains what waits and what the results are, beside its one line. */
+export const TheAttentionRowExplainsItself: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    const stop = clockAt(FORTNIGHT_ON)()
+    localStorage.setItem('lc-help', '1')
+    return () => {
+      localStorage.removeItem('lc-help')
+      stop()
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    await expect(await within(notices).findByRole('button', { name: m.help_attention_title() })).toBeVisible()
+    await expect(within(notices).getByRole('button', { name: m.help_results_title() })).toBeVisible()
+  },
+}
+
 /**
  * Everything that waits, warns or reports takes one line until it is opened: Ждут ответа counts the asks and the
  * warnings, the results stand at its end and are not counted. Opened, the results come after what waits, and the

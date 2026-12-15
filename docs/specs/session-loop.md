@@ -199,6 +199,13 @@ windows themselves are in `rebalance-room.md`.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneMessagePerTick"
   Pin: `modules/planner/src/pages/planner/ui/UndoBar.stories.tsx` "export const OneMessageWithoutTheButtons"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosedSaidElsewhere"
+- **LOOP-help-explains** (holds) In help mode each new surface explains itself with a Hint in ru, en and es: the
+  attention row (what waits) and its results, the close strip, the finish card, the change preview and «Лучшие часы».
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheAttentionRowExplainsItself"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayCloseExplainsItself"
+  Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const ExplainsItselfInHelpMode"
+  Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const ExplainsItselfInHelpMode"
+  Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const BestHoursExplained"
 
 ## Results apart
 

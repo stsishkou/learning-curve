@@ -591,3 +591,17 @@ export const MovedInsideTheBudgetThenNowhere: Story = {
     await expect(line).toHaveAttribute('data-red', 'late')
   },
 }
+
+/** In help mode the close strip explains itself beside its first line. */
+export const DayCloseExplainsItself: Story = {
+  args: DayClosed.args,
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    const strip = canvasElement.querySelector<HTMLElement>('[data-close]')
+    if (!strip) throw new Error('no close strip')
+    await expect(within(strip).getByRole('button', { name: m.help_close_title() })).toBeVisible()
+  },
+}

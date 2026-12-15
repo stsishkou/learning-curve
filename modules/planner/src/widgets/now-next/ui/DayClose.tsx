@@ -2,7 +2,7 @@ import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm } from '@lc/plan-domain'
 import type { DayClose as Close } from '@lc/plan-domain/insights'
-import { Check, Moon } from '@lc/ui'
+import { Check, Hint, Moon } from '@lc/ui'
 
 interface Props {
   close: Close
@@ -49,7 +49,8 @@ export function DayClose({ close, home }: Props) {
     >
       <p className="flex items-baseline gap-2 font-medium">
         <Moon size={home ? 16 : 14} aria-hidden className="flex-none translate-y-0.5 text-done-ink" />
-        <span className="min-w-0">{closeLine(close)}</span>
+        <span className="min-w-0 flex-1">{closeLine(close)}</span>
+        <Hint title={m.help_close_title()} text={m.help_close()} className="self-center" />
       </p>
       {close.weekMet && (
         <p className="flex items-baseline gap-2 text-done-ink" data-close="week">

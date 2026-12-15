@@ -2,7 +2,7 @@ import { fmtFactor, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, parseLocal, type Plan } from '@lc/plan-domain'
 import type { CourseFinish } from '@lc/plan-domain/insights'
-import { calendarColor, Check, X } from '@lc/ui'
+import { calendarColor, Check, Hint, X } from '@lc/ui'
 import { useEffect, useRef, type CSSProperties } from 'react'
 
 declare module 'react' {
@@ -98,7 +98,10 @@ export function CourseFinishCard({ plan, finish, burst, onClose, home = false }:
         )}
       </span>
       <div className="grid min-w-0 gap-0.5">
-        <h3 className="font-semibold">{m.finish_title()}</h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="font-semibold">{m.finish_title()}</h3>
+          <Hint title={m.help_finish_title()} text={m.help_finish()} />
+        </div>
         <p className="font-medium [overflow-wrap:anywhere]">{calendar?.name ?? finish.calendar}</p>
         <p className="text-muted">
           {m.finish_span({
