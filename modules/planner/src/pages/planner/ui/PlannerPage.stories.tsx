@@ -25,7 +25,6 @@ import {
   PERSONAL_CALENDAR,
   planWithDay,
   recordChange,
-  referenceClass,
   restMinutes,
   startOfDay,
   startOfMonth,
@@ -45,6 +44,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
+import { restRatio } from '@lc/plan-domain/insights'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
 import {
@@ -1287,8 +1287,7 @@ export const UnfinishedDroppedOnTheGrid: Story = {
     const [change] = restDropped.mock.calls[0] ?? []
     if (change?.type !== 'session.continue') throw new Error('The drop did not book the rest')
     const group = groupOf(stoppedPlan, STOPPED)
-    const root = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
-    const rest = group && restMinutes(group, referenceClass(stoppedPlan, root)?.typical.ratio ?? 1)
+    const rest = group && restMinutes(group, restRatio(stoppedPlan, nowMinsk(), group))
     await expect(change.uid).toBe(STOPPED)
     await expect(change.start.slice(0, 10)).toBe(wednesday)
     await expect((parseLocal(change.end) - parseLocal(change.start)) / MINUTE).toBe(rest)

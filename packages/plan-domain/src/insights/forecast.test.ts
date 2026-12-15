@@ -3,10 +3,19 @@ import { describe, expect, test } from 'vitest'
 import { MIN_LOGGED } from '../core/accuracy'
 import { DAY, HOUR, parseLocal, toLocalString } from '../core/dates'
 import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
-import { isSession } from '../core/progress'
+import { isSession, referenceClass } from '../core/progress'
+import { groupOf } from '../core/sittings'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase, itemAt } from '../fixtures'
-import { coursePace, finishRange, forecastAccuracy, newCoursePace, paceForecast } from './forecast'
+import {
+  coursePace,
+  finishRange,
+  forecastAccuracy,
+  forecastPools,
+  newCoursePace,
+  paceForecast,
+  restRatio,
+} from './forecast'
 
 const base = fixtureBase
 const before = parseLocal('2026-11-22T00:00')
@@ -274,4 +283,36 @@ test('New course offers the pace every course logged, and ×1 by plan below six 
   expect(offered.pace).toBeCloseTo(1.5, 1)
   // The same pace a course with nothing logged of its own borrows for its forecast.
   expect(offered.pace).toBeCloseTo(at(1.5, plan).pace, 5)
+})
+
+describe('the rest of a session', () => {
+  // Half the logged sessions took their plan and half twice it: the pool's pace is ×1.5, their typical ratio ×1.41.
+  const plan = planOf(took(certs.slice(0, MIN_LOGGED), [1, 2]))
+  const later = itemAt(certs, MIN_LOGGED)
+  const withLater = (more: Partial<PlanEvent>): Plan => ({
+    ...plan,
+    events: plan.events.map((e) => (e.uid === later.uid ? { ...e, ...more } : e)),
+  })
+  const ratioOf = (of: Plan) => {
+    const group = groupOf(of, later.uid)
+    if (!group) throw new Error('no group')
+    return restRatio(of, before, group)
+  }
+  const pace = forecastPools(plan, before).of('certs')?.pace ?? 0
+
+  test("is booked at the pace of its course's pool, the one its forecast takes (PL-rest-pace)", () => {
+    expect(pace).toBeCloseTo(1.5, 2)
+    expect(ratioOf(plan)).toBeCloseTo(pace, 5)
+    expect(ratioOf(plan)).not.toBeCloseTo(referenceClass(plan, later)?.typical.ratio ?? 0, 2)
+  })
+
+  test('takes that pace on the stated length a session keeps, and none on one a catch-up paced (PL-rest-pace)', () => {
+    const planned = minutesOf(later)
+    expect(ratioOf(withLater({ stated: 45 })) * planned).toBeCloseTo(45 * pace, 5)
+    expect(ratioOf(withLater({ paced: true }))).toBe(1)
+  })
+
+  test('is booked as planned while too few sessions are logged', () => {
+    expect(ratioOf(planOf(took(certs.slice(0, MIN_LOGGED - 1), [2])))).toBe(1)
+  })
 })

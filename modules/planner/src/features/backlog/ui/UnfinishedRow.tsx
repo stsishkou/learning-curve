@@ -1,6 +1,6 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { groupBar, hm, parseLocal, type Plan, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
+import { groupBar, hm, nowMinsk, parseLocal, type Plan, type PlanEvent, type SessionGroup } from '@lc/plan-domain'
 import { calendarColor, Dot, Hint } from '@lc/ui'
 
 import { SittingBar, sittingLabel } from '../../../shared/ui'
@@ -77,7 +77,7 @@ export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, varian
                 onDragStart={(ev) => {
                   ev.dataTransfer.effectAllowed = 'move'
                   ev.dataTransfer.setData(TEXT, group.title)
-                  onCarry(group.next ?? restCarry(plan, group))
+                  onCarry(group.next ?? restCarry(plan, group, nowMinsk()))
                 }}
                 onDragEnd={() => onCarry(null)}
               >

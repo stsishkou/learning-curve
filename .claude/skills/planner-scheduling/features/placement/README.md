@@ -40,6 +40,9 @@ server takes two months at most.
 Catch-up counts and moves only missed sessions, by the look's one test `isMissed` (LOOK-one-missed, 15 Dec): a
 session ended today and still waiting for its mark is neither in its numbers nor in its moves.
 
+The rest of a session, wherever it is booked or carried, takes its course's forecast pace (PL-rest-pace, 15 Dec), as
+New course offers lengths and the forecast pours them.
+
 Only re-balance spreads a day's sessions over its windows and splits a session into sittings, as a last resort
 (14 Dec); the others place whole sessions where they first fit.
 

@@ -2,9 +2,9 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   hm,
+  nowMinsk,
   openGroups,
   parseLocal,
-  referenceClass,
   restMinutes,
   toLocalString,
   type Plan,
@@ -12,6 +12,7 @@ import {
   type SessionGroup,
 } from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { restRatio } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, fn, userEvent, within } from 'storybook/test'
 
@@ -147,7 +148,7 @@ export const SelectAndCarry: Story = {
     await fireEvent.dragEnd(chipOf(canvasElement, booked))
     await expect(args.onCarry).toHaveBeenLastCalledWith(null)
 
-    const rest = restMinutes(open, referenceClass(plan, latest)?.typical.ratio ?? 1)
+    const rest = restMinutes(open, restRatio(plan, nowMinsk(), open))
     await fireEvent.dragStart(chipOf(canvasElement, open), { dataTransfer: new DataTransfer() })
     await expect(args.onCarry).toHaveBeenLastCalledWith(
       expect.objectContaining({

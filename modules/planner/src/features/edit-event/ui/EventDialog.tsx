@@ -33,6 +33,7 @@ import {
   type SessionGroup,
   type Reminder,
 } from '@lc/plan-domain'
+import { restRatio } from '@lc/plan-domain/insights'
 import {
   Button,
   CalendarPlus,
@@ -52,7 +53,7 @@ import {
 } from '@lc/ui'
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { ratioOf, reminderText, useKept } from '../../../shared/lib'
+import { reminderText, useKept } from '../../../shared/lib'
 import {
   AwaySwitchFields,
   DayOffAsk,
@@ -287,7 +288,8 @@ export function EventDialog({
 
   /** Books the rest of a session in the next free slot after its latest sitting, and goes on to that sitting. */
   async function bookTheRest(group: SessionGroup) {
-    const offer = bookRest(plan, group, { now: nowMinsk(), ratio: ratioOf(plan, group), busy: taken })
+    const now = nowMinsk()
+    const offer = bookRest(plan, group, { now, ratio: restRatio(plan, now, group), busy: taken })
     if (!offer) {
       setError(m.free_slot_none())
       return
