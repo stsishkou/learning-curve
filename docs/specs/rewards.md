@@ -25,65 +25,93 @@ in `docs/specs/session-loop.md`.
 
 ## Streak
 
-- **REW-week-bar** (planned) A week counts toward the run when it is met; its bar never exceeds half its budget, which
+- **REW-week-bar** (holds) A week counts toward the run when it is met; its bar never exceeds half its budget, which
   each weekday off lowers by a fifth.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week counts toward the run once half of its plan is done (REW-week-bar)"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week needs one done session at least, however small its bar (REW-week-bar)"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week's bar is never more than half its budget, which a weekday off lowers by a fifth (REW-week-bar)"
   Why: the owner, 14 Dec (D10): "Streak minimum is half the week's planned hours".
-- **REW-week-kept** (planned) A week with a review kept measures its bar by the week's plan its review kept, so its
+- **REW-week-kept** (holds) A week with a review kept measures its bar by the week's plan its review kept, so its
   missed sessions moved on later do not lower it.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-week-empty** (planned) A week whose week's plan is 0 or a budget of 0 neither adds to the run nor ends it.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-week-open** (planned) The current week adds to the run once it is met and never ends it.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-spare** (planned) A past week that is not met is a spare week when the run is above 0 and none of the 7 weeks
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a reviewed week keeps the plan its review kept, and never fewer done hours (REW-week-kept)"
+- **REW-week-empty** (holds) A week whose week's plan is 0 or a budget of 0 neither adds to the run nor ends it.
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week with nothing planned, or no budget, neither adds to the run nor ends it (REW-week-empty)"
+- **REW-week-open** (holds) The current week adds to the run once it is met and never ends it.
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "the current week adds to the run once met and never ends it (REW-week-open)"
+- **REW-spare** (holds) A past week that is not met is a spare week when the run is above 0 and none of the 7 weeks
   before it was one; otherwise the run ends.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a short week is a spare week while the run is above 0, one in eight weeks (REW-spare)"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "the spare week is back eight weeks after the week it kept (REW-spare)"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a short week with no run spends no spare week (REW-spare)"
   Why: the owner, 14 Dec (D10): "one spare week per 8".
-- **REW-said** (planned) Progress shows the run in weeks with the best run, the rule, the current week's done hours
+- **REW-said** (holds) Progress shows the run in weeks with the best run, the rule, the current week's done hours
   against its bar, and whether the spare week is ready or when it is back.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-no-shame** (planned) No screen marks a run that ended, a week not met or a course finished late with red or a
-  word of loss: a run that ended reads as 0 beside the best, and the streak's flame is never red.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-no-nudge** (planned) Outside Progress nothing says how many hours the current week lacks to count.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-week-line** (planned) Last week's result line names the run when last week is met or a spare week and the run is
+  Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const Default: Story"
+  Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const SpareWeek: Story"
+- **REW-no-shame** (holds) No screen marks a run that ended, a week not met or a course finished late with red or a
+  word of loss: a run that ended reads as 0 beside the best, the streak's flame is never red, and a past day not done is
+  a neutral hatch on Progress, as the red of missed is kept for sessions (LOOK-red-roles).
+  Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const RunEnded: Story"
+  Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const AfterTheRunEnded: Story"
+  Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const AfterTheDeadline: Story"
+- **REW-no-nudge** (holds) Outside Progress nothing says how many hours the current week lacks to count.
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosed: Story"
+- **REW-week-line** (holds) Last week's result line names the run when last week is met or a spare week and the run is
   2 or more, and names the spare week when it was one.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-mac-weeks** (planned) The focus snapshot's progress carries the run (`weeks`), and the Mac menu bar shows it in
+  Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const InTheStreak: Story"
+  Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const KeptByTheSpare: Story"
+- **REW-mac-weeks** (holds) The focus snapshot's progress carries the run (`weeks`), and the Mac menu bar shows it in
   place of the days in a row.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
+  Pin: `packages/plan-domain/src/insights/progress.test.ts` "the progress carries the run of weeks as the streak counts it (REW-mac-weeks)"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ProtocolTests.swift` "#expect(counted.progress?.weeks == 2)"
+  Pin: `apps/apple/Mac/Today/DayStrip.swift` "Text("\(weeks) weeks in a row")"
 
 ## Finish card
 
-- **REW-finish-card** (planned) A finished course shows a card with its name, its first and last days, its done and
+- **REW-finish-card** (holds) A finished course shows a card with its name, its first and last days, its done and
   skipped sessions, its done hours, the hours logged when any were, and the days between its last day and its target.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-finish-burst** (planned) The card plays one burst of at most 900 ms in the course colour only when a tick on the
+  Pin: `packages/plan-domain/src/insights/finishes.test.ts` "a course is finished once each of its sessions is done or skipped, one done at least (REW-finish-card)"
+  Pin: `packages/plan-domain/src/insights/finishes.test.ts` "a finish says its days, its sessions, its hours, its logged time and its target (REW-finish-card)"
+  Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const Default: Story"
+- **REW-finish-burst** (holds) The card plays one burst of at most 900 ms in the course colour only when a tick on the
   same page finished the course, and none when the person prefers reduced motion.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
+  Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const Burst: Story"
+  Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const ReducedMotion: Story"
+  Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const TickFinishes: Story"
+  Pin: `packages/ui/src/theme.css` "animation: lc-spark 800ms cubic-bezier(0.2, 0.7, 0.3, 1);"
   Why: the owner, 14 Dec (D10): "a course finish is a card with one short burst".
-- **REW-finish-arrived** (planned) A course found finished when the page loads shows its card without the burst, and
+- **REW-finish-where** (holds) The card shows under the close strip in the day card, in Focus under the line its
+  Finish writes, and with the results (LOOP-results-apart) while the day card is off; Focus shows only a finish made
+  there.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "...(!side.next && finishes.shown.length ? [{ key: 'finish', row: finishCards(false, '') }] : []),"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.tsx` "const finishes = useCourseFinish(plan, now, { arrived: false })"
+- **REW-finish-arrived** (holds) A course found finished when the page loads shows its card without the burst, and
   only when its last day is within the last 7 days.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-finish-once** (planned) A card closed in a browser never returns there for the same course and last session;
+  Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const FoundOnLoad: Story"
+  Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const FoundTooLate: Story"
+- **REW-finish-once** (holds) A card closed in a browser never returns there for the same course and last session;
   a course that is open again loses its card.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
+  Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const ClosedBefore: Story"
+  Pin: `modules/planner/src/features/results/course-finish/ui/FinishCards.stories.tsx` "export const TickFinishes: Story"
 
 ## Close of the day
 
-- **REW-close-when** (planned) The close strip shows under **Сегодня** once today's session that ends last is
+- **REW-close-when** (holds) The close strip shows under **Сегодня** once today's session that ends last is
   answered, never by the clock alone.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "the close waits for the answer to the day’s last session, not for the clock (REW-close-when)"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const NoCloseBeforeTheAnswer: Story"
   Why: the owner, 14 Dec (D10): "the close strip appears after the day's last session"; the owner studies at night,
   hours after the planned end.
-- **REW-close-says** (planned) The close strip says how many of today's sessions are done and their hours, or how many
+- **REW-close-says** (holds) The close strip says how many of today's sessions are done and their hours, or how many
   are not answered, and asks nothing of its own: the rows keep their tick and menu.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-close-tomorrow** (planned) The close strip names tomorrow's sessions, their hours and the first one's time and
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "with the last session answered, the close counts the sessions left without an answer (REW-close-says)"
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "a day with every session answered is closed: done, skipped and their hours (REW-close-says)"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayCloseOneOpen: Story"
+- **REW-close-tomorrow** (holds) The close strip names tomorrow's sessions, their hours and the first one's time and
   title; without any tomorrow, the next session's day; with none ahead, that there is none.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
-- **REW-close-week** (planned) On the day today's work makes the current week met, the close strip says the week counts
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "the close names tomorrow’s open sessions and the first of them (REW-close-tomorrow)"
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "without a session tomorrow, the close names the next one; with none ahead, nothing (REW-close-tomorrow)"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosed: Story"
+- **REW-close-week** (holds) On the day today's work makes the current week met, the close strip says the week counts
   toward the run.
-  Open: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`
+  Pin: `packages/plan-domain/src/insights/day-close.test.ts` "the close says the week counts only on the day today’s work made it count (REW-close-week)"
