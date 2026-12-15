@@ -1,5 +1,6 @@
-import { nowMinsk, type Plan } from '@lc/plan-domain'
-import { accuracyReport } from '@lc/plan-domain/insights'
+import { moduleHours, nowMinsk, parseModules, type Plan } from '@lc/plan-domain'
+import { accuracyReport, newCoursePace } from '@lc/plan-domain/insights'
+import { draftLinks, draftText, type IntakeAnswer } from '@lc/plan-domain/intake'
 import { parseNoteAppend, sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
 import {
   PLAN_SCHEMA,
@@ -59,6 +60,15 @@ function noteRow(plan: Plan, note: SessionNote) {
   }
 }
 
+/** A read's answer, and for a draft what New course would make of it: its text, links, the pace offered and hours. */
+function courseRead(plan: Plan, answer: IntakeAnswer) {
+  if (answer.kind !== 'draft') return answer
+  const pace = newCoursePace(plan, nowMinsk())
+  const modules = draftText(answer.draft)
+  const hours = parseModules(modules).map((module) => ({ module: module.title, hours: moduleHours(module, pace.pace) }))
+  return { ...answer, modules, links: draftLinks(answer.draft), pace, hours }
+}
+
 /** The value of a call on the plan; its failure is thrown, for the handler to answer as a tool error. */
 function unwrap<T>(result: Result<T, PlanFailure>): T {
   if (!result.ok) throw new Error(failureMessage(result.error))
@@ -97,6 +107,10 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json(narrowed(plan, args))
         case 'get_accuracy':
           return json(accuracyReport(plan, nowMinsk(), typeof args.calendar === 'string' ? args.calendar : undefined))
+        case 'read_course': {
+          if (typeof args.url !== 'string') return refused('url is required')
+          return json(courseRead(plan, unwrap(await services.intake.read(actor, args.url))))
+        }
         case 'get_notes': {
           if (typeof args.uid === 'string') return json(unwrap(await services.notes.session(actor, args.uid)))
           const rows = unwrap(await services.notes.list(actor)).notes.map((n) => noteRow(plan, n))

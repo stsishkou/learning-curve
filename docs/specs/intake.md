@@ -112,5 +112,5 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 
 ## Agents
 
-- **IN-agent-preview** (planned) The MCP tool `read_course` answers the same draft as the form and stores nothing.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-agent-preview** (holds) The MCP tool `read_course` answers the same draft as the form and stores nothing.
+  Pin: `apps/mcp/src/server.test.ts` "read_course answers the draft New course would get and stores nothing (IN-agent-preview)"

@@ -40,6 +40,7 @@ import {
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
 import { reviewOffers } from '@lc/plan-domain/insights'
+import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { Hint, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
@@ -141,6 +142,11 @@ export interface PlannerAbilities {
   focus?: ((uid: string, start?: boolean) => void) | undefined
   /** Present when the host keeps the person's notes on their sessions: the card of a session shows and edits them */
   notes?: NotesSource | undefined
+  /**
+   * Present when the host reads course pages for their owner: New course then fills its module list from a course's
+   * address. It stores nothing.
+   */
+  intake?: ((url: string) => Promise<IntakeAnswer>) | undefined
 }
 
 /** What other modules and the host put into the page: their own controls and dialogs */
