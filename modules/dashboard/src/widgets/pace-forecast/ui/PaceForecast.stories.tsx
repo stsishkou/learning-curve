@@ -1,8 +1,9 @@
-import { fmtHours, fmtPercent, fmtRatio, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtPercent, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
   MIN_LOGGED,
+  countdown,
   courseProgress,
   doneWithoutTime,
   isSession,
@@ -391,7 +392,8 @@ export const TheWeekIsTheShareItsPlanGotDone: Story = {
 
 /**
  * Times logged in the week of 23 November from its Tuesday, then nothing done for four full weeks: a week ahead gets
- * none of its plan done, so no course has a date, and each says why instead of a day years away (SC-forecast-no-date).
+ * none of its plan done, so no course has a date. The card says why once, above the rows, with what to do next; each
+ * row has a dash, and the deadline line stays, its verdict unknown (SC-forecast-no-date).
  */
 export const NoDateWhenTheWeeksGotNothingDone: Story = {
   args: { plan: fixtureIdle, now: fixtureIdleNow },
@@ -401,10 +403,22 @@ export const NoDateWhenTheWeeksGotNothingDone: Story = {
       .map((course) => course.calendar.id)
       .filter((id) => paceForecast(args.plan, fixtureIdleNow, id).basis !== null)
     await expect(open.length).toBeGreaterThan(0)
+    const canvas = within(canvasElement)
+    const reason = canvas.getByText(m.dash_forecast_no_date_share_card(), { exact: false })
+    await expect(reason).toBeVisible()
+    await expect(reason.textContent).toContain(m.dash_forecast_no_date_next())
+    await expect(canvas.getAllByText(m.dash_forecast_no_date_share_card(), { exact: false })).toHaveLength(1)
     for (const id of open) {
-      await expect(courseRow(canvasElement, args.plan, id).getByText(m.dash_forecast_no_date_share())).toBeVisible()
+      const row = courseRow(canvasElement, args.plan, id)
+      const cells = row.getAllByRole('cell')
+      await expect(cells.at(-1)?.textContent).toBe('—')
     }
-    await expect(canvasElement.querySelectorAll('[data-no-date]')).toHaveLength(open.length)
+    const target = countdown(args.plan, fixtureIdleNow)
+    if (!target?.day) throw new Error('the fixture has a deadline')
+    const name = args.plan.calendars.find((c) => c.id === target.calendar)?.name ?? ''
+    const date = fmtDay(parseLocal(`${target.day}T00:00`))
+    const line = m.dash_forecast_deadline({ name, date, verdict: m.gap_unknown() })
+    await expect(canvas.getByText(asRead(line), { exact: false })).toBeVisible()
     await expect(finishRange(args.plan, fixtureIdleNow)).toMatchObject({ beyond: true })
   },
 }

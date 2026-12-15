@@ -28,7 +28,7 @@ import {
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo, type MouseEvent } from 'react'
 
-import { forecastNote, noDateText } from '../../../shared/lib'
+import { forecastNote, noDateLine } from '../../../shared/lib'
 import { Card, DATA_TABLE, CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -214,6 +214,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   const lateCourse = lateRow && { id: lateRow.course.calendar.id, name: lateRow.course.calendar.name }
   const week = weekShare(plan, now)
   const open = rows.some((row) => row.forecast.basis !== null)
+  // A course with work left and no date: the reason is the plan's, so the card says it once and the rows a dash.
+  const undated = (forecast: (typeof rows)[number]['forecast']) =>
+    forecast.basis !== null && forecast.planned !== null && forecast.finish === null
   const towardsNote = towards ? forecastNote(towards.forecast.basis) : ''
 
   return (
@@ -242,6 +245,11 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
               {m.unlogged_fill()}
             </button>
           )}
+        </p>
+      )}
+      {rows.some((row) => undated(row.forecast)) && (
+        <p className="mb-3 text-[13px] text-muted" data-no-date>
+          {noDateLine(week)}
         </p>
       )}
       {/* Narrower than 560 px, the pace and what is left fold under each row, so По плану and Прогноз stay in view. */}
@@ -300,12 +308,8 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                   <td className={`py-2 pl-3 ${WIDE_ONLY}`}>{left}</td>
                   <td className="py-2 pl-3">{forecast.planned === null ? '—' : fmtShort(forecast.planned)}</td>
                   <td className="py-2 pl-3">
-                    {forecast.basis === null || forecast.planned === null ? (
+                    {forecast.basis === null || forecast.planned === null || forecast.finish === null ? (
                       '—'
-                    ) : forecast.finish === null ? (
-                      <span className="block text-[12px] text-muted" data-no-date>
-                        {noDateText(week)}
-                      </span>
                     ) : (
                       <>
                         {fmtShort(forecast.finish)}
@@ -365,17 +369,19 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
           {weekLine(week, forecastPools(plan, now).basis([]) === 'plan')}
         </p>
       )}
-      {margin !== null && deadline !== null && (
-        <p className={`mt-3 text-[13px] ${margin < 0 ? 'text-today-ink' : 'text-muted'}`}>
+      {deadline !== null && (margin !== null || (towards && undated(towards.forecast))) && (
+        <p className={`mt-3 text-[13px] ${margin !== null && margin < 0 ? 'text-today-ink' : 'text-muted'}`}>
           {m.dash_forecast_deadline({
             name,
             date: fmtDay(deadline),
             verdict:
-              margin < 0
-                ? m.gap_late({ count: -margin })
-                : margin > 0
-                  ? m.gap_spare({ count: margin })
-                  : m.gap_on_time(),
+              margin === null
+                ? m.gap_unknown()
+                : margin < 0
+                  ? m.gap_late({ count: -margin })
+                  : margin > 0
+                    ? m.gap_spare({ count: margin })
+                    : m.gap_on_time(),
           })}
           {towardsNote && ` · ${towardsNote}`}
         </p>
