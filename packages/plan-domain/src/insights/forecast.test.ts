@@ -136,10 +136,12 @@ describe('finishRange', () => {
 
   test('logged times older than about six months drop out', () => {
     const later = parseLocal('2027-07-01T00:00')
-    const plan = planOf(took(certs.slice(0, MIN_LOGGED), [3]), took(studyOf('pypy').slice(-MIN_LOGGED), [1]))
-    const range = finishRange(plan, later, { calendar: 'certs' })
+    const [slow, even] = [3, 1].map((old) =>
+      planOf(took(certs.slice(0, MIN_LOGGED), [old]), took(studyOf('pypy').slice(-MIN_LOGGED), [1])),
+    )
+    const range = finishRange(slow ?? base, later, { calendar: 'certs' })
     expect(range?.scope).toBe('all')
-    expect(range?.late).toBe(range?.likely)
+    expect(range).toEqual(finishRange(even ?? base, later, { calendar: 'certs' }))
   })
 })
 
@@ -314,5 +316,77 @@ describe('the rest of a session', () => {
 
   test('is booked as planned while too few sessions are logged', () => {
     expect(ratioOf(planOf(took(certs.slice(0, MIN_LOGGED - 1), [2])))).toBe(1)
+  })
+})
+
+const certsWeekOf = (start: string) =>
+  base.events.filter(
+    (e) =>
+      e.calendar === 'certs' &&
+      isSession(e) &&
+      e.start >= start &&
+      parseLocal(e.start) < parseLocal(`${start}T00:00`) + 7 * DAY,
+  )
+
+describe('the hours a week gives (SC-forecast-worked-hours, SC-forecast-worked-plan)', () => {
+  const monday = parseLocal('2026-12-21T00:00')
+  const weeks = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14']
+  /** Each week's sessions logged at their planned length, a share of their hours done and the rest skipped. */
+  const worked = (shares: number[], logTimes = true) =>
+    planOf(
+      ...weeks.map((start, i) => {
+        const sessions = certsWeekOf(start)
+        const total = sessions.reduce((sum, e) => sum + minutesOf(e), 0)
+        let left = total * (shares[i % shares.length] ?? 1)
+        return sessions.map((e): [string, EventPatch] => {
+          const done = left >= minutesOf(e)
+          left -= done ? minutesOf(e) : 0
+          if (!done) return [e.uid, { done: true, skipped: true }]
+          return [e.uid, logTimes || e === certs[0] ? { done: true, actual: minutesOf(e) } : { done: true }]
+        })
+      }),
+    )
+
+  test('below four worked weeks a week ahead gives its budget, and the forecast says how many there are', () => {
+    const plan = worked([0.6])
+    const forecast = paceForecast(plan, parseLocal('2026-12-14T00:00'))
+    expect(forecast.week).toEqual({ basis: 'budget', weeks: 3, share: 1, hours: 12 })
+  })
+
+  test('from four, a week ahead gives the mean share of its budget the worked weeks gave, so less finishes later', () => {
+    const slow = paceForecast(worked([0.6]), monday)
+    const full = paceForecast(worked([1]), monday)
+    expect(slow.week).toMatchObject({ basis: 'worked', weeks: 4, share: 0.6 })
+    expect(slow.week.hours).toBeCloseTo(7.2)
+    expect(full.week).toMatchObject({ basis: 'worked', share: 1, hours: 12 })
+    expect(full.finish).toBe(full.planned)
+    expect(slow.planned).toBe(full.planned)
+    expect(slow.finish).toBeGreaterThan(full.finish ?? Infinity)
+  })
+
+  test("a course's own forecast keeps the share too, and never finishes before its plan at the pace", () => {
+    const slow = paceForecast(worked([0.6]), monday, 'hfllm')
+    const full = paceForecast(worked([1]), monday, 'hfllm')
+    expect(full.finish).toBe(full.planned)
+    expect(slow.finish).toBeGreaterThan(full.finish ?? Infinity)
+  })
+
+  test('a forecast by plan gives each week its budget, whatever the worked weeks', () => {
+    const plan = worked([0.6], false)
+    const forecast = paceForecast(plan, monday)
+    expect(forecast.basis).toBe('plan')
+    expect(forecast.week).toEqual({ basis: 'budget', weeks: 4, share: 1, hours: 12 })
+    expect(forecast.finish).toBe(forecast.planned)
+  })
+
+  test('each future draws its weeks from the worked ones: a spread of them spreads the range past the date', () => {
+    const even = finishRange(worked([1]), monday)
+    const spread = finishRange(worked([0.4, 1, 0.6, 1]), monday)
+    const date = paceForecast(worked([0.4, 1, 0.6, 1]), monday)
+    expect(even?.likely).toBe(even?.late)
+    expect(spread?.late).toBeGreaterThan(spread?.likely ?? Infinity)
+    expect(spread?.late).toBeGreaterThan(even?.late ?? Infinity)
+    expect(Math.abs((spread?.likely ?? 0) - (date.finish ?? 0))).toBeLessThanOrEqual(7 * DAY)
+    expect(finishRange(worked([0.4, 1, 0.6, 1]), monday)).toEqual(spread)
   })
 })
