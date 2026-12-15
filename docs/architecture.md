@@ -100,7 +100,8 @@ Its `src/` is cut into areas, each with its own `index.ts` and its own entry in 
 | `./rebalance` | `rebalance` | the room, the neutral `LpModel`, placement, the report | core |
 | `./focus` | `focus` | the shared stopwatch: its state and commands, the rhythm, the Focus queue, what Finish logs, the protocol a device speaks | core |
 | `./notes` | `notes` | session notes: their sections, the sessions they are connected to, the Markdown files they export and import | core |
-| `./fixtures` | `fixtures` | a frozen copy of the generated plan, for tests and stories | anything in the package |
+| `./intake` | `intake` | reading a course page: the providers and their terms, robots, which addresses may be fetched, a reader per provider, the draft New course gets | core |
+| `./fixtures` | `fixtures` | a frozen copy of the generated plan, and recorded course pages, for tests and stories | anything in the package |
 
 `protocol` imports `insights` because the guide reports accuracy. The fixtures are a JSON file, not the courses, so editing
 a course never changes a test.
@@ -108,10 +109,11 @@ a course never changes a test.
 ### plan-service: the application layer
 
 - **Ports** (`src/ports/`): the interfaces every store and outside service implements: `PlanRepository`, `PlanLibrary`,
-  `SyncStateStore`, `PrivateSettings`, `BusyFeedReader`, the LP solver, `CalendarConnector`, `Clock`, `HostRules`. Each says
+  `SyncStateStore`, `PrivateSettings`, `BusyFeedReader`, `CoursePages`, the LP solver, `CalendarConnector`, `Clock`,
+  `HostRules`. Each says
   what every implementation guarantees. `PlanPorts` is the set a composition root passes in.
-- **Use cases** (`src/services/`): `createPlanServices(ports)` builds the plan, library, busy-time, re-balance and
-  calendar-sync services. A use case takes the `Actor` (who the call is for; today `LOCAL_ACTOR`), resolves the plan,
+- **Use cases** (`src/services/`): `createPlanServices(ports)` builds the plan, library, busy-time, re-balance,
+  calendar-sync, focus, notes and intake services. A use case takes the `Actor` (who the call is for; today `LOCAL_ACTOR`), resolves the plan,
   asks `accessOf` what the actor may do and writes only when the host is writable.
 - **Failures are values**: a call answers `Result<T, PlanFailure>`, never throws for an expected case. `signed-out` is 401,
   `forbidden` 403, `not-found` 404, `conflict` 409, `stale` 412, `invalid` 422; `apps/web/src/server/respond.ts` is the
@@ -126,7 +128,8 @@ a course never changes a test.
 
 One entry per adapter, so a host takes what it needs: `./fs` (plans, library, settings and sync state as files; the **only
 writer** of the data files, atomically), `./ical` (the busy calendar), `./highs` (the solver), `./google`, `./outlook` (the
-calendar apps), and `./local`, which wires all of them into one `PlanPorts` for a checkout. `scripts/build-plan.ts` is
+calendar apps), `./course-pages` (course pages over HTTPS, refusing private addresses when the socket connects), and
+`./local`, which wires all of them into one `PlanPorts` for a checkout. `scripts/build-plan.ts` is
 `pnpm run plan`. The data directory is injected (`findDataDir`, or `PLAN_DATA_DIR`), never read from a global.
 
 ### plan-content
@@ -189,7 +192,7 @@ router, or where data comes from. The app passes that in, in four groups:
 <PlannerPage
   plan={{ view, change, changeAll, travel, trimHistory }}   // the PlanView the app loaded, and how to change it
   url={{ search, onSearchChange }}                          // URL state: the app owns the router
-  abilities={{ library, rebalance, busy, sync, focus }}     // what this host can do; an absent one hides its UI
+  abilities={{ library, rebalance, intake, busy, sync, focus }}  // what this host can do; an absent one hides its UI
   slots={{ renderExport, commands }}                        // the host's own UI: another module, palette entries
 />
 ```
@@ -269,6 +272,12 @@ A folder with its own public entry is the default. It becomes a package only whe
   `data/account-calendars.json`, and the `others` service offers them to the owner alone; re-balance takes their busy
   time untitled. The web server reads every ten minutes (`apps/web/src/server/reading.ts`); the MCP server never reads
   and uses what was kept. Rules: `docs/specs/calendar-sync-from.md`.
+- **A page of the open web** (a course page New course fills its list from): which sites, robots and the readers are
+  pure, in `plan-domain/src/intake`; `IntakeService` checks the list and robots before every page and each redirect and
+  counts the pages; the fetcher (`plan-data/course-pages`, behind `CoursePages`) only fetches, with the address guard at
+  connect time. The answer is a draft for the form, never a `PlanChange`; the module takes it as `abilities.intake`, and
+  an agent as the read-only MCP tool `read_course`. Tests read recorded pages (`intakePages` in the fixtures), never the
+  network. Rules: `docs/specs/intake.md`.
 - **Work that needs a heavy library** (re-balancing with the HiGHS solver): the rules and the model are pure, in
   `plan-domain/rebalance`; the library is an injected function (`planRebalance` asks for a `solve`, so the domain imports no
   solver, and its tests pass a fake); `plan-data/highs` supplies the real one through `PlanPorts.solve`; the re-balance

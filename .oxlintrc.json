@@ -244,7 +244,9 @@
                   "../fixtures",
                   "../fixtures/**",
                   "../focus",
-                  "../focus/**"
+                  "../focus/**",
+                  "../intake",
+                  "../intake/**"
                 ],
                 "message": "core imports no other area: the areas of plan-domain depend one way."
               }
@@ -439,6 +441,43 @@
                   "../focus/**"
                 ],
                 "message": "rebalance may import only core: the areas of plan-domain depend one way."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/plan-domain/src/intake/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@lc/*", "react", "react/**", "react-dom", "node:*"],
+                "message": "The domain is pure TypeScript: no framework, no Node, no other workspace package."
+              },
+              {
+                "group": [
+                  "../insights",
+                  "../insights/**",
+                  "../protocol",
+                  "../protocol/**",
+                  "../ics",
+                  "../ics/**",
+                  "../sync",
+                  "../sync/**",
+                  "../rebalance",
+                  "../rebalance/**",
+                  "../fixtures",
+                  "../fixtures/**",
+                  "../focus",
+                  "../focus/**",
+                  "../notes",
+                  "../notes/**"
+                ],
+                "message": "intake may import only core: the areas of plan-domain depend one way."
               }
             ]
           }

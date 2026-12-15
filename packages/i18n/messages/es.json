@@ -1797,6 +1797,94 @@
   "course_short_hint": "En una suscripción o un calendario sincronizado las sesiones se titulan «{short} — módulo». En el plan el título es solo el módulo.",
   "course_link": "Enlace del curso",
   "course_link_hint": "Opcional: se escribe en la descripción de cada sesión.",
+  "course_link_read_hint": "Irá en la descripción de cada sesión. Leemos páginas de DeepLearning.AI, Hugging Face Learn, Microsoft Learn y Google Skills, donde el sitio lo permite.",
+  "course_read": "Rellenar desde el enlace",
+  "course_read_cancel": "Detener",
+  "course_reading": "Leyendo {host}…",
+  "course_read_replace": "La lista ya tiene módulos. ¿Reemplazarlos por los leídos?",
+  "course_read_replace_yes": "Reemplazar",
+  "course_read_replace_no": "Mantener los míos",
+  "course_read_done": "De los datos de la página de {host}: {what}.",
+  "course_read_check": "Revise la lista: se puede editar como texto.",
+  "course_read_shared": "La página no da la duración de las lecciones: las {total} del curso se reparten entre los módulos según sus lecciones.",
+  "course_read_no_lengths": "La página no da duraciones.",
+  "course_read_paste": "Copie la lista de módulos de la página del curso y péguela abajo.",
+  "course_read_terms": "{site} no permite que los programas lean sus páginas (condiciones del sitio).",
+  "course_read_unknown_site": "No conocemos las condiciones de {host}, así que no leemos sus páginas.",
+  "course_read_robots": "El robots.txt de {host} no permite leer esta página.",
+  "course_read_page": "De {host} solo leemos páginas como {takes}.",
+  "course_read_page_next": "Abra la página del curso y pegue su enlace.",
+  "course_read_timeout": "{host} no respondió en 10 segundos. Inténtelo de nuevo o pegue la lista a mano.",
+  "course_read_too_large": "La página pasa de 5 MB o el curso de 8 páginas; no las leemos. Pegue la lista a mano.",
+  "course_read_unreachable": "No se pudo abrir {host}. Inténtelo de nuevo o pegue la lista a mano.",
+  "course_read_robots_unreachable": "No se pudo leer el robots.txt de {host}, así que no leemos la página. Inténtelo más tarde.",
+  "course_read_no_course": "No se encontró una lista de lecciones en la página. Péguela a mano.",
+  "course_read_invalid": "Eso no parece la dirección de una página. Pega el enlace del curso, por ejemplo https://learn.deeplearning.ai/courses/…",
+  "course_read_failed": "No se pudo leer la página. Inténtalo de nuevo o pega la lista a mano.",
+  "course_lessons_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} lección",
+        "countPlural=*": "{count} lecciones"
+      }
+    }
+  ],
+  "course_hours_each": "Horas por módulo",
+  "course_hours_quote": "la página dice: «{quote}»",
+  "course_hours_fill": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Escribir en {count} módulo sin duración",
+        "countPlural=*": "Escribir en {count} módulos sin duración"
+      }
+    }
+  ],
+  "course_pace": "Ritmo",
+  "course_pace_all": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "según {count} sesión registrada de todos los cursos en medio año: una hora que indica el curso le lleva {minutes} min. Las duraciones ya lo tienen en cuenta.",
+        "countPlural=*": "según {count} sesiones registradas de todos los cursos en medio año: una hora que indica el curso le lleva {minutes} min. Las duraciones ya lo tienen en cuenta."
+      }
+    }
+  ],
+  "course_pace_plan": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "según el plan: {count} sesión registrada, el ritmo aparece desde 6.",
+        "countPlural=*": "según el plan: {count} sesiones registradas, el ritmo aparece desde 6."
+      }
+    }
+  ],
+  "course_pace_own": "Ha fijado el ritmo usted.",
   "course_modules": "Módulos",
   "course_modules_hint": "Pega una ruta de Google Skills copiada de su página, o un módulo por línea: «Título — 2h 30m». Una palabra delante marca un punto de control: «Laboratorio:» o «Skill badge» un laboratorio de dos horas, «Cuestionario:» un cuestionario, «Examen:» un examen. Los botones de arriba la ponen en la línea del cursor.",
   "course_mark_line": "Marcar la línea",

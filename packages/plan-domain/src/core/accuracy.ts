@@ -68,9 +68,11 @@ const hoursOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / HO
  * of every sitting worked. Done without a time when one of them has none; skipped when none was worked.
  */
 function pooled(key: string, sittings: readonly PlanEvent[], latest: PlanEvent): PlanEvent {
-  const { actual: _actual, skipped: _skipped, ...rest } = latest
+  const { actual: _actual, skipped: _skipped, stated: _stated, ...rest } = latest
   const end = toLocalString(parseLocal(latest.start) + (firstPlanOf(sittings, key) * HOUR) / 60)
-  const event: PlanEvent = { ...rest, uid: key, end }
+  // The stated length is the first sitting's: a sitting booked to continue keeps none of its own.
+  const stated = sittings.find((e) => e.uid === key)?.stated
+  const event: PlanEvent = { ...rest, uid: key, end, ...(stated === undefined ? {} : { stated }) }
   const worked = sittings.filter((e) => e.done && !e.skipped)
   if (!worked.length) return { ...event, skipped: true }
   if (worked.some((e) => e.actual === undefined)) return event

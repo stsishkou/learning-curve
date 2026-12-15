@@ -57,6 +57,11 @@ export interface PlanEvent {
   done?: boolean
   /** The session's length was already set to the real pace of its course: forecasts take it as it is */
   paced?: boolean
+  /**
+   * Minutes of the course's own stated length this session covers, before any pace and the rounding to whole hours:
+   * the pace is measured and forecast against it, so a session planned at a pace is not counted at it twice
+   */
+  stated?: number
   /** Minutes the finished session really took, when that was logged; otherwise it counts as planned */
   actual?: number
   /** `actual` was measured by the Focus page's stopwatch, not recalled and typed in */

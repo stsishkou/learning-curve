@@ -1,6 +1,6 @@
 import { solveLp } from '@lc/plan-data/highs'
 import { applyEdits, emptyEdits, isSession, type EventPatch, type PlanChange } from '@lc/plan-domain'
-import { fixtureBase } from '@lc/plan-domain/fixtures'
+import { fixtureBase, intakeCourses } from '@lc/plan-domain/fixtures'
 import { LOCAL_ACTOR, createPlanServices, type PlanServices } from '@lc/plan-service'
 import { createMemoryPorts, type MemoryPortsOptions } from '@lc/plan-service/testing'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -22,13 +22,14 @@ async function connected(
   return client
 }
 
-test('the same tools as before', async () => {
+test('the tools it serves', async () => {
   const client = await connected()
   const { tools } = await client.listTools()
   expect(tools.map((t) => t.name)).toEqual([
     'get_guide',
     'get_plan',
     'get_accuracy',
+    'read_course',
     'get_notes',
     'add_to_note',
     'preview_update',
@@ -191,4 +192,32 @@ test('add_to_note on a read-only host is refused with the reason', async () => {
   })
   expect(answer.isError).toBe(true)
   expect(JSON.stringify(answer.content)).toContain('The plan is read-only here')
+})
+
+/** The JSON a tool answered in its text content. */
+function bodyOf(content: unknown): unknown {
+  const text = Array.isArray(content)
+    ? content.map((c: unknown) => (isRecord(c) && typeof c.text === 'string' ? c.text : '')).join('')
+    : ''
+  return JSON.parse(text)
+}
+
+test('read_course answers the draft New course would get and stores nothing (IN-agent-preview)', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const before = await services.plans.read(LOCAL_ACTOR)
+  const client = await connected({}, services)
+  const answer = await client.callTool({ name: 'read_course', arguments: { url: intakeCourses.deepLearningAi } })
+  expect(answer.isError).toBeFalsy()
+  const read = bodyOf(answer.content)
+  expect(read).toMatchObject({
+    kind: 'draft',
+    draft: { name: 'AI Agents in LangGraph' },
+    pace: { basis: 'plan', pace: 1 },
+    hours: [{ module: 'AI Agents in LangGraph', hours: 2 }],
+  })
+  expect(isRecord(read) ? read.modules : null).toContain('\n  Introduction — 6 мин')
+  expect(await services.plans.read(LOCAL_ACTOR)).toEqual(before)
+
+  const refused = await client.callTool({ name: 'read_course', arguments: { url: 'https://www.coursera.org/learn/x' } })
+  expect(bodyOf(refused.content)).toMatchObject({ kind: 'refused', reason: 'terms', provider: 'Coursera' })
 })

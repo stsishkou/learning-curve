@@ -14,7 +14,10 @@ export {
   moduleHours,
   parseModules,
   planCourse,
+  statedMinutes,
+  fillModuleHours,
   type CourseInput,
+  type CourseLesson,
   type CourseModule,
   type CoursePlan,
 } from './course-plan'

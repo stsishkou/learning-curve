@@ -11,7 +11,7 @@ import {
   type StoredPlanFile,
   type UserId,
 } from '@lc/plan-domain'
-import { fixtureBase } from '@lc/plan-domain/fixtures'
+import { fixtureBase, intakePages, type RecordedPage } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
 import type { NoteVersion, SessionNote } from '@lc/plan-domain/notes'
 import type { Solve } from '@lc/plan-domain/rebalance'
@@ -29,6 +29,7 @@ import type {
 } from '../ports'
 import { ended } from '../queue'
 import { fail, ok } from '../result'
+import { memoryCoursePages } from './pages'
 
 /** What `createMemoryPorts` can be told; every field is optional. */
 export interface MemoryPortsOptions {
@@ -46,6 +47,8 @@ export interface MemoryPortsOptions {
   readonly solve?: Solve | undefined
   /** The fixed time `clock.now()` gives; default: real time */
   readonly now?: number | undefined
+  /** The course pages `coursePages` serves, by address; default: the recorded `intakePages` */
+  readonly pages?: Readonly<Record<string, RecordedPage>> | undefined
 }
 
 /**
@@ -263,6 +266,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
           ),
         ),
     },
+    coursePages: memoryCoursePages(options.pages ?? intakePages),
     solve: options.solve ?? noSolver,
     connectors: { google: noConnector('google'), outlook: noConnector('outlook') },
     calendarSignIn: {

@@ -17,6 +17,7 @@ import {
   saveCalendarClientFn,
   syncCalendarNow,
 } from '#/server/calendars'
+import { readCourse } from '#/server/intake'
 import { getPlanFile, getPlanFiles, removeSavedPlan, renameSavedPlan, savePlanFile } from '#/server/library'
 import { getNotes } from '#/server/notes'
 import {
@@ -136,6 +137,7 @@ function PlannerRoute() {
               }
             : undefined,
         rebalance,
+        intake: view.access === 'owner' ? (url) => readCourse({ data: url }) : undefined,
         busy: {
           host: feed.host,
           load: async (from, to) => [...(await getBusy({ data: { from, to } }))],
