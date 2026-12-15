@@ -3,7 +3,13 @@ import { expect, test } from 'vitest'
 import { fetchableUrl, isPublicAddress } from './addresses'
 
 test('only a public address may be connected to, in IPv4 and IPv6 and IPv4 inside IPv6 (IN-fetch-guard)', () => {
-  for (const ip of ['93.184.216.34', '13.107.246.40', '2606:4700::6810:84e5', '::ffff:93.184.216.34', '2a00:1450:4001::1']) {
+  for (const ip of [
+    '93.184.216.34',
+    '13.107.246.40',
+    '2606:4700::6810:84e5',
+    '::ffff:93.184.216.34',
+    '2a00:1450:4001::1',
+  ]) {
     expect(isPublicAddress(ip), ip).toBe(true)
   }
   for (const ip of [

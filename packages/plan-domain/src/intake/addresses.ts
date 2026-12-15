@@ -6,28 +6,30 @@ function v4Bytes(ip: string): number[] | null {
   return bytes.every((byte) => byte <= 255) ? bytes : null
 }
 
-/** The eight 16-bit groups of an IPv6 address, a trailing dotted IPv4 read as two; null for anything else. */
+/** The groups of one side of an IPv6 `::`, a trailing dotted IPv4 read as two; null for anything else. */
+function v6Side(text: string | undefined): number[] | null {
+  if (!text) return []
+  const out: number[] = []
+  const parts = text.split(':')
+  for (const [i, part] of parts.entries()) {
+    if (i === parts.length - 1 && part.includes('.')) {
+      const bytes = v4Bytes(part)
+      if (!bytes) return null
+      const [a = 0, b = 0, c = 0, d = 0] = bytes
+      out.push(a * 256 + b, c * 256 + d)
+    } else if (/^[\da-f]{1,4}$/i.test(part)) out.push(Number.parseInt(part, 16))
+    else return null
+  }
+  return out
+}
+
+/** The eight 16-bit groups of an IPv6 address; null for anything else. */
 function v6Groups(ip: string): number[] | null {
-  const bare = ip.replace(/^\[|\]$/g, '').replace(/%.*$/, '')
+  const bare = ip.replaceAll(/^\[|\]$/g, '').replace(/%.*$/, '')
   const halves = bare.split('::')
   if (halves.length > 2) return null
-  const side = (text: string | undefined): number[] | null => {
-    if (!text) return []
-    const out: number[] = []
-    const parts = text.split(':')
-    for (const [i, part] of parts.entries()) {
-      if (i === parts.length - 1 && part.includes('.')) {
-        const bytes = v4Bytes(part)
-        if (!bytes) return null
-        const [a = 0, b = 0, c = 0, d = 0] = bytes
-        out.push(a * 256 + b, c * 256 + d)
-      } else if (/^[\da-f]{1,4}$/i.test(part)) out.push(Number.parseInt(part, 16))
-      else return null
-    }
-    return out
-  }
-  const head = side(halves[0])
-  const tail = side(halves[1])
+  const head = v6Side(halves[0])
+  const tail = v6Side(halves[1])
   if (!head || !tail) return null
   if (halves.length === 1) return head.length === 8 ? head : null
   const fill = 8 - head.length - tail.length
