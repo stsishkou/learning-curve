@@ -6,6 +6,7 @@ import {
   AWAY_CATEGORIES,
   applyEdits,
   DAY,
+  deadlineOf,
   HOUR,
   doneWithoutTime,
   editedUids,
@@ -2800,3 +2801,54 @@ export const FocusFollowsAShownChange: Story = {
     await waitFor(() => expect(said()).toBe(m.preview_said_stored({ count })))
   },
 }
+
+/** Every course with a deadline has its last two open sessions three days after it, so the runway says it is late. */
+const lateEverywhere: Plan = (() => {
+  const late = new Map<string, string>()
+  for (const calendar of fixturePlan.calendars) {
+    const day = deadlineOf(fixturePlan, calendar.id)
+    if (!day) continue
+    const open = fixturePlan.events.filter((e) => e.calendar === calendar.id && isSession(e) && !e.done)
+    for (const e of open.slice(-2)) late.set(e.uid, addDays(day, 3))
+  }
+  return {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => {
+      const day = late.get(e.uid)
+      return day ? { ...e, start: `${day}T${e.start.slice(11)}`, end: `${day}T${e.end.slice(11)}` } : e
+    }),
+  }
+})()
+
+/**
+ * A late plan beside the page title: the line says how late and offers **Перепланировать**; when the line is narrow
+ * its words go under the days, and the page never scrolls sideways, so the way to fix it and the chevron stay on screen.
+ */
+const lateLineAt = (viewport: string): Story => ({
+  globals: { viewport: { value: viewport, isRotated: false } },
+  args: { plan: { ...meta.args.plan, view: { ...viewOf('owner', fixtureEdited), plan: lateEverywhere } } },
+  beforeEach: () => {
+    localStorage.removeItem(RUNWAY_KEY)
+    return clockAt(fixtureNow)()
+  },
+  play: async ({ canvasElement }) => {
+    const heading = region(canvasElement, 'heading')
+    if (!heading) throw new Error('no heading')
+    const line = await within(heading).findByRole('region', { name: (name) => name.length > 0 })
+    const reschedule = within(line)
+      .getAllByRole('button')
+      .find((button) => button.textContent === m.reschedule())
+    if (!reschedule) throw new Error('no way to reschedule on the line')
+    const chevron = within(line).getByRole('button', { name: m.runway_expand() })
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    for (const button of [reschedule, chevron]) {
+      const box = button.getBoundingClientRect()
+      await expect(box.left).toBeGreaterThanOrEqual(0)
+      await expect(box.right).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    }
+  },
+})
+
+export const ALateLineFitsAt1024: Story = lateLineAt('laptop1024')
+
+export const ALateLineFitsAt1440: Story = lateLineAt('laptop1440')

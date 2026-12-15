@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-15 at 56d1b93. Source of truth:
+Reviewed: 2026-12-15 at c59a33e0. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/runway/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-14-v2-placement-design.md` (the runway), `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` and `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`.
@@ -98,7 +98,8 @@ What these mean for every build:
 - **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced.
 - **Course colours, outcomes and red:** `docs/specs/look.md`, LOOK-mark-contrast to LOOK-all-day-colour.
 - **Letter keys:** `docs/specs/keys.md`, KEY-switch-off to KEY-any-layout.
-- **The runway's clicks and its phone rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-reserve-phone.
+- **The runway's clicks and its narrow rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-reserve-phone; a late
+  course's words take a row of their own inside the line at every width (RWY-late-below).
 - **What a phone opens on:** `docs/specs/phone.md`, PH-home-first to PH-day-done.
 - **Events that span days stay whole** in the week, in drags and in a series (6cf0cd7).
 - **An event that spans days moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.

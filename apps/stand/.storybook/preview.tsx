@@ -94,14 +94,15 @@ const preview: Preview = {
     controls: { expanded: true },
     // An accessibility violation fails the story's test (`pnpm run stand:test`), not only the panel.
     a11y: { test: 'error' },
-    // The two phone widths a phone layout is checked at: an iPhone SE or mini, and a current iPhone; and the narrowest
-    // window that has a side column.
+    // The two phone widths a phone layout is checked at: an iPhone SE or mini, and a current iPhone; the narrowest
+    // window that has a side column, and a common laptop.
     viewport: {
       options: {
         ...MINIMAL_VIEWPORTS,
         phone375: { name: 'Phone 375', styles: { width: '375px', height: '812px' }, type: 'mobile' },
         phone390: { name: 'Phone 390', styles: { width: '390px', height: '844px' }, type: 'mobile' },
         laptop1024: { name: 'Laptop 1024', styles: { width: '1024px', height: '768px' }, type: 'desktop' },
+        laptop1440: { name: 'Laptop 1440', styles: { width: '1440px', height: '900px' }, type: 'desktop' },
       },
     },
     docs: { container: ThemedDocs, page: ComponentPage },
