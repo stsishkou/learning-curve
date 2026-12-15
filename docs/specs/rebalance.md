@@ -261,9 +261,10 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "a calendar that does not answer leaves the busy time out, and none is read without an address"
 - **RB-ask-on-day-off** (holds) When new days set apart land on open sessions, the form asks, with re-balancing their
   courses from that day first and chosen, then sliding them, then leaving them; the cost of the re-balance shows
-  before anything is stored, and the days and the moves are one change.
+  before anything is stored, and the days and the moves are one change, the sittings with them (TA-ask-sittings).
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ReBalancesFromThatDayFirst"
   Pin: `modules/planner/src/shared/ui/day-off/rebalance.test.ts` "each course is re-balanced in turn, from that day, at its pace, on the plan with the moves before it"
   Pin: `packages/plan-domain/src/core/changes.test.ts` "the days and the moves a re-balance worked out on them are stored together, as one step"
+  Pin: `modules/planner/src/shared/ui/day-off/rebalance.test.ts` "what the ask keeps is the moves and the sittings the re-balance found, each only when there is one"
   Why: the owner, 14 Dec (v2, ruling 8): "the planner asks, with "Re-balance from that day" first, beside sliding and
   leaving them".

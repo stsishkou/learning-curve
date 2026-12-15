@@ -1345,6 +1345,27 @@ describe('a new day off and what happens to the sessions on it, as one change', 
     expect(parseChange(structuredClone(change))).toEqual(change)
   })
 
+  test("the days carry the re-balance's sittings too, each split as event.split splits it, in the same step", () => {
+    const half = length(slid) / 2
+    const at = (from: string) => ({ start: from, end: toLocalString(parseLocal(from) + half) })
+    const splits = [{ uid: slid.uid, parts: [at(`${week}T19:00`), at(`${week}T20:00`)] }]
+    const change: PlanChange = { type: 'day.save', entry, splits }
+    const history = recordChange(emptyHistory(), base, change, apply([change]), undefined, NOW)
+    expect(history.steps).toHaveLength(1)
+    const after = planOf(apply([change]))
+    expect(find(after, slid.uid)).toMatchObject(at(`${week}T19:00`))
+    expect(after.events.filter((e) => e.from === slid.uid).map((e) => e.start)).toEqual([`${week}T20:00`])
+    const busy: PlanChange = { type: 'event.add', event: wholeBusy, splits }
+    expect(find(planOf(apply([busy])), slid.uid)?.start).toBe(`${week}T19:00`)
+    for (const carried of [change, busy]) expect(parseChange(structuredClone(carried))).toEqual(carried)
+
+    const onDayOff = [{ uid: slid.uid, parts: [at(`${day}T19:00`), at(`${week}T20:00`)] }]
+    expect(() => apply([{ type: 'day.save', entry, splits: onDayOff }])).toThrow(/without study/)
+    expect(() => apply([{ type: 'day.save', entry, moves, splits }])).toThrow(/once/)
+    expect(() => parseChange({ type: 'day.save', entry, slide: true, splits })).toThrow(/slide/)
+    expect(() => parseChange({ type: 'day.save', entry, splits: [] })).toThrow(/splits/)
+  })
+
   test('a busy whole day added by hand takes its slide or its moves in the same change', () => {
     const slide = planOf(apply([{ type: 'event.add', event: wholeBusy, slide: true }]))
     expect(blockedDays(slide).has(day)).toBe(true)

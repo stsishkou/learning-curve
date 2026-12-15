@@ -1,4 +1,12 @@
-import { deadlineOf, type Plan, type SessionMove } from '@lc/plan-domain'
+import {
+  applyChange,
+  applyEdits,
+  deadlineOf,
+  emptyEdits,
+  type Plan,
+  type SessionMove,
+  type SessionSplit,
+} from '@lc/plan-domain'
 import {
   currentRhythm,
   nearestRhythm,
@@ -31,6 +39,8 @@ export type AroundOutcome =
   | {
       kind: 'ready'
       moves: SessionMove[]
+      /** The sessions put in sittings, never in `moves` */
+      splits: SessionSplit[]
       courses: CourseCost[]
       causes: Record<string, MoveCause>
       /** Each course's report, in turn: its room and its reasons */
@@ -58,21 +68,37 @@ function requestFor(plan: Plan, calendar: string, from: string, deadline: string
   }
 }
 
-const withMoves = (plan: Plan, moves: readonly SessionMove[]): Plan => {
+/** `plan` with a re-balance's moves and its sittings, each split as `event.split` splits it. */
+export function withAnswer(plan: Plan, moves: readonly SessionMove[], splits: readonly SessionSplit[] = []): Plan {
   const by = new Map(moves.map((move) => [move.uid, move]))
-  return {
+  const moved = {
     ...plan,
     events: plan.events.map((e) => {
       const move = by.get(e.uid)
       return move ? { ...e, start: move.start, end: move.end } : e
     }),
   }
+  if (!splits.length) return moved
+  const edits = splits.reduce(
+    (sofar, { uid, parts }) => applyChange(moved, sofar, { type: 'event.split', uid, parts }),
+    emptyEdits(),
+  )
+  return applyEdits(moved, edits).plan
+}
+
+/** What a change that sets the days apart carries to keep the re-balance: its moves and its sittings, as found. */
+export function followOf({ moves, splits }: Extract<AroundOutcome, { kind: 'ready' }>): {
+  moves?: SessionMove[]
+  splits?: SessionSplit[]
+} {
+  return { ...(moves.length ? { moves } : {}), ...(splits.length ? { splits } : {}) }
 }
 
 /**
  * Re-balances each of `calendars` from `from` on `plan`, the plan with the new days set apart, one after another (the
  * host solves one at a time): each course at its pace, and, when that leaves more sessions late than now, towards its
- * deadline instead if that leaves fewer. Each course is asked on the plan with the moves of the ones before it.
+ * deadline instead if that leaves fewer. Each course is asked on the plan with the moves and sittings of the ones
+ * before it.
  * `onStep` is told the index of each course as its turn starts. One course without room for every session leaves
  * nothing to keep. Once `cancelled` says so, nothing more is asked and the answer is null.
  */
@@ -85,6 +111,7 @@ export async function rebalanceAround(
 ): Promise<AroundOutcome | null> {
   let current = plan
   const moves: SessionMove[] = []
+  const splits: SessionSplit[] = []
   const courses: CourseCost[] = []
   const causes: Record<string, MoveCause> = {}
   const reports: RebalanceReport[] = []
@@ -108,13 +135,15 @@ export async function rebalanceAround(
     }
     const { report } = answer
     if (report.unplaced > 0) return { kind: 'no-room', unplaced: report.unplaced }
+    const sittings = answer.splits ?? []
     moves.push(...answer.moves)
+    splits.push(...sittings)
     Object.assign(causes, report.causes)
     reports.push(report)
-    current = withMoves(current, answer.moves)
+    current = withAnswer(current, answer.moves, sittings)
     courses.push({
       calendar,
-      moved: answer.moves.length,
+      moved: answer.moves.length + sittings.length,
       finish: report.finish,
       finishBefore: report.finishBefore,
       deadline: report.deadline,
@@ -123,5 +152,5 @@ export async function rebalanceAround(
       quicker,
     })
   }
-  return { kind: 'ready', moves, courses, causes, reports }
+  return { kind: 'ready', moves, splits, courses, causes, reports }
 }

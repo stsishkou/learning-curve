@@ -492,12 +492,39 @@ const NEW_EVENT: Schema = {
 
 const UID: Schema = { type: 'string', description: 'The `uid` of an event that is in the plan.' }
 
-/** What a change that sets time away does with the open sessions on its days: slide them, or put them in `moves`. */
+/** The parts of a session split into sittings, as `event.split` takes them. */
+const PARTS: Schema = {
+  type: 'array',
+  minItems: 2,
+  maxItems: SPLIT_PARTS_MAX,
+  items: {
+    type: 'object',
+    required: ['start', 'end'],
+    additionalProperties: false,
+    properties: { start: LOCAL_TIME, end: LOCAL_TIME },
+  },
+}
+
+/** Sessions a re-balance puts in sittings, each as `event.split` splits it. */
+const SPLITS: Schema = {
+  type: 'array',
+  items: {
+    type: 'object',
+    required: ['uid', 'parts'],
+    additionalProperties: false,
+    properties: { uid: UID, parts: PARTS },
+  },
+}
+
+/**
+ * What a change that sets time away does with the open sessions on its days: slide them, or put them in `moves` and
+ * `splits`.
+ */
 const FOLLOW: Schema = {
   slide: {
     type: 'boolean',
     description:
-      'true moves the open sessions on those days past them in the same step of the history, as `events.slide` from the first day would. Only when the person agreed to it. Not with `moves`.',
+      'true moves the open sessions on those days past them in the same step of the history, as `events.slide` from the first day would. Only when the person agreed to it. Not with `moves` or `splits`.',
   },
   moves: {
     type: 'array',
@@ -511,7 +538,16 @@ const FOLLOW: Schema = {
       properties: { uid: UID, start: LOCAL_TIME, end: LOCAL_TIME },
     },
   },
+  splits: {
+    ...SPLITS,
+    minItems: 1,
+    description:
+      'The sessions on those days the same re-balance put in sittings, in the same step: each split as `event.split` splits it, the first part keeping the `uid`, every part on a day its course still studies on. A session is in `moves` or in `splits`, never both. Not with `slide`.',
+  },
 }
+
+/** A change that sets time away slides its sessions or moves and splits them, never both. */
+const SLIDE_OR_MOVES: Schema = { not: { anyOf: [{ required: ['slide', 'moves'] }, { required: ['slide', 'splits'] }] } }
 
 const change = (type: string, description: string, properties: Schema, required: string[] = []): Schema => ({
   type: 'object',
@@ -553,16 +589,16 @@ const CHANGES: Schema[] = [
   {
     ...change(
       'event.add',
-      'Adds one event. A busy whole day that keeps study off may say what happens to the open sessions on its days, in the same step: `slide` or `moves`.',
+      'Adds one event. A busy whole day that keeps study off may say what happens to the open sessions on its days, in the same step: `slide`, or `moves` and `splits`.',
       { event: NEW_EVENT, ...FOLLOW },
       ['event'],
     ),
-    not: { required: ['slide', 'moves'] },
+    ...SLIDE_OR_MOVES,
   },
   {
     ...change(
       'event.patch',
-      'Changes fields of one event. Only the fields that are named change. When it newly keeps study off days (time away moved onto them, or its `study` turned off), it may say what happens to the open sessions on them, in the same step: `slide` or `moves`.',
+      'Changes fields of one event. Only the fields that are named change. When it newly keeps study off days (time away moved onto them, or its `study` turned off), it may say what happens to the open sessions on them, in the same step: `slide`, or `moves` and `splits`.',
       {
         uid: UID,
         patch: {
@@ -624,12 +660,12 @@ const CHANGES: Schema[] = [
       },
       ['uid', 'patch'],
     ),
-    not: { required: ['slide', 'moves'] },
+    ...SLIDE_OR_MOVES,
   },
   {
     ...change(
       'event.detach',
-      'Moves one repeat of a repeating event and leaves the others: the repeat on `day` is skipped and an event of its own runs from `start` to `end`. When it moves time away onto days that had study, it may say what happens to the open sessions on them, in the same step: `slide` or `moves`.',
+      'Moves one repeat of a repeating event and leaves the others: the repeat on `day` is skipped and an event of its own runs from `start` to `end`. When it moves time away onto days that had study, it may say what happens to the open sessions on them, in the same step: `slide`, or `moves` and `splits`.',
       {
         uid: UID,
         day: DAY,
@@ -645,12 +681,12 @@ const CHANGES: Schema[] = [
       },
       ['uid', 'day', 'start', 'end'],
     ),
-    not: { required: ['slide', 'moves'] },
+    ...SLIDE_OR_MOVES,
   },
   {
     ...change(
       'event.following',
-      'Changes a repeating event from its repeat on `day` on, and leaves the repeats before it: the series ends the day before, and a new series starts on `day` with the `patch` applied. `patch: null` stops the series on that day. On the first repeat the whole series changes or goes. When it moves time away onto days that had study, it may say what happens to the open sessions on them, in the same step: `slide` or `moves`.',
+      'Changes a repeating event from its repeat on `day` on, and leaves the repeats before it: the series ends the day before, and a new series starts on `day` with the `patch` applied. `patch: null` stops the series on that day. On the first repeat the whole series changes or goes. When it moves time away onto days that had study, it may say what happens to the open sessions on them, in the same step: `slide`, or `moves` and `splits`.',
       {
         uid: UID,
         day: DAY,
@@ -672,24 +708,14 @@ const CHANGES: Schema[] = [
       },
       ['uid', 'day', 'patch'],
     ),
-    not: { required: ['slide', 'moves'] },
+    ...SLIDE_OR_MOVES,
   },
   change(
     'event.split',
     'Splits one session into parts, as one step: the first part keeps the event and its `uid`, the others are new events with the same title and notes. The parts must add up to the length of the session; a part may run past midnight. A lab, a repeat or a finished session cannot be split.',
     {
       uid: UID,
-      parts: {
-        type: 'array',
-        minItems: 2,
-        maxItems: SPLIT_PARTS_MAX,
-        items: {
-          type: 'object',
-          required: ['start', 'end'],
-          additionalProperties: false,
-          properties: { start: LOCAL_TIME, end: LOCAL_TIME },
-        },
-      },
+      parts: PARTS,
     },
     ['uid', 'parts'],
   ),
@@ -734,28 +760,9 @@ const CHANGES: Schema[] = [
           description: 'The `id` of every calendar re-balanced together, in order of priority.',
         },
         splits: {
-          type: 'array',
+          ...SPLITS,
           description:
             'Sessions a re-balance puts in sittings, in the same step: each split as `event.split` splits it, the first part keeping the `uid`.',
-          items: {
-            type: 'object',
-            required: ['uid', 'parts'],
-            additionalProperties: false,
-            properties: {
-              uid: UID,
-              parts: {
-                type: 'array',
-                minItems: 2,
-                maxItems: SPLIT_PARTS_MAX,
-                items: {
-                  type: 'object',
-                  required: ['start', 'end'],
-                  additionalProperties: false,
-                  properties: { start: LOCAL_TIME, end: LOCAL_TIME },
-                },
-              },
-            },
-          },
         },
       },
       ['moves'],
@@ -824,11 +831,11 @@ const CHANGES: Schema[] = [
   {
     ...change(
       'day.save',
-      'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session unless `slide` or `moves` is given: the preview warns of each open session left on those days, so ask the person what to do with them.',
+      'Sets a day or a run of days apart: a holiday, a day off, sick leave, a vacation, or a label that only names the day. It moves no session unless `slide`, `moves` or `splits` is given: the preview warns of each open session left on those days, so ask the person what to do with them.',
       { entry: DAY_ENTRY, ...FOLLOW },
       ['entry'],
     ),
-    not: { required: ['slide', 'moves'] },
+    ...SLIDE_OR_MOVES,
   },
   change(
     'day.remove',

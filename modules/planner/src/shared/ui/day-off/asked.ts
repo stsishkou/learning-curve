@@ -6,6 +6,7 @@ import {
   type Plan,
   type PlanChange,
   type SessionMove,
+  type SessionSplit,
   type SlideMove,
 } from '@lc/plan-domain'
 
@@ -21,6 +22,7 @@ export interface AskedChanges {
 interface Follow {
   slide?: true
   moves?: SessionMove[]
+  splits?: SessionSplit[]
 }
 
 const applied = (plan: Plan, changes: readonly PlanChange[]) =>
@@ -64,7 +66,7 @@ export function withFollow(
   follow: Follow,
   slide: readonly SlideMove[],
 ): PlanChange[] {
-  if (!follow.slide && !follow.moves) return [...changes]
+  if (!follow.slide && !follow.moves && !follow.splits) return [...changes]
   const sent: Follow = changes.length > 1 && follow.slide ? { moves: [...slide] } : follow
   for (let i = changes.length - 1; i >= 0; i--) {
     const change = changes[i]

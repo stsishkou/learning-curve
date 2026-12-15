@@ -17,7 +17,6 @@ export {
   type MoveCause,
   type RebalanceAnswer,
   type RebalanceCourse,
-  type SessionSplit,
   type RebalanceOption,
   type RebalanceOptionKind,
   type RebalanceReason,
@@ -27,6 +26,7 @@ export {
   type RebalanceTarget,
   type RoomWeek,
 } from './types'
+export type { SessionSplit } from '../core/changes'
 export { MAX_SESSIONS, planRebalance } from './plan'
 export { rebalanceOptions, roomierRequests } from './options'
 export { rebalanceChange } from './change'

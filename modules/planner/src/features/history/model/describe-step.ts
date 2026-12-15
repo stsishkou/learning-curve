@@ -18,7 +18,7 @@ function shiftAmount(days = 0, hours = 0): string {
 export function describeStep({ change, subject }: HistoryStep): string {
   switch (change.type) {
     case 'event.add':
-      return change.moves
+      return change.moves || change.splits
         ? m.history_added_rebalanced({ name: subject })
         : change.slide
           ? m.history_added_slid({ name: subject })
@@ -107,7 +107,7 @@ export function describeStep({ change, subject }: HistoryStep): string {
           : `${fmtShort(parseLocal(`${from}T00:00`))} – ${fmtShort(parseLocal(`${to}T00:00`))}`
       return change.slide
         ? m.history_day_saved_slid({ name: name ?? dayKindName(kind), days })
-        : change.moves
+        : change.moves || change.splits
           ? m.history_day_saved_rebalanced({ name: name ?? dayKindName(kind), days })
           : m.history_day_saved({ name: name ?? dayKindName(kind), days })
     }
