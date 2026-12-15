@@ -114,7 +114,18 @@ export async function typeDateTime(field: HTMLElement, value: string): Promise<v
   }
 }
 
-export { contrast, deltaEOK, deriveMark, painted, type Rgb } from './contrast'
+export {
+  contrast,
+  deltaEOK,
+  deriveMark,
+  hexRgb,
+  MARK_LIGHTNESS,
+  NOW_HUE_BAND,
+  offNowHue,
+  oklchOf,
+  painted,
+  type Rgb,
+} from './contrast'
 
 /** The owner's calendars on 14 Dec and the palette a new calendar is offered: the colours the colour stories check. */
 export const CHECKED_COLOURS: readonly string[] = [

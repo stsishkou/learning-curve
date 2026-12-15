@@ -154,10 +154,28 @@ export const MARK_LIGHTNESS = {
   dark: (l: number) => Math.max(l, 1.085 - 0.75 * l),
 } as const
 
+/**
+ * The band of hue `theme.css` keeps course marks out of in dark, where the mirror makes deep reds light: `hue` is the
+ * OKLCH hue of the dark `--today` (its `--now-hue`), `half` the band's half-width (`--now-hue-band`), and under
+ * `greyChroma` a colour reads grey and keeps its hue.
+ */
+export const NOW_HUE_BAND = { hue: 22.8, half: 30, greyChroma: 0.04 } as const
+
+/** How far a hue lies from the now line's, signed, from -180° to 180°. */
+export const offNowHue = (h: number) => ((((h - NOW_HUE_BAND.hue + 180) % 360) + 360) % 360) - 180
+
+/** A hue inside the band turned to its nearer edge, lightness and chroma kept; any other kept as it is. */
+function outOfNowHue([l, c, h]: Oklch): Oklch {
+  const off = offNowHue(h)
+  if (c <= NOW_HUE_BAND.greyChroma || Math.abs(off) >= NOW_HUE_BAND.half) return [l, c, h]
+  return [l, c, h + (off >= 0 ? NOW_HUE_BAND.half : -NOW_HUE_BAND.half) - off]
+}
+
 /** The colour `theme.css` derives for a course mark from the stored colour, in one theme. */
 export function deriveMark(stored: string, theme: 'light' | 'dark'): Oklch {
   const [l, c, h] = oklchOf(hexRgb(stored))
-  return [MARK_LIGHTNESS[theme](l), c, h]
+  const mark: Oklch = [MARK_LIGHTNESS[theme](l), c, h]
+  return theme === 'dark' ? outOfNowHue(mark) : mark
 }
 
 /** The lower contrast of a colour against `against`, over both ways it may be painted. */
