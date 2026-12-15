@@ -132,10 +132,11 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Why: a session marked done from the Mac while the preview stood was moved by Apply (review, 15 Dec).
 - **PV-apply-follow** (holds) After **Применить**, the ghosts of the week on screen fade out under any block that now
   stands on their slot, and its moved blocks land with a ring that fades; nothing outside the week on screen animates.
-  The bars that wait for an answer above the calendar come back only once it has landed, so it does not move.
+  The bars that wait for an answer above the calendar stay where they are from the change shown to its landing, out
+  of reach while it is shown, so the calendar never moves under it.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFadesTheOldSlot"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnOldSlotFadesUnderTheBlockOnIt"
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesWaitForTheLanding"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheCalendarStaysPutFromShowToLanded"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
 - **PV-travel** (holds) A change stored from its form without being shown moves the blocks of the week on screen from
   their old slots to their new ones, staggered in course order, once the stored plan is on screen; with reduced motion

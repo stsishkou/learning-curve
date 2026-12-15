@@ -2439,10 +2439,10 @@ export const OfferAfterTakeAhead: Story = {
 }
 
 /**
- * The bars that wait for an answer stay away while a stored change lands: the calendar does not move under its
- * fading rings, and they come back once it has landed.
+ * The bars that wait for an answer above the calendar stay where they are from the change shown to its landing, only
+ * out of reach while it is shown: the calendar never moves under the preview or its fading rings.
  */
-export const NoticesWaitForTheLanding: Story = {
+export const TheCalendarStaysPutFromShowToLanded: Story = {
   globals: DESKTOP,
   args: {
     url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }),
@@ -2457,13 +2457,18 @@ export const NoticesWaitForTheLanding: Story = {
   play: async ({ canvasElement }) => {
     const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
     if (!calendar) throw new Error('no calendar')
+    const offer = m.pull_offer_title({ title: 'Ahead (1/3)' })
+    await waitFor(() => expect(canvasElement.textContent).toContain(offer))
+    const before = Math.round(calendar.getBoundingClientRect().top)
     await showAnHourLater(canvasElement)
     const side = await waitFor(() => {
       const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
       if (!found) throw new Error('no side')
       return found
     })
-    const before = Math.round(calendar.getBoundingClientRect().top)
+    await expect(Math.round(calendar.getBoundingClientRect().top)).toBe(before)
+    await expect(canvasElement.textContent).toContain(offer)
+    await expect(canvasElement.querySelector('[data-notices]')?.closest('[inert]')).not.toBeNull()
     const tops: number[] = []
     let watching = true
     const watch = () => {
@@ -2477,7 +2482,8 @@ export const NoticesWaitForTheLanding: Story = {
     watching = false
     await expect(tops.length).toBeGreaterThan(0)
     await expect(new Set(tops)).toEqual(new Set([before]))
-    await waitFor(() => expect(canvasElement.textContent).toContain(m.pull_offer_title({ title: 'Ahead (1/3)' })))
+    await expect(Math.round(calendar.getBoundingClientRect().top)).toBe(before)
+    await expect(canvasElement.querySelector('[data-notices]')?.closest('[inert]')).toBeNull()
   },
 }
 

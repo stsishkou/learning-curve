@@ -243,6 +243,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const shownChange = useShownChange(wholePlan, stored.revision)
   const { preview: proposedPlan, proposed, shown } = shownChange
   const canEdit = stored.canEdit && !proposedPlan
+  // The bars that wait for an answer stay while a change is shown, out of reach: the calendar must not move under it.
+  const noticing = stored.canEdit
   // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
   const plan = useMemo(() => shownPlan(proposedPlan?.after ?? wholePlan), [proposedPlan, wholePlan])
   const nav = usePlannerView(plan, search, onSearchChange)
@@ -532,8 +534,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   )
   // A session taken ahead, from the Mac or any client: the rest of its course may want a re-balance (PL-pull-offer).
   const pulled = useMemo(
-    () => (now === null || !canEdit || !rebalance ? null : pullOffer(wholePlan, session.history, now)),
-    [wholePlan, session.history, now, canEdit, rebalance],
+    () => (now === null || !noticing || !rebalance ? null : pullOffer(wholePlan, session.history, now)),
+    [wholePlan, session.history, now, noticing, rebalance],
   )
   const sessionActions: SessionActions | undefined = canEdit
     ? {
@@ -588,7 +590,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   // Finished modules that have no reviews yet; one is offered at a time.
   const declined = useDismissedReviews()
-  const reviews = useMemo(() => (now === null || !canEdit ? [] : reviewOffers(plan, now)), [plan, now, canEdit])
+  const reviews = useMemo(() => (now === null || !noticing ? [] : reviewOffers(plan, now)), [plan, now, noticing])
   const waiting = reviews.filter((offer) => !declined.dismissed.includes(offer.key))
   const [offer] = waiting
   const offerNumbers = useMemo(
@@ -661,7 +663,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     arrowright: () => nav.step(1),
   })
 
-  const appsNotice = canEdit && fromApps.length > 0 && seenApps.unseen
+  const appsNotice = noticing && fromApps.length > 0 && seenApps.unseen
   // What waits for an answer, in the order it is shown: folded into one line when there is more than one.
   const [daysOffStart, setDaysOffStart] = useState<{
     day: string
@@ -778,10 +780,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     setChosen({ uid: row.uid })
   }
 
-  const sick = useSickLeave(wholePlan, today, canEdit ? changeAsking : undefined)
+  const sick = useSickLeave(wholePlan, today, noticing ? changeAsking : undefined)
   const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
 
-  const elsewhere = useAwayElsewhere(wholePlan, canEdit ? session.changeAll : undefined)
+  const elsewhere = useAwayElsewhere(wholePlan, noticing ? session.changeAll : undefined)
   const drafts = useMemo(() => (canEdit ? draftedSessions(wholePlan) : []), [canEdit, wholePlan])
   const notices: { key: string; title: string; bar: ReactNode }[] = [
     ...(elsewhere.events.length
@@ -832,7 +834,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           },
         ]
       : []),
-    ...(canEdit && overdue.length > 0 && !overdueHidden
+    ...(noticing && overdue.length > 0 && !overdueHidden
       ? [
           {
             key: 'overdue',
@@ -851,7 +853,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           },
         ]
       : []),
-    ...(canEdit && unlogged.length > 0 && !unloggedHidden
+    ...(noticing && unlogged.length > 0 && !unloggedHidden
       ? [
           {
             key: 'unlogged',
@@ -875,7 +877,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           },
         ]
       : []),
-    ...(canEdit && apps.held.length > 0
+    ...(noticing && apps.held.length > 0
       ? [
           {
             key: 'held',
@@ -1010,56 +1012,53 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           </p>
         )}
         <RuleWarningBar warnings={session.lastWarnings} onDismiss={session.dismissWarnings} />
-        {/* Kept back while a stored change lands: coming back at Apply, they would push the calendar down under it. */}
-        {!landing && (
-          <>
-            <ResultsLine
-              results={[
-                ...(canEdit &&
-                lastWeekOpen &&
-                lastMonday !== null &&
-                now !== null &&
-                !seenWeeks.seen.includes(ymd(lastMonday))
-                  ? [
-                      {
-                        key: 'week',
-                        row: (
-                          <WeekResult
-                            plan={plan}
-                            monday={lastMonday}
-                            now={now}
-                            onReview={() => setReviewMonday(lastMonday)}
-                            onSeen={() => seenWeeks.markSeen(ymd(lastMonday))}
-                          />
-                        ),
-                      },
-                    ]
-                  : []),
-                ...(offer
-                  ? [
-                      {
-                        key: 'module',
-                        row: (
-                          <ModuleResult
-                            offer={offer}
-                            numbers={offerNumbers}
-                            more={waiting.length - 1}
-                            onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
-                            onDismiss={() => declined.dismiss(offer.key)}
-                          />
-                        ),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-            <NoticeFold titles={notices.map((notice) => notice.title)}>
-              {notices.map((notice) => (
-                <Fragment key={notice.key}>{notice.bar}</Fragment>
-              ))}
-            </NoticeFold>
-          </>
-        )}
+        <div data-notices inert={proposedPlan !== null}>
+          <ResultsLine
+            results={[
+              ...(noticing &&
+              lastWeekOpen &&
+              lastMonday !== null &&
+              now !== null &&
+              !seenWeeks.seen.includes(ymd(lastMonday))
+                ? [
+                    {
+                      key: 'week',
+                      row: (
+                        <WeekResult
+                          plan={plan}
+                          monday={lastMonday}
+                          now={now}
+                          onReview={() => setReviewMonday(lastMonday)}
+                          onSeen={() => seenWeeks.markSeen(ymd(lastMonday))}
+                        />
+                      ),
+                    },
+                  ]
+                : []),
+              ...(offer
+                ? [
+                    {
+                      key: 'module',
+                      row: (
+                        <ModuleResult
+                          offer={offer}
+                          numbers={offerNumbers}
+                          more={waiting.length - 1}
+                          onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
+                          onDismiss={() => declined.dismiss(offer.key)}
+                        />
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <NoticeFold titles={notices.map((notice) => notice.title)}>
+            {notices.map((notice) => (
+              <Fragment key={notice.key}>{notice.bar}</Fragment>
+            ))}
+          </NoticeFold>
+        </div>
         {/* With Next on screen they are a section of it; this row is for when it is not. Work in hand, so never folded. */}
         {timeGrid && !side.next && (
           <UnfinishedRow
