@@ -365,6 +365,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     readKey,
   )
   const hiddenOthers = useHiddenOthers()
+  const otherCalendarsOn = others.calendars.filter((c) => !hiddenOthers.hidden.has(c.key)).length
+  // Show all means every calendar of the list, another app's too.
+  const showEverything = () => {
+    showAll()
+    hiddenOthers.showAll()
+  }
   const [openOther, setOpenOther] = useState<OtherEvent | null>(null)
   // A whole busy day of a connected calendar is drawn until it is kept as time away; then «Личное» shows it.
   const busyShown = useMemo(
@@ -678,7 +684,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     canEdit,
     calendars: plan.calendars,
     // Ids of calendars gone from the plan may linger in the browser's memory: they hide nothing.
-    hiddenCount: plan.calendars.filter((c) => hidden.has(c.id)).length,
+    hiddenCount: plan.calendars.filter((c) => hidden.has(c.id)).length + others.calendars.length - otherCalendarsOn,
     history: { cursor, total: steps.length, ...quiet },
     secondZone: secondZone?.label,
     integrations: { waiting: apps.held.length, attention },
@@ -694,7 +700,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     newEvent: () => drafting.begin(),
     shift,
     only,
-    showAll,
+    showAll: showEverything,
   })
   const palette: Command[] = [
     ...toCommands(actions),
@@ -1184,9 +1190,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           onToggle={toggle}
           onSolo={only}
           onOnly={(ids) => solo(ids, allIds)}
-          onShowAll={showAll}
+          onShowAll={showEverything}
           onManage={canEdit ? () => dialogs.show('calendars') : undefined}
           hiddenInPlan={wholePlan.calendars.filter((c) => c.hidden).length}
+          others={{ shown: otherCalendarsOn, total: others.calendars.length }}
         >
           <OtherCalendarRows calendars={others.calendars} hidden={hiddenOthers.hidden} onToggle={hiddenOthers.toggle} />
         </CalendarsButton>

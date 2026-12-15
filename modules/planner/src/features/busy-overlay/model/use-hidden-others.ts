@@ -29,5 +29,13 @@ export function useHiddenOthers() {
       return next
     })
   }, [])
-  return { hidden, toggle }
+  const showAll = useCallback(() => {
+    setHidden(new Set())
+    try {
+      localStorage.removeItem(KEY)
+    } catch {
+      // kept for this page only
+    }
+  }, [])
+  return { hidden, toggle, showAll }
 }
