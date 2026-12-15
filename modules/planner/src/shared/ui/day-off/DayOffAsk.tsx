@@ -7,6 +7,7 @@ import { useId, useMemo, type ReactNode } from 'react'
 import { priceOfAround, type ChangePrice } from '../change-preview/price'
 import { moveCauseText } from '../move-cause'
 import { PlanDiffList } from '../PlanDiffList'
+import { withAnswer } from './rebalance'
 import type { DayOffAskState, DayOffChoice } from './use-ask'
 
 const CHOICE = 'flex cursor-pointer items-center gap-2 text-[13.5px] text-ink has-disabled:cursor-default'
@@ -34,7 +35,9 @@ interface Props {
 
 /** What the chosen answer moves can be shown: a re-balance once it is worked out, or a slide that moves something. */
 export function showable(ask: DayOffAskState): boolean {
-  if (ask.choice === 'rebalance') return ask.rebalance?.kind === 'ready' && ask.rebalance.moves.length > 0
+  if (ask.choice === 'rebalance') {
+    return ask.rebalance?.kind === 'ready' && ask.rebalance.moves.length + ask.rebalance.splits.length > 0
+  }
   return ask.choice === 'slide' && ask.slide.length > 0
 }
 
@@ -61,15 +64,8 @@ export function DayOffAsk({ ask, plan, after, onShow }: Props) {
   })
   const ready = state?.kind === 'ready' ? state : null
   const list = useMemo(() => {
-    if (!ready?.moves.length) return null
-    const by = new Map(ready.moves.map((move) => [move.uid, move]))
-    const shown = {
-      ...after,
-      events: after.events.map((e) => {
-        const move = by.get(e.uid)
-        return move ? { ...e, start: move.start, end: move.end } : e
-      }),
-    }
+    if (!ready || ready.moves.length + ready.splits.length === 0) return null
+    const shown = withAnswer(after, ready.moves, ready.splits)
     const notes = Object.fromEntries(Object.entries(ready.causes).map(([uid, cause]) => [uid, moveCauseText(cause)]))
     return { diff: diffPlans(after, shown), shown, notes }
   }, [ready, after])
@@ -114,7 +110,7 @@ export function DayOffAsk({ ask, plan, after, onShow }: Props) {
         {ready && (
           <>
             <p className={HINT}>
-              {m.day_off_ask_moves({ count: ready.moves.length })}{' '}
+              {m.day_off_ask_moves({ count: ready.moves.length + ready.splits.length })}{' '}
               {ready.courses
                 .filter((course) => course.finish !== null)
                 .map((course) =>

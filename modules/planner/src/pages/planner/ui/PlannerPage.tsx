@@ -54,6 +54,7 @@ import {
   BusyFeedDialog,
   OtherChips,
   OtherEventCard,
+  placeBusyOf,
   useBusy,
   useHiddenOthers,
   useOthers,
@@ -90,7 +91,15 @@ import { FinishCards, useCourseFinish } from '../../../features/results/course-f
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
 import { useSeenWeeks, WeekResult, WeekReviewDialog } from '../../../features/week-review'
-import { connectionName, eventKey, useModKey, useNow, type SessionActions } from '../../../shared/lib'
+import {
+  connectionName,
+  eventKey,
+  uniqueBlocks,
+  useModKey,
+  useNow,
+  usePlaceBusy,
+  type SessionActions,
+} from '../../../shared/lib'
 import {
   DayOffAskDialog,
   OTHER_GREY,
@@ -204,7 +213,6 @@ export interface PlannerPageProps {
 }
 
 const NO_CALENDARS: ReadonlySet<string> = new Set()
-const otherKeyOf = (o: OtherEvent) => `${o.calendar}|${o.s}|${o.e}|${o.title}`
 const NO_APPS: readonly CalendarSyncSource[] = []
 
 /**
@@ -340,9 +348,21 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // A server read changes some connection's read time: the other calendars are read again then.
   const readKey = apps.statuses.map((status) => `${status.connection}:${status.readAt ?? ''}`).join(' ')
   const others = useOthers(othersSource, shownFrom, shownTo, readKey)
-  // The placers look ahead from today whatever is on screen: what they go around is read for their own stretch.
+  // The placers look ahead from today whatever is on screen: what they go around, the own calendar's busy time and
+  // the other calendars' busy events, is read for their own stretch.
+  const placeBusy = placeBusyOf(busy, othersSource)
   const placeFrom = startOfDay(now ?? nowMinsk())
-  const placing = useOthers(othersSource, placeFrom, placeFrom + (FREE_SLOT_DAYS + 1) * DAY, readKey)
+  const placeTo = placeFrom + (FREE_SLOT_DAYS + 1) * DAY
+  const placing = usePlaceBusy(placeBusy, placeFrom, placeTo, readKey)
+  // The free slot of a session open in its card looks four weeks on from its start, past that stretch too.
+  const opened = wholePlan.events.find((e) => e.uid === search.event)
+  const openedFrom = opened ? startOfDay(Math.max(placeFrom, parseLocal(opened.start))) : placeFrom
+  const placingOpened = usePlaceBusy(
+    placeBusy,
+    Math.max(placeTo, openedFrom),
+    openedFrom + (FREE_SLOT_DAYS + 1) * DAY,
+    readKey,
+  )
   const hiddenOthers = useHiddenOthers()
   const [openOther, setOpenOther] = useState<OtherEvent | null>(null)
   // A whole busy day of a connected calendar is drawn until it is kept as time away; then «Личное» shows it.
@@ -373,12 +393,17 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     }
   }, [others.calendars, othersShown])
   // What every placer on this page goes around: the busy calendar's time and the other calendars' busy events.
-  const occupied = useMemo(() => {
-    // An event read for the screen and for the placers counts once.
-    const keys = new Set(others.events.map(otherKeyOf))
-    const ahead = placing.events.filter((o) => !keys.has(otherKeyOf(o)))
-    return [...taken.blocks, ...blocksOf([...others.events, ...ahead], true)].toSorted((a, b) => a.s - b.s)
-  }, [taken.blocks, others.events, placing.events])
+  const occupied = useMemo(
+    () =>
+      // A block read for the screen and for the placers counts once.
+      uniqueBlocks([
+        ...taken.blocks,
+        ...blocksOf(others.events, true),
+        ...placing.blocks,
+        ...placingOpened.blocks,
+      ]).toSorted((a, b) => a.s - b.s),
+    [taken.blocks, others.events, placing.blocks, placingOpened.blocks],
+  )
   // A change made without a form that newly keeps study off days with open sessions waits for the ask; a drop opens
   // it after the click that ends the drag, as the repeat prompt does.
   const [dayOffAsked, setDayOffAsked] = useState<AskedChanges | null>(null)
@@ -1445,6 +1470,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onAdded={(start) => nav.goTo(parseLocal(start))}
         onClose={() => dialogs.hide('course')}
         intake={abilities?.intake}
+        around={placeBusy}
       />
       <CountdownDialog
         plan={plan}

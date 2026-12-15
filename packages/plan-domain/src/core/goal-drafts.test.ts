@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 
 import { fixtureBase } from '../fixtures'
+import { parseUpdate } from '../protocol/update'
 import { goalOf } from './brief'
-import { applyChange, parseChange, type PlanChange } from './changes'
+import { applyChange, parseChange, splitInHalves, type PlanChange } from './changes'
 import { applyEdits, emptyEdits, parseEdits, type PlanEdits } from './edits'
 import { emptyHistory, historyEdits, recordChange, travel } from './history'
 import type { PlanEvent } from './types'
@@ -65,6 +66,17 @@ test('a patch never writes a draft, and a goal is one line of at most 300 charac
   expect(() => parseChange({ type: 'goal.decide', keep: [{ uid: first.uid, goal: 'a' }], drop: [first.uid] })).toThrow(
     /not both/,
   )
+})
+
+test('a split leaves the draft on the part that keeps the uid: the new parts wait for no answer', () => {
+  const halves = splitInHalves(first)
+  if (!halves) throw new Error('The first certs session cannot be split')
+  const { changes } = parseUpdate({ changes: [draft([first.uid, 'черновик']), halves] })
+  const plan = applyEdits(base, apply(changes)).plan
+  expect(plan.events.find((e) => e.uid === first.uid)?.goalDraft).toBe('черновик')
+  const parts = plan.events.filter((e) => e.from === first.uid)
+  expect(parts).toHaveLength(halves.parts.length - 1)
+  expect(parts.map((e) => e.goalDraft)).toEqual(parts.map(() => undefined))
 })
 
 test('a draft survives the edits file, on a generated session and on an added one', () => {

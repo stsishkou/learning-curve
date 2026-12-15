@@ -1,3 +1,4 @@
+import type { SessionSplit } from '../core/changes'
 import type { SessionMove, StudyWindow } from '../core/types'
 
 /** Sessions per study day the dialog offers */
@@ -110,11 +111,6 @@ export interface RebalanceResult {
   courses?: CourseReport[] | undefined
   /** Sessions split into sittings, as `event.split` splits them: the first part keeps the uid. Never in `moves` */
   splits?: SessionSplit[] | undefined
-}
-
-export interface SessionSplit {
-  uid: string
-  parts: { start: string; end: string }[]
 }
 
 /**

@@ -1,9 +1,18 @@
-import { isSession, planWithDay, slideMoves, type Plan } from '@lc/plan-domain'
+import {
+  DAY,
+  isSession,
+  parseLocal,
+  planWithDay,
+  slideMoves,
+  splitInHalves,
+  toLocalString,
+  type Plan,
+} from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import type { RebalanceAnswer, RebalanceReport, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { expect, test } from 'vitest'
 
-import { rebalanceAround, type Rebalance } from './rebalance'
+import { followOf, rebalanceAround, type Rebalance } from './rebalance'
 
 const open = fixturePlan.events.filter((e) => isSession(e) && !e.done && !e.rrule && e.start >= '2026-11-24')
 const coursesOn = (on: string) => new Set(open.filter((e) => e.start.startsWith(on)).map((e) => e.calendar))
@@ -56,6 +65,44 @@ test('each course is re-balanced in turn, from that day, at its pace, on the pla
   const firstMove = itemAt(outcome.moves)
   expect(after.events.find((e) => e.uid === firstMove.uid)?.calendar).toBe(courses[0])
   expect(itemAt(host.asked, 1).plan.events.find((e) => e.uid === firstMove.uid)?.start).toBe(firstMove.start)
+})
+
+const aWeekOn = (at: string) => toLocalString(parseLocal(at) + 7 * DAY)
+
+test("a course's sittings are kept with its moves, and the next course is asked on the plan with them", async () => {
+  const long = itemAt(
+    after.events.filter((e) => e.calendar === courses[0] && e.start.startsWith(day) && splitInHalves(e)),
+  )
+  const split = {
+    uid: long.uid,
+    parts: (splitInHalves(long)?.parts ?? []).map((p) => ({ start: aWeekOn(p.start), end: aWeekOn(p.end) })),
+  }
+  const asked: Plan[] = []
+  const rebalance: Rebalance = (plan, request) => {
+    asked.push(plan)
+    const first = request.calendar === courses[0]
+    return Promise.resolve({
+      moves: [],
+      report: report({ moved: first ? 1 : 0 }),
+      ...(first ? { splits: [split] } : {}),
+    })
+  }
+  const outcome = await rebalanceAround(rebalance, after, courses, day)
+  expect(outcome).toMatchObject({ kind: 'ready', moves: [], splits: [split] })
+  expect(outcome?.kind === 'ready' && outcome.courses[0]?.moved).toBe(1)
+  expect(outcome?.kind === 'ready' && followOf(outcome)).toEqual({ splits: [split] })
+  const next = itemAt(asked, 1)
+  expect(next.events.find((e) => e.uid === long.uid)).toMatchObject(split.parts[0] ?? {})
+  expect(next.events.filter((e) => e.from === long.uid).map((e) => e.start)).toEqual([split.parts[1]?.start])
+})
+
+test('what the ask keeps is the moves and the sittings the re-balance found, each only when there is one', () => {
+  const move = { uid: 'a', start: '2026-12-01T12:00', end: '2026-12-01T13:00' }
+  const split = { uid: 'b', parts: [move, { ...move, start: '2026-12-02T12:00', end: '2026-12-02T13:00' }] }
+  const ready = { kind: 'ready' as const, courses: [], causes: {}, reports: [] }
+  expect(followOf({ ...ready, moves: [move], splits: [] })).toEqual({ moves: [move] })
+  expect(followOf({ ...ready, moves: [move], splits: [split] })).toEqual({ moves: [move], splits: [split] })
+  expect(followOf({ ...ready, moves: [], splits: [] })).toEqual({})
 })
 
 test('a pace that makes a course late is asked again towards its deadline, and the fewer late is kept', async () => {

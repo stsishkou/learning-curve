@@ -11,6 +11,7 @@ import {
   editedUids,
   emptyHistory,
   emptyTrash,
+  freeSlots,
   groupOf,
   historyEdits,
   hm,
@@ -818,6 +819,73 @@ export const TheFreeSlotGoesAroundOtherCalendarsAhead: Story = {
     await waitFor(() => expect(dialog.getByText((text) => text.startsWith(found))).toBeVisible())
     const onMeeting = m.free_slot_offer({ when: `${fmtDay(meetingAt)} ${hm(meetingAt)}–${hm(meetingAt + HOUR)}` })
     await expect(dialog.queryByText(onMeeting)).toBeNull()
+  },
+}
+
+/** A session twenty days ahead, and holidays up to the last week of the four weeks its free slot looks through */
+const farDay = startOfDay(nowMinsk()) + 20 * DAY
+const farSession: PlanEvent = {
+  ...openSession,
+  uid: 'far@learning-curve',
+  start: toLocalString(farDay + 14 * HOUR),
+  end: toLocalString(farDay + 15 * HOUR),
+}
+const farPlan: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, holidays: Array.from({ length: 21 }, (_, i) => ymd(farDay + i * DAY)) },
+  events: [farSession],
+}
+/** Where the slot goes when the person's calendars are not seen: a day of that last week */
+const unaware = freeSlots(farPlan, {
+  from: nowMinsk(),
+  length: HOUR,
+  preferHour: 14,
+  except: { uid: farSession.uid, s: farDay + 14 * HOUR, e: farDay + 15 * HOUR, study: true },
+  calendar: farSession.calendar,
+}).inside
+const takenDay = startOfDay(unaware?.s ?? farDay + 21 * DAY)
+// The own calendar takes that day up to half past two, a connected calendar the rest of it.
+const takenSplit = takenDay + 14 * HOUR + HOUR / 2
+const touching = <T extends { s: number; e: number }>(items: T[], from: number, to: number) =>
+  items.filter((o) => o.s < to && o.e > from)
+
+/**
+ * The free slot of a session weeks ahead looks four weeks on from it, and goes around both the own calendar and the
+ * connected ones there, while this week is on screen: the day both take whole is not offered.
+ */
+export const TheFreeSlotOfASessionAheadGoesAroundEveryCalendar: Story = {
+  beforeEach: storeHiddenOthers(null),
+  args: {
+    plan: { ...keepingIn(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: farPlan } },
+    abilities: {
+      busy: {
+        host: 'calendar.google.com',
+        load: fn(async (from: number, to: number) =>
+          touching([{ title: 'Смена', s: takenDay, e: takenSplit }], from, to),
+        ),
+      },
+      others: {
+        load: fn(async (from: number, to: number) => ({
+          calendars: [OTHER_CALENDAR],
+          events: touching(
+            [{ title: 'Планёрка', s: takenSplit, e: takenDay + DAY + 6 * HOUR, calendar: OTHER_CALENDAR.key }],
+            from,
+            to,
+          ),
+        })),
+      },
+    },
+    url: urlAt({ week: ymd(mondayOf(nowMinsk())), view: 'week', event: farSession.uid }),
+  },
+  play: async ({ args }) => {
+    await expect(takenDay).toBeGreaterThanOrEqual(farDay + 21 * DAY)
+    const reads = args.abilities?.others?.load
+    await waitFor(() => expect(reads).toHaveBeenCalledWith(expect.any(Number), farDay + 29 * DAY))
+    const dialog = within(await within(document.body).findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: m.free_slot_find() }))
+    const found = m.free_slot_offer({ when: '' })
+    await waitFor(() => expect(dialog.getByText((text) => text.startsWith(found))).toBeVisible())
+    await expect(dialog.queryByText((text) => text.startsWith(found) && text.includes(fmtDay(takenDay)))).toBeNull()
   },
 }
 

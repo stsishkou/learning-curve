@@ -48,6 +48,11 @@ windows themselves are in `rebalance-room.md`.
 
 - **LOOP-goal-draft** (holds) `goal.draft` gives each named session a draft and leaves its description as it is.
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a drafted goal waits on the session and leaves its description as it is"
+- **LOOP-goal-draft-split** (holds) A split leaves a session's draft on the part that keeps its uid; the other parts
+  carry none.
+  Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a split leaves the draft on the part that keeps the uid: the new parts wait for no answer"
+  Why: a draft waits for one answer; copied into every part, one goal was asked about once per part (final review
+  of v2, 15 Dec).
 - **LOOP-goal-decide** (holds) `goal.decide` writes each kept draft, as the person left it, as the session's `Done:`
   line in place of the one there, takes each dropped draft off, all in one step, and refuses a session without a draft.
   Pin: `packages/plan-domain/src/core/goal-drafts.test.ts` "a kept draft becomes the Done line, a dropped one goes, both in one change"
@@ -64,14 +69,14 @@ windows themselves are in `rebalance-room.md`.
   judged by applying the update change by change, and every `event.patch` with `patch: null`, whose reset to the
   base the plan they read cannot show; both point to `goal.draft`. The person's own edits, the description of an
   event the update adds and a repeat of a series, which is not a session, stay as given.
-  Why: the conductor, 2026-12-15, after a review: an agent could draft a goal and write it into the description in
-  the same update, keeping its own draft past the person; then, that a reset could drop a goal the person kept.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "an update that writes a session's goal into its description is refused and points to goal.draft"
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "an agent's reset of a goal the person kept is refused, by patch: null or by the plan's own text"
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "an update is judged by what it does to the goals: a split, a removal and a repeat of a series pass"
   Pin: `apps/mcp/src/server.test.ts` "preview_update and apply_update refuse a goal written into a description: the goal is drafted"
   Pin: `apps/mcp/src/server.test.ts` "preview_update and apply_update refuse a reset that would drop the goal the person kept"
   Pin: `modules/planner/src/features/open-plan-file/ui/PlanFileReader.stories.tsx` "export const AiChatGoalIsDrafted"
+  Why: the conductor, 2026-12-15, after a review: an agent could draft a goal and write it into the description in
+  the same update, keeping its own draft past the person; then, that a reset could drop a goal the person kept.
 - **LOOP-goal-guide** (holds) The guide counts each course's sessions without a goal and tells an agent to send
   drafts, never to keep one.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide counts the open sessions of each course without a goal, and those with a draft waiting"

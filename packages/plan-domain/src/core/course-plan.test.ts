@@ -230,6 +230,22 @@ test('sessions take only free time, skip holidays and start after the time alrea
   expect(first?.start).toBe('2026-11-25T19:30')
 })
 
+test('sessions go around the busy time they are given (PL-busy-reads)', () => {
+  // A weekly 12:00 meeting of a connected calendar, on the Mondays and Wednesdays the course takes.
+  const meetings = ['2026-11-30', '2026-12-02', '2026-12-07'].map((day) => ({
+    title: 'Планёрка',
+    s: parseLocal(`${day}T12:00`),
+    e: parseLocal(`${day}T13:00`),
+  }))
+  const course = input({ start: '12:00', perDay: 1, modules: [{ title: 'Intro', minutes: 240, kind: 'study' }] })
+  expect(planCourse(planOf(), course, NOW, meetings).change.sessions.map((s) => s.start)).toEqual([
+    '2026-11-30T13:00',
+    '2026-12-02T13:00',
+    '2026-12-07T13:00',
+    '2026-12-09T12:00',
+  ])
+})
+
 test('the weekly budget and the day limit hold', () => {
   const plan = planOf([busy('full', '2026-11-30T09:00', '2026-11-30T19:00')], { dayLimit: 11 })
   // Ten hours on Monday leave one under the day limit, and two under the budget of the week.

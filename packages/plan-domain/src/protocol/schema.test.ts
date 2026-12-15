@@ -378,12 +378,21 @@ test('the brief carries the guide, the plan and the request', () => {
   expect(brief).toContain('Add a course')
 })
 
-test('a day off and a busy whole day carry their slide or the moves of a re-balance, never both', () => {
+test('a day off and a busy whole day carry their slide or the moves and sittings of a re-balance, never both', () => {
   const move = { uid: 'certs-001@learning-curve', start: '2026-12-21T19:00', end: '2026-12-21T20:00' }
+  const split = {
+    uid: 'certs-002@learning-curve',
+    parts: [
+      { start: '2026-12-22T19:00', end: '2026-12-22T19:30' },
+      { start: '2026-12-23T19:00', end: '2026-12-23T19:30' },
+    ],
+  }
   const entry = { kind: 'off', from: '2026-12-14' }
   const day = { calendar: 'personal', title: 'Busy', start: '2026-12-14T00:00', end: '2026-12-15T00:00', allDay: true }
   const good: unknown[] = [
     { changes: [{ type: 'day.save', entry, moves: [move] }] },
+    { changes: [{ type: 'day.save', entry, moves: [move], splits: [split] }] },
+    { changes: [{ type: 'event.add', event: day, splits: [split] }] },
     { changes: [{ type: 'event.add', event: day, slide: true }] },
     { changes: [{ type: 'event.add', event: day, moves: [move] }] },
     { changes: [{ type: 'event.patch', uid: 'personal-001@learning-curve', patch: { study: false }, moves: [move] }] },
@@ -421,10 +430,14 @@ test('a day off and a busy whole day carry their slide or the moves of a re-bala
     },
     { changes: [{ type: 'event.add', event: day, moves: [] }] },
     { changes: [{ type: 'day.save', entry, moves: [{ ...move, day: '2026-12-14' }] }] },
+    { changes: [{ type: 'day.save', entry, slide: true, splits: [split] }] },
+    { changes: [{ type: 'day.save', entry, splits: [] }] },
+    { changes: [{ type: 'event.add', event: day, splits: [{ ...split, parts: split.parts.slice(0, 1) }] }] },
   ]
   for (const update of bad) {
     expect(validUpdate(update), JSON.stringify(update)).toBe(false)
     expect(() => parseUpdate(update), JSON.stringify(update)).toThrow()
   }
   expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves`/)
+  expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves` and `splits`/)
 })

@@ -14,10 +14,12 @@ import {
   ymd,
   type BusyBlock,
   type Plan,
+  type PlanChange,
   type PlanEvent,
   type SessionMove,
   applyChange,
   applyEdits,
+  blockedDays,
   emptyEdits,
   isSession,
 } from '@lc/plan-domain'
@@ -206,6 +208,8 @@ describe('planRebalance on generated plans', { timeout: 20_000 }, () => {
     const { plan, request } = generated(seed)
     const result = await rebalance(plan, request)
     expectValid(plan, request, result, BEFORE_IT, [])
+    const change = rebalanceChange(result, request.calendar)
+    if (change) expect(() => applyChange(plan, emptyEdits(), change, BEFORE_IT)).not.toThrow()
   })
 
   test.each(SEEDS.slice(0, 3))('seed %i: asking again moves nothing, and the same answer comes twice', async (seed) => {
@@ -591,6 +595,25 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
     expect(result.report.finish).toBe('2026-12-08')
   })
 
+  test('a day off after a night window takes no session, the hour after midnight of the evening before it does', async () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']
+    const windows = windowsOn(WORK_DAYS, { from: '22:00', to: '01:00' })
+    const evenings = planOf(days.map((day, i) => event('c0', `c0-00${i}`, parseLocal(`${day}T23:00`), HOUR)))
+    const plan: Plan = { ...evenings, meta: { ...evenings.meta, studyTime: windows } }
+    const dayOff: PlanChange = { type: 'day.save', entry: { kind: 'off', from: '2026-12-09' } }
+    const after = applyEdits(plan, applyChange(plan, emptyEdits(), dayOff, BEFORE_IT)).plan
+    const result = await rebalance(after, { ...rhythmRequest('c0', '2026-12-07', 2), windows })
+    const change = rebalanceChange(result, 'c0')
+    if (!change) throw new Error('The re-balance moves nothing')
+    const stored = applyEdits(
+      plan,
+      [dayOff, change].reduce((sofar, c) => applyChange(plan, sofar, c, BEFORE_IT), emptyEdits()),
+    ).plan
+    const starts = stored.events.filter((e) => e.calendar === 'c0').map((e) => e.start)
+    expect(starts.some((start) => start.startsWith('2026-12-09T00'))).toBe(true)
+    expect(starts.some((start) => start.startsWith('2026-12-09T2'))).toBe(false)
+  })
+
   test('the room of each week to the finish: the budget left, the free hours of the windows and the hours used', async () => {
     // Another course takes 10 of the 12 hours of the week of 14 December in the evenings, outside the windows.
     const sessions = course(10, () => 0.5, MONDAY + 7 * DAY)
@@ -847,6 +870,24 @@ describe('sittings as a last resort', () => {
     const again = await rebalance(after, asked)
     expect(again.moves).toEqual([])
     expect(again.splits).toBeUndefined()
+  })
+
+  test('a day off under a two-hour session stores its sittings with the day, and no session is left on it', async () => {
+    const long = event('c0', 's2', MONDAY + DAY + 12 * HOUR, 2 * HOUR)
+    const plan = planOf([lunch('s1', 0), long, lunch('s3', 3)], [], 1)
+    const dayOff: PlanChange = { type: 'day.save', entry: { kind: 'vacation', from: '2026-12-08', name: 'off' } }
+    const after = applyEdits(plan, applyChange(plan, emptyEdits(), dayOff, BEFORE_IT)).plan
+    const answer = await rebalance(after, { ...asked, from: '2026-12-08' })
+    expect(answer.report.unplaced).toBe(0)
+    expect(answer.splits?.map((s) => s.uid)).toEqual(['s2'])
+    const { moves, splits } = answer
+    const kept: PlanChange = { ...dayOff, ...(moves.length ? { moves } : {}), ...(splits ? { splits } : {}) }
+    const stored = applyEdits(plan, applyChange(plan, emptyEdits(), kept, BEFORE_IT)).plan
+    const blocked = blockedDays(stored)
+    expect(stored.events.filter((e) => isSession(e) && blocked.has(e.start.slice(0, 10)))).toEqual([])
+    expect(stored.events.filter((e) => e.uid === 's2' || e.from === 's2').map((e) => e.start)).toEqual(
+      splits?.[0]?.parts.map((p) => p.start),
+    )
   })
 
   test('a session of an hour and a quarter goes in sittings of half an hour and three quarters, none shorter', async () => {

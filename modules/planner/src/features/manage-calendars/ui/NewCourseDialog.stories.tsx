@@ -1,11 +1,12 @@
 import { fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { PlanChange } from '@lc/plan-domain'
+import { DAY, HOUR, parseLocal, startOfDay, weekday, type BusyBlock, type Plan, type PlanChange } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, intakeCourses, recordedRead } from '@lc/plan-domain/fixtures'
 import { newCoursePace } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
+import { defaultStudyHours } from '@lc/plan-domain/rebalance'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { NewCourseDialog } from './NewCourseDialog'
 
@@ -321,5 +322,39 @@ export const PaceShown: Story = {
     await expect(
       body.getByText(`${m.course_modules_count({ count: 1 })}, ${fmtHours(6)}`, { exact: false }),
     ).toBeInTheDocument()
+  },
+}
+
+/** A plan with nothing in its weeks ahead, so every session would go at the start time but for the meeting */
+const clearPlan: Plan = { ...fixturePlan, events: [] }
+const opening = startOfDay(fixtureNow) + DAY
+const [hours = 0, minutes = 0] = defaultStudyHours(clearPlan).from.split(':').map(Number)
+/** A connected calendar's meeting at the form's start time, every weekday of the twelve weeks ahead */
+const meetings: BusyBlock[] = Array.from({ length: 84 }, (_, i) => opening + i * DAY)
+  .filter((day) => weekday(day) % 6 !== 0)
+  .map((day) => day + hours * HOUR + minutes * 60_000)
+  .map((s) => ({ title: 'Планёрка', s, e: s + HOUR }))
+
+/** The sessions go around the busy time of the person's calendars from the first day on, as far as they reach. */
+export const GoesAroundTheBusyTime: Story = {
+  args: {
+    plan: clearPlan,
+    around: fn((from: number, to: number) => Promise.resolve(meetings.filter((b) => b.s < to && b.e > from))),
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.type(await body.findByLabelText(m.course_name()), 'LangGraph')
+    await userEvent.type(body.getByLabelText(m.course_modules()), MODULES)
+    await expect(await body.findByText(m.course_sessions({ count: 4 }), { exact: false })).toBeInTheDocument()
+    await waitFor(() => expect(args.around).toHaveBeenCalledWith(opening, expect.any(Number)))
+    await userEvent.click(body.getByRole('button', { name: m.course_add() }))
+    await waitFor(() => expect(args.onApply).toHaveBeenCalled())
+    const sessions = (args.onApply.mock.lastCall?.[0] ?? []).flatMap((c) => (c.type === 'course.add' ? c.sessions : []))
+    const studied = sessions.filter((session) => session.kind !== 'milestone')
+    await expect(studied).toHaveLength(4)
+    const onMeeting = studied.filter((session) =>
+      meetings.some((b) => b.s < parseLocal(session.end) && parseLocal(session.start) < b.e),
+    )
+    await expect(onMeeting).toEqual([])
   },
 }

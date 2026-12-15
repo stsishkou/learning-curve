@@ -40,6 +40,20 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session that has not started is offered a later time, never its own or an earlier one"
   Why: the owner, 14 Dec (ruling 18): "The free-slot button stays later-only; Take ahead pulls earlier."
 
+- **PL-busy-reads** (holds) Every placer in the browser goes around the busy time of the person's own calendar and
+  the busy events of the other calendars, hidden ones included, over the whole stretch it looks through, whatever is
+  on screen: the one-click move and the unfinished row four weeks from today, the event card's search four weeks from
+  its session, New course from its first day as far as its sessions reach, and the rest booked after Finish over the
+  four weeks it looks through.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheFreeSlotOfASessionAheadGoesAroundEveryCalendar: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheFreeSlotGoesAroundOtherCalendarsAhead: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const GoesAroundTheBusyTime: Story"
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "sessions go around the busy time they are given (PL-busy-reads)"
+  Pin: `modules/planner/src/shared/lib/placing/place-busy.test.ts` "a long stretch is read in parts the host takes, from every calendar, a block across two parts once"
+  Pin: `modules/planner/src/pages/focus/model/rest-busy.test.ts` "reads the busy events of the other calendars over that window too, a free one aside"
+  Why: the own calendar reached the placers only for the stretch on screen, the other calendars for four weeks from
+  today, and New course went around neither (final review of v2, 15 Dec).
+
 ## The offers
 
 - **PL-card-two-offers** (holds) The event card's «Найти свободное время» offers the first slot inside the budget
