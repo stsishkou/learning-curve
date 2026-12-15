@@ -2420,6 +2420,49 @@ export const OfferAfterTakeAhead: Story = {
 }
 
 /**
+ * The bars that wait for an answer stay away while a stored change lands: the calendar does not move under its
+ * fading rings, and they come back once it has landed.
+ */
+export const NoticesWaitForTheLanding: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }),
+    plan: {
+      ...meta.args.plan,
+      view: { ...viewOf('owner', fixtureEdited), plan: withAhead },
+      changeOver: fn(async () => 'stored' as const),
+    },
+    abilities: { rebalance: neverAnswers },
+  },
+  render: (args) => <Host {...args} keeps seed={takenAhead ? [takenAhead] : []} />,
+  play: async ({ canvasElement }) => {
+    const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
+    if (!calendar) throw new Error('no calendar')
+    await showAnHourLater(canvasElement)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    const top = calendar.getBoundingClientRect().top
+    const tops: number[] = []
+    let watching = true
+    const watch = () => {
+      if (canvasElement.querySelector('[data-landed]')) tops.push(Math.round(calendar.getBoundingClientRect().top))
+      if (watching) requestAnimationFrame(watch)
+    }
+    watch()
+    await userEvent.click(within(side).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-landed]')).not.toBeNull())
+    await waitFor(() => expect(canvasElement.querySelector('[data-landed]')).toBeNull(), { timeout: 3000 })
+    watching = false
+    await expect(tops.length).toBeGreaterThan(0)
+    await expect(new Set(tops)).toEqual(new Set([Math.round(top)]))
+    await waitFor(() => expect(canvasElement.textContent).toContain(m.pull_offer_title({ title: 'Ahead (1/3)' })))
+  },
+}
+
+/**
  * The focus follows a shown change: to the panel's heading once the form steps aside, back to the button the form was
  * opened from after **Отбросить**, and to the first block that moved after **Применить**. A polite status says the
  * change is shown, dropped or stored.

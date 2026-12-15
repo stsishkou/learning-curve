@@ -30,6 +30,7 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesWaitForTheLanding"
 - **PV-focus** (holds) Shown, the change takes the focus on the panel's heading once its form has stepped aside;
   **Отбросить** gives it back to where the person was before the form opened, and **Применить** to the first block
   that moved in the week on screen, else to that same place. A polite status says the change is shown, with its count,
@@ -96,6 +97,7 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Why: a session marked done from the Mac while the preview stood was moved by Apply (review, 15 Dec).
 - **PV-apply-follow** (holds) After **Применить**, the ghosts of the week on screen fade out under any block that now
   stands on their slot, and its moved blocks land with a ring that fades; nothing outside the week on screen animates.
+  The bars that wait for an answer above the calendar come back only once it has landed, so it does not move.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFadesTheOldSlot"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnOldSlotFadesUnderTheBlockOnIt"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"

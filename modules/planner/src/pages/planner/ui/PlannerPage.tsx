@@ -999,51 +999,56 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           </p>
         )}
         <RuleWarningBar warnings={session.lastWarnings} onDismiss={session.dismissWarnings} />
-        <ResultsLine
-          results={[
-            ...(canEdit &&
-            lastWeekOpen &&
-            lastMonday !== null &&
-            now !== null &&
-            !seenWeeks.seen.includes(ymd(lastMonday))
-              ? [
-                  {
-                    key: 'week',
-                    row: (
-                      <WeekResult
-                        plan={plan}
-                        monday={lastMonday}
-                        now={now}
-                        onReview={() => setReviewMonday(lastMonday)}
-                        onSeen={() => seenWeeks.markSeen(ymd(lastMonday))}
-                      />
-                    ),
-                  },
-                ]
-              : []),
-            ...(offer
-              ? [
-                  {
-                    key: 'module',
-                    row: (
-                      <ModuleResult
-                        offer={offer}
-                        numbers={offerNumbers}
-                        more={waiting.length - 1}
-                        onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
-                        onDismiss={() => declined.dismiss(offer.key)}
-                      />
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-        <NoticeFold titles={notices.map((notice) => notice.title)}>
-          {notices.map((notice) => (
-            <Fragment key={notice.key}>{notice.bar}</Fragment>
-          ))}
-        </NoticeFold>
+        {/* Kept back while a stored change lands: coming back at Apply, they would push the calendar down under it. */}
+        {!landing && (
+          <>
+            <ResultsLine
+              results={[
+                ...(canEdit &&
+                lastWeekOpen &&
+                lastMonday !== null &&
+                now !== null &&
+                !seenWeeks.seen.includes(ymd(lastMonday))
+                  ? [
+                      {
+                        key: 'week',
+                        row: (
+                          <WeekResult
+                            plan={plan}
+                            monday={lastMonday}
+                            now={now}
+                            onReview={() => setReviewMonday(lastMonday)}
+                            onSeen={() => seenWeeks.markSeen(ymd(lastMonday))}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(offer
+                  ? [
+                      {
+                        key: 'module',
+                        row: (
+                          <ModuleResult
+                            offer={offer}
+                            numbers={offerNumbers}
+                            more={waiting.length - 1}
+                            onPlan={() => quiet.change({ type: 'reviews.plan', reviews: offer.reviews })}
+                            onDismiss={() => declined.dismiss(offer.key)}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            <NoticeFold titles={notices.map((notice) => notice.title)}>
+              {notices.map((notice) => (
+                <Fragment key={notice.key}>{notice.bar}</Fragment>
+              ))}
+            </NoticeFold>
+          </>
+        )}
         {/* With Next on screen they are a section of it; this row is for when it is not. Work in hand, so never folded. */}
         {timeGrid && !side.next && (
           <UnfinishedRow
