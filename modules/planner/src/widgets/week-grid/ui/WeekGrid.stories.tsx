@@ -1378,6 +1378,37 @@ export const ALitGhostStandsOverTheBlockOnItsSlot: Story = {
 }
 
 /**
+ * In a chain shift each moved block stands on the old slot of the one before, so its ghost is under a block: a tab on
+ * each moved block says where it came from, an arrow and the hour on its own day. The lit pair's line runs above the
+ * blocks, cased in the surface colour so it reads across their borders.
+ */
+export const AMovedBlockSaysWhereItCameFrom: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map([
+      [proposedOpen.uid, { s: taker.s, e: taker.e }],
+      [taker.uid, { s: taker.s - 2 * HOUR_LATER, e: taker.e - 2 * HOUR_LATER }],
+    ]),
+    lit: proposedOpen.uid,
+    onLight: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const tab = canvasElement.querySelector<HTMLElement>(`[data-from="${taker.uid}"]`)
+    if (!tab) throw new Error('no tab on the moved block')
+    const was = new Date(taker.s - 2 * HOUR_LATER)
+    const hour = `${String(was.getUTCHours()).padStart(2, '0')}:${String(was.getUTCMinutes()).padStart(2, '0')}`
+    await expect(tab).toHaveTextContent(`↑ ${hour}`)
+    await expect(canvasElement.querySelectorAll('[data-from]')).toHaveLength(2)
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${proposedOpen.uid}"]`)
+    const line = canvasElement.querySelector<SVGElement>('[data-lit-line]')
+    if (!block || !line) throw new Error('no lit pair')
+    await expect(Number(getComputedStyle(line).zIndex)).toBeGreaterThan(Number(getComputedStyle(block).zIndex))
+    await expect(line.querySelectorAll('line')).toHaveLength(2)
+  },
+}
+
+/**
  * A sitting the change adds, as a split does, is ringed like a moved block and linked to its row both ways, with no
  * ghost: it was nowhere before.
  */

@@ -561,6 +561,16 @@ export interface Landing {
   id: number
 }
 
+/**
+ * Where a moved block came from, as its tab says it: an arrow the way the old slot lies and the hour on the same day,
+ * the weekday in the week on screen, else the date; the hour too when it differs.
+ */
+function cameFrom(was: number, at: number, weekStart: number, days: number): string {
+  if (startOfDay(was) === startOfDay(at)) return `${was < at ? '↑' : '↓'} ${hm(was)}`
+  const day = was >= weekStart && was < weekStart + days * DAY ? dowShort(was) : fmtShort(was)
+  return `${was < at ? '←' : '→'} ${day}${hm(was) === hm(at) ? '' : ` ${hm(was)}`}`
+}
+
 /** A moved session's old slot, wall-clock ms, and why the re-balance moved it when it said */
 export interface ProposedSlot {
   s: number
@@ -1802,6 +1812,20 @@ export function WeekGrid({
                         </>
                       )}
                     </button>,
+                    proposed?.has(o.uid) && !dragged && (
+                      // Outside the block, whose content is clipped, and straddling its ring.
+                      <div
+                        key={`${keyOf(o)}-from`}
+                        aria-hidden
+                        data-from={o.uid}
+                        className="pointer-events-none absolute z-4 flex h-3.5 justify-end pr-1.5"
+                        style={{ top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight - 6, left, width }}
+                      >
+                        <span className="rounded-[4px] bg-focus px-1 text-[10px]/[14px] font-semibold whitespace-nowrap text-surface tabular-nums">
+                          {cameFrom(proposed.get(o.uid)?.s ?? s, s, weekStart, dayCount)}
+                        </span>
+                      </div>
+                    ),
                     real !== null && real > e - s && (
                       <div
                         key={`${keyOf(o)}-over`}
@@ -1927,11 +1951,14 @@ export function WeekGrid({
             />
           )}
           {line && (
+            // Above the blocks, cased in the surface colour: in a chain shift it crosses the borders of the blocks
+            // between the ghost and its session, and must read across them.
             <svg
               aria-hidden
               data-lit-line
-              className="pointer-events-none absolute inset-0 z-2 size-full overflow-visible"
+              className="pointer-events-none absolute inset-0 z-5 size-full overflow-visible"
             >
+              <line {...line} stroke="var(--surface)" strokeWidth={6} strokeLinecap="round" />
               <line {...line} stroke="var(--focus)" strokeWidth={2} strokeDasharray="5 4" strokeLinecap="round" />
               <circle cx={line.x2} cy={line.y2} r={3.5} fill="var(--focus)" />
             </svg>
