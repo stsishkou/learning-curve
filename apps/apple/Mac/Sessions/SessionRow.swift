@@ -80,8 +80,8 @@ struct SessionRow: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
+            // Done and skipped fade to grey, never struck through: the word beside says which (LOOK-skipped-quiet).
             Text(verbatim: session.topic)
-                .strikethrough(session.state == .skipped)
                 .foregroundStyle(past ? .secondary : .primary)
                 .lineLimit(3)
             HStack(spacing: 6) {

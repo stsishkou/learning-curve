@@ -1393,19 +1393,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Наверстать пропущенную сессию"
+            "value": "Наверстать не отмеченную сессию"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catch up on a missed session"
+            "value": "Catch up on a session not marked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recuperar una sesión perdida"
+            "value": "Recuperar una sesión sin marcar"
           }
         }
       }
@@ -2955,19 +2955,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущено"
+            "value": "Не отмечено"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed"
+            "value": "Not marked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atrasadas"
+            "value": "Sin marcar"
           }
         }
       }
@@ -2977,19 +2977,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущено в прошлые дни: %lld"
+            "value": "Не отмечено в прошлые дни: %lld"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed on earlier days: %lld"
+            "value": "Not marked on earlier days: %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pendientes de días anteriores: %lld"
+            "value": "Sin marcar de días anteriores: %lld"
           }
         }
       }
@@ -4539,7 +4539,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущена"
+            "value": "Пропущено"
           }
         },
         "en": {
@@ -5925,19 +5925,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "С перенесёнными пропущенными занятиями план выйдет за свой конец. Дней сверх плана: %lld"
+            "value": "С перенесёнными не отмеченными занятиями план выйдет за свой конец. Дней сверх плана: %lld"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With the missed sessions moved on, the plan runs past its end. Days over: %lld"
+            "value": "With the sessions not marked moved on, the plan runs past its end. Days over: %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con las sesiones perdidas movidas, el plan pasa de su final. Días de más: %lld"
+            "value": "Con las sesiones sin marcar movidas, el plan pasa de su final. Días de más: %lld"
           }
         }
       }
