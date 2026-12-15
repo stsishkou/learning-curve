@@ -493,3 +493,26 @@ export const ReserveClearOfALongStageOnAPhone: Story = {
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
   },
 }
+
+/**
+ * Beside the page title the closed line may be narrow: the course name gives way first and the deadline's day keeps
+ * its own room, never drawn under the bar.
+ */
+export const TheLineKeepsItsDayWhenNarrow: Story = {
+  args: { open: false },
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 420 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const line = within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) })
+    const day = within(line).getByText(`· ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)
+    const bar = line.querySelector<HTMLElement>('.min-w-\\[120px\\]')
+    if (!bar) throw new Error('no bar')
+    await expect(day.getBoundingClientRect().right).toBeLessThanOrEqual(bar.getBoundingClientRect().left)
+  },
+}

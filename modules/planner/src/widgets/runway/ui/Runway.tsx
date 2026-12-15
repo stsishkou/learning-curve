@@ -240,8 +240,9 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
           {days === null ? '–' : Math.max(0, days)}
         </b>
         <span className="text-[13px] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
+        {/* Narrow, the name gives way and the day keeps its room: the name's least width is none, the day's is its own. */}
         <span
-          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0"
+          className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0 md:min-w-min"
           data-tip={deadlineEvent(plan, calendar.id)?.title}
         >
           <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
