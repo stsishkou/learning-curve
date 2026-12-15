@@ -30,6 +30,11 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
+- **PV-focus** (holds) Shown, the change takes the focus on the panel's heading once its form has stepped aside;
+  **Отбросить** gives it back to where the person was before the form opened, and **Применить** to the first block
+  that moved in the week on screen, else to that same place. A polite status says the change is shown, with its count,
+  dropped or applied.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const FocusFollowsAShownChange"
 - **PV-back-keeps** (holds) **Изменить** reopens the form the change came from with every field as it was left.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ParkedItKeepsWhatWasSet"
   Pin: `modules/planner/src/shared/ui/day-off/DayOffAskDialog.stories.tsx` "export const ShowsTheReBalanceOnTheCalendar"

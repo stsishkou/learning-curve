@@ -133,8 +133,14 @@ export function ChangePreview(props: Props) {
     [before, preview.after, preview.diff, price],
   )
   const count = groups.reduce((sum, g) => sum + g.rows.length, 0)
-  // The person asked to see it: the focus goes to it, without scrolling the calendar away.
-  useEffect(() => heading.current?.focus({ preventScroll: true }), [])
+  // The person asked to see it: the focus goes to it, without scrolling the calendar away. The form it came from
+  // steps aside as it opens, and a closing dialog hands the focus back to its opener: the heading takes it after that.
+  useEffect(() => {
+    const take = () => heading.current?.focus({ preventScroll: true })
+    take()
+    document.addEventListener('close', take, { capture: true, once: true })
+    return () => document.removeEventListener('close', take, { capture: true })
+  }, [])
 
   const list = (level: 3 | 4) => (
     <ChangeList

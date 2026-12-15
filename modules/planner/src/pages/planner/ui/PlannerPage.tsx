@@ -677,9 +677,27 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     if (source === 'day-off-ask') setDayOffAsked(null)
     if (source === 'days-off') dialogs.hide('daysOff')
   }
+  // Where the person was before a form opened, outside it and the preview: a dropped change gives the focus back.
+  const lastOutside = useRef<HTMLElement | null>(null)
+  const startedAt = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const note = (e: FocusEvent) => {
+      if (e.target instanceof HTMLElement && !e.target.closest('dialog, [data-preview], [role="menu"]')) {
+        lastOutside.current = e.target
+      }
+    }
+    document.addEventListener('focusin', note)
+    return () => document.removeEventListener('focusin', note)
+  }, [])
+  const [said, setSaid] = useState('')
   const endShown = () => {
     endForm(shown?.source)
     shownChange.drop()
+    setSaid(m.preview_said_dropped())
+    const back = startedAt.current
+    requestAnimationFrame(() => {
+      if (back?.isConnected) back.focus({ preventScroll: true })
+    })
   }
   // A re-plan just stored lands in the week on screen: from the preview its old slots fade out, from its form its
   // sessions travel in from them.
@@ -694,8 +712,26 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   async function storeShown() {
     const source = shown?.source
     const left = proposed
-    if (await shownChange.store(session.changeOver, () => left && land(left, false))) endForm(source)
+    const count = shown ? changeGroups(shown.preview.diff).reduce((sum, g) => sum + g.rows.length, 0) : 0
+    const stored = () => {
+      if (left) land(left, false)
+      setSaid(m.preview_said_stored({ count }))
+      focusLanded.current = true
+    }
+    if (await shownChange.store(session.changeOver, stored)) endForm(source)
   }
+  // After Apply the panel is gone: the first block that moved in the week on screen takes the focus, or where the
+  // person started when none did.
+  const focusLanded = useRef(false)
+  useEffect(() => {
+    if (!focusLanded.current || shown) return undefined
+    focusLanded.current = false
+    const frame = requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLElement>('[data-landed]') ?? startedAt.current
+      if (first?.isConnected) first.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [shown, landing])
   async function changeAllLanding(changes: PlanChange[]) {
     const before = previewUpdate(wholePlan, changes).diff.changed.filter((c) => c.before.start !== c.after.start)
     await session.changeAll(changes)
@@ -707,7 +743,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // A change is shown from the week it starts in, on a grid that can show the week.
   function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource) {
     if (!shownChange.show(changes, price, source)) return
-    const first = changeGroups(previewUpdate(wholePlan, changes).diff).at(0)?.rows.at(0)
+    startedAt.current = lastOutside.current
+    const groups = changeGroups(previewUpdate(wholePlan, changes).diff)
+    setSaid(m.preview_said_shown({ count: groups.reduce((sum, g) => sum + g.rows.length, 0) }))
+    const first = groups.at(0)?.rows.at(0)
     if (first) turnTo(parseLocal(first.event.start))
   }
   const turnTo = (at: number) => (view === 'week' || view === 'day' ? nav.goTo(at) : nav.showWeek(at))
@@ -1073,6 +1112,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       {/* There from the start, whether or not anything is picked: a region added with its text is not always read. */}
       <p role="status" className="sr-only">
         {selection.announce}
+      </p>
+      <p role="status" data-announce="preview" className="sr-only">
+        {said}
       </p>
 
       <div

@@ -2418,3 +2418,52 @@ export const OfferAfterTakeAhead: Story = {
     )
   },
 }
+
+/**
+ * The focus follows a shown change: to the panel's heading once the form steps aside, back to the button the form was
+ * opened from after **Отбросить**, and to the first block that moved after **Применить**. A polite status says the
+ * change is shown, dropped or stored.
+ */
+export const FocusFollowsAShownChange: Story = {
+  globals: DESKTOP,
+  args: {
+    url: urlAt({}),
+    plan: {
+      ...meta.args.plan,
+      view: { ...viewOf('owner', fixtureEdited), plan: withAhead },
+      changeOver: fn(async () => 'stored' as const),
+    },
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const said = () => canvasElement.querySelector('[data-announce="preview"]')?.textContent ?? ''
+    const showFromMenu = async () => {
+      const more = await page.findByRole('button', { name: m.more_actions() })
+      await userEvent.click(more)
+      await userEvent.click(await page.findByRole('menuitem', { name: m.reschedule() }))
+      await userEvent.click(await page.findByRole('button', { name: m.reschedule_hour_later() }))
+      await userEvent.click(page.getByRole('button', { name: m.reschedule_show() }))
+      const shown = await waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+        if (!found) throw new Error('no side')
+        return found
+      })
+      return { more, shown }
+    }
+    const { more, shown } = await showFromMenu()
+    const heading = shown.querySelector('h2')
+    const count = shown.querySelectorAll('[data-change-row]').length
+    await waitFor(() => expect(document.activeElement).toBe(heading))
+    await waitFor(() => expect(said()).toBe(m.preview_said_shown({ count })))
+
+    await userEvent.click(within(shown).getByRole('button', { name: m.timeline_discard() }))
+    await waitFor(() => expect(document.activeElement).toBe(more))
+    await waitFor(() => expect(said()).toBe(m.preview_said_dropped()))
+
+    const again = await showFromMenu()
+    await userEvent.click(within(again.shown).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(document.activeElement?.hasAttribute('data-landed')).toBe(true))
+    await waitFor(() => expect(said()).toBe(m.preview_said_stored({ count })))
+  },
+}
