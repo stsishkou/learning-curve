@@ -1231,6 +1231,7 @@
   "streak_legend_missed": "not done",
   "streak_legend_week": "week in the streak",
   "streak_legend_spare": "spare",
+  "streak_legend_open": "under way",
   "streak_legend_ahead": "ahead",
   "hide_done": "Hide what is done",
   "hide_done_hint": "Hide the finished sessions in the calendar",

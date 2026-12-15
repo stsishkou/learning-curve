@@ -64,6 +64,10 @@ export const Default: Story = {
     await expect(canvas.getByText(m.streak_spare_ready())).toBeVisible()
     const met = streak.weeks.filter((w) => w.state === 'met').length
     await expect(canvasElement.querySelectorAll('[data-week="met"]')).toHaveLength(met)
+    // The legend names every mark a week can have: in the run, kept by the spare, under way
+    for (const key of [m.streak_legend_week(), m.streak_legend_spare(), m.streak_legend_open()]) {
+      await expect(canvas.getByText(key)).toBeVisible()
+    }
     await expectNoRed(canvasElement)
   },
 }

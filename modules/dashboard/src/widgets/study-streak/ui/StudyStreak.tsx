@@ -97,6 +97,8 @@ export function StudyStreak({ plan, now }: Props) {
           <LegendKey color={NOT_DONE} label={m.streak_legend_missed()} />
           <LegendKey color={AHEAD} label={m.streak_legend_ahead()} />
           <LegendKey color={DONE[0]} shape="line" label={m.streak_legend_week()} />
+          <LegendKey color={DONE[0]} shape="outline" label={m.streak_legend_spare()} />
+          <LegendKey color="var(--muted)" shape="dashed" label={m.streak_legend_open()} />
         </span>
       }
     >
