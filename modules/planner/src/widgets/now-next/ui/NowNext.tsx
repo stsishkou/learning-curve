@@ -21,6 +21,11 @@ import { closeLine, DayClose } from './DayClose'
 
 interface Props {
   plan: Plan
+  /**
+   * Whether the close of the day is read out here when it comes; off where the page says it in the message of the
+   * answer that closed the day, so one answer is one message
+   */
+  sayClose?: boolean | undefined
   /** Timed events from today on, in order */
   upcoming: Occurrence[]
   /** Minsk wall-clock ms; null before the clock is known, as on the server */
@@ -104,6 +109,7 @@ export function NowNext({
   moment,
   layout = 'panel',
   calendarId,
+  sayClose = true,
 }: Props) {
   const [moved, setMoved] = useState<MoveOutcome>(null)
   if (now === null) return null
@@ -297,7 +303,7 @@ export function NowNext({
       )}
       {/* There before the close comes: a region added with its text is not always read. */}
       <p role="status" className="sr-only" data-close-status>
-        {close ? closeLine(close) : ''}
+        {close && sayClose ? closeLine(close) : ''}
       </p>
       {moment}
       {children && <div className="mt-3.5 border-t border-line-soft pt-3">{children}</div>}

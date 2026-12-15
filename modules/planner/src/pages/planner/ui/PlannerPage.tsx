@@ -41,7 +41,7 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { answeredBy, reviewOffers } from '@lc/plan-domain/insights'
+import { answeredBy, dayClose, reviewOffers } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
@@ -108,7 +108,7 @@ import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { ChangePreview } from '../../../widgets/change-preview'
 import { MonthGrid } from '../../../widgets/month-grid'
-import { NowNext } from '../../../widgets/now-next'
+import { closeLine, NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
 import { NotesDialog, SessionNotes, useNotes, type NotesSource } from '../../../widgets/session-notes'
 import { WeekGrid, type Landing } from '../../../widgets/week-grid'
@@ -978,6 +978,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       : []),
   ]
 
+  // An answer that closes the day says the close in its own message (the Undo bar's), not in a second one.
+  const close = useMemo(() => (now === null ? null : dayClose(storedPlan, now)), [storedPlan, now])
+  const closeSaid =
+    close && session.lastStep && answeredBy(session.lastStep.change).length > 0 ? closeLine(close) : undefined
+
   const unfinishedIn = (touch: boolean) =>
     timeGrid &&
     unfinished.groups.length > 0 && (
@@ -1024,6 +1029,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onSelect={select}
             onFocus={onFocus}
             actions={dayActions}
+            sayClose={false}
             moment={finishCards(true)}
           >
             {unfinishedIn(true)}
@@ -1109,6 +1115,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         {!appsNotice && quiet.lastStep && (
           <UndoBar
             label={quiet.lastStep.label}
+            said={closeSaid}
             onUndo={quiet.undo}
             onHistory={() => dialogs.show('history')}
             onDismiss={session.dismissLastStep}
@@ -1293,6 +1300,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onSelect={select}
                   onFocus={onFocus}
                   actions={sessionActions}
+                  sayClose={false}
                   moment={finishCards(false)}
                 >
                   {unfinishedIn(false)}

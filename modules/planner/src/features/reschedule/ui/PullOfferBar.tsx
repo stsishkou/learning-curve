@@ -17,10 +17,9 @@ export function PullOfferBar({ offer, course, onRebalance, onDismiss }: Props) {
   return (
     <div
       className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]"
-      role="status"
       data-pull-offer
     >
-      <span className="min-w-0 flex-1 basis-full md:basis-0">
+      <span role="status" className="min-w-0 flex-1 basis-full md:basis-0">
         {m.pull_offer_title({ title: offer.title })}. {m.pull_offer({ course, count: offer.count })}
       </span>
       <button

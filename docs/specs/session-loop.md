@@ -157,6 +157,14 @@ windows themselves are in `rebalance-room.md`.
 - **LOOP-ask-plain** (holds) An ask on the attention row has plain buttons only: none is filled.
   Pin: `modules/planner/src/pages/planner/ui/SickBar.stories.tsx` "export const NeitherAnswerIsFilled"
 
+- **LOOP-one-message** (holds) One answer to a session is one polite message: the live region of a bar on the
+  attention row and of the Undo bar is its words, never its buttons; the overdue warning's count changes silently; and
+  the close of the day that an answer brings is read in the Undo bar's message, not in a region of its own.
+  Why: the 15 Dec review heard one tick read three times.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneMessagePerTick"
+  Pin: `modules/planner/src/pages/planner/ui/UndoBar.stories.tsx` "export const OneMessageWithoutTheButtons"
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosedSaidElsewhere"
+
 ## Results apart
 
 - **LOOP-results-apart** (holds) Last week's result and a finished module's are folded at the end of the attention row,

@@ -22,9 +22,9 @@ export function SickBar({ name, busy, error, onStill, onBack }: Props) {
     <div
       data-sick
       className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]"
-      role="status"
     >
-      <span className="min-w-0 flex-1">
+      {/* Only the words are read when they change: a region round the buttons would read them too. */}
+      <span className="min-w-0 flex-1" role="status">
         {m.sick_bar({ name })}
         {error && <span className="block text-today-ink">{m.save_failed({ reason: error })}</span>}
       </span>

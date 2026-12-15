@@ -1209,11 +1209,14 @@ export const UndoNamesTheChange: Story = {
     const row = within(await unfinishedRow(canvasElement))
     await userEvent.click(row.getByRole('button', { name: m.sitting_continue_now() }))
     const bar = await waitFor(() => {
-      const found = canvas.getAllByRole('status').find((el) => getComputedStyle(el).position === 'fixed')
+      const found = canvas.getAllByRole('status').find((el) => el.hasAttribute('data-undo-label'))
       if (!found) throw new Error('no undo bar')
       return found
     })
-    const label = bar.firstElementChild?.textContent ?? ''
+    // The words alone are read: none of the bar's buttons is in its live region.
+    await expect(within(bar).queryAllByRole('button')).toEqual([])
+    await expect(bar.closest('div') && getComputedStyle(bar.closest('div') ?? bar).position).toBe('fixed')
+    const label = bar.textContent
     await expect(label).not.toBe('')
     await expect(within(undo).getByRole('button', { name: m.undo() })).toHaveAttribute(
       'data-tip',
@@ -1303,6 +1306,25 @@ export const NoticesFoldIntoOneLine: Story = {
     await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
     await expect(fill.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await expect(within(notices).getByText(m.backlog_hint())).toBeVisible()
+  },
+}
+
+/**
+ * One tick, one message: the overdue warning is not a live region, so its count changes silently and its buttons are
+ * never read with it; the Undo bar says the step, and the day card's close is said in that message, not its own.
+ */
+export const OneMessagePerTick: Story = {
+  globals: DESKTOP,
+  beforeEach: clockAt(FORTNIGHT_ON),
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
+    const mark = within(notices).getByRole('button', { name: new RegExp(m.overdue_mark()) })
+    await expect(mark.closest('[role="status"]')).toBeNull()
+    for (const region of within(notices).queryAllByRole('status'))
+      await expect(within(region).queryAllByRole('button')).toEqual([])
+    for (const close of canvasElement.querySelectorAll('[data-close-status]')) await expect(close).toBeEmptyDOMElement()
   },
 }
 
@@ -1702,7 +1724,7 @@ export const BarMovesTheGroupADay: Story = {
     const undoBar = await waitFor(() => {
       const found = within(canvasElement)
         .getAllByRole('status')
-        .find((el) => getComputedStyle(el).position === 'fixed')
+        .find((el) => el.hasAttribute('data-undo-label'))
       if (!found) throw new Error('no undo bar')
       return found
     })
@@ -1746,7 +1768,7 @@ const undoBarSays = async (root: HTMLElement, text: string) =>
     expect(
       within(root)
         .getAllByRole('status')
-        .find((el) => getComputedStyle(el).position === 'fixed'),
+        .find((el) => el.hasAttribute('data-undo-label')),
     ).toHaveTextContent(text),
   )
 

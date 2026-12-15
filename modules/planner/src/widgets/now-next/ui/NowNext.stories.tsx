@@ -437,6 +437,18 @@ const skippedToday = {
     isSession(e) && startOfDay(parseLocal(e.start)) === today ? { ...e, done: true, skipped: true } : e,
   ),
 }
+/**
+ * Where the page says the close in the message of the answer that closed the day, the day card's own region stays
+ * silent: one answer, one message.
+ */
+export const DayClosedSaidElsewhere: Story = {
+  args: { plan: todayDone, upcoming: closedUpcoming, now: today + 23 * HOUR, sayClose: false },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-close="closed"]')).not.toBeNull()
+    await expect(canvasElement.querySelector('[data-close-status]')).toBeEmptyDOMElement()
+  },
+}
+
 /** A day answered by skips alone reads as what it was, none done and all skipped, not as a shortfall (REW-close-says). */
 export const SkipsOnly: Story = {
   args: {

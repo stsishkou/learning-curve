@@ -45,7 +45,8 @@ export const OnAPhone: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    const status = within(canvasElement).getByRole('status')
-    await expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth)
+    const bar = canvasElement.querySelector<HTMLElement>('[data-pull-offer]')
+    if (!bar) throw new Error('no bar')
+    await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth)
   },
 }
