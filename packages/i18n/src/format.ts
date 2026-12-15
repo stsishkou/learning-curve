@@ -3,12 +3,9 @@
 import { m } from './paraglide/messages.js'
 import { getLocale } from './paraglide/runtime.js'
 
-type Style = 'day' | 'short' | 'weekday' | 'month' | 'monthName' | 'monthShort'
+type Style = 'month' | 'monthName' | 'monthShort'
 
 const OPTIONS: Record<Style, Intl.DateTimeFormatOptions> = {
-  day: { weekday: 'short', day: 'numeric', month: 'short' },
-  short: { day: 'numeric', month: 'short' },
-  weekday: { weekday: 'short' },
   month: { month: 'long', year: 'numeric' },
   monthName: { month: 'long' },
   monthShort: { month: 'short' },
@@ -24,16 +21,31 @@ function format(style: Style, t: number): string {
     formatter = new Intl.DateTimeFormat(locale, { ...OPTIONS[style], timeZone: 'UTC' })
     formatters.set(key, formatter)
   }
-  // Abbreviations carry a dot in ru and es ("нояб.", "lun."), which reads as a full stop mid-sentence.
+  // Abbreviations carry a dot in ru ("нояб."), which reads as a full stop mid-sentence.
   const text = formatter.format(t).replaceAll('.', '')
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)
 }
 
+/**
+ * The short names of weekdays and months are our messages, not the engine's: ICU builds disagree on them (Safari's
+ * writes «10 марта» and «Вт» where Node's writes «10 мар.» and «вт»), and a date the server renders has to read the
+ * same in the browser that hydrates it.
+ */
+function names(t: number) {
+  const date = new Date(t)
+  return {
+    weekday: m.date_weekday_short({ weekday: date.getUTCDay() }),
+    day: String(date.getUTCDate()),
+    month: m.date_month_short({ month: date.getUTCMonth() + 1 }),
+  }
+}
+
 /** `Пн, 23 нояб` / `Mon, Nov 23` / `Lun, 23 nov` */
-export const fmtDay = (t: number) => format('day', t)
+export const fmtDay = (t: number): string => m.date_day(names(t))
 /** `23 нояб` / `Nov 23` / `23 nov` */
-export const fmtShort = (t: number) => format('short', t)
-export const dowShort = (t: number) => format('weekday', t)
+export const fmtShort = (t: number): string => m.date_short(names(t))
+/** `Пн` / `Mon` / `Lun` */
+export const dowShort = (t: number): string => names(t).weekday
 /** `Ноябрь 2026 г` / `November 2026` / `Noviembre de 2026` */
 export const fmtMonth = (t: number) => format('month', t)
 /** `Ноябрь` / `November` / `Noviembre` */

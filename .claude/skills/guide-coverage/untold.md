@@ -189,3 +189,10 @@ Features built after the guide's pinned commit that no chapter tells.
   forecast says which pace it took (`PaceBasis`), none once nothing is left, and the pace shown beside it reads the
   same 183 days (`forecastAccuracy`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
   `TooFewLogged` and `OnePaceForDateAndRange` of `Dashboard/Widgets/PaceForecast`.
+- **A date that reads the same in every browser** (area: Languages)
+  Source: branch `fix/after-v2`, `packages/i18n/src/format.ts`. Safari and the desktop window format with Apple's
+  ICU, which writes «10 марта» and «Вт» where the server's Node writes «10 мар.» and «вт», so React threw #418 on
+  every Russian page and rendered it again. The short weekday and month names became messages that select on a
+  number (`date_weekday_short`, `date_month_short`) and `fmtDay`, `fmtShort`, `dowShort` stopped asking `Intl` for
+  them, so the chapter `three-languages`, whose `Intl` needs "no month tables", now holds for the long names only. A
+  unit test stubs `Intl.DateTimeFormat` with Apple's names. Visual: a terminal of the WebKit console before and after.

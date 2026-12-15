@@ -39,6 +39,53 @@
   "no_events": "Нет событий. Включите хотя бы один календарь.",
   "no_events_this_week": "На этой неделе событий нет. Включите календари выше или перейдите к другой неделе.",
   "hours_short": "{value} ч",
+  "date_day": "{weekday}, {day} {month}",
+  "date_short": "{day} {month}",
+  "date_weekday_short": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "Вс",
+        "weekday=1": "Пн",
+        "weekday=2": "Вт",
+        "weekday=3": "Ср",
+        "weekday=4": "Чт",
+        "weekday=5": "Пт",
+        "weekday=6": "Сб",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "date_month_short": [
+    {
+      "declarations": [
+        "input month"
+      ],
+      "selectors": [
+        "month"
+      ],
+      "match": {
+        "month=1": "янв",
+        "month=2": "февр",
+        "month=3": "мар",
+        "month=4": "апр",
+        "month=5": "мая",
+        "month=6": "июн",
+        "month=7": "июл",
+        "month=8": "авг",
+        "month=9": "сент",
+        "month=10": "окт",
+        "month=11": "нояб",
+        "month=12": "дек",
+        "month=*": "{month}"
+      }
+    }
+  ],
   "budget_of": "из {budget}",
   "budget_progress": [
     {
@@ -1747,7 +1794,7 @@
   "away_day_tip": "{day}: {names}",
   "timeline_away": "Время не для учёбы",
   "days_off": "Дни без учёбы",
-  "days_off_hint": "Праздник, выходной, больничный или отпуск освобождают свои дни от учёбы: во всех курсах или только в выбранном. Метка только подписывает день. Эти дни не входят ни в один календарь.",
+  "days_off_hint": "Праздник, выходной, больничный и отпуск освобождают свои дни от учёбы во всех курсах, если у них не отмечено «Можно учиться». Метка только подписывает день. Все эти дни видны в календаре «{calendar}» как события на весь день. Паузу одного курса ставят в «Календарях».",
   "days_off_none": "Дни пока не отмечены.",
   "days_off_earlier": "Раньше: {count}",
   "days_off_new": "Отметить дни",
@@ -1757,7 +1804,7 @@
   "days_off_to": "Последний день",
   "days_off_to_hint": "Оставьте пустым для одного дня.",
   "days_off_name": "Название",
-  "days_off_scope_all_short": "все курсы",
+  "days_off_no_study": "Без учёбы",
   "days_off_remove": "Убрать: {name}",
   "days_off_change": "Изменить: {name}",
   "days_off_sessions": "Открытых занятий в эти дни: {count}. Что с ними сделать?",
