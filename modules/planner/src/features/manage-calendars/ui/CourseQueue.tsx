@@ -93,11 +93,12 @@ export function CourseQueue({ plan, onChange, focusTitle = false }: Props) {
             <li
               key={course.id}
               data-id={course.id}
-              className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-xl border border-line-soft px-3 py-1.5 ${course.hidden ? 'text-muted' : 'text-ink'}`}
+              className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-xl border border-line-soft px-3 py-1.5 ${course.hidden ? 'text-muted' : 'text-ink'}`}
               style={calendarColor(course.color)}
             >
-              <span className="text-[13px] text-muted tabular-nums">{i + 1}.</span>
+              {/* The number and the dot stand on the name's first line, however many lines it takes. */}
               <span className="flex min-w-0 items-baseline gap-2 text-[13.5px]">
+                <span className="flex-none text-[13px] text-muted tabular-nums">{i + 1}.</span>
                 <Dot className="size-2.5 flex-none -translate-y-px" />
                 <span className="min-w-0 break-words">
                   {course.name}

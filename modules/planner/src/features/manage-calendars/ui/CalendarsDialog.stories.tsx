@@ -248,8 +248,13 @@ export const TheQueueOnAPhone: Story = {
       const row = section.querySelector<HTMLElement>(`li[data-id="${id}"]`)
       const course = args.plan.calendars.find((c) => c.id === id)
       const name = row && course && within(row).getByText(course.name, { exact: false })
-      if (!name) throw new Error(`no row for ${id}`)
+      if (!row || !name) throw new Error(`no row for ${id}`)
       await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+      // The number stands on the name's first line, as the dot does, however many lines the name takes.
+      const number = within(row).getByText(/^\d+\.$/)
+      await expect(Math.abs(number.getBoundingClientRect().top - name.getBoundingClientRect().top)).toBeLessThanOrEqual(
+        3,
+      )
     }
     const scroller = canvasElement.ownerDocument.querySelector('dialog .overflow-y-auto')
     await expect(scroller?.scrollWidth ?? Infinity).toBeLessThanOrEqual(scroller?.clientWidth ?? 0)

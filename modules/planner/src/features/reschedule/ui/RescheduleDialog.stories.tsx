@@ -684,6 +684,38 @@ export const SeveralOnAPhone: Story = {
   },
 }
 
+/** The LLM course with a name as long as the owner's own */
+const longLlm: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) =>
+    c.id === 'hfllm' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development' } : c,
+  ),
+}
+
+/** On a phone a long course name wraps in its row, and the row's number stands on its first line, as the dot does. */
+export const ALongNameKeepsItsNumberOnItsFirstLine: Story = {
+  args: { plan: longLlm, rebalance: fn(async () => several()) },
+  parameters: {
+    viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '740px' }, type: 'mobile' } } },
+  },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const long = args.plan.calendars.find((c) => c.id === 'hfllm')?.name ?? ''
+    await userEvent.click(await body.findByRole('checkbox', { name: long }))
+    await pick(canvasElement, 'pypy')
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_rebalance() }))
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    const row = listed(canvasElement).find((li) => li.textContent.includes(long))
+    if (!row) throw new Error('no row for the LLM course')
+    const name = within(row).getByText(long)
+    const number = within(row).getByText(/^\d+\.$/)
+    // Two lines of it at least
+    await expect(name.getBoundingClientRect().height).toBeGreaterThan(30)
+    await expect(Math.abs(number.getBoundingClientRect().top - name.getBoundingClientRect().top)).toBeLessThanOrEqual(3)
+  },
+}
+
 /** On a wide screen Tab reaches each row's controls in the order they stand, as on a phone. */
 export const SeveralTabsInReadingOrder: Story = {
   args: { rebalance: fn(async () => several()) },

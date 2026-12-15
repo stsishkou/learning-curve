@@ -92,11 +92,12 @@ export function CourseOrder({
           return (
             <li
               key={calendar}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-line-soft px-3 py-2"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-line-soft px-3 py-2"
               style={calendarColor(course?.color ?? 'var(--focus)')}
             >
-              <span className="text-[13px] text-muted tabular-nums">{i + 1}.</span>
+              {/* The number and the dot stand on the name's first line, however many lines it takes. */}
               <span className="flex min-w-0 items-baseline gap-2 text-[13.5px] text-ink">
+                <span className="flex-none text-[13px] text-muted tabular-nums">{i + 1}.</span>
                 <Dot className="size-2.5 flex-none -translate-y-px" />
                 <span className="min-w-0 break-words">{name}</span>
               </span>
@@ -121,7 +122,7 @@ export function CourseOrder({
                   ↓
                 </button>
               </span>
-              <div className="col-span-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+              <div className="col-span-2 flex flex-wrap items-end gap-x-3 gap-y-2">
                 <DateField
                   className={`${FIELD} justify-items-start`}
                   label={m.reschedule_deadline()}
