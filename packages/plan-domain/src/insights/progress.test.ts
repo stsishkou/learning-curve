@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { parseLocal } from '../core/dates'
+import { shownPlan } from '../core/edits'
 import type { Plan, PlanEvent } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
 import { PROGRESS_DAYS, studyProgress } from './progress'
@@ -98,4 +99,15 @@ test('the progress carries the run of weeks as the streak counts it (REW-mac-wee
   expect(progress.weeks).toBe(weekStreak(fixturePlan, fixtureNow).current)
   expect(progress.weeks).toBeGreaterThan(0)
   expect(studyProgress(plan([]), NOW).weeks).toBe(0)
+})
+
+test('the run of weeks leaves out hidden calendars, as Progress shows it (REW-mac-weeks)', () => {
+  // Each week does its 2 h of «course» and leaves the 4 h of the hidden «parked» open.
+  const weeks = ['2026-11-16', '2026-11-23', '2026-11-30'].flatMap((monday) => [
+    event(`c${monday}`, `${monday}T10:00`, `${monday}T12:00`, { done: true }),
+    event(`p${monday}`, `${monday}T13:00`, `${monday}T17:00`, { calendar: 'parked' }),
+  ])
+  const progress = studyProgress(plan(weeks), NOW)
+  expect(progress.weeks).toBe(weekStreak(shownPlan(plan(weeks)), NOW).current)
+  expect(progress.weeks).toBe(3)
 })
