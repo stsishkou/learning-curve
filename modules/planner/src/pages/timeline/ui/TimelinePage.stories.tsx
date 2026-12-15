@@ -707,10 +707,7 @@ export const ExpandAndFullScreenByKeys: Story = {
 
 /** How the page works is a help mark in the chart's own row, shown with the other marks. */
 export const HowItWorksIsAHelpMark: Story = {
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const region = within(await chart(canvasElement))
     await expect(region.getByRole('button', { name: m.help_timeline_title() })).toBeVisible()

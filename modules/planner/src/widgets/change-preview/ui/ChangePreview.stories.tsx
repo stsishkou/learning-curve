@@ -341,10 +341,7 @@ export const ADayOffIsNoMove: StoryObj<typeof ChangePreview> = {
 
 /** In help mode the preview explains itself beside its title, in place of the hint line it had. */
 export const ExplainsItselfInHelpMode: Story = {
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const head = canvasElement.querySelector<HTMLElement>('[data-preview-head]')
     if (!head) throw new Error('no head')

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
 
 import { HelpToggle, Hint } from './hint'
 
@@ -25,4 +26,22 @@ export const Default: Story = {
       </h2>
     </div>
   ),
+}
+
+/**
+ * Stories run side by side in one browser and share its storage, so a switch pressed in one reaches the others. Each
+ * story starts with its own help mode, off unless its `help` parameter turns it on: no mark shows here.
+ */
+export const EachStoryHasItsOwnHelpMode: Story = {
+  tags: ['!autodocs'],
+  args: { title: 'Weekly budget', text: 'Hours of study planned for the week.' },
+  beforeEach: () => {
+    localStorage.setItem('lc-help', '1')
+    return () => localStorage.removeItem('lc-help')
+  },
+  play: async ({ canvasElement }) => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'lc-help', newValue: '1' }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await expect(within(canvasElement).queryByRole('button', { name: 'Weekly budget' })).toBeNull()
+  },
 }

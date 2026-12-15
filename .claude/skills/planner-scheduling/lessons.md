@@ -1,6 +1,6 @@
 # Verification
 
-Reviewed: 2026-12-03 at 41343d0.
+Reviewed: 2026-12-15 at c59a33e0.
 
 How to check a scheduling change so the check finds what the owner would. Lessons about one area stay in that area's leaf.
 
@@ -13,6 +13,9 @@ How to check a scheduling change so the check finds what the owner would. Lesson
 - **Stories run as browser tests** in `apps/stand`, in the light and dark themes, with axe. A UI change gets a story with a `play` test that does what the person would do.
   - Text that appears after a change may not be laid out at the next line: wait for it with `waitFor` before `toBeVisible` (3 Dec, the Move to hint).
   - Run one file from `apps/stand`: `pnpm exec vitest run ../../modules/planner/src/<path>.stories.tsx`.
+  - Story files run side by side in one browser and share its `localStorage`: a story that set `lc-help` showed the
+    help marks in another file's story (StudyHours › BestHoursNamed, 15 Dec). A story asks for help mode with
+    `parameters: { help: true }`, which the stand's preview holds for that story alone (`holdHelpMode`).
 - **Strip the colours before searching a tool's output.** Nx prints `error` and ` TS2322` in separate colour codes, so `grep "error TS"` found nothing while a typecheck failed; pipe through `sed 's/\x1b\[[0-9;]*m//g'` first, and let `pnpm run check` have the last word (14 Dec).
 - **See every new test fail before the fix.** A free-slot test of busy time after midnight passed at once because the busy event also took the week over its budget; it only checked the rule once the event was a weekly repeat that the budget does not see (3 Dec).
 

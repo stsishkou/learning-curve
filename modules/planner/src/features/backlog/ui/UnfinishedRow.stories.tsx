@@ -116,10 +116,7 @@ export const Open: Story = {
 export const ListOnAPhone: Story = {
   args: { variant: 'list', touch: true },
   globals: { viewport: { value: 'phone375', isRotated: false } },
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('button', { name: m.unfinished_row() })).toBeVisible()
     const shown = [...canvasElement.querySelectorAll<HTMLElement>('button')].filter((el) => el.getClientRects().length)

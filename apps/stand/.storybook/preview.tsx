@@ -1,4 +1,5 @@
 import { Tooltips } from '@lc/ui'
+import { holdHelpMode } from '@lc/ui/testing'
 import { DocsContainer, type DocsContainerProps } from '@storybook/addon-docs/blocks'
 import type { Decorator, Preview } from '@storybook/react-vite'
 import { Fragment, useSyncExternalStore, type PropsWithChildren } from 'react'
@@ -56,6 +57,9 @@ function ThemedDocs(props: PropsWithChildren<DocsContainerProps>) {
 const preview: Preview = {
   tags: ['autodocs'],
   decorators: [withToolbar],
+  // Stories run side by side in one browser and share its storage: each keeps a help mode of its own, on only with
+  // its `help` parameter, so a switch pressed in one story never shows the marks of another.
+  beforeEach: ({ parameters }) => holdHelpMode(parameters.help === true),
   // `pnpm run stand:test` runs the stories a second time in the dark theme through this variable.
   initialGlobals: { theme: import.meta.env.VITE_STAND_THEME === 'dark' ? 'dark' : 'light', locale: 'ru' },
   globalTypes: {

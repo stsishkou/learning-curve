@@ -77,12 +77,6 @@ export const FillTimes: Story = {
   },
 }
 
-/** The help marks are on while the story runs, as after pressing "Explain the page". */
-const withHelp = () => {
-  localStorage.setItem('lc-help', '1')
-  return () => localStorage.removeItem('lc-help')
-}
-
 /** The card's help note, opened as a press on its mark opens it: a scripted click does not invoke a popover. */
 async function openHelp(canvasElement: HTMLElement): Promise<HTMLElement> {
   await within(canvasElement).findByRole('button', { name: m.help_forecast_title() })
@@ -100,7 +94,7 @@ async function openHelp(canvasElement: HTMLElement): Promise<HTMLElement> {
  */
 export const HelpSaysWhatToDo: Story = {
   args: { onFillTimes: fn() },
-  beforeEach: withHelp,
+  parameters: { help: true },
   play: async ({ args, canvasElement }) => {
     const box = await openHelp(canvasElement)
     const note = within(box)
@@ -117,7 +111,7 @@ export const HelpSaysWhatToDo: Story = {
 /** With every time logged and no course past its deadline, the help says there is nothing to change. */
 export const HelpSaysNothingToChange: Story = {
   args: { plan: logged(1) },
-  beforeEach: withHelp,
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const note = within(await openHelp(canvasElement))
     await expect(note.getByText(m.help_forecast_advice_ok())).toBeVisible()
@@ -223,7 +217,7 @@ export const OldTimesLeaveThePace: Story = {
     plan: { ...slowLongAgo, events: slowLongAgo.events.filter((e) => e.kind !== 'milestone') },
     now: fixtureNow + 200 * DAY,
   },
-  beforeEach: withHelp,
+  parameters: { help: true },
   play: async ({ canvasElement, args }) => {
     const row = courseRow(canvasElement, args.plan, 'certs')
     await expect(row.getByText(m.dash_forecast_by_plan())).toBeVisible()

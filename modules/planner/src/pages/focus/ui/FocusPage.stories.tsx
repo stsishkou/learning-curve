@@ -501,10 +501,7 @@ export const FullScreen: Story = {
 
 /** How the page works is a help mark on the stopwatch, shown with the other marks. */
 export const HowItWorksIsAHelpMark: Story = {
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const box = within(stopwatchOf(canvasElement))
     await expect(box.getByRole('button', { name: m.help_focus_title() })).toBeVisible()

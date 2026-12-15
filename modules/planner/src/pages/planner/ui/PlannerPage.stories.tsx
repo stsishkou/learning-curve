@@ -1383,14 +1383,8 @@ const FORTNIGHT_ON = fixtureNow + 13 * DAY
 /** In help mode the attention row explains what waits and what the results are, beside its one line. */
 export const TheAttentionRowExplainsItself: Story = {
   globals: DESKTOP,
-  beforeEach: () => {
-    const stop = clockAt(FORTNIGHT_ON)()
-    localStorage.setItem('lc-help', '1')
-    return () => {
-      localStorage.removeItem('lc-help')
-      stop()
-    }
-  },
+  parameters: { help: true },
+  beforeEach: clockAt(FORTNIGHT_ON),
   play: async ({ canvasElement }) => {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
