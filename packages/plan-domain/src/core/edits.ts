@@ -338,6 +338,8 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   }
   if (patch.pulled) event.pulled = patch.pulled
   if (patch.paced) event.paced = true
+  const { stated } = value
+  if (typeof stated === 'number' && Number.isInteger(stated) && stated >= 1 && stated <= 1440) event.stated = stated
   if (patch.reminder !== undefined && patch.reminder !== 'usual') event.reminder = patch.reminder
   if (value.allDay === true) event.allDay = true
   if (patch.dayOff !== undefined) event.dayOff = patch.dayOff

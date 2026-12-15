@@ -5,6 +5,7 @@ export {
   type SeededCalendar,
   type SeededEvent,
 } from './contracts/account-reader'
+export { describeCoursePages } from './contracts/course-pages'
 export { describeFocusFeed, describeFocusStore } from './contracts/focus'
 export { describePlanLibrary } from './contracts/library'
 export { describeNotesStore } from './contracts/notes'
@@ -12,3 +13,4 @@ export { describePlanRepository } from './contracts/plans'
 export { describePrivateSettings } from './contracts/settings'
 export { describeSyncStateStore } from './contracts/sync-state'
 export { createMemoryPorts, type MemoryPorts, type MemoryPortsOptions } from './memory'
+export { memoryCoursePages } from './pages'

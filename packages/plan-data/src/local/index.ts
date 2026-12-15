@@ -1,9 +1,10 @@
 // Node-only: every port of the plan for a host that runs from a checkout: the data directory's files, the person's
-// iCal address, HiGHS, Google and Outlook. Nothing is read when it loads; `localPorts` is given the directory and the
-// environment.
+// iCal address, HiGHS, Google and Outlook, and course pages. Nothing is read when it loads; `localPorts` is given the
+// directory and the environment.
 import { CALENDAR_PROVIDERS, type CalendarProvider } from '@lc/plan-domain'
 import type { CalendarConnector, PlanPorts } from '@lc/plan-service'
 
+import { createCoursePages } from '../course-pages'
 import { createFsPorts, type FsOptions } from '../fs'
 import { googleConnector } from '../google'
 import { solveLp } from '../highs'
@@ -68,6 +69,7 @@ export function localPorts(options: { readonly dir: string; readonly env: Env })
     focusFeed: createProcessFeed(),
     notes: fs.notes,
     busy: icalBusyReader,
+    coursePages: createCoursePages(),
     solve: solveLp,
     connectors,
     calendarSignIn: fs.calendarSignIn,

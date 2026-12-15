@@ -71,6 +71,12 @@ export function parseBusyAddress(input: unknown): string | null {
   return valid
 }
 
+/** A course address to read: any string; whether it is a web address is the read's to say. */
+export function parseIntakeAddress(input: unknown): string {
+  // The service refuses what is no address as an answer the person reads in their language, so nothing throws here.
+  return typeof input === 'string' ? input : ''
+}
+
 /** A file of the library and, optionally, one of its versions. */
 export function parseFileRef(input: unknown): { id: string; version: string | undefined } {
   const { id, version } = record(input)

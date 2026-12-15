@@ -94,6 +94,13 @@ export interface NewEvent {
   allDay?: boolean | undefined
   /** The event's own reminder: minutes before its start, or `off`. Left out, it takes the person's usual lead */
   reminder?: Reminder | undefined
+  /**
+   * The session's length is already the course's real pace, as New course plans it from a page's lengths: forecasts
+   * take it as it is
+   */
+  paced?: true | undefined
+  /** Minutes of the course's stated length the session covers, before the pace (`PlanEvent.stated`) */
+  stated?: number | undefined
 }
 
 /** A session of a course that is being added: its calendar is the course itself. */
@@ -405,8 +412,15 @@ function refuseMoves(plan: Plan, moves: SessionMove[]): void {
   }
 }
 
+/** The most minutes of a course's stated length one session covers: a day */
+const STATED_MAX = 1440
+
 function parseNewSession(raw: unknown): NewSession {
-  const patch = parsePatch(isRecord(raw) ? { ...raw, rrule: undefined, calendar: undefined, kind: undefined } : raw)
+  const patch = parsePatch(
+    isRecord(raw)
+      ? { ...raw, rrule: undefined, calendar: undefined, kind: undefined, paced: undefined, stated: undefined }
+      : raw,
+  )
   if (!isRecord(raw) || !patch?.title || !patch.start || !patch.end) {
     return fail('A new event needs a title, a start and an end, with times like 2026-11-23T12:00')
   }
@@ -454,6 +468,17 @@ function parseNewSession(raw: unknown): NewSession {
       return fail(`"${patch.title}": reminder is minutes before the start, up to ${REMINDER_MAX}, or "off"`)
     }
     event.reminder = raw.reminder
+  }
+  if (raw.paced !== undefined) {
+    if (typeof raw.paced !== 'boolean') return fail(`"${patch.title}": paced is true or false`)
+    if (raw.paced) event.paced = true
+  }
+  if (raw.stated !== undefined) {
+    const { stated } = raw
+    if (typeof stated !== 'number' || !Number.isInteger(stated) || stated < 1 || stated > STATED_MAX) {
+      return fail(`"${patch.title}": stated is whole minutes from 1 to ${STATED_MAX}`)
+    }
+    event.stated = stated
   }
   return event
 }
@@ -893,10 +918,12 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
   ) => {
     if (!calendarExists(event.calendar)) fail(`Unknown calendar "${event.calendar}"`)
     if (!LOCAL_TIME.test(event.start) || !LOCAL_TIME.test(event.end)) fail('Times must look like 2026-11-23T12:00')
-    const { allDay, reminder, ...fields } = event
+    const { allDay, reminder, paced, stated, ...fields } = event
     const created: PlanEvent = {
       ...fields,
       ...(reminder === undefined ? {} : { reminder }),
+      ...(paced ? { paced } : {}),
+      ...(stated === undefined ? {} : { stated }),
       uid: `${newId('custom')}@learning-curve`,
       kind,
       ...(kind === 'milestone' || allDay ? { allDay: true } : {}),
