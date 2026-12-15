@@ -68,8 +68,13 @@ in `docs/specs/session-loop.md`.
   2 or more, and names the spare week when it was one.
   Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const InTheStreak: Story"
   Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const KeptByTheSpare: Story"
-- **REW-mac-weeks** (holds) The focus snapshot's progress carries the run (`weeks`), counted without hidden calendars
-  as Progress counts it, and the Mac menu bar shows it in place of the days in a row.
+- **REW-mac-shown** (holds) Every number of the focus snapshot's progress is counted without hidden calendars, as
+  Progress counts it: today, the week, the forecast, the days in a row and the run.
+  Pin: `packages/plan-domain/src/insights/progress.test.ts` "the forecast and the run of study days leave out hidden calendars too, as Progress shows it"
+  Pin: `packages/plan-domain/src/insights/progress.test.ts` "the run of weeks leaves out hidden calendars, as Progress shows it (REW-mac-weeks)"
+  Why: the forecast and the days in a row counted a hidden course while the run did not (final review of v2, 15 Dec).
+- **REW-mac-weeks** (holds) The focus snapshot's progress carries the run (`weeks`), counted as REW-mac-shown says,
+  and the Mac menu bar shows it in place of the days in a row.
   Pin: `packages/plan-domain/src/insights/progress.test.ts` "the progress carries the run of weeks as the streak counts it (REW-mac-weeks)"
   Pin: `packages/plan-domain/src/insights/progress.test.ts` "the run of weeks leaves out hidden calendars, as Progress shows it (REW-mac-weeks)"
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ProtocolTests.swift` "#expect(counted.progress?.weeks == 2)"
