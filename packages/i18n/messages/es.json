@@ -1211,7 +1211,7 @@
     }
   ],
   "help_streak_title": "Cómo se cuenta la racha",
-  "help_streak": "Una semana entra en la racha cuando se hace al menos la mitad de su plan y al menos una sesión. Nunca pide más de la mitad del presupuesto de la semana, y los días libres lo reducen. Una semana sin nada planificado no rompe la racha. Si una semana se queda corta, la semana de reserva mantiene la racha: una cada 8 semanas. Esta semana se suma en cuanto llega a su mitad.",
+  "help_streak": "Una semana entra en la racha cuando se hace al menos la mitad de su plan y al menos una sesión. El plan de la semana es el que tenía al empezar el lunes: las sesiones movidas o añadidas después no lo cambian. Nunca pide más de la mitad del presupuesto de la semana, y los días entre semana sin estudio lo reducen. Una semana sin nada planificado no rompe la racha. Si una semana se queda corta, la semana de reserva mantiene la racha: una cada 8 semanas. Esta semana se suma en cuanto llega a su mitad.",
   "streak_best": "mejor: {weeks}",
   "streak_this_week": "Esta semana: {done} de {bar} para la racha",
   "streak_this_week_met": "Esta semana está en la racha: {done} hecho",

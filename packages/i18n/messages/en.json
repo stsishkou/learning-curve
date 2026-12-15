@@ -1211,7 +1211,7 @@
     }
   ],
   "help_streak_title": "How the streak counts",
-  "help_streak": "A week joins the streak when at least half of its plan is done, with one session at least. It never asks for more than half of the week's budget, and days off lower the budget. A week with nothing planned does not break the streak. When a week falls short, the spare week keeps the streak: one in 8 weeks. This week joins as soon as it reaches its half.",
+  "help_streak": "A week joins the streak when at least half of its plan is done, with one session at least. The week's plan is what it held when Monday began: sessions moved or added later do not change it. It never asks for more than half of the week's budget, and weekdays without study lower the budget. A week with nothing planned does not break the streak. When a week falls short, the spare week keeps the streak: one in 8 weeks. This week joins as soon as it reaches its half.",
   "streak_best": "best: {weeks}",
   "streak_this_week": "This week: {done} of {bar} for the streak",
   "streak_this_week_met": "This week is in the streak: {done} done",
