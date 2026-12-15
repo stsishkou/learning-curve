@@ -81,7 +81,7 @@ const day = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as const
 
 const PROGRESS = {
   type: 'object',
-  required: ['today', 'week', 'dayLimit', 'pace', 'streak', 'weeks', 'planned', 'finish', 'days'],
+  required: ['today', 'week', 'dayLimit', 'pace', 'streak', 'weeks', 'planned', 'finish', 'weekly', 'days'],
   additionalProperties: false,
   properties: {
     today: {
@@ -102,6 +102,7 @@ const PROGRESS = {
     weeks: { type: 'integer', minimum: 0 },
     planned: { anyOf: [{ type: 'null' }, day] },
     finish: { anyOf: [{ type: 'null' }, day] },
+    weekly: { type: ['number', 'null'], minimum: 0 },
     days: {
       type: 'array',
       items: {

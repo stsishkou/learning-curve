@@ -93,3 +93,9 @@ describe('accuracyReport', () => {
     )
   })
 })
+
+test('says which week the forecasts took: the budget, and the worked weeks counted so far (SC-forecast-week-reported)', () => {
+  const report = accuracyReport(planOf(MIN_LOGGED), parseLocal('2026-12-08T09:00'))
+  expect(report.minWeeks).toBe(4)
+  expect(report.week).toEqual({ basis: 'budget', weeks: 2, share: 1, hours: 12 })
+})

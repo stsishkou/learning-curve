@@ -332,6 +332,12 @@ export function restRatio(plan: Plan, now: number, group: SessionGroup): number 
   return root?.paced ? 1 : pace
 }
 
+/** The hours each week ahead gives a forecast of this plan at `now`: one for every course (SC-forecast-worked-hours). */
+export function weekHours(plan: Plan, now: number): WeekHours {
+  const byPlan = forecastPools(plan, now).basis([]) === 'plan'
+  return forecastWeek(workedWeeks(plan, now, HORIZON), plan.meta.weeklyBudgetHours, byPlan)
+}
+
 /**
  * When the work that is left will really be finished. Each open session is taken to need its planned length
  * times the pace of its course's pool (`forecastPools`), ×1 while there is none, and the days are counted as `pourer`
@@ -349,7 +355,7 @@ export function paceForecast(plan: Plan, now: number, calendar?: string): PaceFo
   const open = sessions.filter((e) => !e.done)
   const accuracy = accuracyOf(sessions.filter(recentAt(now)), plan.events)
   const basis = open.length ? pools.basis(new Set(open.map((e) => e.calendar))) : null
-  const week = forecastWeek(workedWeeks(plan, now, HORIZON), plan.meta.weeklyBudgetHours, pools.basis([]) === 'plan')
+  const week = weekHours(plan, now)
   const forecast: PaceForecast = {
     pace: accuracy.pace ?? 1,
     logged: accuracy.logged,

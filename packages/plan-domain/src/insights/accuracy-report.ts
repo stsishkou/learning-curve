@@ -2,7 +2,8 @@ import { MIN_LOGGED, accuracyOf, type Accuracy, type RatioSummary } from '../cor
 import { ymd } from '../core/dates'
 import { courseProgress, isSession } from '../core/progress'
 import type { EventKind, Plan, PlanEvent } from '../core/types'
-import { finishRange, paceForecast, type FinishRange, type PaceBasis } from './forecast'
+import { finishRange, paceForecast, weekHours, type FinishRange, type PaceBasis } from './forecast'
+import { MIN_WEEKS, type WeekHours } from './weeks'
 
 /** How far the logged times of some sessions are from their plan. */
 export interface AccuracyNumbers {
@@ -45,6 +46,10 @@ export interface AccuracyReport {
   today: string
   /** Logged sessions a group needs before it has a pace and a typical session */
   minLogged: number
+  /** Worked weeks the forecasts need before a week ahead gives their share of its budget, not the whole budget */
+  minWeeks: number
+  /** The hours each week ahead gives every forecast below, the share and the hours rounded */
+  week: WeekHours
   courses: CourseAccuracy[]
   /** Each kind of session in every course: the reference class while a course has too few of that kind */
   kinds: KindAccuracy[]
@@ -76,9 +81,12 @@ const byKind = (sessions: readonly PlanEvent[]): KindAccuracy[] =>
  */
 export function accuracyReport(plan: Plan, now: number, calendar?: string): AccuracyReport {
   const sessions = plan.events.filter(isSession)
+  const week = weekHours(plan, now)
   return {
     today: ymd(now),
     minLogged: MIN_LOGGED,
+    minWeeks: MIN_WEEKS,
+    week: { ...week, share: round(week.share), hours: round(week.hours, 1) },
     courses: courseProgress(plan)
       .filter((course) => !calendar || course.calendar.id === calendar)
       .map((course) => {

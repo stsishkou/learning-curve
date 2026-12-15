@@ -219,6 +219,8 @@ export interface StudyProgress {
   /** The day of the last planned session, and the day the work runs out at this pace; null when nothing is left */
   planned: string | null
   finish: string | null
+  /** What each week ahead gives `finish` once it comes from the worked weeks; null while it is the budget */
+  weekly: number | null
   /** The last two weeks of days, today last */
   days: ProgressDay[]
 }

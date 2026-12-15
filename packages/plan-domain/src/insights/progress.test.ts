@@ -135,3 +135,20 @@ test('the forecast and the run of study days leave out hidden calendars too, as 
   expect(studyStreak(whole, NOW).current).not.toBe(progress.streak)
   expect(paceForecast(whole, NOW).planned).not.toBe(forecast.planned)
 })
+
+test("the progress carries the hours a week the forecast took, once they are the worked weeks' (SC-forecast-week-reported)", () => {
+  const days = ['02', '09', '16', '23'].flatMap((monday) =>
+    [0, 1, 2, 3, 4].map((i) => `2026-11-${String(Number(monday) + i).padStart(2, '0')}`),
+  )
+  const sessions = days.map((day, i) =>
+    event(
+      `s${i}`,
+      `${day}T14:00`,
+      `${day}T16:00`,
+      i % 5 < 3 ? { done: true, actual: 120 } : { done: true, skipped: true },
+    ),
+  )
+  const ahead = event('next', '2026-12-03T14:00', '2026-12-03T16:00')
+  expect(studyProgress(plan([...sessions, ahead]), NOW).weekly).toBe(432)
+  expect(studyProgress(plan([...sessions.slice(5), ahead]), NOW).weekly).toBeNull()
+})

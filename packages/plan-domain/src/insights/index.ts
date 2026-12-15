@@ -43,6 +43,7 @@ export {
   newCoursePace,
   paceForecast,
   restRatio,
+  weekHours,
   type CoursePace,
   type FinishRange,
   type NewCoursePace,

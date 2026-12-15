@@ -14,12 +14,15 @@ public struct StudyProgress: Codable, Equatable, Sendable {
     public var planned: String?
     /// The day the work runs out at this pace
     public var finish: String?
+    /// Minutes each week ahead gives `finish` once they come from the weeks worked; nil while the budget, or from an
+    /// older server
+    public var weekly: Double?
     /// The last two weeks, today last
     public var days: [ProgressDay]
 
     public init(
         today: DayCount, week: WeekCount, dayLimit: Double? = nil, pace: Double? = nil, streak: Int = 0,
-        weeks: Int? = nil, planned: String? = nil, finish: String? = nil, days: [ProgressDay] = []
+        weeks: Int? = nil, planned: String? = nil, finish: String? = nil, weekly: Double? = nil, days: [ProgressDay] = []
     ) {
         self.today = today
         self.week = week
@@ -29,6 +32,7 @@ public struct StudyProgress: Codable, Equatable, Sendable {
         self.weeks = weeks
         self.planned = planned
         self.finish = finish
+        self.weekly = weekly
         self.days = days
     }
 }

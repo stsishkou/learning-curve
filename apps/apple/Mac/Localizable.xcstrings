@@ -992,6 +992,50 @@
         }
       }
     },
+    "At this pace and %@ h a week the work runs out before the plan ends. Days to spare: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При таком темпе и %@ ч в неделю работа закончится раньше плана. Дней в запасе: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace and %@ h a week the work runs out before the plan ends. Days to spare: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A este ritmo y con %@ h por semana el trabajo se acaba antes que el plan. Días de margen: %lld"
+          }
+        }
+      }
+    },
+    "At this pace and %@ h a week the work runs past the plan's end. Days over: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При таком темпе и %@ ч в неделю работа выйдет за конец плана. Дней сверх плана: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace and %@ h a week the work runs past the plan's end. Days over: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A este ritmo y con %@ h por semana el trabajo pasa del final del plan. Días de más: %lld"
+          }
+        }
+      }
+    },
     "At this pace the work runs out before the plan ends. Days to spare: %lld": {
       "localizations": {
         "ru": {
