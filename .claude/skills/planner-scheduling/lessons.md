@@ -16,6 +16,9 @@ How to check a scheduling change so the check finds what the owner would. Lesson
   - Story files run side by side in one browser and share its `localStorage`: a story that set `lc-help` showed the
     help marks in another file's story (StudyHours › BestHoursNamed, 15 Dec). A story asks for help mode with
     `parameters: { help: true }`, which the stand's preview holds for that story alone (`holdHelpMode`).
+  - axe runs when `play` ends. A dialog that fades its answer while it works one out (`aria-busy`) failed contrast
+    in the full light run (RescheduleDialog › RhythmAgainstTheCurrentOne, 15 Dec): end a play that changes the
+    request on `waitFor` of the settled state, such as Apply enabled. A slow mock shows the failure every time.
 - **Strip the colours before searching a tool's output.** Nx prints `error` and ` TS2322` in separate colour codes, so `grep "error TS"` found nothing while a typecheck failed; pipe through `sed 's/\x1b\[[0-9;]*m//g'` first, and let `pnpm run check` have the last word (14 Dec).
 - **See every new test fail before the fix.** A free-slot test of busy time after midnight passed at once because the busy event also took the week over its budget; it only checked the rule once the event was a weekly repeat that the budget does not see (3 Dec).
 
