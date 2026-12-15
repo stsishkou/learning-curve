@@ -741,7 +741,7 @@
   "spent_measured": "по секундомеру, начато в {time}",
   "spent_paused": "пауза {time}",
   "log_done_title": "Отметить выполненными: {count}",
-  "log_done_hint": "Выберите, сколько заняло каждое занятие. Занятие без выбора будет отмечено без времени, и темп его не учтёт.",
+  "log_done_hint": "У каждого занятия выбрано время по плану: поправьте, если вышло иначе. Нажмите выбранное ещё раз, чтобы снять его: занятие будет отмечено без времени, и темп его не учтёт.",
   "log_done_unlogged": "без времени: {count}",
   "log_fill_title": "Выполнено без времени: {count}",
   "log_fill_hint": "Выберите, сколько заняло каждое занятие. Занятие без выбора останется как есть.",
@@ -2442,8 +2442,10 @@
   "finish_planned_on": "Точно в плановую дату ({date})",
   "finish_planned_late": "На {days} позже плановой даты ({date})",
   "finish_deadline_early": "За {days} до дедлайна ({date})",
-  "finish_deadline_late": "На {days} позже дедлайна ({date})",
+  "finish_deadline_late": "Через {days} после дедлайна ({date})",
   "finish_deadline_on": "В день дедлайна ({date})",
+  "finish_deadline_day_before": "За день до дедлайна ({date})",
+  "finish_deadline_day_after": "Через день после дедлайна ({date})",
   "finish_days": [
     {
       "declarations": [

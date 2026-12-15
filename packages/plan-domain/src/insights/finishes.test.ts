@@ -54,15 +54,35 @@ test('a finish says its days, its sessions, its hours, its logged time and its t
     hours: 2,
     logged: 2,
     target: { kind: 'planned', day: '2026-12-06' },
-    gap: 3,
+    toTarget: 3,
   })
 })
 
-test('a finish has no logged time unless every done session has its own, and no gap without a target', () => {
+/** The finish of a course whose last session is on Thursday 3 Dec and whose deadline is on `deadline` */
+const finishOn = (deadline: string) => {
+  const milestone = session('deadline', 0, {
+    kind: 'milestone',
+    availability: 'free',
+    start: `${deadline}T00:00`,
+    end: `${deadline}T00:00`,
+    title: 'Дедлайн',
+  })
+  const [finish] = courseFinishes(planOf([session('a', 0, { done: true }), session('b', 3, { done: true }), milestone]))
+  return finish
+}
+
+test('a finish counts the calendar days to the day of its deadline: the day before is one day before (REW-finish-target)', () => {
+  expect(finishOn('2026-12-04')).toMatchObject({ target: { kind: 'deadline', day: '2026-12-04' }, toTarget: 1 })
+  expect(finishOn('2026-12-03')?.toTarget).toBe(0)
+  expect(finishOn('2026-12-08')?.toTarget).toBe(5)
+  expect(finishOn('2026-12-01')?.toTarget).toBe(-2)
+})
+
+test('a finish has no logged time unless every done session has its own, and no days to a target without one', () => {
   const [finish] = courseFinishes(
     planOf([session('a', 0, { done: true, actual: 70 }), session('b', 1, { done: true })]),
   )
-  expect(finish).toMatchObject({ logged: null, target: null, gap: null })
+  expect(finish).toMatchObject({ logged: null, target: null, toTarget: null })
 })
 
 test('the sessions a change answers are those it marks done or skipped, never those it reopens (REW-finish-burst)', () => {

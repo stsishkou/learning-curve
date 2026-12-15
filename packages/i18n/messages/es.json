@@ -729,7 +729,7 @@
       }
     }
   ],
-  "log_done_hint": "Elige cuánto llevó cada una. La que quede sin tiempo se marca hecha sin él, y el ritmo no la cuenta.",
+  "log_done_hint": "Cada una tiene elegido su tiempo previsto: cámbialo si fue de otra manera. Pulsa otra vez el elegido para quitarlo: la sesión se marca hecha sin tiempo, y el ritmo no la cuenta.",
   "log_done_unlogged": "{count} sin tiempo",
   "log_fill_title": "Sesiones hechas sin tiempo: {count}",
   "log_fill_hint": "Elige cuánto llevó cada una. La que quede sin elegir se queda como está.",
@@ -2378,6 +2378,8 @@
   "finish_deadline_early": "{days} antes de la fecha límite ({date})",
   "finish_deadline_late": "{days} después de la fecha límite ({date})",
   "finish_deadline_on": "El día de la fecha límite ({date})",
+  "finish_deadline_day_before": "Un día antes de la fecha límite ({date})",
+  "finish_deadline_day_after": "Un día después de la fecha límite ({date})",
   "finish_days": [
     {
       "declarations": [
