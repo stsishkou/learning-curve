@@ -2413,5 +2413,27 @@
   ],
   "module_result_spent": "{spent} against {planned} planned",
   "module_result_planned": "{planned} planned",
-  "module_result_reviews": "reviews: {dates}"
+  "module_result_reviews": "reviews: {dates}",
+  "attention_results": "Results: {count}",
+  "attention_week": "last week ({dates})",
+  "attention_module": "module “{title}” done",
+  "attention_finish": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} course finished",
+        "countPlural=*": "{count} courses finished"
+      }
+    }
+  ],
+  "help_attention_title": "Waiting for you",
+  "help_attention": "One line above the calendar gathers everything that waits for you: questions first (such as a sick leave that ended yesterday), then warnings (sessions not marked), then results. Press the line to open each with its buttons; the calendar stays where it is.",
+  "help_results_title": "Results",
+  "help_results": "What you achieved: last week with its hours and run, a finished module with its reviews to plan, a finished course. Not a duty: results are not counted in Waiting for you, and each closes with its cross."
 }

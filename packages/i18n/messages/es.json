@@ -2413,5 +2413,27 @@
   ],
   "module_result_spent": "{spent} frente a {planned} previstas",
   "module_result_planned": "{planned} previstas",
-  "module_result_reviews": "repasos: {dates}"
+  "module_result_reviews": "repasos: {dates}",
+  "attention_results": "Resultados: {count}",
+  "attention_week": "la semana pasada ({dates})",
+  "attention_module": "módulo «{title}» terminado",
+  "attention_finish": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} curso terminado",
+        "countPlural=*": "{count} cursos terminados"
+      }
+    }
+  ],
+  "help_attention_title": "Esperan respuesta",
+  "help_attention": "Una línea sobre el calendario reúne todo lo que espera respuesta: primero las preguntas (como una baja que terminó ayer), luego los avisos (sesiones sin marcar) y al final los resultados. Pulse la línea para abrir cada uno con sus botones; el calendario no se mueve.",
+  "help_results_title": "Resultados",
+  "help_results": "Lo que ya se logró: la semana pasada con sus horas y su racha, un módulo terminado con sus repasos por planificar, un curso terminado. No es una tarea: los resultados no cuentan en Esperan respuesta y cada uno se cierra con su cruz."
 }

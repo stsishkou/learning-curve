@@ -2483,5 +2483,29 @@
   ],
   "module_result_spent": "{spent} при плане {planned}",
   "module_result_planned": "по плану {planned}",
-  "module_result_reviews": "повторы: {dates}"
+  "module_result_reviews": "повторы: {dates}",
+  "attention_results": "Итоги: {count}",
+  "attention_week": "прошлая неделя ({dates})",
+  "attention_module": "модуль «{title}» пройден",
+  "attention_finish": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} курс закончен",
+        "countPlural=few": "{count} курса закончены",
+        "countPlural=many": "{count} курсов закончены",
+        "countPlural=*": "{count} курса закончены"
+      }
+    }
+  ],
+  "help_attention_title": "Ждут ответа",
+  "help_attention": "Одна строка над календарём собирает всё, что ждёт ответа: сначала вопросы (например, «Больничный закончился вчера»), потом предупреждения (занятия, которые не отмечены), в конце — итоги. Нажмите на строку, чтобы открыть каждое с его кнопками; календарь остаётся на месте.",
+  "help_results_title": "Итоги",
+  "help_results": "Что уже получилось: итог прошлой недели с её часами и серией, пройденный модуль с предложением повторов, законченный курс. Это не долг: итоги не считаются в «Ждут ответа», и каждый закрывается крестиком."
 }

@@ -141,10 +141,26 @@ windows themselves are in `rebalance-room.md`.
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const BestHoursNamed"
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const WhereYouStudy"
 
+## The attention row
+
+- **LOOP-attention-row** (holds) Everything that asks, warns or reports folds into one line above the calendar's bar
+  from one notice on: Ждут ответа counts the asks and the warnings, Итоги the results at its end; opened, the asks
+  come first, then the warnings, then the results, and the chips of the missed sessions show only then. An error and
+  the rule warning of the change just made are not folded.
+  Why: the 15 Dec review, the calendar pushed below the fold (`2026-12-15-v2-final-ux-design.md`).
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
+- **LOOP-calendar-room** (holds) From 1024 px the runway's line stands beside the plan's name and the calendars share
+  the line of the bar's actions, so at 1024×768 the week starts within 240 px of the page's top and shows six hours or
+  more under the app's bar.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheCalendarKeepsItsRoom"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneBarOnTheGrid"
+- **LOOP-ask-plain** (holds) An ask on the attention row has plain buttons only: none is filled.
+  Pin: `modules/planner/src/pages/planner/ui/SickBar.stories.tsx` "export const NeitherAnswerIsFilled"
+
 ## Results apart
 
-- **LOOP-results-apart** (holds) Last week's result and a finished module's take one line above Ждут ответа and are
-  not counted in it.
+- **LOOP-results-apart** (holds) Last week's result and a finished module's are folded at the end of the attention row,
+  after what waits, and are not counted in Ждут ответа.
   Why: the motivation research, M2: "Ждут ответа holds what needs an answer."
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
 - **LOOP-results-week** (holds) The week's result gives last week's done of planned hours and module goals met,

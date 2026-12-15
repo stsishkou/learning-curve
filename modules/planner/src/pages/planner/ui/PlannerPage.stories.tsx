@@ -282,7 +282,7 @@ export const ShellGivesWayOnAShortWindow: Story = {
     await expect(body && getComputedStyle(body).minHeight).toBe('360px')
     const notices = region(canvasElement, 'notices')
     await expect(notices && getComputedStyle(notices).overflowY).toBe('auto')
-    await expect(notices && getComputedStyle(notices).maxHeight).toBe('30%')
+    await expect(notices && getComputedStyle(notices).maxHeight).toBe('40%')
   },
 }
 
@@ -1227,8 +1227,8 @@ const row = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>
 
 /**
  * Everything that drives the calendar is one bar that touches it: the view, the period, the zoom, and the work week
- * and the whole day in its display menu. The calendars are one line above it, and what waits for an answer is above
- * them both. The week's bar keeps to one line, so the calendar starts where it does in every other view.
+ * and the whole day in its display menu. The calendars have no row of their own: they share the line of the actions,
+ * and what waits for an answer is above the bar. The bar keeps to two lines.
  */
 export const OneBarOnTheGrid: Story = {
   globals: DESKTOP,
@@ -1242,17 +1242,21 @@ export const OneBarOnTheGrid: Story = {
     await expect(bar.getByRole('button', { name: m.view_week() })).toHaveAttribute('aria-pressed', 'true')
     await expect(bar.getByRole('button', { name: m.zoom_in() })).toBeVisible()
     await expect(bar.getByRole('button', { name: m.go_today() })).toBeVisible()
-    await expect(controls.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await expect(controls.getBoundingClientRect().height).toBeLessThanOrEqual(96)
     await userEvent.click(bar.getByRole('button', { name: m.calendar_display() }))
     const menu = within(await bar.findByRole('menu', { name: m.calendar_display() }))
     await waitFor(() => expect(menu.getByRole('menuitemcheckbox', { name: new RegExp(m.work_week()) })).toBeVisible())
     await expect(menu.getByRole('menuitemcheckbox', { name: new RegExp(m.full_day()) })).toBeVisible()
     await userEvent.keyboard('{Escape}')
-    await expect(top(notices)).toBeLessThanOrEqual(top(filters))
-    await expect(top(filters)).toBeLessThan(top(controls))
+    await expect(top(notices)).toBeLessThanOrEqual(top(controls))
+    await expect(controls.contains(filters)).toBe(true)
+    // The calendars stand on the line of the actions: their middles are level with New event's.
+    const event = bar.getByRole('button', { name: m.event() }).getBoundingClientRect()
+    const line = filters.getBoundingClientRect()
+    await expect(Math.abs(line.top + line.height / 2 - (event.top + event.height / 2))).toBeLessThanOrEqual(4)
     await expect(top(body) - controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(16)
     // One line of calendars, however many there are: it scrolls sideways instead of pushing the calendar down.
-    await expect(filters.getBoundingClientRect().height).toBeLessThanOrEqual(48)
+    await expect(line.height).toBeLessThanOrEqual(48)
     await expect(within(filters).getByRole('button', { name: 'Gemini Certs' })).toBeVisible()
   },
 }
@@ -1274,8 +1278,9 @@ const clockAt = (minsk: number) => () => {
 const FORTNIGHT_ON = fixtureNow + 13 * DAY
 
 /**
- * Several things waiting for an answer take one line until it is opened; one alone is shown as it is. Last week's
- * result stands above them, apart and not counted.
+ * Everything that waits, warns or reports takes one line until it is opened: Ждут ответа counts the asks and the
+ * warnings, the results stand at its end and are not counted. Opened, the results come after what waits, and the
+ * chips of the missed sessions show only then.
  */
 export const NoticesFoldIntoOneLine: Story = {
   globals: DESKTOP,
@@ -1285,15 +1290,43 @@ export const NoticesFoldIntoOneLine: Story = {
     if (!notices) throw new Error('no notices')
     const fold = await within(notices).findByRole('button', { expanded: false })
     await expect(fold).toHaveTextContent(m.unlogged_bar({ count: unlogged.length }))
+    await expect(fold).toHaveTextContent(m.attention_results({ count: 2 }))
     await expect(within(notices).queryByRole('button', { name: m.unlogged_fill() })).toBeNull()
+    await expect(within(notices).queryByRole('region', { name: m.results_label() })).toBeNull()
+    await expect(within(notices).queryByText(m.backlog_hint())).toBeNull()
     await expect(fold.getBoundingClientRect().height).toBeLessThanOrEqual(44)
-    const results = within(notices).getByRole('region', { name: m.results_label() })
-    await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
-    await expect(results.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    await expect(fold).not.toHaveTextContent(m.week_result_review())
     await userEvent.click(fold)
     await expect(fold).toHaveAttribute('aria-expanded', 'true')
-    await expect(within(notices).getByRole('button', { name: m.unlogged_fill() })).toBeVisible()
+    const fill = within(notices).getByRole('button', { name: m.unlogged_fill() })
+    await expect(fill).toBeVisible()
+    const results = within(notices).getByRole('region', { name: m.results_label() })
+    await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
+    await expect(fill.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await expect(within(notices).getByText(m.backlog_hint())).toBeVisible()
+  },
+}
+
+/**
+ * In the narrowest window with a side column the calendar keeps its room whatever waits: the plan's name with the
+ * runway beside it, one line of what waits, a bar of two lines, and the week under them, with six hours and more in
+ * sight under the app's bar.
+ */
+export const TheCalendarKeepsItsRoom: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  beforeEach: clockAt(FORTNIGHT_ON),
+  play: async ({ canvasElement }) => {
+    const heading = region(canvasElement, 'heading')
+    const body = region(canvasElement, 'body')
+    if (!heading || !body) throw new Error('a part of the page is missing')
+    await within(region(canvasElement, 'notices') ?? canvasElement).findByRole('button', { expanded: false })
+    const runway = within(heading).getByRole('region', { name: /./ })
+    await expect(Math.abs(top(runway) - top(heading))).toBeLessThanOrEqual(12)
+    const page = heading.parentElement
+    if (!page) throw new Error('no page')
+    await expect(top(body) - top(page)).toBeLessThanOrEqual(240)
+    // The app's bar takes 52 px above the page; an hour of the grid is 56 px.
+    const sightHours = (window.innerHeight - 52 - top(body) - 60) / 56
+    await expect(sightHours).toBeGreaterThanOrEqual(6)
   },
 }
 
@@ -1328,6 +1361,7 @@ export const WeekResultClosedAsSeen: Story = {
   play: async ({ canvasElement }) => {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
+    await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
     const results = await within(notices).findByRole('region', { name: m.results_label() })
     await userEvent.click(within(results).getByRole('button', { name: m.week_result_seen() }))
     await expect(within(notices).queryByRole('button', { name: m.week_result_review() })).toBeNull()

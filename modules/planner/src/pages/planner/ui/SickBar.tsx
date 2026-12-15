@@ -31,7 +31,8 @@ export function SickBar({ name, busy, error, onStill, onBack }: Props) {
       <Button type="button" onClick={onBack}>
         {m.sick_bar_back()}
       </Button>
-      <Button primary type="button" disabled={busy} onClick={onStill}>
+      {/* A question among others on the attention row, so as loud as its other answer. */}
+      <Button type="button" disabled={busy} onClick={onStill}>
         {m.sick_bar_still()}
       </Button>
     </div>

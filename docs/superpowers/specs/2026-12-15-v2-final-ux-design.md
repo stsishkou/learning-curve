@@ -201,9 +201,10 @@ change preview's head and «Лучшие часы». Each in ru, en, es.
 
 ## Rules
 
-- LOOK-outcome changes for R3, with LOOK-waiting-neutral new; LOOK-missed-word keeps «не отмечено»; LOOK-words new for
-  R1; LOOK-red-hue new for 5a. RB words in `docs/specs/rebalance.md` for R2. SL rules for the tick dialog (R4, 7, 8)
-  in `docs/specs/session-loop.md`.
+- The look spec (`docs/specs/look.md`): the outcome rule changes for R3 with a new rule for the neutral waiting
+  outcome, the missed-word rule keeps «не отмечено», a new rule names the words of R1, and a new rule keeps course
+  colours out of the now line's hue (5a). The re-balance spec for R2's word. The session loop spec for the attention
+  row, the tick dialog (R4, 7) and the one announcement (8).
 
 ## Calls made in this design, for the owner to check
 

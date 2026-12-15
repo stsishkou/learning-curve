@@ -128,7 +128,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
     if (!onConfigure) return null
     return (
       <section
-        className="mt-5 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:px-5 print:hidden"
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:px-5 print:hidden"
         aria-label={m.countdown_title()}
       >
         <p className="mr-auto text-[14px] text-muted">
@@ -232,7 +232,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
   if (!open) {
     return (
       <section
-        className="mt-3 mb-3 flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
+        className="flex items-center gap-x-3 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-3.5 max-md:flex-wrap md:pl-5 print:hidden"
         style={calendarColor(calendar.color)}
         aria-label={m.runway_label({ name: calendar.name })}
       >
@@ -306,7 +306,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
 
   return (
     <section
-      className="relative mt-5 mb-4 grid grid-cols-[minmax(0,1fr)] items-center gap-x-7 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:grid-cols-[auto_1fr] md:px-5 md:pt-[18px] md:pb-4 print:hidden"
+      className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-7 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:grid-cols-[auto_1fr] md:px-5 md:pt-[18px] md:pb-4 print:hidden"
       style={calendarColor(calendar.color)}
       aria-label={m.runway_label({ name: calendar.name })}
     >

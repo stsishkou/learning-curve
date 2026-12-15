@@ -98,7 +98,7 @@ in `docs/specs/session-loop.md`.
 - **REW-finish-where** (holds) The card shows under the close strip in the day card, in Focus under the line its
   Finish writes, and with the results (LOOP-results-apart) while the day card is off; Focus shows only a finish made
   there.
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "...(!side.next && finishes.shown.length ? [{ key: 'finish', row: finishCards(false, '') }] : []),"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "{ key: 'finish', title: m.attention_finish({ count: finishes.shown.length }), bar: finishCards(false, '') }"
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.tsx` "const finishes = useCourseFinish(plan, now, { arrived: false })"
 - **REW-finish-arrived** (holds) A course found finished when the page loads shows its card without the burst, and
   only when its last day is within the last 7 days.
