@@ -213,12 +213,15 @@ export const NoDateSaysWhy: Story = {
 const unranged = fixtureWorked([1, 0, 0, 0])
 
 /**
- * Three of four worked weeks got nothing done: the deadline keeps its date and verdict, and the tile says why the
- * forecast has no range (SC-forecast-no-range).
+ * Three of four worked weeks got nothing done: the deadline keeps its date and verdict, and the tile marks that the
+ * forecast has no range in two words, leaving the reason to the card, so a phone keeps the note short
+ * (SC-forecast-no-range).
  */
 export const NoRangeSaysWhy: Story = {
   args: { plan: unranged, stats: planStats(unranged, fixtureWorkedNow), now: fixtureWorkedNow },
+  globals: { viewport: { value: 'phone390', isRotated: false } },
   play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBeLessThan(400)
     const target = countdown(unranged, fixtureWorkedNow)
     if (!target) throw new Error('the fixture has a deadline')
     const { finish } = paceForecast(unranged, fixtureWorkedNow, target.calendar)
@@ -230,5 +233,8 @@ export const NoRangeSaysWhy: Story = {
     await expect(shown).toBeVisible()
     const verdict = gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time()
     await expect(shown.textContent.startsWith(verdict)).toBe(true)
+    await expect(within(canvasElement).queryByText(m.dash_forecast_no_range_card(), { exact: false })).toBeNull()
+    const lines = shown.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(shown).lineHeight)
+    await expect(Math.round(lines)).toBeLessThanOrEqual(4)
   },
 }

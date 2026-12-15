@@ -427,8 +427,8 @@ const unranged = fixtureWorked([1, 0, 0, 0])
 
 /**
  * Of four worked weeks only the first got its plan done: the date is the mean's, a quarter of each week, but a future
- * that draws only the empty weeks never ends, so there is no range, and each row says why in its place
- * (SC-forecast-no-range).
+ * that draws only the empty weeks never ends, so there is no range. The card says why once, above the rows, and each
+ * row keeps its date without a range (SC-forecast-no-range).
  */
 export const NoRangeSaysWhy: Story = {
   args: { plan: unranged, now: fixtureWorkedNow },
@@ -441,9 +441,16 @@ export const NoRangeSaysWhy: Story = {
     for (const id of open) {
       await expect(finishRange(args.plan, fixtureWorkedNow, { calendar: id })).toMatchObject({ beyond: true })
       const row = courseRow(canvasElement, args.plan, id)
-      await expect(row.getByText(m.dash_forecast_no_range())).toBeVisible()
+      const { finish } = paceForecast(args.plan, fixtureWorkedNow, id)
+      await expect(row.getByText(fmtShort(finish ?? 0))).toBeVisible()
+      await expect(row.queryByText(m.dash_forecast_no_range_card())).toBeNull()
       await expect(row.queryByText(/50\s?%/)).toBeNull()
     }
-    await expect(canvasElement.querySelectorAll('[data-no-range]')).toHaveLength(open.length)
+    const reason = within(canvasElement).getByText(m.dash_forecast_no_range_card())
+    await expect(reason).toBeVisible()
+    await expect(canvasElement.querySelectorAll('[data-no-range]')).toHaveLength(1)
+    await expect(reason.compareDocumentPosition(within(canvasElement).getByRole('table'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   },
 }

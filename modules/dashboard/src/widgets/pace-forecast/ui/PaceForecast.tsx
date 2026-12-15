@@ -252,6 +252,12 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
           {noDateLine(week)}
         </p>
       )}
+      {/* Like a missing date, a missing range has the plan's reason: said once, and the rows keep their dates. */}
+      {rows.some((row) => !undated(row.forecast) && ranges.get(row.course.calendar.id)?.beyond) && (
+        <p className="mb-3 text-[13px] text-muted" data-no-range>
+          {m.dash_forecast_no_range_card()}
+        </p>
+      )}
       {/* Narrower than 560 px, the pace and what is left fold under each row, so По плану and Прогноз stay in view. */}
       <div className="@container overflow-x-auto">
         <table className={`${DATA_TABLE} @min-[560px]:min-w-[560px]`}>
@@ -318,16 +324,10 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                             <Verdict gap={gap} target={target !== null} />
                           </span>
                         )}
-                        {range?.beyond ? (
-                          <span className="block text-[12px] text-muted" data-no-range>
-                            {m.dash_forecast_no_range()}
+                        {range && !range.beyond && (
+                          <span className="block text-[12px] text-muted">
+                            {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
                           </span>
-                        ) : (
-                          range && (
-                            <span className="block text-[12px] text-muted">
-                              {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
-                            </span>
-                          )
                         )}
                         <Basis basis={forecast.basis} />
                         {target && (
