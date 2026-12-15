@@ -16,7 +16,7 @@ import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } f
 import { useState, type ReactNode } from 'react'
 
 import type { SessionActions } from '../../../shared/lib'
-import { DoneMark, MissedMark, MoveResult, SessionBrief, type MoveOutcome } from '../../../shared/ui'
+import { DoneMark, MissedMark, MoveResult, SessionBrief, WaitingMark, type MoveOutcome } from '../../../shared/ui'
 import { closeLine, DayClose } from './DayClose'
 
 interface Props {
@@ -225,7 +225,7 @@ export function NowNext({
           {todays.length === 0 && <p className="mt-1.5 text-[13px] text-muted">{m.today_none()}</p>}
           <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {todays.map((o) => {
-              const state = outcomeOf(o, now)
+              const state = outcomeOf(o, now, plan.meta.studyTime)
               const menu = menuOf(o, state)
               const closed = state === 'done' || state === 'skipped'
               const quiet = closed ? 'text-muted' : ''
@@ -270,6 +270,8 @@ export function NowNext({
                       {state === 'done' && <DoneMark unlogged={false} className="inline-block" />}
                       {state === 'missed' ? (
                         <MissedMark />
+                      ) : state === 'waiting' ? (
+                        <WaitingMark />
                       ) : state === 'skipped' ? (
                         m.skipped_mark()
                       ) : state === 'now' ? (

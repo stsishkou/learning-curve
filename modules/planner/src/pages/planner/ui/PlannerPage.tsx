@@ -27,6 +27,7 @@ import {
   shownPlan,
   startOfDay,
   startOfMonth,
+  studyDayPassed,
   toLocalString,
   ymd,
   zoneShift,
@@ -569,7 +570,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       now === null
         ? []
         : plan.events
-            .filter((e) => isSession(e) && !e.done && parseLocal(e.end) < now)
+            // A session ended on the study day still under way waits for its mark and is not overdue yet.
+            .filter(
+              (e) =>
+                isSession(e) &&
+                !e.done &&
+                parseLocal(e.end) < now &&
+                studyDayPassed(parseLocal(e.start), now, plan.meta.studyTime),
+            )
             .toSorted((a, b) => a.start.localeCompare(b.start)),
     [plan, now],
   )

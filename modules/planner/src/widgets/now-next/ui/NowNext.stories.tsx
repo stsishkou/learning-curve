@@ -318,10 +318,11 @@ const at = (hour: number, title: string, done: boolean, skipped: boolean): Occur
 const evening = [...at(8, 'Kept', true, false), ...at(10, 'Passed', true, true), ...at(12, 'Forgotten', false, false)]
 
 /**
- * Late in the day the list under Сегодня reads the outcomes apart: ✓ for done, the word for skipped in grey, a red
- * ring and «не отмечено» for missed. Done and skipped titles are grey, none struck through.
+ * Late in the day the list under Сегодня reads the outcomes apart: ✓ for done, the word for skipped in grey, and for a
+ * session ended unticked «ждёт отметки» in grey: its study day is not over, so it is not red yet. Done and skipped
+ * titles are grey, none struck through.
  */
-export const TodayKeptSkippedAndMissed: Story = {
+export const TodayKeptSkippedAndWaiting: Story = {
   args: { upcoming: evening, now: today + 23 * HOUR },
   play: async ({ canvas }) => {
     if (!base) throw new Error('no session today')
@@ -335,12 +336,10 @@ export const TodayKeptSkippedAndMissed: Story = {
     }
     await expect(row('Kept')).toHaveTextContent('✓')
     const skipped = within(row('Passed')).getByText(m.skipped_mark())
-    const missed = row('Forgotten').querySelector<HTMLElement>('[data-missed]')
-    await expect(missed).toHaveTextContent(m.missed())
-    await expect(missed && getComputedStyle(missed).color).not.toBe(getComputedStyle(skipped).color)
-    await expect(getComputedStyle(canvas.getByText('Forgotten')).color).not.toBe(
-      getComputedStyle(canvas.getByText('Passed')).color,
-    )
+    const waiting = row('Forgotten').querySelector<HTMLElement>('[data-waiting]')
+    await expect(waiting).toHaveTextContent(m.waiting_mark())
+    await expect(waiting && getComputedStyle(waiting).color).toBe(getComputedStyle(skipped).color)
+    await expect(row('Forgotten').querySelector('[data-missed], [data-red]')).toBeNull()
   },
 }
 

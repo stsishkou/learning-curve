@@ -41,6 +41,7 @@ import {
   DayMarks,
   DoneMark,
   MissedMark,
+  WaitingMark,
   otherStyle,
   otherTitle,
   PickedMark,
@@ -397,7 +398,7 @@ export function MonthGrid({
                       </div>
                     )
                   const state = threadState(o)
-                  const outcome = outcomeOf(o, now)
+                  const outcome = outcomeOf(o, now, plan.meta.studyTime)
                   const joins = chains.has(o.uid)
                   const isPicked = pickedKeys.has(eventKey(o))
                   return (
@@ -535,7 +536,11 @@ export function MonthGrid({
               width: drag.width,
             }}
           >
-            <ChipBody o={drag.o} group={groups.get(groupKey(drag.o))} outcome={outcomeOf(drag.o, now)} />
+            <ChipBody
+              o={drag.o}
+              group={groups.get(groupKey(drag.o))}
+              outcome={outcomeOf(drag.o, now, plan.meta.studyTime)}
+            />
           </div>
         )}
       </div>
@@ -576,6 +581,7 @@ function ChipBody({
       )}
       {outcome === 'done' && <DoneMark unlogged={doneWithoutTime(o)} className="flex-none text-[11px]" />}
       {outcome === 'missed' && <MissedMark compact className="flex-none text-[11px]" />}
+      {outcome === 'waiting' && <WaitingMark compact />}
       {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
       <span className="min-w-0 truncate">
         {topic}

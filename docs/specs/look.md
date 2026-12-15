@@ -31,8 +31,17 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
 
 ## Outcomes
 
-- **LOOK-outcome** (holds) An event's outcome is skipped when it is ticked skipped, done when ticked done, missed when it is a session whose end is at or before now, now while it runs, and ahead otherwise; without a clock nothing is missed or now.
-  Pin: `packages/plan-domain/src/core/outcome.test.ts` "a session neither done nor skipped is missed once its end has passed"
+- **LOOK-outcome** (holds) An event's outcome is skipped when it is ticked skipped, done when ticked done, now while it runs, and for a session ended unticked waiting while its study day lasts and missed once that day is over; anything else is ahead. The study day is the calendar day, or the evening before for a moment after midnight inside a study window that opened then. Without a clock nothing is missed, waiting or now.
+  Pin: `packages/plan-domain/src/core/outcome.test.ts` "a session neither done nor skipped waits for its mark while its study day lasts"
+  Pin: `packages/plan-domain/src/core/outcome.test.ts` "a session neither done nor skipped is missed once its study day has ended"
+  Pin: `packages/plan-domain/src/core/outcome.test.ts` "a study window past midnight keeps the day open until the window closes"
+- **LOOK-waiting-neutral** (holds) A waiting session is drawn as ahead, with «ждёт отметки» in grey where the word for missed would stand (for a screen reader alone in a month chip); it has no red, and it is not in the overdue count, the backlog chips, the missed lanes or the «не сделано» counts.
+  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TodayKeptSkippedAndWaiting"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnEndedSessionWaitsUntilItsDayEnds"
+  Pin: `packages/plan-domain/src/insights/lanes.test.ts` "a session ended earlier on its own study day waits for its mark: open, not missed"
+  Pin: `packages/plan-domain/src/core/outcome.test.ts` "a week counts a session waiting for its mark as not missed until its study day ends"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.tsx` "studyDayPassed(parseLocal(e.start), now, plan.meta.studyTime)"
+  Why: a session ended ten minutes ago read red «не отмечено» while the person was still ticking it (final review, 15 Dec).
 - **LOOK-mark-kept** (holds) In every outcome the mark keeps its derived colour at full strength.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const KeptSkippedAndMissed"
 - **LOOK-done-quiet** (holds) A done session has a grey title without a strikethrough and a ✓ in the colour of done; in the week its edge is 2 px and its fill 6 %.
@@ -40,7 +49,7 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
 - **LOOK-skipped-quiet** (holds) A skipped session has a grey title without a strikethrough and the word for skipped in grey, or, where there is no room, a hollow dot in the course colour; it is never red and never faded by opacity.
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthKeptSkippedAndMissed"
 - **LOOK-missed-loud** (holds) A missed session has a red ring with «!» in it and the word for missed in red, or the ring alone with the word for a screen reader where there is no room; its title stays in ink, and in the week the mark and the word lead the title line and the block has a red outline.
-  Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TodayKeptSkippedAndMissed"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const KeptSkippedAndMissed"
 - **LOOK-missed-shape** (holds) The missed mark has a shape of its own, a ring with «!», which no skipped or course mark has, so missed is not told by colour alone.
   Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const MonthKeptSkippedAndMissed"
 - **LOOK-missed-word** (holds) The word for missed differs from the word for skipped in every language: «не отмечено», "not marked", "sin marcar".

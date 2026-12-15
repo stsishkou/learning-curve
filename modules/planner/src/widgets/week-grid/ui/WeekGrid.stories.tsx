@@ -2271,6 +2271,25 @@ const courseColourOn = (card: HTMLElement) => {
 const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small') ?? card).color
 
 /**
+ * A session ended unticked on the study day still under way waits for its mark: «ждёт отметки» in grey, no red outline
+ * and no red ring. Once its study day ends it is missed.
+ */
+export const AnEndedSessionWaitsUntilItsDayEnds: Story = {
+  args: {
+    items: outcomes,
+    now: forgotten ? forgotten.s + 2 * HOUR_MS : fixtureNow,
+  },
+  play: async ({ canvasElement }) => {
+    if (!forgotten) throw new Error('the week has no past session')
+    const card = cardFor(canvasElement, forgotten)
+    // The card rises in; the word is in sight once it has.
+    await waitFor(() => expect(within(card).getByText(m.waiting_mark())).toBeVisible())
+    await expect(card).not.toHaveAttribute('data-red')
+    await expect(card.querySelector('[data-missed]')).toBeNull()
+  },
+}
+
+/**
  * Done, skipped and missed told apart, none struck through and none faded by opacity. Done: a thin edge in the full
  * course colour, a faint fill, a grey title and ✓. Skipped: a dashed edge and the word in grey, not red. Missed: the
  * edge and fill as ahead, a red outline, and the red mark and «не отмечено» on the title line before an ink title, so
