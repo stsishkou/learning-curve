@@ -54,7 +54,7 @@ const WEEK = 7 * DAY
 
 /** One week against its bar (`docs/specs/rewards.md`). Hours. */
 export interface WeekBar {
-  /** The hours of the week's sessions; a reviewed week's are those its review kept */
+  /** The hours the week planned at its Monday 00:00 when kept, else those its review kept, else its sessions' */
   plan: number
   budget: number
   /** Half of the smaller of the plan and the budget */
@@ -65,7 +65,7 @@ export interface WeekBar {
 }
 
 /**
- * How the week of `monday` stands against its bar (REW-week-bar, REW-week-kept). A session for which `notDone` says
+ * How the week of `monday` stands against its bar (REW-week-bar, REW-week-kept, REW-week-frozen). A session for which `notDone` says
  * so counts as planned but not done: the close of the day asks how the week stood before today's work.
  */
 export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => boolean = () => false): WeekBar {
@@ -82,7 +82,11 @@ export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => b
     doneSessions += 1
   }
   const review = plan.weekNotes?.find((note) => note.week === ymd(monday))
-  const weekPlan = review?.planned ?? planned
+  const kept = plan.weekPlans?.[ymd(monday)]
+  const shown = new Set(plan.calendars.map((c) => c.id))
+  // A week no change has altered since its Monday, or one before such weeks were kept, has the plan its sessions have.
+  const frozen = kept && Object.entries(kept).reduce((sum, [id, hours]) => (shown.has(id) ? sum + hours : sum), 0)
+  const weekPlan = frozen ?? review?.planned ?? planned
   const weekDone = Math.max(done, review?.done ?? 0)
   const budget = weekBudget(plan, monday)
   const bar = Math.min(weekPlan, budget) / 2

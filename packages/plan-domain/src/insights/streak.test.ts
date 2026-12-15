@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 
-import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
+import { applyChange, type PlanChange } from '../core/changes'
+import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
+import { applyEdits, emptyEdits, parseEdits, type PlanEdits } from '../core/edits'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent, WeekNote } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
@@ -166,4 +168,47 @@ test('a plan with no session has no week and no run', () => {
 test('a skipped session is not done hours', () => {
   const skipped = planOf(week(0, 4, 4).map((e, i) => (i < 3 ? { ...e, skipped: true } : e)))
   expect(weekBar(skipped, mondayAt(0))).toMatchObject({ done: 1, met: false })
+})
+
+const skip = (e: PlanEvent): PlanEvent => (e.done === true ? e : { ...e, done: true, skipped: true })
+
+/** The instant of a Minsk wall-clock moment, as `applyChange` takes its clock */
+const instant = (wall: number) => wall - 3 * HOUR
+
+/** Moves the open sessions of week `from` to week `to`, at `at` (Minsk wall clock), one a day from its Monday */
+function moveOn(base: Plan, edits: PlanEdits, from: number, to: number, at: number): PlanEdits {
+  const open = applyEdits(base, edits).plan.events.filter(
+    (e) => isSession(e) && e.done !== true && mondayOf(parseLocal(e.start)) === mondayAt(from),
+  )
+  return open.reduce((sofar, e, i) => {
+    const start = mondayAt(to) + (i % 6) * DAY + (14 + Math.floor(i / 6)) * HOUR
+    const patch = { start: toLocalString(start), end: toLocalString(start + HOUR) }
+    return applyChange(base, sofar, { type: 'event.patch', uid: e.uid, patch }, instant(at))
+  }, edits)
+}
+
+test('sessions of two missed weeks moved on end the run, as skipping them would (REW-week-frozen)', () => {
+  const base = planOf([...week(0, 4, 4), ...week(1, 4, 4), ...week(2, 4), ...week(3, 4)])
+  // Each Monday morning the week before's open sessions go on to the week that has begun.
+  const once = moveOn(base, emptyEdits(), 2, 3, mondayAt(3) + 9 * HOUR)
+  const twice = moveOn(base, once, 3, 4, mondayAt(4) + 9 * HOUR)
+  const moved = weekStreak(applyEdits(base, twice).plan, saturdayOf(4))
+  expect(moved.weeks.map((w) => w.state)).toEqual(['met', 'met', 'spare', 'short', 'empty'])
+  expect(moved.current).toBe(0)
+  const skipped = weekStreak({ ...base, events: base.events.map(skip) }, saturdayOf(4))
+  expect(skipped.weeks.slice(0, 4).map((w) => w.state)).toEqual(['met', 'met', 'spare', 'short'])
+  expect(skipped.current).toBe(moved.current)
+  const stored = JSON.stringify(twice)
+  expect(parseEdits(JSON.parse(stored))).toEqual(twice)
+})
+
+test("a session added after the week's Monday raises no bar; one added before it does (REW-week-frozen)", () => {
+  const base = planOf(week(0, 2, 1))
+  const start = mondayAt(0) + 2 * DAY + 14 * HOUR
+  const event = { calendar: 'c', title: 'Ещё', start: toLocalString(start), end: toLocalString(start + 4 * HOUR) }
+  const add: PlanChange = { type: 'event.add', event: { ...event, description: '', availability: 'busy' } }
+  const late = applyChange(base, emptyEdits(), add, instant(mondayAt(0) + DAY))
+  expect(weekBar(applyEdits(base, late).plan, mondayAt(0))).toMatchObject({ plan: 2, bar: 1, done: 1, met: true })
+  const early = applyChange(base, emptyEdits(), add, instant(mondayAt(0) - DAY))
+  expect(weekBar(applyEdits(base, early).plan, mondayAt(0))).toMatchObject({ plan: 6, bar: 3, met: false })
 })

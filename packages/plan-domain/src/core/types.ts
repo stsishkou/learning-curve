@@ -155,12 +155,17 @@ export interface WeekNote {
   goalsMet: number
 }
 
+/** Hours of sessions a week planned, by calendar id */
+export type WeekPlan = Record<string, number>
+
 export interface Plan {
   meta: PlanMeta
   calendars: PlanCalendar[]
   events: PlanEvent[]
   /** The weeks reviewed so far, in date order */
   weekNotes?: WeekNote[]
+  /** The plan of each begun week a change has altered since, as it stood at its Monday 00:00, by Monday `YYYY-MM-DD` */
+  weekPlans?: Record<string, WeekPlan>
 }
 
 /** Shape check for a plan read from JSON: the bundled database or a file the user opens. */

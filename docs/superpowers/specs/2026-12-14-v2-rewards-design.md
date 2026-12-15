@@ -280,7 +280,8 @@ The streak, the finish card and the close, written `planned` first and moved to 
 | A week's bar is half of min(planned hours, budget); budget lowered by weekdays off | A week overfilled by hand asks only half the budget; a week underfilled by the plan asks little |
 | Done hours are the planned hours of done sessions, not the time logged | A slow week with long sittings on few sessions may not count; the plan's progress is what counts |
 | A week needs at least one done session | A week planned at 30 minutes still needs that session |
-| A reviewed week keeps its review's planned hours; an unreviewed one reads the plan as it is | Moving an unreviewed week's missed sessions on afterwards lowers its bar and can let it count |
+| A reviewed week keeps its review's planned hours; an unreviewed one reads the plan as it is (superseded by the next row) | Moving an unreviewed week's missed sessions on afterwards lowers its bar and can let it count |
+| Ruling (conductor, 15 Dec; M1 Risk): a begun week's plan is the one it held at Monday 00:00; adds after Monday do not raise the bar. Kept as `weekPlans` hours per calendar in the edits by the first change that alters a begun week, not rebuilt from PlanHistory, which keeps 100 steps (the owner's reaches 9 Dec) and is not where `weekStreak` reads | A new course added mid-week asks nothing of that week; weeks begun before this shipped, and a plan whose content is regenerated, still read their sessions as they are; one more field in `edits.json` |
 | A reviewed week's done hours are the more of the review's and the plan's | A session ticked after the review counts for the streak though the review kept fewer hours |
 | The spare is ready at the start, spent only while the run is above 0, back 8 calendar weeks after its week | Two short weeks 8 weeks apart both pass; a short first week costs nothing |
 | A spare week keeps the run without adding to it | The count is weeks met, so a spare is never a free week |

@@ -34,6 +34,14 @@ in `docs/specs/session-loop.md`.
 - **REW-week-kept** (holds) A week with a review kept measures its bar by the week's plan its review kept, so its
   missed sessions moved on later do not lower it.
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a reviewed week keeps the plan its review kept, and never fewer done hours (REW-week-kept)"
+- **REW-week-frozen** (holds) A begun week's plan is what it held at its Monday 00:00: the first change that alters
+  the week after that keeps it (`weekPlans` in the edits, by calendar), so sessions moved out do not lower its bar and
+  sessions added or moved in do not raise it, though what is done there counts; a week no change has altered since its
+  Monday, or one begun before plans were kept, reads its sessions as they are.
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "sessions of two missed weeks moved on end the run, as skipping them would (REW-week-frozen)"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a session added after the week's Monday raises no bar; one added before it does (REW-week-frozen)"
+  Why: `docs/motivation-research.md` M1, Risk: "freeze it at Monday 00:00 for that week"; the conductor's ruling, 15
+  Dec, after review: adds after Monday do not raise the bar.
 - **REW-week-empty** (holds) A week whose week's plan is 0 or a budget of 0 neither adds to the run nor ends it.
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week with nothing planned, or no budget, neither adds to the run nor ends it (REW-week-empty)"
 - **REW-week-open** (holds) The current week adds to the run once it is met and never ends it.
