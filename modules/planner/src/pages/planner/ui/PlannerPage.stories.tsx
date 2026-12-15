@@ -2264,7 +2264,7 @@ export const AStoredChangeIsNotWorkedOutAgain: Story = {
     const block = canvasElement.querySelector<HTMLElement>('[data-proposed]')
     if (!block) throw new Error('no moved block')
     const uid = block.dataset.proposed ?? ''
-    const top = block.style.top
+    const shownAt = block.style.top
     const seen: string[] = []
     let watching = true
     const watch = () => {
@@ -2277,7 +2277,7 @@ export const AStoredChangeIsNotWorkedOutAgain: Story = {
     await userEvent.click(within(side).getByRole('button', { name: m.reschedule_apply() }))
     await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
     watching = false
-    await expect(new Set(seen)).toEqual(new Set([top]))
+    await expect(new Set(seen)).toEqual(new Set([shownAt]))
     await expect(args.plan.changeOver).toHaveBeenCalledWith(expect.anything(), 'r0')
   },
 }
@@ -2287,6 +2287,8 @@ export const AStoredChangeIsNotWorkedOutAgain: Story = {
  * says the plan changed and **Пересчитать** brings back the form, worked out again on the plan as it is now. When
  * the page has not seen the write yet, the server refuses it and the panel says the same.
  */
+const rename = (title: string): PlanChange => ({ type: 'plan.rename', title })
+
 export const AChangeOverAnOlderPlanIsWorkedOutAgain: Story = {
   globals: DESKTOP,
   args: {
@@ -2296,20 +2298,20 @@ export const AChangeOverAnOlderPlanIsWorkedOutAgain: Story = {
   render: (args) => <Host {...args} keeps />,
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const panel = async () =>
+    const sidePanel = async () =>
       waitFor(() => {
         const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
         if (!found) throw new Error('no side')
         return found
       })
-    const rename = (title: string): PlanChange => ({ type: 'plan.rename', title })
-    const apply = async () => userEvent.click(within(await panel()).getByRole('button', { name: m.reschedule_apply() }))
+    const apply = async () =>
+      userEvent.click(within(await sidePanel()).getByRole('button', { name: m.reschedule_apply() }))
     const sayStale = async () => {
-      await waitFor(async () => expect(within(await panel()).getByText(m.preview_stale())).toBeVisible())
-      await expect(within(await panel()).queryByRole('button', { name: m.reschedule_apply() })).toBeNull()
+      await waitFor(async () => expect(within(await sidePanel()).getByText(m.preview_stale())).toBeVisible())
+      await expect(within(await sidePanel()).queryByRole('button', { name: m.reschedule_apply() })).toBeNull()
     }
     const workOutAgain = async () => {
-      await userEvent.click(within(await panel()).getByRole('button', { name: m.preview_recompute() }))
+      await userEvent.click(within(await sidePanel()).getByRole('button', { name: m.preview_recompute() }))
       await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
       await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
     }
@@ -2324,7 +2326,7 @@ export const AChangeOverAnOlderPlanIsWorkedOutAgain: Story = {
     // Seen by the page while shown: the panel says so before anything is sent.
     elsewhere.write?.(rename('Read again'))
     await userEvent.click(body.getByRole('button', { name: m.reschedule_show() }))
-    await panel()
+    await sidePanel()
     elsewhere.write?.(rename('Marked elsewhere again'))
     await sayStale()
     await expect(args.plan.changeOver).toHaveBeenCalledTimes(1)
