@@ -28,7 +28,7 @@ in `docs/specs/session-loop.md`.
 - **REW-week-bar** (holds) A week counts toward the run when it is met; its bar never exceeds half its budget, which
   each weekday off lowers by a fifth.
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week counts toward the run once half of its plan is done (REW-week-bar)"
-  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week needs one done session at least, however small its bar (REW-week-bar)"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week needs a done session, however small its bar; hours a review kept stand for theirs (REW-week-bar)"
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week's bar is never more than half its budget, which a weekday off lowers by a fifth (REW-week-bar)"
   Why: the owner, 14 Dec (D10): "Streak minimum is half the week's planned hours".
 - **REW-week-kept** (holds) A week with a review kept measures its bar by the week's plan its review kept, so its

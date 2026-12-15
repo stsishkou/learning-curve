@@ -71,7 +71,6 @@ export interface WeekBar {
 export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => boolean = () => false): WeekBar {
   let planned = 0
   let done = 0
-  let doneSessions = 0
   for (const event of plan.events) {
     if (!isSession(event)) continue
     const start = parseLocal(event.start)
@@ -79,7 +78,6 @@ export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => b
     planned += plannedHours(event)
     if (!isDone(event) || notDone(event)) continue
     done += plannedHours(event)
-    doneSessions += 1
   }
   const review = plan.weekNotes?.find((note) => note.week === ymd(monday))
   const kept = plan.weekPlans?.[ymd(monday)]
@@ -95,7 +93,8 @@ export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => b
     budget,
     bar,
     done: weekDone,
-    met: bar > 0 && weekDone >= bar && (doneSessions > 0 || weekDone > 0),
+    // Done hours past a bar above 0 are a done session's, or a review's that counted one.
+    met: bar > 0 && weekDone >= bar,
   }
 }
 

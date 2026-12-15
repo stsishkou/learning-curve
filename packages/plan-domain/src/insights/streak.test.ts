@@ -86,9 +86,15 @@ test('a week counts toward the run once half of its plan is done (REW-week-bar)'
   expect(weekStreak(planOf([...week(0, 6, 3), ...week(1, 4, 2)]), saturdayOf(1)).current).toBe(2)
 })
 
-test('a week needs one done session at least, however small its bar (REW-week-bar)', () => {
-  const half = planOf([sessionAt('h', mondayAt(0) + 10 * HOUR, { end: toLocalString(mondayAt(0) + 10.5 * HOUR) })])
-  expect(weekBar(half, mondayAt(0))).toMatchObject({ bar: 0.25, done: 0, met: false })
+test('a week needs a done session, however small its bar; hours a review kept stand for theirs (REW-week-bar)', () => {
+  const end = toLocalString(mondayAt(0) + 10.5 * HOUR)
+  const half = (extra: Partial<PlanEvent> = {}) => [sessionAt('h', mondayAt(0) + 10 * HOUR, { end, ...extra })]
+  expect(weekBar(planOf(half()), mondayAt(0))).toMatchObject({ bar: 0.25, done: 0, met: false })
+  expect(weekBar(planOf(half({ done: true })), mondayAt(0))).toMatchObject({ bar: 0.25, done: 0.5, met: true })
+  expect(weekBar(planOf(half({ done: true, skipped: true })), mondayAt(0))).toMatchObject({ done: 0, met: false })
+  // Ticked when the week was reviewed and opened again since: the review's done hours still count.
+  const reopened = planOf(half(), { weekNotes: [note(0, 0.5, 0.5)] })
+  expect(weekBar(reopened, mondayAt(0))).toMatchObject({ bar: 0.25, done: 0.5, met: true })
 })
 
 test("a week's bar is never more than half its budget, which a weekday off lowers by a fifth (REW-week-bar)", () => {
