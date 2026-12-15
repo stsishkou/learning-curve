@@ -171,7 +171,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
             </ol>
           </details>
 
-          <h3 className="mt-5 text-[13.5px] font-semibold">{m.dash_best_title()}</h3>
+          <h4 className="mt-5 text-[13.5px] font-semibold">{m.dash_best_title()}</h4>
           <div className="mt-2 overflow-x-auto">
             <table className={`${DATA_TABLE} min-w-[420px]`}>
               <thead>
