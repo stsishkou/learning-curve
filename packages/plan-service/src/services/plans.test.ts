@@ -316,3 +316,19 @@ test('apply and travel tell afterSave once they saved; a write that fails does n
   await plans.apply(LOCAL_ACTOR, [rename('Y')])
   expect(afterSave).toHaveBeenCalledTimes(2)
 })
+
+test('changes worked out on a view are stored over its revision, and refused as stale once the plan moved on', async () => {
+  const ports = createMemoryPorts()
+  const { plans } = createPlanServices(ports)
+  const seen = value(await plans.view(LOCAL_ACTOR))
+  expect(seen.revision).toEqual(expect.any(String))
+  const stored = value(await plans.apply(LOCAL_ACTOR, [rename('Over its view')], { over: seen.revision }))
+  expect(stored.plan.meta.title).toBe('Over its view')
+  expect(stored.revision).not.toBe(seen.revision)
+  expect(stored.revision).toBe(value(await plans.view(LOCAL_ACTOR)).revision)
+
+  const before = await storedPlan(ports)
+  const late = await plans.apply(LOCAL_ACTOR, [rename('Too late')], { over: seen.revision })
+  expect(late).toEqual({ ok: false, error: { kind: 'stale' } })
+  expect(await storedPlan(ports)).toEqual(before)
+})

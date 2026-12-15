@@ -45,6 +45,12 @@ export function parseChanges(input: unknown): PlanChange[] {
   return input.map(parseChange)
 }
 
+/** The changes of a preview with the revision of the plan they were worked out on. */
+export function parseChangesOver(input: unknown): { changes: PlanChange[]; over: string } {
+  const { changes, over } = fields(input)
+  return { changes: parseChanges(changes), over: text(over, 'The revision') }
+}
+
 /** A step of the history to move to: a whole number from 0. */
 export function parseCursor(input: unknown): number {
   if (typeof input !== 'number' || !Number.isInteger(input) || input < 0) throw new Error('A step is required')

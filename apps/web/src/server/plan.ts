@@ -1,5 +1,5 @@
 import { parseChange, type PlanView } from '@lc/plan-domain'
-import { parseChanges, parseCursor, type PlanRevision } from '@lc/plan-service'
+import { failureMessage, parseChanges, parseChangesOver, parseCursor, type PlanRevision } from '@lc/plan-service'
 import { createServerFn } from '@tanstack/react-start'
 
 import { actorOf } from './actor'
@@ -25,6 +25,19 @@ export const savePlanChange = createServerFn({ method: 'POST' })
 export const savePlanChanges = createServerFn({ method: 'POST' })
   .validator(parseChanges)
   .handler(async ({ data }): Promise<PlanView> => unwrap(await services.plans.apply(actorOf(), data)))
+
+/**
+ * Stores the changes of a preview over the revision of the plan they were worked out on: `stale`, storing nothing,
+ * when the plan was written since. A stale plan is an answer, not an error.
+ */
+export const savePlanChangesOver = createServerFn({ method: 'POST' })
+  .validator(parseChangesOver)
+  .handler(async ({ data }): Promise<'stored' | 'stale'> => {
+    const saved = await services.plans.apply(actorOf(), data.changes, { over: data.over })
+    if (saved.ok) return 'stored'
+    if (saved.error.kind === 'stale') return 'stale'
+    throw new Error(failureMessage(saved.error))
+  })
 
 /** Moves the plan to a point of the history: 0 is before the first change, the number of steps the latest. */
 export const travelPlanHistory = createServerFn({ method: 'POST' })

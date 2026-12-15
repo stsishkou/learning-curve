@@ -9,6 +9,7 @@ import {
   parseCalendarClient,
   parseConnection,
   parseChanges,
+  parseChangesOver,
   parseCursor,
   parseFileRef,
   parseFileRename,
@@ -28,6 +29,20 @@ describe('parseChanges', () => {
     expect(parseChanges([{ type: 'plan.rename', title: ' X ' }])).toEqual([{ type: 'plan.rename', title: 'X' }])
     expect(() => parseChanges([{ type: 'plan.rename' }])).toThrow('title is required')
   })
+})
+
+describe('parseChangesOver', () => {
+  test('reads the changes and the revision they were worked out over', () => {
+    expect(parseChangesOver({ changes: [{ type: 'plan.rename', title: 'X' }], over: 'r1' })).toEqual({
+      changes: [{ type: 'plan.rename', title: 'X' }],
+      over: 'r1',
+    })
+  })
+
+  test.each([[{ changes: [{ type: 'plan.rename', title: 'X' }] }], [{ changes: [], over: 'r1' }], [null]])(
+    'refuses %j',
+    (input) => expect(() => parseChangesOver(input)).toThrow(/required/),
+  )
 })
 
 describe('parseCursor', () => {
