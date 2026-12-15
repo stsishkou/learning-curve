@@ -12,6 +12,9 @@ import { NowNext } from './NowNext'
 const today = startOfDay(fixtureNow)
 const upcoming = occurrences(fixturePlan, today, today + 21 * DAY, new Set()).filter((o) => !o.allDay)
 
+/** Hours as Testing Library reads the page, where a no-break space is a space */
+const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
+
 const meta = {
   title: 'Planner/Widgets/NowNext',
   component: NowNext,
@@ -366,7 +369,9 @@ export const DayClosed: Story = {
     await expect([...strip.querySelectorAll('p')].map((line) => line.textContent)).toEqual(lines)
     await expect(within(strip).queryByRole('button')).toBeNull()
     // Told politely to a screen reader, from a status that was there before the close (REW-close-says)
-    await expect(canvasElement.querySelector('[data-close-status]')).toHaveTextContent(lines[0] ?? '')
+    await expect(canvasElement.querySelector('[data-close-status]')).toHaveTextContent(
+      (lines[0] ?? '').replaceAll('\u00a0', ' '),
+    )
     // Where focus goes when a finish card above is closed (REW-finish-once)
     await expect(canvasElement.querySelector('[data-today-heading]')).toHaveAttribute('tabindex', '-1')
   },
@@ -515,7 +520,7 @@ export const MovedOverTheBudget: Story = {
     await expect(line).toHaveTextContent(
       m.moved_to({ when: `${fmtDay(thursday.s)}, ${hm(thursday.s)}–${hm(thursday.e)}` }),
     )
-    await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
+    await expect(line).toHaveTextContent(m.moved_over_week({ hours: hoursRead(1) }))
     await expect(line).not.toHaveAttribute('data-red')
   },
 }
@@ -536,7 +541,7 @@ export const MovedFromTheHome: Story = {
     await sessionMenu(canvasElement, 'Forgotten')
     await expect(args.actions?.move).toHaveBeenCalledTimes(1)
     const line = moveLine(canvasElement)
-    await expect(line).toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
+    await expect(line).toHaveTextContent(m.moved_over_week({ hours: hoursRead(1) }))
     await expect(Number.parseFloat(getComputedStyle(line).fontSize)).toBeGreaterThanOrEqual(14)
     await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByRole('menu')).toBeNull())
     await touchTargets(canvasElement, 375)
@@ -559,9 +564,9 @@ export const MovedPastTheDayLimit: Story = {
   play: async ({ canvasElement }) => {
     await sessionMenu(canvasElement, 'Forgotten')
     const line = moveLine(canvasElement)
-    await expect(line).toHaveTextContent(m.moved_longer_than_day({ hours: fmtHours(2) }))
-    await expect(line).toHaveTextContent(m.moved_over_day({ hours: fmtHours(1) }))
-    await expect(line).not.toHaveTextContent(m.moved_over_week({ hours: fmtHours(1) }))
+    await expect(line).toHaveTextContent(m.moved_longer_than_day({ hours: hoursRead(2) }))
+    await expect(line).toHaveTextContent(m.moved_over_day({ hours: hoursRead(1) }))
+    await expect(line).not.toHaveTextContent(m.moved_over_week({ hours: hoursRead(1) }))
   },
 }
 

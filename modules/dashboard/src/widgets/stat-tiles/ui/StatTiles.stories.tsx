@@ -27,6 +27,8 @@ import { CARD_ID } from '../../../shared/ui'
 import { StatTiles } from './StatTiles'
 
 const stats = planStats(fixturePlan, fixtureNow)
+/** A message as Testing Library reads the page: a no-break space is a space to it */
+const plain = (text: string) => text.replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Dashboard/Widgets/StatTiles',
@@ -45,7 +47,7 @@ type Story = StoryObj<typeof meta>
  */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(m.dash_days({ count: 28 }))).toBeVisible()
+    await expect(within(canvasElement).getByText(plain(m.dash_days({ count: 28 })))).toBeVisible()
     await expect(
       within(canvasElement).getByText(m.dash_forecast_vs_target_plan({ verdict: m.gap_spare({ count: 6 }) })),
     ).toBeVisible()
@@ -147,9 +149,40 @@ export const BehindThePlan: Story = {
     const hours = (parseLocal(missed.end) - parseLocal(missed.start)) / 3_600_000
     const tile = within(canvasElement).getByText(m.dash_done_vs_plan()).parentElement
     if (!tile) throw new Error('no tile')
-    await expect(within(tile).getByText(`▼ −${m.dash_days({ count: late })}`)).toBeVisible()
-    await expect(within(tile).getByText(m.dash_in_hours({ hours: `−${fmtHours(hours)}` }))).toBeVisible()
+    await expect(within(tile).getByText(plain(`▼ −${m.dash_days({ count: late })}`))).toBeVisible()
+    await expect(within(tile).getByText(plain(m.dash_in_hours({ hours: `−${fmtHours(hours)}` })))).toBeVisible()
     await expect(within(tile).getByRole('button', { name: m.catchup() })).toBeVisible()
+  },
+}
+
+/** Whether the text from the sign to the unit in `element` sits on one line */
+function oneLine(element: HTMLElement, from: string, to: string): boolean {
+  const text = element.firstChild
+  const start = element.textContent.indexOf(from)
+  const end = element.textContent.indexOf(to, start)
+  if (!(text instanceof Text) || start < 0 || end < 0) return false
+  const range = document.createRange()
+  range.setStart(text, start)
+  range.setEnd(text, end + to.length)
+  return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size === 1
+}
+
+/** On a phone, in Spanish, a number never leaves its unit for the next line: «−30 h», «−3 d» stay whole. */
+export const UnitsStayWithTheirNumbers: Story = {
+  ...BehindThePlan,
+  globals: { locale: 'es', viewport: { value: 'phone375', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const tile = within(canvasElement).getByText(m.dash_done_vs_plan()).parentElement
+    if (!tile) throw new Error('no tile')
+    const note = within(tile).getByText(
+      (_, element) => element?.textContent.startsWith(m.dash_in_hours({ hours: '' })) ?? false,
+      { selector: '*:not(:has(*))' },
+    )
+    const days = within(tile).getByText(/^▼/)
+    await expect(note.textContent).toMatch(/−\d+(,\d)?\u00a0h$/)
+    await expect(days.textContent).toMatch(/−\d+\u00a0d$/)
+    await expect(oneLine(note, '−', 'h')).toBe(true)
+    await expect(oneLine(days, '−', 'd')).toBe(true)
   },
 }
 
@@ -166,7 +199,7 @@ function workedNote(): { verdict: string; note: string } {
   const verdict = gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time()
   return {
     verdict,
-    note: m.dash_forecast_vs_target_week({ share: fmtPercent(0.6), verdict }).replaceAll('\u00a0', ' '),
+    note: plain(m.dash_forecast_vs_target_week({ share: fmtPercent(0.6), verdict })),
   }
 }
 

@@ -56,6 +56,9 @@ function burstAnimations(): boolean[] {
   return found
 }
 
+/** Hours as Testing Library reads the page, where a no-break space is a space */
+const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
+
 const meta = {
   title: 'Planner/Features/CourseFinishCard',
   component: CourseFinishCard,
@@ -75,7 +78,7 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     const card = canvas.getByRole('region', { name: m.finish_title() })
     await expect(card).toHaveTextContent('Gemini Certs')
-    await expect(card).toHaveTextContent(m.finish_logged({ time: fmtHours(40.2), factor: fmtFactor(40.2 / 37) }))
+    await expect(card).toHaveTextContent(m.finish_logged({ time: hoursRead(40.2), factor: fmtFactor(40.2 / 37) }))
     await expect(card).toHaveTextContent(
       m.finish_planned_early({ days: m.finish_days({ count: 3 }), date: fmtShort(parseLocal('2026-12-21T00:00')) }),
     )

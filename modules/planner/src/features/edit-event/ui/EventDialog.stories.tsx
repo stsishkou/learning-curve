@@ -81,6 +81,9 @@ const finished = pick((e) => isSession(e) && Boolean(e.done) && e.actual === und
 const MINUTE = 60_000
 const plannedOf = (e: PlanEvent) => Math.round((parseLocal(e.end) - parseLocal(e.start)) / MINUTE)
 
+/** Hours as Testing Library reads the page, where a no-break space is a space */
+const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
+
 const meta = {
   title: 'Planner/Features/EventDialog',
   component: EventDialog,
@@ -446,7 +449,7 @@ export const FreeSlotLongerThanTheDayLimit: Story = {
   play: async ({ canvasElement }) => {
     const dlg = within(dialogOf(canvasElement))
     await userEvent.click(dlg.getByRole('button', { name: m.free_slot_find() }))
-    await waitFor(() => expect(dlg.getByText(m.free_slot_longer({ hours: fmtHours(2) }))).toBeVisible())
+    await waitFor(() => expect(dlg.getByText(m.free_slot_longer({ hours: hoursRead(2) }))).toBeVisible())
     await expect(dlg.queryByText(m.free_slot_none())).toBeNull()
   },
 }
@@ -467,7 +470,7 @@ export const FreeSlotPastFullWeeks: Story = {
     const inside = mondayOf(nowMinsk()) + 14 * DAY + 14 * HOUR
     const text = m.free_slot_inside({ when: `${fmtDay(inside)} ${hm(inside)}–${hm(inside + HOUR)}` })
     await waitFor(() => expect(dlg.getByText(text)).toBeVisible())
-    const sooner = m.free_slot_sooner({ when: '§', hours: fmtHours(16), budget: fmtHours(12) }).split('§')
+    const sooner = m.free_slot_sooner({ when: '§', hours: hoursRead(16), budget: hoursRead(12) }).split('§')
     await expect(dlg.getByText((line) => sooner.every((part) => line.includes(part)))).toBeVisible()
     const moves = dlg.getAllByRole('button', { name: m.free_slot_move() })
     await expect(moves).toHaveLength(2)

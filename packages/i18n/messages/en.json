@@ -36,7 +36,7 @@
   "day_off": "day off",
   "no_events": "No events. Turn on at least one calendar.",
   "no_events_this_week": "No events this week. Turn on calendars above or go to another week.",
-  "hours_short": "{value} h",
+  "hours_short": "{value}\u00a0h",
   "date_day": "{weekday}, {month} {day}",
   "date_short": "{month} {day}",
   "date_weekday_short": [
@@ -558,7 +558,7 @@
   "target_deadline": "to the deadline, {date}",
   "target_planned": "to the planned finish, {date}",
   "dash_deadline": "To the deadline",
-  "dash_days": "{count} d",
+  "dash_days": "{count}\u00a0d",
   "dash_forecast_vs_target": "{verdict} · forecast vs target",
   "dash_forecast_vs_target_plan": "{verdict} · forecast as planned",
   "dash_forecast_vs_target_all": "{verdict} · forecast from every course's records",

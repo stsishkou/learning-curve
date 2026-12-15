@@ -102,7 +102,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           '✓'
         ) : (
           <span className={status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
-            {`${status.days > 0 ? '▲' : '▼'} ${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
+            {`${status.days > 0 ? '▲' : '▼'}\u00a0${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
           </span>
         )}
       </Tile>

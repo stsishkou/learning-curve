@@ -30,6 +30,9 @@ const history: HistoryView = {
   ],
 }
 
+/** Hours as Testing Library reads the page, where a no-break space is a space */
+const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
+
 const meta = {
   title: 'Planner/Features/HistoryDialog',
   component: HistoryDialog,
@@ -96,9 +99,9 @@ export const ShiftsAndRebalance: Story = {
   },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const amount = `+${m.duration_d({ count: 1 })} −${fmtHours(1)}`
+    const amount = `+${m.duration_d({ count: 1 })} −${hoursRead(1)}`
     await waitFor(() => expect(body.getByText(m.history_shifted({ amount, name: 'Gemini Certs' }))).toBeVisible())
-    await expect(body.getByText(m.history_shifted({ amount: `+${fmtHours(0.5)}`, name: m.shift_all() }))).toBeVisible()
+    await expect(body.getByText(m.history_shifted({ amount: `+${hoursRead(0.5)}`, name: m.shift_all() }))).toBeVisible()
     await expect(body.getByText(m.history_rebalanced({ name: 'Gemini Certs' }))).toBeVisible()
   },
 }
