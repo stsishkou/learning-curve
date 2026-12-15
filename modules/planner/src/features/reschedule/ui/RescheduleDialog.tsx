@@ -5,6 +5,7 @@ import {
   deadlineChange,
   deadlineOf,
   parseLocal,
+  queueOrder,
   sameStudyTime,
   shiftTargets,
   type Plan,
@@ -40,7 +41,7 @@ import {
   studyTimeText,
   type ChangePrice,
 } from '../../../shared/ui'
-import { arrange, defaultOrder, keepsUp, moveCourse, severalRequest } from '../model/courses'
+import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
@@ -68,6 +69,8 @@ interface Props {
   rebalance?: Rebalance | undefined
   /** What the dialog opens with, as a drag on the timeline asked */
   preset?: ReschedulePreset | undefined
+  /** Present where the page can open Calendars at the course priority: the hint of several courses links to it */
+  onOpenQueue?: (() => void) | undefined
   onClose: () => void
 }
 
@@ -128,6 +131,7 @@ function RescheduleForm({
   rebalance,
   preset,
   parked = false,
+  onOpenQueue,
   onClose,
 }: Omit<Props, 'from'> & { from: string; open: boolean }) {
   const ids = useId()
@@ -156,6 +160,7 @@ function RescheduleForm({
   const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
   const [keepOutside, setKeepOutside] = useState(false)
   const [saveHours, setSaveHours] = useState(false)
+  const [saveQueue, setSaveQueue] = useState(false)
   // The request the options were asked for with the button: another request has to be asked about again.
   const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
@@ -286,14 +291,26 @@ function RescheduleForm({
     rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
       ? { type: 'plan.studyTime', windows }
       : null
+  const queued = several ? queueWith(plan, order) : []
+  const reordered =
+    queued.join() !==
+    queueOrder(plan)
+      .map((c) => c.id)
+      .join()
+  const queueStep: PlanChange | null = several && reordered && saveQueue ? { type: 'queue.order', ids: queued } : null
   // A re-balance that buys nothing is still the person's to take, but it is not what the dialog leads with.
   const gainless =
-    rebalancing && result !== null && !outcome.working && gainOf(result.report).kind === 'none' && hoursStep === null
+    rebalancing &&
+    result !== null &&
+    !outcome.working &&
+    gainOf(result.report).kind === 'none' &&
+    hoursStep === null &&
+    queueStep === null
   const ready = rebalancing
     ? request !== null &&
       !outcome.working &&
       result?.report.unplaced === 0 &&
-      (moves !== null || deadlineSteps.length > 0 || hoursStep !== null)
+      (moves !== null || deadlineSteps.length > 0 || hoursStep !== null || queueStep !== null)
     : shifting || deadlineSteps.length > 0
 
   function chooseCalendars(next: string[]) {
@@ -312,7 +329,9 @@ function RescheduleForm({
   }
 
   const changesNow = () =>
-    [hoursStep, ...deadlineSteps, rebalancing ? moves : shifting ? shift : null].filter((change) => change !== null)
+    [hoursStep, queueStep, ...deadlineSteps, rebalancing ? moves : shifting ? shift : null].filter(
+      (change) => change !== null,
+    )
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
@@ -516,7 +535,14 @@ function RescheduleForm({
                   const { [id]: _left, ...rest } = paces
                   setPaces(picked === undefined ? rest : { ...rest, [id]: picked })
                 }}
+                onOpenQueue={onOpenQueue}
               />
+              {reordered && (
+                <label className={CHECK}>
+                  <input type="checkbox" checked={saveQueue} onChange={(e) => setSaveQueue(e.target.checked)} />
+                  {m.reschedule_save_queue()}
+                </label>
+              )}
               {room}
               {request && <CourseCards plan={plan} {...outcome} steady={steady} />}
               {request && result && !outcome.working && (

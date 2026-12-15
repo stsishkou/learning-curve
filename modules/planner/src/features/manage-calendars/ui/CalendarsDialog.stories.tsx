@@ -217,7 +217,10 @@ export const MovingTheListLeavesTheQueue: Story = {
   },
 }
 
-/** On a phone the arrows stay 44 px targets, a long name is cut on its row, and nothing scrolls sideways. */
+/**
+ * On a phone the arrows stay 44 px targets, a long name wraps whole on its row, so two courses of one school tell
+ * apart, and nothing scrolls sideways (SC-queue-shown).
+ */
 export const TheQueueOnAPhone: Story = {
   args: {
     plan: {
@@ -231,7 +234,7 @@ export const TheQueueOnAPhone: Story = {
     viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '740px' }, type: 'mobile' } } },
   },
   globals: { viewport: { value: 'phone', isRotated: false } },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const body = canvasElement.ownerDocument.body
     const dialog = within(body)
     const section = await dialog.findByRole('region', { name: m.queue_title() })
@@ -240,11 +243,35 @@ export const TheQueueOnAPhone: Story = {
     await expect(Math.min(...arrows.map((arrow) => arrow.offsetHeight))).toBeGreaterThanOrEqual(44)
     const hidden = within(section).getByText(m.calendar_hidden())
     await waitFor(() => expect(hidden).toBeVisible())
+    for (const id of ['hfllm', 'hfagents', 'pypy']) {
+      const row = section.querySelector<HTMLElement>(`li[data-id="${id}"]`)
+      const course = args.plan.calendars.find((c) => c.id === id)
+      const name = row && course && within(row).getByText(course.name, { exact: false })
+      if (!name) throw new Error(`no row for ${id}`)
+      await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+    }
     const scroller = canvasElement.ownerDocument.querySelector('dialog .overflow-y-auto')
     await expect(scroller?.scrollWidth ?? Infinity).toBeLessThanOrEqual(scroller?.clientWidth ?? 0)
     const box = section.getBoundingClientRect()
     const outside = arrows.map((arrow) => arrow.getBoundingClientRect()).filter((at) => at.right > box.right)
     await expect(outside).toEqual([])
+  },
+}
+
+/**
+ * Opened from Reschedule's link, the dialog opens at the course priority: its title takes the focus, which brings the
+ * section into view below the calendars (SC-queue-from-reschedule).
+ */
+export const OpensAtTheCoursePriority: Story = {
+  args: { at: 'queue' },
+  play: async () => {
+    const title = await within(document.body).findByRole('heading', { name: m.queue_title() })
+    await waitFor(() => expect(title).toHaveFocus())
+    const box = title.closest('dialog')?.querySelector('.overflow-y-auto')?.getBoundingClientRect()
+    if (!box) throw new Error('no scrolling body')
+    const at = title.getBoundingClientRect()
+    await expect(at.top).toBeGreaterThanOrEqual(box.top)
+    await expect(at.bottom).toBeLessThanOrEqual(box.bottom)
   },
 }
 

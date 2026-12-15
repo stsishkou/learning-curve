@@ -24,6 +24,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { queueWith } from '../model/courses'
 import { RescheduleDialog } from './RescheduleDialog'
 
 const FROM = '2026-12-07'
@@ -374,6 +375,41 @@ export const CourseOrderChangesTheRequest: Story = {
 }
 
 /**
+ * The order of this re-balance stands apart from the course priority it starts from: once a row is moved, a tick keeps
+ * it as that priority, in the places of the queue the courses held, stored with the moves (SC-queue-from-reschedule).
+ */
+export const KeepTheOrderAsTheCoursePriority: Story = {
+  args: { rebalance: fn(async () => several()) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    await expect(body.queryByRole('button', { name: m.reschedule_order_queue() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_up({ name: nameOf('pypy') }) }))
+    await userEvent.click(body.getByRole('checkbox', { name: m.reschedule_save_queue() }))
+    const apply = body.getByRole('button', { name: m.reschedule_apply() })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await expect(args.onApply).toHaveBeenCalledWith(
+      expect.arrayContaining([{ type: 'queue.order', ids: queueWith(fixturePlan, ['certs', 'pypy', 'hfllm']) }]),
+    )
+  },
+}
+
+/** Where the page can open Calendars, the hint's words for the course priority are a link to it. */
+export const TheHintLinksToTheCoursePriority: Story = {
+  args: { rebalance: fn(async () => several()), onOpenQueue: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'certs'])
+    const link = await body.findByRole('button', { name: m.reschedule_order_queue() })
+    await userEvent.click(link)
+    await expect(args.onOpenQueue).toHaveBeenCalledOnce()
+  },
+}
+
+/**
  * A course without a deadline goes at its own pace up to its finish of now, or at a rhythm picked in its row: the
  * request asks that rhythm, and going back to As now aims at the finish again.
  */
@@ -383,7 +419,7 @@ export const ARhythmPerCourse: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
     // The dialog grows in from the first frame after it opens: the picks can be over before that frame comes.
-    await waitFor(() => expect(body.getByText(m.reschedule_order_hint())).toBeVisible())
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
     const rhythm = body.getByRole('combobox', { name: rhythmOf('pypy') })
     await userEvent.selectOptions(rhythm, m.reschedule_rhythm_1())
     await waitFor(() =>

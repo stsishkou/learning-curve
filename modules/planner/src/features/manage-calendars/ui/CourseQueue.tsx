@@ -7,6 +7,8 @@ interface Props {
   plan: Plan
   /** Stores one change: true once stored; the dialog shows why when it cannot */
   onChange: (change: PlanChange) => Promise<boolean>
+  /** The title takes the focus when the dialog opens, which scrolls the queue into view: opened from Reschedule */
+  focusTitle?: boolean | undefined
 }
 
 const ARROW =
@@ -21,7 +23,7 @@ const SAY_AFTER_MS = 500
  * keeps its place in the stored order, unseen. An end's button stays focusable, only inert, so focus stays on the
  * button pressed as its row moves.
  */
-export function CourseQueue({ plan, onChange }: Props) {
+export function CourseQueue({ plan, onChange, focusTitle = false }: Props) {
   const label = useId()
   const [said, setSaid] = useState('')
   const saving = useRef(false)
@@ -72,7 +74,12 @@ export function CourseQueue({ plan, onChange }: Props) {
 
   return (
     <section className="mt-5 grid gap-1.5" aria-labelledby={`${label}-title`} data-queue>
-      <h3 id={`${label}-title`} className="text-[13px] font-semibold text-muted">
+      <h3
+        id={`${label}-title`}
+        className="text-[13px] font-semibold text-muted"
+        tabIndex={focusTitle ? -1 : undefined}
+        data-autofocus={focusTitle ? '' : undefined}
+      >
         {m.queue_title()}
       </h3>
       <p id={`${label}-hint`} className="text-[12.5px] text-muted">
@@ -90,10 +97,12 @@ export function CourseQueue({ plan, onChange }: Props) {
               style={calendarColor(course.color)}
             >
               <span className="text-[13px] text-muted tabular-nums">{i + 1}.</span>
-              <span className="flex min-w-0 items-center gap-2 text-[13.5px]">
-                <Dot className="size-2.5 flex-none" />
-                <span className="truncate">{course.name}</span>
-                {course.hidden && <em className="flex-none text-[12.5px] not-italic">{m.calendar_hidden()}</em>}
+              <span className="flex min-w-0 items-baseline gap-2 text-[13.5px]">
+                <Dot className="size-2.5 flex-none -translate-y-px" />
+                <span className="min-w-0 break-words">
+                  {course.name}
+                  {course.hidden && <em className="ml-2 text-[12.5px] not-italic">{m.calendar_hidden()}</em>}
+                </span>
               </span>
               <span className="flex gap-1">
                 <button

@@ -1,9 +1,9 @@
-import { addDays } from '@lc/plan-domain'
+import { addDays, queueOrder } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import { WORK_DAYS, movingSessions, windowsOn } from '@lc/plan-domain/rebalance'
 import { describe, expect, test } from 'vitest'
 
-import { arrange, defaultOrder, keepsUp, moveCourse, severalRequest } from './courses'
+import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from './courses'
 
 const FROM = '2026-12-07'
 const windows = windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' })
@@ -31,6 +31,16 @@ describe('arrange', () => {
       'hfllm',
       'hfagents',
     ])
+  })
+})
+
+describe('queueWith', () => {
+  test('puts the courses of a request in its order, each in a place of the queue they held, the others staying', () => {
+    const queue = queueOrder(fixturePlan).map((c) => c.id)
+    const [a = '', b = '', c = ''] = queue
+    expect(queue.length).toBeGreaterThanOrEqual(3)
+    expect(queueWith(fixturePlan, [c, a])).toEqual(queue.map((id) => (id === a ? c : id === c ? a : id)))
+    expect(queueWith(fixturePlan, [a, b])).toEqual(queue)
   })
 })
 

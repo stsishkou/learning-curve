@@ -21,9 +21,13 @@ interface Props {
   onMove: (calendar: string, step: -1 | 1) => void
   onDeadline: (calendar: string, value: string) => void
   onPace: (calendar: string, perDay: number | undefined) => void
+  /** Present where the page can open Calendars at the course priority: the hint's words for it become a link */
+  onOpenQueue?: (() => void) | undefined
 }
 
 const KEEP = 'keep'
+// Where the link goes into the hint: a character no translation holds, so the split finds only it.
+const QUEUE_MARK = '\u2063'
 
 const ARROW =
   'grid size-11 place-items-center rounded-lg md:size-8 border border-line bg-surface text-[13px] hover:bg-surface-2 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-surface'
@@ -33,15 +37,39 @@ const ARROW =
  * as now, up to its finish of now, or one picked. Buttons move a course up and down. An end's button stays focusable,
  * only inert, so focus stays on the button pressed as its row moves.
  */
-export function CourseOrder({ plan, order, deadlineOf, from, rhythms, paceOf, onMove, onDeadline, onPace }: Props) {
+export function CourseOrder({
+  plan,
+  order,
+  deadlineOf,
+  from,
+  rhythms,
+  paceOf,
+  onMove,
+  onDeadline,
+  onPace,
+  onOpenQueue,
+}: Props) {
   const ids = useId()
+  const [before = '', after = ''] = m.reschedule_order_hint({ queue: QUEUE_MARK }).split(QUEUE_MARK)
   return (
     <section className="grid gap-1.5" aria-labelledby={`${ids}-title`}>
       <h3 id={`${ids}-title`} className="text-[13.5px] font-medium">
         {m.reschedule_order()}
       </h3>
       <p id={`${ids}-hint`} className="text-[12.5px] text-muted">
-        {m.reschedule_order_hint()}
+        {before}
+        {onOpenQueue ? (
+          <button
+            type="button"
+            className="font-medium text-focus underline underline-offset-2 hover:no-underline"
+            onClick={onOpenQueue}
+          >
+            {m.reschedule_order_queue()}
+          </button>
+        ) : (
+          m.reschedule_order_queue()
+        )}
+        {after}
       </p>
       <ol className="grid gap-1.5">
         {order.map((calendar, i) => {
@@ -59,9 +87,9 @@ export function CourseOrder({ plan, order, deadlineOf, from, rhythms, paceOf, on
               style={calendarColor(course?.color ?? 'var(--focus)')}
             >
               <span className="text-[13px] text-muted tabular-nums">{i + 1}.</span>
-              <span className="flex min-w-0 items-center gap-2 text-[13.5px] text-ink">
-                <Dot className="size-2.5" />
-                <span className="truncate">{name}</span>
+              <span className="flex min-w-0 items-baseline gap-2 text-[13.5px] text-ink">
+                <Dot className="size-2.5 flex-none -translate-y-px" />
+                <span className="min-w-0 break-words">{name}</span>
               </span>
               {/* The controls stand in the order Tab takes them, on every width: the arrows, then the line below. */}
               <span className="flex gap-1">
