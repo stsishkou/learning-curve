@@ -39,7 +39,7 @@ export function ModuleGoals({ modules, aims, onChange }: Props) {
           const minutes = statedMinutes(module)
           return (
             <li key={`${module.title}#${repeat}`}>
-              <fieldset className="sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-3 grid gap-1.5">
+              <fieldset className="grid gap-1.5 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-x-3">
                 <legend className="mb-1 text-ink">
                   {index + 1}. {module.title}
                   {minutes !== null && (

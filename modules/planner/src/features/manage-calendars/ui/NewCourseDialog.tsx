@@ -665,20 +665,20 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
       <RuleWarningList warnings={warnings} />
       {sessions.length > 0 && (
         <ol
-          className="sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-1 grid max-h-72 gap-y-1.5 overflow-y-auto text-[13px] tabular-nums"
+          className="grid max-h-72 gap-y-1.5 overflow-y-auto text-[13px] tabular-nums md:grid-cols-[auto_auto_minmax(0,1fr)] md:gap-x-3 md:gap-y-1"
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a long course scrolls here, with no control to reach it by
           tabIndex={0}
         >
           {sessions.map((s) => (
             <li
               key={s.start}
-              className="sm:col-span-3 sm:grid sm:grid-cols-subgrid flex flex-wrap items-baseline gap-x-2"
+              className="flex flex-wrap items-baseline gap-x-2 md:col-span-3 md:grid md:grid-cols-subgrid"
             >
               <span className="whitespace-nowrap text-muted">{fmtDay(parseLocal(s.start))}</span>
               <span className="whitespace-nowrap text-muted">
                 {s.start.slice(11)}–{s.end.slice(11)}
               </span>
-              <span className="sm:w-auto w-full min-w-0 break-words">
+              <span className="w-full min-w-0 break-words md:w-auto">
                 {s.title}
                 {s.kind && s.kind !== 'study' && s.kind !== 'milestone' && (
                   <em className="ml-1.5 rounded-md bg-surface-2 px-1.5 py-px text-[12px] text-muted not-italic">
