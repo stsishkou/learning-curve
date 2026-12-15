@@ -100,3 +100,16 @@ export const TabLeaves: Story = {
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'))
   },
 }
+
+/** With a face the trigger shows its word and is named by what it shows; the label names the panel. */
+export const WithAFace: Story = {
+  args: { icon: undefined, face: <span>Calendars · 3</span> },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const trigger = canvas.getByRole('button', { name: 'Calendars · 3' })
+    await expect(trigger).not.toHaveAttribute('aria-label')
+    await userEvent.click(trigger)
+    const panel = await canvas.findByRole('dialog', { name: 'Display' })
+    await waitFor(() => expect(panel).toBeVisible())
+  },
+}
