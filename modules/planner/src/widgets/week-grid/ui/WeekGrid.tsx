@@ -126,6 +126,11 @@ interface Props {
    * where the session went and, unless it was pace, why; the session is ringed
    */
   proposed?: ReadonlyMap<string, ProposedSlot> | undefined
+  /**
+   * The week fits the width it is given from 1024 px on, its columns narrowing instead of scrolling sideways: beside a
+   * shown change, so that no day of it is out of sight
+   */
+  fit?: boolean | undefined
   /** The uids of the events a shown change adds, as the sittings of a split: ringed like a moved block, no ghost */
   added?: ReadonlySet<string> | undefined
   /** The uid of the moved session lit with its row: its ring is thicker, its ghost solid, a line joins the two */
@@ -594,6 +599,7 @@ export function WeekGrid({
   draft = null,
   proposed,
   added,
+  fit = false,
   lit = null,
   onLight,
   dayMarks,
@@ -1324,12 +1330,12 @@ export function WeekGrid({
       >
         <div
           ref={body}
-          className="relative grid"
+          className={`relative grid ${fit ? 'min-w-(--lc-grid-min) lg:min-w-0' : 'min-w-(--lc-grid-min)'}`}
           style={{
             ...awayStyle(plan),
             gridTemplateColumns: `${gutter}px repeat(${dayCount}, minmax(0, 1fr))`,
             // A single day always fits; more of them scroll sideways on a narrow screen.
-            minWidth: dayCount > 1 ? gutter + dayCount * MIN_COLUMN : undefined,
+            '--lc-grid-min': dayCount > 1 ? `${gutter + dayCount * MIN_COLUMN}px` : '0px',
           }}
         >
           {/* One sticky block for the day names and the all-day row: its height, whatever the row holds, is what

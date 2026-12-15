@@ -27,10 +27,11 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 ## Where it stands
 
 - **PV-beside** (holds) While a change is shown, the preview stands in the side column from 1024 px wide and in a
-  sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit.
+  sheet at the bottom of the window below that; no part of it covers the grid, and the calendar takes no edit. Beside
+  it the whole week stays in sight: its columns narrow instead of scrolling sideways.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeKeepsTheWholeWeek"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesWaitForTheLanding"
 - **PV-focus** (holds) Shown, the change takes the focus on the panel's heading once its form has stepped aside;
   **Отбросить** gives it back to where the person was before the form opened, and **Применить** to the first block
   that moved in the week on screen, else to that same place. A polite status says the change is shown, with its count,
@@ -105,6 +106,7 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   The bars that wait for an answer above the calendar come back only once it has landed, so it does not move.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFadesTheOldSlot"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnOldSlotFadesUnderTheBlockOnIt"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesWaitForTheLanding"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
 - **PV-travel** (holds) A change stored from its form without being shown moves the blocks of the week on screen from
   their old slots to their new ones, staggered in course order, once the stored plan is on screen; with reduced motion

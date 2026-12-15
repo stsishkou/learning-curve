@@ -2346,6 +2346,19 @@ export const AChangeOverAnOlderPlanIsWorkedOutAgain: Story = {
   },
 }
 
+/** In the narrowest window with a side column, 1024 px, the whole week stands beside the preview, Monday included. */
+export const AShownChangeKeepsTheWholeWeek: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(fixtureWeek) }) },
+  play: async ({ canvasElement }) => {
+    await showAnHourLater(canvasElement)
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview="panel"]')).toBeVisible())
+    const scroller = canvasElement.querySelector<HTMLElement>('.lc-calendar .snap-x')
+    if (!scroller) throw new Error('no grid')
+    await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth)
+  },
+}
+
 /** On a phone the change is a sheet under the calendar; **Применить** stores it and the sheet goes. */
 export const AShownChangeOnAPhone: Story = {
   globals: PHONE,

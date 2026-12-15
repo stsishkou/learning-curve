@@ -254,8 +254,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const timeGrid = view === 'week' || view === 'day'
   // The side column takes the width a wide window has to spare: from 1800px two panels stand side by side.
   const bothPanels = side.next && side.insights
+  // Beside a shown change the week narrows rather than scroll: the panel is narrower until 1280px.
   const sideColumn = shown
-    ? 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]'
+    ? 'lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_380px]'
     : bothPanels
       ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_680px]'
       : side.next || side.insights
@@ -1147,6 +1148,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               draft={drafting.slot}
               proposed={proposed}
               added={shownChange.added}
+              fit={shown !== null}
               lit={shownChange.lit}
               onLight={shown ? shownChange.setLit : undefined}
               dayMarks={shownChange.dayMarks}
