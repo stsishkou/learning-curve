@@ -94,6 +94,7 @@ import {
   RepeatScopeDialog,
   askedChanges,
   changeGroups,
+  changeStart,
   dayKindName,
   type AskedChanges,
   type ChangePrice,
@@ -747,8 +748,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     startedAt.current = lastOutside.current
     const groups = changeGroups(previewUpdate(wholePlan, changes).diff)
     setSaid(m.preview_said_shown({ count: groups.reduce((sum, g) => sum + g.rows.length, 0) }))
-    const first = groups.at(0)?.rows.at(0)
-    if (first) turnTo(parseLocal(first.event.start))
+    const start = changeStart(groups)
+    if (start) turnTo(parseLocal(start))
   }
   const turnTo = (at: number) => (view === 'week' || view === 'day' ? nav.goTo(at) : nav.showWeek(at))
   // The block of a row chosen in the list: scrolled into view once its week is on screen.

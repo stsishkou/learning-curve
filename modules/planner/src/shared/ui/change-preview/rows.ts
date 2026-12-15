@@ -68,6 +68,15 @@ export function changeGroups(diff: PlanDiff): ChangeGroup[] {
 }
 
 /**
+ * The first slot the change touches, old or new: where a pushed session leaves, or a pulled one lands. A change is
+ * shown from there, so a push opens on the week it empties rather than the one it fills.
+ */
+export function changeStart(groups: readonly ChangeGroup[]): string | null {
+  const slots = groups.flatMap((g) => g.rows.flatMap((row) => [row.event.start, ...(row.was ? [row.was.start] : [])]))
+  return slots.toSorted().at(0) ?? null
+}
+
+/**
  * The weeks of the change, in order: each week it touches, and each full week between the first and the last of them
  * that the re-balance could put nothing in, with the room left and what binds it. The room is the solver's when the
  * price has it, else the budget left.

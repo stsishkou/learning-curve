@@ -34,4 +34,11 @@ export {
   type ShownChange,
   type ShownSource,
 } from './change-preview/price'
-export { changeGroups, weekRows, type ChangeGroup, type ChangeRow, type WeekRow } from './change-preview/rows'
+export {
+  changeGroups,
+  changeStart,
+  weekRows,
+  type ChangeGroup,
+  type ChangeRow,
+  type WeekRow,
+} from './change-preview/rows'

@@ -4,7 +4,7 @@ import type { RebalanceReport } from '@lc/plan-domain/rebalance'
 import { expect, test } from 'vitest'
 
 import type { ChangePrice } from './price'
-import { changeGroups, weekRows } from './rows'
+import { changeGroups, changeStart, weekRows } from './rows'
 
 const base = itemAt(fixturePlan.events.filter((e) => e.kind === 'study'))
 const session = (uid: string, start: string): PlanEvent => ({
@@ -89,4 +89,12 @@ test('without a price the room is the budget left, and nothing names a binding',
     ['2026-12-07', 10, null],
     ['2026-12-28', 10, null],
   ])
+})
+
+test('a change starts where its first session leaves, before any lands: a push opens on the week it leaves', () => {
+  const pushed = planOf([session('a', '2026-12-14T11:00'), session('b', '2026-12-16T11:00')])
+  const later = planOf([session('a', '2026-12-21T11:00'), session('b', '2026-12-22T11:00')])
+  expect(changeStart(changeGroups(diffPlans(pushed, later)))).toBe('2026-12-14T11:00')
+  expect(changeStart(changeGroups(diffPlans(later, pushed)))).toBe('2026-12-14T11:00')
+  expect(changeStart([])).toBeNull()
 })

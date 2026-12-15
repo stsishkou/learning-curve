@@ -34,6 +34,10 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const OnAPhone"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeKeepsTheWholeWeek"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeOnAPhone"
+- **PV-opens-at-start** (holds) Shown, the change turns the calendar to the week of its first slot, old or new: a push
+  opens on the week it empties, a pull on the week it fills.
+  Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "a change starts where its first session leaves, before any lands: a push opens on the week it leaves"
+  Why: a re-balance opened on the week it first landed in, past the week the reason for it was in (review, 15 Dec).
 - **PV-focus** (holds) Shown, the change takes the focus on the panel's heading once its form has stepped aside;
   **Отбросить** gives it back to where the person was before the form opened, and **Применить** to the first block
   that moved in the week on screen, else to that same place. A polite status says the change is shown, with its count,
