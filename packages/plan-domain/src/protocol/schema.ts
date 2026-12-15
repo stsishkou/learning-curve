@@ -274,7 +274,7 @@ const EVENT: Schema = {
       minimum: 1,
       maximum: 1440,
       description:
-        "Minutes of the course's own stated length the session covers, before the pace and the rounding to whole hours. The pace is measured and forecast against it.",
+        "Minutes of the course's own stated length the session covers, before the length factor and the rounding to whole hours. The pace is measured and forecast against it.",
     },
     reminder: {
       anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off'] }],
@@ -462,14 +462,14 @@ const NEW_SESSION_PROPERTIES: Schema = {
   paced: {
     type: 'boolean',
     description:
-      "true when the session's length is already the person's real pace: the page's length times the pace `read_course` offered, which the person accepted. Forecasts then take it as it is. Leave out for a length as the course states it.",
+      "true when the session's length already holds how long sessions really take: the page's length times the length factor `read_course` offered, which the person accepted. Forecasts then take it as it is. Leave out for a length as the course states it.",
   },
   stated: {
     type: 'integer',
     minimum: 1,
     maximum: 1440,
     description:
-      "Minutes of the course's stated length this session covers, before the pace and the rounding to whole hours: the sum of the lessons it holds, or its share of a module. Give it whenever the course states a length; forecasts then measure the pace against it.",
+      "Minutes of the course's stated length this session covers, before the length factor and the rounding to whole hours: the sum of the lessons it holds, or its share of a module. Give it whenever the course states a length; forecasts then measure the pace against it.",
   },
   rrule: {
     ...RRULE,

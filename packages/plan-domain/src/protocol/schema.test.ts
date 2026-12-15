@@ -60,6 +60,23 @@ test("the guide lists a calendar's planned finish next to its labels, and the pl
   expect(planGuide(fixtureBase, fixtureNow)).not.toMatch(/planned finish: \d/)
 })
 
+/** Every description a schema gives, however deep */
+const descriptions = (node: unknown): string[] => {
+  if (node === null || typeof node !== 'object') return []
+  const entries: [string, unknown][] = Object.entries(node)
+  return entries.flatMap(([key, value]) =>
+    key === 'description' && typeof value === 'string' ? [value] : descriptions(value),
+  )
+}
+
+test('the protocol says pace only of the pace: the factor read_course offers is the length factor (SC-one-pace)', () => {
+  const texts = [...descriptions(PLAN_SCHEMA), ...descriptions(UPDATE_SCHEMA), planGuide(fixturePlan, fixtureNow)]
+  const sentences = texts.flatMap((text) => text.split(/(?<=[.!?])\s+/))
+  const pace = sentences.filter((sentence) => /\bpace\b/i.test(sentence))
+  expect(pace.length).toBeGreaterThan(0)
+  expect(pace.filter((sentence) => /read_course|new course|offered|before the pace/i.test(sentence))).toEqual([])
+})
+
 test('an update is read out of a chat answer', () => {
   const { uid } = itemAt(fixturePlan.events)
   const answer = `Sure! Here is the update:\n\n\`\`\`json\n${JSON.stringify({ summary: 'Renamed', changes: [{ type: 'event.patch', uid, patch: { title: 'New' } }] })}\n\`\`\`\nTell me if you want more.`
