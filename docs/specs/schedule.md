@@ -156,11 +156,10 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
 - **SC-forecast-worked-hours** (holds) The share stretches the work, not the days: a forecast's date is the day by
   which the days after its budget day, each paying the forecast share of its room, have paid its shortfall; each
   future of its range takes its own shares the same way. At a share of 1 the date and the range are the budget
-  day's. A day off with nothing booked before the budget day leaves the date where it was, and so does a pause that
-  keeps its sessions; a break whose sessions moved past it moves the date by its length, once; a day off while the
-  shortfall is paid puts it off. No day off brings a date earlier. Since the courses share the room past their
-  sessions, a day off on which one course catches up puts off that course and those after it in the queue order: a
-  free day off leaves every date where it was only before every course's budget day.
+  day's. A day off with nothing booked before every course's budget day leaves the date where it was, and so does a
+  pause that keeps its sessions; a break whose sessions moved past it moves the date by its length, once; a day off
+  while the shortfall is paid puts it off. No day off brings a date earlier. Since the courses share the room past their
+  sessions, a day off on which one course catches up puts off that course and those after it in the queue order.
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a worked week is a full week: its hours done over its hours asked, however long the sessions took"
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "the weeks start on the first Monday on or after the first logged session, and the current week waits"
   Pin: `packages/plan-domain/src/insights/weeks.test.ts` "a skipped session gives no hours, and a done one its planned hours, whatever time it logged"
