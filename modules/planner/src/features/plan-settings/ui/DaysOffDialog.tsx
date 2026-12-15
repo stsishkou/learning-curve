@@ -12,6 +12,7 @@ import {
   planWithDay,
   switchesOf,
   ymd,
+  type AwayDefaults,
   type DayDraft,
   type DayEntry,
   type DayKind,
@@ -70,6 +71,23 @@ const rangeText = ({ from, to }: Pick<DayEntry, 'from' | 'to'>) =>
   to && to !== from ? `${dayText(from)} – ${dayText(to)}` : dayText(from)
 const titleOf = (entry: Pick<DayEntry, 'name' | 'kind'>) => entry.name ?? dayKindName(entry.kind)
 
+/** What a row says under its title: its kind unless the title is the kind already, what it does to study, its repeat */
+function lineOf(entry: DayEntry, away: AwayDefaults | undefined): string {
+  const kind = dayKindName(entry.kind)
+  return [
+    titleOf(entry) === kind ? null : kind,
+    blocksStudy(entry, away) ? m.days_off_no_study() : m.away_study(),
+    entry.repeat
+      ? m.days_off_repeat_row({
+          every: m.days_off_repeat_every({ count: entry.repeat.weeks }),
+          day: dayText(entry.repeat.until),
+        })
+      : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
+}
+
 /**
  * The days set apart from study: holidays, days off, sick leave, vacations and labels, kept beside the calendars.
  * Each one is stored as it is added, changed or removed, as a step of the history of its own.
@@ -81,10 +99,13 @@ export function DaysOffDialog({ open, ...rest }: Props) {
 
 function Entry({
   entry,
+  away,
   onEdit,
   onRemove,
 }: {
   entry: DayEntry
+  /** The kinds' switches as Settings have them */
+  away: AwayDefaults | undefined
   onEdit?: (() => void) | undefined
   onRemove?: (() => void) | undefined
 }) {
@@ -98,11 +119,7 @@ function Entry({
         <span className={`block truncate text-[14px] text-ink ${WRAP}`}>{titleOf(entry)}</span>
         <span className={`block truncate text-[12px] text-muted ${WRAP}`}>
           <span className="hidden tabular-nums @max-[26rem]:inline">{rangeText(entry)} · </span>
-          {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
-          {blocksStudy(entry) ? m.days_off_scope_all_short() : m.day_kind_note()}
-          {entry.repeat
-            ? ` · ${m.days_off_repeat_row({ every: m.days_off_repeat_every({ count: entry.repeat.weeks }), day: dayText(entry.repeat.until) })}`
-            : ''}
+          {lineOf(entry, away)}
         </span>
       </span>
       {onEdit && (
@@ -222,6 +239,7 @@ function DaysOff({
     <Entry
       key={entry.id}
       entry={entry}
+      away={plan.meta.away}
       onEdit={onApply ? () => load(entry) : undefined}
       onRemove={
         onApply

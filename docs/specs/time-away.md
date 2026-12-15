@@ -13,6 +13,10 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
 - **system calendar**: «Личное», the calendar with the id `personal`. The plan marks it `system: true`.
 - **time away**: an event of the system calendar, or an event of kind `personal` in any calendar.
 - **course filter**: the calendars a browser switches off in its own view, kept per browser.
+- **day set apart**: an entry of Days off (`meta.days`): one day or a run of days, with a kind (a holiday, a day off,
+  sick leave, a vacation or a label) and, when it has one, a name.
+- **label**: a day set apart of kind `note` («Метка»), or any free all-day event of «Личное». Not a calendar
+  label, which groups calendars (CL-label-picks).
 
 ## The system calendar
 
@@ -23,8 +27,8 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "«Личное» cannot be removed"
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "an old edit that hid or removed «Личное» is ignored, so its events come back"
   Why: the owner, 9 Dec: "important to not lose such kind of activity".
-- **TA-system-not-hidden** (holds) The system calendar cannot be hidden, by itself or with a label, and every course
-  calendar may be hidden while it stays shown.
+- **TA-system-not-hidden** (holds) The system calendar cannot be hidden, by itself or with a calendar label, and every
+  course calendar may be hidden while it stays shown.
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "«Личное» cannot be hidden, and every course calendar can"
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "hiding a label leaves «Личное» shown"
 - **TA-system-not-filtered** (holds) The course filter never switches the system calendar off.
@@ -155,6 +159,11 @@ what counts as study is `isStudy` (SC terms in [schedule.md](schedule.md)).
   Pin: `modules/planner/src/features/plan-settings/ui/SettingsDialog.stories.tsx` "TimeAwayKindsAreSwitched"
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "AnEntryKeepsItsOwnSwitches"
   Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "TimeAwayHasItsSwitches"
+- **TA-switch-row** (holds) A row of Days off shows the entry's name, or its kind when it has none, and under it the
+  kind unless that is the title already, then «Можно учиться» where study may happen or «Без учёбы» where it may not,
+  by the entry's own switch or its kind's in Settings.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "EachRowSaysWhatItDoesToStudy"
+  Why: 31 Dec read «Канун Нового года» over «Метка · Метка», and a vacation open to study «Отпуск · Метка» (15 Dec).
 
 ## Out to calendar apps
 

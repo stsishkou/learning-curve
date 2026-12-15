@@ -1744,7 +1744,7 @@
   "days_off_to": "Последний день",
   "days_off_to_hint": "Оставьте пустым для одного дня.",
   "days_off_name": "Название",
-  "days_off_scope_all_short": "все курсы",
+  "days_off_no_study": "Без учёбы",
   "days_off_remove": "Убрать: {name}",
   "days_off_change": "Изменить: {name}",
   "days_off_sessions": "Открытых занятий в эти дни: {count}. Что с ними сделать?",

@@ -1726,7 +1726,7 @@
   "days_off_to": "Último día",
   "days_off_to_hint": "Déjalo vacío para un solo día.",
   "days_off_name": "Nombre",
-  "days_off_scope_all_short": "todos los cursos",
+  "days_off_no_study": "Sin estudio",
   "days_off_remove": "Quitar: {name}",
   "days_off_change": "Cambiar: {name}",
   "days_off_sessions": "Sesiones abiertas en estos días: {count}. ¿Qué hacer con ellas?",
