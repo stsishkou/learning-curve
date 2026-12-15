@@ -25,7 +25,7 @@ const root = getRouteApi('__root__')
 
 // The router marks the link of the page on screen with aria-current.
 const TAB =
-  'rounded-[10px] px-3 py-2 max-md:px-2.5 text-[13.5px] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
+  'rounded-[10px] px-3 py-2 text-[13.5px] max-md:px-2 max-md:text-[13px] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
 const ROW =
   'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2'
 
