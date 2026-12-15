@@ -322,7 +322,8 @@ Each with what it costs if it is wrong.
   without an owner is left out.
 - **The colour is the app's** (Google `backgroundColor`, Outlook `hexColor`); with none, a neutral grey. Both themes use
   it as given, as the 12-10 design asks, not mirrored like course colours (D5). If wrong: a dark calendar colour is
-  harder to read in the dark theme.
+  harder to read in the dark theme. Later narrowed: in the calendar list the box takes the colour the theme derives
+  (CL-others).
 - **Reading runs in the web server only;** the MCP server reads the file. If wrong: with the web server stopped, the
   MCP's re-balance uses the last read, however old.
 - **Sync now and the page's 10-minute loop read too,** at most once a minute; the server's cycle skips a connection read

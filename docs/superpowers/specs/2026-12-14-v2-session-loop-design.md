@@ -379,7 +379,7 @@ every agent door.
 |---|---|
 | A draft is plan data (`goalDraft` in `edits.json`) through the update protocol, not a store of proposals | A draft takes an undo step of its own; history grows by one step per draft batch. Moving drafts to a store later is a port and a migration of the field |
 | MCP `apply_update` and `/api/plan-update` refuse `goal.decide`; `event.patch` cannot write `goalDraft` | An agent cannot keep a goal even when the person tells it to in the chat; the person answers in the planner. Lifting it is one line in `UPDATE_CHANGE_TYPES` |
-| An agent may still write a `Done:` line through `event.patch` when the person agrees in the chat, as today | A careless agent can still skip the draft step; the guide forbids writing a drafted goal |
+| Superseded by the 15 Dec row on `Done:` lines below: an agent may still write a `Done:` line through `event.patch` when the person agrees in the chat, as today | A careless agent can still skip the draft step; the guide forbids writing a drafted goal |
 | A module's goal goes into every session of the module, not only the last | Part 2 of 8 shows the module's finish line, not the part's; an agent's per-part drafts can refine it |
 | The real hours are one set for every study day; which days are study days does not change | A person who studies mornings on Monday and nights on Friday gets both windows on both days |
 | Real hours need two sittings a cluster, at least 6 measured sessions, merge gaps under an hour, at most three windows | A single late session never makes a window; two close windows become one long one |
