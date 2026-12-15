@@ -2,15 +2,13 @@ import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, isSession, mondayOf, parseLocal, weekReview, type Plan } from '@lc/plan-domain'
 import { fixtureBase, fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { WeekResult } from './WeekResult'
 
 const monday = mondayOf(fixtureNow) - 7 * DAY
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/WeekResult',
@@ -33,11 +31,13 @@ export const Default: Story = {
     const met = goals.filter((goal) => goal.done === goal.sessions).length
     await expect(
       canvas.getByText(
-        m.week_result({
-          dates: `${fmtShort(monday)} – ${fmtShort(monday + 6 * DAY)}`,
-          done: hoursRead(done),
-          planned: hoursRead(planned),
-        }),
+        asRead(
+          m.week_result({
+            dates: `${fmtShort(monday)} – ${fmtShort(monday + 6 * DAY)}`,
+            done: fmtHours(done),
+            planned: fmtHours(planned),
+          }),
+        ),
         { exact: false },
       ),
     ).toBeInTheDocument()
@@ -74,7 +74,9 @@ export const InTheStreak: Story = {
   args: { plan: doneUntil('2026-12-16T09:00'), monday: LAST, now: WED },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(m.week_result_streak({ weeks: m.dash_weeks({ count: 3 }) }), { exact: false }),
+      within(canvasElement).getByText(asRead(m.week_result_streak({ weeks: m.dash_weeks({ count: 3 }) })), {
+        exact: false,
+      }),
     ).toBeVisible()
   },
 }
@@ -84,7 +86,9 @@ export const KeptByTheSpare: Story = {
   args: { plan: doneUntil('2026-12-16T09:00', ['2026-12-07T00:00', '2026-12-14T00:00']), monday: LAST, now: WED },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(m.week_result_spare({ weeks: m.dash_weeks({ count: 2 }) }), { exact: false }),
+      within(canvasElement).getByText(asRead(m.week_result_spare({ weeks: m.dash_weeks({ count: 2 }) })), {
+        exact: false,
+      }),
     ).toBeVisible()
   },
 }

@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { parseLocal } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { planStats } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -34,7 +35,7 @@ const withRange = {
 export const WithRange: Story = {
   args: withRange,
   play: async ({ canvasElement }) => {
-    const label = m.dash_burnup_range().replaceAll('\u00a0', ' ')
+    const label = asRead(m.dash_burnup_range())
     await expect(within(canvasElement).getByText(label)).toBeVisible()
   },
 }
@@ -63,7 +64,7 @@ export const ForecastAtTheShareOfTheWeek: Story = {
   args: { ...withRange, week: { basis: 'worked', weeks: 4, share: 0.6 } },
   play: async ({ canvasElement }) => {
     const label = m.dash_burnup_forecast_week({ share: fmtPercent(0.6) })
-    await expect(within(canvasElement).getByText(label.replaceAll('\u00a0', ' '))).toBeVisible()
+    await expect(within(canvasElement).getByText(asRead(label))).toBeVisible()
   },
 }
 

@@ -20,7 +20,7 @@ import {
   type RebalanceRequest,
   type RebalanceResult,
 } from '@lc/plan-domain/rebalance'
-import { dateTimeField, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
+import { asRead, dateTimeField, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -77,9 +77,6 @@ async function rebalanceLlm(canvasElement: HTMLElement) {
   await pick(canvasElement, 'hfllm')
   await userEvent.click(body.getByRole('button', { name: m.reschedule_rebalance() }))
 }
-
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/RescheduleDialog',
@@ -594,7 +591,8 @@ export const ACardPerCourse: Story = {
     await expect(body.getByText(paragraph(later))).toBeVisible()
     const paced = `${m.reschedule_gain_later({ count: 27, day: fmtDay(day('2027-04-05')) })} ${same}`
     await expect(body.getByText(paragraph(`${paced} ${m.reschedule_gives_way()}`))).toBeVisible()
-    await userEvent.selectOptions(body.getByRole('combobox', { name: rhythmOf('pypy') }), m.reschedule_rhythm_1_2())
+    const rhythm = body.getByRole('combobox', { name: rhythmOf('pypy') })
+    await userEvent.selectOptions(rhythm, within(rhythm).getByRole('option', { name: m.reschedule_rhythm_1_2() }))
     await waitFor(() => expect(body.getByText(paragraph(paced))).toBeVisible())
     const daysOff = m.reschedule_reason_days_off({
       days: ['2026-12-31', '2027-01-01'].map((d) => fmtShort(day(d))).join(', '),
@@ -861,8 +859,8 @@ export const TheGainLeads: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
-    const gain = `${m.reschedule_gain_sooner({ count: 7, day: fmtDay(day('2027-02-15')) })} ${m.reschedule_gain_peak_same({ hours: hoursRead(12) })}`
-    await waitFor(() => expect(body.getByText(gain)).toBeVisible())
+    const gain = `${m.reschedule_gain_sooner({ count: 7, day: fmtDay(day('2027-02-15')) })} ${m.reschedule_gain_peak_same({ hours: fmtHours(12) })}`
+    await waitFor(() => expect(body.getByText(asRead(gain))).toBeVisible())
     await expect(body.getByRole('button', { name: m.reschedule_apply() })).toHaveClass('bg-ink')
   },
 }
@@ -1285,12 +1283,12 @@ export const SplitSaid: Story = {
     await rebalanceLlm(canvasElement)
     const said = m.reschedule_reason_split({
       title: 'ADK: tools (2/3)',
-      hours: hoursRead(2),
-      longest: hoursRead(1),
+      hours: fmtHours(2),
+      longest: fmtHours(1),
       parts: 2,
       deadline: fmtShort(day('2026-12-25')),
     })
-    await waitFor(() => expect(body.getByText(said)).toBeVisible())
+    await waitFor(() => expect(body.getByText(asRead(said))).toBeVisible())
     const apply = body.getByRole('button', { name: m.reschedule_apply() })
     await waitFor(() => expect(apply).toBeEnabled())
     await userEvent.click(apply)

@@ -44,6 +44,12 @@ export function fakeFullscreen({ enabled = true }: { enabled?: boolean } = {}) {
   }
 }
 
+/**
+ * A text as Testing Library and `toHaveTextContent` read the page: they take the page's no-break space, which keeps
+ * a number with its unit, for a plain one, and compare it with the text asked for as it is.
+ */
+export const asRead = (text: string): string => text.replaceAll('\u00a0', ' ')
+
 /** Turns the icons-only mode off and forgets it, so a story starts with every word shown. */
 export function clearIconsOnly() {
   localStorage.removeItem('lc-icons-only')

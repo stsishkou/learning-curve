@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { parseLocal } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import type { CourseFinish } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -56,9 +57,6 @@ function burstAnimations(): boolean[] {
   return found
 }
 
-/** Hours as Testing Library reads the page, where a no-break space is a space */
-const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
-
 const meta = {
   title: 'Planner/Features/CourseFinishCard',
   component: CourseFinishCard,
@@ -78,9 +76,13 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     const card = canvas.getByRole('region', { name: m.finish_title() })
     await expect(card).toHaveTextContent('Gemini Certs')
-    await expect(card).toHaveTextContent(m.finish_logged({ time: hoursRead(40.2), factor: fmtFactor(40.2 / 37) }))
     await expect(card).toHaveTextContent(
-      m.finish_planned_early({ days: m.finish_days({ count: 3 }), date: fmtShort(parseLocal('2026-12-21T00:00')) }),
+      asRead(m.finish_logged({ time: fmtHours(40.2), factor: fmtFactor(40.2 / 37) })),
+    )
+    await expect(card).toHaveTextContent(
+      asRead(
+        m.finish_planned_early({ days: m.finish_days({ count: 3 }), date: fmtShort(parseLocal('2026-12-21T00:00')) }),
+      ),
     )
     await expect(canvasElement.querySelector('[data-burst]')).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: m.finish_close() }))
@@ -95,7 +97,9 @@ export const AfterTheDeadline: Story = {
     const line = canvasElement.querySelector<HTMLElement>('[data-finish="target"]')
     if (!line) throw new Error('no target line')
     await expect(line).toHaveTextContent(
-      m.finish_deadline_late({ days: m.finish_days({ count: 2 }), date: fmtShort(parseLocal('2026-12-16T00:00')) }),
+      asRead(
+        m.finish_deadline_late({ days: m.finish_days({ count: 2 }), date: fmtShort(parseLocal('2026-12-16T00:00')) }),
+      ),
     )
     const reds = new Set([resolved('var(--today)'), resolved('var(--today-ink)')])
     await expect(reds.has(getComputedStyle(line).color)).toBe(false)

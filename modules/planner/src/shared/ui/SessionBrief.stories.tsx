@@ -1,6 +1,7 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { withGoal, type PlanChange } from '@lc/plan-domain'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -56,7 +57,9 @@ export const Collapsed: Story = {
     await expect(canvas.queryByRole('region')).toBeNull()
     await expect(
       canvas.getByText(
-        `${m.brief_part({ index: 3, count: 8 })} · ${m.brief_module_length({ time: fmtDuration(435 * 60_000) })}`,
+        asRead(
+          `${m.brief_part({ index: 3, count: 8 })} · ${m.brief_module_length({ time: fmtDuration(435 * 60_000) })}`,
+        ),
       ),
     ).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: m.open_course() })).toBeInTheDocument()

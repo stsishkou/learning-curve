@@ -1,5 +1,6 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -56,14 +57,16 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByText(
-        m.module_result({
-          title: NUMBERS.title,
-          sessions: m.module_result_sessions({ count: 8 }),
-          time: m.module_result_spent({
-            spent: fmtDuration((7 * 60 + 5) * 60_000),
-            planned: fmtDuration(8 * 3_600_000),
+        asRead(
+          m.module_result({
+            title: NUMBERS.title,
+            sessions: m.module_result_sessions({ count: 8 }),
+            time: m.module_result_spent({
+              spent: fmtDuration((7 * 60 + 5) * 60_000),
+              planned: fmtDuration(8 * 3_600_000),
+            }),
           }),
-        }),
+        ),
         { exact: false },
       ),
     ).toBeInTheDocument()
@@ -79,7 +82,7 @@ export const PlanAloneWithoutEveryTime: Story = {
   args: { numbers: { ...NUMBERS, logged: 6, spent: 5, ratio: null } },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText(m.module_result_planned({ planned: fmtDuration(8 * 3_600_000) }), {
+      within(canvasElement).getByText(asRead(m.module_result_planned({ planned: fmtDuration(8 * 3_600_000) })), {
         exact: false,
       }),
     ).toBeInTheDocument()

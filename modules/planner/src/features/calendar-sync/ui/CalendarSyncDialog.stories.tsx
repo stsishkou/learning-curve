@@ -1,5 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { LEGACY_CHOICES } from '@lc/plan-domain/sync'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -189,9 +190,9 @@ export const Connected: Story = {
     const app = m.sync_app_google()
     const body = within(canvasElement.ownerDocument.body)
     await waitFor(() => expect(body.getByText(m.sync_counts({ calendars: 6, events: 148 }))).toBeVisible())
-    await expect(body.getByText(m.sync_safe_event({ app }))).not.toBeVisible()
+    await expect(body.getByText(asRead(m.sync_safe_event({ app })))).not.toBeVisible()
     await userEvent.click(body.getByText(m.sync_safe_title()))
-    await expect(body.getByText(m.sync_safe_event({ app }))).toBeVisible()
+    await expect(body.getByText(asRead(m.sync_safe_event({ app })))).toBeVisible()
     await expect(body.getByText(m.sync_safe_planner({ app }))).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: m.sync_sync_now() }))
     await expect(args.onSync).toHaveBeenCalled()
