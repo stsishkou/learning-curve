@@ -2387,6 +2387,29 @@ export const AShownChangeOnAPhone: Story = {
   },
 }
 
+/** The phone's home without its countdown, which ticks on its own. */
+const homeText = (home: HTMLElement) => home.textContent.replaceAll(/\d+\s*(ч|мин)/g, '')
+
+/**
+ * On a phone the day at the top stays the day as stored while a change is shown, out of reach like the bars: a shown
+ * change has moved nothing yet, so it neither moves what is next nor closes the day, and reminders keep their times.
+ */
+export const TheHomeKeepsTheStoredDayWhileAChangeIsShown: Story = {
+  globals: PHONE,
+  args: { url: urlAt({ week: ymd(fixtureWeek), reschedule: ymd(startOfDay(nowMinsk())) }) },
+  play: async ({ canvasElement }) => {
+    const home = canvasElement.querySelector<HTMLElement>('[data-region="home"]')
+    if (!home) throw new Error('no home')
+    const before = homeText(home)
+    const height = Math.round(home.getBoundingClientRect().height)
+    await showAnHourLater(canvasElement)
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview="sheet"]')).not.toBeNull())
+    await expect(home.closest('[inert]')).not.toBeNull()
+    await expect(homeText(home)).toBe(before)
+    await expect(Math.round(home.getBoundingClientRect().height)).toBe(height)
+  },
+}
+
 /** A course with three sessions from the day after tomorrow on, whatever day the stand is opened. */
 const takenAt = nowMinsk()
 const aheadAt = (days: number, hour: number) => toLocalString(startOfDay(takenAt) + days * DAY + hour * HOUR)

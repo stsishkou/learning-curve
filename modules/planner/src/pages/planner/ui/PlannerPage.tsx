@@ -253,7 +253,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // The bars that wait for an answer stay while a change is shown, out of reach: the calendar must not move under it.
   const noticing = stored.canEdit
   // Calendars hidden from the list are out of every view; what saves, exports or re-plans still gets the whole plan.
-  const plan = useMemo(() => shownPlan(proposedPlan?.after ?? wholePlan), [proposedPlan, wholePlan])
+  const storedPlan = useMemo(() => shownPlan(wholePlan), [wholePlan])
+  const plan = useMemo(() => (proposedPlan ? shownPlan(proposedPlan.after) : storedPlan), [proposedPlan, storedPlan])
   const nav = usePlannerView(plan, search, onSearchChange)
   const { view, weekStart } = nav
   const fullscreen = useFullscreen()
@@ -525,9 +526,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     [plan, hidden, view],
   )
   const today = now === null ? null : startOfDay(now)
+  // The day as stored, never as a shown change would make it: reminders keep their times, and the day at the top
+  // neither moves what is next nor closes (REW-close-when) before the change is kept.
   const upcoming = useMemo(
-    () => (today === null ? [] : occurrences(plan, today, today + 21 * DAY, NO_CALENDARS).filter((o) => !o.allDay)),
-    [plan, today],
+    () =>
+      today === null ? [] : occurrences(storedPlan, today, today + 21 * DAY, NO_CALENDARS).filter((o) => !o.allDay),
+    [storedPlan, today],
   )
 
   const reminders = useReminders(upcoming)
@@ -561,7 +565,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     () => (now === null || !noticing || !rebalance ? null : pullOffer(wholePlan, session.history, now)),
     [wholePlan, session.history, now, noticing, rebalance],
   )
-  const sessionActions: SessionActions | undefined = canEdit
+  const dayActions: SessionActions | undefined = noticing
     ? {
         done: (uid) => setLogDone([uid]),
         skip: (uid) => quiet.change({ type: 'event.patch', uid, patch: { done: true, skipped: true } }),
@@ -586,6 +590,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         },
       }
     : undefined
+  const sessionActions = canEdit ? dayActions : undefined
 
   const unfinished = useUnfinished({
     plan,
@@ -965,16 +970,16 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
       {!expanded && (
         // A phone opens on now and today (PH-home-first): the width alone decides, never the client (PH-width-only).
-        <div data-region="home" className="mb-4 md:hidden print:hidden">
+        <div data-region="home" inert={proposedPlan !== null} className="mb-4 md:hidden print:hidden">
           <NowNext
             layout="home"
             calendarId={CALENDAR_ID}
-            plan={plan}
+            plan={storedPlan}
             upcoming={upcoming}
             now={now}
             onSelect={select}
             onFocus={onFocus}
-            actions={sessionActions}
+            actions={dayActions}
             moment={finishCards(true)}
           >
             {unfinishedIn(true)}
@@ -1278,7 +1283,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                 className={`lc-scroll-fade min-w-0 max-lg:order-first lg:overflow-y-auto lg:rounded-2xl print:hidden ${expanded ? '' : 'max-md:hidden'} ${bothPanels ? 'lg:max-h-[50%] lg:flex-none 2xl:max-h-none 2xl:min-h-0 2xl:flex-1' : 'lg:min-h-0 lg:flex-1'}`}
               >
                 <NowNext
-                  plan={plan}
+                  plan={storedPlan}
                   upcoming={upcoming}
                   now={now}
                   onSelect={select}
