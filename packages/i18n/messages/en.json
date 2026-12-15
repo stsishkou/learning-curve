@@ -2379,6 +2379,8 @@
   "finish_deadline_early": "{days} before the deadline ({date})",
   "finish_deadline_late": "{days} after the deadline ({date})",
   "finish_deadline_on": "On the deadline ({date})",
+  "finish_deadline_day_before": "A day before the deadline ({date})",
+  "finish_deadline_day_after": "A day after the deadline ({date})",
   "finish_days": [
     {
       "declarations": [

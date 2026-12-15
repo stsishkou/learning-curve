@@ -2443,8 +2443,10 @@
   "finish_planned_on": "Точно в плановую дату ({date})",
   "finish_planned_late": "На {days} позже плановой даты ({date})",
   "finish_deadline_early": "За {days} до дедлайна ({date})",
-  "finish_deadline_late": "На {days} позже дедлайна ({date})",
+  "finish_deadline_late": "Через {days} после дедлайна ({date})",
   "finish_deadline_on": "В день дедлайна ({date})",
+  "finish_deadline_day_before": "За день до дедлайна ({date})",
+  "finish_deadline_day_after": "Через день после дедлайна ({date})",
   "finish_days": [
     {
       "declarations": [

@@ -40,16 +40,19 @@ const sparks: { angle: number; style: CSSProperties }[] = Array.from({ length: S
 /** The calendar weeks a course took, counting its first and last day */
 const weeksBetween = (first: number, last: number) => Math.max(1, Math.ceil((last - first + DAY) / (7 * DAY)))
 
-function targetLine({ target, gap }: CourseFinish): string | null {
-  if (!target || gap === null) return null
+/** How the last day stands to the target's own day, by the calendar (REW-finish-target) */
+function targetLine({ target, toTarget }: CourseFinish): string | null {
+  if (!target || toTarget === null) return null
   const date = fmtShort(parseLocal(`${target.day}T00:00`))
-  const days = m.finish_days({ count: Math.abs(gap) })
+  const days = m.finish_days({ count: Math.abs(toTarget) })
   if (target.kind === 'deadline') {
-    if (gap === 0) return m.finish_deadline_on({ date })
-    return gap > 0 ? m.finish_deadline_early({ days, date }) : m.finish_deadline_late({ days, date })
+    if (toTarget === 0) return m.finish_deadline_on({ date })
+    if (toTarget === 1) return m.finish_deadline_day_before({ date })
+    if (toTarget === -1) return m.finish_deadline_day_after({ date })
+    return toTarget > 0 ? m.finish_deadline_early({ days, date }) : m.finish_deadline_late({ days, date })
   }
-  if (gap === 0) return m.finish_planned_on({ date })
-  return gap > 0 ? m.finish_planned_early({ days, date }) : m.finish_planned_late({ days, date })
+  if (toTarget === 0) return m.finish_planned_on({ date })
+  return toTarget > 0 ? m.finish_planned_early({ days, date }) : m.finish_planned_late({ days, date })
 }
 
 /**
