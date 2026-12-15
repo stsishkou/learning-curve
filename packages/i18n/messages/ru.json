@@ -274,6 +274,7 @@
   "calendars_shown_of": "{shown} из {total}",
   "calendar_only_short": "Только",
   "labels_only": "Только:",
+  "labels_only_group": "Показать только календари с меткой",
   "label_only": "Только календари с меткой «{label}»; ещё раз — все",
   "label_none_only": "Только календари без метки; ещё раз — все",
   "calendar_always_shown": "всегда на календаре",

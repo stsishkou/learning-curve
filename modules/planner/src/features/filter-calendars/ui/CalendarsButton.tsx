@@ -1,7 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import { isSystemCalendar, planLabels, type PlanCalendar } from '@lc/plan-domain'
 import { calendarColor, ChevronDown, Label, Lock, Popover, X } from '@lc/ui'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 import { CalendarRow } from '../../../shared/ui'
 
@@ -26,9 +26,9 @@ interface Props {
 
 const DOTS = 5
 const PICK =
-  'rounded-full border border-line px-2.5 py-0.5 text-[12.5px] hover:bg-surface-2 aria-pressed:border-focus aria-pressed:bg-surface-2 aria-pressed:font-medium pointer-coarse:min-h-9'
+  'rounded-full border border-line px-2.5 py-0.5 text-[12.5px] hover:bg-surface-2 aria-pressed:border-focus aria-pressed:bg-surface-2 aria-pressed:font-medium pointer-coarse:min-h-11 pointer-coarse:px-3.5'
 const ONLY =
-  'mt-1 mr-1 flex-none rounded-md px-2 py-1 text-[12px] font-medium text-muted opacity-0 group-hover/row:opacity-100 hover:bg-surface hover:text-ink focus-visible:opacity-100 aria-pressed:text-focus aria-pressed:opacity-100 pointer-coarse:min-h-9 pointer-coarse:opacity-100'
+  'mt-1 mr-1 flex-none rounded-md px-2 py-1 text-[12px] font-medium text-muted opacity-0 group-hover/row:opacity-100 hover:bg-surface hover:text-ink focus-visible:opacity-100 aria-pressed:text-focus aria-pressed:opacity-100 pointer-coarse:mt-0 pointer-coarse:min-h-11 pointer-coarse:opacity-100'
 
 /**
  * The calendars on screen behind one button. Its dots are the calendars shown; while any is filtered out it reads
@@ -52,8 +52,10 @@ export function CalendarsButton({
   const filtered = switchable.some((c) => hidden.has(c.id))
   // Only the calendars the filter can switch are matched: the system calendar is on screen whatever is picked.
   const onlyThese = (ids: readonly string[]) => switchable.every((c) => ids.includes(c.id) !== hidden.has(c.id))
-  const labels = planLabels({ calendars })
-  const unlabelled = calendars.filter((c) => !c.labels?.length).map((c) => c.id)
+  // Picks of the switchable calendars only: a label on the system calendar alone, or No label when that calendar is
+  // the only one without, would leave every course off the screen.
+  const labels = planLabels({ calendars: switchable })
+  const unlabelled = switchable.filter((c) => !c.labels?.length).map((c) => c.id)
   const picks = [
     ...labels.map((label) => ({
       key: label.name,
@@ -65,6 +67,7 @@ export function CalendarsButton({
       ? [{ key: '', text: m.label_none(), tip: m.label_none_only(), ids: unlabelled }]
       : []),
   ]
+  const box = useRef<HTMLDivElement>(null)
 
   const face = (
     <>
@@ -84,18 +87,20 @@ export function CalendarsButton({
   )
 
   return (
-    <div className="flex flex-none items-center gap-1">
+    <div ref={box} className="flex flex-none items-center gap-1">
       <Popover
         label={m.calendars()}
         face={face}
-        className={filtered ? 'border-focus' : ''}
-        panelClassName="w-[min(22rem,calc(100vw-1.5rem))] max-h-[min(70vh,520px)] overflow-y-auto overscroll-contain"
+        align="start"
+        // A ring, not the border's colour, which the trigger's own border class would win over.
+        className={`max-md:hit-44 ${filtered ? 'ring-1 ring-focus' : ''}`}
+        panelClassName="w-[min(22rem,calc(100vw-1.5rem))] [--cap:520px]"
       >
         <div className="flex items-center justify-between gap-3 pb-1.5 pl-2">
           <h3 className="text-[13px] font-semibold">{m.calendars()}</h3>
           <button
             type="button"
-            className="rounded-md px-2 py-1 text-[12.5px] font-medium text-focus hover:bg-surface-2 disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent"
+            className="rounded-md px-2 py-1 text-[12.5px] font-medium text-focus hover:bg-surface-2 disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent pointer-coarse:min-h-11"
             disabled={!filtered}
             onClick={onShowAll}
           >
@@ -103,7 +108,11 @@ export function CalendarsButton({
           </button>
         </div>
         {picks.length > 0 && (
-          <div role="group" aria-label={m.labels()} className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
+          <div
+            role="group"
+            aria-label={m.labels_only_group()}
+            className="flex flex-wrap items-center gap-1.5 px-2 pb-2"
+          >
             <span className="text-[12px] text-muted" aria-hidden>
               {m.labels_only()}
             </span>
@@ -139,7 +148,6 @@ export function CalendarsButton({
                 key={c.id}
                 name={c.name}
                 style={calendarColor(c.color)}
-                tone="calendar"
                 shown={!hidden.has(c.id)}
                 onToggle={() => onToggle(c.id)}
                 onSolo={() => onSolo(c.id)}
@@ -180,10 +188,14 @@ export function CalendarsButton({
       {filtered && (
         <button
           type="button"
-          className="grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink"
+          className="grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink max-md:hit-44"
           aria-label={m.calendars_show_all()}
           data-tip={m.calendars_show_all()}
-          onClick={onShowAll}
+          onClick={() => {
+            // The ✕ leaves with the filter: the focus goes to the button beside it, not to the page's start.
+            box.current?.querySelector('button')?.focus()
+            onShowAll()
+          }}
         >
           <X size={15} aria-hidden />
         </button>

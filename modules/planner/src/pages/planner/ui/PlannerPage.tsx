@@ -677,7 +677,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     nav,
     canEdit,
     calendars: plan.calendars,
-    hiddenCount: hidden.size,
+    // Ids of calendars gone from the plan may linger in the browser's memory: they hide nothing.
+    hiddenCount: plan.calendars.filter((c) => hidden.has(c.id)).length,
     history: { cursor, total: steps.length, ...quiet },
     secondZone: secondZone?.label,
     integrations: { waiting: apps.held.length, attention },

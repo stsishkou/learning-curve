@@ -264,6 +264,7 @@
   "calendars_shown_of": "{shown} of {total}",
   "calendar_only_short": "Only",
   "labels_only": "Only:",
+  "labels_only_group": "Show only the calendars labelled",
   "label_only": "Only calendars labelled “{label}”; again to show all",
   "label_none_only": "Only calendars without a label; again to show all",
   "calendar_always_shown": "always on the calendar",

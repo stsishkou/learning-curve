@@ -1,8 +1,9 @@
 import { m } from '@lc/i18n/messages'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
+import { calendarColor } from '@lc/ui'
 
 import { appName } from '../../../shared/lib'
-import { CalendarRow, OTHER_GREY, otherStyle } from '../../../shared/ui'
+import { CalendarRow, OTHER_GREY } from '../../../shared/ui'
 
 interface Props {
   calendars: readonly OtherCalendar[]
@@ -33,8 +34,7 @@ export function OtherCalendarRows({ calendars, hidden, onToggle }: Props) {
             key={c.key}
             name={c.name}
             detail={[appName(c.provider), c.account].filter(Boolean).join(' · ')}
-            style={otherStyle(c.color ?? OTHER_GREY)}
-            tone="other"
+            style={calendarColor(c.color ?? OTHER_GREY)}
             shown={!hidden.has(c.key)}
             onToggle={() => onToggle(c.key)}
           />

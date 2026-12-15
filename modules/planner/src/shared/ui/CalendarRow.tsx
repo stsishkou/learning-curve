@@ -1,12 +1,13 @@
 import { Check } from '@lc/ui'
-import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+import type { ChangeEvent, CSSProperties, MouseEvent, ReactNode } from 'react'
 
 interface Props {
   name: string
-  /** Sets the calendar's colour on the row: `calendarColor()` for a plan calendar, `otherStyle()` for another one */
+  /**
+   * Sets the calendar's colour on the row with `calendarColor()`, another app's calendar's too: the colour the theme
+   * derives from it keeps the box and its tick apart from the surface, however light the app's colour is
+   */
   style: CSSProperties
-  /** Which colour the style sets: a plan calendar's `--c`, or another calendar's `--other` */
-  tone: 'calendar' | 'other'
   shown: boolean
   onToggle: () => void
   /** Alt + click on the row: leaves this calendar the only one shown */
@@ -17,22 +18,21 @@ interface Props {
   action?: ReactNode
 }
 
-// Written out whole: Tailwind finds a class only as it stands in the source. Filled when shown, a ring when not, as
-// a calendar's dot is; the tick takes the surface's colour, which stands apart from a course colour in both themes.
-const BOX = {
-  calendar: 'border-cal checked:bg-cal',
-  other: 'border-(--other) checked:bg-(--other)',
-}
-
 /**
  * One calendar in a list of switches: a checkbox in its colour and its whole name, which wraps rather than being cut.
  * The checkbox is the row's label, so the whole row switches it.
  */
-export function CalendarRow({ name, style, tone, shown, onToggle, onSolo, detail, action }: Props) {
+export function CalendarRow({ name, style, shown, onToggle, onSolo, detail, action }: Props) {
   function click(e: MouseEvent<HTMLLabelElement>) {
     if (!e.altKey || !onSolo) return
     e.preventDefault()
     onSolo()
+  }
+
+  // A click on the box itself reaches the label too, which leaves the calendar alone: it must not switch it as well.
+  function change(e: ChangeEvent<HTMLInputElement>) {
+    if (onSolo && e.nativeEvent instanceof MouseEvent && e.nativeEvent.altKey) return
+    onToggle()
   }
 
   return (
@@ -48,9 +48,10 @@ export function CalendarRow({ name, style, tone, shown, onToggle, onSolo, detail
         <span className="relative mt-px grid size-4 flex-none">
           <input
             type="checkbox"
-            className={`size-4 cursor-pointer appearance-none rounded-[5px] border-2 bg-transparent ${BOX[tone]}`}
+            // Filled when shown, a ring when not, as a calendar's dot is; the tick takes the surface's colour.
+            className="size-4 cursor-pointer appearance-none rounded-[5px] border-2 border-cal bg-transparent checked:bg-cal"
             checked={shown}
-            onChange={onToggle}
+            onChange={change}
           />
           {shown && (
             <Check

@@ -3,7 +3,7 @@ import { isSystemCalendar, type PlanCalendar } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { CalendarsButton } from './CalendarsButton'
 
@@ -118,7 +118,7 @@ export const ALabelPickStaysPressed: Story = {
   args: { calendars: labelled },
   play: async ({ canvasElement, args }) => {
     const list = await openList(canvasElement)
-    const picks = within(list.getByRole('group', { name: m.labels() }))
+    const picks = within(list.getByRole('group', { name: m.labels_only_group() }))
     const certs = picks.getByRole('button', { name: 'Сертификаты' })
     await userEvent.click(certs)
     await expect(args.onOnly).toHaveBeenCalledWith(['certs', 'hfllm'])
@@ -134,7 +134,7 @@ export const ALabelPickStaysPressed: Story = {
 export const NoLabels: Story = {
   play: async ({ canvasElement }) => {
     const list = await openList(canvasElement)
-    await expect(list.queryByRole('group', { name: m.labels() })).toBeNull()
+    await expect(list.queryByRole('group', { name: m.labels_only_group() })).toBeNull()
   },
 }
 
@@ -161,15 +161,20 @@ export const ALongNameWraps: Story = {
   },
 }
 
-/** With calendars filtered out, the ✕ beside the button shows all of them in one press, without opening the list. */
+/**
+ * With calendars filtered out, the ✕ beside the button shows all of them in one press, without opening the list, and
+ * the focus moves to the button instead of the page's start.
+ */
 export const ShowAllInOnePress: Story = {
   args: { hidden: new Set(['journey', 'pypy']) },
   play: async ({ canvasElement, args }) => {
     await expect(trigger(canvasElement)).toHaveTextContent(m.calendars_shown_of({ shown: 4, total: 6 }))
     const x = showAllX(canvasElement)
     if (!x) throw new Error('no ✕ beside the button')
-    await userEvent.click(x)
+    x.focus()
+    await userEvent.keyboard('{Enter}')
     await expect(args.onShowAll).toHaveBeenCalledOnce()
+    await expect(document.activeElement).toBe(trigger(canvasElement))
     await waitFor(() => expect(showAllX(canvasElement)).toBeUndefined())
     await expect(trigger(canvasElement)).toHaveTextContent(new RegExp(`^${m.calendars()}$`))
   },
@@ -192,5 +197,36 @@ export const ReadOnly: StoryObj<typeof CalendarsButton> = {
   play: async ({ canvasElement }) => {
     const list = await openList(canvasElement)
     await expect(list.queryByRole('button', { name: m.calendars_manage_link() })).toBeNull()
+  },
+}
+
+/** Alt + click on a row's box leaves that calendar alone, as on its name: it does not switch the calendar as well. */
+export const AltClickOnTheBox: Story = {
+  play: async ({ canvasElement, args }) => {
+    const list = await openList(canvasElement)
+    const box = list.getByRole('checkbox', { name: 'Hugging Face: LLM Course' })
+    await fireEvent.click(box, { altKey: true })
+    await expect(args.onSolo).toHaveBeenCalledWith('hfllm')
+    await expect(args.onToggle).not.toHaveBeenCalled()
+    await expect(box).toBeChecked()
+    await expect(list.getAllByRole('checkbox', { checked: true })).toHaveLength(1)
+  },
+}
+
+/**
+ * A pick never leaves every course off the screen: with every course labelled there is no No label, though the system
+ * calendar has none, and a label the system calendar alone carries is no pick.
+ */
+export const APickNeverEmptiesTheScreen: Story = {
+  args: {
+    calendars: fixturePlan.calendars.map((c) =>
+      isSystemCalendar(c.id) ? { ...c, labels: ['Личное'] } : { ...c, labels: ['Курсы'] },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const list = await openList(canvasElement)
+    const picks = within(list.getByRole('group', { name: m.labels_only_group() }))
+    await expect(picks.getAllByRole('button')).toHaveLength(1)
+    await expect(picks.getByRole('button', { name: 'Курсы' })).toBeVisible()
   },
 }
