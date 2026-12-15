@@ -61,6 +61,7 @@ const CHIP =
 const ROW_BUTTON =
   'inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus'
 const LINK = 'inline-flex min-h-8 items-center text-[13px] font-semibold text-focus hover:underline max-md:min-h-11'
+const WRAP = '@max-[26rem]:whitespace-normal @max-[26rem]:[overflow-wrap:anywhere]'
 // Two fields to a row while the dialog has room; on a phone each takes the whole width.
 const PAIR = 'grid grid-cols-2 items-start gap-3 @max-[26rem]:grid-cols-1'
 
@@ -89,12 +90,14 @@ function Entry({
 }) {
   return (
     <li className="flex items-center gap-2 border-b border-line-soft py-1.5 last:border-b-0">
-      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums @max-[26rem]:w-[5.5rem]">
+      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums @max-[26rem]:hidden">
         {rangeText(entry)}
       </span>
+      {/* On a phone the days lead the line under the title, so a long name wraps whole instead of being cut. */}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] text-ink @max-[26rem]:whitespace-normal">{titleOf(entry)}</span>
-        <span className="block truncate text-[12px] text-muted @max-[26rem]:whitespace-normal">
+        <span className={`block truncate text-[14px] text-ink ${WRAP}`}>{titleOf(entry)}</span>
+        <span className={`block truncate text-[12px] text-muted ${WRAP}`}>
+          <span className="hidden tabular-nums @max-[26rem]:inline">{rangeText(entry)} · </span>
           {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
           {blocksStudy(entry) ? m.days_off_scope_all_short() : m.day_kind_note()}
           {entry.repeat
