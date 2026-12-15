@@ -50,9 +50,11 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
   Pin: `packages/plan-domain/src/intake/addresses.test.ts` "only a public address may be connected to, in IPv4 and IPv6 and IPv4 inside IPv6 (IN-fetch-guard)"
   Pin: `packages/plan-data/src/course-pages/course-pages.test.ts` "a host resolving to a private address is refused when the socket connects (IN-fetch-guard)"
 - **IN-fetch-limits** (holds) A fetch gives up after 10 s or 5 MB; a read fetches at most 8 pages and follows at most
-  5 redirects, each target checked as a new address.
+  5 redirects, each target checked as a new address. Answers are reused ten minutes and kept under 20 MB, expired
+  ones dropped and the oldest first.
   Pin: `packages/plan-service/src/services/intake.test.ts` "a read fetches at most 8 pages and follows at most 5 redirects (IN-fetch-limits)"
   Pin: `packages/plan-data/src/course-pages/course-pages.test.ts` "a fetch gives up after its time or past its size (IN-fetch-limits)"
+  Pin: `packages/plan-data/src/course-pages/course-pages.test.ts` "kept answers are pruned when they expire and stay under a size, the oldest going first"
 - **IN-fetch-anonymous** (holds) A fetch sends the User-Agent `learning-curve/1.0 (…)` and no cookie, referrer or
   other header that names the person.
   Pin: `packages/plan-data/src/course-pages/course-pages.test.ts` "a fetch sends the reader’s User-Agent and Accept and nothing else (IN-fetch-anonymous)"

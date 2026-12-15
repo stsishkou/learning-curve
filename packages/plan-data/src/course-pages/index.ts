@@ -15,6 +15,10 @@ export const PAGE_TIMEOUT_MS = 10_000
 export const MAX_PAGE_BYTES = 5 * 1024 * 1024
 /** How long an answer is reused for the same address */
 export const REUSE_MS = 10 * 60_000
+/** The most characters of answers kept for reuse, the oldest dropped first */
+export const MAX_KEPT_BYTES = 4 * MAX_PAGE_BYTES
+/** What a redirect or a status costs in the kept answers, so many small ones are bounded too */
+const SMALL_ANSWER_BYTES = 256
 
 /** The User-Agent of every fetch: what reads and why, and nothing of the person it reads for (IN-fetch-anonymous). */
 export const COURSE_READER_AGENT = 'learning-curve/1.0 (course page reader; fetches a page only when its learner asks)'
@@ -28,6 +32,7 @@ export const COURSE_PAGE_HEADERS: Readonly<Record<string, string>> = {
 export interface CoursePagesOptions {
   readonly transport?: Transport | undefined
   readonly timeoutMs?: number | undefined
+  readonly maxKeptBytes?: number | undefined
   readonly maxBytes?: number | undefined
   readonly now?: (() => number) | undefined
 }
@@ -53,12 +58,42 @@ async function readBody(body: AsyncIterable<Uint8Array>, maxBytes: number): Prom
  * Accept, no cookie, referrer or agent kept between fetches (IN-fetch-anonymous); redirects answered, not followed.
  * An answer is reused for ten minutes, so a second press does not fetch again.
  */
-export function createCoursePages(options: CoursePagesOptions = {}): CoursePages {
+export interface CoursePagesFetcher extends CoursePages {
+  /** The size of the answers kept for reuse */
+  keptBytes(): number
+}
+
+const sizeOf = (answer: FetchedPage) => (answer.kind === 'page' ? answer.text.length : SMALL_ANSWER_BYTES)
+
+export function createCoursePages(options: CoursePagesOptions = {}): CoursePagesFetcher {
   const transport = options.transport ?? httpsTransport
   const timeoutMs = options.timeoutMs ?? PAGE_TIMEOUT_MS
   const maxBytes = options.maxBytes ?? MAX_PAGE_BYTES
   const now = options.now ?? Date.now
+  const maxKeptBytes = options.maxKeptBytes ?? MAX_KEPT_BYTES
   const kept = new Map<string, { at: number; answer: FetchedPage }>()
+  let keptBytes = 0
+
+  function forget(url: string) {
+    const own = kept.get(url)
+    if (!own) return
+    keptBytes -= sizeOf(own.answer)
+    kept.delete(url)
+  }
+
+  function keep(url: string, answer: FetchedPage) {
+    forget(url)
+    const at = now()
+    for (const [old, own] of kept) if (at - own.at >= REUSE_MS) forget(old)
+    // A Map iterates in insertion order, so the first entries are the oldest.
+    for (const old of kept.keys()) {
+      if (keptBytes + sizeOf(answer) <= maxKeptBytes) break
+      forget(old)
+    }
+    if (sizeOf(answer) > maxKeptBytes) return
+    kept.set(url, { at, answer })
+    keptBytes += sizeOf(answer)
+  }
 
   async function fetchOnce(url: string): Promise<FetchedPage> {
     if (!fetchableUrl(url)) return { kind: 'failed', url, reason: 'address' }
@@ -103,8 +138,9 @@ export function createCoursePages(options: CoursePagesOptions = {}): CoursePages
       if (own && now() - own.at < REUSE_MS) return own.answer
       const answer = await fetchOnce(url)
       // A failure is not kept: the next press tries again.
-      if (answer.kind !== 'failed') kept.set(url, { at: now(), answer })
+      if (answer.kind !== 'failed') keep(url, answer)
       return answer
     },
+    keptBytes: () => keptBytes,
   }
 }

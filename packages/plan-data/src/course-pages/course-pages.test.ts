@@ -144,4 +144,26 @@ describe('the fetcher', () => {
     await flaky.fetch(COURSE)
     expect(failing).toHaveBeenCalledTimes(2)
   })
+
+  test('kept answers are pruned when they expire and stay under a size, the oldest going first', async () => {
+    let at = 0
+    const body = 'x'.repeat(1000)
+    const page = { status: 200, type: 'text/html', body }
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => `https://learn.deeplearning.ai/courses/${name}`)
+    if (!a || !b || !c) throw new Error('three addresses')
+    const transport = vi.fn<Transport>(served({ [a]: page, [b]: page, [c]: page }))
+    const pages = createCoursePages({ transport, now: () => at, maxKeptBytes: 2500 })
+    await pages.fetch(a)
+    await pages.fetch(b)
+    await pages.fetch(c)
+    expect(pages.keptBytes()).toBeLessThanOrEqual(2500)
+    await pages.fetch(c)
+    expect(transport).toHaveBeenCalledTimes(3)
+    await pages.fetch(a)
+    expect(transport).toHaveBeenCalledTimes(4)
+
+    at = REUSE_MS
+    await pages.fetch(b)
+    expect(pages.keptBytes()).toBe(1000)
+  })
 })
