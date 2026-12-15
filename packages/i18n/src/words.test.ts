@@ -26,7 +26,8 @@ test('the words that stood for the same ideas are gone from every message', () =
   const gone: [object, RegExp[]][] = [
     [ru, [/без отметки/i, /пропущенн\S* занят/i, /перераспредел/i, /перебаланс/i, /догнать пропущенное/i]],
     [en, [/re-balanc/i, /rebalanc/i, /\bmissed\b/i]],
-    [es, [/reequilibr/i, /redistribu/i, /perdid/i]],
+    // The forecast is «previsión» in Spanish, on the card, the tile, the burn-up and the help alike.
+    [es, [/reequilibr/i, /redistribu/i, /perdid/i, /pronóstic/i]],
   ]
   for (const [messages, words] of gone) {
     const found = texts(messages).filter((text) => words.some((word) => word.test(text)))
