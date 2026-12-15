@@ -43,3 +43,4 @@ export {
   type ChangeRow,
   type WeekRow,
 } from './change-preview/rows'
+export { CalendarRow } from './CalendarRow'

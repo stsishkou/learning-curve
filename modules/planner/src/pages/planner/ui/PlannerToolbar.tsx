@@ -48,11 +48,11 @@ interface Props {
         redoLabel?: string | undefined
       }
     | undefined
-  /** The label and calendar filters: on the actions' line of the bar */
+  /** The calendars shown: on the actions' line of the bar */
   children: ReactNode
   /**
-   * Shown over the calendar filters of the line while it is given: they stay under it, unseen, so the height does not
-   * change whatever the line holds, and the summary stays in sight beside it
+   * Shown over the calendars' button while it is given: it stays under it, unseen, so the height does not change
+   * whatever the line holds, and the summary stays in sight beside it
    */
   selection?: ReactNode
   /** Shown at the end of the calendars' line, on a phone too */
@@ -103,7 +103,7 @@ export function PlannerToolbar({
   const timeGrid = nav.view === 'week' || nav.view === 'day'
   const selecting = selection !== undefined && selection !== null && selection !== false
   return (
-    // The single column may not grow with its content: the calendar chips scroll inside their row instead.
+    // The single column may not grow with its content.
     <div className="mb-3 grid grid-cols-[minmax(0,1fr)] print:hidden">
       <div
         ref={pinned ? stickyTop : undefined}
@@ -229,22 +229,19 @@ export function PlannerToolbar({
             />
           )}
         </div>
-        {/* The calendars share the actions' line, never a row of their own over the calendar: from `lg` they take
-            what the line has to spare and, with too little, wrap with the actions under the period. Narrower, where
-            the page scrolls, they are the bar's first line. */}
+        {/* The slot asks room enough for a selection's bar, which lies over it: from `md` it shares the actions'
+            line and wraps with them under the period when the line has too little; on a phone, where the actions
+            leave too little beside them, it is a line of its own. */}
         <div
           data-row="filters"
-          className="flex min-w-0 basis-full items-center max-lg:order-first lg:order-none lg:flex-[1_1_420px]"
+          className="flex min-w-0 basis-full items-center md:flex-[1_1_260px] lg:flex-[1_1_420px]"
         >
           <div className="relative min-w-0 flex-1">
-            <div
-              inert={selecting}
-              className={`flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin] ${selecting ? 'invisible' : ''}`}
-            >
+            <div inert={selecting} className={`flex items-center gap-1.5 ${selecting ? 'invisible' : ''}`}>
               {children}
             </div>
-            {/* Over the filters, not in their place: the line keeps its height, its labels and its scrollbar, and the
-                calendar stays. The inset leaves room for the focus rings, which the sideways scroll would cut. */}
+            {/* Over the button, not in its place: the line keeps its height and the calendar stays. The inset leaves
+                room for the focus rings, which the sideways scroll would cut. */}
             {selecting && (
               <div className="absolute -inset-1 flex [scrollbar-width:none] items-center overflow-x-auto p-1">
                 {selection}

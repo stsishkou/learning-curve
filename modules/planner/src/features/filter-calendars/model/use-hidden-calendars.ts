@@ -6,7 +6,17 @@ const HIDDEN_KEY = 'learning-curve:hidden-calendars'
 /** The ids a filter may switch off: «Личное» is the layer of time away, drawn whatever is shown. */
 const switchable = (ids: Iterable<string>) => [...ids].filter((id) => !isSystemCalendar(id))
 
-/** Calendars switched off in the filter, remembered per browser. */
+/** Keeps what the filter shows for the next visit: a reload brings back the screen as it was left. */
+function remember(hidden: ReadonlySet<string>) {
+  try {
+    if (hidden.size) localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden]))
+    else localStorage.removeItem(HIDDEN_KEY)
+  } catch {
+    // storage unavailable: the filter lasts as long as the page
+  }
+}
+
+/** Calendars switched off in the filter, remembered per browser, whichever way they were switched off. */
 export function useHiddenCalendars() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set())
   useEffect(() => {
@@ -25,37 +35,30 @@ export function useHiddenCalendars() {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
-      try {
-        localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next]))
-      } catch {
-        // ignore
-      }
+      remember(next)
       return next
     })
   }, [])
   const reset = useCallback(() => setHidden(new Set()), [])
   const showAll = useCallback(() => {
     setHidden(new Set())
-    try {
-      localStorage.removeItem(HIDDEN_KEY)
-    } catch {
-      // ignore
-    }
+    remember(new Set())
   }, [])
-  /**
-   * Leaves only `ids` visible; when they already are the only ones, shows everything. Not remembered: it is a quick
-   * look.
-   */
+  /** Leaves only `ids` visible; when they already are the only ones, shows everything. */
   const solo = useCallback((ids: readonly string[], all: readonly string[]) => {
     setHidden((prev) => {
       const others = switchable(all.filter((other) => !ids.includes(other)))
       const alreadySolo = ids.every((id) => !prev.has(id)) && others.every((other) => prev.has(other))
-      return new Set(alreadySolo ? [] : others)
+      const next = new Set(alreadySolo ? [] : others)
+      remember(next)
+      return next
     })
   }, [])
-  /** Leaves only `ids` visible, whatever was visible before. Not remembered either. */
+  /** Leaves only `ids` visible, whatever was visible before. */
   const showOnly = useCallback((ids: readonly string[], all: readonly string[]) => {
-    setHidden(new Set(switchable(all.filter((other) => !ids.includes(other)))))
+    const next = new Set(switchable(all.filter((other) => !ids.includes(other))))
+    setHidden(next)
+    remember(next)
   }, [])
   return { hidden, toggle, solo, showOnly, showAll, reset }
 }

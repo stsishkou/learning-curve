@@ -261,7 +261,28 @@
   "delete_calendar": "Move the calendar “{name}” and its events to the trash",
   "calendar_only": "Only {name}",
   "calendars_show_all": "Show all",
-  "calendar_chip_hint": "Click to hide or show. Double-click to show only this calendar",
+  "calendars_shown_of": "{shown} of {total}",
+  "calendar_only_short": "Only",
+  "labels_only": "Only:",
+  "label_only": "Only calendars labelled “{label}”; again to show all",
+  "label_none_only": "Only calendars without a label; again to show all",
+  "calendar_always_shown": "always on the calendar",
+  "calendars_manage_link": "Manage calendars…",
+  "calendars_hidden_in_plan": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} more is hidden in the plan",
+        "countPlural=*": "{count} more are hidden in the plan"
+      }
+    }
+  ],
   "calendar_move": "Move “{name}”: drag it, or press ↑ or ↓",
   "calendar_moved": "“{name}” is now {position} of {count}",
   "calendar_hide": "Hide “{name}” and its events from every view",
@@ -1139,7 +1160,7 @@
   "help_event_title": "New event and search",
   "help_event": "Three ways to add an event: the Event button, a double click on a free slot, or dragging across a day; the form opens beside it.\nThe fastest is a line in the search (Ctrl/⌘ K or /): “Review tomorrow 14:00 1h”. The same search finds events and commands.\nIn the form: All day turns the hours into a range of days (a vacation, sick leave, a day off) that keeps study off them; Repeat makes it weekly, on the days you press, until a day or without an end.",
   "help_calendars_title": "Calendars",
-  "help_calendars": "Every course is a calendar with its own color. A click on a chip hides or shows it, the eye on the chip (or a double click) leaves it alone, and Show all brings the rest back.\nLabels, above the chips once some calendar has one, show only the calendars of one label; a second click shows them all again.\nCalendars renames, recolors, reorders and adds them, gives them labels, and hides a calendar with all its events from every view: it stays in the plan and counts toward the week.",
+  "help_calendars": "Every course is a calendar with its own color. The Calendars button opens their list: a checkbox hides or shows a calendar, Only (or Alt + click) leaves it alone, and Show all brings the rest back. The dots on the button are the calendars shown; while any is hidden it reads “5 of 7”, with ✕ beside it to show all.\nThe labels at the top of the list leave only the calendars with one label; a second click shows all. The calendar of time away is always shown.\nManage calendars… renames, recolors, reorders and adds calendars, sets labels, and hides a calendar with all its events in every view: it stays in the plan and counts toward the week.",
   "help_grid_title": "Moving events",
   "help_grid": "Drag an event to another time or day; drag an edge to change its length. A repeating event asks what to move: this repeat only, this and the following ones, or all of them.\nHold a dragged event at the edge of the week to go to the next or the previous one; Esc gives the drag up. The event's card moves it to any date and time.\nWith the keyboard: Alt + arrows move, Alt Shift ↑ ↓ change the length, Delete sends it to the trash. The number next to a weekday is the hours of study that day.\nSeveral at once: ⌘/Ctrl or Shift + click picks an event, Shift + drag over empty time picks what the box touches, Shift + Enter picks the focused one. Then drag one of them, press Alt + arrows or use the bar's buttons, and they all move; a repeat in a group moves alone, without asking. Esc clears the selection.",
   "help_more_title": "More actions",
@@ -1506,7 +1527,6 @@
   "label_delete": "Remove the label {label} from every calendar",
   "label_hide": "Hide every calendar labelled {label}",
   "label_show": "Show every calendar labelled {label}",
-  "label_all": "All",
   "label_none": "No label",
   "palette_only_label": "Show only “{label}”",
   "timeline_group_labels": "Group by label",
@@ -2182,8 +2202,7 @@
   "others_of": "{name} · from {app} · {account}",
   "others_note": "Read-only: change the event in {app}. No study is placed on this time, and it doesn’t count toward the budget.",
   "others_free": "Free: study can be placed on this time.",
-  "others_hide": "Hide {name} from the grid; its time stays taken",
-  "others_show": "Show {name}",
+  "others_still_busy": "Hidden ones still count as busy time",
   "others_event": "{title}, {time}, {calendar}",
   "others_untitled": "Untitled",
   "others_keep_away": "Keep as time away from study",

@@ -676,11 +676,37 @@ const keptOther = fn(async (_changes: readonly PlanChange[]) => {})
 const keptOtherNamed = fn(async (_changes: readonly PlanChange[]) => {})
 
 /**
- * The account calendars the owner shows beside the plan: their events on the grid, read-only, a chip each after the
+ * The account calendars the owner shows beside the plan: their events on the grid, read-only, a row each in the
  * plan's under "Other calendars". A click opens the card that says where the event comes from and what it does; a
- * busy whole day can be kept as time away. The chip hides the calendar from the grid, and a hidden one still takes its
- * time.
+ * busy whole day can be kept as time away. Its checkbox in the calendar list hides the calendar from the grid, and a
+ * hidden one still takes its time.
  */
+const HIDDEN_KEY = 'learning-curve:hidden-calendars'
+
+/** «Только» is remembered like any switch of the filter: a reload brings back the screen as it was left. */
+export const TheFilterOutlivesAReload: Story = {
+  beforeEach: () => {
+    localStorage.removeItem(HIDDEN_KEY)
+    return () => localStorage.removeItem(HIDDEN_KEY)
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: m.calendars() }))
+    const list = within(await within(canvasElement).findByRole('dialog', { name: m.calendars() }))
+    await userEvent.click(list.getByRole('button', { name: m.calendar_only({ name: 'Practical Python' }) }))
+    const kept: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
+    await expect(kept).toEqual(expect.arrayContaining(['certs', 'hfllm', 'hfagents', 'journey']))
+    await expect(kept).not.toContain('pypy')
+    await expect(kept).not.toContain('personal')
+  },
+}
+
+/** Opens the calendar list and gives back its section of other calendars. */
+async function openOthers(root: HTMLElement) {
+  await userEvent.click(await within(root).findByRole('button', { name: m.calendars() }))
+  const list = await within(root).findByRole('dialog', { name: m.calendars() })
+  return within(list).findByRole('region', { name: m.others_title() })
+}
+
 export const OtherCalendars: Story = {
   beforeEach: storeHiddenOthers(null),
   args: {
@@ -690,9 +716,9 @@ export const OtherCalendars: Story = {
   },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    const group = await page.findByRole('group', { name: m.others_title() })
-    const chip = within(group).getByRole('button', { name: 'Calendar' })
-    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    const others = await openOthers(canvasElement)
+    await expect(within(others).getByRole('checkbox', { name: /^Calendar/ })).toBeChecked()
+    await userEvent.keyboard('{Escape}')
     const standup = m.others_event({ title: 'Стендап', time: '09:30–10:00', calendar: 'Calendar' })
     await userEvent.click(await page.findByRole('button', { name: standup }))
     const card = await within(document.body).findByRole('dialog', { name: 'Стендап' })
@@ -714,8 +740,10 @@ export const OtherCalendars: Story = {
     await userEvent.click(within(whole).getByRole('button', { name: m.others_keep_away() }))
     const [kept] = await keptWith(keptOther)
     await expect(kept).toMatchObject({ type: 'event.add', event: { title: AWAY_CATEGORIES.busy, allDay: true } })
-    await userEvent.click(chip)
-    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    const box = within(await openOthers(canvasElement)).getByRole('checkbox', { name: /^Calendar/ })
+    await userEvent.click(box)
+    await expect(box).not.toBeChecked()
+    await userEvent.keyboard('{Escape}')
     await expect(page.queryByRole('button', { name: standup })).toBeNull()
   },
 }
@@ -1360,7 +1388,7 @@ export const OneBarOnTheGrid: Story = {
     await expect(top(body) - controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(16)
     // One line of calendars, however many there are: it scrolls sideways instead of pushing the calendar down.
     await expect(line.height).toBeLessThanOrEqual(48)
-    await expect(within(filters).getByRole('button', { name: 'Gemini Certs' })).toBeVisible()
+    await expect(within(filters).getByRole('button', { name: m.calendars() })).toBeVisible()
   },
 }
 
@@ -1764,17 +1792,17 @@ async function barStaysInPlace(canvasElement: HTMLElement) {
   const calendar = canvasElement.querySelector<HTMLElement>('.lc-calendar')
   const filters = row(canvasElement, 'filters')
   if (!calendar || !filters) throw new Error('no calendar or calendars line')
-  await within(filters).findByRole('button', { name: 'Gemini Certs' })
+  await within(filters).findByRole('button', { name: m.calendars() })
   const before = top(calendar)
   await pickAll(canvasElement, pair)
   const bar = await findBar(canvasElement)
   await expect(bar).toHaveTextContent(m.list_selected({ count: 2 }))
-  await expect(within(filters).queryByRole('button', { name: 'Gemini Certs' })).toBeNull()
+  await expect(within(filters).queryByRole('button', { name: m.calendars() })).toBeNull()
   await expect(within(document.body).queryByRole('dialog')).toBeNull()
   await expect(top(calendar)).toBe(before)
   await userEvent.click(within(bar).getByRole('button', { name: m.bulk_clear() }))
   await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
-  await expect(within(filters).getByRole('button', { name: 'Gemini Certs' })).toBeVisible()
+  await expect(within(filters).getByRole('button', { name: m.calendars() })).toBeVisible()
   await expect(top(calendar)).toBe(before)
 }
 
@@ -1792,7 +1820,7 @@ const labelledPlan: Plan = {
   calendars: fixturePlan.calendars.map((c, i) => (i < 2 ? { ...c, labels: ['Сертификаты'] } : c)),
 }
 
-/** With labels the calendars line is taller, as its label switch is: the bar keeps that height too. */
+/** Labels are picks inside the calendar list, so the line is as tall with them as without: the bar keeps it. */
 export const PickingShowsTheBarInPlaceWithLabels: Story = {
   globals: DESKTOP,
   args: {
@@ -1807,7 +1835,8 @@ export const PickingShowsTheBarInPlaceWithLabels: Story = {
   play: async ({ canvasElement }) => {
     const filters = row(canvasElement, 'filters')
     if (!filters) throw new Error('no calendars line')
-    await expect(await within(filters).findByRole('group', { name: m.labels() })).toBeVisible()
+    await within(filters).findByRole('button', { name: m.calendars() })
+    await expect(within(filters).queryByRole('group', { name: m.labels() })).toBeNull()
     await barStaysInPlace(canvasElement)
   },
 }

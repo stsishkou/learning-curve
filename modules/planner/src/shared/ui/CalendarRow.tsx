@@ -1,0 +1,72 @@
+import { Check } from '@lc/ui'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+
+interface Props {
+  name: string
+  /** Sets the calendar's colour on the row: `calendarColor()` for a plan calendar, `otherStyle()` for another one */
+  style: CSSProperties
+  /** Which colour the style sets: a plan calendar's `--c`, or another calendar's `--other` */
+  tone: 'calendar' | 'other'
+  shown: boolean
+  onToggle: () => void
+  /** Alt + click on the row: leaves this calendar the only one shown */
+  onSolo?: (() => void) | undefined
+  /** A quieter line under the name, such as where the calendar comes from */
+  detail?: string | undefined
+  /** At the row's end: in sight under the pointer, with the focus, and always on a touch screen */
+  action?: ReactNode
+}
+
+// Written out whole: Tailwind finds a class only as it stands in the source. Filled when shown, a ring when not, as
+// a calendar's dot is; the tick takes the surface's colour, which stands apart from a course colour in both themes.
+const BOX = {
+  calendar: 'border-cal checked:bg-cal',
+  other: 'border-(--other) checked:bg-(--other)',
+}
+
+/**
+ * One calendar in a list of switches: a checkbox in its colour and its whole name, which wraps rather than being cut.
+ * The checkbox is the row's label, so the whole row switches it.
+ */
+export function CalendarRow({ name, style, tone, shown, onToggle, onSolo, detail, action }: Props) {
+  function click(e: MouseEvent<HTMLLabelElement>) {
+    if (!e.altKey || !onSolo) return
+    e.preventDefault()
+    onSolo()
+  }
+
+  return (
+    <li
+      className="group/row flex items-start gap-1 rounded-lg focus-within:bg-surface-2 hover:bg-surface-2"
+      style={style}
+    >
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Alt + click is a shortcut; «Только» does the same from the keyboard */}
+      <label
+        className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-start gap-2.5 py-2 pr-1 pl-2 text-[13px]/[1.35] pointer-coarse:min-h-11 pointer-coarse:py-3"
+        onClick={click}
+      >
+        <span className="relative mt-px grid size-4 flex-none">
+          <input
+            type="checkbox"
+            className={`size-4 cursor-pointer appearance-none rounded-[5px] border-2 bg-transparent ${BOX[tone]}`}
+            checked={shown}
+            onChange={onToggle}
+          />
+          {shown && (
+            <Check
+              size={12}
+              strokeWidth={3.5}
+              aria-hidden
+              className="pointer-events-none absolute inset-0.5 text-surface"
+            />
+          )}
+        </span>
+        <span className={`min-w-0 [overflow-wrap:anywhere] ${shown ? '' : 'text-muted'}`}>
+          {name}
+          {detail && <span className="block text-[12px] text-muted">{detail}</span>}
+        </span>
+      </label>
+      {action}
+    </li>
+  )
+}
