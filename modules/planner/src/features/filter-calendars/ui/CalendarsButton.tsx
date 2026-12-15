@@ -19,7 +19,9 @@ interface Props {
   /** Present when calendars can be added and renamed: the list's last line opens their dialog */
   onManage?: (() => void) | undefined
   /** How many calendars the plan itself hides: they are not in this list, and its last line says so */
-  hiddenInPlan?: number | undefined
+  hiddenInPlan?: number
+  /** Another app's calendars, a section of the list: the button's count, its ✕ and «Показать все» take them in */
+  others?: { shown: number; total: number } | undefined
   /** More sections of the list, such as the calendars of a connected app */
   children?: ReactNode
 }
@@ -45,11 +47,16 @@ export function CalendarsButton({
   onShowAll,
   onManage,
   hiddenInPlan = 0,
+  others,
   children,
 }: Props) {
   const switchable = calendars.filter((c) => !isSystemCalendar(c.id))
   const shown = calendars.filter((c) => !hidden.has(c.id))
-  const filtered = switchable.some((c) => hidden.has(c.id))
+  const planFiltered = switchable.some((c) => hidden.has(c.id))
+  // Any switch of the list that is off, another app's calendar's too, is a filter that is on.
+  const filtered = planFiltered || (others !== undefined && others.shown < others.total)
+  const shownCount = shown.length + (others?.shown ?? 0)
+  const totalCount = calendars.length + (others?.total ?? 0)
   // Only the calendars the filter can switch are matched: the system calendar is on screen whatever is picked.
   const onlyThese = (ids: readonly string[]) => switchable.every((c) => ids.includes(c.id) !== hidden.has(c.id))
   // Picks of the switchable calendars only: a label on the system calendar alone, or No label when that calendar is
@@ -79,7 +86,7 @@ export function CalendarsButton({
       <Label>{m.calendars()}</Label>
       {filtered && (
         <span className="rounded-full bg-surface-2 px-1.5 text-[12px] font-medium text-focus tabular-nums">
-          {m.calendars_shown_of({ shown: shown.length, total: calendars.length })}
+          {m.calendars_shown_of({ shown: shownCount, total: totalCount })}
         </span>
       )}
       <ChevronDown size={14} aria-hidden className="text-muted" />
@@ -98,11 +105,16 @@ export function CalendarsButton({
       >
         <div className="flex items-center justify-between gap-3 pb-1.5 pl-2">
           <h3 className="text-[13px] font-semibold">{m.calendars()}</h3>
+          {/* The list stays open to show every calendar back on. aria-disabled rather than disabled: the button keeps the
+              focus once there is nothing left to show, and the focus leaving the list would close it. */}
           <button
             type="button"
-            className="rounded-md px-2 py-1 text-[12.5px] font-medium text-focus hover:bg-surface-2 disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent pointer-coarse:min-h-11"
-            disabled={!filtered}
-            onClick={onShowAll}
+            data-keep-open
+            className="rounded-md px-2 py-1 text-[12.5px] font-medium text-focus hover:bg-surface-2 aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:opacity-60 aria-disabled:hover:bg-transparent pointer-coarse:min-h-11"
+            aria-disabled={!filtered}
+            onClick={() => {
+              if (filtered) onShowAll()
+            }}
           >
             {m.calendars_show_all()}
           </button>
@@ -121,7 +133,7 @@ export function CalendarsButton({
                 key={pick.key}
                 type="button"
                 className={PICK}
-                aria-pressed={filtered && onlyThese(pick.ids)}
+                aria-pressed={planFiltered && onlyThese(pick.ids)}
                 data-tip={pick.tip}
                 onClick={() => onOnly(pick.ids)}
               >
@@ -156,7 +168,7 @@ export function CalendarsButton({
                     type="button"
                     className={ONLY}
                     aria-label={m.calendar_only({ name: c.name })}
-                    aria-pressed={filtered && onlyThese([c.id])}
+                    aria-pressed={planFiltered && onlyThese([c.id])}
                     data-tip={m.calendar_only({ name: c.name })}
                     onClick={() => onSolo(c.id)}
                   >

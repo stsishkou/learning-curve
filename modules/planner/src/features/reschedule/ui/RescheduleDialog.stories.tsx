@@ -435,7 +435,7 @@ export const ACardPerCourse: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
     const whole = `${m.reschedule_courses({ count: 3 })}: ${m.reschedule_moves({ count: 3 })}. ${m.reschedule_gain_peak({ hours: fmtHours(11), before: fmtHours(12) })}`
-    await expect(await body.findByText(paragraph(whole))).toBeVisible()
+    await waitFor(() => expect(body.getByText(paragraph(whole))).toBeVisible())
     const same = m.reschedule_gain_peak_same({ hours: fmtHours(12) })
     const sooner = `${m.reschedule_gain_sooner({ count: 34, day: fmtDay(day('2026-12-22')) })} ${same}`
     await expect(body.getByText(paragraph(sooner))).toBeVisible()
@@ -444,7 +444,7 @@ export const ACardPerCourse: Story = {
     const paced = `${m.reschedule_gain_later({ count: 27, day: fmtDay(day('2027-04-05')) })} ${same}`
     await expect(body.getByText(paragraph(`${paced} ${m.reschedule_gives_way()}`))).toBeVisible()
     await userEvent.selectOptions(body.getByRole('combobox', { name: rhythmOf('pypy') }), m.reschedule_rhythm_1_2())
-    await expect(await body.findByText(paragraph(paced))).toBeVisible()
+    await waitFor(() => expect(body.getByText(paragraph(paced))).toBeVisible())
     const daysOff = m.reschedule_reason_days_off({
       days: ['2026-12-31', '2027-01-01'].map((d) => fmtShort(day(d))).join(', '),
     })
@@ -467,7 +467,7 @@ export const SeveralWithNothingToChange: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceSeveral(canvasElement, ['hfllm', 'certs'])
-    await expect(await body.findByText(paragraph(m.reschedule_gain_nothing()))).toBeVisible()
+    await waitFor(() => expect(body.getByText(paragraph(m.reschedule_gain_nothing()))).toBeVisible())
     await expect(body.queryByText(m.reschedule_courses({ count: 2 }), { exact: false })).toBeNull()
     await expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeDisabled()
   },
@@ -495,7 +495,7 @@ export const SeveralGainingNothing: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceSeveral(canvasElement, ['hfllm', 'certs'])
     const whole = `${m.reschedule_courses({ count: 2 })}: ${m.reschedule_gain_none()}`
-    await expect(await body.findByText(paragraph(whole))).toBeVisible()
+    await waitFor(() => expect(body.getByText(paragraph(whole))).toBeVisible())
     const apply = body.getByRole('button', { name: m.reschedule_apply() })
     await waitFor(() => expect(apply).toBeEnabled())
     await expect(apply).not.toHaveClass('bg-ink')
@@ -669,7 +669,7 @@ export const RebalanceByRhythm: Story = {
         expect.objectContaining({ calendar: 'hfllm', from: FROM, target: { mode: 'rhythm', perDay: 0.5 } }),
       ),
     )
-    await expect(await body.findByText(ends('2027-02-15'))).toBeVisible()
+    await waitFor(() => expect(body.getByText(ends('2027-02-15'))).toBeVisible())
   },
 }
 
@@ -679,7 +679,7 @@ export const TheGainLeads: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
     const gain = `${m.reschedule_gain_sooner({ count: 7, day: fmtDay(day('2027-02-15')) })} ${m.reschedule_gain_peak_same({ hours: fmtHours(12) })}`
-    await expect(await body.findByText(gain)).toBeVisible()
+    await waitFor(() => expect(body.getByText(gain)).toBeVisible())
     await expect(body.getByRole('button', { name: m.reschedule_apply() })).toHaveClass('bg-ink')
   },
 }
@@ -698,7 +698,7 @@ export const NothingGainedIsSaid: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
-    await expect(await body.findByText(m.reschedule_gain_none())).toBeVisible()
+    await waitFor(() => expect(body.getByText(m.reschedule_gain_none())).toBeVisible())
     const apply = body.getByRole('button', { name: m.reschedule_apply() })
     await waitFor(() => expect(apply).toBeEnabled())
     await expect(apply).not.toHaveClass('bg-ink')
@@ -713,7 +713,7 @@ export const NothingToChangeIsSaid: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
-    await expect(await body.findByText(m.reschedule_gain_nothing())).toBeVisible()
+    await waitFor(() => expect(body.getByText(m.reschedule_gain_nothing())).toBeVisible())
     await expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeDisabled()
   },
 }
@@ -945,7 +945,7 @@ export const Shortfall: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
     const full = m.reschedule_reason_full_weeks({ from: fmtShort(day('2027-01-11')), to: fmtShort(day('2027-02-07')) })
-    await expect(await body.findByText(full)).toBeVisible()
+    await waitFor(() => expect(body.getByText(full)).toBeVisible())
     await expect(body.getByText(m.reschedule_unplaced({ count: 3 }))).toBeVisible()
     await expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeDisabled()
   },
@@ -965,7 +965,7 @@ export const OlderAnswerNeverWins: Story = {
     await rebalanceLlm(canvasElement)
     await waitFor(() => expect(args.rebalance).toHaveBeenCalledTimes(1))
     await userEvent.click(body.getByRole('button', { name: RHYTHM_LABELS.get(other)?.() ?? '' }))
-    await expect(await body.findByText(ends('2027-02-20'), {}, { timeout: 2000 })).toBeVisible()
+    await waitFor(() => expect(body.getByText(ends('2027-02-20'))).toBeVisible(), { timeout: 2000 })
     await pause(1400)
     await expect(body.getByText(ends('2027-02-20'))).toBeVisible()
     await expect(body.queryByText(ends('2027-03-10'))).toBeNull()
@@ -1107,7 +1107,7 @@ export const SplitSaid: Story = {
       parts: 2,
       deadline: fmtShort(day('2026-12-25')),
     })
-    await expect(await body.findByText(said)).toBeVisible()
+    await waitFor(() => expect(body.getByText(said)).toBeVisible())
     const apply = body.getByRole('button', { name: m.reschedule_apply() })
     await waitFor(() => expect(apply).toBeEnabled())
     await userEvent.click(apply)

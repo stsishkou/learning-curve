@@ -119,7 +119,7 @@ Bar:  [ ●●●●● Календари ⌄ ]                       filtered:
   gives it the focus colour's ring, the count «5 из 7», and the ✕ button after it («Показать все»). In the icons-only
   mode the word goes and the dots stay.
 - **The popover** (`Popover` of `@lc/ui`, a dialog): opening puts the focus on its first control; a checkbox or a
-  pressed button keeps it open; «Показать все» and «Управлять календарями…» close it; Escape, a click outside and Tab
+  pressed button and «Показать все» keep it open; «Управлять календарями…» closes it; Escape, a click outside and Tab
   past the end close it. It is at most 520 px tall, cut to the room on the side it opens to, and scrolls inside.
 - **A row** is a label around a checkbox drawn in the calendar's colour (filled when on, a ring when off, the way the
   chip's dot was), the full name wrapping, and «Только» at the end.
@@ -141,13 +141,16 @@ have stories.
 | R4 | With every course labelled, «Без метки» still showed and hid every course; so did a label on «Личное» alone | Picks are built from the switchable calendars; CL-label-picks |
 | R5 | ✕ left the focus on the page's start | The focus moves to the button; CL-says-filtered |
 | R6 | The button, ✕, picks, «Только» and «Показать все» were 27 to 36 px on a touch screen | 44 px where the pointer is coarse |
-| R7 | A light colour of another app's calendar would leave its box and tick near invisible | Its rows take the theme's derived colour, like a course |
+| R7 | A light colour of another app's calendar would leave its box and tick near invisible | Its rows take the theme's derived colour, like a course; a story measures 3:1 for Google's banana in both themes |
 | R8 | The picks were announced by name only | Their group is named «Показать только календари с меткой» |
-| R9 | «Показать все» in the list closes it, a second press on a pick keeps it open | Kept: one is an action, the other a switch |
+| R9 | «Показать все» in the list closes it, a second press on a pick keeps it open | It keeps the list open too, `aria-disabled` so the focus stays on it (CL-show-all) |
 | R10 | At 1440 the list opened leftward, past the page's column | It lines up with the button's start (`align="start"`) |
 | R11 | The command palette offered «Показать все» for ids of calendars gone from the plan | It counts calendars on screen only |
 
-## Calls made in this design, for the owner to check
+## Calls made in this design
+
+The owner, 15 Dec, on the calls below: "All decisions should follow best recommended option." Each call is the
+option the research recommends; the cost is what undoing it would take.
 
 | Call | Cost if wrong |
 |---|---|
@@ -155,7 +158,9 @@ have stories.
 | Label picks in the popover's head instead of label groups with a group checkbox | Group heads instead of the pick row; the list component already takes sections |
 | No counts on the label picks | One string per pick |
 | Double click on a calendar no longer means "only this"; «Только» and Alt + click do | One handler on the row |
-| «Показать все» shows the plan's calendars; other calendars keep their own switches | Reset them too in `showAll` |
+| «Показать все» and the ✕ show every calendar of the list, another app's too, and the button counts them all: a filter that is on always shows (Baymard) | Pass no `others` to the button and reset the plan's only |
+| «Показать все» leaves the list open, as every other switch of it does and as Apple's iPhone sheet does | Drop `data-keep-open` |
+| Every popover's panel is cut to the room on the side it opens to and scrolls inside | Drop the `--room` measure from `Popover` |
 | Every filter state is remembered per browser, "only this" and label picks included | Leave `solo` unstored again |
 | The button's dots show at most five calendars | One constant |
 | On a phone the button keeps a line of its own, so a selection's bar (about 350 px) fits over it; the phone's bar stays four lines | Share the actions' line and shorten the selection bar on a phone |

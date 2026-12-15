@@ -776,6 +776,31 @@ export const KeepingAnOtherDayByItsName: Story = {
   },
 }
 
+/**
+ * An other calendar hidden from the grid makes the calendars button say a filter is on; its ✕ shows that calendar
+ * again with the plan's, and the browser forgets it was hidden.
+ */
+export const AHiddenOtherCalendarIsCounted: Story = {
+  beforeEach: storeHiddenOthers(JSON.stringify([OTHER_CALENDAR.key])),
+  args: {
+    plan: keepingIn(keptOther),
+    abilities: { others: othersOf() },
+    url: urlAt({ week: ymd(fixtureWeek), view: 'week' }),
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await page.findByRole('button', { name: new RegExp(`^${m.calendars()}\\s*\\d`) })
+    const x = page
+      .getAllByRole('button', { name: m.calendars_show_all() })
+      .find((button) => !button.closest('[popover]'))
+    if (!x) throw new Error('no ✕ beside the calendars button')
+    await userEvent.click(x)
+    await expect(localStorage.getItem(HIDDEN_OTHERS_KEY)).toBeNull()
+    const others = await openOthers(canvasElement)
+    await expect(within(others).getByRole('checkbox', { name: /^Calendar/ })).toBeChecked()
+  },
+}
+
 /** A session of the fixture week with an event of the other calendar at the same time */
 const clashing = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set()).find(
   (o) => isSession(o) && !o.allDay && !o.done,

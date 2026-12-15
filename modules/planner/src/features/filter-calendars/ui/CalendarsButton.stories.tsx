@@ -230,3 +230,38 @@ export const APickNeverEmptiesTheScreen: Story = {
     await expect(picks.getByRole('button', { name: 'Курсы' })).toBeVisible()
   },
 }
+
+/**
+ * «Показать все» in the list shows every calendar and keeps the list open, so the switches can be seen back on; the
+ * focus stays on it, though there is nothing left to show.
+ */
+export const ShowAllKeepsTheListOpen: Story = {
+  args: { hidden: new Set(['journey', 'pypy']) },
+  play: async ({ canvasElement, args }) => {
+    const list = await openList(canvasElement)
+    const showAll = list.getByRole('button', { name: m.calendars_show_all() })
+    await expect(showAll).toHaveAttribute('aria-disabled', 'false')
+    await userEvent.click(showAll)
+    await expect(args.onShowAll).toHaveBeenCalledOnce()
+    await expect(within(canvasElement).getByRole('dialog', { name: m.calendars() })).toBeVisible()
+    await expect(list.queryAllByRole('checkbox', { checked: false })).toHaveLength(0)
+    await expect(showAll).toHaveAttribute('aria-disabled', 'true')
+    await expect(document.activeElement).toBe(showAll)
+    await userEvent.click(showAll)
+    await expect(args.onShowAll).toHaveBeenCalledOnce()
+  },
+}
+
+/** Another app's calendar switched off is a filter that is on: the button counts it, and its ✕ shows it again. */
+export const AnOtherAppsCalendarIsCounted: Story = {
+  args: { others: { shown: 1, total: 2 } },
+  play: async ({ canvasElement, args }) => {
+    await expect(trigger(canvasElement)).toHaveTextContent(m.calendars_shown_of({ shown: 7, total: 8 }))
+    const x = showAllX(canvasElement)
+    if (!x) throw new Error('no ✕ beside the button')
+    await userEvent.click(x)
+    await expect(args.onShowAll).toHaveBeenCalledOnce()
+    const list = await openList(canvasElement)
+    await expect(list.getByRole('button', { name: m.calendars_show_all() })).toHaveAttribute('aria-disabled', 'false')
+  },
+}

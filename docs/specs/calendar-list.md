@@ -20,17 +20,28 @@ filter remembers. That the filter never switches the system calendar off is TA-s
   closed, it is a single Tab stop, whatever the number of calendars.
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const Default"
   Why: the owner, 15 Dec, on the sideways strip of chips that showed 1 or 2 of 7 calendars: "it looks too odd".
-- **CL-says-filtered** (holds) While a switchable calendar is off, the button reads how many calendars are shown of
-  all, and a ✕ beside it shows every one again in one press, without opening the list; the focus then moves to the
-  button.
+- **CL-says-filtered** (holds) While any switch of the list is off, a plan calendar's or another app's, the button
+  reads how many of the list's calendars are shown of all, and a ✕ beside it shows every one again in one press,
+  without opening the list; the focus then moves to the button.
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const ShowAllInOnePress"
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const Default"
+  Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const AnOtherAppsCalendarIsCounted"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AHiddenOtherCalendarIsCounted"
+  Why: Baymard, filters in a bar: show an overview of the filters that are on; a calendar of another app hidden with
+  nothing on the button to say so was F5 again.
 - **CL-under-selection** (holds) A selection's bar lies over the button and the line keeps its height; on a phone the
   button has a line of its own, so the bar fits it.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PickingShowsTheBarInPlace"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SelectionBarFitsAPhone"
 
 ## The list
+
+- **CL-show-all** (holds) «Показать все» at the head of the list shows every calendar of it and leaves the list open,
+  so the switches are seen back on; with nothing left to show it keeps the focus and does nothing. Only the way to
+  the Calendars dialog closes the list.
+  Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const ShowAllKeepsTheListOpen"
+  Why: every other switch of the list leaves it open, as the Calendars sheet of Apple's iPhone app stays open on
+  Show All.
 
 - **CL-whole-names** (holds) The list shows each calendar at its whole name, wrapping rather than cut, and nothing in
   it scrolls sideways; a long list scrolls down inside it.
@@ -56,8 +67,10 @@ filter remembers. That the filter never switches the system calendar off is TA-s
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const HiddenInThePlan"
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const ReadOnly"
 - **CL-others** (holds) A connected app's calendars are a section of the same list, each with its own switch and no
-  «Только»; a hidden one still takes its time.
+  «Только»; a hidden one still takes its time. Its box takes the colour the theme derives, as a course's does, so
+  however light the app's colour, the box, its tick and the empty ring keep 3:1 on the surface.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OtherCalendars"
+  Pin: `modules/planner/src/features/busy-overlay/ui/OtherCalendarRows.stories.tsx` "export const ALightColourStaysInSight"
 
 ## Memory
 
