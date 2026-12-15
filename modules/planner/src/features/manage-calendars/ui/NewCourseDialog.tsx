@@ -4,6 +4,7 @@ import {
   DAY,
   LABEL_MAX,
   cleanLabel,
+  fillModuleHours,
   markModuleLine,
   moduleHours,
   nowMinsk,
@@ -12,6 +13,7 @@ import {
   planCourse,
   planLabels,
   sameLabel,
+  statedMinutes,
   ymd,
   type CourseInput,
   type CourseModule,
@@ -22,15 +24,18 @@ import {
   type KindChoice,
   type SessionKind,
 } from '@lc/plan-domain'
+import { newCoursePace, type NewCoursePace } from '@lc/plan-domain/insights'
+import { draftLinks, draftText, type CourseDraft, type IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import { defaultStudyHours } from '@lc/plan-domain/rebalance'
 import { Button, FIELD, INPUT, Modal, TriangleAlert } from '@lc/ui'
-import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
+import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
 import { DateField, RuleWarningList, TimeField } from '../../../shared/ui'
 import { markLines, type MarkedLines } from '../model/mark-lines'
 import { freeColor } from '../model/palette'
+import { CourseReadStatus, type ReadState } from './CourseRead'
 import { ModuleGoals, type ModuleAim } from './ModuleGoals'
 
 interface Props {
@@ -44,6 +49,8 @@ interface Props {
   /** After the course is stored, with the start of its first session */
   onAdded?: ((start: string) => void) | undefined
   onClose: () => void
+  /** Reads a course's address into a draft, storing nothing; absent, the form has no **Заполнить по ссылке** */
+  intake?: ((url: string) => Promise<IntakeAnswer>) | undefined
 }
 
 // Shown only once the person has left a field with a wrong value or submitted it.
@@ -77,6 +84,26 @@ const A_MONDAY = parseLocal('2026-11-30T00:00')
 const dayName = (weekday: number) => dowShort(A_MONDAY + ((weekday + 6) % 7) * DAY)
 const DAY_FORMAT = /^\d{4}-\d{2}-\d{2}$/
 const TIME_FORMAT = /^\d{2}:\d{2}$/
+const NO_AIM: ModuleAim = { goal: '', link: '' }
+// The pace field's range and step: real hours per hour the page states.
+const PACE_MIN = 0.5
+const PACE_MAX = 3
+const PACE_STEP = 0.05
+const roundPace = (pace: number) => Math.round(pace / PACE_STEP) * PACE_STEP
+const numberIn = (text: string) => Number(text.trim().replace(',', '.'))
+
+function paceOf(text: string): number | null {
+  const pace = numberIn(text)
+  return text.trim() && pace >= PACE_MIN && pace <= PACE_MAX ? pace : null
+}
+
+function hostOf(address: string): string {
+  try {
+    return new URL(address).hostname
+  } catch {
+    return address
+  }
+}
 
 interface Outcome extends CoursePlan {
   sessions: NewSession[]
@@ -89,7 +116,7 @@ export function NewCourseDialog({ open, now, ...form }: Props) {
   return kept.value && <CourseForm key={kept.generation} open={kept.open} now={now ?? nowMinsk()} {...form} />
 }
 
-function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 'now'> & { now: number }) {
+function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit<Props, 'now'> & { now: number }) {
   const ids = useId()
   const formId = useId()
   const known = useMemo<string[]>(() => planLabels(plan).map((label) => label.name), [plan])
@@ -111,10 +138,22 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
   const [deadline, setDeadline] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [read, setRead] = useState<ReadState>({ kind: 'idle' })
+  // A press of Cancel, or a newer read, leaves the answer of an older one unused.
+  const readCount = useRef(0)
+  const [hoursEach, setHoursEach] = useState('')
+  const offered = useMemo<NewCoursePace>(() => newCoursePace(plan, now), [plan, now])
+  const [paceText, setPaceText] = useState(() => String(roundPace(offered.pace)))
+  const pace = paceOf(paceText) ?? roundPace(offered.pace)
 
   const listed = useMemo<CourseModule[]>(() => parseModules(text), [text])
   const modules = useMemo<CourseModule[]>(
-    () => listed.map((module) => ({ ...module, ...aims[module.title] })),
+    () =>
+      listed.map((module) => {
+        const aim = aims[module.title]
+        // A link typed for the module wins over one at the end of its line; an empty field leaves that one.
+        return aim ? { ...module, goal: aim.goal, link: aim.link.trim() || module.link } : module
+      }),
     [listed, aims],
   )
   const taken = plan.calendars.some((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase())
@@ -135,8 +174,9 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
       start,
       perDay,
       deadline: DAY_FORMAT.test(deadline) ? deadline : null,
+      pace,
     }
-  }, [name, short, color, picked, another, known, link, modules, firstDay, weekdays, start, perDay, deadline])
+  }, [name, short, color, picked, another, known, link, modules, firstDay, weekdays, start, perDay, deadline, pace])
   // Typing in the module list stays quick: the sessions are placed again once the typing pauses.
   const shown = useDeferredValue(input)
   const outcome = useMemo<Outcome | null>(() => {
@@ -149,11 +189,16 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
       preview: previewUpdate(plan, [course.change], now),
     }
   }, [plan, shown, now])
-  const hours = modules.reduce((sum, module) => sum + moduleHours(module), 0)
+  const hours = modules.reduce((sum, module) => sum + moduleHours(module, pace), 0)
+  const lessons = modules.reduce((sum, module) => sum + (module.lessons?.length ?? 0), 0)
+  const stated = modules.some((module) => statedMinutes(module) !== null)
   const labs = modules.filter((module) => module.kind === 'lab').length
   const quizzes = modules.filter((module) => module.kind === 'quiz').length
   const exams = modules.filter((module) => module.kind === 'exam').length
-  const unknown = modules.filter((module) => module.kind !== 'lab' && module.minutes === null).length
+  const unknown = modules.filter((module) => module.kind !== 'lab' && statedMinutes(module) === null).length
+  const reading = read.kind === 'reading'
+  const rate = read.kind === 'done' ? read.draft.rate : null
+  const each = numberIn(hoursEach)
   const ready = outcome !== null && outcome.sessions.length > 0 && outcome.preview.problem === null && !taken && !busy
 
   function toggleDay(day: number) {
@@ -185,6 +230,59 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
     }
     marked.current = next
     setText(next.text)
+  }
+
+  // Esc stops a read that runs; the dialog closes on it only when none does.
+  useEffect(() => {
+    if (!reading) return undefined
+    const stop = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      cancelRead()
+    }
+    window.addEventListener('keydown', stop, true)
+    return () => window.removeEventListener('keydown', stop, true)
+  }, [reading])
+
+  async function readLink() {
+    const address = link.trim()
+    if (!intake || !address) return
+    readCount.current += 1
+    const mine = readCount.current
+    setRead({ kind: 'reading', host: hostOf(address) })
+    try {
+      const answer = await intake(address)
+      if (mine !== readCount.current) return
+      if (answer.kind !== 'draft') setRead({ kind: 'answer', answer })
+      // What is in the list now, typed while the page was read too, is asked about before it goes.
+      else if (modulesField.current?.value.trim()) setRead({ kind: 'ask', draft: answer.draft })
+      else fill(answer.draft)
+    } catch (err) {
+      if (mine === readCount.current)
+        setRead({ kind: 'error', reason: err instanceof Error ? err.message : String(err) })
+    }
+  }
+
+  function cancelRead() {
+    readCount.current += 1
+    setRead({ kind: 'idle' })
+  }
+
+  function fill(draft: CourseDraft) {
+    setText(draftText(draft, { lab: KEYWORDS.lab(), quiz: KEYWORDS.quiz(), exam: KEYWORDS.exam() }))
+    setName((own) => (own.trim() ? own : (draft.name ?? own)))
+    const links = draftLinks(draft)
+    setAims((sofar) => {
+      const next = { ...sofar }
+      for (const [title, url] of Object.entries(links)) {
+        const aim = next[title] ?? NO_AIM
+        if (!aim.link.trim()) next[title] = { ...aim, link: url }
+      }
+      return next
+    })
+    if (draft.rate) setHoursEach(String(Math.round(draft.rate.hours * 2) / 2))
+    setRead({ kind: 'done', draft })
   }
 
   async function submit(e: SubmitEvent) {
@@ -272,20 +370,33 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
           </div>
           <div className={FIELD}>
             <label htmlFor={`${ids}-link`}>{m.course_link()}</label>
-            <input
-              id={`${ids}-link`}
-              name="link"
-              type="url"
-              inputMode="url"
-              className={CHECKED}
-              autoComplete="off"
-              enterKeyHint="next"
-              placeholder="https://"
-              value={link}
-              aria-describedby={`${ids}-link-hint`}
-              onChange={(e) => setLink(e.target.value)}
-            />
-            <p id={`${ids}-link-hint`}>{m.course_link_hint()}</p>
+            <div className="max-sm:flex-col flex gap-2">
+              <input
+                id={`${ids}-link`}
+                name="link"
+                type="url"
+                inputMode="url"
+                className={`${CHECKED} min-w-0 flex-1`}
+                autoComplete="off"
+                enterKeyHint="next"
+                placeholder="https://"
+                value={link}
+                aria-describedby={`${ids}-link-hint`}
+                onChange={(e) => setLink(e.target.value)}
+              />
+              {intake && (
+                <Button
+                  type="button"
+                  className="flex-none"
+                  disabled={!reading && !link.trim()}
+                  onClick={reading ? cancelRead : () => void readLink()}
+                >
+                  {reading ? m.course_read_cancel() : m.course_read()}
+                </Button>
+              )}
+            </div>
+            <p id={`${ids}-link-hint`}>{intake ? m.course_link_read_hint() : m.course_link_hint()}</p>
+            {intake && <CourseReadStatus state={read} onReplace={fill} onKeep={() => setRead({ kind: 'idle' })} />}
           </div>
           <fieldset className={FIELD}>
             <legend className="mb-1">{m.labels()}</legend>
@@ -328,6 +439,7 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
             spellCheck={false}
             placeholder={m.course_modules_placeholder()}
             value={text}
+            aria-busy={reading}
             aria-describedby={`${ids}-modules-hint ${ids}-modules-parsed`}
             onChange={(e) => setText(e.target.value)}
           />
@@ -345,7 +457,13 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
           <p id={`${ids}-modules-parsed`} className="text-ink tabular-nums">
             {modules.length > 0 &&
               [
-                `${m.course_modules_count({ count: modules.length })}, ${fmtHours(hours)}`,
+                [
+                  m.course_modules_count({ count: modules.length }),
+                  lessons ? m.course_lessons_count({ count: lessons }) : '',
+                  fmtHours(hours),
+                ]
+                  .filter(Boolean)
+                  .join(', '),
                 labs ? m.course_labs({ count: labs }) : '',
                 quizzes ? m.course_quizzes({ count: quizzes }) : '',
                 exams ? m.course_exams({ count: exams }) : '',
@@ -354,6 +472,61 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose }: Omit<Props, 
                 .filter(Boolean)
                 .join(' · ')}
           </p>
+          {unknown > 0 && (
+            <div className="grid gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor={`${ids}-hours-each`}>{m.course_hours_each()}</label>
+                <input
+                  id={`${ids}-hours-each`}
+                  type="number"
+                  inputMode="decimal"
+                  min={0.5}
+                  max={40}
+                  step={0.5}
+                  className={`${INPUT} w-20`}
+                  value={hoursEach}
+                  aria-describedby={rate ? `${ids}-rate` : undefined}
+                  onChange={(e) => setHoursEach(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  disabled={!(each > 0)}
+                  onClick={() => setText((own) => fillModuleHours(own, each))}
+                >
+                  {m.course_hours_fill({ count: unknown })}
+                </Button>
+              </div>
+              {rate && <p id={`${ids}-rate`}>{m.course_hours_quote({ quote: rate.quote })}</p>}
+            </div>
+          )}
+          {stated && (
+            <div className="grid gap-1">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <label htmlFor={`${ids}-pace`}>{m.course_pace()}</label>
+                <span className="inline-flex items-center gap-1">
+                  <span aria-hidden>×</span>
+                  <input
+                    id={`${ids}-pace`}
+                    type="number"
+                    inputMode="decimal"
+                    min={PACE_MIN}
+                    max={PACE_MAX}
+                    step={PACE_STEP}
+                    className={`${CHECKED} w-20 tabular-nums`}
+                    value={paceText}
+                    aria-describedby={`${ids}-pace-hint`}
+                    onChange={(e) => setPaceText(e.target.value)}
+                  />
+                </span>
+              </div>
+              <p id={`${ids}-pace-hint`}>
+                {offered.basis === 'all'
+                  ? m.course_pace_all({ count: offered.logged, minutes: Math.round(offered.pace * 60) })
+                  : m.course_pace_plan({ count: offered.logged })}
+                {Math.abs(pace - roundPace(offered.pace)) > PACE_STEP / 2 && ` ${m.course_pace_own()}`}
+              </p>
+            </div>
+          )}
         </div>
 
         {listed.length > 0 && (
@@ -501,7 +674,11 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
       )}
       <RuleWarningList warnings={warnings} />
       {sessions.length > 0 && (
-        <ol className="sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-1 grid max-h-72 gap-y-1.5 overflow-y-auto text-[13px] tabular-nums">
+        <ol
+          className="sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-1 grid max-h-72 gap-y-1.5 overflow-y-auto text-[13px] tabular-nums"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a long course scrolls here, with no control to reach it by
+          tabIndex={0}
+        >
           {sessions.map((s) => (
             <li
               key={s.start}

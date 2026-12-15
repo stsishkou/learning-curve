@@ -1730,6 +1730,93 @@
   "course_short_hint": "In a feed or a synced calendar sessions are titled “{short} — module”. In the plan a title is the module alone.",
   "course_link": "Course link",
   "course_link_hint": "Optional: written into every session's description.",
+  "course_link_read_hint": "Goes into every session's description. We read pages of DeepLearning.AI, Hugging Face Learn, Microsoft Learn and Google Skills, where the site allows it.",
+  "course_read": "Fill in from the link",
+  "course_read_cancel": "Stop",
+  "course_reading": "Reading {host}…",
+  "course_read_replace": "The list already has modules. Replace them with the ones read?",
+  "course_read_replace_yes": "Replace",
+  "course_read_replace_no": "Keep mine",
+  "course_read_done": "From the page's data on {host}: {what}.",
+  "course_read_check": "Check the list: you can edit it as text.",
+  "course_read_shared": "The page gives no lesson lengths: the course's {total} is shared among the modules by their lessons.",
+  "course_read_no_lengths": "The page gives no lengths.",
+  "course_read_paste": "Copy the module list from the course page and paste it below.",
+  "course_read_terms": "{site} does not allow programs to read its pages (the site's terms).",
+  "course_read_unknown_site": "We do not know the terms of {host}, so we do not read its pages.",
+  "course_read_robots": "The robots.txt of {host} does not allow reading this page.",
+  "course_read_page": "On {host} we read only pages like {takes}.",
+  "course_read_page_next": "Open the course page and paste its link.",
+  "course_read_timeout": "{host} did not answer within 10 seconds. Try again or paste the list by hand.",
+  "course_read_too_large": "The page is over 5 MB or the course over 8 pages; we do not read those. Paste the list by hand.",
+  "course_read_unreachable": "Could not open {host}. Try again or paste the list by hand.",
+  "course_read_robots_unreachable": "The robots.txt of {host} could not be read, so the page is not read. Try later.",
+  "course_read_no_course": "No lesson list was found on the page. Paste it by hand.",
+  "course_read_failed": "Could not read it: {reason}.",
+  "course_lessons_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} lesson",
+        "countPlural=*": "{count} lessons"
+      }
+    }
+  ],
+  "course_hours_each": "Hours a module",
+  "course_hours_quote": "the page says: “{quote}”",
+  "course_hours_fill": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Write into {count} module without a length",
+        "countPlural=*": "Write into {count} modules without a length"
+      }
+    }
+  ],
+  "course_pace": "Pace",
+  "course_pace_all": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "from {count} logged session of every course in half a year: an hour on the page takes you {minutes} min. Session lengths already take it in.",
+        "countPlural=*": "from {count} logged sessions of every course in half a year: an hour on the page takes you {minutes} min. Session lengths already take it in."
+      }
+    }
+  ],
+  "course_pace_plan": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "as planned: {count} session logged, the pace shows from 6.",
+        "countPlural=*": "as planned: {count} sessions logged, the pace shows from 6."
+      }
+    }
+  ],
+  "course_pace_own": "You set the pace yourself.",
   "course_modules": "Modules",
   "course_modules_hint": "Paste a Google Skills path copied from its page, or one module a line: “Title — 2h 30m”. A word in front marks a checkpoint: “Lab:” or “Skill badge” a two-hour lab, “Quiz:” a quiz, “Exam:” an exam. The buttons above put it on the line with the cursor.",
   "course_mark_line": "Mark the line",

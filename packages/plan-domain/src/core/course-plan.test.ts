@@ -4,7 +4,15 @@ import { paceForecast } from '../insights/forecast'
 import { previewUpdate } from '../protocol/update'
 import { sessionBrief } from './brief'
 import { applyChange } from './changes'
-import { markModuleLine, moduleHours, parseModules, planCourse, statedMinutes, type CourseInput } from './course-plan'
+import {
+  fillModuleHours,
+  markModuleLine,
+  moduleHours,
+  parseModules,
+  planCourse,
+  statedMinutes,
+  type CourseInput,
+} from './course-plan'
 import { parseLocal } from './dates'
 import { applyEdits, emptyEdits } from './edits'
 import type { Plan, PlanEvent } from './types'
@@ -419,4 +427,33 @@ test('a course planned at its pace keeps its planned finish in the forecast (IN-
   const forecast = paceForecast(plan, NOW, id)
   expect(forecast.basis).toBe('all')
   expect(forecast.needed).toBeCloseTo(forecast.remaining)
+})
+
+test('hours a module write a length into every module line without one, before its link (IN-hours-fill)', () => {
+  const text = [
+    'Setup https://hf.co/learn/c/chapter0/1',
+    '  Introduction https://hf.co/learn/c/chapter0/1',
+    'Transformers — 2 ч',
+    'Лаба: Build',
+    'Timed lessons',
+    '  One — 20 мин',
+    '  Two — 30 мин',
+    'Bare',
+  ].join('\n')
+  expect(fillModuleHours(text, 7)).toBe(
+    [
+      'Setup — 7 ч https://hf.co/learn/c/chapter0/1',
+      '  Introduction https://hf.co/learn/c/chapter0/1',
+      'Transformers — 2 ч',
+      'Лаба: Build',
+      'Timed lessons',
+      '  One — 20 мин',
+      '  Two — 30 мин',
+      'Bare — 7 ч',
+    ].join('\n'),
+  )
+  const modules = parseModules(fillModuleHours(text, 1.5))
+  expect(modules.map((module) => statedMinutes(module))).toEqual([90, 120, null, 50, 90])
+  expect(modules[0]?.link).toBe('https://hf.co/learn/c/chapter0/1')
+  expect(fillModuleHours(text, 0)).toBe(text)
 })

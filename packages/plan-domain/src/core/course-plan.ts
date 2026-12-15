@@ -85,12 +85,17 @@ const indentOf = (line: string) => (/^[ \t]*/.exec(line)?.[0] ?? '').replaceAll(
  * length is not given has none.
  */
 export function parseModules(text: string): CourseModule[] {
-  const modules: CourseModule[] = []
+  return scanModules(text).map(({ module }) => module)
+}
+
+/** Each module of `parseModules` with the index of the line it was written on. */
+function scanModules(text: string): { module: CourseModule; line: number }[] {
+  const modules: { module: CourseModule; line: number }[] = []
   let lab = false
   // A length on a line of its own belongs to the title above it.
   let waiting: { minutes: number | null } | null = null
   let base: number | null = null
-  for (const raw of text.split(/\r?\n/)) {
+  for (const [index, raw] of text.split(/\r?\n/).entries()) {
     const trimmed = raw.trim().replace(BULLET, '')
     if (!trimmed) continue
     base ??= indentOf(raw)
@@ -115,12 +120,36 @@ export function parseModules(text: string): CourseModule[] {
       ...(link ? { link } : {}),
     }
     lab = false
-    const owner = modules.at(-1)
+    const owner = modules.at(-1)?.module
     if (owner && indentOf(raw) > base) owner.lessons = [...(owner.lessons ?? []), item]
-    else modules.push(item)
+    else modules.push({ module: item, line: index })
     waiting = minutes === null ? item : null
   }
   return modules
+}
+
+/**
+ * The module list with `— <hours> ч` written into every module line that states no length, labs aside, before its
+ * link: what **Часов на модуль** does (IN-hours-fill). Lines with a length, lessons and everything else stay as they
+ * are.
+ */
+export function fillModuleHours(text: string, hours: number): string {
+  if (!(hours > 0)) return text
+  const length = ` — ${spoken(hours * 60)}`
+  const silent = new Set(
+    scanModules(text)
+      .filter(({ module }) => module.kind !== 'lab' && statedMinutes(module) === null)
+      .map(({ line }) => line),
+  )
+  return text
+    .split(/(?<=\n)/)
+    .map((line, index) => {
+      if (!silent.has(index)) return line
+      const [, body = line, end = ''] = /^(.*?)(\r?\n)?$/s.exec(line) ?? []
+      const linked = /^(.*\S)(\s+https?:\/\/\S+)\s*$/.exec(body)
+      return linked ? `${linked[1]}${length}${linked[2]}${end}` : `${body.trimEnd()}${length}${end}`
+    })
+    .join('')
 }
 
 /** What the New course form asks for. */

@@ -51,4 +51,4 @@ const trashEdits = trashChanges.reduce((edits, change) => applyChange(generated,
 
 /** Two removed events and one removed calendar, 27 days before they are gone for good. */
 export const fixtureTrash = trashOf(generated, trashEdits, REMOVED_AT + 3 * DAY)
-export { intakeCourses, intakePages, type RecordedPage } from './intake'
+export { intakeCourses, intakePages, recordedRead, type RecordedPage } from './intake'

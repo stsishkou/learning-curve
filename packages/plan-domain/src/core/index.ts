@@ -15,6 +15,7 @@ export {
   parseModules,
   planCourse,
   statedMinutes,
+  fillModuleHours,
   type CourseInput,
   type CourseLesson,
   type CourseModule,

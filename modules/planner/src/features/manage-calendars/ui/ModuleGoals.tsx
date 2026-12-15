@@ -1,6 +1,6 @@
 import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { CourseModule } from '@lc/plan-domain'
+import { statedMinutes, type CourseModule } from '@lc/plan-domain'
 import { INPUT } from '@lc/ui'
 import { useId } from 'react'
 
@@ -36,13 +36,14 @@ export function ModuleGoals({ modules, aims, onChange }: Props) {
           const id = `${ids}-${index}`
           // A title can come twice in a pasted list: the earlier ones with it tell them apart.
           const repeat = modules.slice(0, index).filter((other) => other.title === module.title).length
+          const minutes = statedMinutes(module)
           return (
             <li key={`${module.title}#${repeat}`}>
               <fieldset className="sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-x-3 grid gap-1.5">
                 <legend className="mb-1 text-ink">
                   {index + 1}. {module.title}
-                  {module.minutes !== null && (
-                    <span className="text-muted tabular-nums"> · {fmtDuration(module.minutes * 60_000)}</span>
+                  {minutes !== null && (
+                    <span className="text-muted tabular-nums"> · {fmtDuration(minutes * 60_000)}</span>
                   )}
                 </legend>
                 <label htmlFor={`${id}-goal`}>{m.course_goal_done()}</label>

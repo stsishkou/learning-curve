@@ -57,24 +57,28 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 
 ## The draft in the form
 
-- **IN-press** (planned) A read starts only on a press of **Заполнить по ссылке**, never while the link is typed, and
+- **IN-press** (holds) A read starts only on a press of **Заполнить по ссылке**, never while the link is typed, and
   can be cancelled.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const FillFromALink: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const CancelARead: Story"
 - **IN-nothing-stored** (holds) A read changes nothing in the plan; only **Добавить курс** stores the course.
   Pin: `packages/plan-service/src/services/intake.test.ts` "a read stores nothing (IN-nothing-stored)"
-- **IN-fill** (planned) A draft writes its modules and lessons into **Модули** as lines the parser reads, the course's
+- **IN-fill** (holds) A draft writes its modules and lessons into **Модули** as lines the parser reads, the course's
   name into an empty **Название курса**, and each module's link into its empty **Ссылка**; a list with text is
   replaced only after **Заменить**.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-source-line** (planned) After a read, one line says where the list came from and what it holds, and says when
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const FillFromALink: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const AskBeforeReplacing: Story"
+- **IN-source-line** (holds) After a read, one line says where the list came from and what it holds, and says when
   the lengths are a shared total or missing.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-refusal-line** (planned) A refused or failed read says why in one sentence and what to do next, and leaves the
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const FillFromALink: Story"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const HoursFromTheStatedRate: Story"
+- **IN-refusal-line** (holds) A refused or failed read says why in one sentence and what to do next, and leaves the
   link and the list as they were.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
-- **IN-hours-fill** (planned) While a module lacks a length, **Часов на модуль** writes the hours typed into every
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const RefusedAndFailedReads: Story"
+- **IN-hours-fill** (holds) While a module lacks a length, **Часов на модуль** writes the hours typed into every
   module line without one, as one change to the text; a rate the page states fills the field first, quoted.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "hours a module write a length into every module line without one, before its link (IN-hours-fill)"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const HoursFromTheStatedRate: Story"
 - **IN-shared-total** (holds) A draft whose modules give no length but whose course gives a total shares the total
   among the modules by their lessons, rounded to 5 minutes, and is marked shared.
   Pin: `packages/plan-domain/src/intake/draft.test.ts` "a course total is shared among silent modules by their lessons, labs aside, to 5 minutes (IN-shared-total)"
@@ -101,8 +105,8 @@ pace itself is `schedule.md` (SC-forecast-one-pool).
 - **IN-pace-pool** (holds) New course offers the pace of every course's pool, the one a course without logged
   sessions borrows, and ×1 **по плану** while that pool holds fewer than 6 sessions.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "New course offers the pace every course logged, and ×1 by plan below six (IN-pace-pool)"
-- **IN-pace-shown** (planned) The form shows the pace with the count it came from, and the person may change it.
-  Open: `docs/superpowers/plans/2026-12-14-v2-intake.md`
+- **IN-pace-shown** (holds) The form shows the pace with the count it came from, and the person may change it.
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PaceShown: Story"
 - **IN-pace-lengths** (holds) Stated lengths are multiplied by the pace before packing.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "stated lengths take the pace before they pack, and those sessions are paced (IN-pace-lengths, IN-pace-once)"
 - **IN-pace-once** (holds) A session whose length came from a stated length at a pace other than ×1 is `paced`, so

@@ -1214,6 +1214,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onApply={session.changeAll}
         onAdded={(start) => nav.goTo(parseLocal(start))}
         onClose={() => dialogs.hide('course')}
+        intake={abilities?.intake}
       />
       <CountdownDialog
         plan={plan}
