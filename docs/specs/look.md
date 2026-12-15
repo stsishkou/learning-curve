@@ -24,6 +24,7 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `packages/ui/src/calendar-color.stories.tsx` "export const TheDerivedColourPerTheme"
 - **LOOK-dark-mirror** (holds) In the dark theme a stored colour darker than OKLCH lightness 0.62 is drawn at `1.085 − 0.75 × l`, so the darkest course becomes the lightest, and a lighter one is drawn as stored.
   Pin: `packages/ui/src/calendar-color.stories.tsx` "export const TheDerivedColourPerTheme"
+  Yields to: LOOK-red-hue
 - **LOOK-stored-kept** (holds) Deriving a colour never changes the stored colour: the plan, the files, the feed, synced calendars and the colour inputs keep it as picked.
   Pin: `packages/ui/src/calendar-color.stories.tsx` "export const TheDerivedColourPerTheme"
 - **LOOK-no-raw-colour** (holds) Every mark reads the derived colour through `calendarColor()`; no mark draws a stored colour from a style of its own.
@@ -71,6 +72,10 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `packages/ui/src/red.stories.tsx` "export const RedKeepsItsContrast"
 - **LOOK-red-apart** (holds) Both reds stay ΔEOK 0.08 or more from every course colour of the owner's calendars and of a new calendar's palette as drawn, in both themes, and the palette offers no red.
   Pin: `packages/ui/src/red.stories.tsx` "export const RedKeepsClearOfEveryCourse"
+- **LOOK-red-hue** (holds) In the dark theme a derived colour of OKLCH chroma above 0.04 whose hue lies within 30° of the dark `--today`'s hue (`--now-hue`, `--now-hue-band`) is drawn at the band's nearer edge with its lightness and chroma; in light no hue is turned.
+  Pin: `packages/ui/src/red.stories.tsx` "export const NoCourseTakesTheNowLinesHue"
+  Pin: `packages/ui/src/calendar-color.stories.tsx` "export const TheDerivedColourPerTheme"
+  Why: the mirror drew the owner's #740f06 as a salmon beside the salmon now line (review of 15 Dec).
 - **LOOK-today-ink** (holds) Today's date is marked in ink: a filled ink badge in the week's and the month's header and in the mini month, bold ink in the list and the year, and an ink line on the timeline, the runway and the burn-up.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const TodayIsInk"
 - **LOOK-all-day-colour** (holds) An all-day event in the week takes its calendar's colour.

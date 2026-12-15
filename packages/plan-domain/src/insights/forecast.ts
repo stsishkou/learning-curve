@@ -240,6 +240,28 @@ export function forecastAccuracy(plan: Plan, now: number, calendar?: string): Ac
   )
 }
 
+/** The pace a course's sessions are told while it is studied, and the logged sessions it rests on. */
+export interface CoursePace {
+  /** Real hours per planned hour, as Progress shows it for the course */
+  pace: number
+  /** Logged sessions it rests on, within `HORIZON` */
+  logged: number
+  /** `course`: its own logged sessions, of every kind; `all`: every course's, while it has fewer than `MIN_LOGGED` */
+  basis: Exclude<PaceBasis, 'plan'>
+}
+
+/**
+ * The pace Focus tells a session of `calendar`: the course's line of Progress (`forecastAccuracy`), else every
+ * course's while it has too few of its own, as its forecast borrows; null while every course together has too few.
+ * One number on both screens (SC-pace-focus).
+ */
+export function coursePace(plan: Plan, now: number, calendar: string): CoursePace | null {
+  const own = forecastAccuracy(plan, now, calendar)
+  if (own.pace !== null) return { pace: own.pace, logged: own.logged, basis: 'course' }
+  const every = forecastAccuracy(plan, now)
+  return every.pace === null ? null : { pace: every.pace, logged: every.logged, basis: 'all' }
+}
+
 /**
  * When the work that is left will really be finished. Each open session is taken to need its planned length
  * times the pace of its course's pool (`forecastPools`), ×1 while there is none, and the days are counted as `pourer`

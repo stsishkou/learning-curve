@@ -20,6 +20,10 @@
      every surface. Both reds keep ΔEOK 0.08 from every course colour as drawn: in dark, from where the mirror puts
      deep reds (UI kit/Red). */
   --today: light-dark(#d7352a, #ff7271);
+  /* The OKLCH hue of the dark --today. In dark no course mark is drawn within --now-hue-band degrees of it, since the
+     mirror turns deep reds into a salmon beside the now line (LOOK-red-hue). */
+  --now-hue: 22.8;
+  --now-hue-band: 30;
   /* Text in the accent colours: the light fills are too light to read as text on a light surface. Red text keeps
      4.5:1 on every surface and on the tints it sits on: a warning's, a picked row's and a course's fill. */
   --today-ink: light-dark(#ab261e, #ff7977);
@@ -50,6 +54,24 @@
 @supports (color: oklab(from red l a b)) {
   [style*='--c-pick'] {
     --c: light-dark(oklab(from var(--c-pick) min(l, 0.6) a b), oklab(from var(--c-pick) max(l, 1.085 - 0.75 * l) a b));
+  }
+}
+/* In dark a mirrored hue within the band around the now line's is turned to the band's nearer edge, lightness and
+   chroma kept; a colour of chroma 0.04 or less reads grey and keeps its hue. --c-off is how far the hue lies from the
+   now line's, -180° to 180°. */
+@supports (color: oklch(from red l c calc(h + max(0, sign(abs(mod(h, 360))))))) {
+  [style*='--c-pick'] {
+    --c-off: (mod(h - var(--now-hue) + 180, 360) - 180);
+    --c: light-dark(
+      oklab(from var(--c-pick) min(l, 0.6) a b),
+      oklch(
+        from oklab(from var(--c-pick) max(l, 1.085 - 0.75 * l) a b) l c
+          calc(
+            h + max(0, sign(var(--now-hue-band) - abs(var(--c-off)))) * max(0, sign(c - 0.04)) *
+              (sign(sign(var(--c-off)) + 0.5) * var(--now-hue-band) - var(--c-off))
+          )
+      )
+    );
   }
 }
 

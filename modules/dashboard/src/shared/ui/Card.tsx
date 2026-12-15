@@ -22,10 +22,11 @@ export function Card({ id, title, hint, help, aside, className = '', children }:
     >
       <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="min-w-[min(100%,260px)] flex-1">
-          <h2 className="flex items-center gap-2 text-[15px]/[1.3] font-semibold">
+          {/* A card stands under its section's heading on the page. */}
+          <h3 className="flex items-center gap-2 text-[15px]/[1.3] font-semibold">
             {title}
             {help}
-          </h2>
+          </h3>
           {hint && <p className="mt-0.5 text-[12.5px] text-muted">{hint}</p>}
         </div>
         {aside}

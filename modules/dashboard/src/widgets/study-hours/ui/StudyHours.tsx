@@ -27,7 +27,8 @@ const DAY_MINUTES = 24 * 60
 const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => h * 60)
 const LANE = 7
 const INSIDE = 'var(--done)'
-const OUTSIDE = 'color-mix(in srgb, var(--today) 75%, var(--surface))'
+/** Grey, not red: red says now, late and missed (LOOK-red-roles), and a session started off the hours is none. */
+const OUTSIDE = 'var(--muted)'
 const WINDOW = 'color-mix(in srgb, var(--focus) 16%, var(--surface))'
 
 /** Where on the strip, 05:00 to 05:00, a span of the day lies: its left edge and width in percent. */
@@ -170,7 +171,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
             </ol>
           </details>
 
-          <h3 className="mt-5 text-[13.5px] font-semibold">{m.dash_best_title()}</h3>
+          <h4 className="mt-5 text-[13.5px] font-semibold">{m.dash_best_title()}</h4>
           <div className="mt-2 overflow-x-auto">
             <table className={`${DATA_TABLE} min-w-[420px]`}>
               <thead>
