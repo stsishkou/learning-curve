@@ -79,6 +79,10 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
         : undefined,
     [shown],
   )
+  const added = useMemo<ReadonlySet<string> | undefined>(
+    () => (shown ? new Set(shown.preview.diff.added.map((e) => e.uid)) : undefined),
+    [shown],
+  )
   const dayMarks = useMemo<Map<string, string[]> | undefined>(
     () => (shown ? marksOf(shown.base, shown.price) : undefined),
     [shown],
@@ -153,5 +157,5 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
     return true
   }
 
-  return { shown, preview, proposed, dayMarks, stale, lit, setLit, storing, show, drop, store }
+  return { shown, preview, proposed, added, dayMarks, stale, lit, setLit, storing, show, drop, store }
 }

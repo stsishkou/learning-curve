@@ -1099,8 +1099,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onCreate={canEdit ? drafting.begin : undefined}
               draft={drafting.slot}
               proposed={proposed}
+              added={shownChange.added}
               lit={shownChange.lit}
-              onLight={proposed ? shownChange.setLit : undefined}
+              onLight={shown ? shownChange.setLit : undefined}
               dayMarks={shownChange.dayMarks}
               landing={landing}
               onDayOff={canEdit ? openDaysOff : undefined}

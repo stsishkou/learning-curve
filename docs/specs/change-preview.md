@@ -50,6 +50,9 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/widgets/change-preview/ui/ChangePreview.stories.tsx` "export const ARowLightsAndTurnsTheCalendar"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitGhostStandsOverTheBlockOnItsSlot"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AShownChangeStandsBesideTheGrid"
+- **PV-added-ringed** (holds) An event the change adds, as a sitting of a split, is ringed on the grid like a moved
+  block and linked to its row both ways, with no ghost.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnAddedSittingIsRingedWithoutAGhost"
 - **PV-grid-to-row** (holds) Pointing at or focusing a moved block or its ghost lights its row and scrolls the list to
   it.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"

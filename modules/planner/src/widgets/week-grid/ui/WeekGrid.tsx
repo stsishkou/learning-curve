@@ -126,6 +126,8 @@ interface Props {
    * where the session went and, unless it was pace, why; the session is ringed
    */
   proposed?: ReadonlyMap<string, ProposedSlot> | undefined
+  /** The uids of the events a shown change adds, as the sittings of a split: ringed like a moved block, no ghost */
+  added?: ReadonlySet<string> | undefined
   /** The uid of the moved session lit with its row: its ring is thicker, its ghost solid, a line joins the two */
   lit?: string | null | undefined
   /** Called with the uid of a moved session or ghost pointed at or focused, and null when it is left */
@@ -581,6 +583,7 @@ export function WeekGrid({
   onCreate,
   draft = null,
   proposed,
+  added,
   lit = null,
   onLight,
   dayMarks,
@@ -1235,7 +1238,8 @@ export function WeekGrid({
       ? [lifted]
       : []
 
-  const lightOf = (o: Occurrence) => (proposed?.has(o.uid) ? onLight : undefined)
+  const changed = (uid: string) => proposed?.has(uid) === true || added?.has(uid) === true
+  const lightOf = (o: Occurrence) => (changed(o.uid) ? onLight : undefined)
   const threaded = (o: Occurrence) => chains.size > 0 || (!o.allDay && spansDays(o.s, o.e))
   const handlers = (o: Occurrence, mode: Mode) => ({
     'data-key': keyOf(o),
@@ -1289,16 +1293,16 @@ export function WeekGrid({
     }),
     // A moved session of a shown change lights its row, whether or not it has a thread to draw.
     ...(!threaded(o) &&
-      proposed?.has(o.uid) && {
+      changed(o.uid) && {
         onPointerEnter: () => lightOf(o)?.(o.uid),
         onPointerLeave: () => lightOf(o)?.(null),
         onFocus: () => lightOf(o)?.(o.uid),
       }),
-    ...(proposed?.has(o.uid) && { 'aria-description': movedFrom(o.uid) }),
+    ...(changed(o.uid) && { 'aria-description': movedFrom(o.uid) }),
   })
   const movedFrom = (uid: string) => {
     const was = proposed?.get(uid)
-    return was ? m.preview_was({ slot: `${fmtShort(was.s)} ${hm(was.s)}` }) : undefined
+    return was ? m.preview_was({ slot: `${fmtShort(was.s)} ${hm(was.s)}` }) : m.preview_added()
   }
 
   return (
@@ -1462,13 +1466,14 @@ export function WeekGrid({
                           <button
                             key={o.uid}
                             type="button"
-                            className={`${TOUCH_QUIET} flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
+                            className={`${TOUCH_QUIET} flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : changed(o.uid) ? `relative z-3 ring-focus ${lit === o.uid ? 'ring-[3px]' : 'ring-2'}` : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
                             style={{
                               ...calendarColor(colorOf(o.calendar)),
                               transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
                             }}
                             data-tip={`${fmtDay(o.s)}${o.e - o.s > DAY ? `–${fmtDay(o.e - DAY)}` : ''}: ${o.title}`}
                             {...(carrying && dragged && { 'data-carried': '' })}
+                            {...(changed(o.uid) ? { 'data-proposed': o.uid } : {})}
                             {...handlers(o, 'day')}
                           >
                             {pickedKeys.has(keyOf(o)) && <PickedMark />}
@@ -1703,7 +1708,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && proposed?.has(o.uid) ? LIT : keyOf(o) === selectedKey || proposed?.has(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''} ${landedHere(arrived, o) ? 'lc-landed' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && changed(o.uid) ? LIT : keyOf(o) === selectedKey || changed(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''} ${landedHere(arrived, o) ? 'lc-landed' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -1715,8 +1720,8 @@ export function WeekGrid({
                         width,
                         transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
                       }}
-                      {...(proposed?.has(o.uid) ? { 'data-proposed': o.uid } : {})}
-                      {...(lit === o.uid && proposed?.has(o.uid) ? { 'data-lit': true } : {})}
+                      {...(changed(o.uid) ? { 'data-proposed': o.uid } : {})}
+                      {...(lit === o.uid && changed(o.uid) ? { 'data-lit': true } : {})}
                       {...(landedHere(arrived, o) ? { 'data-landed': o.uid } : {})}
                       {...(outcome === 'missed' && { 'data-red': 'missed' })}
                       {...handlers(o, 'move')}

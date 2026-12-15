@@ -1377,6 +1377,30 @@ export const ALitGhostStandsOverTheBlockOnItsSlot: Story = {
   },
 }
 
+/**
+ * A sitting the change adds, as a split does, is ringed like a moved block and linked to its row both ways, with no
+ * ghost: it was nowhere before.
+ */
+export const AnAddedSittingIsRingedWithoutAGhost: Story = {
+  args: {
+    plan: afterProposal,
+    items: chainItems,
+    proposed: new Map(),
+    added: new Set([taker.uid]),
+    lit: null,
+    onLight: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const block = canvasElement.querySelector<HTMLElement>(`[data-proposed="${taker.uid}"]`)
+    if (!block) throw new Error('the added sitting is not ringed')
+    await expect(block.className).toMatch(/ring-2/)
+    await expect(block).toHaveAttribute('aria-description', m.preview_added())
+    await expect(canvasElement.querySelector('[data-ghost]')).toBeNull()
+    await userEvent.hover(block)
+    await expect(args.onLight).toHaveBeenLastCalledWith(taker.uid)
+  },
+}
+
 /** With nothing lit there is no line, and a ghost of a session moved for pace says only where it went. */
 export const NothingLitNoLine: Story = {
   args: {
