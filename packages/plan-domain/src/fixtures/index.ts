@@ -51,4 +51,30 @@ const trashEdits = trashChanges.reduce((edits, change) => applyChange(generated,
 
 /** Two removed events and one removed calendar, 27 days before they are gone for good. */
 export const fixtureTrash = trashOf(generated, trashEdits, REMOVED_AT + 3 * DAY)
+/** Monday 21 December 09:00: four full weeks of the certificates are behind it. */
+export const fixtureWorkedNow = parseLocal('2026-12-21T09:00')
+
+/**
+ * The generated plan with the certificates' four weeks before `fixtureWorkedNow` worked: in each, the first sessions
+ * up to `share` of the week's hours done at their planned length with the time logged, the rest skipped. From four
+ * such weeks a forecast gives each week ahead `share` of its budget (SC-forecast-worked-hours).
+ */
+export function fixtureWorked(share: number): Plan {
+  const weeks = new Map<number, number>()
+  const events: PlanEdits['events'] = {}
+  for (const e of generated.events) {
+    if (e.calendar !== 'certs' || !isSession(e) || parseLocal(e.start) >= mondayOf(fixtureWorkedNow)) continue
+    const monday = mondayOf(parseLocal(e.start))
+    const minutes = (parseLocal(e.end) - parseLocal(e.start)) / 60_000
+    const asked = generated.events
+      .filter((o) => o.calendar === 'certs' && isSession(o) && mondayOf(parseLocal(o.start)) === monday)
+      .reduce((sum, o) => sum + (parseLocal(o.end) - parseLocal(o.start)) / 60_000, 0)
+    const done = weeks.get(monday) ?? 0
+    const kept = done + minutes <= asked * share + 1e-9
+    weeks.set(monday, done + (kept ? minutes : 0))
+    events[e.uid] = kept ? { done: true, actual: minutes } : { done: true, skipped: true }
+  }
+  return applyEdits(generated, { ...emptyEdits(), events }).plan
+}
+
 export { intakeCourses, intakePages, recordedRead, type RecordedPage } from './intake'

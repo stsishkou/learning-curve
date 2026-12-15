@@ -1,11 +1,11 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY } from '@lc/plan-domain'
-import type { FinishRange, PaceBasis, PlanStats } from '@lc/plan-domain/insights'
+import type { FinishRange, PaceBasis, PlanStats, WeekHours } from '@lc/plan-domain/insights'
 import { Hint } from '@lc/ui'
 import { useRef, useState, type PointerEvent } from 'react'
 
-import { niceTicks, useWidth } from '../../../shared/lib'
+import { forecastNote, niceTicks, useWidth } from '../../../shared/lib'
 import { Card, ChartTip, LegendKey, type Tip, CARD_ID } from '../../../shared/ui'
 
 const HEIGHT = 260
@@ -24,6 +24,8 @@ interface Props {
   range?: FinishRange | null
   /** Which pace the dashed line took (`paceForecast`): its legend says so unless it is each course's own */
   basis?: PaceBasis | undefined
+  /** The hours a week the dashed line took (`paceForecast`): its legend names them once they are the worked weeks' */
+  week?: WeekHours | undefined
 }
 
 const FORECAST_LABEL: Record<PaceBasis, () => string> = {
@@ -33,7 +35,7 @@ const FORECAST_LABEL: Record<PaceBasis, () => string> = {
 }
 
 /** Hours over time, added up: the plan as a line to the total, and what is done so far climbing toward it. */
-export function BurnUp({ stats, now, forecast = null, range = null, basis = 'course' }: Props) {
+export function BurnUp({ stats, now, forecast = null, range = null, basis = 'course', week: forecastWeek }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -103,7 +105,13 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
         <span className="flex min-w-0 flex-wrap gap-x-3.5 gap-y-1">
           <LegendKey shape="line" color="var(--muted)" label={m.dash_planned()} />
           <LegendKey shape="line" color="var(--done)" label={m.dash_done()} />
-          {forecastAt !== null && <LegendKey shape="line" color="var(--focus)" label={FORECAST_LABEL[basis]()} />}
+          {forecastAt !== null && (
+            <LegendKey
+              shape="line"
+              color="var(--focus)"
+              label={[FORECAST_LABEL[basis](), forecastNote('course', forecastWeek)].filter(Boolean).join(', ')}
+            />
+          )}
           {band !== null && <LegendKey color={BAND} label={m.dash_burnup_range()} />}
         </span>
       }

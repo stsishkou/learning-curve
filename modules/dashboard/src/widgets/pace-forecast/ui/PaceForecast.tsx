@@ -11,18 +11,23 @@ import {
   type Plan,
 } from '@lc/plan-domain'
 import {
+  MIN_WEEKS,
   finishRange,
   forecastAccuracy,
   forecastGap,
+  forecastPools,
   paceForecast,
   scheduleStatus,
+  weekHours,
   type FinishRange,
   type PaceBasis,
   type ScheduleStatus,
+  type WeekHours,
 } from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo, type MouseEvent } from 'react'
 
+import { forecastNote } from '../../../shared/lib'
 import { Card, DATA_TABLE, CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -55,14 +60,27 @@ function Verdict({ gap, target }: { gap: number; target: boolean }) {
   return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
 }
 
-/** Which pace a forecast took, under its date and range (SC-forecast-pool-named); nothing for the course's own. */
-function Basis({ basis }: { basis: PaceBasis | null }) {
-  if (basis === 'course' || basis === null) return null
+/**
+ * What a forecast took, under its date and range (SC-forecast-pool-named, SC-forecast-week-named); nothing for the
+ * course's own pace at the budget.
+ */
+function Basis({ basis, week }: { basis: PaceBasis | null; week: WeekHours }) {
+  const note = forecastNote(basis, week)
+  if (!note) return null
   return (
-    <span className="block text-[12px] text-muted" data-basis={basis}>
-      {basis === 'all' ? m.dash_forecast_range_all() : m.dash_forecast_by_plan()}
+    <span className="block text-[12px] text-muted" data-basis={basis} data-week={week.basis}>
+      {note}
     </span>
   )
+}
+
+/** The week every forecast of the card took, said once under the table (SC-forecast-week-named). */
+function weekLine(week: WeekHours, budget: number, byPlan: boolean): string {
+  if (week.basis === 'worked') {
+    return m.dash_forecast_week_worked({ hours: fmtHours(week.hours), budget: fmtHours(budget), count: week.weeks })
+  }
+  if (byPlan) return m.dash_forecast_week_plan({ hours: fmtHours(budget) })
+  return m.dash_forecast_week_budget({ hours: fmtHours(budget), count: week.weeks, needed: MIN_WEEKS })
 }
 
 /**
@@ -121,6 +139,7 @@ function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: Hel
         <li>{m.help_forecast_legend_left()}</li>
         <li>{m.help_forecast_legend_dates()}</li>
         <li>{m.help_forecast_legend_range()}</li>
+        <li>{m.help_forecast_legend_week({ count: MIN_WEEKS })}</li>
       </ul>
       <b>{m.help_forecast_expect()}</b>
       <p>{m.help_forecast_expect_text()}</p>
@@ -194,6 +213,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
     return statuses.get(course.calendar.id)?.target?.kind === 'deadline' && gap !== null && gap < 0
   })
   const lateCourse = lateRow && { id: lateRow.course.calendar.id, name: lateRow.course.calendar.name }
+  const week = weekHours(plan, now)
+  const open = rows.some((row) => row.forecast.finish !== null)
+  const towardsNote = towards ? forecastNote(towards.forecast.basis, week) : ''
 
   return (
     <Card
@@ -294,7 +316,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                             {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
                           </span>
                         )}
-                        <Basis basis={forecast.basis} />
+                        <Basis basis={forecast.basis} week={week} />
                         {target && (
                           <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
                             {target.kind === 'deadline'
@@ -329,6 +351,11 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
           })}
         </table>
       </div>
+      {open && (
+        <p className="mt-3 text-[13px] text-muted" data-week={week.basis}>
+          {weekLine(week, plan.meta.weeklyBudgetHours, forecastPools(plan, now).basis([]) === 'plan')}
+        </p>
+      )}
       {margin !== null && deadline !== null && (
         <p className={`mt-3 text-[13px] ${margin < 0 ? 'text-today-ink' : 'text-muted'}`}>
           {m.dash_forecast_deadline({
@@ -341,8 +368,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                   ? m.gap_spare({ count: margin })
                   : m.gap_on_time(),
           })}
-          {towards?.forecast.basis === 'plan' && ` · ${m.dash_forecast_by_plan()}`}
-          {towards?.forecast.basis === 'all' && ` · ${m.dash_forecast_range_all()}`}
+          {towardsNote && ` · ${towardsNote}`}
         </p>
       )}
     </Card>

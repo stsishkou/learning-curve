@@ -1,8 +1,8 @@
 import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, MIN_LOGGED, isSession, parseLocal, startOfDay, type Plan, type PlanEvent } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { paceForecast, planStats } from '@lc/plan-domain/insights'
+import { fixtureNow, fixturePlan, fixtureWorked, fixtureWorkedNow } from '@lc/plan-domain/fixtures'
+import { paceForecast, planStats, weekHours } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -133,5 +133,18 @@ export const BehindThePlan: Story = {
     await expect(within(tile).getByText(`▼ −${m.dash_days({ count: late })}`)).toBeVisible()
     await expect(within(tile).getByText(m.dash_in_hours({ hours: `−${fmtHours(hours)}` }))).toBeVisible()
     await expect(within(tile).getByRole('button', { name: m.catchup() })).toBeVisible()
+  },
+}
+
+const worked = fixtureWorked(0.6)
+
+/** From four worked weeks the deadline's forecast names the hours a week it took (SC-forecast-week-named). */
+export const ForecastAtTheHoursWorked: Story = {
+  args: { plan: worked, stats: planStats(worked, fixtureWorkedNow), now: fixtureWorkedNow },
+  play: async ({ canvasElement, args }) => {
+    const week = weekHours(args.plan, fixtureWorkedNow)
+    await expect(week.basis).toBe('worked')
+    const label = m.dash_forecast_vs_target_week({ hours: fmtHours(week.hours), verdict: '' }).trim()
+    await expect(within(canvasElement).getByText(label.replaceAll('\u00a0', ' '), { exact: false })).toBeVisible()
   },
 }

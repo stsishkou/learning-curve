@@ -1,4 +1,4 @@
-import { fmtRatio, fmtShort } from '@lc/i18n/format'
+import { fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -10,8 +10,8 @@ import {
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
+import { fixtureNow, fixturePlan, fixtureWorked, fixtureWorkedNow } from '@lc/plan-domain/fixtures'
+import { MIN_WEEKS, finishRange, forecastGap, paceForecast, scheduleStatus, weekHours } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -334,5 +334,43 @@ export const PhoneKeepsPlanAndForecast: Story = {
     if (!pace) throw new Error('the pace of the certificates is not on screen')
     await expect(pace.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
     await expect(within(group).getByText(m.dash_forecast_left())).toBeVisible()
+  },
+}
+
+/**
+ * Times logged since 23 November, one full week behind 2 December: each week ahead gives the budget, and the line
+ * under the table says so with the count of full weeks so far (SC-forecast-week-named).
+ */
+export const TheWeekIsTheBudgetUntilFourWeeks: Story = {
+  args: { plan: logged(1) },
+  play: async ({ canvasElement, args }) => {
+    const week = weekHours(args.plan, fixtureNow)
+    await expect(week).toMatchObject({ basis: 'budget', weeks: 1 })
+    const line = m.dash_forecast_week_budget({ hours: fmtHours(12), count: 1, needed: MIN_WEEKS })
+    await expect(within(canvasElement).getByText(asRead(line))).toBeVisible()
+    await expect(canvasElement.querySelector('[data-week="worked"]')).toBeNull()
+  },
+}
+
+/**
+ * Four full weeks of the certificates worked at six tenths of what they asked: every forecast gives a week ahead
+ * 7,2 ч of the 12 ч budget, and says so under each date, on the deadline line and once under the table
+ * (SC-forecast-week-named).
+ */
+export const TheWeekIsTheHoursWorked: Story = {
+  args: { plan: fixtureWorked(0.6), now: fixtureWorkedNow },
+  play: async ({ canvasElement, args }) => {
+    const week = weekHours(args.plan, fixtureWorkedNow)
+    await expect(week).toMatchObject({ basis: 'worked', weeks: 4, share: 0.6 })
+    const hours = fmtHours(week.hours)
+    const canvas = within(canvasElement)
+    const line = m.dash_forecast_week_worked({ hours, budget: fmtHours(12), count: 4 })
+    await expect(canvas.getByText(asRead(line))).toBeVisible()
+    const at = asRead(m.dash_forecast_week_at({ hours }))
+    await expect(courseRow(canvasElement, args.plan, 'certs').getByText(at)).toBeVisible()
+    const borrowed = asRead(`${m.dash_forecast_range_all()}, ${m.dash_forecast_week_at({ hours })}`)
+    await expect(courseRow(canvasElement, args.plan, 'hfllm').getByText(borrowed)).toBeVisible()
+    const deadline = canvas.getByText((_, el) => el?.tagName === 'P' && asRead(el.textContent).endsWith(` · ${at}`))
+    await expect(deadline).toBeVisible()
   },
 }

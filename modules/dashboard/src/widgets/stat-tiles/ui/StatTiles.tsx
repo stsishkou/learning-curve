@@ -40,13 +40,19 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
     now === null || !target || finish === null
       ? null
       : forecastGap(scheduleStatus(plan, now, target.calendar), ymd(finish))
-  // A date the course's own logged time does not back says so (SC-forecast-pool-named).
-  const vsTarget =
+  // A date the course's own logged time does not back says so (SC-forecast-pool-named), and so do worked hours
+  // (SC-forecast-week-named).
+  const week = forecast?.week.basis === 'worked' ? fmtHours(forecast.week.hours) : null
+  const vsTarget = ({ verdict }: { verdict: string }) =>
     forecast?.basis === 'plan'
-      ? m.dash_forecast_vs_target_plan
+      ? m.dash_forecast_vs_target_plan({ verdict })
       : forecast?.basis === 'all'
-        ? m.dash_forecast_vs_target_all
-        : m.dash_forecast_vs_target
+        ? week === null
+          ? m.dash_forecast_vs_target_all({ verdict })
+          : m.dash_forecast_vs_target_all_week({ hours: week, verdict })
+        : week === null
+          ? m.dash_forecast_vs_target({ verdict })
+          : m.dash_forecast_vs_target_week({ hours: week, verdict })
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

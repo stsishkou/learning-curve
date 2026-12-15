@@ -193,6 +193,7 @@ export function DashboardPage({
             forecast={forecast?.finish ?? null}
             range={range}
             basis={forecast?.basis ?? undefined}
+            week={forecast?.week}
           />
         </div>
         <CourseBars plan={plan} now={now} byLabel={labelled && byLabel} />

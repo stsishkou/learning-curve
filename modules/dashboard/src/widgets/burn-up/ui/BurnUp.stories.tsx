@@ -1,3 +1,4 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { parseLocal } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
@@ -51,6 +52,15 @@ export const ForecastAtEveryCoursesPace: Story = {
   args: { ...withRange, range: { ...withRange.range, scope: 'all' }, basis: 'all' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(m.dash_burnup_forecast_all())).toBeVisible()
+  },
+}
+
+/** From four worked weeks the dashed line's legend names the hours a week it took (SC-forecast-week-named). */
+export const ForecastAtTheHoursWorked: Story = {
+  args: { ...withRange, week: { basis: 'worked', weeks: 4, share: 0.6, hours: 7.2 } },
+  play: async ({ canvasElement }) => {
+    const label = `${m.dash_forecast_real()}, ${m.dash_forecast_week_at({ hours: fmtHours(7.2) })}`
+    await expect(within(canvasElement).getByText(label.replaceAll('\u00a0', ' '))).toBeVisible()
   },
 }
 
