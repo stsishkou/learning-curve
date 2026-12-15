@@ -309,3 +309,36 @@ export const ForecastAgainstTheTarget: Story = {
     await expect(rowOf('pypy').queryByText(/дедлайн|плановому|deadline|planned finish/)).toBeNull()
   },
 }
+
+/**
+ * On a phone the table keeps **По плану** and **Прогноз** in view and never scrolls sideways: each course's pace and
+ * what is left fold into a second line under its row, named, so nothing of the row is lost (PRG-forecast-phone).
+ */
+export const PhoneKeepsPlanAndForecast: Story = {
+  args: { plan: targets, onReschedule: fn() },
+  globals: { viewport: { value: 'phone375', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = canvas.getByRole('table')
+    const scroller = table.parentElement
+    if (!scroller) throw new Error('no box around the table')
+    await waitFor(() => expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth))
+    for (const name of [m.dash_forecast_plan(), m.dash_forecast_real()]) {
+      const header = canvas.getByRole('columnheader', { name })
+      await expect(header).toBeVisible()
+      await expect(header.getBoundingClientRect().right, name).toBeLessThanOrEqual(window.innerWidth)
+    }
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    const certs = targets.calendars.find((c) => c.id === 'certs')?.name ?? ''
+    const group = canvas.getByRole('rowheader', { name: certs }).closest('tbody')
+    if (!group) throw new Error('no rows of the certificates')
+    // The column's cell is still in the table, hidden: the folded line is the one on screen.
+    const paces = within(group).getAllByText(asRead(fmtRatio(paceForecast(targets, fixtureNow, 'certs').pace)), {
+      exact: false,
+    })
+    const pace = paces.find((cell) => cell.checkVisibility())
+    if (!pace) throw new Error('the pace of the certificates is not on screen')
+    await expect(pace.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+    await expect(within(group).getByText(m.dash_forecast_left())).toBeVisible()
+  },
+}

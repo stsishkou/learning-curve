@@ -20,3 +20,10 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
   the streak and the weeks stand two to a row, each pair one height; every other card and the tiles keep the whole
   width.
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const CardsPairUpOnAWideWindow"
+
+## On a phone
+
+- **PRG-forecast-phone** (holds) Where the forecast table has less than 560 px, it shows Курс, По плану and Прогноз
+  without a sideways scroll, and each course's pace and what is left stand, named, on a second line of its rows.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const PhoneKeepsPlanAndForecast"
+  Why: the review of 15 Dec: at 375 px the table scrolled sideways and **Прогноз**, the column it is for, was off screen.
