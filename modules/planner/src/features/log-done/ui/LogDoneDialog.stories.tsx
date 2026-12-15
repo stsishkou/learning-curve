@@ -235,3 +235,54 @@ export const DoneFromANoticeThatGoes: Story = {
     await expect(body.getByRole('button', { name: m.catchup() })).toHaveFocus()
   },
 }
+
+/** The `min-height` the stylesheets give `el` where the pointer is coarse, in px: 0 when they give none. */
+function coarseMinHeight(el: HTMLElement): number {
+  const heights: string[] = []
+  const matches = (selector: string | null) => {
+    try {
+      return selector !== null && el.matches(selector)
+    } catch {
+      return false
+    }
+  }
+  const walk = (rules: CSSRuleList, selector: string | null, coarse: boolean) => {
+    for (const rule of rules) {
+      if (rule instanceof CSSMediaRule) {
+        walk(rule.cssRules, selector, coarse || rule.conditionText.includes('pointer: coarse'))
+      } else if (rule instanceof CSSStyleRule) {
+        if (coarse && matches(rule.selectorText) && rule.style.minHeight) heights.push(rule.style.minHeight)
+        walk(rule.cssRules, rule.selectorText, coarse)
+      } else if (rule instanceof CSSGroupingRule) {
+        walk(rule.cssRules, selector, coarse)
+      } else if (coarse && matches(selector) && 'style' in rule && rule.style instanceof CSSStyleDeclaration) {
+        // The declarations of a media query nested in a style rule
+        if (rule.style.minHeight) heights.push(rule.style.minHeight)
+      }
+    }
+  }
+  for (const sheet of el.ownerDocument.styleSheets) {
+    // A sheet from another origin, such as a font's, cannot be read and holds no rule of ours.
+    if (sheet.href === null || new URL(sheet.href).origin === location.origin) walk(sheet.cssRules, null, false)
+  }
+  const probe = el.ownerDocument.createElement('div')
+  el.parentElement?.append(probe)
+  const px = heights.map((height) => {
+    probe.style.minHeight = height
+    return Number.parseFloat(getComputedStyle(probe).minHeight)
+  })
+  probe.remove()
+  return Math.max(0, ...px)
+}
+
+/** Where the pointer is coarse, as on a phone or a tablet, each time chip is a 44 px target. */
+export const ChipsAreTouchTargets: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const [row] = await body.findAllByRole('listitem')
+    if (!row) throw new Error('No session to log')
+    for (const chip of within(row).getAllByRole('button')) {
+      await expect(coarseMinHeight(chip)).toBeGreaterThanOrEqual(44)
+    }
+  },
+}

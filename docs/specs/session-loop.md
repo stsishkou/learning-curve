@@ -108,6 +108,8 @@ windows themselves are in `rebalance-room.md`.
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const DoneGivesTheFocusToTheNextTick"
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const DoneFromANoticeThatGoes"
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ClosingReturnsTheFocus"
+- **LOOP-tick-touch** (holds) Where the pointer is coarse, each time chip of the tick dialog is at least 44 px tall.
+  Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ChipsAreTouchTargets"
 
 ## Where you really study
 
