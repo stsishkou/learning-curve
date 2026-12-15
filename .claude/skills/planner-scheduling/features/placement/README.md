@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-15 at c59a33e0. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-15 at 10c271ef. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. Seven are built and an eighth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -8,6 +8,10 @@ A **placer** is any code that picks a day or a time for a session. Seven are bui
 
 - **29 Nov:** "find available slots work is not perfect, it is somehow move event to several week futher".
 - **1 Dec:** "events should not put to the day offs, weekends after re-balancing, because re-balance MUST be the strongest feature and the root feature".
+
+- **15 Dec:** told "«по плану» below 6 logged sessions counts all courses together, not per course … I recommend
+  applying that to all of them", the owner answered "go ahead": a forecast, New course's length factor and the rest of
+  a session take ×1 until every course together has 6 logged (SC-forecast-plan, IN-pace-pool, PL-rest-pace).
 
 - **14 Dec, ruling 17:** the one-click move takes the nearest slot within the day limit, even over the week's budget, and says so. **Ruling 18:** the free-slot button stays later-only; Take ahead pulls earlier. **Ruling 19:** after Take ahead, offer a re-balance of the rest of that course, never automatic.
 
@@ -19,7 +23,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 
 | Placer | Code | Used by | Study windows | Blocked days | Day limit | Weekly budget | Course order |
 |---|---|---|---|---|---|---|---|
-| Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes, one window each first | yes, per course | yes | yes | yes, and courses in priority |
+| Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes, one window each first | yes, per course | yes | yes | yes, and courses in priority: the nearest deadline, then the queue order (SC-queue-reads) |
 | Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
@@ -47,7 +51,7 @@ Only re-balance spreads a day's sessions over its windows and splits a session i
 (14 Dec); the others place whole sessions where they first fit.
 
 What New course places is decided before placement (15 Dec, D11): short lessons of one module pack into one-hour
-sessions and stated lengths are multiplied by the pace offered, the sessions then `paced` (`docs/specs/intake.md`,
+sessions and stated lengths are multiplied by the length factor offered, the sessions then `paced` (`docs/specs/intake.md`,
 IN-pack-hour, IN-pace-lengths, IN-pace-once). Placement itself did not change.
 
 Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).

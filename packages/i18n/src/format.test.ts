@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { dowShort, fmtDay, fmtDirection, fmtFactor, fmtRatio, fmtShort } from './format'
+import { dowShort, fmtDay, fmtDirection, fmtFactor, fmtHours, fmtRatio, fmtShort } from './format'
+import { m } from './paraglide/messages.js'
 import { overwriteGetLocale } from './paraglide/runtime.js'
 
 const MONTHS = Array.from({ length: 12 }, (_month, i) => i)
@@ -191,5 +192,22 @@ describe('fmtDirection', () => {
   test('shows nothing where the ratio reads as planned', () => {
     expect(fmtDirection(1.004)).toBe('')
     expect(fmtDirection(1)).toBe('')
+  })
+})
+
+describe('a number and its unit', () => {
+  afterEach(() => overwriteGetLocale(() => 'ru'))
+
+  // A tile's line breaks where it must, never between «−30» and «h».
+  test('stay on one line in every language: the hours and the days take a no-break space', () => {
+    for (const [locale, hour, day] of [
+      ['ru', '−30\u00a0ч', '5\u00a0дн.'],
+      ['en', '−30\u00a0h', '5\u00a0d'],
+      ['es', '−30\u00a0h', '5\u00a0d'],
+    ] as const) {
+      overwriteGetLocale(() => locale)
+      expect(`−${fmtHours(30)}`).toBe(hour)
+      expect(m.dash_days({ count: 5 })).toBe(day)
+    }
   })
 })

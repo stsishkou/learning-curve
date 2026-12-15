@@ -5,6 +5,7 @@ import {
   DAY,
   isSession,
   parseLocal,
+  queueOrder,
   studyTimeOf,
   toLocalString,
   type Plan,
@@ -24,6 +25,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { queueWith } from '../model/courses'
 import { RescheduleDialog } from './RescheduleDialog'
 
 const FROM = '2026-12-07'
@@ -75,6 +77,9 @@ async function rebalanceLlm(canvasElement: HTMLElement) {
   await pick(canvasElement, 'hfllm')
   await userEvent.click(body.getByRole('button', { name: m.reschedule_rebalance() }))
 }
+
+/** Hours as Testing Library reads the page, where a no-break space is a space */
+const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
 
 const meta = {
   title: 'Planner/Features/RescheduleDialog',
@@ -374,6 +379,145 @@ export const CourseOrderChangesTheRequest: Story = {
 }
 
 /**
+ * The order of this re-balance stands apart from the course priority it starts from: once a row is moved, a tick keeps
+ * it as that priority, in the places of the queue the courses held, stored with the moves (SC-queue-from-reschedule).
+ */
+export const KeepTheOrderAsTheCoursePriority: Story = {
+  args: { rebalance: fn(async () => several()) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    await expect(body.queryByRole('button', { name: m.reschedule_order_queue() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_up({ name: nameOf('pypy') }) }))
+    await userEvent.click(body.getByRole('checkbox', { name: m.reschedule_save_queue() }))
+    // The summary under the tick says what Apply stores besides the moves.
+    await waitFor(() => expect(body.getByText(m.reschedule_queue_saved(), { exact: false })).toBeVisible())
+    const apply = body.getByRole('button', { name: m.reschedule_apply() })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await expect(args.onApply).toHaveBeenCalledWith(
+      expect.arrayContaining([{ type: 'queue.order', ids: queueWith(fixturePlan, ['certs', 'pypy', 'hfllm']) }]),
+    )
+  },
+}
+
+/** Where the page can open Calendars, the hint's words for the course priority are a link to it. */
+export const TheHintLinksToTheCoursePriority: Story = {
+  args: { rebalance: fn(async () => several()), onOpenQueue: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'certs'])
+    const link = await body.findByRole('button', { name: m.reschedule_order_queue() })
+    await userEvent.click(link)
+    await expect(args.onOpenQueue).toHaveBeenCalledOnce()
+  },
+}
+
+/** The fixture with the certificates, the course with a deadline, last in the course priority */
+const deadlineLast: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, queue: ['hfllm', 'pypy', 'certs'] } }
+
+/**
+ * The courses with a deadline lead the list, though the course priority puts the certificates last: the hint says
+ * so, and the tick to keep the order waits until the person moves a row, since nothing has been arranged yet.
+ */
+export const DeadlinesLeadWithoutATick: Story = {
+  args: { plan: deadlineLast, rebalance: fn(async () => several()) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    await expect(listed(canvasElement).map((li) => li.textContent)).toEqual([
+      expect.stringContaining(nameOf('certs')),
+      expect.stringContaining(nameOf('hfllm')),
+      expect.stringContaining(nameOf('pypy')),
+    ])
+    await expect(body.getByText(hintStart(m.reschedule_order_by_deadline), { exact: false })).toBeVisible()
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_down({ name: nameOf('hfllm') }) }))
+    await expect(body.getByRole('checkbox', { name: m.reschedule_save_queue() })).toBeVisible()
+  },
+}
+
+/**
+ * A row moved down and back up is the order the dialog showed: nothing is arranged, so there is no tick to keep it
+ * as the course priority, and the hint says the deadlines lead again.
+ */
+export const MovingARowBackLeavesNoTick: Story = {
+  args: { plan: deadlineLast, rebalance: fn(async () => several()) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_down({ name: nameOf('hfllm') }) }))
+    await expect(body.getByRole('checkbox', { name: m.reschedule_save_queue() })).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_up({ name: nameOf('hfllm') }) }))
+    await expect(listed(canvasElement).map((li) => li.textContent)).toEqual([
+      expect.stringContaining(nameOf('certs')),
+      expect.stringContaining(nameOf('hfllm')),
+      expect.stringContaining(nameOf('pypy')),
+    ])
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    await expect(body.getByText(hintStart(m.reschedule_order_by_deadline), { exact: false })).toBeVisible()
+  },
+}
+
+/** The words of a hint up to where the link to the course priority stands */
+const hintStart = (message: (inputs: { queue: string }) => string) =>
+  message({ queue: '\u2063' }).split('\u2063')[0] ?? ''
+
+/** A page whose Calendars changes the course priority: the hint's link reverses it, as a person would there */
+function QueueFromCalendars(args: ComponentProps<typeof RescheduleDialog>) {
+  const [plan, setPlan] = useState(args.plan)
+  return (
+    <RescheduleDialog
+      {...args}
+      plan={plan}
+      onOpenQueue={() =>
+        setPlan((now) => ({
+          ...now,
+          meta: {
+            ...now.meta,
+            queue: queueOrder(now)
+              .map((c) => c.id)
+              .toReversed(),
+          },
+        }))
+      }
+    />
+  )
+}
+
+/**
+ * Until the person moves a row, the list follows the course priority as it stands: changed in Calendars, it shows on
+ * return. Once a row is moved, the person's order stays, and the hint no longer says it follows the priority.
+ */
+export const TheOrderFollowsThePriorityUntilARowMoves: Story = {
+  args: { rebalance: fn(async () => several()) },
+  render: (args) => <QueueFromCalendars {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const names = () =>
+      listed(canvasElement).map((li) => ['hfllm', 'pypy'].find((id) => li.textContent.includes(nameOf(id))))
+    await rebalanceSeveral(canvasElement, ['hfllm', 'pypy'])
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    const first = names()
+    await expect(body.getByText(hintStart(m.reschedule_order_by_queue), { exact: false })).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_queue() }))
+    await waitFor(() => expect(names()).toEqual(first.toReversed()))
+    await expect(body.queryByRole('checkbox', { name: m.reschedule_save_queue() })).toBeNull()
+    const [top = ''] = first.toReversed()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_down({ name: nameOf(top) }) }))
+    await expect(names()).toEqual(first)
+    await expect(body.getByText(hintStart(m.reschedule_order_arranged), { exact: false })).toBeVisible()
+    await expect(body.queryByText(hintStart(m.reschedule_order_by_queue), { exact: false })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_order_queue() }))
+    await expect(names()).toEqual(first)
+  },
+}
+
+/**
  * A course without a deadline goes at its own pace up to its finish of now, or at a rhythm picked in its row: the
  * request asks that rhythm, and going back to As now aims at the finish again.
  */
@@ -383,8 +527,15 @@ export const ARhythmPerCourse: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceSeveral(canvasElement, ['hfllm', 'pypy', 'certs'])
     // The dialog grows in from the first frame after it opens: the picks can be over before that frame comes.
-    await waitFor(() => expect(body.getByText(m.reschedule_order_hint())).toBeVisible())
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
     const rhythm = body.getByRole('combobox', { name: rhythmOf('pypy') })
+    // The select's own size wins over the field's: its line fits inside its 32 px, at 13 px, not cut at the bottom.
+    const style = getComputedStyle(rhythm)
+    const inner = rhythm.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom)
+    await expect(style.fontSize).toBe('13px')
+    await expect(inner).toBeGreaterThanOrEqual(
+      Number.parseFloat(style.lineHeight) || 1.2 * Number.parseFloat(style.fontSize),
+    )
     await userEvent.selectOptions(rhythm, m.reschedule_rhythm_1())
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(
@@ -566,6 +717,38 @@ export const SeveralOnAPhone: Story = {
   },
 }
 
+/** The LLM course with a name as long as the owner's own */
+const longLlm: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) =>
+    c.id === 'hfllm' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development' } : c,
+  ),
+}
+
+/** On a phone a long course name wraps in its row, and the row's number stands on its first line, as the dot does. */
+export const ALongNameKeepsItsNumberOnItsFirstLine: Story = {
+  args: { plan: longLlm, rebalance: fn(async () => several()) },
+  parameters: {
+    viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '740px' }, type: 'mobile' } } },
+  },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const long = args.plan.calendars.find((c) => c.id === 'hfllm')?.name ?? ''
+    await userEvent.click(await body.findByRole('checkbox', { name: long }))
+    await pick(canvasElement, 'pypy')
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_rebalance() }))
+    await waitFor(() => expect(body.getByRole('heading', { name: m.reschedule_order() })).toBeVisible())
+    const row = listed(canvasElement).find((li) => li.textContent.includes(long))
+    if (!row) throw new Error('no row for the LLM course')
+    const name = within(row).getByText(long)
+    const number = within(row).getByText(/^\d+\.$/)
+    // Two lines of it at least
+    await expect(name.getBoundingClientRect().height).toBeGreaterThan(30)
+    await expect(Math.abs(number.getBoundingClientRect().top - name.getBoundingClientRect().top)).toBeLessThanOrEqual(3)
+  },
+}
+
 /** On a wide screen Tab reaches each row's controls in the order they stand, as on a phone. */
 export const SeveralTabsInReadingOrder: Story = {
   args: { rebalance: fn(async () => several()) },
@@ -678,7 +861,7 @@ export const TheGainLeads: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
-    const gain = `${m.reschedule_gain_sooner({ count: 7, day: fmtDay(day('2027-02-15')) })} ${m.reschedule_gain_peak_same({ hours: fmtHours(12) })}`
+    const gain = `${m.reschedule_gain_sooner({ count: 7, day: fmtDay(day('2027-02-15')) })} ${m.reschedule_gain_peak_same({ hours: hoursRead(12) })}`
     await waitFor(() => expect(body.getByText(gain)).toBeVisible())
     await expect(body.getByRole('button', { name: m.reschedule_apply() })).toHaveClass('bg-ink')
   },
@@ -1102,8 +1285,8 @@ export const SplitSaid: Story = {
     await rebalanceLlm(canvasElement)
     const said = m.reschedule_reason_split({
       title: 'ADK: tools (2/3)',
-      hours: fmtHours(2),
-      longest: fmtHours(1),
+      hours: hoursRead(2),
+      longest: hoursRead(1),
       parts: 2,
       deadline: fmtShort(day('2026-12-25')),
     })

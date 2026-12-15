@@ -1,13 +1,13 @@
-import { addDays, deadlineOf, type Plan, type StudyWindow } from '@lc/plan-domain'
+import { addDays, deadlineOf, queueOrder, queueRank, type Plan, type StudyWindow } from '@lc/plan-domain'
 import { currentRhythm, movingSessions, type RebalanceCourse, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
-/** The courses picked, the nearest deadline first, then the ones without a deadline in the order of the Calendars list. */
+/** The courses picked, the nearest deadline first, then in the queue order (SC-queue-reads). */
 export function defaultOrder(plan: Plan, picked: readonly string[]): string[] {
-  const place = new Map(plan.calendars.map((c, i) => [c.id, i]))
+  const rank = queueRank(plan)
   const order = (a: string, b: string) => {
     const [x, y] = [deadlineOf(plan, a), deadlineOf(plan, b)]
     if (x !== y) return x === null ? 1 : y === null ? -1 : x.localeCompare(y)
-    return (place.get(a) ?? 0) - (place.get(b) ?? 0)
+    return rank(a) - rank(b)
   }
   return [...picked].toSorted(order)
 }
@@ -38,6 +38,16 @@ export function moveCourse(order: readonly string[], id: string, step: -1 | 1): 
   next[to] = id
   next[at] = other
   return next
+}
+
+/**
+ * The queue order with the courses of a request in the request's order, in the places of the queue they held: the
+ * other courses keep theirs (SC-queue-from-reschedule).
+ */
+export function queueWith(plan: Plan, order: readonly string[]): string[] {
+  const picked = new Set(order)
+  let next = 0
+  return queueOrder(plan).map(({ id }) => (picked.has(id) ? (order[next++] ?? id) : id))
 }
 
 /** The day of the last open session of a course from `from` on: when it ends now; '' when nothing is open */

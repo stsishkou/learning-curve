@@ -189,6 +189,35 @@ Features built after the guide's pinned commit that no chapter tells.
   forecast says which pace it took (`PaceBasis`), none once nothing is left, and the pace shown beside it reads the
   same 183 days (`forecastAccuracy`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
   `TooFewLogged` and `OnePaceForDateAndRange` of `Dashboard/Widgets/PaceForecast`.
+- **A forecast at the share of its plan a week gets done** (area: Plan rules)
+  Source: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md` (calls 16 to 20, 25, 27, 29, 30, 32),
+  `docs/specs/schedule.md` (SC-forecast-worked-hours to SC-forecast-week-reported, SC-forecast-no-range); commits
+  `abe39117`, `8aea3070`, `bed5ba87`, `243cf40c`, `e25b8a3c`, `0761a8ab`, `ba890d5f`, `2bf6963c`, `d5ef4d23`,
+  `1596b6d2`. Chapter
+  `dashboard-module` pours the work into the budget's slots; from four worked weeks (`workedWeeks`, `forecastShare` in
+  `insights/weeks.ts`) each week ahead does the mean share of its plan they got done, by planned hours, and the hours
+  a share leaves undone up to the budget's date are paid by the days after it, each at the share of its room, and a
+  share of 1 leaves it; every course is followed in one pass, catching up in the room past the sessions in the
+  queue order, so the plan ends with its last course; a share of 0 gives no date, said once above the card's
+  rows with the next step, the range draws a share per week from a resample and is dropped, saying why, when one
+  future in ten does not end, **по плану** keeps 1, and `get_accuracy`, the focus snapshot's `weekShare` and the Mac's
+  day-done line carry the share. Visual: the stories `TheWeekIsTheShareItsPlanGotDone`,
+  `NoDateWhenTheWeeksGotNothingDone` and `NoRangeSaysWhy` of `Dashboard/Widgets/PaceForecast`.
+- **A queue order apart from the Calendars list** (area: Plan rules)
+  Source: the same design, `docs/specs/schedule.md` (Queue); commits `28e03348`, `5d4d6fec`, `b71fece9`. A
+  `queue.order` change and `meta.queue`, frozen from the Calendars order on the list's first move; chapter
+  `rebalancing`'s several courses take their first order from it after the nearest deadline, as do the day-off ask and
+  a tie of deadlines, and the guide an agent reads lists the calendars in it; Reschedule's own order can be kept as
+  it once a row is moved, until then following the priority as it stands, and its hint opens Calendars at it
+  (commits `60f31978`, `5850d994`, `42914e21`). Visual: the stories `TheQueueIsSetApartFromTheList` and
+  `MovingTheListLeavesTheQueue` of `Planner/Features/CalendarsDialog`, `KeepTheOrderAsTheCoursePriority` of
+  `Planner/Features/RescheduleDialog`.
+- **One word for the pace** (area: Languages)
+  Source: `docs/specs/schedule.md` (SC-one-pace); commit `8ab90907`. **Темп** names only the hours spent ÷ the
+  planned hours; New course's ratio became **Поправка длин**, re-balance's **ритм**, «Лучшие часы» **Обычное
+  занятие**, the Mac's break rhythm **Cadencia** in es, and tests in `packages/i18n` and the protocol list the
+  messages, the Mac's strings and the schema's sentences that may say темп, pace or ritmo (commit `f2826f65`). Chapters `rebalancing`
+  and `dashboard-module` say "pace" for these as written at their commit.
 - **A date that reads the same in every browser** (area: Languages)
   Source: branch `fix/after-v2`, `packages/i18n/src/format.ts`. Safari and the desktop window format with Apple's
   ICU, which writes «10 марта» and «Вт» where the server's Node writes «10 мар.» and «вт», so React threw #418 on

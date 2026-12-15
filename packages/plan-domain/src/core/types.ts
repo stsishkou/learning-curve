@@ -131,6 +131,8 @@ export interface PlanMeta {
   planEnd: string
   /** The calendar whose deadline the countdown follows; without it, the nearest deadline */
   countdown?: string
+  /** Course ids in order of priority once one was set; read it through `queueOrder` */
+  queue?: string[]
   /** The most hours of study in one day; without it, no limit */
   dayLimit?: number
   /**
@@ -219,6 +221,8 @@ export interface StudyProgress {
   /** The day of the last planned session, and the day the work runs out at this pace; null when nothing is left */
   planned: string | null
   finish: string | null
+  /** The share of its work each week ahead does in `finish` once it comes from the worked weeks; null while it is all */
+  weekShare: number | null
   /** The last two weeks of days, today last */
   days: ProgressDay[]
 }

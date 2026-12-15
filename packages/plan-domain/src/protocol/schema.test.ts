@@ -56,8 +56,25 @@ test("the guide lists a calendar's planned finish next to its labels, and the pl
   }
   expect(validPlan(plan), JSON.stringify(validPlan.errors)).toBe(true)
   expect(validPlan({ ...plan, calendars: [{ ...itemAt(plan.calendars), finish: '2027-2-26' }] })).toBe(false)
-  expect(planGuide(plan, fixtureNow)).toMatch(/- `hfllm`: [^\n]*labels: "Partners", planned finish: 2027-02-26\)/)
+  expect(planGuide(plan, fixtureNow)).toMatch(/- `hfllm`: [^\n]*labels: "Partners", planned finish: 2027-02-26, queue/)
   expect(planGuide(fixtureBase, fixtureNow)).not.toMatch(/planned finish: \d/)
+})
+
+/** Every description a schema gives, however deep */
+const descriptions = (node: unknown): string[] => {
+  if (node === null || typeof node !== 'object') return []
+  const entries: [string, unknown][] = Object.entries(node)
+  return entries.flatMap(([key, value]) =>
+    key === 'description' && typeof value === 'string' ? [value] : descriptions(value),
+  )
+}
+
+test('the protocol says pace only of the pace: the factor read_course offers is the length factor (SC-one-pace)', () => {
+  const texts = [...descriptions(PLAN_SCHEMA), ...descriptions(UPDATE_SCHEMA), planGuide(fixturePlan, fixtureNow)]
+  const sentences = texts.flatMap((text) => text.split(/(?<=[.!?])\s+/))
+  const pace = sentences.filter((sentence) => /\bpace\b/i.test(sentence))
+  expect(pace.length).toBeGreaterThan(0)
+  expect(pace.filter((sentence) => /read_course|new course|offered|before the pace/i.test(sentence))).toEqual([])
 })
 
 test('an update is read out of a chat answer', () => {
@@ -440,4 +457,17 @@ test('a day off and a busy whole day carry their slide or the moves and sittings
   }
   expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves`/)
   expect(planGuide(fixtureBase, fixtureNow)).toMatch(/`moves` and `splits`/)
+})
+
+test('the guide lists the courses in their queue order, each with its place, and «Личное» after them (SC-queue-guide)', () => {
+  const queued = { ...fixtureBase, meta: { ...fixtureBase.meta, queue: ['pypy', 'hfllm'] } }
+  const lines = planGuide(queued, fixtureNow)
+    .split('\n')
+    .map((line) => /^- `([a-z]+)`: /.exec(line)?.[1] ?? '')
+    .filter((id) => fixtureBase.calendars.some((c) => c.id === id))
+  const rest = fixtureBase.calendars.map((c) => c.id).filter((id) => !['pypy', 'hfllm', 'personal'].includes(id))
+  expect(lines).toEqual(['pypy', 'hfllm', ...rest, 'personal'])
+  expect(planGuide(queued, fixtureNow)).toMatch(/- `hfllm`: [^\n]*queue place 2\)/)
+  expect(planGuide(queued, fixtureNow)).toContain('| `queue.order` |')
+  expect(validPlan(queued), JSON.stringify(validPlan.errors)).toBe(true)
 })

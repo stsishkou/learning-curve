@@ -52,6 +52,7 @@ export function studyProgress(whole: Plan, now: number): StudyProgress {
     weeks: weekStreak(plan, now).current,
     planned: forecast.planned === null ? null : ymd(forecast.planned),
     finish: forecast.finish === null ? null : ymd(forecast.finish),
+    weekShare: forecast.week.basis === 'worked' ? Math.round(forecast.week.share * 100) / 100 : null,
     days: [...days.values()],
   }
 }

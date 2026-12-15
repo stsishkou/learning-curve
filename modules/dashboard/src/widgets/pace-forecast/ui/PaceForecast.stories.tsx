@@ -1,8 +1,10 @@
-import { fmtRatio, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtPercent, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
   MIN_LOGGED,
+  countdown,
+  courseProgress,
   doneWithoutTime,
   isSession,
   parseLocal,
@@ -10,8 +12,23 @@ import {
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { finishRange, forecastGap, paceForecast, scheduleStatus } from '@lc/plan-domain/insights'
+import {
+  fixtureIdle,
+  fixtureIdleNow,
+  fixtureNow,
+  fixturePlan,
+  fixtureWorked,
+  fixtureWorkedNow,
+} from '@lc/plan-domain/fixtures'
+import {
+  MIN_WEEKS,
+  finishRange,
+  forecastGap,
+  paceForecast,
+  scheduleStatus,
+  weekShare,
+  workedWeeks,
+} from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -159,14 +176,14 @@ export const TooFewLogged: Story = {
 
 /**
  * Six or more logged, all in the certificates at twice their plan: the LLM course has none of its own, so its date
- * and its range both take every course's ×2, agree, and say so (SC-forecast-one-pool, SC-forecast-named).
+ * and its range both take every course's ×2, agree, and say so (SC-forecast-one-pool, SC-forecast-pool-named).
  */
 export const OnePaceForDateAndRange: Story = {
   args: { plan: logged(2) },
   play: async ({ canvasElement, args }) => {
     const forecast = paceForecast(args.plan, fixtureNow, 'hfllm')
     const range = finishRange(args.plan, fixtureNow, { calendar: 'hfllm' })
-    if (forecast.finish === null || !range) throw new Error('the LLM course has a forecast and a range')
+    if (forecast.finish === null || !range || range.beyond) throw new Error('the LLM course has a forecast and a range')
     await expect(forecast.basis).toBe('all')
     const row = courseRow(canvasElement, args.plan, 'hfllm')
     const date = fmtShort(forecast.finish)
@@ -194,7 +211,7 @@ const borrowing: Plan = {
   events: fixturePlan.events.map((e) => (timed.has(e.uid) ? { ...e, done: true, actual: minutesOf(e) } : e)),
 }
 
-/** The line under the table names the pace the deadline's course borrows, as its row does (SC-forecast-named). */
+/** The line under the table names the pace the deadline's course borrows, as its row does (SC-forecast-pool-named). */
 export const DeadlineLineNamesTheBorrowedPace: Story = {
   args: { plan: borrowing },
   play: async ({ canvasElement, args }) => {
@@ -242,7 +259,7 @@ export const WithRange: Story = {
     const canvas = within(canvasElement)
     const lines = fixturePlan.calendars.flatMap((calendar) => {
       const range = finishRange(args.plan, fixtureNow, { calendar: calendar.id })
-      if (!range) return []
+      if (!range || range.beyond) return []
       return [asRead(m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) }))]
     })
     await expect(lines.length).toBeGreaterThan(1)
@@ -334,5 +351,106 @@ export const PhoneKeepsPlanAndForecast: Story = {
     if (!pace) throw new Error('the pace of the certificates is not on screen')
     await expect(pace.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
     await expect(within(group).getByText(m.dash_forecast_left())).toBeVisible()
+  },
+}
+
+/**
+ * Times logged since 23 November, one full week behind 2 December: each week ahead gets all of its plan done, and the
+ * line under the table says so with the count of full weeks so far (SC-forecast-week-named).
+ */
+export const TheWeekIsAllOfItsPlanUntilFourWeeks: Story = {
+  args: { plan: logged(1) },
+  play: async ({ canvasElement, args }) => {
+    await expect(weekShare(args.plan, fixtureNow)).toEqual({ basis: 'budget', weeks: 1, share: 1 })
+    const line = m.dash_forecast_week_budget({ count: 1, needed: MIN_WEEKS })
+    await expect(within(canvasElement).getByText(asRead(line))).toBeVisible()
+    await expect(canvasElement.querySelector('[data-week="worked"]')).toBeNull()
+  },
+}
+
+/**
+ * Four full weeks of the certificates, each asking 10 ч of the 12 ч budget, got six tenths of it done. Every forecast
+ * takes a week ahead to get 60 % of its plan done: the card says so once, under the table, as a share and never as
+ * hours, since 60 % of the budget, 7,2 ч, is not what those weeks worked (SC-forecast-week-named).
+ */
+export const TheWeekIsTheShareItsPlanGotDone: Story = {
+  args: { plan: fixtureWorked(0.6), now: fixtureWorkedNow },
+  play: async ({ canvasElement, args }) => {
+    const week = weekShare(args.plan, fixtureWorkedNow)
+    await expect(week).toEqual({ basis: 'worked', weeks: 4, share: 0.6 })
+    const budget = args.plan.meta.weeklyBudgetHours
+    const asked = workedWeeks(args.plan, fixtureWorkedNow, 183 * DAY).map((w) => w.asked)
+    await expect(asked.every((hours) => hours < budget)).toBe(true)
+    const canvas = within(canvasElement)
+    const line = asRead(m.dash_forecast_week_worked({ share: fmtPercent(0.6), count: 4 }))
+    await expect(canvas.getByText(line)).toBeVisible()
+    await expect(canvas.getAllByText(asRead(fmtPercent(0.6)), { exact: false })).toHaveLength(1)
+    await expect(canvasElement.querySelectorAll('[data-week]')).toHaveLength(1)
+    await expect(asRead(canvasElement.textContent)).not.toContain(asRead(fmtHours(0.6 * budget)))
+  },
+}
+
+/**
+ * Times logged in the week of 23 November from its Tuesday, then nothing done for four full weeks: a week ahead gets
+ * none of its plan done, so no course has a date. The card says why once, above the rows, with what to do next; each
+ * row has a dash, and the deadline line stays, its verdict unknown (SC-forecast-no-date).
+ */
+export const NoDateWhenTheWeeksGotNothingDone: Story = {
+  args: { plan: fixtureIdle, now: fixtureIdleNow },
+  play: async ({ canvasElement, args }) => {
+    await expect(weekShare(args.plan, fixtureIdleNow)).toEqual({ basis: 'worked', weeks: 4, share: 0 })
+    const open = courseProgress(args.plan)
+      .map((course) => course.calendar.id)
+      .filter((id) => paceForecast(args.plan, fixtureIdleNow, id).basis !== null)
+    await expect(open.length).toBeGreaterThan(0)
+    const canvas = within(canvasElement)
+    const reason = canvas.getByText(m.dash_forecast_no_date_share_card(), { exact: false })
+    await expect(reason).toBeVisible()
+    await expect(reason.textContent).toContain(m.dash_forecast_no_date_next())
+    await expect(canvas.getAllByText(m.dash_forecast_no_date_share_card(), { exact: false })).toHaveLength(1)
+    for (const id of open) {
+      const row = courseRow(canvasElement, args.plan, id)
+      const cells = row.getAllByRole('cell')
+      await expect(cells.at(-1)?.textContent).toBe('—')
+    }
+    const target = countdown(args.plan, fixtureIdleNow)
+    if (!target?.day) throw new Error('the fixture has a deadline')
+    const name = args.plan.calendars.find((c) => c.id === target.calendar)?.name ?? ''
+    const date = fmtDay(parseLocal(`${target.day}T00:00`))
+    const line = m.dash_forecast_deadline({ name, date, verdict: m.gap_unknown() })
+    await expect(canvas.getByText(asRead(line), { exact: false })).toBeVisible()
+    await expect(finishRange(args.plan, fixtureIdleNow)).toMatchObject({ beyond: true })
+  },
+}
+
+const unranged = fixtureWorked([1, 0, 0, 0])
+
+/**
+ * Of four worked weeks only the first got its plan done: the date is the mean's, a quarter of each week, but a future
+ * that draws only the empty weeks never ends, so there is no range. The card says why once, above the rows, and each
+ * row keeps its date without a range (SC-forecast-no-range).
+ */
+export const NoRangeSaysWhy: Story = {
+  args: { plan: unranged, now: fixtureWorkedNow },
+  play: async ({ canvasElement, args }) => {
+    await expect(weekShare(args.plan, fixtureWorkedNow)).toEqual({ basis: 'worked', weeks: 4, share: 0.25 })
+    const open = courseProgress(args.plan)
+      .map((course) => course.calendar.id)
+      .filter((id) => paceForecast(args.plan, fixtureWorkedNow, id).finish !== null)
+    await expect(open.length).toBeGreaterThan(0)
+    for (const id of open) {
+      await expect(finishRange(args.plan, fixtureWorkedNow, { calendar: id })).toMatchObject({ beyond: true })
+      const row = courseRow(canvasElement, args.plan, id)
+      const { finish } = paceForecast(args.plan, fixtureWorkedNow, id)
+      await expect(row.getByText(fmtShort(finish ?? 0))).toBeVisible()
+      await expect(row.queryByText(m.dash_forecast_no_range_card())).toBeNull()
+      await expect(row.queryByText(/50\s?%/)).toBeNull()
+    }
+    const reason = within(canvasElement).getByText(m.dash_forecast_no_range_card())
+    await expect(reason).toBeVisible()
+    await expect(canvasElement.querySelectorAll('[data-no-range]')).toHaveLength(1)
+    await expect(reason.compareDocumentPosition(within(canvasElement).getByRole('table'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   },
 }

@@ -2,7 +2,7 @@ import { addDays, isSession, PERSONAL_CALENDAR, slideMoves, planWithDay, type Pl
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { expect, test } from 'vitest'
 
-import { askedChanges, withFollow } from './asked'
+import { askedChanges, askedCourses, withFollow } from './asked'
 
 const open = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done && !e.rrule && e.start >= '2026-11-24'))
 const day = open.start.slice(0, 10)
@@ -37,4 +37,11 @@ test('what was chosen rides on one change: as it is alone, as moves on the last 
   expect(withFollow(fixturePlan, [off], {}, moves)).toEqual([off])
   expect(withFollow(fixturePlan, [off, label], { slide: true }, moves)).toEqual([off, { ...label, moves }])
   expect(withFollow(fixturePlan, [off, freeDay], { moves }, moves)).toEqual([{ ...off, moves }, freeDay])
+})
+
+test('the courses under the new days are re-balanced in the queue order, not the order of the list (SC-queue-reads)', () => {
+  const under = fixturePlan.events.filter((e) => isSession(e) && ['certs', 'hfllm', 'pypy'].includes(e.calendar))
+  expect(askedCourses(fixturePlan, under)).toEqual(['certs', 'hfllm', 'pypy'])
+  const queued = { ...fixturePlan, meta: { ...fixturePlan.meta, queue: ['pypy', 'certs'] } }
+  expect(askedCourses(queued, under)).toEqual(['pypy', 'certs', 'hfllm'])
 })

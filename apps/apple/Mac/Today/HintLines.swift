@@ -38,10 +38,14 @@ struct HintLines: View {
             Text("Sessions take about \(percent)% of their planned time. They could be planned shorter.")
         case .slower(let percent):
             Text("Sessions take about \(percent)% of their planned time. They need more room.")
-        case .early(let days):
+        case .early(let days, nil):
             Text("At this pace the work runs out before the plan ends. Days to spare: \(days)")
-        case .late(let days):
+        case .early(let days, let share?):
+            Text("At this pace, with each week doing \(share)% of its plan, the work runs out before the plan ends. Days to spare: \(days)")
+        case .late(let days, nil):
             Text("At this pace the work runs past the plan's end. Days over: \(days)")
+        case .late(let days, let share?):
+            Text("At this pace, with each week doing \(share)% of its plan, the work runs past the plan's end. Days over: \(days)")
         case .lateAsPlanned(let days):
             Text("With the missed sessions moved on, the plan runs past its end. Days over: \(days)")
         }

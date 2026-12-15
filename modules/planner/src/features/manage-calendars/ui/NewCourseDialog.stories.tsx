@@ -12,6 +12,9 @@ import { NewCourseDialog } from './NewCourseDialog'
 
 const MODULES = ['Graphs and state — 1h 30m', 'Tools — 1h', 'Lab: A tool-calling agent — 1h 30m'].join('\n')
 
+/** Hours as Testing Library reads the page, where a no-break space is a space */
+const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
+
 const meta = {
   title: 'Planner/Features/NewCourseDialog',
   component: NewCourseDialog,
@@ -40,7 +43,7 @@ export const PasteAndAdd: Story = {
     await userEvent.type(body.getByLabelText(m.course_modules()), MODULES)
     await expect(
       await body.findByText(
-        `${m.course_modules_count({ count: 3 })}, ${fmtHours(5)} · ${m.course_labs({ count: 1 })}`,
+        `${m.course_modules_count({ count: 3 })}, ${hoursRead(5)} · ${m.course_labs({ count: 1 })}`,
         {
           exact: false,
         },
@@ -320,7 +323,7 @@ export const PaceShown: Story = {
     await userEvent.type(field, '1.5')
     await expect(body.getByText(m.course_pace_own(), { exact: false })).toBeInTheDocument()
     await expect(
-      body.getByText(`${m.course_modules_count({ count: 1 })}, ${fmtHours(6)}`, { exact: false }),
+      body.getByText(`${m.course_modules_count({ count: 1 })}, ${hoursRead(6)}`, { exact: false }),
     ).toBeInTheDocument()
   },
 }

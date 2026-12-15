@@ -324,6 +324,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     ...(search.open === 'catchUp' ? (['catchUp'] as const) : []),
     ...(search.open === 'settings' ? (['settings'] as const) : []),
   ])
+  // Where Calendars opens: at the course priority when Reschedule's hint links to it.
+  const [calendarsAt, setCalendarsAt] = useState<'queue' | undefined>(undefined)
+  const showCalendars = (at?: 'queue') => {
+    setCalendarsAt(at)
+    dialogs.show('calendars')
+  }
   const [shownApp, setShownApp] = useState<string | null>(search.link ?? null)
   const apps = useCalendarSync(sync ?? NO_APPS)
   const shownSource = sync?.find((source) => source.status.connection === shownApp)
@@ -1191,7 +1197,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           onSolo={only}
           onOnly={(ids) => solo(ids, allIds)}
           onShowAll={showEverything}
-          onManage={canEdit ? () => dialogs.show('calendars') : undefined}
+          onManage={canEdit ? () => showCalendars() : undefined}
           hiddenInPlan={wholePlan.calendars.filter((c) => c.hidden).length}
           others={{ shown: otherCalendarsOn, total: others.calendars.length }}
         >
@@ -1467,7 +1473,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           dialogs.hide('calendars')
           dialogs.show('course')
         }}
-        onClose={() => dialogs.hide('calendars')}
+        at={calendarsAt}
+        onClose={() => {
+          dialogs.hide('calendars')
+          setCalendarsAt(undefined)
+        }}
       />
       <NewCourseDialog
         plan={wholePlan}
@@ -1537,6 +1547,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onShow={(changes, price) => showChange(changes, price, 'reschedule')}
         parked={shown?.source === 'reschedule'}
         rebalance={rebalance}
+        onOpenQueue={() => showCalendars('queue')}
         onClose={() => {
           setReschedule(null)
           if (search.reschedule) onSearchChange({ reschedule: undefined, calendar: undefined })

@@ -117,6 +117,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'calendar.remove': { type: 'calendar.remove', id: 'journey' },
   'calendar.clear': { type: 'calendar.clear', id: 'journey' },
   'calendars.order': { type: 'calendars.order', ids: ['personal', 'certs'] },
+  'queue.order': { type: 'queue.order', ids: ['hfllm', 'certs'] },
   'calendar.hide': { type: 'calendar.hide', id: 'journey', hidden: true },
   'calendar.labels': { type: 'calendar.labels', id: 'journey', labels: ['Partners', 'Certification'] },
   'calendar.finish': { type: 'calendar.finish', id: 'journey', day: '2027-03-01' },

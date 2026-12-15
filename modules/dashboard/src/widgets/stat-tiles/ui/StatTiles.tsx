@@ -1,10 +1,11 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, countdown, parseLocal, startOfDay, ymd, type Plan } from '@lc/plan-domain'
-import { forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
+import { finishRange, forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
 import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
+import { noDateText, weekShareText } from '../../../shared/lib'
 import { CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -36,17 +37,30 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
   // The forecast of the course the days count to, not of the whole plan: Прогноз к цели of that course.
   const forecast = now === null || !target ? null : paceForecast(plan, now, target.calendar)
   const finish = forecast?.finish ?? null
+  // Read from the props alone, so the thousand simulated futures run again only when the plan or the day changes.
+  const range = useMemo(() => {
+    const course = now === null ? null : countdown(plan, now)?.calendar
+    return now === null || course === undefined || course === null ? null : finishRange(plan, now, { calendar: course })
+  }, [plan, now])
+  // A date whose futures do not all end within three years keeps its verdict and says why it has no range (SC-forecast-no-range).
+  const noRange = finish !== null && range?.beyond ? ` · ${m.dash_forecast_no_range()}` : ''
   const gap =
     now === null || !target || finish === null
       ? null
       : forecastGap(scheduleStatus(plan, now, target.calendar), ymd(finish))
-  // A date the course's own logged time does not back says so (SC-forecast-named).
-  const vsTarget =
+  // A date the course's own logged time does not back says so (SC-forecast-pool-named), and so does the share of the
+  // week it took (SC-forecast-week-named). The verdict leads, so a narrow tile never cuts it.
+  const weekly = weekShareText(forecast?.week)
+  const vsTarget = ({ verdict }: { verdict: string }) =>
     forecast?.basis === 'plan'
-      ? m.dash_forecast_vs_target_plan
+      ? m.dash_forecast_vs_target_plan({ verdict })
       : forecast?.basis === 'all'
-        ? m.dash_forecast_vs_target_all
-        : m.dash_forecast_vs_target
+        ? weekly === null
+          ? m.dash_forecast_vs_target_all({ verdict })
+          : m.dash_forecast_vs_target_all_week({ share: weekly, verdict })
+        : weekly === null
+          ? m.dash_forecast_vs_target({ verdict })
+          : m.dash_forecast_vs_target_week({ share: weekly, verdict })
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -88,7 +102,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           '✓'
         ) : (
           <span className={status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
-            {`${status.days > 0 ? '▲' : '▼'} ${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
+            {`${status.days > 0 ? '▲' : '▼'}\u00a0${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
           </span>
         )}
       </Tile>
@@ -100,10 +114,12 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
             ? vsTarget({
                 verdict:
                   gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time(),
-              })
-            : deadline !== null
-              ? fmtDay(deadline)
-              : undefined
+              }) + noRange
+            : forecast !== null && forecast.basis !== null && finish === null
+              ? noDateText(forecast.week)
+              : deadline !== null
+                ? fmtDay(deadline)
+                : undefined
         }
       >
         {daysLeft === null ? '—' : m.dash_days({ count: Math.max(0, daysLeft) })}
@@ -146,7 +162,7 @@ function Tile({
         />
       </a>
       <div className="mt-1 font-display text-[22px]/[1.2] font-semibold tabular-nums">{children}</div>
-      {note && <div className="mt-1 truncate text-[12.5px] text-muted">{note}</div>}
+      {note && <div className="mt-1 text-[12.5px] break-words text-muted">{note}</div>}
       {action && <div className="relative z-1 mt-1.5 text-[13px]">{action}</div>}
     </div>
   )

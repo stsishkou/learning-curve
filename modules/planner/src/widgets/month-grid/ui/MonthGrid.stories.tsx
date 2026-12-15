@@ -34,6 +34,9 @@ function month(offset: number, plan: Plan = fixturePlan) {
   return { monthStart, gridStart, weeks, items }
 }
 
+/** Hours as Testing Library reads the page, where a no-break space is a space */
+const hoursRead = (hours: number) => fmtHours(hours).replaceAll('\u00a0', ' ')
+
 const meta = {
   title: 'Planner/Widgets/MonthGrid',
   component: MonthGrid,
@@ -81,7 +84,7 @@ export const OtherCalendars: Story = {
       .filter((o) => startOfDay(o.s) === otherDay && countsToBudget(o))
       .reduce((sum, o) => sum + durationHours(o), 0)
     const hours = cell.querySelector(`[data-tip="${m.study_that_day()}"]`)
-    if (study > 0) await expect(hours).toHaveTextContent(fmtHours(study))
+    if (study > 0) await expect(hours).toHaveTextContent(hoursRead(study))
     else await expect(hours).toBeNull()
     const [first] = shown
     if (!(first instanceof HTMLElement)) throw new Error('No event of an other calendar')

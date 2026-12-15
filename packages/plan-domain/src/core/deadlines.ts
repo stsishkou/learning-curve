@@ -1,5 +1,6 @@
 import type { PlanChange } from './changes'
 import { ymd } from './dates'
+import { queueRank } from './queue'
 import type { Plan, PlanEvent } from './types'
 
 /**
@@ -19,23 +20,20 @@ export function deadlineOf(plan: Plan, calendar: string): string | null {
   return deadlineEvent(plan, calendar)?.start.slice(0, 10) ?? null
 }
 
-/** The nearest deadline from today on, across calendars; on a tie, the calendar listed first. */
+/** The nearest deadline from today on, across calendars; on a tie, the course higher in the queue (SC-queue-reads). */
 export function nextDeadline(plan: Plan, now: number): { calendar: string; day: string } | null {
   const today = ymd(now)
-  const order = new Map(plan.calendars.map((c, i) => [c.id, i]))
+  const rank = queueRank(plan)
   const [first] = milestones(plan)
     .filter((e) => e.start.slice(0, 10) >= today)
-    .toSorted(
-      (a, b) =>
-        a.start.slice(0, 10).localeCompare(b.start.slice(0, 10)) ||
-        (order.get(a.calendar) ?? 0) - (order.get(b.calendar) ?? 0),
-    )
+    .toSorted((a, b) => a.start.slice(0, 10).localeCompare(b.start.slice(0, 10)) || rank(a.calendar) - rank(b.calendar))
   return first ? { calendar: first.calendar, day: first.start.slice(0, 10) } : null
 }
 
-/** Each calendar's deadline from today on, nearest first; on a tie, the calendar listed first. */
+/** Each calendar's deadline from today on, nearest first; on a tie, the course higher in the queue (SC-queue-reads). */
 export function deadlinesAhead(plan: Plan, now: number): { calendar: string; day: string }[] {
   const today = ymd(now)
+  const rank = queueRank(plan)
   const first = new Map<string, string>()
   for (const e of milestones(plan)) if (!first.has(e.calendar)) first.set(e.calendar, e.start.slice(0, 10))
   return plan.calendars
@@ -43,7 +41,7 @@ export function deadlinesAhead(plan: Plan, now: number): { calendar: string; day
       const day = first.get(c.id)
       return day !== undefined && day >= today ? [{ calendar: c.id, day }] : []
     })
-    .toSorted((a, b) => a.day.localeCompare(b.day))
+    .toSorted((a, b) => a.day.localeCompare(b.day) || rank(a.calendar) - rank(b.calendar))
 }
 
 /** The deadline a countdown counts to. `chosen`: the plan names the calendar; `day` is null while it has none. */

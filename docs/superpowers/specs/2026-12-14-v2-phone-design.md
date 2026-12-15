@@ -264,7 +264,7 @@ The help note of the card says the rule: «Темп появляется, ког
 
 ### Rules
 
-- `docs/specs/schedule.md` (SC), a Forecast group: SC-forecast-one-pool, SC-forecast-plan, SC-forecast-named,
+- `docs/specs/schedule.md` (SC), a Forecast group: SC-forecast-one-pool, SC-forecast-plan, SC-forecast-pool-named,
   SC-forecast-50-90 (holds, D12), SC-queue-order and SC-forecast-worked-hours (planned, D12).
 - A new `docs/specs/phone.md` (prefix PH): PH-reach-serve, PH-loopback, PH-no-funnel, PH-built-only, PH-dev-closed; PH-home-first,
   PH-one-widget, PH-width-only, PH-now-actions, PH-tick, PH-tick-mark, PH-touch, PH-safe-area, PH-day-empty,

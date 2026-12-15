@@ -7,6 +7,7 @@ import { freeColor } from '../model/palette'
 import { useReorder, type HandleProps } from '../model/use-reorder'
 import { CalendarLabels } from './CalendarLabels'
 import { CoursePauses } from './CoursePauses'
+import { CourseQueue } from './CourseQueue'
 import { LabelsSection } from './LabelsSection'
 
 // One row is a handle, a color, a name, a short name and its actions. The widths are fixed where the captions
@@ -33,6 +34,8 @@ interface Props {
   onOpenTrash: () => void
   /** Opens the form that adds a whole course with its sessions */
   onNewCourse?: (() => void) | undefined
+  /** `queue` opens the dialog at the course priority, its title focused: Reschedule's link to it */
+  at?: 'queue' | undefined
   onClose: () => void
 }
 
@@ -41,7 +44,17 @@ interface Props {
  * goes to the trash. A hidden calendar stays here, dimmed, to be shown again. Under the calendars, every label with
  * its own rename, remove and hide.
  */
-export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpenTrash, onNewCourse, onClose }: Props) {
+export function CalendarsDialog({
+  plan,
+  open,
+  onChange,
+  undo,
+  trashCount,
+  onOpenTrash,
+  onNewCourse,
+  at,
+  onClose,
+}: Props) {
   const [error, setError] = useState('')
   const [said, setSaid] = useState('')
   const [labelling, setLabelling] = useState<string | null>(null)
@@ -57,13 +70,19 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
   const shownCount = plan.calendars.filter((c) => !c.hidden).length
   const known = planLabels(plan).map((label) => label.name)
 
-  async function run(change: PlanChange) {
+  async function stored(change: PlanChange): Promise<boolean> {
     try {
       await onChange(change)
       setError('')
+      return true
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+      return false
     }
+  }
+
+  async function run(change: PlanChange) {
+    await stored(change)
   }
 
   async function takeBack(step: () => Promise<void>) {
@@ -220,6 +239,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
         events={null}
         onSave={(name, color, short) => run({ type: 'calendar.save', name, color, ...(short ? { short } : {}) })}
       />
+      <CourseQueue plan={plan} onChange={stored} focusTitle={at === 'queue'} />
       <LabelsSection plan={plan} onChange={run} />
       {error && (
         <p className="mt-2 text-[13px] text-today-ink" role="alert">

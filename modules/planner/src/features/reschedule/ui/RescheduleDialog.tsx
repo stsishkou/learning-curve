@@ -5,6 +5,7 @@ import {
   deadlineChange,
   deadlineOf,
   parseLocal,
+  queueOrder,
   sameStudyTime,
   shiftTargets,
   type Plan,
@@ -40,7 +41,7 @@ import {
   studyTimeText,
   type ChangePrice,
 } from '../../../shared/ui'
-import { arrange, defaultOrder, keepsUp, moveCourse, severalRequest } from '../model/courses'
+import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
@@ -68,6 +69,8 @@ interface Props {
   rebalance?: Rebalance | undefined
   /** What the dialog opens with, as a drag on the timeline asked */
   preset?: ReschedulePreset | undefined
+  /** Present where the page can open Calendars at the course priority: the hint of several courses links to it */
+  onOpenQueue?: (() => void) | undefined
   onClose: () => void
 }
 
@@ -128,6 +131,7 @@ function RescheduleForm({
   rebalance,
   preset,
   parked = false,
+  onOpenQueue,
   onClose,
 }: Omit<Props, 'from'> & { from: string; open: boolean }) {
   const ids = useId()
@@ -135,9 +139,13 @@ function RescheduleForm({
   const [calendars, setCalendars] = useState<string[]>(() =>
     preset ? [preset.calendar, ...(preset.mode === 'rebalance' ? (preset.also ?? []) : [])] : [],
   )
-  // The courses of a re-balance of several in order of priority, and whether the person has moved one of them.
-  const [order, setOrder] = useState<string[]>(() => defaultOrder(plan, calendars))
-  const [arranged, setArranged] = useState(false)
+  // The order the person made by moving a row; until then the list follows the deadlines and the course priority as
+  // they stand, so a priority changed in Calendars meanwhile shows on return.
+  const [ownOrder, setOwnOrder] = useState<string[] | null>(null)
+  const byDefault = useMemo(() => defaultOrder(plan, calendars), [plan, calendars])
+  const order = useMemo(() => arrange(plan, ownOrder ?? [], calendars, ownOrder !== null), [plan, ownOrder, calendars])
+  // Whether the order is the person's, by what the list shows: a row moved and moved back arranges nothing.
+  const arranged = order.join() !== byDefault.join()
   const [deadlines, setDeadlines] = useState<Record<string, string>>({})
   const [paces, setPaces] = useState<Record<string, number>>({})
   const [from, setFrom] = useState(initial)
@@ -156,6 +164,7 @@ function RescheduleForm({
   const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
   const [keepOutside, setKeepOutside] = useState(false)
   const [saveHours, setSaveHours] = useState(false)
+  const [saveQueue, setSaveQueue] = useState(false)
   // The request the options were asked for with the button: another request has to be asked about again.
   const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
@@ -286,20 +295,34 @@ function RescheduleForm({
     rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
       ? { type: 'plan.studyTime', windows }
       : null
+  const queued = several ? queueWith(plan, order) : []
+  // Only an order the person made here is offered as the course priority: the deadlines leading is no change of theirs.
+  const offerQueue =
+    several &&
+    arranged &&
+    queued.join() !==
+      queueOrder(plan)
+        .map((c) => c.id)
+        .join()
+  const queueStep: PlanChange | null = offerQueue && saveQueue ? { type: 'queue.order', ids: queued } : null
   // A re-balance that buys nothing is still the person's to take, but it is not what the dialog leads with.
   const gainless =
-    rebalancing && result !== null && !outcome.working && gainOf(result.report).kind === 'none' && hoursStep === null
+    rebalancing &&
+    result !== null &&
+    !outcome.working &&
+    gainOf(result.report).kind === 'none' &&
+    hoursStep === null &&
+    queueStep === null
   const ready = rebalancing
     ? request !== null &&
       !outcome.working &&
       result?.report.unplaced === 0 &&
-      (moves !== null || deadlineSteps.length > 0 || hoursStep !== null)
+      (moves !== null || deadlineSteps.length > 0 || hoursStep !== null || queueStep !== null)
     : shifting || deadlineSteps.length > 0
 
   function chooseCalendars(next: string[]) {
     const [only] = next.length === 1 ? next : []
     setCalendars(next)
-    setOrder(arrange(plan, order, next, arranged))
     setDeadline(only ? (deadlineOf(plan, only) ?? '') : '')
     setMoveDeadline(true)
     setRhythm(rhythmNow(plan, only, from))
@@ -312,7 +335,9 @@ function RescheduleForm({
   }
 
   const changesNow = () =>
-    [hoursStep, ...deadlineSteps, rebalancing ? moves : shifting ? shift : null].filter((change) => change !== null)
+    [hoursStep, queueStep, ...deadlineSteps, rebalancing ? moves : shifting ? shift : null].filter(
+      (change) => change !== null,
+    )
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
@@ -507,18 +532,26 @@ function RescheduleForm({
                 from={from}
                 rhythms={RHYTHM_OPTIONS}
                 paceOf={(id) => paces[id]}
+                follows={arranged ? null : order.some((id) => deadlineOf(plan, id) !== null) ? 'deadlines' : 'queue'}
                 onMove={(id, by) => {
-                  setOrder(moveCourse(order, id, by))
-                  setArranged(true)
+                  const next = moveCourse(order, id, by)
+                  setOwnOrder(next.join() === byDefault.join() ? null : next)
                 }}
                 onDeadline={(id, value) => setDeadlines({ ...deadlines, [id]: value })}
                 onPace={(id, picked) => {
                   const { [id]: _left, ...rest } = paces
                   setPaces(picked === undefined ? rest : { ...rest, [id]: picked })
                 }}
+                onOpenQueue={onOpenQueue}
               />
+              {offerQueue && (
+                <label className={CHECK}>
+                  <input type="checkbox" checked={saveQueue} onChange={(e) => setSaveQueue(e.target.checked)} />
+                  {m.reschedule_save_queue()}
+                </label>
+              )}
               {room}
-              {request && <CourseCards plan={plan} {...outcome} steady={steady} />}
+              {request && <CourseCards plan={plan} {...outcome} steady={steady} queueSaved={queueStep !== null} />}
               {request && result && !outcome.working && (
                 <Options
                   answer={comparing ? more.result : null}

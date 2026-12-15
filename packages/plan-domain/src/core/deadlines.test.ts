@@ -61,6 +61,15 @@ describe('nextDeadline', () => {
   test('skips deadlines that are over and is null when none is ahead', () => {
     expect(nextDeadline(fixturePlan, parseLocal('2027-06-01T09:00'))).toBeNull()
   })
+
+  test('two deadlines on one day: the course higher in the queue counts first (SC-queue-reads)', () => {
+    const plan = withEvents([milestone('pypy', '2026-12-10'), milestone('hfllm', '2026-12-10')])
+    const now = parseLocal('2026-12-02T12:00')
+    expect(nextDeadline(plan, now)?.calendar).toBe('hfllm')
+    const queued = { ...plan, meta: { ...plan.meta, queue: ['pypy'] } }
+    expect(nextDeadline(queued, now)?.calendar).toBe('pypy')
+    expect(deadlinesAhead(queued, now).map((d) => d.calendar)).toEqual(['pypy', 'hfllm', 'certs'])
+  })
 })
 
 describe('deadlinesAhead', () => {
