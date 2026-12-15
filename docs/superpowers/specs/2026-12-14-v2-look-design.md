@@ -332,7 +332,12 @@ New specs, written before the code, status `planned`:
 - Story names, and which existing stories change their assertions.
 - Where `outcomeOf` sits inside `@lc/plan-domain` core.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
 
 | Call | Why | If it is wrong |
 |---|---|---|

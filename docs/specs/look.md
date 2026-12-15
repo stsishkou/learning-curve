@@ -37,6 +37,7 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Pin: `packages/plan-domain/src/core/outcome.test.ts` "a session neither done nor skipped waits for its mark while its study day lasts"
   Pin: `packages/plan-domain/src/core/outcome.test.ts` "a session neither done nor skipped is missed once its study day has ended"
   Pin: `packages/plan-domain/src/core/outcome.test.ts` "a study window past midnight keeps the day open until the window closes"
+  Why: the owner, 15 Dec, on the v2 calls, this one named ("go ahead"): a session ended at 23:50 turns red at 00:00 unless a study window crosses midnight.
 - **LOOK-waiting-neutral** (holds) A waiting session is drawn as ahead, with «ждёт отметки» in grey where the word for missed would stand (for a screen reader alone in a month chip); it has no red, and it is not in the overdue count, the backlog chips, the missed lanes or the «не сделано» counts.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TodayKeptSkippedAndWaiting"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnEndedSessionWaitsUntilItsDayEnds"

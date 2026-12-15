@@ -363,13 +363,23 @@ Each rule is written `planned` first and moves to `holds` with its pin as it lan
 - Whether the brief's free lines render as Markdown (they are description text: yes, with `MarkdownText`).
 - The strip's marks: segments or dots, whichever reads at 375 px.
 
-## Calls made while building, for the owner to review
+## Calls made while building, accepted by the owner on 15 Dec
+
+The owner, 15 Dec, on every call the v2 workstreams made. Told "I recommend applying that to all of them", that
+being the calendar list's ruling "All decisions should follow best recommended option.", and named the four calls
+that touch them most, the owner answered: "go ahead". So each call below stands as recommended: a ruling, not a
+question.
+
+Of the four named, this list holds agents can't set goals: `goal.decide` is refused to agents, and so is any agent
+change to a `Done:` line (LOOP-goal-person-only, LOOP-goal-patch-refused). So the row that lets an agent write a
+`Done:` line through `event.patch` when the person agrees gives way to the later row of 15 Dec that refuses it in
+every agent door.
 
 | Call | Cost if wrong |
 |---|---|
 | A draft is plan data (`goalDraft` in `edits.json`) through the update protocol, not a store of proposals | A draft takes an undo step of its own; history grows by one step per draft batch. Moving drafts to a store later is a port and a migration of the field |
 | MCP `apply_update` and `/api/plan-update` refuse `goal.decide`; `event.patch` cannot write `goalDraft` | An agent cannot keep a goal even when the person tells it to in the chat; the person answers in the planner. Lifting it is one line in `UPDATE_CHANGE_TYPES` |
-| An agent may still write a `Done:` line through `event.patch` when the person agrees in the chat, as today | A careless agent can still skip the draft step; the guide forbids writing a drafted goal |
+| Superseded by the 15 Dec row on `Done:` lines below: an agent may still write a `Done:` line through `event.patch` when the person agrees in the chat, as today | A careless agent can still skip the draft step; the guide forbids writing a drafted goal |
 | A module's goal goes into every session of the module, not only the last | Part 2 of 8 shows the module's finish line, not the part's; an agent's per-part drafts can refine it |
 | The real hours are one set for every study day; which days are study days does not change | A person who studies mornings on Monday and nights on Friday gets both windows on both days |
 | Real hours need two sittings a cluster, at least 6 measured sessions, merge gaps under an hour, at most three windows | A single late session never makes a window; two close windows become one long one |
