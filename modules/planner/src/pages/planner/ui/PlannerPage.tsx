@@ -1075,7 +1075,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         <OtherChips calendars={others.calendars} hidden={hiddenOthers.hidden} onToggle={hiddenOthers.toggle} />
       </PlannerToolbar>
       {/* There from the start, whether or not anything is picked: a region added with its text is not always read. */}
-      <p role="status" className="sr-only">
+      <p role="status" className="sr-only" data-selection-status>
         {selection.announce}
       </p>
 
