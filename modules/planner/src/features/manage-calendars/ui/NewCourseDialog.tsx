@@ -370,7 +370,7 @@ function CourseForm({ plan, now, open, onApply, onAdded, onClose, intake }: Omit
           </div>
           <div className={FIELD}>
             <label htmlFor={`${ids}-link`}>{m.course_link()}</label>
-            <div className="max-sm:flex-col flex gap-2">
+            <div className="flex flex-col gap-2 md:flex-row">
               <input
                 id={`${ids}-link`}
                 name="link"

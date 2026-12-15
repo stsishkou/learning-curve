@@ -167,7 +167,7 @@ interface DraftLesson { title: string; link: string | null; minutes: number | nu
 `draftText(draft, words)` writes the modules as the lines `parseModules` reads, lessons indented, lengths in Russian
 units, a lesson's link after its length; `words` are the form's own kind words (`Лаба`, `Тест`). `draftLinks(draft)`
 gives each module's link by title, for W7's **Ссылка** fields. A reader is a step function
-`readCourse(provider, address, pages)`: given the pages fetched so far, it answers the next addresses it needs, a
+`readCourse(address, pages)` (the address carries its provider): given the pages fetched so far, it answers the next addresses it needs, a
 draft, or `none` with why. Pure: regular expressions and `JSON.parse`, no DOM.
 
 Shared totals: when no module has a length and the course gives a total, each module gets the total in proportion to
@@ -228,20 +228,25 @@ it is"), in `NEW_EVENT`'s schema, `parseNewEvent`, the guide's line on `course.a
   ```ts
   type IntakeAnswer =
     | { kind: 'draft'; draft: CourseDraft }
-    | { kind: 'refused'; reason: 'terms' | 'unknown-site' | 'robots' | 'page'; host: string; provider: string | null }
+    | { kind: 'refused'; reason: 'terms' | 'unknown-site' | 'robots' | 'page'; host: string; provider: string | null; takes?: string }
     | { kind: 'failed'; reason: 'timeout' | 'too-large' | 'unreachable' | 'robots-unreachable' | 'no-course'; host: string }
   ```
+
+  `takes` is the kind of page a provider reads, for a `page` refusal. `too-large` is a page over 5 MB or a course that
+  needs more than 8 pages. A robots file is followed through redirects only within the providers' hosts; one that is
+  missing (4xx) allows every page, one that cannot be read refuses. A page answering 404 or 410 is `no-course`, any
+  other status `unreachable`.
 
   A malformed address is `invalid` (422), as any bad input.
 - **Adapter** `plan-data/src/course-pages`: `node:https` with a `lookup` that refuses loopback, private, link-local,
   shared (100.64/10), multicast, unspecified, ULA and IPv4-mapped forms of them, so the check holds at connect time,
   not just before it; ten seconds; 5 MB counted while reading; `User-Agent: learning-curve/1.0 (course page reader;
-  fetches a page only when its learner asks)`; `Accept: text/html, application/json`; answers reused ten minutes. A
+  fetches a page only when its learner asks)`; `Accept: text/html, application/json;q=0.9, text/plain;q=0.8`; answers reused ten minutes. A
   transport is injected for tests. `localPorts` wires it.
 - **Contract suite** `describeCoursePages` in `./testing`, run by `createMemoryPorts` (pages given as a map) and by the
   adapter over a fake transport serving the recorded fixtures. The fixtures, trimmed to what the readers read, live
   in `@lc/plan-domain/fixtures` (`intakePages`), so the readers' tests, the service's and the adapter's read the same
-  bytes.
+  bytes; `recordedRead(url)` answers what a read of those bytes gives, for stories.
 
 ### The front
 
@@ -275,14 +280,14 @@ Read, into an empty list (name filled only when empty; links go into **Цели 
 ```
   Модули
   ┌──────────────────────────────────────────────────────────────────────────────┐
-  │AI Agents in LangGraph — 1 ч 42 мин                                           │
+  │AI Agents in LangGraph                                                        │
   │  Introduction — 6 мин                                                        │
   │  Build an Agent from Scratch — 13 мин                                        │
   │  LangGraph Components — 19 мин                                               │
   │  …                                                                           │
   │  Тест: Quiz — 10 мин                                                         │
   └──────────────────────────────────────────────────────────────────────────────┘
-  ✓ Из данных страницы learn.deeplearning.ai: 1 модуль, 10 уроков, 1 ч 42 мин.
+  ✓ Из данных страницы learn.deeplearning.ai: 1 модуль, 10 уроков, 1 ч 43 мин.
     Проверьте список: его можно править как текст.
   1 модуль, 10 уроков → 2 занятия · 2 ч
 ```
@@ -311,8 +316,8 @@ The field takes ×0.5 to ×3 in steps of 0.05; a value other than the offered on
 Partial: a total shared (Google Skills):
 
 ```
-  ✓ Из данных страницы www.skills.google: 1 модуль, 13 уроков. Длины уроков на странице нет:
-    общие 45 мин курса поделены поровну между уроками.
+  ✓ Из данных страницы www.skills.google: 1 модуль, 13 уроков. Длин уроков на странице нет:
+    общие 45 мин курса поделены между модулями по числу уроков.
 ```
 
 Partial: titles and a stated rate (Hugging Face):
@@ -325,12 +330,12 @@ Partial: titles and a stated rate (Hugging Face):
 ```
 
 **Часов на модуль** shows whenever a module lacks a length, with or without a rate; it writes `— 7 ч` into each module
-line that has none, as one text change (Ctrl+Z in the field undoes it).
+line that has none, as one change of the text (the field's own undo does not see it; the lines can be edited back).
 
 Not allowed, by reason (a `role="status"` line under the field, the link kept, the list untouched):
 
 ```
-  ⊘ coursera.org запрещает программам читать свои страницы (условия, раздел 3).
+  ⊘ Coursera запрещает программам читать свои страницы (условия сайта).
     Скопируйте список модулей со страницы курса и вставьте ниже.
 
   ⊘ Условия сайта udemy.com нам неизвестны, поэтому его страницы не читаем.
@@ -347,9 +352,9 @@ Errors:
 
 ```
   ⚠ learn.deeplearning.ai не ответил за 10 секунд. Попробуйте ещё раз или вставьте список вручную.
-  ⚠ Страница больше 5 МБ — такие не читаем. Вставьте список вручную.
+  ⚠ Страница больше 5 МБ или курс длиннее 8 страниц — такие не читаем. Вставьте список вручную.
   ⚠ Не удалось открыть huggingface.co. Попробуйте ещё раз или вставьте список вручную.
-  ⚠ robots.txt сайта не прочитался, поэтому страницу не читаем. Попробуйте позже.
+  ⚠ robots.txt сайта huggingface.co не прочитался, поэтому страницу не читаем. Попробуйте позже.
   ⚠ На странице не нашлось списка уроков. Вставьте его вручную.
   ⚠ Не получилось прочитать: <причина сервера>.
 ```
@@ -363,7 +368,7 @@ text area scroll inside it as now; nothing scrolls sideways.
   [        Заполнить по ссылке          ]
   ✓ Из данных страницы
     learn.deeplearning.ai: 1 модуль,
-    10 уроков, 1 ч 42 мин.
+    10 уроков, 1 ч 43 мин.
 ```
 
 The preview (**Что добавится**) lists the packed sessions as today; nothing else in it changes.
@@ -399,3 +404,12 @@ written `planned` first and moves to `holds` with its pin as it lands.
 | Optional lessons (DeepLearning.AI's `optional`, Google's credential) are left out | An optional reading the person wanted is typed back |
 | `read_course` is an MCP tool that only reads | An agent could still preview and, with the person's yes, apply a `course.add` built from it, as with any update |
 | A read needs the person who can edit the plan (`ownPlace`), as New course does | A reader of a shared plan cannot try the button; they cannot add a course either |
+| Robots files follow redirects only within the providers' hosts | A provider that moves robots.txt to a CDN host answers «robots.txt не прочитался» until the list names that host |
+| A robots file does not count toward the 8 pages; a failed fetch is not reused, an answer (a 404 too) is reused ten minutes | A course on several hosts costs a robots fetch each; a page fixed within ten minutes still reads as before |
+| A page answering 404 or 410 is «no course», any other status «could not open» | A page behind a 403 says it could not be opened rather than that it is not allowed |
+| A host whose name resolves to any non-public address is refused, even when its other addresses are public | A site with a mixed DNS answer cannot be read; the person pastes |
+| Microsoft Learn units are asked of the catalog twenty at a time (thirty answer 400); exercises count as study | A path of more than about 120 units needs more than 8 pages and is refused as too large |
+| Hugging Face's «Setup» and «Course Events» chapters stay modules | Two lines the person deletes |
+| The read is a GET server function, as reads are, and needs the plan's owner | A prefetch of that address would read a page; nothing in this app prefetches server functions |
+| The module summary under the list takes focus (tab stop) so a long course scrolls by keyboard | One more tab stop in the form |
+| The link row stacks below 701 px (`md`, the theme has no `sm`) | Between 640 and 700 px the button sits under the field |
