@@ -131,31 +131,49 @@ function pourer(plan: Plan, open: readonly PlanEvent[], courses: ReadonlySet<str
 }
 
 /**
- * Where work that is finished on `day` when every week does all of it ends when each week ahead does `share` of it:
- * the study days from today up to that day, the day counted, stretched to that many ÷ the share. A study day has a study
- * window or a session of the plan and is not set apart for every course. The plan and each of its courses count the
- * same days, so the share cuts their weeks alike (SC-forecast-worked-hours). Null when that is more than `REACH` days
- * on (SC-forecast-no-date).
+ * The forecast days of `courses`, one or several together: a study day not off for them, or a day an open session
+ * falls on, as the pour still gives a day off the hours booked on it. A day off for one course alone counts only with
+ * a session of that course on it, since its pause moves them away; a day off for the whole plan that keeps any
+ * course's session is a day the plan studies, and so a day of each of its courses.
  */
-function shareClock(plan: Plan, now: number) {
-  const today = startOfDay(now)
+function forecastDays(plan: Plan, courses: ReadonlySet<string>, now: number): (day: number) => boolean {
   const windows = windowsByDay(studyTimeOf(plan))
-  const blocked = blockedDays(plan)
-  const booked = new Set(plan.events.filter((e) => isSession(e) && !e.done).map((e) => startOfDay(parseLocal(e.start))))
+  const [only] = courses.size === 1 ? courses : []
+  const off = blockedDays(plan, only)
+  const offForAll = only === undefined ? off : blockedDays(plan)
+  const booked = new Map<number, string[]>()
+  for (const event of plan.events) {
+    if (!isSession(event) || event.done || parseLocal(event.end) <= now) continue
+    const day = startOfDay(parseLocal(event.start))
+    booked.set(day, [...(booked.get(day) ?? []), event.calendar])
+  }
   const known = new Map<number, boolean>()
-  const isStudyDay = (day: number): boolean => {
+  return (day) => {
     const was = known.get(day)
     if (was !== undefined) return was
-    const study = !blocked.has(ymd(day)) && ((windows.get(weekday(day))?.length ?? 0) > 0 || booked.has(day))
-    known.set(day, study)
-    return study
+    const key = ymd(day)
+    const on = booked.get(day) ?? []
+    const works = off.has(key)
+      ? on.some((id) => courses.has(id)) || (offForAll.has(key) && on.length > 0)
+      : on.length > 0 || (windows.get(weekday(day))?.length ?? 0) > 0
+    known.set(day, works)
+    return works
   }
+}
+
+/**
+ * Where work that is finished on `day` when every week does all of it ends when each week ahead does `share` of it:
+ * the forecast days from today up to that day, the day counted, stretched to that many ÷ the share; a share of 1 leaves
+ * the day as it is (SC-forecast-worked-hours). Null when that is more than `REACH` days on (SC-forecast-no-date).
+ */
+function shareClock(now: number, worksOn: (day: number) => boolean) {
+  const today = startOfDay(now)
   return (day: number, share: (monday: number) => number): number | null => {
     let due = 1
-    for (let d = today; d < day; d += DAY) if (isStudyDay(d)) due += 1
+    for (let d = today; d < day; d += DAY) if (worksOn(d)) due += 1
     let done = 0
     for (let d = today; d <= day + REACH * DAY; d += DAY) {
-      if (d !== day && !isStudyDay(d)) continue
+      if (d !== day && !worksOn(d)) continue
       done += share(mondayOf(d))
       if (done >= due - EPS) return d
     }
@@ -164,33 +182,36 @@ function shareClock(plan: Plan, now: number) {
 }
 
 /**
- * The day the open sessions are finished when each needs the hours `need` gives it: the later of the day they are
+ * The day the open sessions are finished when each needs the hours `need` gives it: the latest of the day they are
  * poured together and the day each course alone is, since the plan is not finished before any of its courses
- * (SC-forecast-plan-last); with `share`, on the study days stretched by it (`shareClock`). Null when the work is not
- * finished within `REACH` days.
+ * (SC-forecast-plan-last); with `share`, each of those stretched over its own forecast days first (`shareClock`).
+ * Null when the work is not finished within `REACH` days.
  */
 function finisher(plan: Plan, open: readonly PlanEvent[], now: number) {
   const ids = new Set(open.map((e) => e.calendar))
-  const together = pourer(plan, open, ids, now)
-  const alone =
-    ids.size > 1
-      ? [...ids].map((id) =>
-          pourer(
+  const pours = [
+    { pour: pourer(plan, open, ids, now), clock: shareClock(now, forecastDays(plan, ids, now)) },
+    ...(ids.size > 1
+      ? [...ids].map((id) => ({
+          pour: pourer(
             plan,
             open.filter((e) => e.calendar === id),
             new Set([id]),
             now,
           ),
-        )
-      : []
-  const clock = shareClock(plan, now)
+          clock: shareClock(now, forecastDays(plan, new Set([id]), now)),
+        }))
+      : []),
+  ]
   return (need: (e: PlanEvent) => number, share?: (monday: number) => number): number | null => {
-    let day = together(need)
-    for (const pour of alone) {
-      const own = pour(need)
-      day = day === null || own === null ? null : Math.max(day, own)
+    let last = -Infinity
+    for (const { pour, clock } of pours) {
+      const poured = pour(need)
+      const day = poured === null || !share ? poured : clock(poured, share)
+      if (day === null) return null
+      last = Math.max(last, day)
     }
-    return day === null || !share ? day : clock(day, share)
+    return last
   }
 }
 
