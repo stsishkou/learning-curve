@@ -12,7 +12,6 @@ import {
   nowMinsk,
   openGroups,
   parseLocal,
-  referenceClass,
   restMinutes,
   sessionBrief,
   startOfDay,
@@ -30,7 +29,7 @@ import {
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
-import { answeredBy } from '@lc/plan-domain/insights'
+import { answeredBy, coursePace, type CoursePace } from '@lc/plan-domain/insights'
 import { fromLastTime } from '@lc/plan-domain/notes'
 import {
   Button,
@@ -178,8 +177,8 @@ interface Logged {
   ratio: number
   /** Minutes the stopwatch stood paused; 0 for a time set by hand */
   paused: number
-  /** What sessions like it took, when enough of them are logged */
-  typical: { ratio: number; count: number } | null
+  /** Its course's pace as Progress shows it, when enough are logged to say */
+  pace: CoursePace | null
   /** What became of the rest of the session, once the person said */
   rest: Rest | null
 }
@@ -244,16 +243,17 @@ export function FocusPage(props: Props) {
   const planned = session ? parseLocal(session.end) - parseLocal(session.start) : 0
   const found = session ? groupOf(plan, session.uid) : null
   const linked = found?.linked ? found : null
-  // The outside view of the session in hand: what the logged sessions most like it took. A sitting of a spread
-  // session gets what its others leave of the session's likely length: the rest was booked at the pace already.
-  const like = session ? referenceClass(plan, session) : null
+  // The outside view of the session in hand: its course's pace, the one Progress shows (SC-pace-focus). A sitting of
+  // a spread session gets what its others leave of the session's likely length: the rest was booked at the pace already.
+  const paceOf = (calendar: string) => (now === null ? null : coursePace(plan, now, calendar))
+  const like = session ? paceOf(session.calendar) : null
   const likely =
     like && session
       ? linked
-        ? likelySitting(linked, session.uid, like.typical.ratio) * MINUTE
-        : likelyLength(planned, like.typical.ratio)
+        ? likelySitting(linked, session.uid, like.pace) * MINUTE
+        : likelyLength(planned, like.pace)
       : null
-  // The bar reaches the plan or the typical length, whichever is longer, so the tick for the typical one fits on it.
+  // The bar reaches the plan or the likely length, whichever is longer, so the tick for the likely one fits on it.
   const span = Math.max(planned, likely ?? 0)
   const linkedBar = linked && groupBar(linked)
   const last = notes && session ? fromLastTime(plan, notes.byKey, session.uid) : null
@@ -346,7 +346,7 @@ export function FocusPage(props: Props) {
   async function log(event: PlanEvent, change: PlanChange, minutes: number) {
     const kept = watch.snapshot()
     const plannedMinutes = (parseLocal(event.end) - parseLocal(event.start)) / MINUTE
-    const alike = referenceClass(plan, event)
+    const pace = paceOf(event.calendar)
     setBusy(true)
     setError('')
     try {
@@ -363,7 +363,7 @@ export function FocusPage(props: Props) {
         planned: plannedMinutes,
         ratio: minutes / plannedMinutes,
         paused: change.type === 'session.finish' ? change.paused : 0,
-        typical: alike && { ratio: alike.typical.ratio, count: alike.count },
+        pace,
         rest: null,
       })
       setPrompt(event.uid)
@@ -382,7 +382,7 @@ export function FocusPage(props: Props) {
   async function finishShared(event: PlanEvent, as?: FinishAs) {
     if (!shared) return
     const plannedMinutes = (parseLocal(event.end) - parseLocal(event.start)) / MINUTE
-    const alike = referenceClass(plan, event)
+    const pace = paceOf(event.calendar)
     setBusy(true)
     setError('')
     finishes.answering([event.uid])
@@ -413,7 +413,7 @@ export function FocusPage(props: Props) {
       planned: plannedMinutes,
       ratio: minutes / plannedMinutes,
       paused,
-      typical: alike && { ratio: alike.typical.ratio, count: alike.count },
+      pace,
       rest: null,
     })
     setPrompt(event.uid)
@@ -642,9 +642,9 @@ export function FocusPage(props: Props) {
       )}
       {like && likely !== null && (
         <p className="mt-0.5 text-[13px] text-muted tabular-nums">
-          {(like.scope === 'course' ? m.focus_like_course : m.focus_like_kind)({
-            ratio: fmtRatio(like.typical.ratio),
-            count: like.count,
+          {(like.basis === 'course' ? m.focus_pace_course : m.focus_pace_all)({
+            ratio: fmtRatio(like.pace),
+            count: like.logged,
             time: fmtDuration(likely),
           })}
         </p>
@@ -940,9 +940,12 @@ export function FocusPage(props: Props) {
                 </span>
               )}
               {logged && <span className="text-muted tabular-nums">{fmtRatio(logged.ratio)}</span>}
-              {logged?.typical && (
+              {logged?.pace && (
                 <span className="text-muted tabular-nums">
-                  {m.focus_logged_typical({ factor: fmtFactor(logged.typical.ratio), count: logged.typical.count })}
+                  {(logged.pace.basis === 'course' ? m.focus_logged_pace_course : m.focus_logged_pace_all)({
+                    factor: fmtFactor(logged.pace.pace),
+                    count: logged.pace.logged,
+                  })}
                 </span>
               )}
               {logged && restLine(logged)}
