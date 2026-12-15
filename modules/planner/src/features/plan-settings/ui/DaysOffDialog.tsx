@@ -60,6 +60,9 @@ const CHIP =
   'inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
 const ROW_BUTTON =
   'inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus'
+const LINK = 'inline-flex min-h-8 items-center text-[13px] font-semibold text-focus hover:underline max-md:min-h-11'
+// Two fields to a row while the dialog has room; on a phone each takes the whole width.
+const PAIR = 'grid grid-cols-2 items-start gap-3 @max-[26rem]:grid-cols-1'
 
 const dayText = (day: string) => fmtShort(parseLocal(`${day}T00:00`))
 const rangeText = ({ from, to }: Pick<DayEntry, 'from' | 'to'>) =>
@@ -86,10 +89,12 @@ function Entry({
 }) {
   return (
     <li className="flex items-center gap-2 border-b border-line-soft py-1.5 last:border-b-0">
-      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums">{rangeText(entry)}</span>
+      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums @max-[26rem]:w-[5.5rem]">
+        {rangeText(entry)}
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] text-ink">{titleOf(entry)}</span>
-        <span className="block truncate text-[12px] text-muted">
+        <span className="block truncate text-[14px] text-ink @max-[26rem]:whitespace-normal">{titleOf(entry)}</span>
+        <span className="block truncate text-[12px] text-muted @max-[26rem]:whitespace-normal">
           {entry.name ? `${dayKindName(entry.kind)} · ` : ''}
           {blocksStudy(entry) ? m.days_off_scope_all_short() : m.day_kind_note()}
           {entry.repeat
@@ -232,20 +237,28 @@ function DaysOff({
       meta={m.days_off_hint()}
       footer={
         <>
-          {onImport && (
-            <Button type="button" onClick={onImport}>
-              {m.away_import()}
-            </Button>
-          )}
           <Button type="button" onClick={onClose}>
             {m.close()}
           </Button>
+          {onApply && (
+            <Button primary type="submit" form={`${ids}-form`} disabled={busy || !from || ask.waiting}>
+              {editing ? m.save() : m.add()}
+            </Button>
+          )}
         </>
       }
       // Parking closes the native dialog too, and its close event must not end the form.
       onClose={parked ? () => undefined : onClose}
     >
-      <div className="grid gap-4">
+      {/* One column that never grows past the dialog: a long name wraps instead of widening the form. */}
+      <div className="@container grid grid-cols-1 gap-4">
+        {onImport && (
+          <div className="-mb-3 flex justify-end">
+            <button type="button" className={LINK} onClick={onImport}>
+              {m.away_import()}
+            </button>
+          </div>
+        )}
         {entries.length === 0 ? (
           <p className="text-[13.5px] text-muted">{m.days_off_none()}</p>
         ) : (
@@ -262,10 +275,19 @@ function DaysOff({
           </div>
         )}
         {onApply && (
-          <form className="grid gap-3 border-t border-line pt-3" onSubmit={submit}>
-            <h3 className="text-[14px] font-semibold text-ink">
-              {editing ? m.days_off_changing({ name: `${titleOf(editing)}, ${rangeText(editing)}` }) : m.days_off_new()}
-            </h3>
+          <form id={`${ids}-form`} className="grid grid-cols-1 gap-3 border-t border-line pt-3" onSubmit={submit}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <h3 className="text-[14px] font-semibold text-ink">
+                {editing
+                  ? m.days_off_changing({ name: `${titleOf(editing)}, ${rangeText(editing)}` })
+                  : m.days_off_new()}
+              </h3>
+              {editing && (
+                <button type="button" className={LINK} onClick={() => load(null)}>
+                  {m.cancel()}
+                </button>
+              )}
+            </div>
             <fieldset className={FIELD}>
               <legend>{m.preset_label()}</legend>
               <div className="flex flex-wrap gap-1.5">
@@ -284,7 +306,7 @@ function DaysOff({
                 ))}
               </div>
             </fieldset>
-            <div className="grid grid-cols-2 items-start gap-3">
+            <div className={PAIR}>
               <DateField className={FIELD} label={m.days_off_from()} required value={from} onChange={setFrom} />
               <div className={FIELD}>
                 <DateField
@@ -298,7 +320,7 @@ function DaysOff({
                 <p id={`${ids}-to-hint`}>{m.days_off_to_hint()}</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 items-start gap-3">
+            <div className={PAIR}>
               <div className={FIELD}>
                 <label htmlFor={`${ids}-name`}>{m.days_off_name()}</label>
                 <input
@@ -311,7 +333,7 @@ function DaysOff({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 items-start gap-3">
+            <div className={PAIR}>
               <div className={FIELD}>
                 <label htmlFor={`${ids}-repeat`}>{m.days_off_repeat()}</label>
                 <select
@@ -356,16 +378,6 @@ function DaysOff({
                 {error}
               </p>
             )}
-            <div className="flex justify-end gap-2">
-              {editing && (
-                <Button type="button" onClick={() => load(null)}>
-                  {m.cancel()}
-                </Button>
-              )}
-              <Button primary type="submit" disabled={busy || !from || ask.waiting}>
-                {editing ? m.save() : m.add()}
-              </Button>
-            </div>
           </form>
         )}
       </div>
