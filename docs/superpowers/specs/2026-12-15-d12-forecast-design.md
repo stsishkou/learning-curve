@@ -387,16 +387,16 @@ owner's standing rule of 15 Dec, "All decisions should follow best recommended o
 
 Both reviews checked the calls above again; the ones below are new, each by the same standing rule.
 
-24. **Each forecast stretches over its own pour's days** (SC-forecast-worked-hours, SC-forecast-plan-last; replaces "a
-    course and the plan stretch over the same days" in call 16). A forecast day is one the pour of the same courses
-    works on: a study day not off for them, or a day an open session falls on, off or not. A day off for the whole
-    plan that keeps any course's session counts for every course, since the plan studies that day; a course's own
-    pause counts only with a session of that course on it. The plan's date is the latest of its pour and each
-    course's, each stretched over its own days. Two weeks off in January with their sessions left no longer move the
-    plan, 21 May at 0,5 both ways; a course paused for two weeks, its sessions moved past the pause, no longer counts
-    the pause as its study. Cost: a day off with no session on it at all, before the budget's date, still drops out of
-    the count, so at a share below 1 it brings the date in by (1 − share) ÷ share of a day; counting it would push
-    every vacation whose sessions moved past it twice as far at 0,5, the common case.
+24. **Replaced by call 29.** **Each forecast stretches over its own pour's days** (SC-forecast-worked-hours,
+    SC-forecast-plan-last; replaces "a course and the plan stretch over the same days" in call 16). A forecast day is
+    one the pour of the same courses works on: a study day not off for them, or a day an open session falls on, off or
+    not. A day off for the whole plan that keeps any course's session counts for every course, since the plan studies
+    that day; a course's own pause counts only with a session of that course on it. The plan's date is the latest of
+    its pour and each course's, each stretched over its own days. Two weeks off in January with their sessions left no
+    longer move the plan, 21 May at 0,5 both ways; a course paused for two weeks, its sessions moved past the pause,
+    no longer counts the pause as its study. Cost: a day off with no session on it at all, before the budget's date,
+    still drops out of the count, so at a share below 1 it brings the date in by (1 − share) ÷ share of a day;
+    counting it would push every vacation whose sessions moved past it twice as far at 0,5, the common case.
 25. **A date without a range says why** (SC-forecast-no-range): `finishRange` gives `NoRange` when one future in ten
     does not end within three years; the card puts the reason where the range stands and the tile after its verdict.
     The burn-up draws no band and `get_accuracy` keeps `range` null, its description saying when. Cost: one more
@@ -413,3 +413,28 @@ Both reviews checked the calls above again; the ones below are new, each by the 
 28. **Copy**: «при 60 % плана недели», "at 60% of each week's plan", «con el 60 % del plan de cada semana»; Spanish
     says «previsión» only, and the word guard keeps «pronóstico» out; «нет даты: работы больше чем на три года»; a
     row's number stands before its dot, on the name's first line, on both priority lists. Cost: none.
+
+## After the third review of 15 Dec
+
+The correctness review found call 24 breaking the design's own principle: taking a day off never makes a forecast
+earlier. Each free day off brought a date in by (1 ÷ share − 1) days, as it counted study days, not work. The calls
+below are the coordinator's, under the owner's standing rule.
+
+29. **Stretch the work, not the days** (SC-forecast-worked-hours, SC-forecast-plan-last; replaces call 24 and the days
+    of call 16). The budget pour is unchanged and gives the budget's date. Each week leaves (1 − its share) of the
+    hours poured into it undone; each day after the budget's date pays its share of its room (its windows within the
+    day limit, less the other courses' sessions, within what the week's budget leaves) until the shortfall is paid. A
+    day off with nothing booked before the budget's date leaves the date where it was; a pause that keeps its sessions
+    leaves it; a break whose sessions moved past it moves it by its length, once; a day off while the shortfall is
+    paid puts it off. Share 1 is the budget's date, the plan is never before a course, three and four weeks at ×1,5
+    agree, and January off at 0,5 moves nothing. Cost: a course pays its shortfall only in the room the other courses
+    leave, so where they fill the weeks a few days off can move it far: in the fixture at 0,5 the certificates end 28
+    Dec, and 16 Feb with the four free December days off. Free room before the budget's date pays nothing, and the
+    stretch is no longer the same number of days for a course and the plan.
+30. **No range: said once on the card, marked short on the tile** (SC-forecast-no-range; refines call 25). The card
+    says «Прогноз без диапазона: каждый десятый вариант будущего не кончается и за три года.» above its rows, as the
+    no-date state does, and each row keeps its date; the tile adds «без диапазона», "no range", «sin rango» after its
+    verdict. Cost: a row without a range no longer says so in its own cell when other rows have one.
+31. **The tick is offered while the order differs from the default** (SC-queue-from-reschedule; refines call 26). It
+    no longer hangs on a flag set by the first move: a row moved and moved back offers nothing, and the list follows
+    the priority again. Cost: none seen.

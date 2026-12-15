@@ -190,15 +190,15 @@ Features built after the guide's pinned commit that no chapter tells.
   same 183 days (`forecastAccuracy`). The chapter on the dashboard shows a date and a range that could disagree. Visual: the stories
   `TooFewLogged` and `OnePaceForDateAndRange` of `Dashboard/Widgets/PaceForecast`.
 - **A forecast at the share of its plan a week gets done** (area: Plan rules)
-  Source: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md` (calls 16 to 20, 24, 25, 27),
+  Source: `docs/superpowers/specs/2026-12-15-d12-forecast-design.md` (calls 16 to 20, 25, 27, 29, 30),
   `docs/specs/schedule.md` (SC-forecast-worked-hours to SC-forecast-week-reported, SC-forecast-no-range); commits
-  `abe39117`, `8aea3070`, `bed5ba87`, `243cf40c`, `e25b8a3c`, `4d85ae94`, `0761a8ab`, `ba890d5f`. Chapter
-  `dashboard-module` pours the work into the budget's slots; from four worked weeks (`workedWeeks`, `forecastShare`
-  in `insights/weeks.ts`) each forecast day ahead counts as the mean share of its plan they got done, by planned
-  hours, so the budget's date stretches over the days its own pour works on, a booked day off among them, and a share
-  of 1 leaves it; the plan ends no earlier than a course, a share of 0 gives no date, said once above the card's rows
-  with the next step, the range draws a share per week from a resample and is dropped, saying why, when one future
-  in ten does not end, **по плану** keeps 1, and `get_accuracy`, the focus snapshot's `weekShare` and the Mac's
+  `abe39117`, `8aea3070`, `bed5ba87`, `243cf40c`, `e25b8a3c`, `0761a8ab`, `ba890d5f`, `2bf6963c`, `d5ef4d23`. Chapter
+  `dashboard-module` pours the work into the budget's slots; from four worked weeks (`workedWeeks`, `forecastShare` in
+  `insights/weeks.ts`) each week ahead does the mean share of its plan they got done, by planned hours, and the hours
+  a share leaves undone up to the budget's date are paid by the days after it, each at the share of its room, and a
+  share of 1 leaves it; the plan ends no earlier than a course, a share of 0 gives no date, said once above the card's
+  rows with the next step, the range draws a share per week from a resample and is dropped, saying why, when one
+  future in ten does not end, **по плану** keeps 1, and `get_accuracy`, the focus snapshot's `weekShare` and the Mac's
   day-done line carry the share. Visual: the stories `TheWeekIsTheShareItsPlanGotDone`,
   `NoDateWhenTheWeeksGotNothingDone` and `NoRangeSaysWhy` of `Dashboard/Widgets/PaceForecast`.
 - **A queue order apart from the Calendars list** (area: Plan rules)
@@ -207,7 +207,7 @@ Features built after the guide's pinned commit that no chapter tells.
   `rebalancing`'s several courses take their first order from it after the nearest deadline, as do the day-off ask and
   a tie of deadlines, and the guide an agent reads lists the calendars in it; Reschedule's own order can be kept as
   it once a row is moved, until then following the priority as it stands, and its hint opens Calendars at it
-  (commits `60f31978`, `5850d994`). Visual: the stories `TheQueueIsSetApartFromTheList` and
+  (commits `60f31978`, `5850d994`, `42914e21`). Visual: the stories `TheQueueIsSetApartFromTheList` and
   `MovingTheListLeavesTheQueue` of `Planner/Features/CalendarsDialog`, `KeepTheOrderAsTheCoursePriority` of
   `Planner/Features/RescheduleDialog`.
 - **One word for the pace** (area: Languages)
