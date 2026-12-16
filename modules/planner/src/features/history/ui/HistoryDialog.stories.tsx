@@ -9,10 +9,11 @@ import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/tes
 import { digestText } from '../model/digest'
 import { HistoryDialog } from './HistoryDialog'
 
+const hh = (hour: number) => String(hour).padStart(2, '0')
 const moved = (uid: string, day: string, hour: number): PlanChange => ({
   type: 'event.patch',
   uid,
-  patch: { start: `${day}T${hour}:00`, end: `${day}T${hour + 1}:00` },
+  patch: { start: `${day}T${hh(hour)}:00`, end: `${day}T${hh(hour + 1)}:00` },
 })
 const done = (uid: string): PlanChange => ({ type: 'event.patch', uid, patch: { done: true } })
 const was = { start: '2026-11-20T10:00', end: '2026-11-20T11:00' }
@@ -205,8 +206,9 @@ export const TheLinePicksAPoint: Story = {
 /**
  * Last week's three steps, a detour and fidgeting this week, and an undone step; an earlier tidy can still be put
  * back. `T` opens Tidy: every recipe says how many steps it would take, a recipe with none is off, and Detours is
- * ticked at first, since it loses nothing. What goes is struck out in the list with its recipe, and the total follows
- * each tick.
+ * ticked at first, since it loses nothing. What goes is struck out in the list with its recipe, the total follows
+ * each tick, and the footer says that tidying again lets the earlier tidy go. A fold that reaches below the tidied
+ * steps says the same of itself.
  */
 export const TidyStrikesWhatGoesAndPutsItBack: Story = {
   args: {
@@ -226,7 +228,7 @@ export const TidyStrikesWhatGoesAndPutsItBack: Story = {
       loops: [[3, 4]],
       fidgets: [[5, 6]],
       roads: [],
-      cleared: { at: '2026-12-01T10:00:00Z', count: 5 },
+      cleared: { at: '2026-12-01T10:00:00Z', count: 5, kept: 7 },
     },
   },
   play: async ({ canvasElement, args }) => {
@@ -242,6 +244,7 @@ export const TidyStrikesWhatGoesAndPutsItBack: Story = {
     await expect(recipe(m.history_recipe_undone(), 1)).not.toBeChecked()
     await expect(recipe(m.history_recipe_weeks(), 2)).not.toBeChecked()
     await expect(recipe(m.history_recipe_finished(), 0)).toBeDisabled()
+    await expect(body.getByText(m.history_tidy_replaces({ count: 5 }))).toBeVisible()
 
     const going = (index: number) => rowOf(canvasElement, index).dataset['going']
     await expect([3, 4, 8].map(going)).toEqual(['detours', 'detours', undefined])
@@ -257,6 +260,10 @@ export const TidyStrikesWhatGoesAndPutsItBack: Story = {
 
     await userEvent.click(body.getByRole('button', { name: m.history_put_back() }))
     await expect(args.onPutBack).toHaveBeenCalledOnce()
+
+    const deep = m.history_moved({ name: 'ADK: state' })
+    await userEvent.click(within(rowOf(canvasElement, 5)).getByRole('button', { name: deep }))
+    await expect(body.getByRole('status')).toHaveTextContent(m.history_fold_forgets({ count: 5 }))
   },
 }
 
@@ -300,7 +307,7 @@ export const ARoadIsWalkedAgain: Story = {
 
 const noon = (day: string) => ({ start: `${day}T12:00`, end: `${day}T13:00` })
 const longer = (uid: string, day: string): PlanChange => ({ type: 'event.patch', uid, patch: { end: `${day}T13:30` } })
-const slotAt = (day: string, hour: number) => ({ start: `${day}T${hour}:00`, end: `${day}T${hour + 1}:00` })
+const slotAt = (day: string, hour: number) => ({ start: `${day}T${hh(hour)}:00`, end: `${day}T${hh(hour + 1)}:00` })
 
 /**
  * Three weeks with 22 steps: three English sessions moved out of Thursday evening, three sessions of the agents course

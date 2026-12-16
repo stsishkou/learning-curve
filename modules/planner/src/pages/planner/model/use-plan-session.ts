@@ -266,7 +266,7 @@ export function usePlanSession({
 
   const putBackTidy = useCallback(async () => {
     if (!file) return onPutBackHistory()
-    const back = putBack(file.history)
+    const back = putBack(file.history, Date.now())
     if (!back) throw new Error('Nothing to put back')
     setFile({ ...file, history: back })
   }, [file, onPutBackHistory])

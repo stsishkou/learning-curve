@@ -680,6 +680,21 @@
   "history_show_nothing": "No event changes its time: there is nothing to show on the calendar.",
   "history_fold_here": "Fold up to here",
   "history_fold_here_hint": "The plan stays as it is: the changes after this point become one step",
+  "history_fold_forgets": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Folding up to here also means the {count} step you tidied away can’t be put back.",
+        "countPlural=*": "Folding up to here also means the {count} steps you tidied away can’t be put back."
+      }
+    }
+  ],
   "history_stay": "Stay",
   "history_tidy": "Tidy",
   "history_tidy_kept": "Kept points (⚑) and the step the plan stands on stay. The plan stays as it is.",
@@ -723,6 +738,21 @@
       "match": {
         "countPlural=one": "Tidy {count} step",
         "countPlural=*": "Tidy {count} steps"
+      }
+    }
+  ],
+  "history_tidy_replaces": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Tidying again means the {count} step tidied away last time can’t be put back.",
+        "countPlural=*": "Tidying again means the {count} steps tidied away last time can’t be put back."
       }
     }
   ],

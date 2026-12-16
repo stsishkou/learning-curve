@@ -668,6 +668,23 @@
   "history_show_nothing": "Ни одно событие не меняет время — показывать в календаре нечего.",
   "history_fold_here": "Свернуть до этого момента",
   "history_fold_here_hint": "План не меняется: изменения после этого момента станут одним шагом",
+  "history_fold_forgets": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Свернув сюда, вы уже не сможете вернуть {count} убранный шаг.",
+        "countPlural=few": "Свернув сюда, вы уже не сможете вернуть {count} убранных шага.",
+        "countPlural=many": "Свернув сюда, вы уже не сможете вернуть {count} убранных шагов.",
+        "countPlural=*": "Свернув сюда, вы уже не сможете вернуть {count} убранных шага."
+      }
+    }
+  ],
   "history_stay": "Остаться",
   "history_tidy": "Прибрать",
   "history_tidy_kept": "Закладки (⚑) и шаг, на котором стоит план, остаются. Сам план не меняется.",
@@ -715,6 +732,23 @@
         "countPlural=few": "Убрать {count} шага",
         "countPlural=many": "Убрать {count} шагов",
         "countPlural=*": "Убрать {count} шага"
+      }
+    }
+  ],
+  "history_tidy_replaces": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Если прибрать снова, {count} шаг, убранный в прошлый раз, уже не вернуть.",
+        "countPlural=few": "Если прибрать снова, {count} шага, убранных в прошлый раз, уже не вернуть.",
+        "countPlural=many": "Если прибрать снова, {count} шагов, убранных в прошлый раз, уже не вернуть.",
+        "countPlural=*": "Если прибрать снова, {count} шага, убранных в прошлый раз, уже не вернуть."
       }
     }
   ],

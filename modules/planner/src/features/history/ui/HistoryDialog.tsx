@@ -334,6 +334,7 @@ export function HistoryDialog({
                     }))
                 }
                 still={still === target}
+                forgets={cleared && target < cleared.kept ? cleared.count : undefined}
                 onFold={() =>
                   void attempt(async () => {
                     const answer = await onFold(target)
@@ -356,6 +357,11 @@ export function HistoryDialog({
       footer={
         tidy ? (
           <>
+            {cleared && (
+              <p className="basis-full text-[12.5px] text-muted" data-tidy-replaces>
+                {m.history_tidy_replaces({ count: cleared.count })}
+              </p>
+            )}
             <span className="mr-auto self-center text-[15px] font-semibold tabular-nums" data-tidy-total>
               {m.history_tidy_total({ from: steps.length, to: tidy.left })}
             </span>

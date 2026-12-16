@@ -84,6 +84,8 @@ export interface HistoryCleared {
   kept: number
   /** How many steps went */
   count: number
+  /** How many undone steps at the end it took with no step after them to hold them: put back late, they are a road */
+  took: number
 }
 
 /** Every change with the edits it led to, so the plan can be moved back and forward. */
@@ -106,8 +108,11 @@ export interface HistoryView {
   loops: [number, number][]
   fidgets: number[][]
   roads: HistoryRoad[]
-  /** The last tidy while its steps can be put back; null while the plan stands before the tidied steps end */
-  cleared: { at: string; count: number } | null
+  /**
+   * The last tidy while its steps can be put back, with `kept`, the point the tidied steps end at: a fold below it
+   * forgets them. Null while the plan stands before that point.
+   */
+  cleared: { at: string; count: number; kept: number } | null
 }
 
 export const isKept = (step: HistoryStep) => step.name !== undefined || step.auto !== undefined
@@ -271,6 +276,10 @@ function newRoad(undone: StoredStep[], now: number, roads: HistoryRoad[]): Histo
   return { id, at: new Date(now).toISOString(), steps: undone.flatMap(linesOf) }
 }
 
+/** `roads` with the `undone` steps, written over at `now`, as the newest road; at most `ROADS_LIMIT` */
+export const withRoad = (roads: HistoryRoad[], undone: StoredStep[], now: number): HistoryRoad[] =>
+  undone.length ? [newRoad(undone, now, roads), ...roads].slice(0, ROADS_LIMIT) : roads
+
 /** The steps with at most `KEPT_LIMIT` kept: the oldest automatic marks are taken off first. */
 export function withinKeptLimit(steps: StoredStep[]): StoredStep[] {
   let over = steps.filter(isKept).length - KEPT_LIMIT
@@ -368,8 +377,7 @@ export function recordChange(
   }
   const applied = history.steps.slice(0, history.cursor)
   const undone = history.steps.slice(history.cursor)
-  const earlier = history.roads ?? []
-  const roads = undone.length ? [newRoad(undone, now, earlier), ...earlier].slice(0, ROADS_LIMIT) : earlier
+  const roads = withRoad(history.roads ?? [], undone, now)
   const point = mark ?? pointBefore(step)
   const last = applied.at(-1)
   const marked =
@@ -509,7 +517,7 @@ export function historyView(history: PlanHistory): HistoryView {
     loops: detours(history),
     fidgets: fidgets(history),
     roads: history.roads ?? [],
-    cleared: cleared ? { at: cleared.at, count: cleared.count } : null,
+    cleared: cleared ? { at: cleared.at, count: cleared.count, kept: cleared.kept } : null,
   }
 }
 
@@ -566,12 +574,13 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 /** `length`: how many steps the history has, which the tidied ones are among */
 function parseCleared(raw: unknown, length: number): HistoryCleared | undefined {
   if (!isRecord(raw) || typeof raw.at !== 'string' || !Array.isArray(raw.steps)) return undefined
-  const { at, cursor, kept, count } = raw
+  const { at, cursor, kept, count, took } = raw
   try {
     const steps = raw.steps.map((step: unknown) => parseStep(step))
     if (!isCount(cursor) || cursor > steps.length || !isCount(kept) || kept > cursor || kept > length) return undefined
     if (!isCount(count) || count === 0) return undefined
-    return { at, origin: parseEdits(raw.origin), steps, cursor, kept, count }
+    const tail = isCount(took) && took <= steps.length - cursor ? took : 0
+    return { at, origin: parseEdits(raw.origin), steps, cursor, kept, count, took: tail }
   } catch {
     return undefined
   }

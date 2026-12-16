@@ -750,6 +750,21 @@
   "history_show_nothing": "Ningún evento cambia de hora: no hay nada que mostrar en el calendario.",
   "history_fold_here": "Plegar hasta aquí",
   "history_fold_here_hint": "El plan no cambia: los cambios posteriores a este punto se vuelven un solo paso",
+  "history_fold_forgets": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plegar hasta aquí también impide recuperar {count} paso quitado al ordenar.",
+        "countPlural=*": "Plegar hasta aquí también impide recuperar los {count} pasos quitados al ordenar."
+      }
+    }
+  ],
   "history_stay": "Quedarse",
   "history_tidy": "Ordenar",
   "history_tidy_kept": "Los puntos guardados (⚑) y el paso en el que está el plan se quedan. El plan no cambia.",
@@ -793,6 +808,21 @@
       "match": {
         "countPlural=one": "Quitar {count} paso",
         "countPlural=*": "Quitar {count} pasos"
+      }
+    }
+  ],
+  "history_tidy_replaces": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Si vuelves a ordenar, ya no podrás recuperar {count} paso quitado la vez anterior.",
+        "countPlural=*": "Si vuelves a ordenar, ya no podrás recuperar los {count} pasos quitados la vez anterior."
       }
     }
   ],

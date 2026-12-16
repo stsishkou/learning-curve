@@ -18,6 +18,8 @@ interface Props {
   still?: boolean | undefined
   /** Folds the steps after `to` into the current one; only back, over two steps or more */
   onFold: () => void
+  /** How many tidied steps folding here makes impossible to put back, when it reaches below them */
+  forgets?: number | undefined
   onStay: () => void
   /** Moves the focus to Move the plan there on each pick, so that Enter again moves it; off where a scrubber keeps it */
   focusOnPick?: boolean | undefined
@@ -32,6 +34,7 @@ export function TravelStrip({
   onShow,
   still = false,
   onFold,
+  forgets,
   onStay,
   focusOnPick = true,
 }: Props) {
@@ -41,6 +44,7 @@ export function TravelStrip({
   const count = changesIn(between)
   const text = digestText(between)
   const kinds = new Set(digest(between).map(({ kind }) => kind))
+  const folds = back && cursor - to >= 2
   // A keyboard pick is answered here: Enter again moves the plan, Tab reaches the other choices. Show on the
   // calendar gone from under the focus leaves it on the move.
   useEffect(() => {
@@ -53,6 +57,7 @@ export function TravelStrip({
         {back && kinds.has('done') && ` ${m.history_reopens()}`}
         {back && kinds.has('removed') && ` ${m.history_untrashes()}`}
         {still && ` ${m.history_show_nothing()}`}
+        {folds && forgets !== undefined && ` ${m.history_fold_forgets({ count: forgets })}`}
       </p>
       <button ref={move} type="button" className={GO} data-move onClick={onMove}>
         {m.history_move_there()}
@@ -62,7 +67,7 @@ export function TravelStrip({
           {m.reschedule_show()}
         </Button>
       )}
-      {back && cursor - to >= 2 && (
+      {folds && (
         <Button className="max-md:flex-1" data-tip={m.history_fold_here_hint()} onClick={onFold}>
           {m.history_fold_here()}
         </Button>

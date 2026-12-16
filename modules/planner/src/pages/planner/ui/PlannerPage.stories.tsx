@@ -188,7 +188,7 @@ function Host({
         },
         putBackHistory: async () => {
           await hostPlan.putBackHistory()
-          const back = putBack(held.current)
+          const back = putBack(held.current, Date.now())
           if (!back) throw new Error('Nothing to put back')
           keep(back)
         },

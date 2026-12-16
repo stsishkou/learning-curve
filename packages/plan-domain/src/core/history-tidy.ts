@@ -8,6 +8,7 @@ import {
   restorable,
   withinKeptLimit,
   withinLimit,
+  withRoad,
   type HistoryView,
   type PlanHistory,
   type StoredStep,
@@ -138,25 +139,29 @@ export function tidy(
       cursor: history.cursor,
       kept: cursor,
       count: going.size,
+      took: held.length,
     },
   }
 }
 
 /**
  * The steps of the last tidy back, with the steps recorded since on top of them. The redo tail the tidy took comes
- * back only when nothing was recorded since. Names and automatic marks given to the tidied steps after the tidy are
- * not carried back. null when there is nothing to put back.
+ * back only when nothing was recorded since; otherwise the undone steps it took with nothing after them to hold them
+ * are kept as a road, written over at `now`. Names and automatic marks given to the tidied steps after the tidy are not
+ * carried back. null when there is nothing to put back.
  */
-export function putBack(history: PlanHistory): PlanHistory | null {
+export function putBack(history: PlanHistory, now: number): PlanHistory | null {
   const cleared = restorable(history)
   if (!cleared) return null
   const since = history.steps.slice(cleared.kept)
   const redone = history.cursor - cleared.kept
   const applied = [...cleared.steps.slice(0, cleared.cursor), ...since.slice(0, redone)]
   const tail = since.length ? since.slice(redone) : cleared.steps.slice(cleared.cursor)
+  const lost = since.length ? cleared.steps.slice(cleared.steps.length - cleared.took) : []
+  const roads = withRoad(history.roads ?? [], lost, now)
   const { origin, steps } = withinLimit(cleared.origin, withinKeptLimit(applied))
-  const { cleared: _cleared, ...rest } = history
-  return { ...rest, origin, steps: [...steps, ...tail], cursor: steps.length }
+  const { cleared: _cleared, roads: _roads, ...rest } = history
+  return { ...rest, origin, steps: [...steps, ...tail], cursor: steps.length, ...(roads.length ? { roads } : {}) }
 }
 
 /**

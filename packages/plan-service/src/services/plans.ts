@@ -346,8 +346,8 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       ),
 
     putBackHistory: (actor) =>
-      changeHistory(actor, (history) => {
-        const back = putBack(history)
+      changeHistory(actor, (history, _plan, now) => {
+        const back = putBack(history, now)
         return back ? ok(back) : fail(invalid(0, 'Nothing to put back'))
       }),
 
