@@ -16,6 +16,8 @@ export const HISTORY_KEEP_DAYS = 30
 /** Named and automatic points together */
 export const KEPT_LIMIT = 20
 export const ROADS_LIMIT = 3
+/** A step lists at most this many of the changes folded into it, the newest; it still counts them all */
+export const INSIDE_LIMIT = 200
 /** Touches of one event this close one after another are fidgeting */
 export const FIDGET_MINUTES = 5
 const MINUTE = 60_000
@@ -284,7 +286,8 @@ export function withinKeptLimit(steps: StoredStep[]): StoredStep[] {
 export const foldInto = (step: StoredStep, next: StoredStep): StoredStep => ({
   ...next,
   folded: (next.folded ?? 0) + stepSize(step),
-  inside: [...linesOf(step), ...(next.inside ?? [])],
+  // Every view and every save carries the lines: a kept point at the front would otherwise fold without end.
+  inside: [...linesOf(step), ...(next.inside ?? [])].slice(-INSIDE_LIMIT),
 })
 
 /** A step the limit took, at its index as the list stood then: dropped into the origin, or folded into the next */

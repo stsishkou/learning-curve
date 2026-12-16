@@ -6,6 +6,7 @@ import { parseLocal, toLocalString } from './dates'
 import { applyEdits, emptyEdits, parseEdits } from './edits'
 import {
   HISTORY_LIMIT,
+  INSIDE_LIMIT,
   KEPT_LIMIT,
   ROADS_LIMIT,
   detours,
@@ -261,6 +262,8 @@ test('past the limit a named step stays and the next one folds', () => {
   expect(further.steps[1]?.inside?.map((line) => line.subject)).toEqual(['Title 1', 'Title 2'])
   expect(historyView(further).steps[1]?.inside).toHaveLength(2)
   expect(reread(further)).toEqual(further)
+  const capped = record(Array.from({ length: INSIDE_LIMIT }, (_, i) => rename(`More ${i}`)), further).steps[1]
+  expect([capped?.inside?.length, capped && stepSize(capped)]).toEqual([INSIDE_LIMIT, INSIDE_LIMIT + 3])
 })
 
 test('a history written before kept points parses', () => {
