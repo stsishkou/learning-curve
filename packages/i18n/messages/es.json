@@ -793,6 +793,121 @@
     }
   ],
   "history_put_back": "Recuperarlos",
+  "history_findings": "Lo que dicen los pasos",
+  "history_findings_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} hallazgo",
+        "countPlural=*": "{count} hallazgos"
+      }
+    }
+  ],
+  "history_finding_show": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Mostrar {count} paso",
+        "countPlural=*": "Mostrar los {count} pasos"
+      }
+    }
+  ],
+  "history_finding_hide": "Ocultar los pasos",
+  "history_finding_weekday": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "domingo",
+        "weekday=1": "lunes",
+        "weekday=2": "martes",
+        "weekday=3": "miércoles",
+        "weekday=4": "jueves",
+        "weekday=5": "viernes",
+        "weekday=6": "sábado",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "history_finding_part": [
+    {
+      "declarations": [
+        "input part"
+      ],
+      "selectors": [
+        "part"
+      ],
+      "match": {
+        "part=morning": "por la mañana",
+        "part=day": "a mediodía",
+        "part=evening": "por la tarde",
+        "part=*": "{part}"
+      }
+    }
+  ],
+  "history_finding_slot": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Las sesiones del {day} {part} no se mantienen: moviste {count} a otro momento",
+        "countPlural=*": "Las sesiones del {day} {part} no se mantienen: moviste {count} a otro momento"
+      }
+    }
+  ],
+  "history_finding_longer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "A «{name}» le falta tiempo: alargaste sus sesiones {count} vez",
+        "countPlural=*": "A «{name}» le falta tiempo: alargaste sus sesiones {count} veces"
+      }
+    }
+  ],
+  "history_finding_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} rodeo después de las {time}: {changes}, y el plan quedó igual",
+        "countPlural=*": "{count} rodeos después de las {time}: {changes}, y el plan quedó igual"
+      }
+    }
+  ],
+  "history_finding_study_time": "Ajustar el horario de estudio",
+  "history_finding_reschedule": "Reprogramar el curso",
   "shortcut_history_tidy": "Ordenar el historial (en Historial)",
   "undo_asks": [
     {
@@ -824,6 +939,7 @@
   "history_unfinished": "Sigue la próxima vez: {name}",
   "history_skipped": "Día omitido: {name}",
   "history_moved": "Movido: {name}",
+  "history_resized": "Con otra duración: {name}",
   "history_pulled": "Adelantado: {name}",
   "pull_offer": [
     {

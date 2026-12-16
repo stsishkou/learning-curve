@@ -3,6 +3,7 @@ import {
   canTidy,
   DAY,
   HISTORY_KEEP_DAYS,
+  historyFindings,
   isKept,
   KEPT_LIMIT,
   stepSize,
@@ -14,6 +15,7 @@ import {
 import { Button, Eraser, Kbd, keyHint, Modal, Redo2, Undo2, useLetterKeys } from '@lc/ui'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 
+import { Findings } from './Findings'
 import { HistoryList } from './HistoryList'
 import { ClearedNote, TidyPanel } from './TidyPanel'
 import { TravelStrip } from './TravelStrip'
@@ -29,6 +31,8 @@ interface Props {
   now: number | null
   /** Ids of the calendars whose course is finished, for Tidy's Finished courses */
   finished: readonly string[]
+  /** Calendar id → its name, for what the steps say */
+  calendarNames: ReadonlyMap<string, string>
   /** This and the calls below reject with the reason */
   onTravel: (cursor: number) => Promise<void>
   /** Tidies by the recipes picked; the plan stays and what goes can be put back */
@@ -41,6 +45,10 @@ interface Props {
   onClose: () => void
   /** Shows the move on the calendar instead of making it */
   onShow?: ((cursor: number) => void) | undefined
+  /** Opens Settings, where the study time is, after the window has closed; absent where the plan cannot be changed */
+  onOpenStudyTime?: (() => void) | undefined
+  /** Opens Reschedule for the calendar, after the window has closed; absent where the plan cannot be changed */
+  onReschedule?: ((calendar: string) => void) | undefined
 }
 
 const reason = (err: unknown) => m.save_failed({ reason: err instanceof Error ? err.message : String(err) })
@@ -62,6 +70,7 @@ export function HistoryDialog({
   mod,
   now,
   finished,
+  calendarNames,
   onTravel,
   onTidy,
   onPutBack,
@@ -69,6 +78,8 @@ export function HistoryDialog({
   onFold,
   onClose,
   onShow,
+  onOpenStudyTime,
+  onReschedule,
 }: Props) {
   const [error, setError] = useState('')
   const [picked, setPicked] = useState<number | null>(null)
@@ -85,6 +96,7 @@ export function HistoryDialog({
     [history, recipes, finished, instant],
   )
   const tidy = tidying && canTidy(history) ? preview : null
+  const findings = useMemo(() => historyFindings(history), [history])
 
   async function attempt(work: () => Promise<void>) {
     try {
@@ -276,6 +288,27 @@ export function HistoryDialog({
         {tidy && <TidyPanel preview={tidy} picked={recipes} onPick={setRecipes} />}
         <div className="min-w-0">
           {cleared && <ClearedNote count={cleared.count} days={daysLeft} onPutBack={() => void attempt(onPutBack)} />}
+          {findings.length > 0 && (
+            <Findings
+              history={history}
+              findings={findings}
+              calendarNames={calendarNames}
+              onOpenStudyTime={
+                onOpenStudyTime &&
+                (() => {
+                  close()
+                  onOpenStudyTime()
+                })
+              }
+              onReschedule={
+                onReschedule &&
+                ((calendar) => {
+                  close()
+                  onReschedule(calendar)
+                })
+              }
+            />
+          )}
           <HistoryList history={history} now={now} picked={target} going={tidy?.going} onPick={pick} onName={name} />
         </div>
       </div>

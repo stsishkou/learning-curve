@@ -715,6 +715,131 @@
     }
   ],
   "history_put_back": "Вернуть их",
+  "history_findings": "Что говорят шаги",
+  "history_findings_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} наблюдение",
+        "countPlural=few": "{count} наблюдения",
+        "countPlural=many": "{count} наблюдений",
+        "countPlural=*": "{count} наблюдения"
+      }
+    }
+  ],
+  "history_finding_show": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Показать {count} шаг",
+        "countPlural=few": "Показать {count} шага",
+        "countPlural=many": "Показать {count} шагов",
+        "countPlural=*": "Показать {count} шага"
+      }
+    }
+  ],
+  "history_finding_hide": "Скрыть шаги",
+  "history_finding_weekday": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "в воскресенье",
+        "weekday=1": "в понедельник",
+        "weekday=2": "во вторник",
+        "weekday=3": "в среду",
+        "weekday=4": "в четверг",
+        "weekday=5": "в пятницу",
+        "weekday=6": "в субботу",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "history_finding_part": [
+    {
+      "declarations": [
+        "input part"
+      ],
+      "selectors": [
+        "part"
+      ],
+      "match": {
+        "part=morning": "утром",
+        "part=day": "днём",
+        "part=evening": "вечером",
+        "part=*": "{part}"
+      }
+    }
+  ],
+  "history_finding_slot": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Занятия {day} {part} не держатся: вы перенесли {count} занятие на другое время",
+        "countPlural=few": "Занятия {day} {part} не держатся: вы перенесли {count} занятия на другое время",
+        "countPlural=many": "Занятия {day} {part} не держатся: вы перенесли {count} занятий на другое время",
+        "countPlural=*": "Занятия {day} {part} не держатся: вы перенесли {count} занятия на другое время"
+      }
+    }
+  ],
+  "history_finding_longer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раз",
+        "countPlural=few": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раза",
+        "countPlural=many": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раз",
+        "countPlural=*": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раза"
+      }
+    }
+  ],
+  "history_finding_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} петля после {time}: {changes}, а план остался прежним",
+        "countPlural=few": "{count} петли после {time}: {changes}, а план остался прежним",
+        "countPlural=many": "{count} петель после {time}: {changes}, а план остался прежним",
+        "countPlural=*": "{count} петли после {time}: {changes}, а план остался прежним"
+      }
+    }
+  ],
+  "history_finding_study_time": "Настроить учебное время",
+  "history_finding_reschedule": "Перепланировать курс",
   "shortcut_history_tidy": "Прибрать историю (в «Истории»)",
   "undo_asks": [
     {
@@ -748,6 +873,7 @@
   "history_unfinished": "Продолжится в следующий раз: {name}",
   "history_skipped": "Пропущен день: {name}",
   "history_moved": "Перенесено: {name}",
+  "history_resized": "Изменена длительность: {name}",
   "history_pulled": "Взято вперёд: {name}",
   "pull_offer": [
     {

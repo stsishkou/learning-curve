@@ -68,14 +68,17 @@ const meta = {
     mod: 'Ctrl',
     now: fixtureNow,
     finished: [],
+    calendarNames: new Map<string, string>(),
     onTravel: fn(async () => {}),
     onTidy: fn(async () => {}),
     onPutBack: fn(async () => {}),
     onName: fn(async () => {}),
     onFold: fn(async () => {}),
     onClose: fn(),
+    onOpenStudyTime: fn(),
+    onReschedule: fn(),
   },
-  argTypes: { history: { control: false } },
+  argTypes: { history: { control: false }, calendarNames: { control: false } },
 } satisfies Meta<typeof HistoryDialog>
 
 export default meta
@@ -187,6 +190,139 @@ export const TidyStrikesWhatGoesAndPutsItBack: Story = {
 
     await userEvent.click(body.getByRole('button', { name: m.history_put_back() }))
     await expect(args.onPutBack).toHaveBeenCalledOnce()
+  },
+}
+
+const noon = (day: string) => ({ start: `${day}T12:00`, end: `${day}T13:00` })
+const longer = (uid: string, day: string): PlanChange => ({ type: 'event.patch', uid, patch: { end: `${day}T13:30` } })
+const slotAt = (day: string, hour: number) => ({ start: `${day}T${hour}:00`, end: `${day}T${hour + 1}:00` })
+
+/**
+ * Three weeks with 22 steps: three English sessions moved out of Thursday evening, three sessions of the agents course
+ * made longer, and two detours made after 21:00 Minsk time.
+ */
+const told: HistoryView = {
+  cursor: 22,
+  steps: [
+    {
+      at: '2026-11-17T07:00:00Z',
+      subject: 'Unit 0: Onboarding',
+      change: longer('x', '2026-11-17'),
+      was: noon('2026-11-17'),
+      calendar: 'hfagents',
+    },
+    { at: '2026-11-18T09:00:00Z', subject: 'GE Agent Dev — MCP', change: done('d1') },
+    {
+      at: '2026-11-19T15:00:00Z',
+      subject: 'English: unit 1',
+      change: moved('t1', '2026-11-20', 19),
+      was: slotAt('2026-11-19', 19),
+      calendar: 'english',
+    },
+    {
+      at: '2026-11-20T08:00:00Z',
+      subject: 'Unit 1: Intro to Agents (1/4)',
+      change: longer('y', '2026-11-20'),
+      was: noon('2026-11-20'),
+      calendar: 'hfagents',
+    },
+    { at: '2026-11-23T08:00:00Z', subject: 'ADK: tools (1/3)', change: done('d2') },
+    {
+      at: '2026-11-24T18:10:00Z',
+      subject: 'ADK: tools (2/3)',
+      change: moved('a2', '2026-11-27', 12),
+      was: noon('2026-11-25'),
+    },
+    {
+      at: '2026-11-24T18:14:00Z',
+      subject: 'ADK: tools (2/3)',
+      change: moved('a2', '2026-11-25', 12),
+      was: noon('2026-11-27'),
+    },
+    { at: '2026-11-25T08:00:00Z', subject: 'ADK: tools (2/3)', change: done('a2') },
+    {
+      at: '2026-11-26T14:00:00Z',
+      subject: 'English: unit 2',
+      change: moved('t2', '2026-11-28', 11),
+      was: slotAt('2026-11-26', 19),
+      calendar: 'english',
+    },
+    {
+      at: '2026-11-26T14:01:00Z',
+      subject: 'English: unit 3',
+      change: moved('t3', '2026-11-27', 18),
+      was: slotAt('2026-11-26', 20),
+      calendar: 'english',
+    },
+    {
+      at: '2026-11-27T09:00:00Z',
+      subject: 'Unit 1: Intro to Agents (2/4)',
+      change: longer('z', '2026-11-27'),
+      was: noon('2026-11-27'),
+      calendar: 'hfagents',
+    },
+    {
+      at: '2026-11-27T19:30:00Z',
+      subject: 'ADK: state',
+      change: moved('f', '2026-12-04', 14),
+      was: slotAt('2026-12-03', 14),
+    },
+    {
+      at: '2026-11-27T19:35:00Z',
+      subject: 'ADK: state',
+      change: moved('f', '2026-12-03', 14),
+      was: slotAt('2026-12-04', 14),
+    },
+    { at: '2026-11-28T08:00:00Z', subject: 'GE Agent Dev — A2A', change: done('d3') },
+    {
+      at: '2026-11-30T07:00:00Z',
+      subject: '',
+      change: { type: 'week.review', week: '2026-11-23', note: 'Evenings keep slipping' },
+    },
+    { at: '2026-11-30T09:00:00Z', subject: 'ADK: agents', change: done('d4') },
+    { at: '2026-12-01T08:00:00Z', subject: 'English: unit 4', change: done('e4') },
+    { at: '2026-12-01T10:00:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'buffer' } },
+    { at: '2026-12-01T12:00:00Z', subject: 'ADK: callbacks', change: done('d5') },
+    { at: '2026-12-02T07:00:00Z', subject: 'GE Agent Dev — MCP', change: done('d6') },
+    { at: '2026-12-02T08:05:00Z', subject: 'English: unit 5', change: done('e5') },
+    { at: '2026-12-02T09:20:00Z', subject: 'ADK: memory', change: done('d7') },
+  ],
+  loops: [
+    [5, 6],
+    [11, 12],
+  ],
+  fidgets: [],
+  roads: [],
+  cleared: null,
+}
+
+/**
+ * Past twenty changes the window says what they show, folded to one line above the list. Opened, a finding lists the
+ * steps it was read from, and its button closes the window and opens Reschedule for the course it names.
+ */
+export const FindingsOpenTheirSteps: Story = {
+  args: { history: told, calendarNames: new Map([['hfagents', 'Hugging Face: AI Agents Course']]) },
+  play: async ({ canvasElement, args }) => {
+    const doc = canvasElement.ownerDocument
+    const body = within(doc.body)
+    const line = await body.findByRole('button', { name: new RegExp(m.history_findings_count({ count: 3 })) })
+    await waitFor(() => expect(line).toBeVisible())
+    await expect(doc.querySelector('[data-finding]')).toBeNull()
+
+    await userEvent.click(line)
+    const cards = [...doc.querySelectorAll<HTMLElement>('[data-finding]')]
+    await expect(cards.map((card) => card.dataset['finding'])).toEqual(['slot', 'longer', 'late-detours'])
+    const course = cards[1]
+    if (!course) throw new Error('no finding')
+    const name = 'Hugging Face: AI Agents Course'
+    await expect(within(course).getByText(m.history_finding_longer({ count: 3, name }))).toBeVisible()
+
+    await userEvent.click(within(course).getByRole('button', { name: m.history_finding_show({ count: 3 }) }))
+    const rows = [...course.querySelectorAll<HTMLElement>('[data-step]')].map((row) => row.dataset['step'])
+    await expect(rows).toEqual(['0', '3', '10'])
+    await userEvent.click(within(course).getByRole('button', { name: m.history_finding_reschedule() }))
+    await expect(args.onClose).toHaveBeenCalledOnce()
+    await expect(args.onReschedule).toHaveBeenCalledWith('hfagents')
   },
 }
 

@@ -547,6 +547,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const exportHidden = useMemo(() => new Set([...hidden, ...hiddenCalendarIds(wholePlan)]), [hidden, wholePlan])
   // Tidy's Finished courses takes the steps of these calendars, as the service's tidy does.
   const finishedCourses = useMemo(() => courseFinishes(wholePlan).map((finish) => finish.calendar), [wholePlan])
+  const calendarNames = useMemo(() => new Map(wholePlan.calendars.map((c) => [c.id, c.name])), [wholePlan])
 
   const weekItems = useMemo(() => occurrences(plan, weekStart, weekStart + 7 * DAY, hidden), [plan, weekStart, hidden])
   const monthItems =
@@ -1645,12 +1646,22 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         mod={mod}
         now={now}
         finished={finishedCourses}
+        calendarNames={calendarNames}
         onTravel={session.travel}
         onTidy={session.tidyHistory}
         onPutBack={session.putBackHistory}
         onName={session.nameStep}
         onFold={session.foldHistory}
         onClose={() => dialogs.hide('history')}
+        onOpenStudyTime={canEdit ? () => dialogs.show('settings') : undefined}
+        onReschedule={
+          canEdit
+            ? (calendar) => {
+                const from = ymd(today ?? weekStart)
+                setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+              }
+            : undefined
+        }
       />
       <SecondZoneDialog
         open={dialogs.isOpen('zone')}
