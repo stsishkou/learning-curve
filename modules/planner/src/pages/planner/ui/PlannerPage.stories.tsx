@@ -2600,6 +2600,84 @@ export const AShownChangeStandsBesideTheGrid: Story = {
   },
 }
 
+const [goesBack, goesToo] = fixturePlan.events.filter(
+  (e) => isSession(e) && !e.rrule && e.start >= ymd(fixtureWeek + DAY) && e.start < ymd(fixtureWeek + 5 * DAY),
+)
+const hoursLater = (e: PlanEvent | undefined, hours: number): PlanChange => ({
+  type: 'event.patch',
+  uid: e?.uid ?? '',
+  patch: {
+    start: toLocalString(parseLocal(e?.start ?? '') + hours * HOUR),
+    end: toLocalString(parseLocal(e?.end ?? '') + hours * HOUR),
+  },
+})
+
+/**
+ * A move along the history of more than one change is shown before it is made: from the History window it stands
+ * beside the grid as a change from a form does, with the sessions it moves and the event it takes away. Discard goes
+ * back to the window with the point still picked; Apply moves the plan there and stores nothing else.
+ */
+export const AMoveAlongTheHistoryIsShownFirst: Story = {
+  globals: DESKTOP,
+  render: (args) => (
+    <Host
+      {...args}
+      seed={[
+        hoursLater(goesBack, 1),
+        hoursLater(goesToo, 2),
+        {
+          type: 'event.add',
+          event: {
+            calendar: PERSONAL_CALENDAR,
+            title: 'Call',
+            description: '',
+            start: `${ymd(fixtureWeek + 2 * DAY)}T19:00`,
+            end: `${ymd(fixtureWeek + 2 * DAY)}T20:00`,
+            availability: 'busy',
+          },
+        },
+        hoursLater(goesBack, 3),
+      ]}
+    />
+  ),
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.keyboard('h')
+    const dialog = await body.findByRole('dialog', { name: m.history() })
+    const first = dialog.querySelector<HTMLElement>('[data-step="0"] button')
+    if (!first) throw new Error('no first step')
+    await userEvent.click(first)
+    await userEvent.click(within(dialog).getByRole('button', { name: m.reschedule_show() }))
+    await expect(args.plan.previewTravel).toHaveBeenCalledWith(1)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(side.querySelector(`[data-change-row="${CSS.escape(goesToo?.uid ?? '')}"]`)).not.toBeNull()
+    await expect(within(side).getByText('Call')).toBeVisible()
+    await expect(canvasElement.querySelector(`[data-proposed="${CSS.escape(goesToo?.uid ?? '')}"]`)).not.toBeNull()
+    await expect(within(side).queryByRole('button', { name: m.preview_edit() })).toBeNull()
+
+    await userEvent.click(within(side).getByRole('button', { name: m.timeline_discard() }))
+    const again = await body.findByRole('dialog', { name: m.history() })
+    await expect(again.querySelector('[data-strip]')).not.toBeNull()
+    await userEvent.click(within(again).getByRole('button', { name: m.reschedule_show() }))
+    const shown = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    await expect(args.plan.travel).not.toHaveBeenCalled()
+    await userEvent.click(within(shown).getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.plan.travel).toHaveBeenCalledWith(1)
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+  },
+}
+
 /**
  * Stored, the change is not worked out again on the plan it made: from **Применить** until the stored plan is on the
  * page, a session shown an hour later stays an hour later, never two.

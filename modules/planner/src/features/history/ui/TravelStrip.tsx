@@ -12,6 +12,8 @@ interface Props {
   /** The picked point, other than `cursor` */
   to: number
   onMove: () => void
+  /** Shows the move on the calendar first; offered for a move of more than one change that moves an event */
+  onShow?: (() => void) | undefined
   /** Folds the steps after `to` into the current one; only back, over two steps or more */
   onFold: () => void
   onStay: () => void
@@ -20,7 +22,7 @@ interface Props {
 }
 
 /** What moving the plan to the picked point takes with it, said before it is made. */
-export function TravelStrip({ steps, cursor, to, onMove, onFold, onStay, focusOnPick = true }: Props) {
+export function TravelStrip({ steps, cursor, to, onMove, onShow, onFold, onStay, focusOnPick = true }: Props) {
   const move = useRef<HTMLButtonElement>(null)
   const back = to < cursor
   const between = steps.slice(Math.min(to, cursor), Math.max(to, cursor))
@@ -41,6 +43,11 @@ export function TravelStrip({ steps, cursor, to, onMove, onFold, onStay, focusOn
       <button ref={move} type="button" className={GO} data-move onClick={onMove}>
         {m.history_move_there()}
       </button>
+      {onShow && count > 1 && (kinds.has('moved') || kinds.has('longer') || kinds.has('replanned')) && (
+        <Button className="max-md:flex-1" onClick={onShow}>
+          {m.reschedule_show()}
+        </Button>
+      )}
       {back && cursor - to >= 2 && (
         <Button className="max-md:flex-1" data-tip={m.history_fold_here_hint()} onClick={onFold}>
           {m.history_fold_here()}

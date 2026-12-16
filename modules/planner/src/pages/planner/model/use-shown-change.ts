@@ -126,9 +126,16 @@ export function useShownChange(wholePlan: Plan, revision: string | undefined) {
     !storing.busy &&
     (refused || (shown.over !== undefined && revision !== undefined && revision !== shown.over))
 
-  /** Shows the change worked out on the plan as it is now; false when it does not fit it. */
-  const show = (changes: PlanChange[], price: ChangePrice | null, source: ShownSource): boolean => {
-    const worked = previewUpdate(wholePlan, changes)
+  /**
+   * Shows the change worked out on the plan as it is now, or `worked` out already, as a move along the history is;
+   * false when it does not fit it.
+   */
+  const show = (
+    changes: PlanChange[],
+    price: ChangePrice | null,
+    source: ShownSource,
+    worked = previewUpdate(wholePlan, changes),
+  ): boolean => {
     if (worked.problem) return false
     setShown({ changes, price, source, base: wholePlan, preview: worked, over: revision })
     setLit(null)

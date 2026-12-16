@@ -52,8 +52,10 @@ interface Props {
   /** Stores the changes of an update, all or none, for a road walked again; absent where the plan cannot be changed */
   onChanges?: ((changes: readonly PlanChange[]) => Promise<void>) | undefined
   onClose: () => void
-  /** Shows the move on the calendar instead of making it */
-  onShow?: ((cursor: number) => void) | undefined
+  /** Shows the move on the calendar before it is made; rejects with the reason */
+  onShow?: ((cursor: number) => Promise<void>) | undefined
+  /** While the move is shown the window steps aside, keeping the point picked */
+  parked?: boolean | undefined
   /** Opens Settings, where the study time is, after the window has closed; absent where the plan cannot be changed */
   onOpenStudyTime?: (() => void) | undefined
   /** Opens Reschedule for the calendar, after the window has closed; absent where the plan cannot be changed */
@@ -96,6 +98,7 @@ export function HistoryDialog({
   onChanges,
   onClose,
   onShow,
+  parked = false,
   onOpenStudyTime,
   onReschedule,
 }: Props) {
@@ -259,7 +262,7 @@ export function HistoryDialog({
 
   return (
     <Modal
-      open={open}
+      open={open && !parked}
       size="wide"
       title={m.history()}
       closeLabel={m.close()}
@@ -309,7 +312,8 @@ export function HistoryDialog({
                 steps={steps}
                 cursor={cursor}
                 to={target}
-                onMove={() => (onShow ? onShow(target) : void go(target))}
+                onMove={() => void go(target)}
+                onShow={onShow && (() => void attempt(() => onShow(target)))}
                 onFold={() =>
                   void attempt(async () => {
                     await onFold(target)
@@ -370,7 +374,7 @@ export function HistoryDialog({
           </>
         )
       }
-      onClose={close}
+      onClose={parked ? () => undefined : close}
     >
       <div ref={body} className={tidy ? 'grid gap-3 md:grid-cols-[240px_minmax(0,1fr)] md:items-start' : 'mt-0.5'}>
         {tidy && <TidyPanel preview={tidy} picked={recipes} onPick={setRecipes} />}
