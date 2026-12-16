@@ -954,8 +954,8 @@
         "daysPlural"
       ],
       "match": {
-        "daysPlural=one": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days} día.",
-        "daysPlural=*": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days} días."
+        "daysPlural=one": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days}\u00a0día.",
+        "daysPlural=*": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days}\u00a0días."
       }
     }
   ],
@@ -1785,9 +1785,9 @@
   "help_grid_title": "Mover eventos",
   "help_grid": "Arrastra un evento a otra hora o día; arrastra un borde para cambiar su duración. Un evento repetido pregunta qué mover: solo esta repetición, esta y las siguientes o todas.\nMantén un evento arrastrado en el borde de la semana para pasar a la siguiente o a la anterior; Esc cancela el arrastre. La tarjeta del evento lo mueve a cualquier fecha y hora.\nCon el teclado: Alt + flechas mueven, Alt Mayús ↑ ↓ cambian la duración, Supr lo envía a la papelera. El número junto al día es las horas de estudio de ese día.\nVarios a la vez: ⌘/Ctrl o Mayús + clic selecciona un evento, Mayús + arrastrar sobre tiempo vacío selecciona lo que toca el recuadro, Mayús + Enter selecciona el enfocado. Después arrastra uno de ellos, pulsa Alt + flechas o usa los botones de la barra, y se moverán todos; una repetición en un grupo se mueve sola, sin preguntar. Esc quita la selección.",
   "help_more_title": "Más acciones",
-  "help_more": "En el menú ⋮: el archivo del plan, las integraciones con calendarios (un punto en ⋮ indica que algo te espera allí), el historial de cambios, la papelera (guarda lo eliminado 30\u00a0días), desplazar el plan unos días, Ponerse al día, una segunda zona horaria, tu calendario real en gris detrás del plan, recordatorios antes de empezar, Ajustes (presupuesto semanal, límite diario, con cuánta antelación avisar) y la lista de teclas.",
+  "help_more": "En el menú ⋮: el archivo del plan, las integraciones con calendarios (un punto en ⋮ indica que algo te espera allí), el Historial (los cambios por semana: volver a cualquier punto u ordenarlos), la papelera (guarda lo eliminado 30\u00a0días), desplazar el plan unos días, Ponerse al día, una segunda zona horaria, tu calendario real en gris detrás del plan, recordatorios antes de empezar, Ajustes (presupuesto semanal, límite diario, con cuánta antelación avisar) y la lista de teclas.",
   "help_history_title": "Deshacer e historial",
-  "help_history": "Cada cambio es un paso que se puede deshacer y rehacer: las flechas de aquí, Ctrl/⌘ Z y Ctrl/⌘ Mayús Z. La ventana Historial (tecla H) devuelve el plan a cualquier punto; se guardan los últimos 100 pasos.",
+  "help_history": "Cada cambio es un paso que se puede deshacer y rehacer: las flechas de aquí, Ctrl/⌘ Z y Ctrl/⌘ Mayús Z. Un paso que agrupa varios cambios pregunta antes y dice cuántos.\nEl Historial (tecla H) muestra los pasos por semana; una semana anterior se pliega en una línea con lo que cambió y la frase de su resumen. Elige un punto para ver qué supone llevar el plan allí; luego llévalo, míralo antes en el calendario, pliega en uno los pasos posteriores o quédate. L muestra los mismos pasos en una línea de días.\nNombra un punto (⚑) para guardarlo: ni Ordenar ni el límite de 100 pasos lo quitan. Ordenar (tecla T) quita rodeos, retoques, pasos deshechos, semanas anteriores o cursos terminados, tachándolos antes, y Recuperarlos los devuelve durante 30\u00a0días. Los caminos no tomados, cambios que deshiciste y luego sustituiste por otros, se guardan lo mismo y se pueden recorrer otra vez. A partir de 20 cambios, la ventana dice además lo que muestran.",
   "help_next_title": "Ahora y después",
   "help_next": "La sesión en curso o la siguiente, con cuenta atrás. Empezar en enfoque abre una página con cronómetro y lo pone en marcha: Terminar marca la sesión como hecha y anota el tiempo que llevó de verdad. Marcar hecho marca como hecha una sesión de hoy, preguntando cuánto llevó.\nHoy lista todos los eventos del día con su estado. El círculo de la izquierda marca como hecha una sesión sin terminar, también preguntando el tiempo; cada sesión tiene su botón de enfoque, y ⋮ la omite o la mueve al próximo hueco libre. Una sesión omitida ya no es trabajo pendiente, pero cuenta como no hecha.",
   "help_budget_title": "Semana: presupuesto y objetivos",

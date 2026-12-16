@@ -884,8 +884,8 @@
         "daysPlural"
       ],
       "match": {
-        "daysPlural=one": "Changes you undid and then replaced with others. Each road is kept for {days} day.",
-        "daysPlural=*": "Changes you undid and then replaced with others. Each road is kept for {days} days."
+        "daysPlural=one": "Changes you undid and then replaced with others. Each road is kept for {days}\u00a0day.",
+        "daysPlural=*": "Changes you undid and then replaced with others. Each road is kept for {days}\u00a0days."
       }
     }
   ],
@@ -1715,9 +1715,9 @@
   "help_grid_title": "Moving events",
   "help_grid": "Drag an event to another time or day; drag an edge to change its length. A repeating event asks what to move: this repeat only, this and the following ones, or all of them.\nHold a dragged event at the edge of the week to go to the next or the previous one; Esc gives the drag up. The event's card moves it to any date and time.\nWith the keyboard: Alt + arrows move, Alt Shift ↑ ↓ change the length, Delete sends it to the trash. The number next to a weekday is the hours of study that day.\nSeveral at once: ⌘/Ctrl or Shift + click picks an event, Shift + drag over empty time picks what the box touches, Shift + Enter picks the focused one. Then drag one of them, press Alt + arrows or use the bar's buttons, and they all move; a repeat in a group moves alone, without asking. Esc clears the selection.",
   "help_more_title": "More actions",
-  "help_more": "In the ⋮ menu: the plan file, the calendar integrations (a dot on ⋮ means something there waits for you), the history of changes, the trash (keeps what was removed for 30\u00a0days), shifting the plan by some days, Catch up, a second time zone, your real calendar in grey behind the plan, reminders before a start, Settings (the weekly budget, the day limit, how early a reminder comes) and the list of keys.",
+  "help_more": "In the ⋮ menu: the plan file, the calendar integrations (a dot on ⋮ means something there waits for you), History (the changes by week: go back to any point, or tidy them), the trash (keeps what was removed for 30\u00a0days), shifting the plan by some days, Catch up, a second time zone, your real calendar in grey behind the plan, reminders before a start, Settings (the weekly budget, the day limit, how early a reminder comes) and the list of keys.",
   "help_history_title": "Undo and history",
-  "help_history": "Every change is a step you can take back and redo: the arrows here, Ctrl/⌘ Z and Ctrl/⌘ Shift Z. The History window (key H) returns the plan to any point; the last 100 steps are kept.",
+  "help_history": "Every change is a step you can take back and redo: the arrows here, Ctrl/⌘ Z and Ctrl/⌘ Shift Z. A step that holds several changes asks first and says how many.\nHistory (key H) lists the steps by week; an earlier week closes into one line of what it did and its review. Pick a point to see what moving the plan there takes, then move it, show it on the calendar first, fold the steps after it into one, or stay. L shows the same steps on a line of days.\nName a point (⚑) to keep it: tidying and the 100-step limit leave it alone. Tidy (key T) takes detours, fidgeting, undone steps, earlier weeks or finished courses, struck out before they go, and Put them back brings them back for 30\u00a0days. Roads not taken, changes you undid and then replaced, are kept as long and can be walked again. From 20 changes on, the window also says what they show.",
   "help_next_title": "Now and next",
   "help_next": "The session going on now, or the next one with a countdown. Start in focus opens a page with a stopwatch and starts it: Finish marks the session done and logs the time it really took. Mark done marks a session of today done, asking the time it took.\nToday lists every event of the day with its state. The circle on the left marks a session not done yet as done, also asking the time; a session has its own focus button, and ⋮ skips it or moves it to the next free slot. A skipped session is no longer open work but counts as not done.",
   "help_budget_title": "Week: budget and goals",

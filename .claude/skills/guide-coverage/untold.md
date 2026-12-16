@@ -85,6 +85,19 @@ Features built after the guide's pinned commit that no chapter tells.
   panel offers to work it out again, and the calendar never moves under it. No chapter tells the preview yet; the chapter on the
   Reschedule dialog ends at its Apply. Visual: the stories `A Shown Change Stands Beside The Grid`,
   `A Lit Move Is Joined To Its Ghost` and `UI kit/Motion`; a sequence of Show, a row chosen, Apply landing.
+- **A history that reads, tidies and remembers** (area: Planner, Plan rules)
+  Source: `docs/superpowers/specs/2026-12-16-history-design.md`, `docs/specs/history.md` (HIS); branch
+  `feat/_history`, commits `d617bd18`, `a1fac461`, `56670972`, `90d15ca0`, `6595f99a`, `12337d7f`, `3a77e01b`,
+  `6c82df55`, `263ee247`, `6fa7e83c`, `c4eadd78`. Chapter 14, `history`, keeps 100 steps by dropping the oldest into
+  the origin and lists every step flat; now a step records its calendar and the slot it left, a named or automatic
+  point outlives the limit while the oldest unkept step folds into the next, detours and fidgeting are read from
+  equal snapshots and the changes themselves, a tidy by recipe strikes out what goes and keeps the cleared steps for
+  30 days, undone steps written over stay as roads, the window reads by week with a strip that says what a move
+  takes, findings and a line of days, the card offers a session's earlier slots, and a move can be seen on the
+  calendar first through the shown-change preview. The checkpoint's struck-through undone step still holds in the
+  list; while tidying, the strike marks what goes instead, and the line draws an undone step hollow. Visual: the stories of `Planner/Features/HistoryDialog` (`Weeks Fold And A Move Says What
+  It Takes`, `Tidy Strikes What Goes And Puts It Back`, `The Line Picks A Point`) and `A Move Along The History Is
+  Shown First` of `Planner/Page/PlannerPage`.
 - **An event's own reminder** (area: Planner)
   Source: `.claude/skills/planner-scheduling/features/event-creation.md`. A `reminder` field on an event, in `event.add`, `event.patch` and the update schema; the chapter on reminders describes one lead for every event, switched on in the ⋮ menu.
 - **A course moves whole** (area: Planner)
