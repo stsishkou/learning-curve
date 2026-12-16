@@ -91,6 +91,8 @@ export {
   isKept,
   parseHistory,
   recordChange,
+  sessionMoves,
+  sessionTrail,
   stepSize,
   travel,
   withKeys,
@@ -102,6 +104,7 @@ export {
   type PlanHistory,
   type StepLine,
   type StepSource,
+  type TrailStop,
 } from './history'
 export { FINDINGS_FROM, LATE_HOUR, historyFindings, type DayPart, type Finding } from './history-findings'
 export {

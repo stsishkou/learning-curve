@@ -32,6 +32,7 @@ import {
   type PlanEvent,
   type SessionGroup,
   type Reminder,
+  type TrailStop,
 } from '@lc/plan-domain'
 import { restRatio } from '@lc/plan-domain/insights'
 import {
@@ -73,6 +74,7 @@ import { useEventExpanded } from '../model/use-event-expanded'
 import { EventForm, type TimeOff } from './EventForm'
 import { EventMoveTo } from './EventMoveTo'
 import { EventNudge } from './EventNudge'
+import { EventTrail } from './EventTrail'
 import { OverlapNote, type Overlap } from './OverlapNote'
 import { SpentTime } from './SpentTime'
 
@@ -150,6 +152,8 @@ interface Props {
   renderNotes?: ((card: { expanded: boolean }) => ReactNode) | undefined
   /** Present where a course can be re-balanced: a new busy whole day over open sessions offers it first */
   rebalance?: Rebalance | undefined
+  /** The slots the event left, newest first and each once, and how many times it was moved */
+  trail?: { stops: readonly TrailStop[]; moves: number } | undefined
 }
 
 const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
@@ -179,6 +183,7 @@ export function EventDialog({
   onTimeOff,
   renderNotes,
   rebalance,
+  trail,
 }: Props) {
   // A closing dialog fades out with what it showed, not with the empty form for a new event.
   const kept = useKept(
@@ -778,6 +783,16 @@ export function EventDialog({
               key={event.uid}
               event={event}
               day={day}
+              disabled={busy}
+              onMove={(patch, landed) => void moveAndTell(event.uid, patch, landed)}
+            />
+          )}
+          {canEdit && trail && !event.done && !event.rrule && (
+            <EventTrail
+              key={`trail-${event.uid}`}
+              event={event}
+              stops={trail.stops}
+              moves={trail.moves}
               disabled={busy}
               onMove={(patch, landed) => void moveAndTell(event.uid, patch, landed)}
             />

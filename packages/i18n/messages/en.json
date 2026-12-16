@@ -445,6 +445,23 @@
   "nudge_longer": "30\u00a0minutes longer",
   "move_to": "Move",
   "move_ends_next_day": "Ends the next day, at {time}",
+  "trail_moved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Moved {count} time",
+        "countPlural=*": "Moved {count} times"
+      }
+    }
+  ],
+  "trail_back": "Back to this slot",
+  "trail_past": "already past",
   "turn_soon_back": "Hold to go earlier",
   "turn_soon_forward": "Hold to go later",
   "shortcut_move_event": "Move the focused event",

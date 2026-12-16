@@ -25,6 +25,8 @@ import {
   planStart,
   removeOccurrence,
   removeRepeats,
+  sessionMoves,
+  sessionTrail,
   shownPlan,
   startOfDay,
   startOfMonth,
@@ -1467,6 +1469,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }
         onBooked={unfinished.openBooked}
         rebalance={canEdit ? rebalance : undefined}
+        trail={
+          selected
+            ? { stops: sessionTrail(session.history, selected.uid), moves: sessionMoves(session.history, selected.uid) }
+            : undefined
+        }
         onOpen={(uid) => {
           const sitting = plan.events.find((e) => e.uid === uid)
           if (sitting) selectSitting(sitting)

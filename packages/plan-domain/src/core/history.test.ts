@@ -17,6 +17,8 @@ import {
   isKept,
   parseHistory,
   recordChange,
+  sessionMoves,
+  sessionTrail,
   stepSize,
   travel,
   type AutoPoint,
@@ -182,6 +184,26 @@ test('a change of time records the slot it left', () => {
   const hidden = recordAt(done, { type: 'calendar.hide', id: 'certs', hidden: true }, fixtureNow)
   expect(hidden.steps[2]?.calendar).toBe('certs')
   expect(reread(hidden)).toEqual(hidden)
+})
+
+const slot = (minutes: number) => ({ start: later(session.start, minutes), end: later(session.end, minutes) })
+const minuteAt = (n: number) => new Date(fixtureNow + n * MINUTE).toISOString()
+
+test("a session's trail: the slots it left, newest first, each once, the undone moves left out", () => {
+  // Moved twice, back to where it was, on again, then two moves undone: it stands an hour later.
+  const history = travel(
+    [60, 120, 0, 60, 180, 240].reduce(
+      (sofar, minutes, n) => recordAt(sofar, moved(minutes), fixtureNow + n * MINUTE),
+      emptyHistory(),
+    ),
+    4,
+  )
+  expect(sessionTrail(historyView(history), session.uid)).toEqual([
+    { at: minuteAt(3), ...slot(0) },
+    { at: minuteAt(2), ...slot(120) },
+    { at: minuteAt(1), ...slot(60) },
+  ])
+  expect(sessionMoves(historyView(history), session.uid)).toBe(4)
 })
 
 test('a change over undone steps keeps them as a road', () => {

@@ -445,6 +445,23 @@
   "nudge_longer": "30\u00a0minutos más",
   "move_to": "Mover",
   "move_ends_next_day": "Terminará al día siguiente, a las {time}",
+  "trail_moved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Movido {count} vez",
+        "countPlural=*": "Movido {count} veces"
+      }
+    }
+  ],
+  "trail_back": "Volver a este horario",
+  "trail_past": "ya pasó",
   "turn_soon_back": "Mantén para ir antes",
   "turn_soon_forward": "Mantén para ir después",
   "shortcut_move_event": "Mover el evento enfocado",

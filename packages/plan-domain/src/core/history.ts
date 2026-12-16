@@ -444,6 +444,39 @@ export function fidgets(history: PlanHistory): number[][] {
   return runs
 }
 
+/** A slot an event left */
+export interface TrailStop {
+  /** When the event left it, an ISO instant */
+  at: string
+  start: string
+  end: string
+}
+
+/** The slots the event `uid` left in the applied steps and the changes folded into them, oldest first */
+const movesOf = (view: HistoryView, uid: string): TrailStop[] =>
+  view.steps
+    .slice(0, view.cursor)
+    .flatMap(linesOf)
+    .flatMap(({ at, change, was }) =>
+      was && change.type === 'event.patch' && change.uid === uid ? [{ at, start: was.start, end: was.end }] : [],
+    )
+
+/** The slots the event `uid` left, newest first, from steps and their `inside`; the same slot once */
+export function sessionTrail(view: HistoryView, uid: string): TrailStop[] {
+  const seen = new Set<string>()
+  return movesOf(view, uid)
+    .toReversed()
+    .filter(({ start, end }) => {
+      const slot = `${start} ${end}`
+      if (seen.has(slot)) return false
+      seen.add(slot)
+      return true
+    })
+}
+
+/** How many applied changes moved the event `uid`, back to a slot it had included */
+export const sessionMoves = (view: HistoryView, uid: string): number => movesOf(view, uid).length
+
 const shownStep = ({ name, auto, folded, inside, ...step }: StoredStep): HistoryStep => ({
   ...lineOf(step),
   ...(name === undefined ? {} : { name }),

@@ -459,6 +459,25 @@
   "nudge_longer": "Длиннее на 30\u00a0минут",
   "move_to": "Перенести",
   "move_ends_next_day": "Закончится на следующий день, в {time}",
+  "trail_moved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Перенесено {count} раз",
+        "countPlural=few": "Перенесено {count} раза",
+        "countPlural=many": "Перенесено {count} раз",
+        "countPlural=*": "Перенесено {count} раза"
+      }
+    }
+  ],
+  "trail_back": "Вернуть на это время",
+  "trail_past": "уже прошло",
   "turn_soon_back": "Удерживайте, чтобы перейти раньше",
   "turn_soon_forward": "Удерживайте, чтобы перейти дальше",
   "shortcut_move_event": "Передвинуть событие в фокусе",
