@@ -12,6 +12,8 @@ import {
   editedUids,
   emptyHistory,
   emptyTrash,
+  foldTo,
+  forgetRoad,
   freeSlots,
   groupOf,
   historyEdits,
@@ -19,12 +21,14 @@ import {
   historyView,
   isSession,
   mondayOf,
+  nameStep,
   nowMinsk,
   occurrences,
   parseLocal,
   parsePlanId,
   PERSONAL_CALENDAR,
   planWithDay,
+  putBack,
   recordChange,
   restMinutes,
   startOfDay,
@@ -46,6 +50,7 @@ import {
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
 import { restRatio } from '@lc/plan-domain/insights'
+import { travelOutcome } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
 import {
@@ -104,6 +109,7 @@ function Host({
     held.current = next
     setHistory(next)
   }
+  const planAt = (steps: PlanHistory) => applyEdits(base, historyEdits(steps)).plan
   const [writes, setWrites] = useState(0)
   const written = useRef(0)
   const store = (changes: readonly PlanChange[], quiet = false) => {
@@ -166,9 +172,33 @@ function Host({
           await hostPlan.travel(cursor)
           keep(travel(held.current, cursor))
         },
-        trimHistory: async () => {
-          await hostPlan.trimHistory()
-          keep(tidy(held.current, ['detours', 'fidgets', 'undone', 'weeks'], [], Date.now()))
+        previewTravel: async (cursor) => {
+          await hostPlan.previewTravel(cursor)
+          return travelOutcome(planAt(held.current), planAt(travel(held.current, cursor)))
+        },
+        tidyHistory: async (recipes) => {
+          await hostPlan.tidyHistory(recipes)
+          keep(tidy(held.current, recipes, [], Date.now()))
+        },
+        putBackHistory: async () => {
+          await hostPlan.putBackHistory()
+          const back = putBack(held.current)
+          if (!back) throw new Error('Nothing to put back')
+          keep(back)
+        },
+        nameStep: async (index, name) => {
+          await hostPlan.nameStep(index, name)
+          const named = nameStep(held.current, index, name)
+          if (!named) throw new Error('This step cannot be named')
+          keep(named)
+        },
+        foldHistory: async (cursor) => {
+          await hostPlan.foldHistory(cursor)
+          keep(foldTo(held.current, cursor))
+        },
+        forgetRoad: async (id) => {
+          await hostPlan.forgetRoad(id)
+          keep(forgetRoad(held.current, id))
         },
       }}
       url={{
@@ -194,6 +224,15 @@ const viewOf = (access: PlanAccess, edited: readonly string[]): PlanView => ({
 })
 // A fresh spy per story, so one story's calls never count in another's.
 const urlAt = (search: PlannerSearch): PlannerUrl => ({ search, onSearchChange: fn() })
+/** The history calls of a host whose story does not look at the history */
+const historyCalls = () => ({
+  previewTravel: fn(async () => travelOutcome(fixturePlan, fixturePlan)),
+  tidyHistory: fn(async () => {}),
+  putBackHistory: fn(async () => {}),
+  nameStep: fn(async () => {}),
+  foldHistory: fn(async () => {}),
+  forgetRoad: fn(async () => {}),
+})
 
 const meta = {
   title: 'Planner/Page/PlannerPage',
@@ -210,7 +249,7 @@ const meta = {
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
       travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      ...historyCalls(),
     },
     url: urlAt({ week: ymd(fixtureWeek) }),
     slots: { commands: [{ id: 'host', group: 'Host', label: 'A command the host adds', run: fn() }] },
@@ -460,7 +499,7 @@ export const ReadOnly: Story = {
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
       travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      ...historyCalls(),
     },
   },
 }
@@ -670,7 +709,7 @@ const keepingIn = (changeAll: (changes: readonly PlanChange[]) => Promise<void>)
   change: fn(async () => {}),
   changeAll,
   travel: fn(async () => {}),
-  trimHistory: fn(async () => {}),
+  ...historyCalls(),
 })
 const keptOther = fn(async (_changes: readonly PlanChange[]) => {})
 const keptOtherNamed = fn(async (_changes: readonly PlanChange[]) => {})
@@ -1019,7 +1058,7 @@ const stoppedHost = (change: (change: PlanChange) => Promise<void>) => ({
   change,
   changeAll: fn(async () => {}),
   travel: fn(async () => {}),
-  trimHistory: fn(async () => {}),
+  ...historyCalls(),
 })
 const stoppedRoot = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
 const unfinishedRow = async (canvas: HTMLElement) => within(canvas).findByRole('region', { name: m.unfinished_row() })
@@ -1717,7 +1756,7 @@ export const AnEventFromLastWeekIsStillShown: Story = {
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
       travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      ...historyCalls(),
     },
   },
   play: async ({ canvasElement }) => {
@@ -1750,7 +1789,7 @@ export const AsksAboutASickLeaveThatEnded: Story = {
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
       travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      ...historyCalls(),
     },
   },
   play: async ({ args, canvasElement }) => {
@@ -1854,7 +1893,7 @@ export const PickingShowsTheBarInPlaceWithLabels: Story = {
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
       travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      ...historyCalls(),
     },
   },
   play: async ({ canvasElement }) => {
@@ -1985,7 +2024,7 @@ export const ASecondMoveWaitsForTheSave: Story = {
       change: slowly,
       changeAll: fn(async () => {}),
       travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      ...historyCalls(),
     },
   },
   play: async ({ canvasElement }) => {
@@ -2225,7 +2264,7 @@ const asking = (plan: Plan) => {
     change,
     changeAll,
     travel: fn(async () => {}),
-    trimHistory: fn(async () => {}),
+    ...historyCalls(),
   }
   return { host, change, changeAll }
 }

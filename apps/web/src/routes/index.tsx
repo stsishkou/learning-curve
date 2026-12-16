@@ -21,12 +21,17 @@ import { readCourse } from '#/server/intake'
 import { getPlanFile, getPlanFiles, removeSavedPlan, renameSavedPlan, savePlanFile } from '#/server/library'
 import { getNotes } from '#/server/notes'
 import {
+  foldPlanHistory,
+  forgetPlanRoad,
   getPlanView,
+  namePlanHistoryStep,
+  previewPlanHistory,
+  putBackPlanHistory,
   savePlanChange,
   savePlanChanges,
   savePlanChangesOver,
+  tidyPlanHistory,
   travelPlanHistory,
-  trimPlanHistory,
 } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
 import { notesSource } from '#/shell/notes-source'
@@ -103,8 +108,25 @@ function PlannerRoute() {
           await travelPlanHistory({ data: cursor })
           await router.invalidate()
         },
-        trimHistory: async () => {
-          await trimPlanHistory()
+        previewTravel: (cursor) => previewPlanHistory({ data: cursor }),
+        tidyHistory: async (recipes) => {
+          await tidyPlanHistory({ data: [...recipes] })
+          await router.invalidate()
+        },
+        putBackHistory: async () => {
+          await putBackPlanHistory()
+          await router.invalidate()
+        },
+        nameStep: async (index, name) => {
+          await namePlanHistoryStep({ data: { index, name } })
+          await router.invalidate()
+        },
+        foldHistory: async (cursor) => {
+          await foldPlanHistory({ data: cursor })
+          await router.invalidate()
+        },
+        forgetRoad: async (id) => {
+          await forgetPlanRoad({ data: id })
           await router.invalidate()
         },
       }}

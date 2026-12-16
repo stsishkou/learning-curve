@@ -190,7 +190,7 @@ router, or where data comes from. The app passes that in, in four groups:
 ```tsx
 // apps/web/src/routes/index.tsx
 <PlannerPage
-  plan={{ view, change, changeAll, travel, trimHistory }}   // the PlanView the app loaded, and how to change it
+  plan={{ view, change, changeAll, travel, tidyHistory, … }} // the PlanView the app loaded, and how to change it
   url={{ search, onSearchChange }}                          // URL state: the app owns the router
   abilities={{ library, rebalance, intake, busy, sync, focus }}  // what this host can do; an absent one hides its UI
   slots={{ renderExport, commands }}                        // the host's own UI: another module, palette entries

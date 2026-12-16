@@ -236,6 +236,12 @@ function editsKey({ weekPlans: _weekPlans, ...edits }: PlanEdits): string {
   )
 }
 
+/** The history with a `key` on every step, so that a step stored before keys is hashed once, not on every view */
+export const withKeys = (history: PlanHistory): PlanHistory =>
+  history.steps.every((step) => step.key)
+    ? history
+    : { ...history, steps: history.steps.map((step) => (step.key ? step : { ...step, key: editsKey(step.edits) })) }
+
 const lineOf = ({ at, change, subject, source, calendar, was }: StepLine): StepLine => ({
   at,
   change,

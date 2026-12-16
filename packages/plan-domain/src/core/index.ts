@@ -93,6 +93,7 @@ export {
   recordChange,
   stepSize,
   travel,
+  withKeys,
   type AutoPoint,
   type HistoryCleared,
   type HistoryRoad,

@@ -5,8 +5,12 @@ import {
   emptyEdits,
   emptyHistory,
   emptyTrash,
+  foldTo,
+  forgetRoad,
   historyEdits,
   historyView,
+  nameStep,
+  putBack,
   recordChange,
   tidy,
   trashOf,
@@ -18,9 +22,11 @@ import {
   type PlanTrash,
   type PlanView,
   type RuleWarning,
+  type TidyRecipe,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { previewUpdate } from '@lc/plan-domain/protocol'
+import { courseFinishes } from '@lc/plan-domain/insights'
+import { previewUpdate, travelOutcome, type UpdatePreview } from '@lc/plan-domain/protocol'
 import { useCallback, useMemo, useState } from 'react'
 
 import { downloadText } from '../../../shared/lib'
@@ -40,11 +46,20 @@ export interface PlannerPlan {
   changeOver?: ((changes: readonly PlanChange[], over: string) => Promise<'stored' | 'stale'>) | undefined
   /** Moves the plan to a point of its history: 0 is before the first change. Resolves once `view` is fresh. */
   travel: (cursor: number) => Promise<void>
+  /** What moving the plan to `cursor` would do: the plan there and how it differs from the plan now. */
+  previewTravel: (cursor: number) => Promise<UpdatePreview>
   /**
-   * Tidies the history: drops detours, fidgeting and undone steps and leaves one step for each earlier week.
-   * Resolves once `view` is fresh.
+   * Tidies the history by `recipes`; the plan stays and what goes can be put back. This and the calls below resolve
+   * once `view` is fresh and reject with the reason.
    */
-  trimHistory: () => Promise<void>
+  tidyHistory: (recipes: readonly TidyRecipe[]) => Promise<void>
+  /** Puts the steps of the last tidy back; rejects when there is nothing to put back. */
+  putBackHistory: () => Promise<void>
+  /** Names the step at `index` a kept point, or takes its name off with an empty one; rejects past the limit. */
+  nameStep: (index: number, name: string) => Promise<void>
+  /** Folds the applied steps after `cursor` into the current one, so that undoing it goes back to `cursor`. */
+  foldHistory: (cursor: number) => Promise<void>
+  forgetRoad: (id: string) => Promise<void>
 }
 
 interface OpenFile {
@@ -69,7 +84,12 @@ export function usePlanSession({
   changeAll: onChangeAll,
   changeOver: onChangeOver,
   travel: onTravel,
-  trimHistory: onTrimHistory,
+  previewTravel: onPreviewTravel,
+  tidyHistory: onTidyHistory,
+  putBackHistory: onPutBackHistory,
+  nameStep: onNameStep,
+  foldHistory: onFoldHistory,
+  forgetRoad: onForgetRoad,
 }: PlannerPlan) {
   const [file, setFile] = useState<OpenFile | null>(null)
   // Changes on their way to the host, shown at once so a dragged event does not jump back while saving.
@@ -169,10 +189,55 @@ export function usePlanSession({
     [file, onTravel],
   )
 
-  const trim = useCallback(async () => {
-    if (!file) return onTrimHistory()
-    setFile({ ...file, history: tidy(file.history, ['detours', 'fidgets', 'undone', 'weeks'], [], Date.now()) })
-  }, [file, onTrimHistory])
+  const previewMove = useCallback(
+    async (cursor: number) => {
+      if (!file) return onPreviewTravel(cursor)
+      return travelOutcome(plan, applyEdits(file.base, historyEdits(travel(file.history, cursor))).plan)
+    },
+    [file, onPreviewTravel, plan],
+  )
+
+  const tidyUp = useCallback(
+    async (recipes: readonly TidyRecipe[]) => {
+      if (!file) return onTidyHistory(recipes)
+      const finished = courseFinishes(plan).map((finish) => finish.calendar)
+      setFile({ ...file, history: tidy(file.history, recipes, finished, Date.now()) })
+    },
+    [file, onTidyHistory, plan],
+  )
+
+  const putBackTidy = useCallback(async () => {
+    if (!file) return onPutBackHistory()
+    const back = putBack(file.history)
+    if (!back) throw new Error('Nothing to put back')
+    setFile({ ...file, history: back })
+  }, [file, onPutBackHistory])
+
+  const nameAt = useCallback(
+    async (index: number, name: string) => {
+      if (!file) return onNameStep(index, name)
+      const named = nameStep(file.history, index, name)
+      if (!named) throw new Error('This step cannot be named')
+      setFile({ ...file, history: named })
+    },
+    [file, onNameStep],
+  )
+
+  const foldUpTo = useCallback(
+    async (cursor: number) => {
+      if (!file) return onFoldHistory(cursor)
+      setFile({ ...file, history: foldTo(file.history, cursor) })
+    },
+    [file, onFoldHistory],
+  )
+
+  const forget = useCallback(
+    async (id: string) => {
+      if (!file) return onForgetRoad(id)
+      setFile({ ...file, history: forgetRoad(file.history, id) })
+    },
+    [file, onForgetRoad],
+  )
 
   const edited = useMemo(() => new Set(file ? editedUids(file.edits) : view.edited), [file, view.edited])
 
@@ -194,7 +259,12 @@ export function usePlanSession({
     revision: file ? undefined : view.revision,
     history,
     travel: go,
-    trimHistory: trim,
+    previewTravel: previewMove,
+    tidyHistory: tidyUp,
+    putBackHistory: putBackTidy,
+    nameStep: nameAt,
+    foldHistory: foldUpTo,
+    forgetRoad: forget,
     /** The step a bar offers to take back right after it was made */
     lastStep: justChanged && history.cursor > 0 ? (history.steps[history.cursor - 1] ?? null) : null,
     /** The rules of the plan that step broke; they stopped nothing */

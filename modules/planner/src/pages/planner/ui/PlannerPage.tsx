@@ -1633,7 +1633,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         mod={mod}
         now={now}
         onTravel={session.travel}
-        onTrim={session.trimHistory}
+        onTrim={() => session.tidyHistory(['detours', 'fidgets', 'undone', 'weeks'])}
         onClose={() => dialogs.hide('history')}
       />
       <SecondZoneDialog
