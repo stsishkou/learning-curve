@@ -31,9 +31,9 @@ import {
   startOfMonth,
   toLocalString,
   toMinsk,
+  tidy,
   trashOf,
   travel,
-  trimHistory,
   ymd,
   type Occurrence,
   type Plan,
@@ -168,7 +168,7 @@ function Host({
         },
         trimHistory: async () => {
           await hostPlan.trimHistory()
-          keep(trimHistory(held.current))
+          keep(tidy(held.current, ['detours', 'fidgets', 'undone', 'weeks'], [], Date.now()))
         },
       }}
       url={{

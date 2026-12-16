@@ -31,6 +31,7 @@ const history: HistoryView = {
   loops: [],
   fidgets: [],
   roads: [],
+  cleared: null,
 }
 
 const meta = {
@@ -67,7 +68,9 @@ export const OpensOnTheCurrentStep: Story = {
   },
 }
 
-export const Empty: Story = { args: { history: { cursor: 0, steps: [], loops: [], fidgets: [], roads: [] } } }
+export const Empty: Story = {
+  args: { history: { cursor: 0, steps: [], loops: [], fidgets: [], roads: [], cleared: null } },
+}
 
 /**
  * A shift by a day and back an hour, a shift of every calendar by half an hour, and a re-balance: each says how far
@@ -98,6 +101,7 @@ export const ShiftsAndRebalance: Story = {
       loops: [],
       fidgets: [],
       roads: [],
+      cleared: null,
     },
   },
   play: async ({ canvasElement }) => {
@@ -131,22 +135,21 @@ export const ClearKeepsTheEnds: Story = {
   },
 }
 
-/** After a clear the current change says how many it took in: undoing it takes them back too. */
+/**
+ * After a clear the step left says how many it took in: undoing it takes them back too. A history of one step has
+ * nothing more to clear.
+ */
 export const Cleared: Story = {
   args: {
     history: {
-      cursor: 2,
+      cursor: 1,
       steps: [
-        {
-          at: '2026-12-01T08:10:00Z',
-          subject: 'GE Agent Dev — ADK',
-          change: { type: 'event.patch', uid: 'a', patch: { start: '2026-12-01T13:00', end: '2026-12-01T14:00' } },
-        },
         { at: '2026-12-02T09:20:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'c' }, folded: 37 },
       ],
       loops: [],
       fidgets: [],
       roads: [],
+      cleared: null,
     },
   },
   play: async ({ canvasElement }) => {
@@ -167,6 +170,7 @@ const long: HistoryView = {
   loops: [],
   fidgets: [],
   roads: [],
+  cleared: null,
 }
 
 export const LongHistoryKeepsItsButtons: Story = {

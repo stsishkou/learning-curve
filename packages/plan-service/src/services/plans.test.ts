@@ -154,10 +154,10 @@ test('travel to 0 undoes every step and travel back redoes them', async () => {
   expect(stored.plan.meta.title).toBe('Two')
 })
 
-test('trimHistory keeps the first and the current step', async () => {
+test('trimHistory tidies the history: a detour goes and the plan stays', async () => {
   const ports = createMemoryPorts()
   const { plans } = createPlanServices(ports)
-  for (const title of ['One', 'Two', 'Three']) {
+  for (const title of ['One', 'Two', 'One', 'Three']) {
     // oxlint-disable-next-line no-await-in-loop -- each change is a step of its own, in this order
     value(await plans.apply(LOCAL_ACTOR, [rename(title)]))
   }
@@ -165,7 +165,7 @@ test('trimHistory keeps the first and the current step', async () => {
   expect(trimmed.history.cursor).toBe(2)
   expect(trimmed.history.steps.map((step) => [step.subject, step.folded])).toEqual([
     ['One', undefined],
-    ['Three', 1],
+    ['Three', undefined],
   ])
   expect(trimmed.plan.meta.title).toBe('Three')
   const stored = await storedPlan(ports)

@@ -56,7 +56,7 @@ export interface HistoryStep extends StepLine {
   inside?: StepLine[] | undefined
 }
 
-interface StoredStep extends HistoryStep {
+export interface StoredStep extends HistoryStep {
   /** The edits right after this step */
   edits: PlanEdits
   /** `editsKey(edits)`; a step stored before 16 Dec 2026 has none */
@@ -71,6 +71,19 @@ export interface HistoryRoad {
   steps: StepLine[]
 }
 
+/** The history as it was before the last tidy, so that its steps can be put back */
+export interface HistoryCleared {
+  /** When it was tidied, an ISO instant */
+  at: string
+  origin: PlanEdits
+  steps: StoredStep[]
+  cursor: number
+  /** How many applied steps the tidied history has: the steps after them were recorded since */
+  kept: number
+  /** How many steps went */
+  count: number
+}
+
 /** Every change with the edits it led to, so the plan can be moved back and forward. */
 export interface PlanHistory {
   version: 1
@@ -81,6 +94,7 @@ export interface PlanHistory {
   cursor: number
   /** Newest first, at most `ROADS_LIMIT` */
   roads?: HistoryRoad[]
+  cleared?: HistoryCleared
 }
 
 export interface HistoryView {
@@ -90,6 +104,8 @@ export interface HistoryView {
   loops: [number, number][]
   fidgets: number[][]
   roads: HistoryRoad[]
+  /** The last tidy while its steps can be put back; null while the plan stands before the tidied steps end */
+  cleared: { at: string; count: number } | null
 }
 
 export const isKept = (step: HistoryStep) => step.name !== undefined || step.auto !== undefined
@@ -248,7 +264,7 @@ function newRoad(undone: StoredStep[], now: number, roads: HistoryRoad[]): Histo
 }
 
 /** The steps with at most `KEPT_LIMIT` kept: the oldest automatic marks are taken off first. */
-function withinKeptLimit(steps: StoredStep[]): StoredStep[] {
+export function withinKeptLimit(steps: StoredStep[]): StoredStep[] {
   let over = steps.filter(isKept).length - KEPT_LIMIT
   return steps.map((step) => {
     if (over <= 0 || step.auto === undefined || step.name !== undefined) return step
@@ -259,20 +275,26 @@ function withinKeptLimit(steps: StoredStep[]): StoredStep[] {
 }
 
 /** `next` holding `step` too: the edits after it stay, and undoing it takes `step` back with it */
-const foldInto = (step: StoredStep, next: StoredStep): StoredStep => ({
+export const foldInto = (step: StoredStep, next: StoredStep): StoredStep => ({
   ...next,
   folded: (next.folded ?? 0) + stepSize(step),
   inside: [...linesOf(step), ...(next.inside ?? [])],
 })
 
-function withinLimit(origin: PlanEdits, steps: StoredStep[]): { origin: PlanEdits; steps: StoredStep[] } {
+/** `removed`: the index of each step that went, as the list stood then */
+export function withinLimit(
+  origin: PlanEdits,
+  steps: StoredStep[],
+): { origin: PlanEdits; steps: StoredStep[]; removed: number[] } {
   let start = origin
   let list = steps
+  const removed: number[] = []
   while (list.length > HISTORY_LIMIT) {
     const [oldest, ...rest] = list
     if (oldest && !isKept(oldest)) {
       start = oldest.edits
       list = rest
+      removed.push(0)
       continue
     }
     const index = list.findIndex((step) => !isKept(step))
@@ -280,14 +302,21 @@ function withinLimit(origin: PlanEdits, steps: StoredStep[]): { origin: PlanEdit
     const next = list[index + 1]
     if (!step || !next) break
     list = [...list.slice(0, index), foldInto(step, next), ...list.slice(index + 2)]
+    removed.push(index)
   }
-  return { origin: start, steps: list }
+  return { origin: start, steps: list, removed }
 }
+
+/** What was cleared while it can be put back: from a cursor before the tidied steps end the plan would move */
+export const restorable = (history: PlanHistory): HistoryCleared | undefined =>
+  history.cleared && history.cursor >= history.cleared.kept ? history.cleared : undefined
 
 /**
  * The history after one more change. Steps that were undone make way for it and are kept as a road. The step before
  * a re-plan or a calendar app's edit becomes a kept point unless it is one of the same kind. The step before a
  * `mark`ed change (an update) becomes one every time it is not kept yet: no step records that it came from an update.
+ * A change made before the end of the tidied steps forgets what the tidy cleared: those steps could no longer be put
+ * back under it.
  */
 export function recordChange(
   history: PlanHistory,
@@ -320,8 +349,21 @@ export function recordChange(
     last && point && !isKept(last) && pointBefore(last) !== point
       ? [...applied.slice(0, -1), { ...last, auto: point }]
       : applied
-  const { origin, steps } = withinLimit(history.origin, withinKeptLimit([...marked, step]))
-  return { ...history, origin, steps, cursor: steps.length, ...(roads.length ? { roads } : {}) }
+  const { origin, steps, removed } = withinLimit(history.origin, withinKeptLimit([...marked, step]))
+  const tidied = restorable(history)
+  const cleared = tidied && {
+    ...tidied,
+    kept: removed.reduce((kept, index) => (index < kept ? kept - 1 : kept), tidied.kept),
+  }
+  const { cleared: _cleared, ...rest } = history
+  return {
+    ...rest,
+    origin,
+    steps,
+    cursor: steps.length,
+    ...(roads.length ? { roads } : {}),
+    ...(cleared ? { cleared } : {}),
+  }
 }
 
 /** The edits at a point of the history: 0 is the start, `steps.length` the latest. */
@@ -336,24 +378,6 @@ export const travel = (history: PlanHistory, cursor: number): PlanHistory => ({
 /** False when the edits were changed past the history, by hand or by another tool: it no longer describes them. */
 export const inSync = (history: PlanHistory, edits: PlanEdits) =>
   JSON.stringify(historyEdits(history)) === JSON.stringify(edits)
-
-/**
- * The history with only its ends: the first change and the current one, which takes in the changes between them,
- * so that undoing it goes back to the first. Undone changes are dropped. The plan stays where it is.
- */
-export function trimHistory(history: PlanHistory): PlanHistory {
-  const applied = history.steps.slice(0, history.cursor)
-  const [first, ...rest] = applied
-  const current = rest.at(-1)
-  if (!first || !current) return { ...history, steps: applied }
-  const between = rest.slice(0, -1)
-  const folded = between.reduce((sum, step) => sum + 1 + (step.folded ?? 0), current.folded ?? 0)
-  return { ...history, steps: [first, between.length ? { ...current, folded } : current], cursor: 2 }
-}
-
-/** False when trimming would leave the history as it is */
-export const canTrim = (history: { steps: readonly unknown[]; cursor: number }) =>
-  history.steps.length > Math.min(history.cursor, 2)
 
 /**
  * Runs of applied steps that end on the edits they began with: `[first, last]` step indexes from 0. An outer run takes
@@ -406,13 +430,17 @@ const shownStep = ({ name, auto, folded, inside, ...step }: StoredStep): History
   ...(inside?.length ? { inside } : {}),
 })
 
-export const historyView = (history: PlanHistory): HistoryView => ({
-  cursor: history.cursor,
-  steps: history.steps.map(shownStep),
-  loops: detours(history),
-  fidgets: fidgets(history),
-  roads: history.roads ?? [],
-})
+export function historyView(history: PlanHistory): HistoryView {
+  const cleared = restorable(history)
+  return {
+    cursor: history.cursor,
+    steps: history.steps.map(shownStep),
+    loops: detours(history),
+    fidgets: fidgets(history),
+    roads: history.roads ?? [],
+    cleared: cleared ? { at: cleared.at, count: cleared.count } : null,
+  }
+}
 
 function parseLine(raw: unknown): StepLine {
   if (!isRecord(raw) || typeof raw.at !== 'string') throw new Error('malformed step')
@@ -462,9 +490,25 @@ function parseRoad(raw: unknown): HistoryRoad[] {
   return steps.length ? [{ id: raw.id, at: raw.at, steps }] : []
 }
 
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
+
+/** `length`: how many steps the history has, which the tidied ones are among */
+function parseCleared(raw: unknown, length: number): HistoryCleared | undefined {
+  if (!isRecord(raw) || typeof raw.at !== 'string' || !Array.isArray(raw.steps)) return undefined
+  const { at, cursor, kept, count } = raw
+  try {
+    const steps = raw.steps.map((step: unknown) => parseStep(step))
+    if (!isCount(cursor) || cursor > steps.length || !isCount(kept) || kept > cursor || kept > length) return undefined
+    if (!isCount(count) || count === 0) return undefined
+    return { at, origin: parseEdits(raw.origin), steps, cursor, kept, count }
+  } catch {
+    return undefined
+  }
+}
+
 /**
- * Reads a history from untrusted input. A malformed step gives an empty one; a malformed road or folded line is left
- * out.
+ * Reads a history from untrusted input. A malformed step gives an empty one; a malformed road, folded line or record
+ * of a tidy is left out.
  */
 export function parseHistory(value: unknown): PlanHistory {
   if (!isRecord(value) || !Array.isArray(value.steps)) return emptyHistory()
@@ -473,12 +517,14 @@ export function parseHistory(value: unknown): PlanHistory {
     const roads = Array.isArray(value.roads)
       ? value.roads.flatMap((raw: unknown) => parseRoad(raw)).slice(0, ROADS_LIMIT)
       : []
+    const cleared = parseCleared(value.cleared, steps.length)
     const history: PlanHistory = {
       version: 1,
       origin: parseEdits(value.origin),
       steps,
       cursor: 0,
       ...(roads.length ? { roads } : {}),
+      ...(cleared ? { cleared } : {}),
     }
     return travel(history, typeof value.cursor === 'number' ? value.cursor : steps.length)
   } catch {

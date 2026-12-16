@@ -8,9 +8,9 @@ import {
   historyEdits,
   historyView,
   recordChange,
+  tidy,
   trashOf,
   travel,
-  trimHistory,
   type Plan,
   type PlanChange,
   type PlanEdits,
@@ -40,7 +40,10 @@ export interface PlannerPlan {
   changeOver?: ((changes: readonly PlanChange[], over: string) => Promise<'stored' | 'stale'>) | undefined
   /** Moves the plan to a point of its history: 0 is before the first change. Resolves once `view` is fresh. */
   travel: (cursor: number) => Promise<void>
-  /** Keeps only the first change and the current one in the history. Resolves once `view` is fresh. */
+  /**
+   * Tidies the history: drops detours, fidgeting and undone steps and leaves one step for each earlier week.
+   * Resolves once `view` is fresh.
+   */
   trimHistory: () => Promise<void>
 }
 
@@ -168,7 +171,7 @@ export function usePlanSession({
 
   const trim = useCallback(async () => {
     if (!file) return onTrimHistory()
-    setFile({ ...file, history: trimHistory(file.history) })
+    setFile({ ...file, history: tidy(file.history, ['detours', 'fidgets', 'undone', 'weeks'], [], Date.now()) })
   }, [file, onTrimHistory])
 
   const edited = useMemo(() => new Set(file ? editedUids(file.edits) : view.edited), [file, view.edited])

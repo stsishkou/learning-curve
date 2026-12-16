@@ -9,9 +9,9 @@ import {
   purgeTrash,
   recordChange,
   reviseEvents,
+  tidy,
   trashOf,
   travel,
-  trimHistory,
   type Plan,
   type PlanAccess,
   type PlanChange,
@@ -243,10 +243,16 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
         const stored = await owned(actor)
         if (!stored.ok) return stored
         const { edits, plan, revision } = stored.value
-        const history = trimHistory(historyFor(stored.value.history, edits))
+        const now = ports.clock.now()
+        const history = tidy(
+          historyFor(stored.value.history, edits),
+          ['detours', 'fidgets', 'undone', 'weeks'],
+          [],
+          now,
+        )
         const saved = await ports.plans.save(stored.value.id, { edits, history, plan }, revision)
         if (!saved.ok) return fail({ kind: 'conflict' })
-        return ok(viewOf({ ...stored.value, history, revision: saved.value }, 'owner', ports.clock.now()))
+        return ok(viewOf({ ...stored.value, history, revision: saved.value }, 'owner', now))
       }),
 
     rebuild: (actor) =>

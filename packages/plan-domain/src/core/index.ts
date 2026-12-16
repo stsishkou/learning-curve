@@ -82,7 +82,6 @@ export {
   HISTORY_LIMIT,
   KEPT_LIMIT,
   ROADS_LIMIT,
-  canTrim,
   detours,
   emptyHistory,
   fidgets,
@@ -94,8 +93,8 @@ export {
   recordChange,
   stepSize,
   travel,
-  trimHistory,
   type AutoPoint,
+  type HistoryCleared,
   type HistoryRoad,
   type HistoryStep,
   type HistoryView,
@@ -103,6 +102,20 @@ export {
   type StepLine,
   type StepSource,
 } from './history'
+export {
+  NAME_MAX,
+  TIDY_RECIPES,
+  canTidy,
+  foldTo,
+  forgetRoad,
+  nameStep,
+  purgeHistory,
+  putBack,
+  tidy,
+  tidyPreview,
+  type TidyPreview,
+  type TidyRecipe,
+} from './history-tidy'
 export {
   REPEAT_SCOPES,
   moveGroup,

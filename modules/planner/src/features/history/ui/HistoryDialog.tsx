@@ -1,7 +1,7 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
-  canTrim,
+  canTidy,
   hm,
   providerOfConnection,
   startOfDay,
@@ -116,7 +116,7 @@ export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClo
       closeLabel={m.close()}
       meta={m.history_hint()}
       actions={
-        canTrim(history) && (
+        canTidy(history) && (
           <Button
             className="-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px]"
             icon={<Eraser size={14} aria-hidden />}
