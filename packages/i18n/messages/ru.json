@@ -799,10 +799,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Занятия {day} {part} не держатся: вы перенесли {count} занятие на другое время",
-        "countPlural=few": "Занятия {day} {part} не держатся: вы перенесли {count} занятия на другое время",
-        "countPlural=many": "Занятия {day} {part} не держатся: вы перенесли {count} занятий на другое время",
-        "countPlural=*": "Занятия {day} {part} не держатся: вы перенесли {count} занятия на другое время"
+        "countPlural=one": "Заниматься {day} {part} не получается: вы перенесли {count} занятие на другое время",
+        "countPlural=few": "Заниматься {day} {part} не получается: вы перенесли {count} занятия на другое время",
+        "countPlural=many": "Заниматься {day} {part} не получается: вы перенесли {count} занятий на другое время",
+        "countPlural=*": "Заниматься {day} {part} не получается: вы перенесли {count} занятия на другое время"
       }
     }
   ],
@@ -816,10 +816,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раз",
-        "countPlural=few": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раза",
-        "countPlural=many": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раз",
-        "countPlural=*": "Занятиям «{name}» не хватает времени: вы удлиняли их {count} раза"
+        "countPlural=one": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятие",
+        "countPlural=few": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятия",
+        "countPlural=many": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятий",
+        "countPlural=*": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятия"
       }
     }
   ],
@@ -833,10 +833,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} петля после {time}: {changes}, а план остался прежним",
-        "countPlural=few": "{count} петли после {time}: {changes}, а план остался прежним",
-        "countPlural=many": "{count} петель после {time}: {changes}, а план остался прежним",
-        "countPlural=*": "{count} петли после {time}: {changes}, а план остался прежним"
+        "countPlural=one": "{count} петля с {time} и позже: {changes}, а план остался прежним",
+        "countPlural=few": "{count} петли с {time} и позже: {changes}, а план остался прежним",
+        "countPlural=many": "{count} петель с {time} и позже: {changes}, а план остался прежним",
+        "countPlural=*": "{count} петли с {time} и позже: {changes}, а план остался прежним"
       }
     }
   ],

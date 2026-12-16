@@ -5,7 +5,7 @@ import { stepSize, type HistoryStep, type HistoryView, type StepLine } from './h
 export const FINDINGS_FROM = 20
 /** Distinct events moved out of one weekday and part of day */
 const SLOT_FROM = 3
-/** Changes that made sessions of one calendar longer */
+/** Distinct sessions of one calendar made longer */
 const LONGER_FROM = 3
 /** Detours made late */
 const LATE_FROM = 2
@@ -16,7 +16,10 @@ const EVENING_FROM = 17
 
 export type DayPart = 'morning' | 'day' | 'evening'
 
-/** What the history says about the person. `steps` index the view's steps, oldest first. */
+/**
+ * What the history says about the person. `steps` index the view's steps, oldest first. `times` counts the sessions
+ * made longer, each once however often it was.
+ */
 export type Finding =
   | { type: 'slot'; weekday: number; part: DayPart; moved: number; steps: number[] }
   | { type: 'longer'; calendar: string; times: number; steps: number[] }
@@ -42,14 +45,17 @@ const length = (start: string, end: string) => parseLocal(end) - parseLocal(star
 
 const sorted = (steps: Iterable<number>) => [...new Set(steps)].toSorted((a, b) => a - b)
 
-/** Events moved one at a time out of a weekday and part of day into another, by the slot they left */
+/**
+ * Events moved one at a time out of a weekday and part of day into another, by the slot they left. A change that
+ * leaves an event longer or shorter, such as a drag of its top edge, resized it rather than moved it.
+ */
 function slots(lines: readonly Line[]): Finding[] {
   const found = new Map<string, { weekday: number; part: DayPart; uids: Set<string>; steps: number[] }>()
   for (const { line, step } of lines) {
     const { change, was } = line
-    if (change.type !== 'event.patch' || !was) continue
-    const to = change.patch?.start
-    if (to === undefined) continue
+    if (change.type !== 'event.patch' || !change.patch || !was) continue
+    const { start: to, end = was.end } = change.patch
+    if (to === undefined || length(to, end) !== length(was.start, was.end)) continue
     const from = parseLocal(was.start)
     const slot = { weekday: weekday(from), part: partOf(from) }
     const there = parseLocal(to)
@@ -72,27 +78,31 @@ function slots(lines: readonly Line[]): Finding[] {
     }))
 }
 
-/** Changes of an event's start or end that left it longer than the slot it had, by calendar */
+/** Sessions a change of start or end left longer than the slot they had, by calendar */
 function longer(lines: readonly Line[]): Finding[] {
-  const found = new Map<string, number[]>()
+  const found = new Map<string, { uids: Set<string>; steps: number[] }>()
   for (const { line, step } of lines) {
     const { change, was, calendar } = line
     if (change.type !== 'event.patch' || !change.patch || !was || calendar === undefined) continue
     const { start = was.start, end = was.end } = change.patch
     if (length(start, end) <= length(was.start, was.end)) continue
-    found.set(calendar, [...(found.get(calendar) ?? []), step])
+    const entry = found.get(calendar) ?? { uids: new Set<string>(), steps: [] }
+    entry.uids.add(change.uid)
+    entry.steps.push(step)
+    found.set(calendar, entry)
   }
   return [...found.entries()]
-    .filter(([, steps]) => steps.length >= LONGER_FROM)
-    .toSorted(([, a], [, b]) => b.length - a.length)
-    .map(([calendar, steps]) => ({ type: 'longer', calendar, times: steps.length, steps: sorted(steps) }))
+    .filter(([, { uids }]) => uids.size >= LONGER_FROM)
+    .toSorted(([, a], [, b]) => b.uids.size - a.uids.size)
+    .map(([calendar, { uids, steps }]) => ({ type: 'longer', calendar, times: uids.size, steps: sorted(steps) }))
 }
 
 const isLate = (line: StepLine) => hourOf(toMinsk(Date.parse(line.at))) >= LATE_HOUR
 
-/** Detours every change of which, the folded ones included, was made at or after `LATE_HOUR` */
-function lateDetours({ steps, loops }: HistoryView): Finding[] {
+/** Detours of the applied steps every change of which, the folded ones included, was made at or after `LATE_HOUR` */
+function lateDetours({ steps, loops, cursor }: HistoryView): Finding[] {
   const late = loops
+    .filter(([, last]) => last < cursor)
     .map(([first, last]) => Array.from({ length: last - first + 1 }, (_, i) => first + i))
     .filter((loop) => loop.every((i) => steps[i] !== undefined && linesOf(steps[i]).every(isLate)))
   if (late.length < LATE_FROM) return []

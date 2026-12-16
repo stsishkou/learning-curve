@@ -38,8 +38,8 @@ const patch = ({ uid }: PlanEvent, start: string, end: string): PlanChange => ({
 })
 const moveOut = (event: PlanEvent): Act =>
   make(patch(event, later(event.start, 24 * 60), later(event.end, 24 * 60)), '2026-11-24T10:00')
-const stretch = (event: PlanEvent): Act =>
-  make({ type: 'event.patch', uid: event.uid, patch: { end: later(event.end, 30) } }, '2026-11-25T13:00')
+const stretch = (event: PlanEvent, minutes = 30): Act =>
+  make({ type: 'event.patch', uid: event.uid, patch: { end: later(event.end, minutes) } }, '2026-11-25T13:00')
 /** Half an hour earlier and back again two minutes later */
 const detour = (event: PlanEvent, made: string): Act[] => [
   make(patch(event, later(event.start, -30), later(event.end, -30)), made),
@@ -72,7 +72,8 @@ const fold: Act = (history) => foldTo(history, 1)
 
 /**
  * Three sessions out of Thursday afternoon, the last two folded into one step; three sessions of the agents course
- * made longer; two detours made at 21:00 and 22:30 and one made at 14:00; six renames: twenty changes in 19 steps.
+ * made longer, one of them twice; two detours made at 21:00 and 22:30 and one made at 14:00; five renames: twenty
+ * changes in 19 steps.
  */
 const said: Act[] = [
   moveOut(a),
@@ -81,21 +82,22 @@ const said: Act[] = [
   fold,
   stretch(x),
   stretch(y),
+  stretch(y, 60),
   stretch(z),
   ...detour(m1, '2026-11-25T21:00'),
   rename(100),
   ...detour(m2, '2026-11-26T22:30'),
   rename(101),
   ...detour(m3, '2026-11-27T14:00'),
-  ...renames(6),
+  ...renames(5),
 ]
 
-test('a slot left three times, a course made longer three times and two late detours are what twenty changes say', () => {
+test('a slot left three times, three sessions of a course made longer and two late detours are what twenty changes say', () => {
   expect(said.filter((act) => act !== fold)).toHaveLength(FINDINGS_FROM)
   expect(findings(said)).toEqual([
     { type: 'slot', weekday: 4, part: 'day', moved: 3, steps: [0, 1] },
-    { type: 'longer', calendar: 'hfagents', times: 3, steps: [2, 3, 4] },
-    { type: 'late-detours', detours: 2, changes: 4, steps: [5, 6, 8, 9] },
+    { type: 'longer', calendar: 'hfagents', times: 3, steps: [2, 3, 4, 5] },
+    { type: 'late-detours', detours: 2, changes: 4, steps: [6, 7, 9, 10] },
   ])
 })
 

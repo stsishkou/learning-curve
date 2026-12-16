@@ -15,6 +15,7 @@ import {
 import { Button, Eraser, Kbd, keyHint, Modal, Redo2, Undo2, useLetterKeys } from '@lc/ui'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 
+import { useKept } from '../../../shared/lib'
 import { Findings } from './Findings'
 import { HistoryList } from './HistoryList'
 import { ClearedNote, TidyPanel } from './TidyPanel'
@@ -105,6 +106,8 @@ export function HistoryDialog({
   )
   const tidy = tidying && canTidy(history) ? preview : null
   const findings = useMemo(() => historyFindings(history), [history])
+  // The window stays mounted while closed: each opening starts with the findings folded to their line.
+  const opening = useKept(open ? true : null, () => true).generation
 
   /** `refused`: what any refusal means, when the window knows it; else the service's own reason */
   async function attempt(work: () => Promise<void>, refused?: () => string) {
@@ -302,6 +305,7 @@ export function HistoryDialog({
           {cleared && <ClearedNote count={cleared.count} days={daysLeft} onPutBack={bringBack} />}
           {findings.length > 0 && (
             <Findings
+              key={opening}
               history={history}
               findings={findings}
               calendarNames={calendarNames}

@@ -803,8 +803,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{day} {part} doesn’t hold: you moved {count} session out of it",
-        "countPlural=*": "{day} {part} doesn’t hold: you moved {count} sessions out of it"
+        "countPlural=one": "{day} {part} isn’t working: you moved {count} session out of it",
+        "countPlural=*": "{day} {part} isn’t working: you moved {count} sessions out of it"
       }
     }
   ],
@@ -818,8 +818,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "“{name}” needs more time: you made its sessions longer {count} time",
-        "countPlural=*": "“{name}” needs more time: you made its sessions longer {count} times"
+        "countPlural=one": "“{name}” needs more time: you made {count} of its sessions longer",
+        "countPlural=*": "“{name}” needs more time: you made {count} of its sessions longer"
       }
     }
   ],
@@ -833,8 +833,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} detour after {time}: {changes}, and the plan stayed as it was",
-        "countPlural=*": "{count} detours after {time}: {changes}, and the plan stayed as it was"
+        "countPlural=one": "{count} detour from {time} on: {changes}, and the plan stayed as it was",
+        "countPlural=*": "{count} detours from {time} on: {changes}, and the plan stayed as it was"
       }
     }
   ],

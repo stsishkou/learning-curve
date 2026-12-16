@@ -873,8 +873,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Las sesiones del {day} {part} no se mantienen: moviste {count} a otro momento",
-        "countPlural=*": "Las sesiones del {day} {part} no se mantienen: moviste {count} a otro momento"
+        "countPlural=one": "El {day} {part} no te funciona: moviste {count} sesión a otro momento",
+        "countPlural=*": "El {day} {part} no te funciona: moviste {count} sesiones a otro momento"
       }
     }
   ],
@@ -888,8 +888,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "A «{name}» le falta tiempo: alargaste sus sesiones {count} vez",
-        "countPlural=*": "A «{name}» le falta tiempo: alargaste sus sesiones {count} veces"
+        "countPlural=one": "A «{name}» le falta tiempo: alargaste {count} de sus sesiones",
+        "countPlural=*": "A «{name}» le falta tiempo: alargaste {count} de sus sesiones"
       }
     }
   ],
@@ -903,8 +903,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} rodeo después de las {time}: {changes}, y el plan quedó igual",
-        "countPlural=*": "{count} rodeos después de las {time}: {changes}, y el plan quedó igual"
+        "countPlural=one": "{count} rodeo desde las {time}: {changes}, y el plan quedó igual",
+        "countPlural=*": "{count} rodeos desde las {time}: {changes}, y el plan quedó igual"
       }
     }
   ],

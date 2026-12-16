@@ -567,6 +567,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     [plan, hidden, view],
   )
   const today = now === null ? null : startOfDay(now)
+  /** Reschedule from today, set to re-balance one course */
+  const rescheduleCourse = (calendar: string) => {
+    const from = ymd(today ?? weekStart)
+    setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+  }
   // The day as stored, never as a shown change would make it: reminders keep their times, and the day at the top
   // neither moves what is next nor closes (REW-close-when) before the change is kept.
   const upcoming = useMemo(
@@ -896,10 +901,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               <PullOfferBar
                 offer={pulled}
                 course={wholePlan.calendars.find((c) => c.id === pulled.calendar)?.name ?? pulled.calendar}
-                onRebalance={() => {
-                  const from = ymd(today ?? weekStart)
-                  setReschedule({ from, preset: rebalanceFrom(from, pulled.calendar) })
-                }}
+                onRebalance={() => rescheduleCourse(pulled.calendar)}
                 onDismiss={() => setPullDismissed(pulled.key)}
               />
             ),
@@ -1102,14 +1104,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onSelect={select}
               onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
               onFollow={canEdit ? (calendar) => quiet.change({ type: 'plan.countdown', calendar }) : undefined}
-              onReschedule={
-                canEdit
-                  ? (calendar) => {
-                      const from = ymd(today ?? weekStart)
-                      setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-                    }
-                  : undefined
-              }
+              onReschedule={canEdit ? rescheduleCourse : undefined}
             />
           </div>
         </div>
@@ -1617,10 +1612,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         now={now}
         onChange={session.change}
         onShift={() => setReschedule({ from: (overdue[0]?.start ?? ymd(today ?? weekStart)).slice(0, 10) })}
-        onRebalance={(calendar) => {
-          const from = ymd(today ?? weekStart)
-          setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-        }}
+        onRebalance={rescheduleCourse}
         onClose={() => {
           dialogs.hide('catchUp')
           if (search.open) onSearchChange({ open: undefined })
@@ -1659,14 +1651,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onFold={session.foldHistory}
         onClose={() => dialogs.hide('history')}
         onOpenStudyTime={canEdit ? () => dialogs.show('settings') : undefined}
-        onReschedule={
-          canEdit
-            ? (calendar) => {
-                const from = ymd(today ?? weekStart)
-                setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-              }
-            : undefined
-        }
+        onReschedule={canEdit ? rescheduleCourse : undefined}
       />
       <SecondZoneDialog
         open={dialogs.isOpen('zone')}
