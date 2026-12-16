@@ -146,3 +146,9 @@ export function describeStep({ change, subject }: HistoryStep): string {
   const onlyTime = Object.keys(patch).every((key) => key === 'start' || key === 'end' || key === 'rrule')
   return onlyTime ? m.history_moved({ name: subject }) : m.changed_event({ title: subject })
 }
+
+/** `describeStep`, and how many earlier changes the step holds: undoing it takes them back too. */
+export function describeWhole(step: HistoryStep): string {
+  const label = describeStep(step)
+  return step.folded ? m.history_with_earlier({ label, count: step.folded }) : label
+}

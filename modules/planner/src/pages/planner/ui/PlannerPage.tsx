@@ -42,7 +42,7 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { answeredBy, dayClose, reviewOffers } from '@lc/plan-domain/insights'
+import { answeredBy, courseFinishes, dayClose, reviewOffers } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
@@ -545,6 +545,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   }
   const trashCount = session.trash.events.length + session.trash.calendars.length
   const exportHidden = useMemo(() => new Set([...hidden, ...hiddenCalendarIds(wholePlan)]), [hidden, wholePlan])
+  // Tidy's Finished courses takes the steps of these calendars, as the service's tidy does.
+  const finishedCourses = useMemo(() => courseFinishes(wholePlan).map((finish) => finish.calendar), [wholePlan])
 
   const weekItems = useMemo(() => occurrences(plan, weekStart, weekStart + 7 * DAY, hidden), [plan, weekStart, hidden])
   const monthItems =
@@ -1152,14 +1154,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           />
         )}
         {/* Floats, so it is not one of the folded: it shows whether they are open or not. */}
-        {!appsNotice && quiet.lastStep && (
+        {quiet.asking !== null ? (
           <UndoBar
-            label={quiet.lastStep.label}
-            said={closeSaid}
-            onUndo={quiet.undo}
-            onHistory={() => dialogs.show('history')}
-            onDismiss={session.dismissLastStep}
+            ask
+            label={m.undo_asks({ count: quiet.asking })}
+            onUndo={quiet.confirmUndo}
+            onDismiss={quiet.cancelUndo}
           />
+        ) : (
+          !appsNotice &&
+          quiet.lastStep && (
+            <UndoBar
+              label={quiet.lastStep.label}
+              said={closeSaid}
+              onUndo={quiet.undo}
+              onHistory={() => dialogs.show('history')}
+              onDismiss={session.dismissLastStep}
+            />
+          )
         )}
       </div>
 
@@ -1632,8 +1644,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         history={session.history}
         mod={mod}
         now={now}
+        finished={finishedCourses}
         onTravel={session.travel}
-        onTrim={() => session.tidyHistory(['detours', 'fidgets', 'undone', 'weeks'])}
+        onTidy={session.tidyHistory}
+        onPutBack={session.putBackHistory}
+        onName={session.nameStep}
+        onFold={session.foldHistory}
         onClose={() => dialogs.hide('history')}
       />
       <SecondZoneDialog
@@ -1759,6 +1775,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               ]
             : []),
           ...toShortcutRows(actions),
+          ...(canEdit ? [{ keys: 'T', label: m.shortcut_history_tidy() }] : []),
           ...(canEdit
             ? [
                 { keys: 'Alt ← ↑ ↓ →', label: m.shortcut_move_event() },

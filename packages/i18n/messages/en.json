@@ -485,11 +485,13 @@
   "history_start": "Before these changes",
   "history_here": "now",
   "history_undone": "undone",
-  "history_trim": "Clear history",
-  "history_trim_confirm": "Keep only the first change and the current one? The changes between them fold into the current one, and undone ones are dropped. The plan stays as it is.",
-  "history_trim_now": "Clear",
-  "history_folded_hint": "Cleared from the history: undoing this change takes them back too",
-  "history_folded": [
+  "history_kind_moved": "{count} moved",
+  "history_kind_longer": "{count} resized",
+  "history_kind_added": "{count} added",
+  "history_kind_removed": "{count} to the trash",
+  "history_kind_done": "{count} done",
+  "history_kind_replanned": "{count} rescheduled",
+  "history_kind_review": [
     {
       "declarations": [
         "input count",
@@ -499,8 +501,241 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "+{count} earlier change",
-        "countPlural=*": "+{count} earlier changes"
+        "countPlural=one": "{count} weekly review",
+        "countPlural=*": "{count} weekly reviews"
+      }
+    }
+  ],
+  "history_kind_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} course added",
+        "countPlural=*": "{count} courses added"
+      }
+    }
+  ],
+  "history_kind_setting": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} setting",
+        "countPlural=*": "{count} settings"
+      }
+    }
+  ],
+  "history_kind_other": "{count} other",
+  "history_changes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} change",
+        "countPlural=*": "{count} changes"
+      }
+    }
+  ],
+  "history_fold": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} change: {digest}",
+        "countPlural=*": "{count} changes: {digest}"
+      }
+    }
+  ],
+  "history_fold_hint": "Undoing this step takes them all back",
+  "history_fold_unlisted": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} earlier change, not listed",
+        "countPlural=*": "{count} earlier changes, not listed"
+      }
+    }
+  ],
+  "history_with_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label}, with {count} earlier change",
+        "countPlural=*": "{label}, with {count} earlier changes"
+      }
+    }
+  ],
+  "history_this_week": "This week",
+  "history_week_dates": "{from} – {to}",
+  "history_week_note": "“{note}”",
+  "history_tag_detour": "detour",
+  "history_tag_detour_hint": "The plan ended where it began: these changes cancel out",
+  "history_auto_replan": "Before rescheduling",
+  "history_auto_update": "Before an update",
+  "history_auto_app": "Before a change from a calendar app",
+  "history_name_action": "Name this point",
+  "history_rename": "Rename the point: {name}",
+  "history_name_placeholder": "Name, then Enter",
+  "history_name_field": "Name of this point; an empty one takes it off",
+  "history_kept_full": "There are {count} kept points already, the most there can be. Take the name off one to name this point.",
+  "history_back": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Going back takes {count} change with it: {digest}.",
+        "countPlural=*": "Going back takes {count} changes with it: {digest}."
+      }
+    }
+  ],
+  "history_forward": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Going forward brings {count} change back: {digest}.",
+        "countPlural=*": "Going forward brings {count} changes back: {digest}."
+      }
+    }
+  ],
+  "history_reopens": "Sessions marked done become open again.",
+  "history_untrashes": "What went to the trash comes back.",
+  "history_move_there": "Move the plan there",
+  "history_fold_here": "Fold up to here",
+  "history_fold_here_hint": "The plan stays as it is: the changes after this point become one step",
+  "history_stay": "Stay",
+  "history_tidy": "Tidy",
+  "history_tidy_kept": "Kept points (⚑) and the step the plan stands on stay. The plan stays as it is.",
+  "history_recipe_detours": "Detours",
+  "history_recipe_detours_hint": "Runs of changes that ended where they began. Nothing is lost.",
+  "history_recipe_fidgets": "Fidgeting",
+  "history_recipe_fidgets_hint": "Touches of one event within {minutes}\u00a0min of each other: the last one stays.",
+  "history_recipe_undone": "Undone steps",
+  "history_recipe_undone_hint": "What you took back and never redid.",
+  "history_recipe_weeks": "Earlier weeks",
+  "history_recipe_weeks_hint": "One step a week: it holds the week’s changes and says how many.",
+  "history_recipe_finished": "Finished courses",
+  "history_recipe_finished_hint": "Steps of finished courses join the step after them.",
+  "history_going_fidgets": "fidgeting",
+  "history_going_weeks": "into its week",
+  "history_going_finished": "finished course",
+  "history_tidy_total": [
+    {
+      "declarations": [
+        "input to",
+        "local toPlural = to: plural"
+      ],
+      "selectors": [
+        "toPlural"
+      ],
+      "match": {
+        "toPlural=one": "{from} → {to} step",
+        "toPlural=*": "{from} → {to} steps"
+      }
+    }
+  ],
+  "history_tidy_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Tidy {count} step",
+        "countPlural=*": "Tidy {count} steps"
+      }
+    }
+  ],
+  "history_cleared": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Cleared {count} step.",
+        "countPlural=*": "Cleared {count} steps."
+      }
+    }
+  ],
+  "history_cleared_days": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "They can be put back for {days} more day.",
+        "daysPlural=*": "They can be put back for {days} more days."
+      }
+    }
+  ],
+  "history_put_back": "Put them back",
+  "shortcut_history_tidy": "Tidy the history (in History)",
+  "undo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Undo takes back {count} change",
+        "countPlural=*": "Undo takes back {count} changes"
       }
     }
   ],

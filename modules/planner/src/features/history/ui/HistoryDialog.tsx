@@ -1,20 +1,22 @@
-import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   canTidy,
-  hm,
-  providerOfConnection,
-  startOfDay,
+  DAY,
+  HISTORY_KEEP_DAYS,
+  isKept,
+  KEPT_LIMIT,
+  stepSize,
+  tidyPreview,
   toMinsk,
   type HistoryView,
-  type StepSource,
-  type PlanChange,
+  type TidyRecipe,
 } from '@lc/plan-domain'
-import { Button, CalendarSync, Eraser, Kbd, Modal, Redo2, Undo2 } from '@lc/ui'
-import { useState } from 'react'
+import { Button, Eraser, Kbd, keyHint, Modal, Redo2, Undo2, useLetterKeys } from '@lc/ui'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 
-import { appTitle } from '../../../shared/lib'
-import { describeStep } from '../model/describe-step'
+import { HistoryList } from './HistoryList'
+import { ClearedNote, TidyPanel } from './TidyPanel'
+import { TravelStrip } from './TravelStrip'
 
 interface Props {
   /** The parent owns it and sets it to false in `onClose` */
@@ -23,176 +25,260 @@ interface Props {
   history: HistoryView
   /** `⌘` or `Ctrl`, for the shortcut hints */
   mod: string
-  /** Wall-clock ms, to leave the date out for today's steps; null before the clock is known */
+  /** Minsk wall-clock ms: the current week, and times of today's steps; null before the clock is known */
   now: number | null
-  /** Rejects with the reason when the plan cannot be moved there */
+  /** Ids of the calendars whose course is finished, for Tidy's Finished courses */
+  finished: readonly string[]
+  /** This and the calls below reject with the reason */
   onTravel: (cursor: number) => Promise<void>
-  /** Keeps the first change and the current one; rejects with the reason */
-  onTrim: () => Promise<void>
+  /** Tidies by the recipes picked; the plan stays and what goes can be put back */
+  onTidy: (recipes: readonly TidyRecipe[]) => Promise<void>
+  onPutBack: () => Promise<void>
+  /** Names the step at `index` a kept point, or takes the name off with an empty one */
+  onName: (index: number, name: string) => Promise<void>
+  /** Folds the applied steps after `cursor` into the current one */
+  onFold: (cursor: number) => Promise<void>
   onClose: () => void
+  /** Shows the move on the calendar instead of making it */
+  onShow?: ((cursor: number) => void) | undefined
 }
 
-const SIGN: Partial<Record<PlanChange['type'], string>> = {
-  'event.add': '＋',
-  'reviews.plan': '＋',
-  'event.remove': '−',
-  'calendar.remove': '−',
-  'calendar.clear': '−',
-  'trash.empty': '−',
-  'trash.restore': '↺',
-}
+const reason = (err: unknown) => m.save_failed({ reason: err instanceof Error ? err.message : String(err) })
 
-/** Every change as a timeline: pick a point to move the plan there, back or forward. */
-export function HistoryDialog({ open, history, mod, now, onTravel, onTrim, onClose }: Props) {
+const typing = (target: EventTarget) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))
+
+/** The letter a key names; a layout without Latin letters is read by the key's place, as the page's shortcuts are */
+const letterOf = (e: KeyboardEvent) =>
+  (/^[\x20-\x7e]$/.test(e.key) ? e.key : (/^Key([A-Z])$/.exec(e.code)?.[1] ?? '')).toLowerCase()
+
+/**
+ * Every change by week: pick a point to see what moving the plan there takes, then move it, fold the steps after it
+ * or stay. Points can be named, and Tidy takes the steps the person picks out, struck through first, with a way back.
+ */
+export function HistoryDialog({
+  open,
+  history,
+  mod,
+  now,
+  finished,
+  onTravel,
+  onTidy,
+  onPutBack,
+  onName,
+  onFold,
+  onClose,
+  onShow,
+}: Props) {
   const [error, setError] = useState('')
-  const [confirming, setConfirming] = useState(false)
-  const { steps, cursor } = history
+  const [picked, setPicked] = useState<number | null>(null)
+  const [tidying, setTidying] = useState(false)
+  const [recipes, setRecipes] = useState<TidyRecipe[]>(['detours'])
+  const [letters] = useLetterKeys()
+  const body = useRef<HTMLDivElement>(null)
+  const { steps, cursor, cleared } = history
+  const target = picked !== null && picked !== cursor && picked <= steps.length ? picked : null
+  // `now` is wall-clock; the preview finds the current week from an instant.
+  const instant = now === null ? null : now - toMinsk(0)
+  const preview = useMemo(
+    () => (instant === null ? null : tidyPreview(history, recipes, finished, instant)),
+    [history, recipes, finished, instant],
+  )
+  const tidy = tidying && canTidy(history) ? preview : null
 
   async function attempt(work: () => Promise<void>) {
     try {
       await work()
       setError('')
     } catch (err) {
-      setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+      setError(reason(err))
     }
-    setConfirming(false)
   }
-  const go = (to: number) => attempt(() => onTravel(to))
 
-  const point = (
-    to: number,
-    sign: string,
-    label: string,
-    time: string,
-    { source, folded }: { source?: StepSource | undefined; folded?: number | undefined } = {},
-  ) => {
-    const current = to === cursor
-    // The connection's app; which of its accounts is told by the notice that took the edit in.
-    const app = source ? providerOfConnection(source) : null
-    const undone = to > cursor
-    return (
-      <li key={to}>
-        <button
-          type="button"
-          className={`grid w-full grid-cols-[22px_1fr_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-2 text-left text-[13.5px] ${
-            current
-              ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))]'
-              : 'border-transparent hover:bg-surface-2'
-          } ${undone ? 'text-muted' : ''}`}
-          aria-current={current ? 'step' : undefined}
-          // Not the newest step, which comes first: after an undo, a stray Enter on it would redo.
-          data-autofocus={current ? '' : undefined}
-          onClick={() => void go(to)}
-        >
-          <span aria-hidden className={`text-center ${current ? 'text-focus' : 'text-muted'}`}>
-            {current ? '●' : sign}
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className={`min-w-0 truncate ${undone ? 'line-through decoration-line' : ''}`}>{label}</span>
-            {app && (
-              <span className="flex flex-none text-muted" data-tip={appTitle(app)}>
-                <CalendarSync size={13} aria-hidden />
-                <span className="sr-only">{appTitle(app)}</span>
-              </span>
-            )}
-            {folded !== undefined && (
-              <span className="flex-none text-[12px] text-muted" data-tip={m.history_folded_hint()}>
-                {m.history_folded({ count: folded })}
-              </span>
-            )}
-          </span>
-          <span className="text-[12.5px] text-muted tabular-nums">
-            {current ? m.history_here() : undone ? m.history_undone() : time}
-          </span>
-        </button>
-      </li>
-    )
+  const go = (to: number) =>
+    attempt(async () => {
+      await onTravel(to)
+      setPicked(null)
+    })
+
+  /** A move of one plain step is made at once; any other waits in the strip, which says what it takes. */
+  function pick(to: number) {
+    if (to < 0 || to > steps.length) return
+    const between = steps[Math.min(to, cursor)]
+    if (to === cursor) setPicked(null)
+    else if (Math.abs(to - cursor) === 1 && between && stepSize(between) === 1) {
+      setPicked(null)
+      void go(to)
+    } else setPicked(to)
   }
+
+  function name(index: number, text: string): Promise<void> {
+    const step = steps[index]
+    if (!step || text.trim() === (step.name ?? '')) return Promise.resolve()
+    // The service would refuse it in English: what is full is known here, and said in the person's language.
+    const full =
+      text.trim() !== '' &&
+      !isKept(step) &&
+      steps.filter(isKept).length >= KEPT_LIMIT &&
+      !steps.some((one) => one.auto !== undefined && one.name === undefined)
+    if (full) {
+      setError(m.history_kept_full({ count: KEPT_LIMIT }))
+      return Promise.resolve()
+    }
+    return attempt(() => onName(index, text))
+  }
+
+  const tidyUp = (taking: TidyRecipe[]) =>
+    attempt(async () => {
+      await onTidy(taking)
+      setTidying(false)
+      setPicked(null)
+    })
+
+  const toggleTidy = () => {
+    setTidying(!tidying)
+    setPicked(null)
+  }
+
+  const close = () => {
+    setPicked(null)
+    setTidying(false)
+    setError('')
+    onClose()
+  }
+
+  // While the window is open, Ctrl/⌘ Z goes through the strip as a pick does, so that a fold says what it takes.
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const { target: on } = e
+    if (!(on instanceof Node) || !body.current?.closest('dialog')?.contains(on) || typing(on) || e.altKey) return
+    const letter = letterOf(e)
+    if ((e.ctrlKey || e.metaKey) && letter === 'z') {
+      e.preventDefault()
+      e.stopPropagation()
+      setTidying(false)
+      pick(e.shiftKey ? cursor + 1 : cursor - 1)
+    } else if (!e.ctrlKey && !e.metaKey && !e.shiftKey && letter === 't' && letters && canTidy(history)) {
+      e.preventDefault()
+      toggleTidy()
+    }
+  })
+  useEffect(() => {
+    if (!open) return undefined
+    const listen = (e: KeyboardEvent) => onKey(e)
+    // Before the page's shortcuts, which would undo behind the dialog.
+    window.addEventListener('keydown', listen, true)
+    return () => window.removeEventListener('keydown', listen, true)
+  }, [open])
+
+  const daysLeft =
+    cleared && now !== null
+      ? Math.max(1, Math.ceil((toMinsk(Date.parse(cleared.at)) + HISTORY_KEEP_DAYS * DAY - now) / DAY))
+      : HISTORY_KEEP_DAYS
+  const taking = tidy ? recipes.filter((recipe) => tidy.counts[recipe] > 0) : []
+  const tKey = keyHint('T', letters)
 
   return (
     <Modal
       open={open}
+      size="wide"
       title={m.history()}
       closeLabel={m.close()}
       meta={m.history_hint()}
       actions={
+        preview &&
         canTidy(history) && (
           <Button
-            className="-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px]"
+            className={`-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px] ${tidying ? 'border-focus bg-surface-2' : ''}`}
             icon={<Eraser size={14} aria-hidden />}
-            label={m.history_trim()}
-            aria-expanded={confirming}
-            onClick={() => setConfirming(!confirming)}
-          />
+            label={m.history_tidy()}
+            aria-pressed={tidying}
+            onClick={toggleTidy}
+          >
+            {tKey && (
+              <span className="hidden md:inline-flex">
+                <Kbd>{tKey}</Kbd>
+              </span>
+            )}
+          </Button>
         )
       }
       head={
-        confirming && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-today/40 bg-[color-mix(in_srgb,var(--today)_6%,var(--surface))] px-3 py-2.5">
-            <p className="basis-full text-[13px] text-today-ink">{m.history_trim_confirm()}</p>
-            <Button className="border-today text-today-ink" onClick={() => void attempt(onTrim)}>
-              {m.history_trim_now()}
-            </Button>
-            <Button onClick={() => setConfirming(false)}>{m.cancel()}</Button>
-          </div>
+        ((target !== null && !tidy) || error) && (
+          <>
+            {target !== null && !tidy && (
+              <TravelStrip
+                steps={steps}
+                cursor={cursor}
+                to={target}
+                onMove={() => (onShow ? onShow(target) : void go(target))}
+                onFold={() =>
+                  void attempt(async () => {
+                    await onFold(target)
+                    setPicked(null)
+                  })
+                }
+                onStay={() => setPicked(null)}
+              />
+            )}
+            {error && (
+              <p className="mt-2 text-[13px] text-today-ink" role="alert">
+                {error}
+              </p>
+            )}
+          </>
         )
       }
-      // The shortcuts mean nothing on a touch screen, where the row would only wrap on their account
       footer={
-        <>
-          <span className="mr-auto flex flex-wrap gap-2">
-            <Button
-              className="flex items-center gap-1.5"
-              disabled={cursor === 0}
-              icon={<Undo2 size={15} aria-hidden />}
-              label={m.undo()}
-              onClick={() => void go(cursor - 1)}
-            >
-              <span className="hidden md:inline-flex">
-                <Kbd>{mod} Z</Kbd>
-              </span>
+        tidy ? (
+          <>
+            <span className="mr-auto self-center text-[15px] font-semibold tabular-nums" data-tidy-total>
+              {m.history_tidy_total({ from: steps.length, to: tidy.left })}
+            </span>
+            <Button onClick={toggleTidy}>{m.cancel()}</Button>
+            <Button primary disabled={!tidy.going.size} onClick={() => void tidyUp(taking)}>
+              {tidy.going.size ? m.history_tidy_run({ count: tidy.going.size }) : m.history_tidy()}
             </Button>
-            <Button
-              className="flex items-center gap-1.5"
-              disabled={cursor >= steps.length}
-              icon={<Redo2 size={15} aria-hidden />}
-              label={m.redo()}
-              onClick={() => void go(cursor + 1)}
-            >
-              <span className="hidden md:inline-flex">
-                <Kbd>{mod} ⇧ Z</Kbd>
-              </span>
-            </Button>
-          </span>
-          <Button onClick={onClose}>{m.close()}</Button>
-        </>
+          </>
+        ) : (
+          // The shortcuts mean nothing on a touch screen, where the row would only wrap on their account
+          <>
+            <span className="mr-auto flex flex-wrap gap-2">
+              <Button
+                className="flex items-center gap-1.5"
+                disabled={cursor === 0}
+                icon={<Undo2 size={15} aria-hidden />}
+                label={m.undo()}
+                onClick={() => pick(cursor - 1)}
+              >
+                <span className="hidden md:inline-flex">
+                  <Kbd>{mod} Z</Kbd>
+                </span>
+              </Button>
+              <Button
+                className="flex items-center gap-1.5"
+                disabled={cursor >= steps.length}
+                icon={<Redo2 size={15} aria-hidden />}
+                label={m.redo()}
+                onClick={() => pick(cursor + 1)}
+              >
+                <span className="hidden md:inline-flex">
+                  <Kbd>{mod} ⇧ Z</Kbd>
+                </span>
+              </Button>
+            </span>
+            <Button onClick={close}>{m.close()}</Button>
+          </>
+        )
       }
-      onClose={() => {
-        setConfirming(false)
-        onClose()
-      }}
+      onClose={close}
     >
-      {steps.length === 0 ? (
-        <p className="mt-3 mb-2 text-center text-[14px] text-muted">{m.history_empty()}</p>
-      ) : (
-        <ol className="mt-0.5 grid grid-cols-[minmax(0,1fr)] gap-0.5">
-          {steps
-            .map((step, i) => {
-              const at = toMinsk(Date.parse(step.at))
-              const today = now !== null && startOfDay(at) === startOfDay(now)
-              const time = today ? hm(at) : fmtDay(at)
-              return point(i + 1, SIGN[step.change.type] ?? '✎', describeStep(step), time, step)
-            })
-            .toReversed()}
-          {point(0, '○', m.history_start(), '')}
-        </ol>
-      )}
-
-      {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
-          {error}
-        </p>
-      )}
+      <div ref={body} className={tidy ? 'grid gap-3 md:grid-cols-[240px_minmax(0,1fr)] md:items-start' : 'mt-0.5'}>
+        {tidy && <TidyPanel preview={tidy} picked={recipes} onPick={setRecipes} />}
+        <div className="min-w-0">
+          {cleared && <ClearedNote count={cleared.count} days={daysLeft} onPutBack={() => void attempt(onPutBack)} />}
+          <HistoryList history={history} now={now} picked={target} going={tidy?.going} onPick={pick} onName={name} />
+        </div>
+      </div>
     </Modal>
   )
 }

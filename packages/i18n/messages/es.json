@@ -485,11 +485,7 @@
   "history_start": "Antes de estos cambios",
   "history_here": "ahora",
   "history_undone": "deshecho",
-  "history_trim": "Borrar el historial",
-  "history_trim_confirm": "¿Dejar solo el primer cambio y el actual? Los cambios intermedios se integran en el actual y los deshechos se descartan. El plan no cambia.",
-  "history_trim_now": "Borrar",
-  "history_folded_hint": "Quitados del historial: deshacer este cambio también los revierte",
-  "history_folded": [
+  "history_kind_moved": [
     {
       "declarations": [
         "input count",
@@ -499,8 +495,317 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "+{count} cambio anterior",
-        "countPlural=*": "+{count} cambios anteriores"
+        "countPlural=one": "{count} movido",
+        "countPlural=*": "{count} movidos"
+      }
+    }
+  ],
+  "history_kind_longer": "{count} con otra duración",
+  "history_kind_added": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} añadido",
+        "countPlural=*": "{count} añadidos"
+      }
+    }
+  ],
+  "history_kind_removed": "{count} a la papelera",
+  "history_kind_done": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} hecha",
+        "countPlural=*": "{count} hechas"
+      }
+    }
+  ],
+  "history_kind_replanned": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} reprogramación",
+        "countPlural=*": "{count} reprogramaciones"
+      }
+    }
+  ],
+  "history_kind_review": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} revisión semanal",
+        "countPlural=*": "{count} revisiones semanales"
+      }
+    }
+  ],
+  "history_kind_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} curso nuevo",
+        "countPlural=*": "{count} cursos nuevos"
+      }
+    }
+  ],
+  "history_kind_setting": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} ajuste",
+        "countPlural=*": "{count} ajustes"
+      }
+    }
+  ],
+  "history_kind_other": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} otro",
+        "countPlural=*": "{count} otros"
+      }
+    }
+  ],
+  "history_changes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio",
+        "countPlural=*": "{count} cambios"
+      }
+    }
+  ],
+  "history_fold": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio: {digest}",
+        "countPlural=*": "{count} cambios: {digest}"
+      }
+    }
+  ],
+  "history_fold_hint": "Deshacer este paso los revierte todos",
+  "history_fold_unlisted": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio anterior, sin detalle",
+        "countPlural=*": "{count} cambios anteriores, sin detalle"
+      }
+    }
+  ],
+  "history_with_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label} y {count} cambio anterior",
+        "countPlural=*": "{label} y {count} cambios anteriores"
+      }
+    }
+  ],
+  "history_this_week": "Esta semana",
+  "history_week_dates": "{from} – {to}",
+  "history_week_note": "«{note}»",
+  "history_tag_detour": "rodeo",
+  "history_tag_detour_hint": "El plan terminó donde empezó: estos cambios se anulan",
+  "history_auto_replan": "Antes de reprogramar",
+  "history_auto_update": "Antes de una actualización",
+  "history_auto_app": "Antes de un cambio desde una app de calendario",
+  "history_name_action": "Nombrar este punto",
+  "history_rename": "Renombrar el punto: {name}",
+  "history_name_placeholder": "Nombre y Enter",
+  "history_name_field": "Nombre del punto; vacío lo quita",
+  "history_kept_full": "Ya hay {count} puntos guardados, el máximo. Quita el nombre de uno para nombrar este.",
+  "history_back": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Volver aquí deshace {count} cambio: {digest}.",
+        "countPlural=*": "Volver aquí deshace {count} cambios: {digest}."
+      }
+    }
+  ],
+  "history_forward": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Avanzar hasta aquí rehace {count} cambio: {digest}.",
+        "countPlural=*": "Avanzar hasta aquí rehace {count} cambios: {digest}."
+      }
+    }
+  ],
+  "history_reopens": "Las sesiones marcadas como hechas vuelven a quedar pendientes.",
+  "history_untrashes": "Lo que fue a la papelera vuelve a su sitio.",
+  "history_move_there": "Llevar el plan ahí",
+  "history_fold_here": "Plegar hasta aquí",
+  "history_fold_here_hint": "El plan no cambia: los cambios posteriores a este punto se vuelven un solo paso",
+  "history_stay": "Quedarse",
+  "history_tidy": "Ordenar",
+  "history_tidy_kept": "Los puntos guardados (⚑) y el paso en el que está el plan se quedan. El plan no cambia.",
+  "history_recipe_detours": "Rodeos",
+  "history_recipe_detours_hint": "Cambios que terminaron donde empezaron. No se pierde nada.",
+  "history_recipe_fidgets": "Retoques",
+  "history_recipe_fidgets_hint": "Retoques de un mismo evento con menos de {minutes}\u00a0min entre sí: queda el último.",
+  "history_recipe_undone": "Pasos deshechos",
+  "history_recipe_undone_hint": "Lo que deshiciste y no rehiciste.",
+  "history_recipe_weeks": "Semanas anteriores",
+  "history_recipe_weeks_hint": "Un paso por semana: guarda los cambios de la semana y dice cuántos son.",
+  "history_recipe_finished": "Cursos terminados",
+  "history_recipe_finished_hint": "Los pasos de los cursos terminados se unen al paso siguiente.",
+  "history_going_fidgets": "retoque",
+  "history_going_weeks": "a su semana",
+  "history_going_finished": "curso terminado",
+  "history_tidy_total": [
+    {
+      "declarations": [
+        "input to",
+        "local toPlural = to: plural"
+      ],
+      "selectors": [
+        "toPlural"
+      ],
+      "match": {
+        "toPlural=one": "{from} → {to} paso",
+        "toPlural=*": "{from} → {to} pasos"
+      }
+    }
+  ],
+  "history_tidy_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Quitar {count} paso",
+        "countPlural=*": "Quitar {count} pasos"
+      }
+    }
+  ],
+  "history_cleared": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se quitó {count} paso.",
+        "countPlural=*": "Se quitaron {count} pasos."
+      }
+    }
+  ],
+  "history_cleared_days": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Se pueden recuperar durante {days}\u00a0día más.",
+        "daysPlural=*": "Se pueden recuperar durante {days}\u00a0días más."
+      }
+    }
+  ],
+  "history_put_back": "Recuperarlos",
+  "shortcut_history_tidy": "Ordenar el historial (en Historial)",
+  "undo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Deshacer revierte {count} cambio",
+        "countPlural=*": "Deshacer revierte {count} cambios"
       }
     }
   ],
@@ -566,7 +871,7 @@
   "dash_forecast_vs_target_all_week": "{verdict} · previsión según los registros de todos los cursos, con el {share} del plan de cada semana",
   "dash_burnup": "Horas acumuladas",
   "dash_burnup_hint": "El plan sube hasta el total; la línea verde es lo hecho hasta ahora.",
-  "dash_burnup_range": "rango 50–90 %",
+  "dash_burnup_range": "rango 50–90\u00a0%",
   "dash_burnup_forecast_all": "Previsión según los registros de todos los cursos",
   "dash_burnup_forecast_week": "Previsión con el {share} del plan de cada semana",
   "dash_burnup_forecast_all_week": "Previsión según los registros de todos los cursos, con el {share} del plan de cada semana",
@@ -913,7 +1218,7 @@
   "dash_forecast_left": "Queda",
   "dash_forecast_plan": "Previsto",
   "dash_forecast_real": "Previsión",
-  "dash_forecast_range": "50 % antes del {likely} · 90 % antes del {late}",
+  "dash_forecast_range": "50\u00a0% antes del {likely} · 90\u00a0% antes del {late}",
   "dash_forecast_no_range": "sin rango",
   "dash_forecast_no_range_card": "Previsión sin rango: uno de cada diez futuros simulados no termina en tres años.",
   "dash_forecast_range_all": "según los registros de todos los cursos",

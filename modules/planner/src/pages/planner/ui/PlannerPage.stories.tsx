@@ -86,10 +86,13 @@ const elsewhere: { write: ((change: PlanChange, quiet?: boolean) => void) | null
 
 function Host({
   seed = [],
+  fold,
   keeps = false,
   ...props
 }: ComponentProps<typeof PlannerPage> & {
   seed?: PlanChange[]
+  /** Folds the seeded steps after this point into the last one, as a tidy or Fold up to here does */
+  fold?: number
   /** Stores what the page sends, as a server does, with a revision that moves with each write */
   keeps?: boolean
 }) {
@@ -97,12 +100,13 @@ function Host({
   const base = hostPlan.view.plan
   const [search, setSearch] = useState(url.search)
   // Changes stored before the page opened, as another client (the Mac app) may have made them.
-  const [history, setHistory] = useState(() =>
-    seed.reduce((steps, change) => {
+  const [history, setHistory] = useState(() => {
+    const seeded = seed.reduce((steps, change) => {
       const before = historyEdits(steps)
       return recordChange(steps, applyEdits(base, before).plan, change, applyChange(base, before, change))
-    }, emptyHistory()),
-  )
+    }, emptyHistory())
+    return fold === undefined ? seeded : foldTo(seeded, fold)
+  })
   // Read and written at once, as a server's store is: a change the reducer refuses is refused, and nothing is kept.
   const held = useRef(history)
   const keep = (next: PlanHistory) => {
@@ -2132,6 +2136,47 @@ export const UndoClearsTheSelection: Story = {
     await userEvent.click(undo)
     await expect(args.plan.travel).toHaveBeenCalledWith(0)
     await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+  },
+}
+
+/**
+ * Undo of a step that holds another asks once in the undo bar, from the toolbar's arrow and from Ctrl+Z alike, and
+ * Cancel leaves the plan where it is. Undo of a plain step is made at once (R6).
+ */
+export const UndoOfAFoldAsks: Story = {
+  globals: DESKTOP,
+  render: (args) => (
+    <Host
+      {...args}
+      seed={[
+        { type: 'plan.budget', hours: 10 },
+        { type: 'plan.budget', hours: 11 },
+        { type: 'plan.budget', hours: 12 },
+      ]}
+      fold={1}
+    />
+  ),
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement)
+    const asks = m.undo_asks({ count: 2 })
+    const toolbar = page.getByRole('group', { name: m.history() })
+    await userEvent.click(within(toolbar).getByRole('button', { name: m.undo() }))
+    const asked = await page.findByText(asks)
+    const bar = asked.parentElement
+    if (!bar) throw new Error('no undo bar')
+    await userEvent.click(within(bar).getByRole('button', { name: m.cancel() }))
+    await waitFor(() => expect(page.queryByText(asks)).toBeNull())
+    await userEvent.keyboard('{Control>}z{/Control}')
+    const askedAgain = await page.findByText(asks)
+    const again = askedAgain.parentElement
+    if (!again) throw new Error('no undo bar')
+    await expect(args.plan.travel).not.toHaveBeenCalled()
+    await userEvent.click(within(again).getByRole('button', { name: m.undo() }))
+    await expect(args.plan.travel).toHaveBeenCalledWith(1)
+    await waitFor(() => expect(page.queryByText(asks)).toBeNull())
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await expect(args.plan.travel).toHaveBeenLastCalledWith(0)
+    await expect(page.queryByText(asks)).toBeNull()
   },
 }
 

@@ -499,11 +499,17 @@
   "history_start": "До этих изменений",
   "history_here": "сейчас",
   "history_undone": "отменено",
-  "history_trim": "Очистить историю",
-  "history_trim_confirm": "Оставить только первое изменение и текущее? Изменения между ними войдут в текущее, а отменённые пропадут. Сам план не изменится.",
-  "history_trim_now": "Очистить",
-  "history_folded_hint": "Убраны из истории: отмена этого изменения вернёт и их",
-  "history_folded": [
+  "history_kind_moved": "перенесено {count}",
+  "history_kind_longer": "изменена длительность {count}",
+  "history_kind_added": "добавлено {count}",
+  "history_kind_removed": "в корзину {count}",
+  "history_kind_done": "выполнено {count}",
+  "history_kind_replanned": "перепланировано {count}",
+  "history_kind_review": "итоги недели {count}",
+  "history_kind_course": "новых курсов {count}",
+  "history_kind_setting": "настройки {count}",
+  "history_kind_other": "прочее {count}",
+  "history_changes": [
     {
       "declarations": [
         "input count",
@@ -513,10 +519,217 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "+{count} изменение раньше",
-        "countPlural=few": "+{count} изменения раньше",
-        "countPlural=many": "+{count} изменений раньше",
-        "countPlural=*": "+{count} изменения раньше"
+        "countPlural=one": "{count} изменение",
+        "countPlural=few": "{count} изменения",
+        "countPlural=many": "{count} изменений",
+        "countPlural=*": "{count} изменения"
+      }
+    }
+  ],
+  "history_fold": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} изменение: {digest}",
+        "countPlural=few": "{count} изменения: {digest}",
+        "countPlural=many": "{count} изменений: {digest}",
+        "countPlural=*": "{count} изменения: {digest}"
+      }
+    }
+  ],
+  "history_fold_hint": "Отмена этого шага вернёт их все",
+  "history_fold_unlisted": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "И ещё {count} изменение раньше, без подробностей",
+        "countPlural=few": "И ещё {count} изменения раньше, без подробностей",
+        "countPlural=many": "И ещё {count} изменений раньше, без подробностей",
+        "countPlural=*": "И ещё {count} изменения раньше, без подробностей"
+      }
+    }
+  ],
+  "history_with_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label} и ещё {count} изменение до него",
+        "countPlural=few": "{label} и ещё {count} изменения до него",
+        "countPlural=many": "{label} и ещё {count} изменений до него",
+        "countPlural=*": "{label} и ещё {count} изменения до него"
+      }
+    }
+  ],
+  "history_this_week": "Эта неделя",
+  "history_week_dates": "{from} – {to}",
+  "history_week_note": "«{note}»",
+  "history_tag_detour": "петля",
+  "history_tag_detour_hint": "План вернулся к тому, с чего начинали: эти изменения гасят друг друга",
+  "history_auto_replan": "Перед перепланированием",
+  "history_auto_update": "Перед обновлением",
+  "history_auto_app": "Перед изменением из приложения календаря",
+  "history_name_action": "Назвать этот момент",
+  "history_rename": "Переименовать: {name}",
+  "history_name_placeholder": "Название и Enter",
+  "history_name_field": "Название момента; пустое снимает его",
+  "history_kept_full": "Закладок уже {count}, больше нельзя. Снимите название с одной из них, чтобы назвать эту.",
+  "history_back": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Если вернуться сюда, отменится {count} изменение: {digest}.",
+        "countPlural=few": "Если вернуться сюда, отменятся {count} изменения: {digest}.",
+        "countPlural=many": "Если вернуться сюда, отменятся {count} изменений: {digest}.",
+        "countPlural=*": "Если вернуться сюда, отменятся {count} изменения: {digest}."
+      }
+    }
+  ],
+  "history_forward": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Если перейти сюда, вернётся {count} отменённое изменение: {digest}.",
+        "countPlural=few": "Если перейти сюда, вернутся {count} отменённых изменения: {digest}.",
+        "countPlural=many": "Если перейти сюда, вернутся {count} отменённых изменений: {digest}.",
+        "countPlural=*": "Если перейти сюда, вернутся {count} отменённых изменения: {digest}."
+      }
+    }
+  ],
+  "history_reopens": "Отметки о выполнении снимутся.",
+  "history_untrashes": "То, что ушло в корзину, вернётся на место.",
+  "history_move_there": "Перейти к этому моменту",
+  "history_fold_here": "Свернуть до этого момента",
+  "history_fold_here_hint": "План не меняется: изменения после этого момента станут одним шагом",
+  "history_stay": "Остаться",
+  "history_tidy": "Прибрать",
+  "history_tidy_kept": "Закладки (⚑) и шаг, на котором стоит план, остаются. Сам план не меняется.",
+  "history_recipe_detours": "Петли",
+  "history_recipe_detours_hint": "Изменения, после которых план вернулся к прежнему. Ничего не теряется.",
+  "history_recipe_fidgets": "Мелкие правки",
+  "history_recipe_fidgets_hint": "Правки одного события с промежутком до {minutes}\u00a0мин: остаётся последняя.",
+  "history_recipe_undone": "Отменённые шаги",
+  "history_recipe_undone_hint": "То, что вы отменили и не вернули.",
+  "history_recipe_weeks": "Прошлые недели",
+  "history_recipe_weeks_hint": "По шагу на неделю: в нём все изменения недели и их число.",
+  "history_recipe_finished": "Завершённые курсы",
+  "history_recipe_finished_hint": "Шаги завершённых курсов войдут в следующий за ними шаг.",
+  "history_going_fidgets": "мелкая правка",
+  "history_going_weeks": "в шаг недели",
+  "history_going_finished": "курс завершён",
+  "history_tidy_total": [
+    {
+      "declarations": [
+        "input to",
+        "local toPlural = to: plural"
+      ],
+      "selectors": [
+        "toPlural"
+      ],
+      "match": {
+        "toPlural=one": "{from} → {to} шаг",
+        "toPlural=few": "{from} → {to} шага",
+        "toPlural=many": "{from} → {to} шагов",
+        "toPlural=*": "{from} → {to} шага"
+      }
+    }
+  ],
+  "history_tidy_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Убрать {count} шаг",
+        "countPlural=few": "Убрать {count} шага",
+        "countPlural=many": "Убрать {count} шагов",
+        "countPlural=*": "Убрать {count} шага"
+      }
+    }
+  ],
+  "history_cleared": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Убран {count} шаг.",
+        "countPlural=few": "Убрано {count} шага.",
+        "countPlural=many": "Убрано {count} шагов.",
+        "countPlural=*": "Убрано {count} шага."
+      }
+    }
+  ],
+  "history_cleared_days": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Вернуть их можно ещё {days}\u00a0день.",
+        "daysPlural=few": "Вернуть их можно ещё {days}\u00a0дня.",
+        "daysPlural=many": "Вернуть их можно ещё {days}\u00a0дней.",
+        "daysPlural=*": "Вернуть их можно ещё {days}\u00a0дня."
+      }
+    }
+  ],
+  "history_put_back": "Вернуть их",
+  "shortcut_history_tidy": "Прибрать историю (в «Истории»)",
+  "undo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Отменится сразу {count} изменение",
+        "countPlural=few": "Отменятся сразу {count} изменения",
+        "countPlural=many": "Отменятся сразу {count} изменений",
+        "countPlural=*": "Отменятся сразу {count} изменения"
       }
     }
   ],
@@ -584,7 +797,7 @@
   "dash_forecast_vs_target_all_week": "{verdict} · прогноз по записям всех курсов, при {share} плана недели",
   "dash_burnup": "Часы нарастающим итогом",
   "dash_burnup_hint": "План растёт до общего числа часов; зелёная линия — сколько уже выполнено.",
-  "dash_burnup_range": "диапазон 50–90 %",
+  "dash_burnup_range": "диапазон 50–90\u00a0%",
   "dash_burnup_forecast_all": "Прогноз по записям всех курсов",
   "dash_burnup_forecast_week": "Прогноз при {share} плана недели",
   "dash_burnup_forecast_all_week": "Прогноз по записям всех курсов, при {share} плана недели",
@@ -927,7 +1140,7 @@
   "dash_forecast_left": "Осталось",
   "dash_forecast_plan": "По плану",
   "dash_forecast_real": "Прогноз",
-  "dash_forecast_range": "50 % — к {likely} · 90 % — к {late}",
+  "dash_forecast_range": "50\u00a0% — к {likely} · 90\u00a0% — к {late}",
   "dash_forecast_no_range": "без диапазона",
   "dash_forecast_no_range_card": "Прогноз без диапазона: каждый десятый вариант будущего не кончается и за три года.",
   "dash_forecast_range_all": "по записям всех курсов",

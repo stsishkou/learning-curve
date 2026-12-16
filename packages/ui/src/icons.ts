@@ -34,6 +34,7 @@ export {
   FileText,
   GripVertical,
   EyeOff,
+  Flag,
   Flame,
   Hourglass,
   Globe,
