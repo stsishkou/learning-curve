@@ -258,7 +258,9 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       const now = ports.clock.now()
       const changed = change(purgeHistory(historyFor(stored.value.history, edits), now), plan, now)
       if (!changed.ok) return changed
-      const history = toStore(changed.value, now)
+      // Steps put back from a tidy hold snapshots taken before a later purge of the trash: the point the history lands
+      // on takes the edits stored, or the next read would start the history again.
+      const history = toStore(afterPurge(changed.value, historyEdits(changed.value), edits), now)
       if (history === stored.value.history) return ok(viewOf(stored.value, 'owner', now))
       const saved = await ports.plans.save(stored.value.id, { edits, history, plan }, revision)
       if (!saved.ok) return fail({ kind: 'conflict' })

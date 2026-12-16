@@ -1,6 +1,6 @@
 # History rules
 
-Reviewed: 2026-12-16 at 4d022c1f. Prefix: HIS. Why and how: the design
+Reviewed: 2026-12-16 at 971d0637. Prefix: HIS. Why and how: the design
 `docs/superpowers/specs/2026-12-16-history-design.md` (rulings R1–R10). Intent and open items:
 `.claude/skills/planner-scheduling/concepts/changes.md`.
 
@@ -63,7 +63,8 @@ switch for character shortcuts is in [keys.md](keys.md).
   Pin: `packages/plan-service/src/services/plans.test.ts` "edits changed outside the history start the history again"
   Yields to: HIS-purge-kept
 - **HIS-purge-kept** (holds) The trash's purge of what was removed more than 30 days ago, on an undo or a rebuild,
-  keeps the history: the step the plan stands on, or the start at point 0, takes the purged edits.
+  keeps the history: the step the plan stands on, or the start at point 0, takes the purged edits, and so does the
+  step that steps put back afterwards land on.
   Pin: `packages/plan-service/src/services/plans.test.ts` "an undo and a rebuild purge what has outstayed the trash and keep the history"
 - **HIS-file-reads** (holds) A history read back from its file is the one written, a file written before 16 Dec 2026
   included, whose folds keep their counts; a file with a malformed step reads as an empty history.

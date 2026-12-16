@@ -226,7 +226,10 @@ test('an undo and a rebuild purge what has outstayed the trash and keep the hist
   let now = NOW
   const ports: PlanPorts = { ...createMemoryPorts(), clock: { now: () => now } }
   const { plans } = createPlanServices(ports)
-  value(await plans.apply(LOCAL_ACTOR, [{ type: 'event.remove', uid: FIRST }, rename('After')]))
+  value(await plans.apply(LOCAL_ACTOR, [{ type: 'event.remove', uid: FIRST }, rename('After'), rename('Tidied')]))
+  now = NOW + 25 * DAY
+  value(await plans.travel(LOCAL_ACTOR, 2))
+  value(await plans.tidyHistory(LOCAL_ACTOR, ['undone']))
   now = NOW + 31 * DAY
   expect(value(await plans.travel(LOCAL_ACTOR, 1)).history.steps).toHaveLength(2)
   const rebuilt = value(await plans.rebuild(LOCAL_ACTOR))
@@ -234,6 +237,8 @@ test('an undo and a rebuild purge what has outstayed the trash and keep the hist
   expect(rebuilt.view.trash.events).toEqual([])
   const stored = await storedPlan(ports)
   expect(stored.edits.removed.events).toEqual({ [FIRST]: null })
+  value(await plans.travel(LOCAL_ACTOR, 2))
+  expect(value(await plans.putBackHistory(LOCAL_ACTOR)).history.steps).toHaveLength(3)
 })
 
 test('the date of the plan moves only with its content', async () => {
