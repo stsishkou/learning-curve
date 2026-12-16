@@ -897,7 +897,13 @@
     }
   ],
   "history_road_failed": "Этот путь уже не подходит к плану: {reason}",
+  "history_view": "Вид",
+  "history_view_list": "Список",
+  "history_view_line": "Линия",
+  "history_line": "История на линии дней",
+  "history_line_scrub": "Момент в истории",
   "shortcut_history_tidy": "Прибрать историю (в «Истории»)",
+  "shortcut_history_view": "Список или линия (в «Истории»)",
   "undo_asks": [
     {
       "declarations": [

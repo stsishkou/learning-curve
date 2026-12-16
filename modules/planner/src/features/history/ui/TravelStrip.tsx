@@ -15,10 +15,12 @@ interface Props {
   /** Folds the steps after `to` into the current one; only back, over two steps or more */
   onFold: () => void
   onStay: () => void
+  /** Moves the focus to Move the plan there on each pick, so that Enter again moves it; off where a scrubber keeps it */
+  focusOnPick?: boolean | undefined
 }
 
 /** What moving the plan to the picked point takes with it, said before it is made. */
-export function TravelStrip({ steps, cursor, to, onMove, onFold, onStay }: Props) {
+export function TravelStrip({ steps, cursor, to, onMove, onFold, onStay, focusOnPick = true }: Props) {
   const move = useRef<HTMLButtonElement>(null)
   const back = to < cursor
   const between = steps.slice(Math.min(to, cursor), Math.max(to, cursor))
@@ -27,8 +29,8 @@ export function TravelStrip({ steps, cursor, to, onMove, onFold, onStay }: Props
   const kinds = new Set(digest(between).map(({ kind }) => kind))
   // A keyboard pick is answered here: Enter again moves the plan, Tab reaches the other choices.
   useEffect(() => {
-    move.current?.focus()
-  }, [to])
+    if (focusOnPick) move.current?.focus()
+  }, [to, focusOnPick])
   return (
     <div className={`${NOTE} mt-3 flex flex-wrap items-center gap-2`} data-strip>
       <p className="basis-full" role="status">
@@ -36,7 +38,7 @@ export function TravelStrip({ steps, cursor, to, onMove, onFold, onStay }: Props
         {back && kinds.has('done') && ` ${m.history_reopens()}`}
         {back && kinds.has('removed') && ` ${m.history_untrashes()}`}
       </p>
-      <button ref={move} type="button" className={GO} onClick={onMove}>
+      <button ref={move} type="button" className={GO} data-move onClick={onMove}>
         {m.history_move_there()}
       </button>
       {back && cursor - to >= 2 && (

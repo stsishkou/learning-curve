@@ -889,7 +889,13 @@
     }
   ],
   "history_road_failed": "This road no longer fits the plan: {reason}",
+  "history_view": "View",
+  "history_view_list": "List",
+  "history_view_line": "Line",
+  "history_line": "The history as a line of days",
+  "history_line_scrub": "Point in the history",
   "shortcut_history_tidy": "Tidy the history (in History)",
+  "shortcut_history_view": "List or line (in History)",
   "undo_asks": [
     {
       "declarations": [

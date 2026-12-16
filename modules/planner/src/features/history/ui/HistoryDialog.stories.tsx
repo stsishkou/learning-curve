@@ -4,7 +4,7 @@ import { parseLocal, type HistoryStep, type HistoryView, type PlanChange } from 
 import { fixtureNow } from '@lc/plan-domain/fixtures'
 import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { digestText } from '../model/digest'
 import { HistoryDialog } from './HistoryDialog'
@@ -149,6 +149,35 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
     await userEvent.click(within(rowOf(canvasElement, 8)).getByRole('button', { name: m.history_name_action() }))
     await userEvent.keyboard('Before the exam{Enter}')
     await expect(args.onName).toHaveBeenCalledWith(8, 'Before the exam')
+  },
+}
+
+/**
+ * The same steps as a line of days. The range under it picks an earlier point without moving the plan, the strip says
+ * what going back there takes and the point's row is drawn under the line; `L` goes back to the list, where the pick
+ * is kept.
+ */
+export const TheLinePicksAPoint: Story = {
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(body.getByRole('button', { current: 'step' })).toHaveFocus())
+    await userEvent.click(body.getByRole('button', { name: m.history_view_line() }))
+    const scrubber = await body.findByRole('slider', { name: m.history_line_scrub() })
+    await expect(scrubber).toHaveValue('9')
+
+    await fireEvent.change(scrubber, { target: { value: '4' } })
+    const said = `${m.history_back({ count: 5, digest: digestText(between(4, 9)) })} ${m.history_reopens()}`
+    const strip = () =>
+      within(canvasElement.ownerDocument.querySelector<HTMLElement>('[data-strip]') ?? body.getByRole('dialog'))
+    await expect(strip().getByRole('status')).toHaveTextContent(said)
+    // The dialog fades in after it takes the focus.
+    await waitFor(() => expect(body.getByText(m.history_done({ name: 'ADK: agents' }))).toBeVisible())
+    await expect(args.onTravel).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('l')
+    await expect(body.queryByRole('slider')).toBeNull()
+    await expect(strip().getByRole('status')).toHaveTextContent(said)
+    await expect(rowOf(canvasElement, 3)).toHaveClass('border-dashed')
   },
 }
 

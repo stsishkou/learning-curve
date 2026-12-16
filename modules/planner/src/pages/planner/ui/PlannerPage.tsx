@@ -1779,6 +1779,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             : []),
           ...toShortcutRows(actions),
           ...(canEdit ? [{ keys: 'T', label: m.shortcut_history_tidy() }] : []),
+          { keys: 'L', label: m.shortcut_history_view() },
           ...(canEdit
             ? [
                 { keys: 'Alt ← ↑ ↓ →', label: m.shortcut_move_event() },

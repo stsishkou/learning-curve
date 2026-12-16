@@ -14,11 +14,13 @@ import {
   type PlanChange,
   type TidyRecipe,
 } from '@lc/plan-domain'
-import { Button, Eraser, Kbd, keyHint, Modal, Redo2, Undo2, useLetterKeys } from '@lc/ui'
+import { Button, Eraser, Kbd, keyHint, Modal, Redo2, Segmented, Undo2, useLetterKeys } from '@lc/ui'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useKept } from '../../../shared/lib'
+import { useHistoryView, type HistoryViewName } from '../model/view'
 import { Findings } from './Findings'
+import { HistoryLine } from './HistoryLine'
 import { HistoryList } from './HistoryList'
 import { Roads } from './Roads'
 import { ClearedNote, TidyPanel } from './TidyPanel'
@@ -61,8 +63,12 @@ interface Props {
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
 const reason = (err: unknown) => m.save_failed({ reason: messageOf(err) })
 
+// The scrubber and Tidy's boxes take no text: the window's letters and Ctrl/⌘ Z still reach it from them.
 const typing = (target: EventTarget) =>
-  target instanceof HTMLElement && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    /^(textarea|select)$/i.test(target.tagName) ||
+    (target instanceof HTMLInputElement && !/^(range|checkbox)$/.test(target.type)))
 
 /** The letter a key names; a layout without Latin letters is read by the key's place, as the page's shortcuts are */
 const letterOf = (e: KeyboardEvent) =>
@@ -71,7 +77,8 @@ const letterOf = (e: KeyboardEvent) =>
 /**
  * Every change by week: pick a point to see what moving the plan there takes, then move it, fold the steps after it
  * or stay. Points can be named, and Tidy takes the steps the person picks out, struck through first, with a way back.
- * Under the list, the roads not taken can be walked again or forgotten.
+ * Under the list, the roads not taken can be walked again or forgotten. The same steps read as a line of days, which
+ * shares the picked point and the strip with the list.
  */
 export function HistoryDialog({
   open,
@@ -98,6 +105,7 @@ export function HistoryDialog({
   const [recipes, setRecipes] = useState<TidyRecipe[]>(['detours'])
   const [openRoad, setOpenRoad] = useState<string | null>(null)
   const [letters] = useLetterKeys()
+  const [chosenView, setView] = useHistoryView()
   const body = useRef<HTMLDivElement>(null)
   const { steps, cursor, cleared, roads } = history
   // A refusal is read against the history as it is when it comes back, not as it was when the button was pressed.
@@ -121,6 +129,8 @@ export function HistoryDialog({
     [history, recipes, finished, instant],
   )
   const tidy = tidying && canTidy(history) ? preview : null
+  // Tidy strikes out what goes in the list, so it shows the list while it is open.
+  const view: HistoryViewName = tidy || steps.length === 0 ? 'list' : chosenView
   const findings = useMemo(() => historyFindings(history), [history])
   // The window stays mounted while closed: each opening starts with the findings folded to their line.
   const opening = useKept(open ? true : null, () => true).generation
@@ -150,6 +160,12 @@ export function HistoryDialog({
       setPicked(null)
       void go(to)
     } else setPicked(to)
+  }
+
+  /** The line picks without moving: the strip says what any move takes, one plain step too. */
+  function scrub(to: number) {
+    if (to < 0 || to > steps.length) return
+    setPicked(to === cursor ? null : to)
   }
 
   function name(index: number, text: string): Promise<void> {
@@ -194,6 +210,11 @@ export function HistoryDialog({
     setPicked(null)
   }
 
+  const switchView = (next: HistoryViewName) => {
+    if (next === 'line') setTidying(false)
+    setView(next)
+  }
+
   const close = () => {
     setPicked(null)
     setTidying(false)
@@ -215,6 +236,9 @@ export function HistoryDialog({
     } else if (!e.ctrlKey && !e.metaKey && !e.shiftKey && letter === 't' && letters && canTidy(history)) {
       e.preventDefault()
       toggleTidy()
+    } else if (!e.ctrlKey && !e.metaKey && !e.shiftKey && letter === 'l' && letters && steps.length > 0) {
+      e.preventDefault()
+      switchView(view === 'list' ? 'line' : 'list')
     }
   })
   useEffect(() => {
@@ -231,6 +255,7 @@ export function HistoryDialog({
       : HISTORY_KEEP_DAYS
   const taking = tidy ? recipes.filter((recipe) => tidy.counts[recipe] > 0) : []
   const tKey = keyHint('T', letters)
+  const lKey = keyHint('L', letters)
 
   return (
     <Modal
@@ -240,22 +265,41 @@ export function HistoryDialog({
       closeLabel={m.close()}
       meta={m.history_hint()}
       actions={
-        preview &&
-        canTidy(history) && (
-          <Button
-            className={`-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px] ${tidying ? 'border-focus bg-surface-2' : ''}`}
-            icon={<Eraser size={14} aria-hidden />}
-            label={m.history_tidy()}
-            aria-pressed={tidying}
-            onClick={toggleTidy}
-          >
-            {tKey && (
-              <span className="hidden md:inline-flex">
-                <Kbd>{tKey}</Kbd>
-              </span>
-            )}
-          </Button>
-        )
+        <>
+          {steps.length > 0 && (
+            <span className="-my-1 flex flex-none items-center gap-1.5 text-[13px]">
+              <Segmented
+                label={m.history_view()}
+                value={view}
+                options={[
+                  { value: 'list', label: m.history_view_list() },
+                  { value: 'line', label: m.history_view_line() },
+                ]}
+                onChange={switchView}
+              />
+              {lKey && (
+                <span className="hidden md:inline-flex">
+                  <Kbd>{lKey}</Kbd>
+                </span>
+              )}
+            </span>
+          )}
+          {preview && canTidy(history) && (
+            <Button
+              className={`-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px] ${tidying ? 'border-focus bg-surface-2' : ''}`}
+              icon={<Eraser size={14} aria-hidden />}
+              label={m.history_tidy()}
+              aria-pressed={tidying}
+              onClick={toggleTidy}
+            >
+              {tKey && (
+                <span className="hidden md:inline-flex">
+                  <Kbd>{tKey}</Kbd>
+                </span>
+              )}
+            </Button>
+          )}
+        </>
       }
       head={
         ((target !== null && !tidy) || error) && (
@@ -273,6 +317,7 @@ export function HistoryDialog({
                   })
                 }
                 onStay={() => setPicked(null)}
+                focusOnPick={view === 'list'}
               />
             )}
             {error && (
@@ -353,7 +398,22 @@ export function HistoryDialog({
               }
             />
           )}
-          <HistoryList history={history} now={now} picked={target} going={tidy?.going} onPick={pick} onName={name} />
+          {view === 'line' ? (
+            <HistoryLine
+              history={history}
+              now={now}
+              picked={target}
+              openRoad={openRoad}
+              onPick={scrub}
+              onAsk={() =>
+                body.current?.closest('dialog')?.querySelector<HTMLElement>('[data-strip] [data-move]')?.focus()
+              }
+              onRoad={setOpenRoad}
+              onName={name}
+            />
+          ) : (
+            <HistoryList history={history} now={now} picked={target} going={tidy?.going} onPick={pick} onName={name} />
+          )}
           {!tidy && roads.length > 0 && (
             <Roads
               roads={roads}

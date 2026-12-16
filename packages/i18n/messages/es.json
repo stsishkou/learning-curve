@@ -959,7 +959,13 @@
     }
   ],
   "history_road_failed": "Este camino ya no encaja en el plan: {reason}",
+  "history_view": "Vista",
+  "history_view_list": "Lista",
+  "history_view_line": "Línea",
+  "history_line": "El historial en una línea de días",
+  "history_line_scrub": "Punto del historial",
   "shortcut_history_tidy": "Ordenar el historial (en Historial)",
+  "shortcut_history_view": "Lista o línea (en Historial)",
   "undo_asks": [
     {
       "declarations": [

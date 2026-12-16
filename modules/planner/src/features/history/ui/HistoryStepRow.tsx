@@ -46,6 +46,10 @@ const GOING: Record<TidyRecipe, () => string> = {
   finished: m.history_going_finished,
 }
 
+/** The sign a step stands under: the point the plan is at, a step that holds others, or what it did */
+export const signOf = (step: HistoryStep, state: 'now' | 'undone' | undefined) =>
+  state === 'now' ? '●' : stepSize(step) > 1 ? '▤' : SIGN[stepKind(step)]
+
 /** What a kept point reads as: the person's name, or why the planner kept it */
 export const keptName = (step: HistoryStep) => step.name ?? (step.auto ? AUTO[step.auto]() : undefined)
 
@@ -123,7 +127,7 @@ export function HistoryStepRow({
         data-going={going}
       >
         <span aria-hidden className={`text-center ${state === 'now' ? 'text-focus' : 'text-muted'}`}>
-          {state === 'now' ? '●' : fold ? '▤' : SIGN[stepKind(step)]}
+          {signOf(step, state)}
         </span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
           {onPick ? (
