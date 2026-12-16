@@ -26,10 +26,16 @@ export interface ChangePrice {
   reports: RebalanceReport[]
 }
 
-/** Where a shown change came from: the form that opens again on **Изменить** */
-export type ShownSource = 'reschedule' | 'days-off' | 'day-off-ask'
+/**
+ * Where a shown change came from: the form that opens again on **Изменить**, or the History window, which
+ * **Отбросить** goes back to with its point still picked
+ */
+export type ShownSource = 'reschedule' | 'days-off' | 'day-off-ask' | 'history'
 
-/** Changes a form would store, drawn on the calendar before they are; `price` is absent for a move */
+/**
+ * Changes a form would store, drawn on the calendar before they are; `price` is absent for a move. A move along the
+ * history stores none: its **Применить** moves the plan to the point.
+ */
 export interface ShownChange {
   changes: PlanChange[]
   price: ChangePrice | null

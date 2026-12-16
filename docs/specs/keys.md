@@ -5,7 +5,8 @@ Reviewed: 2026-12-14 at 3c26b5e. Prefix: KEY. Why and how: `docs/rebalance-previ
 `.claude/skills/calendar-interaction/SKILL.md`.
 
 The page-level keyboard shortcuts of every page and the switch that turns the single-character ones off. Keys on a
-focused event and on a selection are in `docs/specs/event-selection.md`.
+focused event and on a selection are in `docs/specs/event-selection.md`; keys inside the History window in
+`docs/specs/history.md` (HIS-keys).
 
 ## Terms
 

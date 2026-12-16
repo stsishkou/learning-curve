@@ -445,6 +445,38 @@
   "nudge_longer": "30\u00a0minutes longer",
   "move_to": "Move",
   "move_ends_next_day": "Ends the next day, at {time}",
+  "trail_moved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Moved {count} time",
+        "countPlural=*": "Moved {count} times"
+      }
+    }
+  ],
+  "trail_back": "Back to this slot",
+  "trail_past": "already past",
+  "trail_slots": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} earlier slot",
+        "countPlural=*": "{count} earlier slots"
+      }
+    }
+  ],
   "turn_soon_back": "Hold to go earlier",
   "turn_soon_forward": "Hold to go later",
   "shortcut_move_event": "Move the focused event",
@@ -485,11 +517,13 @@
   "history_start": "Before these changes",
   "history_here": "now",
   "history_undone": "undone",
-  "history_trim": "Clear history",
-  "history_trim_confirm": "Keep only the first change and the current one? The changes between them fold into the current one, and undone ones are dropped. The plan stays as it is.",
-  "history_trim_now": "Clear",
-  "history_folded_hint": "Cleared from the history: undoing this change takes them back too",
-  "history_folded": [
+  "history_kind_moved": "{count} moved",
+  "history_kind_resized": "{count} resized",
+  "history_kind_added": "{count} added",
+  "history_kind_removed": "{count} to the trash",
+  "history_kind_done": "{count} done",
+  "history_kind_replanned": "{count} rescheduled",
+  "history_kind_review": [
     {
       "declarations": [
         "input count",
@@ -499,8 +533,481 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "+{count} earlier change",
-        "countPlural=*": "+{count} earlier changes"
+        "countPlural=one": "{count} weekly review",
+        "countPlural=*": "{count} weekly reviews"
+      }
+    }
+  ],
+  "history_kind_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} course added",
+        "countPlural=*": "{count} courses added"
+      }
+    }
+  ],
+  "history_kind_setting": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} setting",
+        "countPlural=*": "{count} settings"
+      }
+    }
+  ],
+  "history_kind_other": "{count} other",
+  "history_kind_unlisted": "{count} not listed",
+  "history_changes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} change",
+        "countPlural=*": "{count} changes"
+      }
+    }
+  ],
+  "history_fold": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} change: {digest}",
+        "countPlural=*": "{count} changes: {digest}"
+      }
+    }
+  ],
+  "history_fold_hint": "Undoing this step takes them all back",
+  "history_fold_unlisted": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} earlier change, not listed",
+        "countPlural=*": "{count} earlier changes, not listed"
+      }
+    }
+  ],
+  "history_with_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label}, with {count} earlier change",
+        "countPlural=*": "{label}, with {count} earlier changes"
+      }
+    }
+  ],
+  "history_this_week": "This week",
+  "history_week_dates": "{from} – {to}",
+  "history_week_note": "“{note}”",
+  "history_tag_detour": "detour",
+  "history_tag_detour_hint": "The plan ended where it began: these changes cancel out",
+  "history_auto_replan": "Before rescheduling",
+  "history_auto_update": "Before an update",
+  "history_auto_app": "Before a change from a calendar app",
+  "history_name_action": "Name this point",
+  "history_rename": "Rename the point: {name}",
+  "history_name_placeholder": "Name, then Enter",
+  "history_name_field": "Name of this point; an empty one takes it off",
+  "history_kept_full": "There are {count} kept points already, the most there can be. Take the name off one to name this point.",
+  "history_back": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Going back takes {count} change with it: {digest}.",
+        "countPlural=*": "Going back takes {count} changes with it: {digest}."
+      }
+    }
+  ],
+  "history_forward": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Going forward brings {count} change back: {digest}.",
+        "countPlural=*": "Going forward brings {count} changes back: {digest}."
+      }
+    }
+  ],
+  "history_reopens": "Sessions marked done become open again.",
+  "history_untrashes": "What went to the trash comes back.",
+  "history_move_there": "Move the plan there",
+  "history_show_nothing": "No event changes its time: there is nothing to show on the calendar.",
+  "history_fold_here": "Fold up to here",
+  "history_fold_here_hint": "The plan stays as it is: the changes after this point become one step",
+  "history_fold_forgets": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Folding up to here also means the {count} step you tidied away can’t be put back.",
+        "countPlural=*": "Folding up to here also means the {count} steps you tidied away can’t be put back."
+      }
+    }
+  ],
+  "history_stay": "Stay",
+  "history_tidy": "Tidy",
+  "history_tidy_kept": "Kept points (⚑) and the step the plan stands on stay. The plan stays as it is.",
+  "history_recipe_detours": "Detours",
+  "history_recipe_detours_hint": "Runs of changes that ended where they began. Nothing is lost.",
+  "history_recipe_fidgets": "Fidgeting",
+  "history_recipe_fidgets_hint": "Touches of one event within {minutes}\u00a0min of each other: the last one stays.",
+  "history_recipe_undone": "Undone steps",
+  "history_recipe_undone_hint": "What you took back and never redid.",
+  "history_recipe_weeks": "Earlier weeks",
+  "history_recipe_weeks_hint": "One step a week: it holds the week’s changes and says how many.",
+  "history_recipe_finished": "Finished courses",
+  "history_recipe_finished_hint": "Steps of finished courses join the step after them.",
+  "history_going_fidgets": "fidgeting",
+  "history_going_weeks": "into its week",
+  "history_going_finished": "finished course",
+  "history_tidy_total": [
+    {
+      "declarations": [
+        "input to",
+        "local toPlural = to: plural"
+      ],
+      "selectors": [
+        "toPlural"
+      ],
+      "match": {
+        "toPlural=one": "{from} → {to} step",
+        "toPlural=*": "{from} → {to} steps"
+      }
+    }
+  ],
+  "history_tidy_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Tidy {count} step",
+        "countPlural=*": "Tidy {count} steps"
+      }
+    }
+  ],
+  "history_tidy_replaces": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Tidying again means the {count} step tidied away last time can’t be put back.",
+        "countPlural=*": "Tidying again means the {count} steps tidied away last time can’t be put back."
+      }
+    }
+  ],
+  "history_cleared": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Tidied away {count} step.",
+        "countPlural=*": "Tidied away {count} steps."
+      }
+    }
+  ],
+  "history_cleared_days": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "They can be put back for {days} more day.",
+        "daysPlural=*": "They can be put back for {days} more days."
+      }
+    }
+  ],
+  "history_put_back": "Put them back",
+  "history_nothing_to_put_back": "Nothing to put back: another window already put them back.",
+  "history_stale": "The plan changed in another window; look again.",
+  "history_findings": "What the steps say",
+  "history_findings_few": "The steps say nothing yet: too few changes are listed with their details.",
+  "history_findings_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} finding",
+        "countPlural=*": "{count} findings"
+      }
+    }
+  ],
+  "history_finding_show": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Show {count} step",
+        "countPlural=*": "Show the {count} steps"
+      }
+    }
+  ],
+  "history_finding_hide": "Hide the steps",
+  "history_finding_weekday": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "Sunday",
+        "weekday=1": "Monday",
+        "weekday=2": "Tuesday",
+        "weekday=3": "Wednesday",
+        "weekday=4": "Thursday",
+        "weekday=5": "Friday",
+        "weekday=6": "Saturday",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "history_finding_part": [
+    {
+      "declarations": [
+        "input part"
+      ],
+      "selectors": [
+        "part"
+      ],
+      "match": {
+        "part=morning": "morning",
+        "part=day": "afternoon",
+        "part=evening": "evening",
+        "part=*": "{part}"
+      }
+    }
+  ],
+  "history_finding_slot": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{day} {part} isn’t working: you moved {count} session out of it",
+        "countPlural=*": "{day} {part} isn’t working: you moved {count} sessions out of it"
+      }
+    }
+  ],
+  "history_finding_longer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "“{name}” needs more time: you made {count} of its sessions longer",
+        "countPlural=*": "“{name}” needs more time: you made {count} of its sessions longer"
+      }
+    }
+  ],
+  "history_finding_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} detour from {time} on: {changes}, and the plan stayed as it was",
+        "countPlural=*": "{count} detours from {time} on: {changes}, and the plan stayed as it was"
+      }
+    }
+  ],
+  "history_finding_study_time": "Set the study time",
+  "history_finding_reschedule": "Reschedule the course",
+  "history_roads": "Roads not taken",
+  "history_roads_hint": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Changes you undid and then replaced with others. Each road is kept for {days}\u00a0day.",
+        "daysPlural=*": "Changes you undid and then replaced with others. Each road is kept for {days}\u00a0days."
+      }
+    }
+  ],
+  "history_road_walk": "Walk it again",
+  "history_road_forget": "Forget",
+  "history_road_walk_ask": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This makes {count} change to the plan: {digest}.",
+        "countPlural=*": "This makes {count} changes to the plan: {digest}."
+      }
+    }
+  ],
+  "history_road_walk_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Make {count} change",
+        "countPlural=*": "Make {count} changes"
+      }
+    }
+  ],
+  "history_road_failed": "This road no longer fits the plan: {reason}",
+  "history_view": "View",
+  "history_view_list": "List",
+  "history_view_line": "Line",
+  "history_line": "The history as a line of days",
+  "history_line_scrub": "Point in the history",
+  "history_line_crowded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} change on {day}",
+        "countPlural=*": "{count} changes on {day}"
+      }
+    }
+  ],
+  "history_legend": "What the marks mean",
+  "history_legend_change": "change",
+  "history_legend_fold": "holds several",
+  "history_legend_kept": "kept point",
+  "history_legend_road": "road not taken",
+  "shortcut_history_tidy": "Tidy the history (in History)",
+  "shortcut_history_view": "List or line (in History)",
+  "undo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Undo takes back {count} change",
+        "countPlural=*": "Undo takes back {count} changes"
+      }
+    }
+  ],
+  "redo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Redo brings back {count} change",
+        "countPlural=*": "Redo brings back {count} changes"
       }
     }
   ],
@@ -519,6 +1026,7 @@
   "history_unfinished": "Continues next time: {name}",
   "history_skipped": "Day skipped: {name}",
   "history_moved": "Moved: {name}",
+  "history_resized": "Resized: {name}",
   "history_pulled": "Taken ahead: {name}",
   "pull_offer": [
     {
@@ -1239,9 +1747,9 @@
   "help_grid_title": "Moving events",
   "help_grid": "Drag an event to another time or day; drag an edge to change its length. A repeating event asks what to move: this repeat only, this and the following ones, or all of them.\nHold a dragged event at the edge of the week to go to the next or the previous one; Esc gives the drag up. The event's card moves it to any date and time.\nWith the keyboard: Alt + arrows move, Alt Shift ↑ ↓ change the length, Delete sends it to the trash. The number next to a weekday is the hours of study that day.\nSeveral at once: ⌘/Ctrl or Shift + click picks an event, Shift + drag over empty time picks what the box touches, Shift + Enter picks the focused one. Then drag one of them, press Alt + arrows or use the bar's buttons, and they all move; a repeat in a group moves alone, without asking. Esc clears the selection.",
   "help_more_title": "More actions",
-  "help_more": "In the ⋮ menu: the plan file, the calendar integrations (a dot on ⋮ means something there waits for you), the history of changes, the trash (keeps what was removed for 30\u00a0days), shifting the plan by some days, Catch up, a second time zone, your real calendar in grey behind the plan, reminders before a start, Settings (the weekly budget, the day limit, how early a reminder comes) and the list of keys.",
+  "help_more": "In the ⋮ menu: the plan file, the calendar integrations (a dot on ⋮ means something there waits for you), History (the changes by week: go back to any point, or tidy them), the trash (keeps what was removed for 30\u00a0days), shifting the plan by some days, Catch up, a second time zone, your real calendar in grey behind the plan, reminders before a start, Settings (the weekly budget, the day limit, how early a reminder comes) and the list of keys.",
   "help_history_title": "Undo and history",
-  "help_history": "Every change is a step you can take back and redo: the arrows here, Ctrl/⌘ Z and Ctrl/⌘ Shift Z. The History window (key H) returns the plan to any point; the last 100 steps are kept.",
+  "help_history": "Every change is a step you can take back and redo: the arrows here, Ctrl/⌘ Z and Ctrl/⌘ Shift Z. A step that holds several changes asks first and says how many.\nHistory (key H) lists the steps by week; an earlier week closes into one line of what it did and its review. Pick a point to see what moving the plan there takes, then move it, show it on the calendar first, fold the steps after it into one, or stay. L shows the same steps on a line of days.\nName a point (⚑) to keep it: tidying and the 100-step limit leave it alone. Tidy (key T) takes detours, fidgeting, undone steps, earlier weeks or finished courses, struck out before they go, and Put them back brings them back for 30\u00a0days. Roads not taken, changes you undid and then replaced, are kept as long and can be walked again. From 20 changes on, the window also says what they show.",
   "help_next_title": "Now and next",
   "help_next": "The session going on now, or the next one with a countdown. Start in focus opens a page with a stopwatch and starts it: Finish marks the session done and logs the time it really took. Mark done marks a session of today done, asking the time it took.\nToday lists every event of the day with its state. The circle on the left marks a session not done yet as done, also asking the time; a session has its own focus button, and ⋮ skips it or moves it to the next free slot. A skipped session is no longer open work but counts as not done.",
   "help_budget_title": "Week: budget and goals",

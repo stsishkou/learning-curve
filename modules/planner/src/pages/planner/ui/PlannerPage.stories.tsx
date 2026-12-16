@@ -12,6 +12,8 @@ import {
   editedUids,
   emptyHistory,
   emptyTrash,
+  foldTo,
+  forgetRoad,
   freeSlots,
   groupOf,
   historyEdits,
@@ -19,21 +21,23 @@ import {
   historyView,
   isSession,
   mondayOf,
+  nameStep,
   nowMinsk,
   occurrences,
   parseLocal,
   parsePlanId,
   PERSONAL_CALENDAR,
   planWithDay,
+  putBack,
   recordChange,
   restMinutes,
   startOfDay,
   startOfMonth,
   toLocalString,
   toMinsk,
+  tidy,
   trashOf,
   travel,
-  trimHistory,
   ymd,
   type Occurrence,
   type Plan,
@@ -46,6 +50,7 @@ import {
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
 import { restRatio } from '@lc/plan-domain/insights'
+import { travelOutcome } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
 import {
@@ -81,10 +86,13 @@ const elsewhere: { write: ((change: PlanChange, quiet?: boolean) => void) | null
 
 function Host({
   seed = [],
+  fold,
   keeps = false,
   ...props
 }: ComponentProps<typeof PlannerPage> & {
   seed?: PlanChange[]
+  /** Folds the seeded steps after this point into the last one, as a tidy or Fold up to here does */
+  fold?: number
   /** Stores what the page sends, as a server does, with a revision that moves with each write */
   keeps?: boolean
 }) {
@@ -92,18 +100,20 @@ function Host({
   const base = hostPlan.view.plan
   const [search, setSearch] = useState(url.search)
   // Changes stored before the page opened, as another client (the Mac app) may have made them.
-  const [history, setHistory] = useState(() =>
-    seed.reduce((steps, change) => {
+  const [history, setHistory] = useState(() => {
+    const seeded = seed.reduce((steps, change) => {
       const before = historyEdits(steps)
       return recordChange(steps, applyEdits(base, before).plan, change, applyChange(base, before, change))
-    }, emptyHistory()),
-  )
+    }, emptyHistory())
+    return fold === undefined ? seeded : foldTo(seeded, fold)
+  })
   // Read and written at once, as a server's store is: a change the reducer refuses is refused, and nothing is kept.
   const held = useRef(history)
   const keep = (next: PlanHistory) => {
     held.current = next
     setHistory(next)
   }
+  const planAt = (steps: PlanHistory) => applyEdits(base, historyEdits(steps)).plan
   const [writes, setWrites] = useState(0)
   const written = useRef(0)
   const store = (changes: readonly PlanChange[], quiet = false) => {
@@ -165,10 +175,38 @@ function Host({
         travel: async (cursor) => {
           await hostPlan.travel(cursor)
           keep(travel(held.current, cursor))
+          return 'stored'
         },
-        trimHistory: async () => {
-          await hostPlan.trimHistory()
-          keep(trimHistory(held.current))
+        previewTravel: async (cursor) => {
+          await hostPlan.previewTravel(cursor)
+          return { preview: travelOutcome(planAt(held.current), planAt(travel(held.current, cursor))) }
+        },
+        tidyHistory: async (recipes) => {
+          await hostPlan.tidyHistory(recipes)
+          keep(tidy(held.current, recipes, [], Date.now()))
+          return 'stored'
+        },
+        putBackHistory: async () => {
+          await hostPlan.putBackHistory()
+          const back = putBack(held.current, Date.now())
+          if (!back) throw new Error('Nothing to put back')
+          keep(back)
+        },
+        nameStep: async (index, name) => {
+          await hostPlan.nameStep(index, name)
+          const named = nameStep(held.current, index, name)
+          if (!named) throw new Error('This step cannot be named')
+          keep(named)
+          return 'stored'
+        },
+        foldHistory: async (cursor) => {
+          await hostPlan.foldHistory(cursor)
+          keep(foldTo(held.current, cursor))
+          return 'stored'
+        },
+        forgetRoad: async (id) => {
+          await hostPlan.forgetRoad(id)
+          keep(forgetRoad(held.current, id))
         },
       }}
       url={{
@@ -194,6 +232,15 @@ const viewOf = (access: PlanAccess, edited: readonly string[]): PlanView => ({
 })
 // A fresh spy per story, so one story's calls never count in another's.
 const urlAt = (search: PlannerSearch): PlannerUrl => ({ search, onSearchChange: fn() })
+/** The history calls of a host whose story does not look at the history */
+const historyCalls = () => ({
+  previewTravel: fn(async () => ({ preview: travelOutcome(fixturePlan, fixturePlan) })),
+  tidyHistory: fn(async () => 'stored' as const),
+  putBackHistory: fn(async () => {}),
+  nameStep: fn(async () => 'stored' as const),
+  foldHistory: fn(async () => 'stored' as const),
+  forgetRoad: fn(async () => {}),
+})
 
 const meta = {
   title: 'Planner/Page/PlannerPage',
@@ -209,8 +256,8 @@ const meta = {
       view: viewOf('owner', fixtureEdited),
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
     },
     url: urlAt({ week: ymd(fixtureWeek) }),
     slots: { commands: [{ id: 'host', group: 'Host', label: 'A command the host adds', run: fn() }] },
@@ -459,8 +506,8 @@ export const ReadOnly: Story = {
       view: viewOf('reader', []),
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
     },
   },
 }
@@ -669,8 +716,8 @@ const keepingIn = (changeAll: (changes: readonly PlanChange[]) => Promise<void>)
   view: viewOf('owner', fixtureEdited),
   change: fn(async () => {}),
   changeAll,
-  travel: fn(async () => {}),
-  trimHistory: fn(async () => {}),
+  travel: fn(async () => 'stored' as const),
+  ...historyCalls(),
 })
 const keptOther = fn(async (_changes: readonly PlanChange[]) => {})
 const keptOtherNamed = fn(async (_changes: readonly PlanChange[]) => {})
@@ -1018,8 +1065,8 @@ const stoppedHost = (change: (change: PlanChange) => Promise<void>) => ({
   view: { ...viewOf('owner', fixtureEdited), plan: stoppedPlan },
   change,
   changeAll: fn(async () => {}),
-  travel: fn(async () => {}),
-  trimHistory: fn(async () => {}),
+  travel: fn(async () => 'stored' as const),
+  ...historyCalls(),
 })
 const stoppedRoot = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
 const unfinishedRow = async (canvas: HTMLElement) => within(canvas).findByRole('region', { name: m.unfinished_row() })
@@ -1716,8 +1763,8 @@ export const AnEventFromLastWeekIsStillShown: Story = {
       view: { ...viewOf('owner', fixtureEdited), plan: awayPlan },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
     },
   },
   play: async ({ canvasElement }) => {
@@ -1749,8 +1796,8 @@ export const AsksAboutASickLeaveThatEnded: Story = {
       },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
     },
   },
   play: async ({ args, canvasElement }) => {
@@ -1853,8 +1900,8 @@ export const PickingShowsTheBarInPlaceWithLabels: Story = {
       view: { ...viewOf('owner', fixtureEdited), plan: labelledPlan },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
     },
   },
   play: async ({ canvasElement }) => {
@@ -1984,8 +2031,8 @@ export const ASecondMoveWaitsForTheSave: Story = {
       view: viewOf('owner', fixtureEdited),
       change: slowly,
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
-      trimHistory: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
     },
   },
   play: async ({ canvasElement }) => {
@@ -2093,6 +2140,57 @@ export const UndoClearsTheSelection: Story = {
     await userEvent.click(undo)
     await expect(args.plan.travel).toHaveBeenCalledWith(0)
     await waitFor(() => expect(selectionBar(canvasElement)).toBeNull())
+  },
+}
+
+/**
+ * Undo of a step that holds another asks once in the undo bar, from the toolbar's arrow and from Ctrl+Z alike, and
+ * Cancel leaves the plan where it is. Redo of it asks the same way. Undo and redo of a plain step are made at once (R6).
+ */
+export const UndoOfAFoldAsks: Story = {
+  globals: DESKTOP,
+  render: (args) => (
+    <Host
+      {...args}
+      seed={[
+        { type: 'plan.budget', hours: 10 },
+        { type: 'plan.budget', hours: 11 },
+        { type: 'plan.budget', hours: 12 },
+      ]}
+      fold={1}
+    />
+  ),
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement)
+    const asks = m.undo_asks({ count: 2 })
+    const toolbar = page.getByRole('group', { name: m.history() })
+    await userEvent.click(within(toolbar).getByRole('button', { name: m.undo() }))
+    const asked = await page.findByText(asks)
+    const bar = asked.parentElement
+    if (!bar) throw new Error('no undo bar')
+    await userEvent.click(within(bar).getByRole('button', { name: m.cancel() }))
+    await waitFor(() => expect(page.queryByText(asks)).toBeNull())
+    await userEvent.keyboard('{Control>}z{/Control}')
+    const askedAgain = await page.findByText(asks)
+    const again = askedAgain.parentElement
+    if (!again) throw new Error('no undo bar')
+    await expect(args.plan.travel).not.toHaveBeenCalled()
+    await userEvent.click(within(again).getByRole('button', { name: m.undo() }))
+    await expect(args.plan.travel).toHaveBeenCalledWith(1)
+    await waitFor(() => expect(page.queryByText(asks)).toBeNull())
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await expect(args.plan.travel).toHaveBeenLastCalledWith(0)
+    await expect(page.queryByText(asks)).toBeNull()
+
+    await userEvent.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
+    await expect(args.plan.travel).toHaveBeenLastCalledWith(1)
+    await userEvent.click(within(toolbar).getByRole('button', { name: m.redo() }))
+    const redoAsked = await page.findByText(m.redo_asks({ count: 2 }))
+    const redoBar = redoAsked.parentElement
+    if (!redoBar) throw new Error('no undo bar')
+    await expect(args.plan.travel).toHaveBeenCalledTimes(3)
+    await userEvent.click(within(redoBar).getByRole('button', { name: m.redo() }))
+    await expect(args.plan.travel).toHaveBeenLastCalledWith(2)
   },
 }
 
@@ -2224,8 +2322,8 @@ const asking = (plan: Plan) => {
     view: { ...viewOf('owner', fixtureEdited), plan },
     change,
     changeAll,
-    travel: fn(async () => {}),
-    trimHistory: fn(async () => {}),
+    travel: fn(async () => 'stored' as const),
+    ...historyCalls(),
   }
   return { host, change, changeAll }
 }
@@ -2500,6 +2598,97 @@ export const AShownChangeStandsBesideTheGrid: Story = {
     const shown = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
     if (!shown) throw new Error('no side')
     await userEvent.click(within(shown).getByRole('button', { name: m.timeline_discard() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+  },
+}
+
+const [goesBack, goesToo] = fixturePlan.events.filter(
+  (e) => isSession(e) && !e.rrule && e.start >= ymd(fixtureWeek + DAY) && e.start < ymd(fixtureWeek + 5 * DAY),
+)
+const hoursLater = (e: PlanEvent | undefined, hours: number): PlanChange => ({
+  type: 'event.patch',
+  uid: e?.uid ?? '',
+  patch: {
+    start: toLocalString(parseLocal(e?.start ?? '') + hours * HOUR),
+    end: toLocalString(parseLocal(e?.end ?? '') + hours * HOUR),
+  },
+})
+
+/**
+ * A move along the history of more than one change is shown before it is made: from the History window it stands
+ * beside the grid as a change from a form does, with the sessions it moves and the event it takes away. Discard goes
+ * back to the window with the point still picked; Apply moves the plan there and stores nothing else. A move over two
+ * changes of settings moves no event: nothing is shown, and the strip says so.
+ */
+export const AMoveAlongTheHistoryIsShownFirst: Story = {
+  globals: DESKTOP,
+  render: (args) => (
+    <Host
+      {...args}
+      seed={[
+        hoursLater(goesBack, 1),
+        hoursLater(goesToo, 2),
+        {
+          type: 'event.add',
+          event: {
+            calendar: PERSONAL_CALENDAR,
+            title: 'Call',
+            description: '',
+            start: `${ymd(fixtureWeek + 2 * DAY)}T19:00`,
+            end: `${ymd(fixtureWeek + 2 * DAY)}T20:00`,
+            availability: 'busy',
+          },
+        },
+        hoursLater(goesBack, 3),
+        { type: 'plan.budget', hours: 10 },
+        { type: 'plan.budget', hours: 11 },
+      ]}
+    />
+  ),
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.keyboard('h')
+    const dialog = await body.findByRole('dialog', { name: m.history() })
+    const beforeSettings = dialog.querySelector<HTMLElement>('[data-step="3"] button')
+    if (!beforeSettings) throw new Error('no step before the settings')
+    await userEvent.click(beforeSettings)
+    await userEvent.click(within(dialog).getByRole('button', { name: m.reschedule_show() }))
+    await expect(args.plan.previewTravel).toHaveBeenCalledWith(4)
+    const said = () => canvasElement.ownerDocument.querySelector('[data-strip] [role="status"]')
+    await waitFor(() => expect(said()).toHaveTextContent(m.history_show_nothing()))
+    await expect(within(dialog).queryByRole('button', { name: m.reschedule_show() })).toBeNull()
+    await expect(canvasElement.querySelector('[data-preview]')).toBeNull()
+
+    const first = dialog.querySelector<HTMLElement>('[data-step="0"] button')
+    if (!first) throw new Error('no first step')
+    await userEvent.click(first)
+    await userEvent.click(within(dialog).getByRole('button', { name: m.reschedule_show() }))
+    await expect(args.plan.previewTravel).toHaveBeenCalledWith(1)
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(side.querySelector(`[data-change-row="${CSS.escape(goesToo?.uid ?? '')}"]`)).not.toBeNull()
+    await expect(within(side).getByText('Call')).toBeVisible()
+    await expect(canvasElement.querySelector(`[data-proposed="${CSS.escape(goesToo?.uid ?? '')}"]`)).not.toBeNull()
+    await expect(within(side).queryByRole('button', { name: m.preview_edit() })).toBeNull()
+
+    await userEvent.click(within(side).getByRole('button', { name: m.timeline_discard() }))
+    const again = await body.findByRole('dialog', { name: m.history() })
+    await expect(again.querySelector('[data-strip]')).not.toBeNull()
+    await userEvent.click(within(again).getByRole('button', { name: m.reschedule_show() }))
+    const shown = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no side')
+      return found
+    })
+    await expect(args.plan.travel).not.toHaveBeenCalled()
+    await userEvent.click(within(shown).getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.plan.travel).toHaveBeenCalledWith(1)
     await waitFor(() => expect(canvasElement.querySelector('[data-preview]')).toBeNull())
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
     await expect(args.plan.changeAll).not.toHaveBeenCalled()

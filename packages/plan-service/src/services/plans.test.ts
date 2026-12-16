@@ -154,22 +154,53 @@ test('travel to 0 undoes every step and travel back redoes them', async () => {
   expect(stored.plan.meta.title).toBe('Two')
 })
 
-test('trimHistory keeps the first and the current step', async () => {
+test('a tidy keeps the plan, and its steps come back under a change made since; a reader may not tidy', async () => {
   const ports = createMemoryPorts()
   const { plans } = createPlanServices(ports)
-  for (const title of ['One', 'Two', 'Three']) {
+  for (const title of ['One', 'Two', 'One', 'Three']) {
     // oxlint-disable-next-line no-await-in-loop -- each change is a step of its own, in this order
     value(await plans.apply(LOCAL_ACTOR, [rename(title)]))
   }
-  const trimmed = value(await plans.trimHistory(LOCAL_ACTOR))
-  expect(trimmed.history.cursor).toBe(2)
-  expect(trimmed.history.steps.map((step) => [step.subject, step.folded])).toEqual([
-    ['One', undefined],
-    ['Three', 1],
-  ])
-  expect(trimmed.plan.meta.title).toBe('Three')
+  const before = await storedPlan(ports)
+  const tidied = value(await plans.tidyHistory(LOCAL_ACTOR, ['detours']))
+  expect(tidied.history.steps.map((step) => step.subject)).toEqual(['One', 'Three'])
+  expect(tidied.history.cleared).toMatchObject({ count: 2 })
   const stored = await storedPlan(ports)
-  expect(stored.history.steps).toHaveLength(2)
+  expect(stored.plan).toEqual(before.plan)
+  expect(stored.edits).toEqual(before.edits)
+
+  value(await plans.apply(LOCAL_ACTOR, [rename('Four')]))
+  const back = value(await plans.putBackHistory(LOCAL_ACTOR))
+  expect(back.history.steps.map((step) => step.subject)).toEqual(['One', 'Two', 'One', 'Three', 'Four'])
+  expect(back.history.cursor).toBe(5)
+  expect(back.plan.meta.title).toBe('Four')
+
+  const someone: Actor = { kind: 'person', userId: parseUserId('someone') }
+  const shared = createPlanServices({ ...ports, host: { writable: () => true, publicPlan: DEFAULT_PLAN } }).plans
+  expect(await shared.tidyHistory(someone, ['detours'])).toEqual(fail({ kind: 'forbidden' }))
+})
+
+test('an update keeps the point before it, and a move previewed answers the plan there, stores nothing and is refused once the plan moved on', async () => {
+  const ports = createMemoryPorts()
+  const { plans } = createPlanServices(ports)
+  value(await plans.apply(LOCAL_ACTOR, [rename('Before')]))
+  const patched: PlanChange = { type: 'event.patch', uid: FIRST, patch: { title: 'Patched' } }
+  const updated = value(await plans.apply(LOCAL_ACTOR, [rename('A'), patched, rename('B')]))
+  expect(updated.history.steps.map((step) => step.auto)).toEqual(['update', undefined, undefined, undefined])
+
+  const stored = await storedPlan(ports)
+  const { preview, over } = value(await plans.historyPreview(LOCAL_ACTOR, 1))
+  expect(preview.after.meta.title).toBe('Before')
+  expect(preview.diff.changed.map(({ before, after }) => [before.title, after.title])).toEqual([
+    ['Patched', fixtureBase.events.find((e) => e.uid === FIRST)?.title],
+  ])
+  expect(await storedPlan(ports)).toEqual(stored)
+
+  const written = value(await plans.apply(LOCAL_ACTOR, [rename('Elsewhere')]))
+  expect(await plans.travel(LOCAL_ACTOR, 1, over)).toEqual(fail({ kind: 'stale' }))
+  expect(await plans.foldHistory(LOCAL_ACTOR, 1, over)).toEqual(fail({ kind: 'stale' }))
+  const kept = await storedPlan(ports)
+  expect(kept.revision).toBe(written.revision)
 })
 
 test('rebuild keeps the history and reports edits for events that no longer exist', async () => {
@@ -191,16 +222,23 @@ test('rebuild keeps the history and reports edits for events that no longer exis
   expect(after.plan).toEqual(rebuilt.view.plan)
 })
 
-test('rebuild purges what has outstayed the trash', async () => {
+test('an undo and a rebuild purge what has outstayed the trash and keep the history', async () => {
   let now = NOW
   const ports: PlanPorts = { ...createMemoryPorts(), clock: { now: () => now } }
   const { plans } = createPlanServices(ports)
-  value(await plans.apply(LOCAL_ACTOR, [{ type: 'event.remove', uid: FIRST }]))
+  value(await plans.apply(LOCAL_ACTOR, [{ type: 'event.remove', uid: FIRST }, rename('After'), rename('Tidied')]))
+  now = NOW + 25 * DAY
+  value(await plans.travel(LOCAL_ACTOR, 2))
+  value(await plans.tidyHistory(LOCAL_ACTOR, ['undone']))
   now = NOW + 31 * DAY
+  expect(value(await plans.travel(LOCAL_ACTOR, 1)).history.steps).toHaveLength(2)
   const rebuilt = value(await plans.rebuild(LOCAL_ACTOR))
+  expect(rebuilt.view.history.steps).toHaveLength(2)
   expect(rebuilt.view.trash.events).toEqual([])
   const stored = await storedPlan(ports)
   expect(stored.edits.removed.events).toEqual({ [FIRST]: null })
+  value(await plans.travel(LOCAL_ACTOR, 2))
+  expect(value(await plans.putBackHistory(LOCAL_ACTOR)).history.steps).toHaveLength(3)
 })
 
 test('the date of the plan moves only with its content', async () => {
@@ -259,7 +297,7 @@ test('on a read-only host every write is forbidden and the revision is null', as
 
   expect(await plans.apply(LOCAL_ACTOR, [rename('X')])).toEqual(forbidden)
   expect(await plans.travel(LOCAL_ACTOR, 0)).toEqual(forbidden)
-  expect(await plans.trimHistory(LOCAL_ACTOR)).toEqual(forbidden)
+  expect(await plans.tidyHistory(LOCAL_ACTOR, ['detours'])).toEqual(forbidden)
   expect(await plans.rebuild(LOCAL_ACTOR)).toEqual(forbidden)
   expect(await library.save(LOCAL_ACTOR, { name: 'A', plan: fixtureBase })).toEqual(forbidden)
   expect(await library.rename(LOCAL_ACTOR, 'plan-a', 'B')).toEqual(forbidden)
@@ -309,7 +347,7 @@ test('apply and travel tell afterSave once they saved; a write that fails does n
   value(await plans.travel(LOCAL_ACTOR, 0))
   expect(afterSave.mock.calls).toEqual([[LOCAL_ACTOR], [LOCAL_ACTOR]])
 
-  value(await plans.trimHistory(LOCAL_ACTOR))
+  value(await plans.tidyHistory(LOCAL_ACTOR, ['detours']))
   value(await plans.rebuild(LOCAL_ACTOR))
   await plans.apply(LOCAL_ACTOR, [{ type: 'event.remove', uid: 'none' }])
   ports.conflictsLeft = 2

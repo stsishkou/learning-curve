@@ -1,17 +1,25 @@
 import {
+  KEPT_LIMIT,
+  afterPurge,
   applyChange,
   applyEdits,
   editedUids,
   emptyHistory,
+  foldTo,
+  forgetRoad,
   historyEdits,
   historyView,
   inSync,
+  nameStep,
+  purgeHistory,
   purgeTrash,
+  putBack,
   recordChange,
   reviseEvents,
+  tidy,
   trashOf,
   travel,
-  trimHistory,
+  withKeys,
   type Plan,
   type PlanAccess,
   type PlanChange,
@@ -21,8 +29,10 @@ import {
   type PlanView,
   type Revisions,
   type StepSource,
+  type TidyRecipe,
 } from '@lc/plan-domain'
-import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
+import { courseFinishes } from '@lc/plan-domain/insights'
+import { previewUpdate, travelOutcome, type UpdatePreview } from '@lc/plan-domain/protocol'
 
 import { mustOwn } from '../access'
 import type { Actor } from '../actor'
@@ -52,6 +62,13 @@ export interface ApplyOptions {
   readonly over?: PlanRevision | undefined
 }
 
+/** What moving the plan to a point of its history would do, with the revision of the plan it was worked out on. */
+export interface TravelPreview {
+  readonly preview: UpdatePreview
+  /** For `travel` to be made over: a plan written since answers `stale` */
+  readonly over: PlanRevision
+}
+
 /**
  * The plan of the actor a call is made for: a person's first own plan, or the host's public plan for anyone else.
  * No plan id crosses it. Every method can answer `signed-out` (nobody is signed in and no plan is public) or
@@ -79,10 +96,42 @@ export interface PlanService {
   ) => Promise<Result<PlanView, PlanFailure>>
   /** What the changes would do to the plan; nothing is stored, so a reader may ask too. */
   readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<UpdatePreview, PlanFailure>>
-  /** Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. */
-  readonly travel: (actor: Actor, cursor: number) => Promise<Result<PlanView, PlanFailure>>
-  /** Keeps the ends of the history, the first change and the current one; the plan stays as it is. */
-  readonly trimHistory: (actor: Actor) => Promise<Result<PlanView, PlanFailure>>
+  /**
+   * Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. With `over`,
+   * the revision a preview of the move was worked out on, a plan written since answers `stale`, storing nothing.
+   */
+  readonly travel: (actor: Actor, cursor: number, over?: PlanRevision) => Promise<Result<PlanView, PlanFailure>>
+  /**
+   * What moving the plan to `cursor` would do, as `preview` answers it: the plan there and how it differs from the plan
+   * now, with the revision it was worked out on. Nothing is stored, so a reader may ask too.
+   */
+  readonly historyPreview: (actor: Actor, cursor: number) => Promise<Result<TravelPreview, PlanFailure>>
+  /**
+   * Tidies the history by `recipes`, with the courses the plan has finished; what goes can be put back. The history
+   * operations below change the history and never the plan. With `over`, the revision of the view the operation was
+   * picked on, a plan written since answers `stale`, storing nothing, as `travel` does.
+   */
+  readonly tidyHistory: (
+    actor: Actor,
+    recipes: readonly TidyRecipe[],
+    over?: PlanRevision,
+  ) => Promise<Result<PlanView, PlanFailure>>
+  /** Puts the steps of the last tidy back under the ones recorded since: `invalid` when there is nothing to put back. */
+  readonly putBackHistory: (actor: Actor) => Promise<Result<PlanView, PlanFailure>>
+  /**
+   * Names the step at `index` a kept point; an empty name takes the name off. `invalid` for no such step, or when every
+   * kept point already has a name.
+   */
+  readonly nameHistoryStep: (
+    actor: Actor,
+    index: number,
+    name: string,
+    over?: PlanRevision,
+  ) => Promise<Result<PlanView, PlanFailure>>
+  /** Folds the applied steps after `cursor` into the current one, so that undoing it goes back to `cursor`. */
+  readonly foldHistory: (actor: Actor, cursor: number, over?: PlanRevision) => Promise<Result<PlanView, PlanFailure>>
+  /** Forgets a road not taken. */
+  readonly forgetRoad: (actor: Actor, id: string) => Promise<Result<PlanView, PlanFailure>>
   /**
    * Regenerates the plan from its stored base and edits, purges what has outstayed the trash and keeps the history:
    * what `pnpm run plan` runs. `orphans` are the edited events the schedule no longer has.
@@ -115,9 +164,12 @@ const viewOf = (
   access,
   edited: editedUids(plan.edits),
   trash: trashOf(plan.base, plan.edits, now),
-  history: historyView(historyFor(plan.history, plan.edits)),
+  history: historyView(purgeHistory(historyFor(plan.history, plan.edits), now)),
   revision: plan.revision,
 })
+
+/** The history as it is stored: without what has outstayed the 30 days, and with every step's key. */
+const toStore = (history: PlanHistory, now: number): PlanHistory => withKeys(purgeHistory(history, now))
 
 const invalid = (index: number, err: unknown): PlanFailure => ({
   kind: 'invalid',
@@ -166,10 +218,13 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     const kept = purgeTrash(stored.base, edits, now)
     const result = applyEdits(stored.base, kept)
     const plan = dated(result.plan, stored.plan)
-    const saved = await ports.plans.save(stored.id, { edits: kept, history, plan }, stored.revision)
+    // A move along the history lands on a snapshot taken before the purge: kept as it was, the history would no
+    // longer describe the edits saved, and the next read would start it again.
+    const next = toStore(afterPurge(history, edits, kept), now)
+    const saved = await ports.plans.save(stored.id, { edits: kept, history: next, plan }, stored.revision)
     if (!saved.ok) return fail({ kind: 'conflict' })
     await revised(stored.id, plan)
-    const view = viewOf({ ...stored, edits: kept, history, plan, revision: saved.value }, 'owner', now)
+    const view = viewOf({ ...stored, edits: kept, history: next, plan, revision: saved.value }, 'owner', now)
     return ok({ view, orphans: result.orphans })
   }
 
@@ -182,6 +237,35 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     if (!result.ok) return result
     afterSave(actor)
     return ok(result.value.view)
+  }
+
+  /**
+   * Stores the history `change` answers in place of the stored one, beside the same edits and plan. The plan does not
+   * move, so connected calendar apps have nothing to be sent. With `over`, a plan written since answers `stale`.
+   */
+  function changeHistory(
+    actor: Actor,
+    change: (history: PlanHistory, plan: Plan, now: number) => Result<PlanHistory, PlanFailure>,
+    over?: PlanRevision,
+  ): Promise<Result<PlanView, PlanFailure>> {
+    return retried(async () => {
+      const stored = await owned(actor)
+      if (!stored.ok) return stored
+      // A step's index or a tidy's preview means other steps once the history moved: the operation would not be the
+      // one picked.
+      if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
+      const { edits, plan, revision } = stored.value
+      const now = ports.clock.now()
+      const changed = change(purgeHistory(historyFor(stored.value.history, edits), now), plan, now)
+      if (!changed.ok) return changed
+      // Steps put back from a tidy hold snapshots taken before a later purge of the trash: the point the history lands
+      // on takes the edits stored, or the next read would start the history again.
+      const history = toStore(afterPurge(changed.value, historyEdits(changed.value), edits), now)
+      if (history === stored.value.history) return ok(viewOf(stored.value, 'owner', now))
+      const saved = await ports.plans.save(stored.value.id, { edits, history, plan }, revision)
+      if (!saved.ok) return fail({ kind: 'conflict' })
+      return ok(viewOf({ ...stored.value, history, revision: saved.value }, 'owner', now))
+    })
   }
 
   return {
@@ -219,7 +303,9 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
           } catch (err) {
             return fail(invalid(index, err))
           }
-          history = recordChange(history, before, change, edits, source, now)
+          // A calendar app's round is not marked: its own point stands before a run of its edits, not before each round.
+          const mark = index === 0 && changes.length > 1 && source === undefined ? 'update' : undefined
+          history = recordChange(history, before, change, edits, source, now, mark)
         }
         return store(stored.value, edits, history)
       }),
@@ -230,24 +316,59 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok(previewUpdate(opened.value.stored.plan, [...changes], ports.clock.now()))
     },
 
-    travel: (actor, cursor) =>
+    travel: (actor, cursor, over) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
+        // A step's place means another step once the history moved: the move would not be the one previewed.
+        if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
         const history = travel(historyFor(stored.value.history, stored.value.edits), cursor)
         return store(stored.value, historyEdits(history), history)
       }),
 
-    trimHistory: (actor) =>
-      retried(async () => {
-        const stored = await owned(actor)
-        if (!stored.ok) return stored
-        const { edits, plan, revision } = stored.value
-        const history = trimHistory(historyFor(stored.value.history, edits))
-        const saved = await ports.plans.save(stored.value.id, { edits, history, plan }, revision)
-        if (!saved.ok) return fail({ kind: 'conflict' })
-        return ok(viewOf({ ...stored.value, history, revision: saved.value }, 'owner', ports.clock.now()))
+    historyPreview: async (actor, cursor) => {
+      const opened = await openPlan(ports, actor)
+      if (!opened.ok) return opened
+      const { base, edits, history, plan, revision } = opened.value.stored
+      const now = ports.clock.now()
+      const moved = travel(historyFor(history, edits), cursor)
+      // Purged as `travel` stores it, so the preview is the plan the move would give.
+      const there = applyEdits(base, purgeTrash(base, historyEdits(moved), now)).plan
+      return ok({ preview: travelOutcome(plan, there), over: revision })
+    },
+
+    tidyHistory: (actor, recipes, over) =>
+      changeHistory(
+        actor,
+        (history, plan, now) => {
+          const finished = courseFinishes(plan).map((finish) => finish.calendar)
+          return ok(tidy(history, recipes, finished, now))
+        },
+        over,
+      ),
+
+    putBackHistory: (actor) =>
+      changeHistory(actor, (history, _plan, now) => {
+        const back = putBack(history, now)
+        return back ? ok(back) : fail(invalid(0, 'Nothing to put back'))
       }),
+
+    nameHistoryStep: (actor, index, name, over) =>
+      changeHistory(
+        actor,
+        (history) => {
+          const named = nameStep(history, index, name)
+          if (named) return ok(named)
+          return fail(
+            invalid(0, history.steps[index] ? `All ${KEPT_LIMIT} kept points have names already` : 'No such step'),
+          )
+        },
+        over,
+      ),
+
+    foldHistory: (actor, cursor, over) => changeHistory(actor, (history) => ok(foldTo(history, cursor)), over),
+
+    forgetRoad: (actor, id) => changeHistory(actor, (history) => ok(forgetRoad(history, id))),
 
     rebuild: (actor) =>
       retried(async () => {

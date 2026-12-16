@@ -445,6 +445,38 @@
   "nudge_longer": "30\u00a0minutos más",
   "move_to": "Mover",
   "move_ends_next_day": "Terminará al día siguiente, a las {time}",
+  "trail_moved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Movido {count} vez",
+        "countPlural=*": "Movido {count} veces"
+      }
+    }
+  ],
+  "trail_back": "Volver a este horario",
+  "trail_past": "ya pasó",
+  "trail_slots": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} horario anterior",
+        "countPlural=*": "{count} horarios anteriores"
+      }
+    }
+  ],
   "turn_soon_back": "Mantén para ir antes",
   "turn_soon_forward": "Mantén para ir después",
   "shortcut_move_event": "Mover el evento enfocado",
@@ -485,11 +517,7 @@
   "history_start": "Antes de estos cambios",
   "history_here": "ahora",
   "history_undone": "deshecho",
-  "history_trim": "Borrar el historial",
-  "history_trim_confirm": "¿Dejar solo el primer cambio y el actual? Los cambios intermedios se integran en el actual y los deshechos se descartan. El plan no cambia.",
-  "history_trim_now": "Borrar",
-  "history_folded_hint": "Quitados del historial: deshacer este cambio también los revierte",
-  "history_folded": [
+  "history_kind_moved": [
     {
       "declarations": [
         "input count",
@@ -499,8 +527,557 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "+{count} cambio anterior",
-        "countPlural=*": "+{count} cambios anteriores"
+        "countPlural=one": "{count} movido",
+        "countPlural=*": "{count} movidos"
+      }
+    }
+  ],
+  "history_kind_resized": "{count} con otra duración",
+  "history_kind_added": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} añadido",
+        "countPlural=*": "{count} añadidos"
+      }
+    }
+  ],
+  "history_kind_removed": "{count} a la papelera",
+  "history_kind_done": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} hecha",
+        "countPlural=*": "{count} hechas"
+      }
+    }
+  ],
+  "history_kind_replanned": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} reprogramación",
+        "countPlural=*": "{count} reprogramaciones"
+      }
+    }
+  ],
+  "history_kind_review": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} revisión semanal",
+        "countPlural=*": "{count} revisiones semanales"
+      }
+    }
+  ],
+  "history_kind_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} curso nuevo",
+        "countPlural=*": "{count} cursos nuevos"
+      }
+    }
+  ],
+  "history_kind_setting": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} ajuste",
+        "countPlural=*": "{count} ajustes"
+      }
+    }
+  ],
+  "history_kind_other": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} otro",
+        "countPlural=*": "{count} otros"
+      }
+    }
+  ],
+  "history_kind_unlisted": "{count} sin detalle",
+  "history_changes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio",
+        "countPlural=*": "{count} cambios"
+      }
+    }
+  ],
+  "history_fold": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio: {digest}",
+        "countPlural=*": "{count} cambios: {digest}"
+      }
+    }
+  ],
+  "history_fold_hint": "Deshacer este paso los revierte todos",
+  "history_fold_unlisted": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio anterior, sin detalle",
+        "countPlural=*": "{count} cambios anteriores, sin detalle"
+      }
+    }
+  ],
+  "history_with_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label} y {count} cambio anterior",
+        "countPlural=*": "{label} y {count} cambios anteriores"
+      }
+    }
+  ],
+  "history_this_week": "Esta semana",
+  "history_week_dates": "{from} – {to}",
+  "history_week_note": "«{note}»",
+  "history_tag_detour": "rodeo",
+  "history_tag_detour_hint": "El plan terminó donde empezó: estos cambios se anulan",
+  "history_auto_replan": "Antes de reprogramar",
+  "history_auto_update": "Antes de una actualización",
+  "history_auto_app": "Antes de un cambio desde una app de calendario",
+  "history_name_action": "Nombrar este punto",
+  "history_rename": "Renombrar el punto: {name}",
+  "history_name_placeholder": "Nombre y Enter",
+  "history_name_field": "Nombre del punto; vacío lo quita",
+  "history_kept_full": "Ya hay {count} puntos guardados, el máximo. Quita el nombre de uno para nombrar este.",
+  "history_back": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Volver aquí deshace {count} cambio: {digest}.",
+        "countPlural=*": "Volver aquí deshace {count} cambios: {digest}."
+      }
+    }
+  ],
+  "history_forward": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Avanzar hasta aquí rehace {count} cambio: {digest}.",
+        "countPlural=*": "Avanzar hasta aquí rehace {count} cambios: {digest}."
+      }
+    }
+  ],
+  "history_reopens": "Las sesiones marcadas como hechas vuelven a quedar pendientes.",
+  "history_untrashes": "Lo que fue a la papelera vuelve a su sitio.",
+  "history_move_there": "Llevar el plan ahí",
+  "history_show_nothing": "Ningún evento cambia de hora: no hay nada que mostrar en el calendario.",
+  "history_fold_here": "Plegar hasta aquí",
+  "history_fold_here_hint": "El plan no cambia: los cambios posteriores a este punto se vuelven un solo paso",
+  "history_fold_forgets": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Plegar hasta aquí también impide recuperar {count} paso quitado al ordenar.",
+        "countPlural=*": "Plegar hasta aquí también impide recuperar los {count} pasos quitados al ordenar."
+      }
+    }
+  ],
+  "history_stay": "Quedarse",
+  "history_tidy": "Ordenar",
+  "history_tidy_kept": "Los puntos guardados (⚑) y el paso en el que está el plan se quedan. El plan no cambia.",
+  "history_recipe_detours": "Rodeos",
+  "history_recipe_detours_hint": "Cambios que terminaron donde empezaron. No se pierde nada.",
+  "history_recipe_fidgets": "Retoques",
+  "history_recipe_fidgets_hint": "Retoques de un mismo evento con menos de {minutes}\u00a0min entre sí: queda el último.",
+  "history_recipe_undone": "Pasos deshechos",
+  "history_recipe_undone_hint": "Lo que deshiciste y no rehiciste.",
+  "history_recipe_weeks": "Semanas anteriores",
+  "history_recipe_weeks_hint": "Un paso por semana: guarda los cambios de la semana y dice cuántos son.",
+  "history_recipe_finished": "Cursos terminados",
+  "history_recipe_finished_hint": "Los pasos de los cursos terminados se unen al paso siguiente.",
+  "history_going_fidgets": "retoque",
+  "history_going_weeks": "a su semana",
+  "history_going_finished": "curso terminado",
+  "history_tidy_total": [
+    {
+      "declarations": [
+        "input to",
+        "local toPlural = to: plural"
+      ],
+      "selectors": [
+        "toPlural"
+      ],
+      "match": {
+        "toPlural=one": "{from} → {to} paso",
+        "toPlural=*": "{from} → {to} pasos"
+      }
+    }
+  ],
+  "history_tidy_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Quitar {count} paso",
+        "countPlural=*": "Quitar {count} pasos"
+      }
+    }
+  ],
+  "history_tidy_replaces": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Si vuelves a ordenar, ya no podrás recuperar {count} paso quitado la vez anterior.",
+        "countPlural=*": "Si vuelves a ordenar, ya no podrás recuperar los {count} pasos quitados la vez anterior."
+      }
+    }
+  ],
+  "history_cleared": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se quitó {count} paso.",
+        "countPlural=*": "Se quitaron {count} pasos."
+      }
+    }
+  ],
+  "history_cleared_days": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Se pueden recuperar durante {days}\u00a0día más.",
+        "daysPlural=*": "Se pueden recuperar durante {days}\u00a0días más."
+      }
+    }
+  ],
+  "history_put_back": "Recuperarlos",
+  "history_nothing_to_put_back": "No hay nada que recuperar: otra ventana ya los recuperó.",
+  "history_stale": "El plan cambió en otra ventana; vuelve a mirarlo.",
+  "history_findings": "Lo que dicen los pasos",
+  "history_findings_few": "Los pasos aún no dicen nada: hay muy pocos cambios con detalle.",
+  "history_findings_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} hallazgo",
+        "countPlural=*": "{count} hallazgos"
+      }
+    }
+  ],
+  "history_finding_show": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Mostrar {count} paso",
+        "countPlural=*": "Mostrar los {count} pasos"
+      }
+    }
+  ],
+  "history_finding_hide": "Ocultar los pasos",
+  "history_finding_weekday": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "domingo",
+        "weekday=1": "lunes",
+        "weekday=2": "martes",
+        "weekday=3": "miércoles",
+        "weekday=4": "jueves",
+        "weekday=5": "viernes",
+        "weekday=6": "sábado",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "history_finding_part": [
+    {
+      "declarations": [
+        "input part"
+      ],
+      "selectors": [
+        "part"
+      ],
+      "match": {
+        "part=morning": "por la mañana",
+        "part=day": "a mediodía",
+        "part=evening": "por la tarde",
+        "part=*": "{part}"
+      }
+    }
+  ],
+  "history_finding_slot": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "El {day} {part} no te funciona: moviste {count} sesión a otro momento",
+        "countPlural=*": "El {day} {part} no te funciona: moviste {count} sesiones a otro momento"
+      }
+    }
+  ],
+  "history_finding_longer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "A «{name}» le falta tiempo: alargaste {count} de sus sesiones",
+        "countPlural=*": "A «{name}» le falta tiempo: alargaste {count} de sus sesiones"
+      }
+    }
+  ],
+  "history_finding_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} rodeo desde las {time}: {changes}, y el plan quedó igual",
+        "countPlural=*": "{count} rodeos desde las {time}: {changes}, y el plan quedó igual"
+      }
+    }
+  ],
+  "history_finding_study_time": "Ajustar el horario de estudio",
+  "history_finding_reschedule": "Reprogramar el curso",
+  "history_roads": "Caminos no tomados",
+  "history_roads_hint": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days}\u00a0día.",
+        "daysPlural=*": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days}\u00a0días."
+      }
+    }
+  ],
+  "history_road_walk": "Recorrerlo otra vez",
+  "history_road_forget": "Olvidar",
+  "history_road_walk_ask": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Esto hace {count} cambio en el plan: {digest}.",
+        "countPlural=*": "Esto hace {count} cambios en el plan: {digest}."
+      }
+    }
+  ],
+  "history_road_walk_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hacer {count} cambio",
+        "countPlural=*": "Hacer {count} cambios"
+      }
+    }
+  ],
+  "history_road_failed": "Este camino ya no encaja en el plan: {reason}",
+  "history_view": "Vista",
+  "history_view_list": "Lista",
+  "history_view_line": "Línea",
+  "history_line": "El historial en una línea de días",
+  "history_line_scrub": "Punto del historial",
+  "history_line_crowded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio el {day}",
+        "countPlural=*": "{count} cambios el {day}"
+      }
+    }
+  ],
+  "history_legend": "Qué significan las marcas",
+  "history_legend_change": "cambio",
+  "history_legend_fold": "agrupa varios",
+  "history_legend_kept": "punto guardado",
+  "history_legend_road": "camino no tomado",
+  "shortcut_history_tidy": "Ordenar el historial (en Historial)",
+  "shortcut_history_view": "Lista o línea (en Historial)",
+  "undo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Deshacer revierte {count} cambio",
+        "countPlural=*": "Deshacer revierte {count} cambios"
+      }
+    }
+  ],
+  "redo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Rehacer recupera {count} cambio",
+        "countPlural=*": "Rehacer recupera {count} cambios"
       }
     }
   ],
@@ -519,6 +1096,7 @@
   "history_unfinished": "Sigue la próxima vez: {name}",
   "history_skipped": "Día omitido: {name}",
   "history_moved": "Movido: {name}",
+  "history_resized": "Con otra duración: {name}",
   "history_pulled": "Adelantado: {name}",
   "pull_offer": [
     {
@@ -566,7 +1144,7 @@
   "dash_forecast_vs_target_all_week": "{verdict} · previsión según los registros de todos los cursos, con el {share} del plan de cada semana",
   "dash_burnup": "Horas acumuladas",
   "dash_burnup_hint": "El plan sube hasta el total; la línea verde es lo hecho hasta ahora.",
-  "dash_burnup_range": "rango 50–90 %",
+  "dash_burnup_range": "rango 50–90\u00a0%",
   "dash_burnup_forecast_all": "Previsión según los registros de todos los cursos",
   "dash_burnup_forecast_week": "Previsión con el {share} del plan de cada semana",
   "dash_burnup_forecast_all_week": "Previsión según los registros de todos los cursos, con el {share} del plan de cada semana",
@@ -913,7 +1491,7 @@
   "dash_forecast_left": "Queda",
   "dash_forecast_plan": "Previsto",
   "dash_forecast_real": "Previsión",
-  "dash_forecast_range": "50 % antes del {likely} · 90 % antes del {late}",
+  "dash_forecast_range": "50\u00a0% antes del {likely} · 90\u00a0% antes del {late}",
   "dash_forecast_no_range": "sin rango",
   "dash_forecast_no_range_card": "Previsión sin rango: uno de cada diez futuros simulados no termina en tres años.",
   "dash_forecast_range_all": "según los registros de todos los cursos",
@@ -1239,9 +1817,9 @@
   "help_grid_title": "Mover eventos",
   "help_grid": "Arrastra un evento a otra hora o día; arrastra un borde para cambiar su duración. Un evento repetido pregunta qué mover: solo esta repetición, esta y las siguientes o todas.\nMantén un evento arrastrado en el borde de la semana para pasar a la siguiente o a la anterior; Esc cancela el arrastre. La tarjeta del evento lo mueve a cualquier fecha y hora.\nCon el teclado: Alt + flechas mueven, Alt Mayús ↑ ↓ cambian la duración, Supr lo envía a la papelera. El número junto al día es las horas de estudio de ese día.\nVarios a la vez: ⌘/Ctrl o Mayús + clic selecciona un evento, Mayús + arrastrar sobre tiempo vacío selecciona lo que toca el recuadro, Mayús + Enter selecciona el enfocado. Después arrastra uno de ellos, pulsa Alt + flechas o usa los botones de la barra, y se moverán todos; una repetición en un grupo se mueve sola, sin preguntar. Esc quita la selección.",
   "help_more_title": "Más acciones",
-  "help_more": "En el menú ⋮: el archivo del plan, las integraciones con calendarios (un punto en ⋮ indica que algo te espera allí), el historial de cambios, la papelera (guarda lo eliminado 30\u00a0días), desplazar el plan unos días, Ponerse al día, una segunda zona horaria, tu calendario real en gris detrás del plan, recordatorios antes de empezar, Ajustes (presupuesto semanal, límite diario, con cuánta antelación avisar) y la lista de teclas.",
+  "help_more": "En el menú ⋮: el archivo del plan, las integraciones con calendarios (un punto en ⋮ indica que algo te espera allí), el Historial (los cambios por semana: volver a cualquier punto u ordenarlos), la papelera (guarda lo eliminado 30\u00a0días), desplazar el plan unos días, Ponerse al día, una segunda zona horaria, tu calendario real en gris detrás del plan, recordatorios antes de empezar, Ajustes (presupuesto semanal, límite diario, con cuánta antelación avisar) y la lista de teclas.",
   "help_history_title": "Deshacer e historial",
-  "help_history": "Cada cambio es un paso que se puede deshacer y rehacer: las flechas de aquí, Ctrl/⌘ Z y Ctrl/⌘ Mayús Z. La ventana Historial (tecla H) devuelve el plan a cualquier punto; se guardan los últimos 100 pasos.",
+  "help_history": "Cada cambio es un paso que se puede deshacer y rehacer: las flechas de aquí, Ctrl/⌘ Z y Ctrl/⌘ Mayús Z. Un paso que agrupa varios cambios pregunta antes y dice cuántos.\nEl Historial (tecla H) muestra los pasos por semana; una semana anterior se pliega en una línea con lo que cambió y la frase de su resumen. Elige un punto para ver qué supone llevar el plan allí; luego llévalo, míralo antes en el calendario, pliega en uno los pasos posteriores o quédate. L muestra los mismos pasos en una línea de días.\nNombra un punto (⚑) para guardarlo: ni Ordenar ni el límite de 100 pasos lo quitan. Ordenar (tecla T) quita rodeos, retoques, pasos deshechos, semanas anteriores o cursos terminados, tachándolos antes, y Recuperarlos los devuelve durante 30\u00a0días. Los caminos no tomados, cambios que deshiciste y luego sustituiste por otros, se guardan lo mismo y se pueden recorrer otra vez. A partir de 20 cambios, la ventana dice además lo que muestran.",
   "help_next_title": "Ahora y después",
   "help_next": "La sesión en curso o la siguiente, con cuenta atrás. Empezar en enfoque abre una página con cronómetro y lo pone en marcha: Terminar marca la sesión como hecha y anota el tiempo que llevó de verdad. Marcar hecho marca como hecha una sesión de hoy, preguntando cuánto llevó.\nHoy lista todos los eventos del día con su estado. El círculo de la izquierda marca como hecha una sesión sin terminar, también preguntando el tiempo; cada sesión tiene su botón de enfoque, y ⋮ la omite o la mueve al próximo hueco libre. Una sesión omitida ya no es trabajo pendiente, pero cuenta como no hecha.",
   "help_budget_title": "Semana: presupuesto y objetivos",

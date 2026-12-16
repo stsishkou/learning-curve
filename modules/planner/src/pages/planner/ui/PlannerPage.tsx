@@ -25,6 +25,8 @@ import {
   planStart,
   removeOccurrence,
   removeRepeats,
+  sessionMoves,
+  sessionTrail,
   shownPlan,
   startOfDay,
   startOfMonth,
@@ -42,9 +44,9 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { answeredBy, dayClose, reviewOffers } from '@lc/plan-domain/insights'
+import { answeredBy, courseFinishes, dayClose, reviewOffers } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
-import { previewUpdate } from '@lc/plan-domain/protocol'
+import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { blocksOf, type OtherEvent } from '@lc/plan-domain/sync'
 import { Hint, motionDuration, PAGE_WIDTH, useFullscreen, useHelpMode, useIconsOnly, useShortcuts } from '@lc/ui'
@@ -316,6 +318,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       selection.clear()
       return stored.travel(cursor)
     },
+    travelOver: (cursor, over) => {
+      selection.clear()
+      return stored.travelOver(cursor, over)
+    },
   }
   const quiet = useQuietChange(session)
   // A sign-in to a calendar app comes back to the page with its outcome: that app's dialog shows how it went.
@@ -545,6 +551,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   }
   const trashCount = session.trash.events.length + session.trash.calendars.length
   const exportHidden = useMemo(() => new Set([...hidden, ...hiddenCalendarIds(wholePlan)]), [hidden, wholePlan])
+  // Tidy's Finished courses takes the steps of these calendars, as the service's tidy does.
+  const finishedCourses = useMemo(() => courseFinishes(wholePlan).map((finish) => finish.calendar), [wholePlan])
+  const calendarNames = useMemo(() => new Map(wholePlan.calendars.map((c) => [c.id, c.name])), [wholePlan])
 
   const weekItems = useMemo(() => occurrences(plan, weekStart, weekStart + 7 * DAY, hidden), [plan, weekStart, hidden])
   const monthItems =
@@ -564,6 +573,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     [plan, hidden, view],
   )
   const today = now === null ? null : startOfDay(now)
+  /** Reschedule from today, set to re-balance one course */
+  const rescheduleCourse = (calendar: string) => {
+    const from = ymd(today ?? weekStart)
+    setReschedule({ from, preset: rebalanceFrom(from, calendar) })
+  }
   // The day as stored, never as a shown change would make it: reminders keep their times, and the day at the top
   // neither moves what is next nor closes (REW-close-when) before the change is kept.
   const upcoming = useMemo(
@@ -751,7 +765,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     if (source === 'reschedule') setReschedule(null)
     if (source === 'day-off-ask') setDayOffAsked(null)
     if (source === 'days-off') dialogs.hide('daysOff')
+    if (source === 'history') dialogs.hide('history')
   }
+  const [travelShown, setTravelShown] = useState<number | null>(null)
   // Where the person was before a form opened, outside it and the preview: a dropped change gives the focus back.
   const lastOutside = useRef<HTMLElement | null>(null)
   const startedAt = useRef<HTMLElement | null>(null)
@@ -766,9 +782,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   }, [])
   const [said, setSaid] = useState('')
   const endShown = () => {
-    endForm(shown?.source)
+    const source = shown?.source
     shownChange.drop()
     setSaid(m.preview_said_dropped())
+    // A move along the history goes back to its window, where the point stays picked to choose again.
+    if (source === 'history') {
+      setTravelShown(null)
+      return
+    }
+    endForm(source)
     const back = startedAt.current
     requestAnimationFrame(() => {
       if (back?.isConnected) back.focus({ preventScroll: true })
@@ -800,7 +822,27 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       setSaid(m.preview_said_stored({ count }))
       focusLanded.current = true
     }
-    if (await shownChange.store(session.changeOver, landed)) endForm(source)
+    if (!(await shownChange.store(source === 'history' ? travelThere : session.changeOver, landed))) return
+    endForm(source)
+    setTravelShown(null)
+  }
+  /** Moves the plan to the shown point over the revision the move was worked out on: a step's place moves with it */
+  const travelThere = async (_changes: readonly PlanChange[], over: string | undefined): Promise<'stored' | 'stale'> =>
+    travelShown === null ? 'stale' : session.travelOver(travelShown, over)
+  /**
+   * Shows on the calendar what moving the plan to a point of the history would do, worked out by the host; false,
+   * showing nothing, when no event changes its time. Rejects with the reason when the move does not fit the plan.
+   */
+  async function showTravel(to: number): Promise<boolean> {
+    const worked = await session.previewTravel(to)
+    if (worked.preview.problem) throw new Error(worked.preview.problem.message)
+    const moves = worked.preview.diff.changed.some(
+      ({ before, after }) => before.start !== after.start || before.end !== after.end,
+    )
+    if (!moves) return false
+    showChange([], null, 'history', worked)
+    setTravelShown(to)
+    return true
   }
   // After Apply the panel is gone: the first block that moved in the week on screen takes the focus, or where the
   // person started when none did.
@@ -823,10 +865,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     )
   }
   // A change is shown from the week it starts in, on a grid that can show the week.
-  function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource) {
-    if (!shownChange.show(changes, price, source)) return
+  function showChange(
+    changes: PlanChange[],
+    price: ChangePrice | null,
+    source: ShownSource,
+    worked?: { preview: UpdatePreview; over?: string | undefined },
+  ) {
+    if (!shownChange.show(changes, price, source, worked)) return
     startedAt.current = lastOutside.current
-    const groups = changeGroups(previewUpdate(wholePlan, changes).diff)
+    const groups = changeGroups((worked?.preview ?? previewUpdate(wholePlan, changes)).diff)
     setSaid(m.preview_said_shown({ count: groups.reduce((sum, g) => sum + g.rows.length, 0) }))
     const start = changeStart(groups)
     if (start) turnTo(parseLocal(start))
@@ -893,10 +940,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               <PullOfferBar
                 offer={pulled}
                 course={wholePlan.calendars.find((c) => c.id === pulled.calendar)?.name ?? pulled.calendar}
-                onRebalance={() => {
-                  const from = ymd(today ?? weekStart)
-                  setReschedule({ from, preset: rebalanceFrom(from, pulled.calendar) })
-                }}
+                onRebalance={() => rescheduleCourse(pulled.calendar)}
                 onDismiss={() => setPullDismissed(pulled.key)}
               />
             ),
@@ -1099,14 +1143,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onSelect={select}
               onConfigure={canEdit ? () => dialogs.show('countdown') : undefined}
               onFollow={canEdit ? (calendar) => quiet.change({ type: 'plan.countdown', calendar }) : undefined}
-              onReschedule={
-                canEdit
-                  ? (calendar) => {
-                      const from = ymd(today ?? weekStart)
-                      setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-                    }
-                  : undefined
-              }
+              onReschedule={canEdit ? rescheduleCourse : undefined}
             />
           </div>
         </div>
@@ -1152,14 +1189,29 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           />
         )}
         {/* Floats, so it is not one of the folded: it shows whether they are open or not. */}
-        {!appsNotice && quiet.lastStep && (
+        {quiet.asking !== null ? (
           <UndoBar
-            label={quiet.lastStep.label}
-            said={closeSaid}
-            onUndo={quiet.undo}
-            onHistory={() => dialogs.show('history')}
-            onDismiss={session.dismissLastStep}
+            ask
+            redo={quiet.asking.redo}
+            label={
+              quiet.asking.redo
+                ? m.redo_asks({ count: quiet.asking.count })
+                : m.undo_asks({ count: quiet.asking.count })
+            }
+            onUndo={quiet.confirmAsked}
+            onDismiss={quiet.cancelAsked}
           />
+        ) : (
+          !appsNotice &&
+          quiet.lastStep && (
+            <UndoBar
+              label={quiet.lastStep.label}
+              said={closeSaid}
+              onUndo={quiet.undo}
+              onHistory={() => dialogs.show('history')}
+              onDismiss={session.dismissLastStep}
+            />
+          )
         )}
       </div>
 
@@ -1316,7 +1368,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
               storing={shownChange.storing.busy}
               error={shownChange.storing.error}
-              onEdit={shownChange.drop}
+              onEdit={shown.source === 'history' ? undefined : shownChange.drop}
               onDiscard={endShown}
               onApply={() => void storeShown()}
             />
@@ -1396,7 +1448,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
             storing={shownChange.storing.busy}
             error={shownChange.storing.error}
-            onEdit={shownChange.drop}
+            onEdit={shown.source === 'history' ? undefined : shownChange.drop}
             onDiscard={endShown}
             onApply={() => void storeShown()}
           />
@@ -1454,6 +1506,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }
         onBooked={unfinished.openBooked}
         rebalance={canEdit ? rebalance : undefined}
+        trail={
+          selected
+            ? { stops: sessionTrail(session.history, selected.uid), moves: sessionMoves(session.history, selected.uid) }
+            : undefined
+        }
         onOpen={(uid) => {
           const sitting = plan.events.find((e) => e.uid === uid)
           if (sitting) selectSitting(sitting)
@@ -1599,10 +1656,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         now={now}
         onChange={session.change}
         onShift={() => setReschedule({ from: (overdue[0]?.start ?? ymd(today ?? weekStart)).slice(0, 10) })}
-        onRebalance={(calendar) => {
-          const from = ymd(today ?? weekStart)
-          setReschedule({ from, preset: rebalanceFrom(from, calendar) })
-        }}
+        onRebalance={rescheduleCourse}
         onClose={() => {
           dialogs.hide('catchUp')
           if (search.open) onSearchChange({ open: undefined })
@@ -1629,12 +1683,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       />
       <HistoryDialog
         open={dialogs.isOpen('history')}
+        parked={shown?.source === 'history'}
         history={session.history}
         mod={mod}
         now={now}
-        onTravel={session.travel}
-        onTrim={session.trimHistory}
+        finished={finishedCourses}
+        calendarNames={calendarNames}
+        // Over the revision of the history the window shows: a step's place means another step once it moved.
+        onTravel={(to) => session.travelOver(to, session.revision)}
+        onTidy={canEdit ? (recipes) => session.tidyHistory(recipes, session.revision) : undefined}
+        onPutBack={canEdit ? session.putBackHistory : undefined}
+        onName={canEdit ? (index, name) => session.nameStep(index, name, session.revision) : undefined}
+        onFold={canEdit ? (to) => session.foldHistory(to, session.revision) : undefined}
+        onForgetRoad={canEdit ? session.forgetRoad : undefined}
+        onChanges={canEdit ? session.changeAll : undefined}
         onClose={() => dialogs.hide('history')}
+        onShow={canEdit ? showTravel : undefined}
+        onOpenStudyTime={canEdit ? () => dialogs.show('settings') : undefined}
+        onReschedule={canEdit ? rescheduleCourse : undefined}
       />
       <SecondZoneDialog
         open={dialogs.isOpen('zone')}
@@ -1759,6 +1825,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               ]
             : []),
           ...toShortcutRows(actions),
+          ...(canEdit ? [{ keys: 'T', label: m.shortcut_history_tidy() }] : []),
+          { keys: 'L', label: m.shortcut_history_view() },
           ...(canEdit
             ? [
                 { keys: 'Alt ← ↑ ↓ →', label: m.shortcut_move_event() },

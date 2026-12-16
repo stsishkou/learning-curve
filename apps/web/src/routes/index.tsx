@@ -21,12 +21,17 @@ import { readCourse } from '#/server/intake'
 import { getPlanFile, getPlanFiles, removeSavedPlan, renameSavedPlan, savePlanFile } from '#/server/library'
 import { getNotes } from '#/server/notes'
 import {
+  foldPlanHistory,
+  forgetPlanRoad,
   getPlanView,
+  namePlanHistoryStep,
+  previewPlanHistory,
+  putBackPlanHistory,
   savePlanChange,
   savePlanChanges,
   savePlanChangesOver,
+  tidyPlanHistory,
   travelPlanHistory,
-  trimPlanHistory,
 } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
 import { notesSource } from '#/shell/notes-source'
@@ -99,13 +104,49 @@ function PlannerRoute() {
           await router.invalidate()
           return answer
         },
-        travel: async (cursor) => {
-          await travelPlanHistory({ data: cursor })
-          await router.invalidate()
+        // A history call refused reads the plan again too: the window then shows the history as it is.
+        travel: async (cursor, over) => {
+          try {
+            return await travelPlanHistory({ data: { cursor, over } })
+          } finally {
+            await router.invalidate()
+          }
         },
-        trimHistory: async () => {
-          await trimPlanHistory()
-          await router.invalidate()
+        previewTravel: (cursor) => previewPlanHistory({ data: cursor }),
+        tidyHistory: async (recipes, over) => {
+          try {
+            return await tidyPlanHistory({ data: { recipes: [...recipes], over } })
+          } finally {
+            await router.invalidate()
+          }
+        },
+        putBackHistory: async () => {
+          try {
+            await putBackPlanHistory()
+          } finally {
+            await router.invalidate()
+          }
+        },
+        nameStep: async (index, name, over) => {
+          try {
+            return await namePlanHistoryStep({ data: { index, name, over } })
+          } finally {
+            await router.invalidate()
+          }
+        },
+        foldHistory: async (cursor, over) => {
+          try {
+            return await foldPlanHistory({ data: { cursor, over } })
+          } finally {
+            await router.invalidate()
+          }
+        },
+        forgetRoad: async (id) => {
+          try {
+            await forgetPlanRoad({ data: id })
+          } finally {
+            await router.invalidate()
+          }
         },
       }}
       url={{

@@ -12,8 +12,8 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 ## Terms
 
 - **shown change**: the changes a form would store, drawn on the calendar and not stored.
-- **form**: the dialog a shown change comes from: Reschedule, the Days off form, or the ask after a change made
-  without a form.
+- **form**: the dialog a shown change comes from: Reschedule, the Days off form, the ask after a change made without
+  a form, or the History window for a move along the history.
 - **preview**: the panel or the sheet that stands beside the grid while a change is shown.
 - **ghost**: the dashed outline at a moved session's old slot. **block**: the session at its new slot.
 - **lit**: the session whose ghost, block and row are emphasised together.
@@ -39,9 +39,9 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/shared/ui/change-preview/rows.test.ts` "a change starts where its first session leaves, before any lands: a push opens on the week it leaves"
   Why: a re-balance opened on the week it first landed in, past the week the reason for it was in (review, 15 Dec).
 - **PV-focus** (holds) Shown, the change takes the focus on the panel's heading once its form has stepped aside;
-  **Отбросить** gives it back to where the person was before the form opened, and **Применить** to the first block
-  that moved in the week on screen, else to that same place. A polite status says the change is shown, with its count,
-  dropped or applied.
+  **Отбросить** gives it back to where the person was before the form opened (a move along the history goes back to
+  its window instead, PV-from-history), and **Применить** to the first block that moved in the week on screen, else to
+  that same place. A polite status says the change is shown, with its count, dropped or applied.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const FocusFollowsAShownChange"
 - **PV-back-keeps** (holds) **Изменить** reopens the form the change came from with every field as it was left.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ParkedItKeepsWhatWasSet"
@@ -50,6 +50,15 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   the preview's **Применить** stores the same changes.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ShowsTheChangeOnTheCalendarFirst"
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ARebalanceIsShownWithItsPrice"
+  Yields to: PV-from-history
+- **PV-from-history** (holds) The History window offers **Показать в календаре** for a move of more than one change;
+  shown, the move stands beside the grid with the window stepped aside and no **Изменить**, **Отбросить** gives it back
+  to the window with its point still picked, and **Применить** moves the plan to that point and stores no change. A
+  move that changes no event's time offers no preview and says so in the window, keeping only the move itself. A
+  move made over a plan written since its preview was worked out is refused as stale, storing nothing.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AMoveAlongTheHistoryIsShownFirst"
+  Pin: `packages/plan-service/src/services/plans.test.ts` "an update keeps the point before it, and a move previewed answers the plan there, stores nothing and is refused once the plan moved on"
+  Why: the window is where a point is picked; dropped, the move leaves the person there to pick another (16 Dec).
 
 ## The list and the grid
 
@@ -138,7 +147,8 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Why: a day off saved twice read «Выходной Выходной» and an hour later became two (review, 15 Dec).
 - **PV-stale** (holds) A change shown over a plan written since, by the page noticing it or the server refusing it,
   is not stored: the panel says the plan changed and offers **Пересчитать**, which brings back its form worked out on
-  the plan as it is now, and **Отбросить**.
+  the plan as it is now, and **Отбросить**. A move along the history offers **Отбросить** alone: its window works the
+  move out again.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AChangeOverAnOlderPlanIsWorkedOutAgain"
   Pin: `packages/plan-service/src/services/plans.test.ts` "changes worked out on a view are stored over its revision, and refused as stale once the plan moved on"
   Why: a session marked done from the Mac while the preview stood was moved by Apply (review, 15 Dec).

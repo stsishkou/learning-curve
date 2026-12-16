@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { hm, parseLocal, type HistoryStep } from '@lc/plan-domain'
 
 import { awayKindName, dayKindName, studyTimeText } from '../../../shared/ui'
+import { stepKind } from './digest'
 
 const sign = (n: number) => (n < 0 ? '−' : '+')
 
@@ -15,7 +16,8 @@ function shiftAmount(days = 0, hours = 0): string {
 }
 
 /** One line that says what a step of the history did. */
-export function describeStep({ change, subject }: HistoryStep): string {
+export function describeStep(step: HistoryStep): string {
+  const { change, subject } = step
   switch (change.type) {
     case 'event.add':
       return change.moves || change.splits
@@ -144,5 +146,12 @@ export function describeStep({ change, subject }: HistoryStep): string {
   if (patch.actual !== undefined) return m.history_spent({ name: subject })
   if (patch.skip) return m.history_skipped({ name: subject })
   const onlyTime = Object.keys(patch).every((key) => key === 'start' || key === 'end' || key === 'rrule')
-  return onlyTime ? m.history_moved({ name: subject }) : m.changed_event({ title: subject })
+  if (!onlyTime) return m.changed_event({ title: subject })
+  return stepKind(step) === 'resized' ? m.history_resized({ name: subject }) : m.history_moved({ name: subject })
+}
+
+/** `describeStep`, and how many earlier changes the step holds: undoing it takes them back too. */
+export function describeWhole(step: HistoryStep): string {
+  const label = describeStep(step)
+  return step.folded ? m.history_with_earlier({ label, count: step.folded }) : label
 }

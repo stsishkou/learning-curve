@@ -40,7 +40,7 @@ function TimelineRoute() {
         await router.invalidate()
       }}
       onTravel={async (cursor) => {
-        await travelPlanHistory({ data: cursor })
+        await travelPlanHistory({ data: { cursor } })
         await router.invalidate()
       }}
       rebalance={rebalance}

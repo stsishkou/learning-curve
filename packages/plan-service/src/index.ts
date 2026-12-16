@@ -10,6 +10,7 @@ export {
   parseChanges,
   parseChangesOver,
   parseCursor,
+  parseCursorOver,
   parseFileRef,
   parseFileRename,
   parseFileSave,
@@ -17,6 +18,9 @@ export {
   parseProposalIds,
   parseProvider,
   parseRebalanceInput,
+  parseRoadId,
+  parseStepName,
+  parseTidyRecipes,
 } from './parse'
 export {
   CalendarAuthError,
@@ -62,5 +66,5 @@ export { MAX_PAGES, MAX_REDIRECTS, type IntakeService } from './services/intake'
 export type { LibraryService, PlanFileSave } from './services/library'
 export type { AppendOptions, NotesService, NotesView } from './services/notes'
 export type { OtherCalendars, OtherCalendarsService } from './services/others'
-export type { ApplyOptions, PlanFeed, PlanRebuild, PlanService } from './services/plans'
+export type { ApplyOptions, PlanFeed, PlanRebuild, PlanService, TravelPreview } from './services/plans'
 export type { RebalanceService } from './services/rebalance'

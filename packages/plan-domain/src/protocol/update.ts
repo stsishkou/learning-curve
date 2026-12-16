@@ -186,3 +186,12 @@ export function updateOutcome(plan: Plan, after: Plan, problem: UpdatePreview['p
     warnings: ruleWarnings(after, diff, plan),
   }
 }
+
+/**
+ * What moving along the history from `plan` to the plan `there` would do, in the shape of a preview. A calendar the
+ * move brings back was in the plan before, so the move creates none.
+ */
+export const travelOutcome = (plan: Plan, there: Plan): UpdatePreview => ({
+  ...updateOutcome(plan, there),
+  calendars: [],
+})
