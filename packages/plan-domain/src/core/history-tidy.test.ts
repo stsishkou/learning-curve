@@ -111,6 +111,8 @@ test('tidying takes what each recipe says, keeps the kept points and leaves the 
   expect(historyEdits(after, 2)).toEqual(historyEdits(before, 3))
   expect(historyView(after).cleared).toEqual({ at: tidiedAt, count: 5, kept: 5 })
   expect(tidy(after, ['detours', 'fidgets', 'weeks'], [], fixtureNow)).toBe(after)
+  const again = record([moved(15), moved(0), rename('After')], after, fixtureNow + 3 * MINUTE)
+  expect(tidy(again, ['detours'], [], fixtureNow).cleared?.steps).toEqual(again.steps)
 })
 
 test('a detour at the current step keeps that step, which holds the others and the weeks they froze', () => {
@@ -166,6 +168,7 @@ test('put back after new changes keeps them on top', () => {
   expect(putBack(undone, fixtureNow)).toBeNull()
   expect(historyView(travel(undone, 2)).cleared).toEqual({ at: tidiedAt, count: 3, kept: 2 })
   expect(record([rename('Other')], undone).cleared).toBeUndefined()
+  expect(foldTo(since, 0).cleared).toBeUndefined()
   expect(purgeHistory(since, fixtureNow + (HISTORY_KEEP_DAYS + 1) * DAY).cleared).toBeUndefined()
 })
 

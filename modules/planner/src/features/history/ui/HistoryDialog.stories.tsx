@@ -20,8 +20,8 @@ const was = { start: '2026-11-20T10:00', end: '2026-11-20T11:00' }
 
 /**
  * Three weeks: an old step that a clear before 16 Dec 2026 folded 40 changes into without listing them, a week with a
- * kept point, an emptied trash and a review, and this week with a detour (two moves that cancel out) and one undone
- * step. Now is Wed, 2 Dec: the week of 30 Nov is the current one. Two roads not taken: three changes undone and written
+ * kept point, an emptied trash and a review, and this week with a detour (two moves that cancel out), a step that
+ * holds two earlier changes and one undone step. Now is Wed, 2 Dec: the week of 30 Nov is the current one. Two roads not taken: three changes undone and written
  * over on Tuesday, one the week before.
  */
 const weeks: HistoryView = {
@@ -43,7 +43,7 @@ const weeks: HistoryView = {
     },
     { at: '2026-12-01T08:00:00Z', subject: 'English: unit 3', change: moved('e', '2026-12-03', 9), was },
     { at: '2026-12-01T08:02:00Z', subject: 'English: unit 3', change: moved('e', '2026-11-20', 10), was },
-    { at: '2026-12-02T08:05:00Z', subject: 'GE Agent Dev — MCP', change: done('d') },
+    { at: '2026-12-02T08:05:00Z', subject: 'GE Agent Dev — MCP', change: done('d'), folded: 2 },
     { at: '2026-12-02T09:20:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'buffer-2' } },
   ],
   detours: [[6, 7]],
@@ -103,7 +103,8 @@ const rowOf = (canvasElement: HTMLElement, index: number) => {
 const between = (from: number, to: number): HistoryStep[] => weeks.steps.slice(from, to)
 
 /**
- * The window opens on the step the plan stands on. This week is open by day; an earlier week is one line that says
+ * The window opens on the step the plan stands on, and Ctrl+Z there says in the strip what undoing a step that holds
+ * others takes before anything moves. This week is open by day; an earlier week is one line that says
  * what it did and the sentence of its review, and still shows its kept point. Opened, the oldest week shows a step
  * that holds 40 changes it no longer lists: it reads 41 changes. With fewer than 20 changes the steps say nothing yet.
  * Picking the kept point says what going back takes before the plan moves, and going back over the emptied trash does
@@ -114,6 +115,10 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const current = await body.findByRole('button', { current: 'step' })
     await waitFor(() => expect(current).toHaveFocus())
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await expect(body.getByRole('status')).toHaveTextContent(
+      m.history_back({ count: 3, digest: digestText(between(8, 9)) }),
+    )
 
     // The dialog fades in after it takes the focus.
     await waitFor(() => expect(body.getByText(digestText(between(2, 5)))).toBeVisible())
@@ -135,7 +140,7 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
     const strip = canvasElement.ownerDocument.querySelector<HTMLElement>('[data-strip]')
     if (!strip) throw new Error('no strip')
     await expect(within(strip).getByRole('status')).toHaveTextContent(
-      `${m.history_back({ count: 5, digest: digestText(between(4, 9)) })} ${m.history_reopens()}`,
+      `${m.history_back({ count: 7, digest: digestText(between(4, 9)) })} ${m.history_reopens()}`,
     )
     await expect(within(strip).getByRole('status')).not.toHaveTextContent(m.history_untrashes())
     await expect(args.onTravel).not.toHaveBeenCalled()
@@ -150,7 +155,7 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
 
 /**
  * The same steps as a line of days, with eleven more undone on 2 Dec. A day whose dots would overlap says how many
- * changes it holds, and a press on it picks its last step. The range under it picks an earlier point without moving
+ * changes its steps hold, the ones folded into them too, and a press on it picks its last step. The range under it picks an earlier point without moving
  * the plan, the strip says what going back there takes and the point's row is drawn under the line; `L` goes back to
  * the list, where the pick is kept.
  */
@@ -179,11 +184,11 @@ export const TheLinePicksAPoint: Story = {
     if (!crowded) throw new Error('no crowded day')
     await userEvent.click(crowded)
     await expect(scrubber).toHaveValue('21')
-    const count = m.history_line_crowded({ count: 13, day: fmtShort(parseLocal('2026-12-02T00:00')) })
+    const count = m.history_line_crowded({ count: 15, day: fmtShort(parseLocal('2026-12-02T00:00')) })
     await expect(scrubber).toHaveAttribute('aria-valuetext', expect.stringContaining(count))
 
     await fireEvent.change(scrubber, { target: { value: '4' } })
-    const said = `${m.history_back({ count: 5, digest: digestText(between(4, 9)) })} ${m.history_reopens()}`
+    const said = `${m.history_back({ count: 7, digest: digestText(between(4, 9)) })} ${m.history_reopens()}`
     const strip = () =>
       within(canvasElement.ownerDocument.querySelector<HTMLElement>('[data-strip]') ?? body.getByRole('dialog'))
     await expect(strip().getByRole('status')).toHaveTextContent(said)

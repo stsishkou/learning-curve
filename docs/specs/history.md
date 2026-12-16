@@ -1,6 +1,6 @@
 # History rules
 
-Reviewed: 2026-12-16 at f9fc9094. Prefix: HIS. Why and how: the design
+Reviewed: 2026-12-16 at 4d022c1f. Prefix: HIS. Why and how: the design
 `docs/superpowers/specs/2026-12-16-history-design.md` (rulings R1–R10). Intent and open items:
 `.claude/skills/planner-scheduling/concepts/changes.md`.
 
@@ -55,9 +55,16 @@ switch for character shortcuts is in [keys.md](keys.md).
   step after it.
   Pin: `packages/plan-domain/src/core/history.test.ts` "past the limit a named step stays and the next one folds"
   Why: a point the person named outlives the limit (design, R8).
+- **HIS-fold-lists** (holds) A fold lists at most the 200 newest changes folded into it and still counts every one.
+  Pin: `packages/plan-domain/src/core/history.test.ts` "past the limit a named step stays and the next one folds"
+  Why: a full copy of each folded change would let one step grow without end (final review, Q3).
 - **HIS-out-of-sync** (holds) When the edits were changed past the history, by hand or by another tool, the history
   starts again from them.
   Pin: `packages/plan-service/src/services/plans.test.ts` "edits changed outside the history start the history again"
+  Yields to: HIS-purge-kept
+- **HIS-purge-kept** (holds) The trash's purge of what was removed more than 30 days ago, on an undo or a rebuild,
+  keeps the history: the step the plan stands on, or the start at point 0, takes the purged edits.
+  Pin: `packages/plan-service/src/services/plans.test.ts` "an undo and a rebuild purge what has outstayed the trash and keep the history"
 - **HIS-file-reads** (holds) A history read back from its file is the one written, a file written before 16 Dec 2026
   included, whose folds keep their counts; a file with a malformed step reads as an empty history.
   Pin: `packages/plan-domain/src/core/history.test.ts` "a history survives JSON, and a broken one reads as empty"
@@ -127,20 +134,27 @@ switch for character shortcuts is in [keys.md](keys.md).
 
 - **HIS-cleared-kept** (holds) A tidy keeps the history as it stood before it as the cleared steps, one set only,
   which the next tidy replaces.
-  Pin: `packages/plan-domain/src/core/history-tidy.test.ts` "put back after new changes keeps them on top"
-  Pin: `packages/plan-domain/src/core/history.ts` "  cleared?: HistoryCleared"
+  Pin: `packages/plan-domain/src/core/history-tidy.test.ts` "tidying takes what each recipe says, keeps the kept points and leaves the plan"
   Why: a step keeps a full copy of the edits, so the cleared steps are kept once (design, Constraints).
 - **HIS-put-back** (holds) **Вернуть их** puts the cleared steps back with the steps recorded since on top and the
-  plan where it stands; the undone steps the tidy took come back only when nothing was recorded since.
+  plan where it stands; the undone steps the tidy took come back only when nothing was recorded since, and otherwise
+  those with no step after them are kept as a road.
   Pin: `packages/plan-domain/src/core/history-tidy.test.ts` "put back after new changes keeps them on top"
   Pin: `packages/plan-service/src/services/plans.test.ts` "a tidy keeps the plan, and its steps come back under a change made since; a reader may not tidy"
 - **HIS-cleared-lost** (holds) The cleared steps are lost 30 days after the tidy, when a change is made from a point
-  before their end, and when the 100-step limit folds the last of them into a later step; while the plan stands before
-  their end, they cannot be put back.
+  before their end, when **Свернуть до этого момента** folds from a point before their end, and when the 100-step limit
+  folds the last of them into a later step; while the plan stands before their end, they cannot be put back.
   Pin: `packages/plan-domain/src/core/history-tidy.test.ts` "put back after new changes keeps them on top"
   Why: put back from before their end would move the plan.
 - **HIS-cleared-note** (holds) While the cleared steps can be put back, the window says how many steps went and how
   many days are left, beside **Вернуть их**.
+  Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const TidyStrikesWhatGoesAndPutsItBack"
+- **HIS-tidy-replaces** (holds) While the cleared steps can be put back, **Прибрать** says in its footer that tidying
+  again makes them impossible to put back.
+  Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const TidyStrikesWhatGoesAndPutsItBack"
+  Why: the next tidy replaces them (HIS-cleared-kept), and nothing else says so.
+- **HIS-fold-forgets** (holds) When the picked point stands before the end of the cleared steps, the strip says that
+  **Свернуть до этого момента** also makes them impossible to put back.
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const TidyStrikesWhatGoesAndPutsItBack"
 
 ## Roads not taken
@@ -169,16 +183,23 @@ switch for character shortcuts is in [keys.md](keys.md).
   the changes it does not list as «без подробностей», never as another kind.
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const WeeksFoldAndAMoveSaysWhatItTakes"
 - **HIS-strip** (holds) Picking a point more than one change away opens the strip, which says how many changes the
-  move takes and of what kinds, adds that sessions marked done open again when going back does that, and moves the
-  plan only on **Перейти к этому моменту**.
+  move takes and of what kinds, adds that sessions marked done open again and that what went to the trash comes back
+  when going back does that, never for an emptied trash, which going back fills again, and moves the plan only on
+  **Перейти к этому моменту**.
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const WeeksFoldAndAMoveSaysWhatItTakes"
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const TheLinePicksAPoint"
 - **HIS-fold-here** (holds) **Свернуть до этого момента** folds the applied steps after the picked point into the
   current step, kept points too, so that undoing it goes back to that point, and the plan stays.
   Pin: `packages/plan-domain/src/core/history-tidy.test.ts` "naming the 21st point answers null; folding, forgetting a road and purging keep the plan"
+- **HIS-window-stale** (holds) A move or a fold asked from the History window is made over the revision of the
+  history it shows, and is refused, storing nothing, once the plan was written since.
+  Pin: `packages/plan-service/src/services/plans.test.ts` "an update keeps the point before it, and a move previewed answers the plan there, stores nothing and is refused once the plan moved on"
+  Why: a point's number names another step once the history moved on.
 - **HIS-undo-asks** (holds) Undo or redo of a fold, from the toolbar or with Ctrl/⌘ Z, asks once in the undo bar,
-  saying how many changes it takes back or brings; undo and redo of any other step are made at once.
+  saying how many changes it takes back or brings, and inside the History window Ctrl/⌘ Z asks in the strip instead;
+  undo and redo of any other step are made at once.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const UndoOfAFoldAsks"
+  Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const WeeksFoldAndAMoveSaysWhatItTakes"
   Why: one Undo must not take back 40 changes under the name of one (design, Intent and R6).
 - **HIS-keys** (holds) In the History window T opens and closes **Прибрать**, and L switches between **Список** and
   **Линия**; both are character shortcuts (KEY-switch-off).
@@ -193,8 +214,8 @@ switch for character shortcuts is in [keys.md](keys.md).
 - **HIS-line** (holds) The line draws the same steps as dots over a line of days and shares the picked point and the
   strip with the list: picking on it moves nothing, and switching to the list keeps the pick.
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const TheLinePicksAPoint"
-- **HIS-line-crowded** (holds) A day of the line with 11 steps or more, whose dots would overlap, says how many it
-  holds, and a press on it picks its last step.
+- **HIS-line-crowded** (holds) A day of the line with 11 steps or more, whose dots would overlap, says how many
+  changes its steps hold, the ones folded into them too, and a press on it picks its last step.
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const TheLinePicksAPoint"
 
 ## Findings
@@ -216,14 +237,18 @@ switch for character shortcuts is in [keys.md](keys.md).
   nothing applied; no finding changes the plan by itself.
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const FindingsOpenTheirSteps"
   Why: the history holds no planning rule (design, R3).
-- **HIS-findings-empty** (question) Below 20 changes the window shows no findings at all.
-  Options: (a) today: the findings are left out below 20 changes, as they are at 20 or more when nothing is found;
-  (b) below 20 changes they read «too little to say yet», as the design's empty states have it.
+- **HIS-findings-empty** (holds) Below 20 changes the window says in one quiet line that the steps say nothing yet;
+  at 20 or more with nothing found it shows no findings at all.
+  Pin: `packages/plan-domain/src/core/history-findings.test.ts` "a slot left three times, three sessions of a course made longer and two late detours are what twenty changes say"
+  Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const WeeksFoldAndAMoveSaysWhatItTakes"
+  Why: ruled 2026-12-16 at the final review (Q1), the recommended option «too little to say yet», as the design's
+  empty states have it; listed for the owner to confirm.
 
 ## The trail
 
 - **HIS-trail** (holds) An event's card says how many times the applied steps, the folded ones included, moved the
-  session, and how many earlier slots it has when that differs; opened, it lists each slot the session left once, in
+  session, a move being a new start at the same length, never a resize, and how many earlier slots it has when that
+  differs; opened, it lists each slot the session left once, in
   date order, a slot still ahead with **Вернуть на это время**, an ordinary change of its time, and one already past as
   «уже прошло».
   Pin: `packages/plan-domain/src/core/history.test.ts` "a session's trail: the slots it left, newest first, each once, the undone moves left out"
