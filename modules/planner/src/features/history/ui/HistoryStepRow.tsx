@@ -17,9 +17,7 @@ import { useState } from 'react'
 import { appTitle } from '../../../shared/lib'
 import { describeStep } from '../model/describe-step'
 import { foldText, stepKind, type StepKind } from '../model/digest'
-
-export const TAG =
-  'inline-flex max-w-full items-center gap-1 rounded-md border border-line px-1.5 text-left text-[11.5px]/[18px] text-muted'
+import { TAG } from './styles'
 
 const SIGN: Record<StepKind, string> = {
   moved: '✎',

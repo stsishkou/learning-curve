@@ -111,9 +111,8 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
 
     const oldest = parseLocal('2026-11-16T00:00')
     await userEvent.click(body.getByRole('button', { name: new RegExp(fmtShort(oldest)) }))
-    const fold = await body.findByRole('button', {
-      name: m.history_fold({ count: 41, digest: digestText(between(0, 1)) }),
-    })
+    const digest = `${m.history_kind_unlisted({ count: 40 })} · ${m.history_kind_removed({ count: 1 })}`
+    const fold = await body.findByRole('button', { name: m.history_fold({ count: 41, digest }) })
     await userEvent.click(fold)
     await expect(body.getByText(m.history_fold_unlisted({ count: 40 }))).toBeVisible()
     const amount = `+${m.duration_d({ count: 1 })} −${fmtHours(1)}`

@@ -21,8 +21,11 @@ export type StepKind =
   | 'setting'
   | 'other'
 
+/** What a digest counts: the kinds, and the lines of an old fold that no longer says what they were */
+export type DigestKind = StepKind | 'unlisted'
+
 /** The order of kinds that are counted as often as each other */
-const KINDS: readonly StepKind[] = [
+const KINDS: readonly DigestKind[] = [
   'moved',
   'longer',
   'done',
@@ -33,6 +36,7 @@ const KINDS: readonly StepKind[] = [
   'course',
   'setting',
   'other',
+  'unlisted',
 ]
 
 const length = (start: string, end: string) => parseLocal(end) - parseLocal(start)
@@ -100,16 +104,16 @@ export const changesIn = (steps: readonly HistoryStep[]) => steps.reduce((sum, s
 
 /**
  * Counts of a run of steps by what they did, the most frequent first. A fold counts the lines it lists by their kind
- * and the ones it no longer lists (a history trimmed before 16 Dec 2026) as `other`.
+ * and the ones it no longer lists (a history trimmed before 16 Dec 2026) as `unlisted`: they were changes of any kind.
  */
-export function digest(steps: readonly HistoryStep[]): { kind: StepKind; count: number }[] {
-  const counts = new Map<StepKind, number>()
-  const add = (kind: StepKind, n = 1) => counts.set(kind, (counts.get(kind) ?? 0) + n)
+export function digest(steps: readonly HistoryStep[]): { kind: DigestKind; count: number }[] {
+  const counts = new Map<DigestKind, number>()
+  const add = (kind: DigestKind, n = 1) => counts.set(kind, (counts.get(kind) ?? 0) + n)
   for (const step of steps) {
     const inside = step.inside ?? []
     for (const line of inside) add(stepKind(line))
     const unlisted = (step.folded ?? 0) - inside.length
-    if (unlisted > 0) add('other', unlisted)
+    if (unlisted > 0) add('unlisted', unlisted)
     add(stepKind(step))
   }
   return KINDS.flatMap((kind) => {
@@ -118,7 +122,7 @@ export function digest(steps: readonly HistoryStep[]): { kind: StepKind; count: 
   }).toSorted((a, b) => b.count - a.count)
 }
 
-const KIND_TEXT: Record<StepKind, (count: number) => string> = {
+const KIND_TEXT: Record<DigestKind, (count: number) => string> = {
   moved: (count) => m.history_kind_moved({ count }),
   longer: (count) => m.history_kind_longer({ count }),
   added: (count) => m.history_kind_added({ count }),
@@ -129,6 +133,7 @@ const KIND_TEXT: Record<StepKind, (count: number) => string> = {
   course: (count) => m.history_kind_course({ count }),
   setting: (count) => m.history_kind_setting({ count }),
   other: (count) => m.history_kind_other({ count }),
+  unlisted: (count) => m.history_kind_unlisted({ count }),
 }
 
 /** `6 moved · 3 done` */
@@ -137,6 +142,6 @@ export const digestText = (steps: readonly HistoryStep[]): string =>
     .map(({ kind, count }) => KIND_TEXT[kind](count))
     .join(' · ')
 
-/** `41 changes: 40 other · 1 to the trash`: what undoing a step that holds others takes back */
+/** `41 changes: 40 not listed · 1 to the trash`: what undoing a step that holds others takes back */
 export const foldText = (step: HistoryStep): string =>
   m.history_fold({ count: stepSize(step), digest: digestText([step]) })

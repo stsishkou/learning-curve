@@ -3,7 +3,7 @@ import { FIDGET_MINUTES, TIDY_RECIPES, type TidyPreview, type TidyRecipe } from 
 import { Button } from '@lc/ui'
 import { useId } from 'react'
 
-import { NOTE } from './TravelStrip'
+import { NOTE } from './styles'
 
 const RECIPE: Record<TidyRecipe, { name: () => string; hint: () => string }> = {
   detours: { name: m.history_recipe_detours, hint: m.history_recipe_detours_hint },

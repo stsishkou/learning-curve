@@ -537,6 +537,7 @@
     }
   ],
   "history_kind_other": "{count} other",
+  "history_kind_unlisted": "{count} not listed",
   "history_changes": [
     {
       "declarations": [
@@ -723,6 +724,7 @@
     }
   ],
   "history_put_back": "Put them back",
+  "history_nothing_to_put_back": "Nothing to put back: another window already put them back.",
   "history_findings": "What the steps say",
   "history_findings_count": [
     {
@@ -851,6 +853,21 @@
       "match": {
         "countPlural=one": "Undo takes back {count} change",
         "countPlural=*": "Undo takes back {count} changes"
+      }
+    }
+  ],
+  "redo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Redo brings back {count} change",
+        "countPlural=*": "Redo brings back {count} changes"
       }
     }
   ],

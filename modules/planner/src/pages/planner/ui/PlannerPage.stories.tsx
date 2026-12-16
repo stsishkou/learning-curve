@@ -2141,7 +2141,7 @@ export const UndoClearsTheSelection: Story = {
 
 /**
  * Undo of a step that holds another asks once in the undo bar, from the toolbar's arrow and from Ctrl+Z alike, and
- * Cancel leaves the plan where it is. Undo of a plain step is made at once (R6).
+ * Cancel leaves the plan where it is. Redo of it asks the same way. Undo and redo of a plain step are made at once (R6).
  */
 export const UndoOfAFoldAsks: Story = {
   globals: DESKTOP,
@@ -2177,6 +2177,16 @@ export const UndoOfAFoldAsks: Story = {
     await userEvent.keyboard('{Control>}z{/Control}')
     await expect(args.plan.travel).toHaveBeenLastCalledWith(0)
     await expect(page.queryByText(asks)).toBeNull()
+
+    await userEvent.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
+    await expect(args.plan.travel).toHaveBeenLastCalledWith(1)
+    await userEvent.click(within(toolbar).getByRole('button', { name: m.redo() }))
+    const redoAsked = await page.findByText(m.redo_asks({ count: 2 }))
+    const redoBar = redoAsked.parentElement
+    if (!redoBar) throw new Error('no undo bar')
+    await expect(args.plan.travel).toHaveBeenCalledTimes(3)
+    await userEvent.click(within(redoBar).getByRole('button', { name: m.redo() }))
+    await expect(args.plan.travel).toHaveBeenLastCalledWith(2)
   },
 }
 

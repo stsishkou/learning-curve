@@ -4,9 +4,7 @@ import { Button } from '@lc/ui'
 import { useEffect, useRef } from 'react'
 
 import { changesIn, digest, digestText } from '../model/digest'
-
-export const NOTE =
-  'rounded-xl border border-today/40 bg-[color-mix(in_srgb,var(--today)_6%,var(--surface))] px-3 py-2.5 text-[13px] text-today-ink'
+import { NOTE } from './styles'
 
 interface Props {
   steps: readonly HistoryStep[]

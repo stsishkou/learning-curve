@@ -607,6 +607,7 @@
       }
     }
   ],
+  "history_kind_unlisted": "{count} sin detalle",
   "history_changes": [
     {
       "declarations": [
@@ -793,6 +794,7 @@
     }
   ],
   "history_put_back": "Recuperarlos",
+  "history_nothing_to_put_back": "No hay nada que recuperar: otra ventana ya los recuperó.",
   "history_findings": "Lo que dicen los pasos",
   "history_findings_count": [
     {
@@ -921,6 +923,21 @@
       "match": {
         "countPlural=one": "Deshacer revierte {count} cambio",
         "countPlural=*": "Deshacer revierte {count} cambios"
+      }
+    }
+  ],
+  "redo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Rehacer recupera {count} cambio",
+        "countPlural=*": "Rehacer recupera {count} cambios"
       }
     }
   ],

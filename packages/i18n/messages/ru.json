@@ -509,6 +509,7 @@
   "history_kind_course": "новых курсов {count}",
   "history_kind_setting": "настройки {count}",
   "history_kind_other": "прочее {count}",
+  "history_kind_unlisted": "без подробностей {count}",
   "history_changes": [
     {
       "declarations": [
@@ -715,6 +716,7 @@
     }
   ],
   "history_put_back": "Вернуть их",
+  "history_nothing_to_put_back": "Возвращать нечего: шаги уже вернули в другом окне.",
   "history_findings": "Что говорят шаги",
   "history_findings_count": [
     {
@@ -855,6 +857,23 @@
         "countPlural=few": "Отменятся сразу {count} изменения",
         "countPlural=many": "Отменятся сразу {count} изменений",
         "countPlural=*": "Отменятся сразу {count} изменения"
+      }
+    }
+  ],
+  "redo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Вернётся сразу {count} изменение",
+        "countPlural=few": "Вернутся сразу {count} изменения",
+        "countPlural=many": "Вернутся сразу {count} изменений",
+        "countPlural=*": "Вернутся сразу {count} изменения"
       }
     }
   ],

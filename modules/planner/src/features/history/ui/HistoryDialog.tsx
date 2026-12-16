@@ -88,6 +88,14 @@ export function HistoryDialog({
   const [letters] = useLetterKeys()
   const body = useRef<HTMLDivElement>(null)
   const { steps, cursor, cleared } = history
+  // A pick or Tidy says what it would do to the history as it was: when another window or a call changes it, they end.
+  const where = `${cursor} ${steps.length}`
+  const [pickedAt, setPickedAt] = useState(where)
+  if (pickedAt !== where) {
+    setPickedAt(where)
+    setPicked(null)
+  }
+  if (tidying && !canTidy(history)) setTidying(false)
   const target = picked !== null && picked !== cursor && picked <= steps.length ? picked : null
   // `now` is wall-clock; the preview finds the current week from an instant.
   const instant = now === null ? null : now - toMinsk(0)
@@ -98,12 +106,13 @@ export function HistoryDialog({
   const tidy = tidying && canTidy(history) ? preview : null
   const findings = useMemo(() => historyFindings(history), [history])
 
-  async function attempt(work: () => Promise<void>) {
+  /** `refused`: what any refusal means, when the window knows it; else the service's own reason */
+  async function attempt(work: () => Promise<void>, refused?: () => string) {
     try {
       await work()
       setError('')
     } catch (err) {
-      setError(reason(err))
+      setError(refused ? refused() : reason(err))
     }
   }
 
@@ -139,6 +148,9 @@ export function HistoryDialog({
     }
     return attempt(() => onName(index, text))
   }
+
+  // The offer shows only while there is something to put back, so a refusal means another window was first.
+  const bringBack = () => void attempt(onPutBack, m.history_nothing_to_put_back)
 
   const tidyUp = (taking: TidyRecipe[]) =>
     attempt(async () => {
@@ -287,7 +299,7 @@ export function HistoryDialog({
       <div ref={body} className={tidy ? 'grid gap-3 md:grid-cols-[240px_minmax(0,1fr)] md:items-start' : 'mt-0.5'}>
         {tidy && <TidyPanel preview={tidy} picked={recipes} onPick={setRecipes} />}
         <div className="min-w-0">
-          {cleared && <ClearedNote count={cleared.count} days={daysLeft} onPutBack={() => void attempt(onPutBack)} />}
+          {cleared && <ClearedNote count={cleared.count} days={daysLeft} onPutBack={bringBack} />}
           {findings.length > 0 && (
             <Findings
               history={history}

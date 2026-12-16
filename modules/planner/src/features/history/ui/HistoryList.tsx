@@ -91,7 +91,7 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
                 </span>
               </button>
             </h3>
-            {!open && <WeekLine steps={steps} week={week} mine={mine} />}
+            {!open && <WeekLine applied={steps.slice(0, cursor)} week={week} mine={mine} />}
             {open ? (
               week.days.map((day) => (
                 <div key={day.day} className="px-1 pb-1">
@@ -145,9 +145,16 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
   )
 }
 
+interface WeekLineProps {
+  /** The steps the plan holds now: an undone review no longer speaks for its week */
+  applied: readonly HistoryStep[]
+  week: HistoryWeek
+  mine: HistoryStep[]
+}
+
 /** A closed week in one line: what its steps did, and the sentence its review kept */
-function WeekLine({ steps, week, mine }: { steps: readonly HistoryStep[]; week: HistoryWeek; mine: HistoryStep[] }) {
-  const note = reviewNote(steps, week.monday)
+function WeekLine({ applied, week, mine }: WeekLineProps) {
+  const note = reviewNote(applied, week.monday)
   return (
     <div className="-mt-1 grid gap-0.5 pr-3 pb-2 pl-[46px] text-[13px]">
       <p className="text-muted">{digestText(mine)}</p>

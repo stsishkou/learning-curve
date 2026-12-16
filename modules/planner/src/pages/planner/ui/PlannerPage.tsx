@@ -1158,9 +1158,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         {quiet.asking !== null ? (
           <UndoBar
             ask
-            label={m.undo_asks({ count: quiet.asking })}
-            onUndo={quiet.confirmUndo}
-            onDismiss={quiet.cancelUndo}
+            redo={quiet.asking.redo}
+            label={
+              quiet.asking.redo
+                ? m.redo_asks({ count: quiet.asking.count })
+                : m.undo_asks({ count: quiet.asking.count })
+            }
+            onUndo={quiet.confirmAsked}
+            onDismiss={quiet.cancelAsked}
           />
         ) : (
           !appsNotice &&

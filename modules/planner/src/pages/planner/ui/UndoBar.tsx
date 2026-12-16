@@ -16,6 +16,8 @@ interface Props {
    * and gives the focus back after
    */
   ask?: boolean | undefined
+  /** Asks before a redo instead: the answer reads Redo */
+  redo?: boolean | undefined
   onUndo: () => void
   /** Absent while it asks */
   onHistory?: (() => void) | undefined
@@ -37,6 +39,7 @@ export function UndoBar({
   hideAfter = 8000,
   notice = false,
   ask = false,
+  redo = false,
   onUndo,
   onHistory,
   onDismiss,
@@ -81,7 +84,7 @@ export function UndoBar({
         onClick={onUndo}
         onKeyDown={cancelOnEsc}
       >
-        {m.undo()}
+        {redo ? m.redo() : m.undo()}
       </button>
       {ask ? (
         <button
