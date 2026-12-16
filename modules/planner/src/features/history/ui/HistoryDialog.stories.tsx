@@ -28,6 +28,9 @@ const history: HistoryView = {
     },
     { at: '2026-12-02T09:20:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'c' } },
   ],
+  loops: [],
+  fidgets: [],
+  roads: [],
 }
 
 const meta = {
@@ -64,7 +67,7 @@ export const OpensOnTheCurrentStep: Story = {
   },
 }
 
-export const Empty: Story = { args: { history: { cursor: 0, steps: [] } } }
+export const Empty: Story = { args: { history: { cursor: 0, steps: [], loops: [], fidgets: [], roads: [] } } }
 
 /**
  * A shift by a day and back an hour, a shift of every calendar by half an hour, and a re-balance: each says how far
@@ -92,6 +95,9 @@ export const ShiftsAndRebalance: Story = {
           },
         },
       ],
+      loops: [],
+      fidgets: [],
+      roads: [],
     },
   },
   play: async ({ canvasElement }) => {
@@ -138,6 +144,9 @@ export const Cleared: Story = {
         },
         { at: '2026-12-02T09:20:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'c' }, folded: 37 },
       ],
+      loops: [],
+      fidgets: [],
+      roads: [],
     },
   },
   play: async ({ canvasElement }) => {
@@ -155,6 +164,9 @@ const long: HistoryView = {
     subject: `Session ${i + 1}`,
     change: { type: 'event.patch', uid: `s${i}`, patch: { done: true } },
   })),
+  loops: [],
+  fidgets: [],
+  roads: [],
 }
 
 export const LongHistoryKeepsItsButtons: Story = {

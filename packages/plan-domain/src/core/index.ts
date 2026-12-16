@@ -77,18 +77,28 @@ export {
 } from './changes'
 export { changedFields, diffPlans, type ChangedField, type PlanDiff } from './diff'
 export {
+  HISTORY_KEEP_DAYS,
+  KEPT_LIMIT,
+  ROADS_LIMIT,
   canTrim,
+  detours,
   emptyHistory,
+  fidgets,
   historyEdits,
   historyView,
   inSync,
+  isKept,
   parseHistory,
   recordChange,
+  stepSize,
   travel,
   trimHistory,
+  type AutoPoint,
+  type HistoryRoad,
   type HistoryStep,
   type HistoryView,
   type PlanHistory,
+  type StepLine,
   type StepSource,
 } from './history'
 export {

@@ -3,10 +3,22 @@ import { splitCounter } from './course-title'
 import { dayEntries } from './days'
 import { emptyEdits, isRecord, parseEdits, type PlanEdits } from './edits'
 import { isConnectionId } from './provider'
+import { hashText } from './revisions'
 import type { Plan } from './types'
 
-/** Older steps are dropped: the state before them becomes the new starting point. */
+/**
+ * Past it the oldest step is dropped and the edits after it become the new starting point; a kept oldest step stays,
+ * and the first step that is not kept folds into the one after it instead.
+ */
 export const HISTORY_LIMIT = 100
+/** How long roads and cleared steps are kept */
+export const HISTORY_KEEP_DAYS = 30
+/** Named and automatic points together */
+export const KEPT_LIMIT = 20
+export const ROADS_LIMIT = 3
+/** Touches of one event this close one after another are fidgeting */
+export const FIDGET_MINUTES = 5
+const MINUTE = 60_000
 
 /**
  * Where a change was made, when not in the planner or by a tool: the calendar connection it was made in
@@ -14,21 +26,49 @@ export const HISTORY_LIMIT = 100
  */
 export type StepSource = string
 
-/** One change in the history, as the viewer shows it. */
-export interface HistoryStep {
+/** Why the planner kept a point by itself: before a re-plan, an update of several changes, a calendar app's edit */
+export type AutoPoint = 'replan' | 'update' | 'app'
+
+const isAutoPoint = (value: unknown): value is AutoPoint => value === 'replan' || value === 'update' || value === 'app'
+
+/** A change as the history lists it, without the edits it led to */
+export interface StepLine {
   /** When it was made, an ISO instant */
   at: string
   change: PlanChange
   /** Title of the event or name of the calendar it touched, as it was then; empty when it touched neither */
   subject: string
   source?: StepSource | undefined
+  /** The calendar it touched, when it touched one event or one calendar */
+  calendar?: string | undefined
+  /** For a change of an event's time: the slot it left */
+  was?: { start: string; end: string } | undefined
+}
+
+/** One change in the history, as the viewer shows it. */
+export interface HistoryStep extends StepLine {
+  /** A point the person named: tidying and the limit keep it */
+  name?: string | undefined
+  auto?: AutoPoint | undefined
   /** Changes made before this one that the history no longer lists: undoing this step takes them back too */
   folded?: number | undefined
+  /** The changes folded into this one, oldest first; fewer than `folded` for a history trimmed before 16 Dec 2026 */
+  inside?: StepLine[] | undefined
 }
 
 interface StoredStep extends HistoryStep {
   /** The edits right after this step */
   edits: PlanEdits
+  /** `editsKey(edits)`; a step stored before 16 Dec 2026 has none */
+  key?: string | undefined
+}
+
+/** Steps that were undone and then written over by a new change, oldest first, with the changes folded into them */
+export interface HistoryRoad {
+  id: string
+  /** When they were written over, an ISO instant */
+  at: string
+  steps: StepLine[]
 }
 
 /** Every change with the edits it led to, so the plan can be moved back and forward. */
@@ -39,12 +79,23 @@ export interface PlanHistory {
   steps: StoredStep[]
   /** How many steps are applied now; the steps after it were undone and can be redone */
   cursor: number
+  /** Newest first, at most `ROADS_LIMIT` */
+  roads?: HistoryRoad[]
 }
 
 export interface HistoryView {
   steps: HistoryStep[]
   cursor: number
+  /** `detours` */
+  loops: [number, number][]
+  fidgets: number[][]
+  roads: HistoryRoad[]
 }
+
+export const isKept = (step: HistoryStep) => step.name !== undefined || step.auto !== undefined
+
+/** How many changes undoing the step takes back */
+export const stepSize = (step: HistoryStep) => 1 + (step.folded ?? 0)
 
 export const emptyHistory = (origin: PlanEdits = emptyEdits()): PlanHistory => ({
   version: 1,
@@ -139,7 +190,104 @@ function subjectOf(plan: Plan, change: PlanChange): string {
   }
 }
 
-/** The history after one more change. Steps that were undone are dropped: the new change takes their place. */
+/** The calendar of the one event or the one calendar a change touched, read from the plan before it. */
+function calendarOf(plan: Plan, change: PlanChange): string | undefined {
+  if (change.type === 'event.add') return change.event.calendar
+  if ('uid' in change) return plan.events.find((e) => e.uid === change.uid)?.calendar
+  return 'id' in change && change.type.startsWith('calendar.') ? change.id : undefined
+}
+
+function slotLeft(plan: Plan, change: PlanChange): StepLine['was'] {
+  if (change.type !== 'event.patch' || (change.patch?.start === undefined && change.patch?.end === undefined)) {
+    return undefined
+  }
+  const event = plan.events.find((e) => e.uid === change.uid)
+  return event ? { start: event.start, end: event.end } : undefined
+}
+
+/**
+ * A short hash of the edits, the same for the same plan. `weekPlans` is left out: the first change to a begun week
+ * freezes its plan, so a change and its reverse leave one more frozen week than there was. Keys are sorted, since
+ * parsed edits list them in another order than a change writes them.
+ */
+function editsKey({ weekPlans: _weekPlans, ...edits }: PlanEdits): string {
+  return hashText(
+    JSON.stringify(edits, (_key, value: unknown) =>
+      isRecord(value) && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+        : value,
+    ),
+  )
+}
+
+const lineOf = ({ at, change, subject, source, calendar, was }: StepLine): StepLine => ({
+  at,
+  change,
+  subject,
+  ...(source ? { source } : {}),
+  ...(calendar ? { calendar } : {}),
+  ...(was ? { was } : {}),
+})
+
+/** The lines a step stands for, oldest first: what was folded into it, then itself */
+const linesOf = (step: HistoryStep): StepLine[] => [...(step.inside ?? []), lineOf(step)]
+
+const REPLANS: ReadonlySet<PlanChange['type']> = new Set(['events.move', 'events.shift', 'events.slide'])
+
+/** The automatic point a step leaves before it */
+function pointBefore(step: StepLine): AutoPoint | undefined {
+  if (REPLANS.has(step.change.type)) return 'replan'
+  return step.source ? 'app' : undefined
+}
+
+function newRoad(undone: StoredStep[], now: number, roads: HistoryRoad[]): HistoryRoad {
+  const taken = new Set(roads.map((road) => road.id))
+  let id = now.toString(36)
+  for (let n = 1; taken.has(id); n++) id = `${now.toString(36)}-${n}`
+  return { id, at: new Date(now).toISOString(), steps: undone.flatMap(linesOf) }
+}
+
+/** The steps with at most `KEPT_LIMIT` kept: the oldest automatic marks are taken off first. */
+function withinKeptLimit(steps: StoredStep[]): StoredStep[] {
+  let over = steps.filter(isKept).length - KEPT_LIMIT
+  return steps.map((step) => {
+    if (over <= 0 || step.auto === undefined || step.name !== undefined) return step
+    over -= 1
+    const { auto: _auto, ...unmarked } = step
+    return unmarked
+  })
+}
+
+/** `next` holding `step` too: the edits after it stay, and undoing it takes `step` back with it */
+const foldInto = (step: StoredStep, next: StoredStep): StoredStep => ({
+  ...next,
+  folded: (next.folded ?? 0) + stepSize(step),
+  inside: [...linesOf(step), ...(next.inside ?? [])],
+})
+
+function withinLimit(origin: PlanEdits, steps: StoredStep[]): { origin: PlanEdits; steps: StoredStep[] } {
+  let start = origin
+  let list = steps
+  while (list.length > HISTORY_LIMIT) {
+    const [oldest, ...rest] = list
+    if (oldest && !isKept(oldest)) {
+      start = oldest.edits
+      list = rest
+      continue
+    }
+    const index = list.findIndex((step) => !isKept(step))
+    const step = list[index]
+    const next = list[index + 1]
+    if (!step || !next) break
+    list = [...list.slice(0, index), foldInto(step, next), ...list.slice(index + 2)]
+  }
+  return { origin: start, steps: list }
+}
+
+/**
+ * The history after one more change. Steps that were undone make way for it and are kept as a road. The step before
+ * a re-plan, a calendar app's edit or a `mark`ed change becomes a kept point, unless it is one of the same kind.
+ */
 export function recordChange(
   history: PlanHistory,
   before: Plan,
@@ -147,22 +295,32 @@ export function recordChange(
   after: PlanEdits,
   source?: StepSource,
   now = Date.now(),
+  mark?: AutoPoint,
 ): PlanHistory {
+  const calendar = calendarOf(before, change)
+  const was = slotLeft(before, change)
   const step: StoredStep = {
     at: new Date(now).toISOString(),
     change,
     subject: subjectOf(before, change),
     ...(source ? { source } : {}),
+    ...(calendar ? { calendar } : {}),
+    ...(was ? { was } : {}),
     edits: after,
+    key: editsKey(after),
   }
-  const steps = [...history.steps.slice(0, history.cursor), step]
-  const dropped = Math.max(0, steps.length - HISTORY_LIMIT)
-  return {
-    version: 1,
-    origin: steps.slice(0, dropped).at(-1)?.edits ?? history.origin,
-    steps: steps.slice(dropped),
-    cursor: steps.length - dropped,
-  }
+  const applied = history.steps.slice(0, history.cursor)
+  const undone = history.steps.slice(history.cursor)
+  const earlier = history.roads ?? []
+  const roads = undone.length ? [newRoad(undone, now, earlier), ...earlier].slice(0, ROADS_LIMIT) : earlier
+  const point = mark ?? pointBefore(step)
+  const last = applied.at(-1)
+  const marked =
+    last && point && !isKept(last) && pointBefore(last) !== point
+      ? [...applied.slice(0, -1), { ...last, auto: point }]
+      : applied
+  const { origin, steps } = withinLimit(history.origin, withinKeptLimit([...marked, step]))
+  return { ...history, origin, steps, cursor: steps.length, ...(roads.length ? { roads } : {}) }
 }
 
 /** The edits at a point of the history: 0 is the start, `steps.length` the latest. */
@@ -196,35 +354,113 @@ export function trimHistory(history: PlanHistory): PlanHistory {
 export const canTrim = (history: { steps: readonly unknown[]; cursor: number }) =>
   history.steps.length > Math.min(history.cursor, 2)
 
+/** Runs of applied steps that end on the edits they began with: `[first, last]` step indexes from 0 */
+export function detours(history: PlanHistory): [number, number][] {
+  const applied = history.steps.slice(0, history.cursor)
+  // The edits before step i are at i, the edits after it at i + 1.
+  const keys = [editsKey(history.origin), ...applied.map((step) => step.key ?? editsKey(step.edits))]
+  const found: [number, number][] = []
+  let first = 0
+  while (first < applied.length) {
+    const last = keys.lastIndexOf(keys[first] ?? '') - 1
+    if (last > first) {
+      found.push([first, last])
+      first = last + 1
+    } else first += 1
+  }
+  return found
+}
+
+/** Runs of two or more applied steps on one event within `FIDGET_MINUTES`, none from an app: indexes, oldest first */
+export function fidgets(history: PlanHistory): number[][] {
+  const runs: number[][] = []
+  let run: number[] = []
+  let previous: { uid: string; at: number } | undefined
+  for (const [index, step] of history.steps.slice(0, history.cursor).entries()) {
+    const uid = step.source || !('uid' in step.change) ? undefined : step.change.uid
+    const at = Date.parse(step.at)
+    if (uid !== undefined && previous?.uid === uid && at - previous.at <= FIDGET_MINUTES * MINUTE) run.push(index)
+    else {
+      if (run.length > 1) runs.push(run)
+      run = uid === undefined ? [] : [index]
+    }
+    previous = uid === undefined ? undefined : { uid, at }
+  }
+  if (run.length > 1) runs.push(run)
+  return runs
+}
+
+const shownStep = ({ name, auto, folded, inside, ...step }: StoredStep): HistoryStep => ({
+  ...lineOf(step),
+  ...(name === undefined ? {} : { name }),
+  ...(auto ? { auto } : {}),
+  ...(folded ? { folded } : {}),
+  ...(inside?.length ? { inside } : {}),
+})
+
 export const historyView = (history: PlanHistory): HistoryView => ({
   cursor: history.cursor,
-  steps: history.steps.map(({ at, change, subject, source, folded }) => ({
-    at,
-    change,
-    subject,
-    ...(source ? { source } : {}),
-    ...(folded ? { folded } : {}),
-  })),
+  steps: history.steps.map(shownStep),
+  loops: detours(history),
+  fidgets: fidgets(history),
+  roads: history.roads ?? [],
 })
+
+function parseLine(raw: unknown): StepLine {
+  if (!isRecord(raw) || typeof raw.at !== 'string') throw new Error('malformed step')
+  const { was } = raw
+  return lineOf({
+    at: raw.at,
+    change: parseChange(raw.change),
+    subject: typeof raw.subject === 'string' ? raw.subject : '',
+    ...(isConnectionId(raw.source) ? { source: raw.source } : {}),
+    ...(typeof raw.calendar === 'string' ? { calendar: raw.calendar } : {}),
+    ...(isRecord(was) && typeof was.start === 'string' && typeof was.end === 'string'
+      ? { was: { start: was.start, end: was.end } }
+      : {}),
+  })
+}
+
+function parseStep(raw: unknown): StoredStep {
+  if (!isRecord(raw)) throw new Error('malformed step')
+  const name = typeof raw.name === 'string' ? raw.name.trim() : ''
+  const inside = Array.isArray(raw.inside) ? raw.inside.map((line: unknown) => parseLine(line)) : []
+  return {
+    ...parseLine(raw),
+    ...(name ? { name } : {}),
+    ...(isAutoPoint(raw.auto) ? { auto: raw.auto } : {}),
+    ...(typeof raw.folded === 'number' && Number.isInteger(raw.folded) && raw.folded > 0 ? { folded: raw.folded } : {}),
+    ...(inside.length ? { inside } : {}),
+    edits: parseEdits(raw.edits),
+    ...(typeof raw.key === 'string' && raw.key ? { key: raw.key } : {}),
+  }
+}
+
+function parseRoad(raw: unknown): HistoryRoad {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.at !== 'string' || !Array.isArray(raw.steps)) {
+    throw new Error('malformed road')
+  }
+  return { id: raw.id, at: raw.at, steps: raw.steps.map((line: unknown) => parseLine(line)) }
+}
 
 /** Reads a history from untrusted input; anything malformed gives an empty one. */
 export function parseHistory(value: unknown): PlanHistory {
   if (!isRecord(value) || !Array.isArray(value.steps)) return emptyHistory()
   try {
-    const steps = value.steps.map((raw: unknown): StoredStep => {
-      if (!isRecord(raw) || typeof raw.at !== 'string') throw new Error('malformed step')
-      return {
-        at: raw.at,
-        change: parseChange(raw.change),
-        subject: typeof raw.subject === 'string' ? raw.subject : '',
-        ...(isConnectionId(raw.source) ? { source: raw.source } : {}),
-        ...(typeof raw.folded === 'number' && Number.isInteger(raw.folded) && raw.folded > 0
-          ? { folded: raw.folded }
-          : {}),
-        edits: parseEdits(raw.edits),
-      }
-    })
-    const history: PlanHistory = { version: 1, origin: parseEdits(value.origin), steps, cursor: 0 }
+    const steps = value.steps.map((raw: unknown) => parseStep(raw))
+    const roads = Array.isArray(value.roads)
+      ? value.roads
+          .map((raw: unknown) => parseRoad(raw))
+          .filter((road) => road.steps.length)
+          .slice(0, ROADS_LIMIT)
+      : []
+    const history: PlanHistory = {
+      version: 1,
+      origin: parseEdits(value.origin),
+      steps,
+      cursor: 0,
+      ...(roads.length ? { roads } : {}),
+    }
     return travel(history, typeof value.cursor === 'number' ? value.cursor : steps.length)
   } catch {
     return emptyHistory()
