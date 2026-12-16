@@ -54,6 +54,7 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
 - **PV-from-history** (holds) The History window offers **Показать в календаре** for a move of more than one change;
   shown, the move stands beside the grid with the window stepped aside and no **Изменить**, **Отбросить** gives it back
   to the window with its point still picked, and **Применить** moves the plan to that point and stores no change. A
+  move that changes no event's time offers no preview and says so in the window, keeping only the move itself. A
   move made over a plan written since its preview was worked out is refused as stale, storing nothing.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const AMoveAlongTheHistoryIsShownFirst"
   Pin: `packages/plan-service/src/services/plans.test.ts` "an update keeps the point before it, and a move previewed answers the plan there, stores nothing and is refused once the plan moved on"

@@ -2615,7 +2615,8 @@ const hoursLater = (e: PlanEvent | undefined, hours: number): PlanChange => ({
 /**
  * A move along the history of more than one change is shown before it is made: from the History window it stands
  * beside the grid as a change from a form does, with the sessions it moves and the event it takes away. Discard goes
- * back to the window with the point still picked; Apply moves the plan there and stores nothing else.
+ * back to the window with the point still picked; Apply moves the plan there and stores nothing else. A move over two
+ * changes of settings moves no event: nothing is shown, and the strip says so.
  */
 export const AMoveAlongTheHistoryIsShownFirst: Story = {
   globals: DESKTOP,
@@ -2637,6 +2638,8 @@ export const AMoveAlongTheHistoryIsShownFirst: Story = {
           },
         },
         hoursLater(goesBack, 3),
+        { type: 'plan.budget', hours: 10 },
+        { type: 'plan.budget', hours: 11 },
       ]}
     />
   ),
@@ -2644,6 +2647,16 @@ export const AMoveAlongTheHistoryIsShownFirst: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.keyboard('h')
     const dialog = await body.findByRole('dialog', { name: m.history() })
+    const beforeSettings = dialog.querySelector<HTMLElement>('[data-step="3"] button')
+    if (!beforeSettings) throw new Error('no step before the settings')
+    await userEvent.click(beforeSettings)
+    await userEvent.click(within(dialog).getByRole('button', { name: m.reschedule_show() }))
+    await expect(args.plan.previewTravel).toHaveBeenCalledWith(4)
+    const said = () => canvasElement.ownerDocument.querySelector('[data-strip] [role="status"]')
+    await waitFor(() => expect(said()).toHaveTextContent(m.history_show_nothing()))
+    await expect(within(dialog).queryByRole('button', { name: m.reschedule_show() })).toBeNull()
+    await expect(canvasElement.querySelector('[data-preview]')).toBeNull()
+
     const first = dialog.querySelector<HTMLElement>('[data-step="0"] button')
     if (!first) throw new Error('no first step')
     await userEvent.click(first)
