@@ -25,6 +25,17 @@ export function unwrap<T>(result: Result<T, PlanFailure>): T {
   return result.value
 }
 
+/**
+ * What a server function answers for a write over the revision of the plan it was worked out on: `stored`, or `stale`
+ * when the plan was written since, which is an answer and not an error; any other failure is thrown as `unwrap` throws
+ * it.
+ */
+export function storedOrStale(result: Result<unknown, PlanFailure>): 'stored' | 'stale' {
+  if (result.ok) return 'stored'
+  if (result.error.kind === 'stale') return 'stale'
+  throw new Error(failureMessage(result.error))
+}
+
 /** What an `/api/*` route answers for a call on the plan: `ok` builds the answer from its value, else `failed`. */
 export function respond<T>(result: Result<T, PlanFailure>, ok: (value: T) => Response): Response {
   return result.ok ? ok(result.value) : failed(result.error)

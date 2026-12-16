@@ -318,6 +318,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       selection.clear()
       return stored.travel(cursor)
     },
+    travelOver: (cursor, over) => {
+      selection.clear()
+      return stored.travelOver(cursor, over)
+    },
   }
   const quiet = useQuietChange(session)
   // A sign-in to a calendar app comes back to the page with its outcome: that app's dialog shows how it went.
@@ -1685,11 +1689,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         now={now}
         finished={finishedCourses}
         calendarNames={calendarNames}
-        onTravel={session.travel}
-        onTidy={session.tidyHistory}
+        // Over the revision of the history the window shows: a step's place means another step once it moved.
+        onTravel={(to) => session.travelOver(to, session.revision)}
+        onTidy={(recipes) => session.tidyHistory(recipes, session.revision)}
         onPutBack={session.putBackHistory}
-        onName={session.nameStep}
-        onFold={session.foldHistory}
+        onName={(index, name) => session.nameStep(index, name, session.revision)}
+        onFold={(to) => session.foldHistory(to, session.revision)}
         onForgetRoad={session.forgetRoad}
         onChanges={canEdit ? session.changeAll : undefined}
         onClose={() => dialogs.hide('history')}

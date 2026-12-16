@@ -37,6 +37,9 @@ const text = (value: unknown, name: string): string => {
 
 const optional = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
 
+/** The revision of the plan a call was worked out on, when it names one */
+const revision = (value: unknown) => (value === undefined ? undefined : text(value, 'The revision'))
+
 /** The fields of an object, or none for anything else: a missing field is then reported by its own message. */
 const fields = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? { ...value } : {}
@@ -59,27 +62,37 @@ export function parseCursor(input: unknown): number {
   return input
 }
 
-/** A step of the history to move to, with the revision of the plan the move was previewed on. */
-export function parseCursorOver(input: unknown): { cursor: number; over: string } {
+/**
+ * A step of the history to move to or fold up to, with the revision of the plan it was picked or previewed on when it
+ * names one.
+ */
+export function parseCursorOver(input: unknown): { cursor: number; over: string | undefined } {
   const { cursor, over } = fields(input)
-  return { cursor: parseCursor(cursor), over: text(over, 'The revision') }
+  return { cursor: parseCursor(cursor), over: revision(over) }
 }
 
-/** What a tidy of the history takes: a list of its recipes. */
-export function parseTidyRecipes(input: unknown): TidyRecipe[] {
-  if (!Array.isArray(input)) throw new Error('Recipes are required')
-  return input.map((item: unknown) => {
-    const recipe = TIDY_RECIPES.find((known) => known === item)
-    if (!recipe) throw new Error('Unknown recipe')
-    return recipe
-  })
+/** What a tidy of the history takes, a list of its recipes, with the revision of the plan it was picked on. */
+export function parseTidyRecipes(input: unknown): { recipes: TidyRecipe[]; over: string | undefined } {
+  const { recipes, over } = fields(input)
+  if (!Array.isArray(recipes)) throw new Error('Recipes are required')
+  return {
+    recipes: recipes.map((item: unknown) => {
+      const recipe = TIDY_RECIPES.find((known) => known === item)
+      if (!recipe) throw new Error('Unknown recipe')
+      return recipe
+    }),
+    over: revision(over),
+  }
 }
 
-/** A step of the history and the name to give it: an empty name takes the name off. */
-export function parseStepName(input: unknown): { index: number; name: string } {
-  const { index, name } = fields(input)
+/**
+ * A step of the history and the name to give it, with the revision of the plan it was named on: an empty name takes
+ * the name off.
+ */
+export function parseStepName(input: unknown): { index: number; name: string; over: string | undefined } {
+  const { index, name, over } = fields(input)
   if (typeof name !== 'string') throw new Error('A name is required')
-  return { index: parseCursor(index), name }
+  return { index: parseCursor(index), name, over: revision(over) }
 }
 
 /** A road not taken, by its id. */

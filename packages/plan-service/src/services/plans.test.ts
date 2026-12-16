@@ -198,6 +198,7 @@ test('an update keeps the point before it, and a move previewed answers the plan
 
   const written = value(await plans.apply(LOCAL_ACTOR, [rename('Elsewhere')]))
   expect(await plans.travel(LOCAL_ACTOR, 1, over)).toEqual(fail({ kind: 'stale' }))
+  expect(await plans.foldHistory(LOCAL_ACTOR, 1, over)).toEqual(fail({ kind: 'stale' }))
   const kept = await storedPlan(ports)
   expect(kept.revision).toBe(written.revision)
 })

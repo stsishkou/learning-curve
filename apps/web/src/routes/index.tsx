@@ -32,7 +32,6 @@ import {
   savePlanChangesOver,
   tidyPlanHistory,
   travelPlanHistory,
-  travelPlanHistoryOver,
 } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
 import { notesSource } from '#/shell/notes-source'
@@ -106,24 +105,17 @@ function PlannerRoute() {
           return answer
         },
         // A history call refused reads the plan again too: the window then shows the history as it is.
-        travel: async (cursor) => {
+        travel: async (cursor, over) => {
           try {
-            await travelPlanHistory({ data: cursor })
-          } finally {
-            await router.invalidate()
-          }
-        },
-        travelOver: async (cursor, over) => {
-          try {
-            return await travelPlanHistoryOver({ data: { cursor, over } })
+            return await travelPlanHistory({ data: { cursor, over } })
           } finally {
             await router.invalidate()
           }
         },
         previewTravel: (cursor) => previewPlanHistory({ data: cursor }),
-        tidyHistory: async (recipes) => {
+        tidyHistory: async (recipes, over) => {
           try {
-            await tidyPlanHistory({ data: [...recipes] })
+            return await tidyPlanHistory({ data: { recipes: [...recipes], over } })
           } finally {
             await router.invalidate()
           }
@@ -135,16 +127,16 @@ function PlannerRoute() {
             await router.invalidate()
           }
         },
-        nameStep: async (index, name) => {
+        nameStep: async (index, name, over) => {
           try {
-            await namePlanHistoryStep({ data: { index, name } })
+            return await namePlanHistoryStep({ data: { index, name, over } })
           } finally {
             await router.invalidate()
           }
         },
-        foldHistory: async (cursor) => {
+        foldHistory: async (cursor, over) => {
           try {
-            await foldPlanHistory({ data: cursor })
+            return await foldPlanHistory({ data: { cursor, over } })
           } finally {
             await router.invalidate()
           }

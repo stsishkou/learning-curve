@@ -39,15 +39,18 @@ interface Props {
   finished: readonly string[]
   /** Calendar id → its name, for what the steps say */
   calendarNames: ReadonlyMap<string, string>
-  /** This and the calls below reject with the reason */
-  onTravel: (cursor: number) => Promise<void>
+  /**
+   * This and the calls below reject with the reason. Those that answer are made over the history the window shows:
+   * `stale`, storing nothing, when it was written elsewhere since.
+   */
+  onTravel: (cursor: number) => Promise<'stored' | 'stale'>
   /** Tidies by the recipes picked; the plan stays and what goes can be put back */
-  onTidy: (recipes: readonly TidyRecipe[]) => Promise<void>
+  onTidy: (recipes: readonly TidyRecipe[]) => Promise<'stored' | 'stale'>
   onPutBack: () => Promise<void>
   /** Names the step at `index` a kept point, or takes the name off with an empty one */
-  onName: (index: number, name: string) => Promise<void>
+  onName: (index: number, name: string) => Promise<'stored' | 'stale'>
   /** Folds the applied steps after `cursor` into the current one */
-  onFold: (cursor: number) => Promise<void>
+  onFold: (cursor: number) => Promise<'stored' | 'stale'>
   onForgetRoad: (id: string) => Promise<void>
   /** Stores the changes of an update, all or none, for a road walked again; absent where the plan cannot be changed */
   onChanges?: ((changes: readonly PlanChange[]) => Promise<void>) | undefined
@@ -141,11 +144,13 @@ export function HistoryDialog({
   // The window stays mounted while closed: each opening starts with the findings folded to their line.
   const opening = useKept(open ? true : null, () => true).generation
 
-  /** `refused` says what a refusal means, when the window knows it better than the service's own reason */
-  async function attempt(work: () => Promise<void>, refused: (err: unknown) => string = reason) {
+  /**
+   * `refused` says what a refusal means, when the window knows it better than the service's own reason. A call made
+   * over a history written elsewhere since answers `stale`: the window then shows the history as it is and says so.
+   */
+  async function attempt(work: () => Promise<unknown>, refused: (err: unknown) => string = reason) {
     try {
-      await work()
-      setError('')
+      setError((await work()) === 'stale' ? m.history_stale() : '')
     } catch (err) {
       setError(refused(err))
     }
@@ -153,8 +158,9 @@ export function HistoryDialog({
 
   const go = (to: number) =>
     attempt(async () => {
-      await onTravel(to)
+      const answer = await onTravel(to)
       setPicked(null)
+      return answer
     })
 
   /** A move of one plain step is made at once; any other waits in the strip, which says what it takes. */
@@ -204,11 +210,15 @@ export function HistoryDialog({
       (err) => m.history_road_failed({ reason: messageOf(err) }),
     )
 
+  // Refused as stale, Tidy stays open on the history as it is now, to be looked at again.
   const tidyUp = (taking: TidyRecipe[]) =>
     attempt(async () => {
-      await onTidy(taking)
-      setTidying(false)
-      setPicked(null)
+      const answer = await onTidy(taking)
+      if (answer === 'stored') {
+        setTidying(false)
+        setPicked(null)
+      }
+      return answer
     })
 
   const toggleTidy = () => {
@@ -326,8 +336,9 @@ export function HistoryDialog({
                 still={still === target}
                 onFold={() =>
                   void attempt(async () => {
-                    await onFold(target)
+                    const answer = await onFold(target)
                     setPicked(null)
+                    return answer
                   })
                 }
                 onStay={() => setPicked(null)}

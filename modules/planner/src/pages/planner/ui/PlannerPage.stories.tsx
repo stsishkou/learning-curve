@@ -175,6 +175,7 @@ function Host({
         travel: async (cursor) => {
           await hostPlan.travel(cursor)
           keep(travel(held.current, cursor))
+          return 'stored'
         },
         previewTravel: async (cursor) => {
           await hostPlan.previewTravel(cursor)
@@ -183,6 +184,7 @@ function Host({
         tidyHistory: async (recipes) => {
           await hostPlan.tidyHistory(recipes)
           keep(tidy(held.current, recipes, [], Date.now()))
+          return 'stored'
         },
         putBackHistory: async () => {
           await hostPlan.putBackHistory()
@@ -195,10 +197,12 @@ function Host({
           const named = nameStep(held.current, index, name)
           if (!named) throw new Error('This step cannot be named')
           keep(named)
+          return 'stored'
         },
         foldHistory: async (cursor) => {
           await hostPlan.foldHistory(cursor)
           keep(foldTo(held.current, cursor))
+          return 'stored'
         },
         forgetRoad: async (id) => {
           await hostPlan.forgetRoad(id)
@@ -231,10 +235,10 @@ const urlAt = (search: PlannerSearch): PlannerUrl => ({ search, onSearchChange: 
 /** The history calls of a host whose story does not look at the history */
 const historyCalls = () => ({
   previewTravel: fn(async () => ({ preview: travelOutcome(fixturePlan, fixturePlan) })),
-  tidyHistory: fn(async () => {}),
+  tidyHistory: fn(async () => 'stored' as const),
   putBackHistory: fn(async () => {}),
-  nameStep: fn(async () => {}),
-  foldHistory: fn(async () => {}),
+  nameStep: fn(async () => 'stored' as const),
+  foldHistory: fn(async () => 'stored' as const),
   forgetRoad: fn(async () => {}),
 })
 
@@ -252,7 +256,7 @@ const meta = {
       view: viewOf('owner', fixtureEdited),
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
       ...historyCalls(),
     },
     url: urlAt({ week: ymd(fixtureWeek) }),
@@ -502,7 +506,7 @@ export const ReadOnly: Story = {
       view: viewOf('reader', []),
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
       ...historyCalls(),
     },
   },
@@ -712,7 +716,7 @@ const keepingIn = (changeAll: (changes: readonly PlanChange[]) => Promise<void>)
   view: viewOf('owner', fixtureEdited),
   change: fn(async () => {}),
   changeAll,
-  travel: fn(async () => {}),
+  travel: fn(async () => 'stored' as const),
   ...historyCalls(),
 })
 const keptOther = fn(async (_changes: readonly PlanChange[]) => {})
@@ -1061,7 +1065,7 @@ const stoppedHost = (change: (change: PlanChange) => Promise<void>) => ({
   view: { ...viewOf('owner', fixtureEdited), plan: stoppedPlan },
   change,
   changeAll: fn(async () => {}),
-  travel: fn(async () => {}),
+  travel: fn(async () => 'stored' as const),
   ...historyCalls(),
 })
 const stoppedRoot = itemAt(stoppedPlan.events.filter((e) => e.uid === STOPPED))
@@ -1759,7 +1763,7 @@ export const AnEventFromLastWeekIsStillShown: Story = {
       view: { ...viewOf('owner', fixtureEdited), plan: awayPlan },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
       ...historyCalls(),
     },
   },
@@ -1792,7 +1796,7 @@ export const AsksAboutASickLeaveThatEnded: Story = {
       },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
       ...historyCalls(),
     },
   },
@@ -1896,7 +1900,7 @@ export const PickingShowsTheBarInPlaceWithLabels: Story = {
       view: { ...viewOf('owner', fixtureEdited), plan: labelledPlan },
       change: fn(async () => {}),
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
       ...historyCalls(),
     },
   },
@@ -2027,7 +2031,7 @@ export const ASecondMoveWaitsForTheSave: Story = {
       view: viewOf('owner', fixtureEdited),
       change: slowly,
       changeAll: fn(async () => {}),
-      travel: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
       ...historyCalls(),
     },
   },
@@ -2318,7 +2322,7 @@ const asking = (plan: Plan) => {
     view: { ...viewOf('owner', fixtureEdited), plan },
     change,
     changeAll,
-    travel: fn(async () => {}),
+    travel: fn(async () => 'stored' as const),
     ...historyCalls(),
   }
   return { host, change, changeAll }

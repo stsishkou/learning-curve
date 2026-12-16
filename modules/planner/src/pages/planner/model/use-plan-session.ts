@@ -44,13 +44,12 @@ export interface PlannerPlan {
    * when the plan was written since. Resolves once `view` is fresh. A host without revisions leaves it out.
    */
   changeOver?: ((changes: readonly PlanChange[], over: string) => Promise<'stored' | 'stale'>) | undefined
-  /** Moves the plan to a point of its history: 0 is before the first change. Resolves once `view` is fresh. */
-  travel: (cursor: number) => Promise<void>
   /**
-   * Moves the plan to a point of its history over the revision `over` its preview was worked out on: `stale`, storing
-   * nothing, when the plan was written since. Resolves once `view` is fresh. A host without revisions leaves it out.
+   * Moves the plan to a point of its history: 0 is before the first change. With `over`, the revision of the view the
+   * move was picked or worked out on, `stale`, storing nothing, when the plan was written since; a view without a
+   * revision never sends one. Resolves once `view` is fresh.
    */
-  travelOver?: ((cursor: number, over: string) => Promise<'stored' | 'stale'>) | undefined
+  travel: (cursor: number, over?: string) => Promise<'stored' | 'stale'>
   /**
    * What moving the plan to `cursor` would do: the plan there and how it differs from the plan now, with the revision
    * it was worked out on where the host keeps one.
@@ -58,15 +57,16 @@ export interface PlannerPlan {
   previewTravel: (cursor: number) => Promise<{ preview: UpdatePreview; over?: string | undefined }>
   /**
    * Tidies the history by `recipes`; the plan stays and what goes can be put back. This and the calls below resolve
-   * once `view` is fresh and reject with the reason.
+   * once `view` is fresh and reject with the reason; with `over`, as `travel`, they answer `stale` and store nothing
+   * when the plan was written since.
    */
-  tidyHistory: (recipes: readonly TidyRecipe[]) => Promise<void>
+  tidyHistory: (recipes: readonly TidyRecipe[], over?: string) => Promise<'stored' | 'stale'>
   /** Puts the steps of the last tidy back; rejects when there is nothing to put back. */
   putBackHistory: () => Promise<void>
   /** Names the step at `index` a kept point, or takes its name off with an empty one; rejects past the limit. */
-  nameStep: (index: number, name: string) => Promise<void>
+  nameStep: (index: number, name: string, over?: string) => Promise<'stored' | 'stale'>
   /** Folds the applied steps after `cursor` into the current one, so that undoing it goes back to `cursor`. */
-  foldHistory: (cursor: number) => Promise<void>
+  foldHistory: (cursor: number, over?: string) => Promise<'stored' | 'stale'>
   forgetRoad: (id: string) => Promise<void>
 }
 
@@ -92,7 +92,6 @@ export function usePlanSession({
   changeAll: onChangeAll,
   changeOver: onChangeOver,
   travel: onTravel,
-  travelOver: onTravelOver,
   previewTravel: onPreviewTravel,
   tidyHistory: onTidyHistory,
   putBackHistory: onPutBackHistory,
@@ -185,34 +184,63 @@ export function usePlanSession({
 
   const history = useMemo(() => (file ? historyView(file.history) : view.history), [file, view.history])
 
-  /** Moves the plan back or forward to a point of the history. */
+  /**
+   * Runs a history call worked out on the view at revision `over`: `local` on the file while one is open, `remote` on
+   * the host otherwise, over `over` when the view had one. A call worked out on the other of the two is `stale`: one
+   * over a revision was worked out on the project plan, not on the file opened since, and one without a revision, on a
+   * host that keeps them, on a file closed since.
+   */
+  const overView = useCallback(
+    async (
+      over: string | undefined,
+      local: (open: OpenFile) => void,
+      remote: (...revision: [] | [string]) => Promise<'stored' | 'stale'>,
+    ): Promise<'stored' | 'stale'> => {
+      if (file) {
+        if (over !== undefined) return 'stale'
+        local(file)
+        return 'stored'
+      }
+      if (over !== undefined) return remote(over)
+      return view.revision === undefined ? remote() : 'stale'
+    },
+    [file, view.revision],
+  )
+
+  const moveFile = useCallback((open: OpenFile, cursor: number) => {
+    const moved = travel(open.history, cursor)
+    const edits = historyEdits(moved)
+    setFile({ ...open, edits, trash: trashOf(open.base, edits), history: moved })
+  }, [])
+
+  /** Moves the plan to a point counted from where it stands now, as undo and redo outside the History window do. */
   const go = useCallback(
     async (cursor: number) => {
       setJustChanged(false)
       setWarnings([])
-      if (!file) return onTravel(cursor)
-      const moved = travel(file.history, cursor)
-      const edits = historyEdits(moved)
-      setFile({ ...file, edits, trash: trashOf(file.base, edits), history: moved })
+      if (file) moveFile(file, cursor)
+      else await onTravel(cursor)
     },
-    [file, onTravel],
+    [file, moveFile, onTravel],
   )
 
-  /** Moves the plan to a point of the history over `over`, the revision its preview was worked out on, as `changeOver`. */
+  /** Moves the plan to a point of the history picked or worked out on the view at revision `over`, as `changeOver`. */
   const goOver = useCallback(
-    async (cursor: number, over: string | undefined): Promise<'stored' | 'stale'> => {
-      // A file is written only in this tab, so it moves without a revision; a move worked out over one was worked out
-      // on the project plan, and its point means nothing in the file opened since.
-      if (file && over !== undefined) return 'stale'
-      if (file || over === undefined || !onTravelOver) {
-        await go(cursor)
-        return 'stored'
-      }
-      setJustChanged(false)
-      setWarnings([])
-      return onTravelOver(cursor, over)
-    },
-    [file, go, onTravelOver],
+    async (cursor: number, over: string | undefined): Promise<'stored' | 'stale'> =>
+      overView(
+        over,
+        (open) => {
+          setJustChanged(false)
+          setWarnings([])
+          moveFile(open, cursor)
+        },
+        async (...revision) => {
+          setJustChanged(false)
+          setWarnings([])
+          return onTravel(cursor, ...revision)
+        },
+      ),
+    [overView, moveFile, onTravel],
   )
 
   const previewMove = useCallback(
@@ -224,12 +252,16 @@ export function usePlanSession({
   )
 
   const tidyUp = useCallback(
-    async (recipes: readonly TidyRecipe[]) => {
-      if (!file) return onTidyHistory(recipes)
-      const finished = courseFinishes(plan).map((finish) => finish.calendar)
-      setFile({ ...file, history: tidy(file.history, recipes, finished, Date.now()) })
-    },
-    [file, onTidyHistory, plan],
+    (recipes: readonly TidyRecipe[], over: string | undefined) =>
+      overView(
+        over,
+        (open) => {
+          const finished = courseFinishes(plan).map((finish) => finish.calendar)
+          setFile({ ...open, history: tidy(open.history, recipes, finished, Date.now()) })
+        },
+        (...revision) => onTidyHistory(recipes, ...revision),
+      ),
+    [overView, onTidyHistory, plan],
   )
 
   const putBackTidy = useCallback(async () => {
@@ -240,21 +272,27 @@ export function usePlanSession({
   }, [file, onPutBackHistory])
 
   const nameAt = useCallback(
-    async (index: number, name: string) => {
-      if (!file) return onNameStep(index, name)
-      const named = nameStep(file.history, index, name)
-      if (!named) throw new Error('This step cannot be named')
-      setFile({ ...file, history: named })
-    },
-    [file, onNameStep],
+    (index: number, name: string, over: string | undefined) =>
+      overView(
+        over,
+        (open) => {
+          const named = nameStep(open.history, index, name)
+          if (!named) throw new Error('This step cannot be named')
+          setFile({ ...open, history: named })
+        },
+        (...revision) => onNameStep(index, name, ...revision),
+      ),
+    [overView, onNameStep],
   )
 
   const foldUpTo = useCallback(
-    async (cursor: number) => {
-      if (!file) return onFoldHistory(cursor)
-      setFile({ ...file, history: foldTo(file.history, cursor) })
-    },
-    [file, onFoldHistory],
+    (cursor: number, over: string | undefined) =>
+      overView(
+        over,
+        (open) => setFile({ ...open, history: foldTo(open.history, cursor) }),
+        (...revision) => onFoldHistory(cursor, ...revision),
+      ),
+    [overView, onFoldHistory],
   )
 
   const forget = useCallback(

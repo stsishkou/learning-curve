@@ -754,6 +754,7 @@
   ],
   "history_put_back": "Вернуть их",
   "history_nothing_to_put_back": "Возвращать нечего: шаги уже вернули в другом окне.",
+  "history_stale": "План изменился в другом окне — посмотрите ещё раз.",
   "history_findings": "Что говорят шаги",
   "history_findings_count": [
     {

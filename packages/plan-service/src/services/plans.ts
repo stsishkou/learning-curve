@@ -108,18 +108,28 @@ export interface PlanService {
   readonly historyPreview: (actor: Actor, cursor: number) => Promise<Result<TravelPreview, PlanFailure>>
   /**
    * Tidies the history by `recipes`, with the courses the plan has finished; what goes can be put back. The history
-   * operations below change the history and never the plan.
+   * operations below change the history and never the plan. With `over`, the revision of the view the operation was
+   * picked on, a plan written since answers `stale`, storing nothing, as `travel` does.
    */
-  readonly tidyHistory: (actor: Actor, recipes: readonly TidyRecipe[]) => Promise<Result<PlanView, PlanFailure>>
+  readonly tidyHistory: (
+    actor: Actor,
+    recipes: readonly TidyRecipe[],
+    over?: PlanRevision,
+  ) => Promise<Result<PlanView, PlanFailure>>
   /** Puts the steps of the last tidy back under the ones recorded since: `invalid` when there is nothing to put back. */
   readonly putBackHistory: (actor: Actor) => Promise<Result<PlanView, PlanFailure>>
   /**
    * Names the step at `index` a kept point; an empty name takes the name off. `invalid` for no such step, or when every
    * kept point already has a name.
    */
-  readonly nameHistoryStep: (actor: Actor, index: number, name: string) => Promise<Result<PlanView, PlanFailure>>
+  readonly nameHistoryStep: (
+    actor: Actor,
+    index: number,
+    name: string,
+    over?: PlanRevision,
+  ) => Promise<Result<PlanView, PlanFailure>>
   /** Folds the applied steps after `cursor` into the current one, so that undoing it goes back to `cursor`. */
-  readonly foldHistory: (actor: Actor, cursor: number) => Promise<Result<PlanView, PlanFailure>>
+  readonly foldHistory: (actor: Actor, cursor: number, over?: PlanRevision) => Promise<Result<PlanView, PlanFailure>>
   /** Forgets a road not taken. */
   readonly forgetRoad: (actor: Actor, id: string) => Promise<Result<PlanView, PlanFailure>>
   /**
@@ -231,15 +241,19 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
 
   /**
    * Stores the history `change` answers in place of the stored one, beside the same edits and plan. The plan does not
-   * move, so connected calendar apps have nothing to be sent.
+   * move, so connected calendar apps have nothing to be sent. With `over`, a plan written since answers `stale`.
    */
   function changeHistory(
     actor: Actor,
     change: (history: PlanHistory, plan: Plan, now: number) => Result<PlanHistory, PlanFailure>,
+    over?: PlanRevision,
   ): Promise<Result<PlanView, PlanFailure>> {
     return retried(async () => {
       const stored = await owned(actor)
       if (!stored.ok) return stored
+      // A step's index or a tidy's preview means other steps once the history moved: the operation would not be the
+      // one picked.
+      if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
       const { edits, plan, revision } = stored.value
       const now = ports.clock.now()
       const changed = change(purgeHistory(historyFor(stored.value.history, edits), now), plan, now)
@@ -321,11 +335,15 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok({ preview: travelOutcome(plan, there), over: revision })
     },
 
-    tidyHistory: (actor, recipes) =>
-      changeHistory(actor, (history, plan, now) => {
-        const finished = courseFinishes(plan).map((finish) => finish.calendar)
-        return ok(tidy(history, recipes, finished, now))
-      }),
+    tidyHistory: (actor, recipes, over) =>
+      changeHistory(
+        actor,
+        (history, plan, now) => {
+          const finished = courseFinishes(plan).map((finish) => finish.calendar)
+          return ok(tidy(history, recipes, finished, now))
+        },
+        over,
+      ),
 
     putBackHistory: (actor) =>
       changeHistory(actor, (history) => {
@@ -333,16 +351,20 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
         return back ? ok(back) : fail(invalid(0, 'Nothing to put back'))
       }),
 
-    nameHistoryStep: (actor, index, name) =>
-      changeHistory(actor, (history) => {
-        const named = nameStep(history, index, name)
-        if (named) return ok(named)
-        return fail(
-          invalid(0, history.steps[index] ? `All ${KEPT_LIMIT} kept points have names already` : 'No such step'),
-        )
-      }),
+    nameHistoryStep: (actor, index, name, over) =>
+      changeHistory(
+        actor,
+        (history) => {
+          const named = nameStep(history, index, name)
+          if (named) return ok(named)
+          return fail(
+            invalid(0, history.steps[index] ? `All ${KEPT_LIMIT} kept points have names already` : 'No such step'),
+          )
+        },
+        over,
+      ),
 
-    foldHistory: (actor, cursor) => changeHistory(actor, (history) => ok(foldTo(history, cursor))),
+    foldHistory: (actor, cursor, over) => changeHistory(actor, (history) => ok(foldTo(history, cursor)), over),
 
     forgetRoad: (actor, id) => changeHistory(actor, (history) => ok(forgetRoad(history, id))),
 
