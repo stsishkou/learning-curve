@@ -52,8 +52,8 @@ interface Props {
   /** Stores the changes of an update, all or none, for a road walked again; absent where the plan cannot be changed */
   onChanges?: ((changes: readonly PlanChange[]) => Promise<void>) | undefined
   onClose: () => void
-  /** Shows the move on the calendar before it is made; rejects with the reason */
-  onShow?: ((cursor: number) => Promise<void>) | undefined
+  /** Shows the move on the calendar before it is made: false when nothing on it changes its time; rejects with the reason */
+  onShow?: ((cursor: number) => Promise<boolean>) | undefined
   /** While the move is shown the window steps aside, keeping the point picked */
   parked?: boolean | undefined
   /** Opens Settings, where the study time is, after the window has closed; absent where the plan cannot be changed */
@@ -104,6 +104,8 @@ export function HistoryDialog({
 }: Props) {
   const [error, setError] = useState('')
   const [picked, setPicked] = useState<number | null>(null)
+  // The point whose move was asked to be shown and changes no event's time
+  const [still, setStill] = useState<number | null>(null)
   const [tidying, setTidying] = useState(false)
   const [recipes, setRecipes] = useState<TidyRecipe[]>(['detours'])
   const [openRoad, setOpenRoad] = useState<string | null>(null)
@@ -122,6 +124,7 @@ export function HistoryDialog({
   if (pickedAt !== where) {
     setPickedAt(where)
     setPicked(null)
+    setStill(null)
   }
   if (tidying && !canTidy(history)) setTidying(false)
   const target = picked !== null && picked !== cursor && picked <= steps.length ? picked : null
@@ -313,7 +316,14 @@ export function HistoryDialog({
                 cursor={cursor}
                 to={target}
                 onMove={() => void go(target)}
-                onShow={onShow && (() => void attempt(() => onShow(target)))}
+                onShow={
+                  onShow &&
+                  (() =>
+                    void attempt(async () => {
+                      if (!(await onShow(target))) setStill(target)
+                    }))
+                }
+                still={still === target}
                 onFold={() =>
                   void attempt(async () => {
                     await onFold(target)

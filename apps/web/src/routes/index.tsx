@@ -32,6 +32,7 @@ import {
   savePlanChangesOver,
   tidyPlanHistory,
   travelPlanHistory,
+  travelPlanHistoryOver,
 } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
 import { notesSource } from '#/shell/notes-source'
@@ -108,6 +109,13 @@ function PlannerRoute() {
         travel: async (cursor) => {
           try {
             await travelPlanHistory({ data: cursor })
+          } finally {
+            await router.invalidate()
+          }
+        },
+        travelOver: async (cursor, over) => {
+          try {
+            return await travelPlanHistoryOver({ data: { cursor, over } })
           } finally {
             await router.invalidate()
           }

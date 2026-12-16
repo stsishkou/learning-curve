@@ -478,6 +478,23 @@
   ],
   "trail_back": "Вернуть на это время",
   "trail_past": "уже прошло",
+  "trail_slots": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} прежний вариант",
+        "countPlural=few": "{count} прежних варианта",
+        "countPlural=many": "{count} прежних вариантов",
+        "countPlural=*": "{count} прежнего варианта"
+      }
+    }
+  ],
   "turn_soon_back": "Удерживайте, чтобы перейти раньше",
   "turn_soon_forward": "Удерживайте, чтобы перейти дальше",
   "shortcut_move_event": "Передвинуть событие в фокусе",
@@ -648,6 +665,7 @@
   "history_reopens": "Отметки о выполнении снимутся.",
   "history_untrashes": "То, что ушло в корзину, вернётся на место.",
   "history_move_there": "Перейти к этому моменту",
+  "history_show_nothing": "Ни одно событие не меняет время — показывать в календаре нечего.",
   "history_fold_here": "Свернуть до этого момента",
   "history_fold_here_hint": "План не меняется: изменения после этого момента станут одним шагом",
   "history_stay": "Остаться",

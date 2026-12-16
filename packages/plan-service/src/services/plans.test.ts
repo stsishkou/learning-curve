@@ -180,7 +180,7 @@ test('a tidy keeps the plan, and its steps come back under a change made since; 
   expect(await shared.tidyHistory(someone, ['detours'])).toEqual(fail({ kind: 'forbidden' }))
 })
 
-test('an update keeps the point before it, and a move previewed answers the plan there and stores nothing', async () => {
+test('an update keeps the point before it, and a move previewed answers the plan there, stores nothing and is refused once the plan moved on', async () => {
   const ports = createMemoryPorts()
   const { plans } = createPlanServices(ports)
   value(await plans.apply(LOCAL_ACTOR, [rename('Before')]))
@@ -189,12 +189,17 @@ test('an update keeps the point before it, and a move previewed answers the plan
   expect(updated.history.steps.map((step) => step.auto)).toEqual(['update', undefined, undefined, undefined])
 
   const stored = await storedPlan(ports)
-  const preview = value(await plans.historyPreview(LOCAL_ACTOR, 1))
+  const { preview, over } = value(await plans.historyPreview(LOCAL_ACTOR, 1))
   expect(preview.after.meta.title).toBe('Before')
   expect(preview.diff.changed.map(({ before, after }) => [before.title, after.title])).toEqual([
     ['Patched', fixtureBase.events.find((e) => e.uid === FIRST)?.title],
   ])
   expect(await storedPlan(ports)).toEqual(stored)
+
+  const written = value(await plans.apply(LOCAL_ACTOR, [rename('Elsewhere')]))
+  expect(await plans.travel(LOCAL_ACTOR, 1, over)).toEqual(fail({ kind: 'stale' }))
+  const kept = await storedPlan(ports)
+  expect(kept.revision).toBe(written.revision)
 })
 
 test('rebuild keeps the history and reports edits for events that no longer exist', async () => {

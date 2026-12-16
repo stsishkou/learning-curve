@@ -1012,9 +1012,9 @@ const aheadSlot = slotAt(mondayOf(nowMinsk()) + 9 * DAY + 10 * HOUR)
 const pastSlot = slotAt(mondayOf(nowMinsk()) - 5 * DAY + 18 * HOUR)
 
 /**
- * A session moved three times says so in one line, which opens to the slots it left, newest first: where it stands
- * now is not one of them, and a slot already past is listed without a way back. Back to this slot moves it there as
- * the card's other moves do.
+ * A session moved three times, once back to a slot it had, says so in one line with the two slots it has to go back
+ * to, listed in the order of their dates: where it stands now is not one of them, and a slot already past is listed
+ * without a way back. Back to this slot moves it there as the card's other moves do.
  */
 export const ASessionGoesBackToAnEarlierSlot: Story = {
   args: {
@@ -1029,12 +1029,12 @@ export const ASessionGoesBackToAnEarlierSlot: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await body.findByText(m.trail_moved({ count: 3 })))
+    await userEvent.click(await body.findByText(`${m.trail_moved({ count: 3 })} · ${m.trail_slots({ count: 2 })}`))
     const trail = dialogOf(canvasElement).querySelector<HTMLElement>('[data-trail]')
     if (!trail) throw new Error('no trail')
     const rows = within(trail).getAllByRole('listitem')
     await expect(rows).toHaveLength(2)
-    const [ahead, past] = rows
+    const [past, ahead] = rows
     if (!ahead || !past) throw new Error('no rows')
     await expect(past).toHaveTextContent(m.trail_past())
     await expect(within(past).queryByRole('button')).toBeNull()

@@ -462,6 +462,21 @@
   ],
   "trail_back": "Back to this slot",
   "trail_past": "already past",
+  "trail_slots": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} earlier slot",
+        "countPlural=*": "{count} earlier slots"
+      }
+    }
+  ],
   "turn_soon_back": "Hold to go earlier",
   "turn_soon_forward": "Hold to go later",
   "shortcut_move_event": "Move the focused event",
@@ -662,6 +677,7 @@
   "history_reopens": "Sessions marked done become open again.",
   "history_untrashes": "What went to the trash comes back.",
   "history_move_there": "Move the plan there",
+  "history_show_nothing": "No event changes its time: there is nothing to show on the calendar.",
   "history_fold_here": "Fold up to here",
   "history_fold_here_hint": "The plan stays as it is: the changes after this point become one step",
   "history_stay": "Stay",

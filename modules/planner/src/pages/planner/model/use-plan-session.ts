@@ -46,8 +46,16 @@ export interface PlannerPlan {
   changeOver?: ((changes: readonly PlanChange[], over: string) => Promise<'stored' | 'stale'>) | undefined
   /** Moves the plan to a point of its history: 0 is before the first change. Resolves once `view` is fresh. */
   travel: (cursor: number) => Promise<void>
-  /** What moving the plan to `cursor` would do: the plan there and how it differs from the plan now. */
-  previewTravel: (cursor: number) => Promise<UpdatePreview>
+  /**
+   * Moves the plan to a point of its history over the revision `over` its preview was worked out on: `stale`, storing
+   * nothing, when the plan was written since. Resolves once `view` is fresh. A host without revisions leaves it out.
+   */
+  travelOver?: ((cursor: number, over: string) => Promise<'stored' | 'stale'>) | undefined
+  /**
+   * What moving the plan to `cursor` would do: the plan there and how it differs from the plan now, with the revision
+   * it was worked out on where the host keeps one.
+   */
+  previewTravel: (cursor: number) => Promise<{ preview: UpdatePreview; over?: string | undefined }>
   /**
    * Tidies the history by `recipes`; the plan stays and what goes can be put back. This and the calls below resolve
    * once `view` is fresh and reject with the reason.
@@ -84,6 +92,7 @@ export function usePlanSession({
   changeAll: onChangeAll,
   changeOver: onChangeOver,
   travel: onTravel,
+  travelOver: onTravelOver,
   previewTravel: onPreviewTravel,
   tidyHistory: onTidyHistory,
   putBackHistory: onPutBackHistory,
@@ -189,10 +198,24 @@ export function usePlanSession({
     [file, onTravel],
   )
 
+  /** Moves the plan to a point of the history over `over`, the revision its preview was worked out on, as `changeOver`. */
+  const goOver = useCallback(
+    async (cursor: number, over: string | undefined): Promise<'stored' | 'stale'> => {
+      if (file || over === undefined || !onTravelOver) {
+        await go(cursor)
+        return 'stored'
+      }
+      setJustChanged(false)
+      setWarnings([])
+      return onTravelOver(cursor, over)
+    },
+    [file, go, onTravelOver],
+  )
+
   const previewMove = useCallback(
-    async (cursor: number) => {
+    async (cursor: number): Promise<{ preview: UpdatePreview; over?: string | undefined }> => {
       if (!file) return onPreviewTravel(cursor)
-      return travelOutcome(plan, applyEdits(file.base, historyEdits(travel(file.history, cursor))).plan)
+      return { preview: travelOutcome(plan, applyEdits(file.base, historyEdits(travel(file.history, cursor))).plan) }
     },
     [file, onPreviewTravel, plan],
   )
@@ -259,6 +282,7 @@ export function usePlanSession({
     revision: file ? undefined : view.revision,
     history,
     travel: go,
+    travelOver: goOver,
     previewTravel: previewMove,
     tidyHistory: tidyUp,
     putBackHistory: putBackTidy,

@@ -462,6 +462,21 @@
   ],
   "trail_back": "Volver a este horario",
   "trail_past": "ya pasó",
+  "trail_slots": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} horario anterior",
+        "countPlural=*": "{count} horarios anteriores"
+      }
+    }
+  ],
   "turn_soon_back": "Mantén para ir antes",
   "turn_soon_forward": "Mantén para ir después",
   "shortcut_move_event": "Mover el evento enfocado",
@@ -732,6 +747,7 @@
   "history_reopens": "Las sesiones marcadas como hechas vuelven a quedar pendientes.",
   "history_untrashes": "Lo que fue a la papelera vuelve a su sitio.",
   "history_move_there": "Llevar el plan ahí",
+  "history_show_nothing": "Ningún evento cambia de hora: no hay nada que mostrar en el calendario.",
   "history_fold_here": "Plegar hasta aquí",
   "history_fold_here_hint": "El plan no cambia: los cambios posteriores a este punto se vuelven un solo paso",
   "history_stay": "Quedarse",

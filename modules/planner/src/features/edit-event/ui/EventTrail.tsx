@@ -7,7 +7,7 @@ import { slotText } from '../../../shared/ui'
 
 interface Props {
   event: PlanEvent
-  /** The slots it left, newest first, each once */
+  /** The slots it left, each once */
   stops: readonly TrailStop[]
   /** How many times it was moved, back to a slot it had included */
   moves: number
@@ -17,26 +17,33 @@ interface Props {
 }
 
 /**
- * How often the event was moved, one line that opens to the slots it left, newest first. A slot still ahead can be
- * taken again; one already past is only listed.
+ * How often the event was moved, one line that opens to the slots it left, in the order of their dates. A slot still
+ * ahead can be taken again; one already past is only listed.
  */
 export function EventTrail({ event, stops, moves, disabled, onMove }: Props) {
   const now = useNow()
-  const earlier = stops.filter((stop) => stop.start !== event.start || stop.end !== event.end)
+  const earlier = stops
+    .filter((stop) => stop.start !== event.start || stop.end !== event.end)
+    .toSorted((a, b) => a.start.localeCompare(b.start))
   if (earlier.length === 0) return null
+  // Moved back to a slot it had, it was moved more often than it has slots to go back to.
+  const said =
+    moves === earlier.length
+      ? m.trail_moved({ count: moves })
+      : `${m.trail_moved({ count: moves })} · ${m.trail_slots({ count: earlier.length })}`
   return (
     <details className="mt-2.5 text-[13px] text-muted" data-trail>
       <summary className="w-fit cursor-pointer rounded-md py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-        {m.trail_moved({ count: moves })}
+        {said}
       </summary>
-      {/* The buttons stand in one column where the card is wide enough; on a phone a row wraps instead. */}
-      <ul className="mt-1 grid gap-1 md:grid-cols-[auto_minmax(0,1fr)]">
+      {/* The buttons stand in one column; on a phone a long slot wraps rather than pushing its button out. */}
+      <ul className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-1 md:grid-cols-[auto_minmax(0,1fr)]">
         {earlier.map((stop) => {
           const ahead = now !== null && parseLocal(stop.start) >= now
           return (
             <li
               key={`${stop.start} ${stop.end}`}
-              className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 md:col-span-2 md:grid md:grid-cols-subgrid md:justify-items-start"
+              className="col-span-2 grid min-h-8 grid-cols-subgrid items-center justify-items-start gap-x-3"
             >
               <span className="text-ink tabular-nums">{slotText({ ...event, start: stop.start, end: stop.end })}</span>
               {ahead ? (

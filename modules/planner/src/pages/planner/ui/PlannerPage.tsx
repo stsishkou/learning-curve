@@ -36,7 +36,6 @@ import {
   providerOfConnection,
   type BusyBlock,
   type HistoryStep,
-  type HistoryView,
   type Occurrence,
   type Plan,
   type PlanChange,
@@ -236,9 +235,6 @@ function takenLabel(steps: HistoryStep[], statuses: readonly CalendarSyncStatus[
     ? m.sync_took_many({ app, count: steps.length })
     : m.sync_took_one({ app, what: describeStep(first) })
 }
-
-/** The history as far as a point of it is concerned: a move, a tidy or a fold since would take the plan elsewhere */
-const historyKey = ({ cursor, steps }: HistoryView) => `${cursor} ${steps.length} ${steps.at(-1)?.at ?? ''}`
 
 /** Where the phone's home links to: the calendar's controls */
 const CALENDAR_ID = 'plan-calendar'
@@ -767,8 +763,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     if (source === 'days-off') dialogs.hide('daysOff')
     if (source === 'history') dialogs.hide('history')
   }
-  // A shown move keeps the history its point was picked in: Apply goes there only while that history stands.
-  const [travelShown, setTravelShown] = useState<{ cursor: number; key: string } | null>(null)
+  const [travelShown, setTravelShown] = useState<number | null>(null)
   // Where the person was before a form opened, outside it and the preview: a dropped change gives the focus back.
   const lastOutside = useRef<HTMLElement | null>(null)
   const startedAt = useRef<HTMLElement | null>(null)
@@ -787,7 +782,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     shownChange.drop()
     setSaid(m.preview_said_dropped())
     // A move along the history goes back to its window, where the point stays picked to choose again.
-    if (source === 'history') return
+    if (source === 'history') {
+      setTravelShown(null)
+      return
+    }
     endForm(source)
     const back = startedAt.current
     requestAnimationFrame(() => {
@@ -820,19 +818,27 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       setSaid(m.preview_said_stored({ count }))
       focusLanded.current = true
     }
-    if (await shownChange.store(source === 'history' ? travelThere : session.changeOver, landed)) endForm(source)
+    if (!(await shownChange.store(source === 'history' ? travelThere : session.changeOver, landed))) return
+    endForm(source)
+    setTravelShown(null)
   }
-  /** Moves the plan to the shown point, unless the history moved since: the point would no longer be the one shown */
-  async function travelThere(): Promise<'stored' | 'stale'> {
-    if (!travelShown || historyKey(session.history) !== travelShown.key) return 'stale'
-    await session.travel(travelShown.cursor)
-    return 'stored'
-  }
-  /** Shows on the calendar what moving the plan to a point of the history would do, worked out by the host */
-  async function showTravel(to: number) {
-    const key = historyKey(session.history)
+  /** Moves the plan to the shown point over the revision the move was worked out on: a step's place moves with it */
+  const travelThere = async (_changes: readonly PlanChange[], over: string | undefined): Promise<'stored' | 'stale'> =>
+    travelShown === null ? 'stale' : session.travelOver(travelShown, over)
+  /**
+   * Shows on the calendar what moving the plan to a point of the history would do, worked out by the host; false,
+   * showing nothing, when no event changes its time. Rejects with the reason when the move does not fit the plan.
+   */
+  async function showTravel(to: number): Promise<boolean> {
     const worked = await session.previewTravel(to)
-    if (showChange([], null, 'history', worked)) setTravelShown({ cursor: to, key })
+    if (worked.preview.problem) throw new Error(worked.preview.problem.message)
+    const moves = worked.preview.diff.changed.some(
+      ({ before, after }) => before.start !== after.start || before.end !== after.end,
+    )
+    if (!moves) return false
+    showChange([], null, 'history', worked)
+    setTravelShown(to)
+    return true
   }
   // After Apply the panel is gone: the first block that moved in the week on screen takes the focus, or where the
   // person started when none did.
@@ -855,14 +861,18 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     )
   }
   // A change is shown from the week it starts in, on a grid that can show the week.
-  function showChange(changes: PlanChange[], price: ChangePrice | null, source: ShownSource, worked?: UpdatePreview) {
-    if (!shownChange.show(changes, price, source, worked)) return false
+  function showChange(
+    changes: PlanChange[],
+    price: ChangePrice | null,
+    source: ShownSource,
+    worked?: { preview: UpdatePreview; over?: string | undefined },
+  ) {
+    if (!shownChange.show(changes, price, source, worked)) return
     startedAt.current = lastOutside.current
-    const groups = changeGroups((worked ?? previewUpdate(wholePlan, changes)).diff)
+    const groups = changeGroups((worked?.preview ?? previewUpdate(wholePlan, changes)).diff)
     setSaid(m.preview_said_shown({ count: groups.reduce((sum, g) => sum + g.rows.length, 0) }))
     const start = changeStart(groups)
     if (start) turnTo(parseLocal(start))
-    return true
   }
   const turnTo = (at: number) => (view === 'week' || view === 'day' ? nav.goTo(at) : nav.showWeek(at))
   // The block of a row chosen in the list: scrolled into view once its week is on screen.

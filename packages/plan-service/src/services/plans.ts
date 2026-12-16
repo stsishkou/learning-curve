@@ -61,6 +61,13 @@ export interface ApplyOptions {
   readonly over?: PlanRevision | undefined
 }
 
+/** What moving the plan to a point of its history would do, with the revision of the plan it was worked out on. */
+export interface TravelPreview {
+  readonly preview: UpdatePreview
+  /** For `travel` to be made over: a plan written since answers `stale` */
+  readonly over: PlanRevision
+}
+
 /**
  * The plan of the actor a call is made for: a person's first own plan, or the host's public plan for anyone else.
  * No plan id crosses it. Every method can answer `signed-out` (nobody is signed in and no plan is public) or
@@ -88,13 +95,16 @@ export interface PlanService {
   ) => Promise<Result<PlanView, PlanFailure>>
   /** What the changes would do to the plan; nothing is stored, so a reader may ask too. */
   readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<UpdatePreview, PlanFailure>>
-  /** Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. */
-  readonly travel: (actor: Actor, cursor: number) => Promise<Result<PlanView, PlanFailure>>
+  /**
+   * Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. With `over`,
+   * the revision a preview of the move was worked out on, a plan written since answers `stale`, storing nothing.
+   */
+  readonly travel: (actor: Actor, cursor: number, over?: PlanRevision) => Promise<Result<PlanView, PlanFailure>>
   /**
    * What moving the plan to `cursor` would do, as `preview` answers it: the plan there and how it differs from the plan
-   * now. Nothing is stored, so a reader may ask too.
+   * now, with the revision it was worked out on. Nothing is stored, so a reader may ask too.
    */
-  readonly historyPreview: (actor: Actor, cursor: number) => Promise<Result<UpdatePreview, PlanFailure>>
+  readonly historyPreview: (actor: Actor, cursor: number) => Promise<Result<TravelPreview, PlanFailure>>
   /**
    * Tidies the history by `recipes`, with the courses the plan has finished; what goes can be put back. The history
    * operations below change the history and never the plan.
@@ -287,10 +297,12 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok(previewUpdate(opened.value.stored.plan, [...changes], ports.clock.now()))
     },
 
-    travel: (actor, cursor) =>
+    travel: (actor, cursor, over) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
+        // A step's place means another step once the history moved: the move would not be the one previewed.
+        if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
         const history = travel(historyFor(stored.value.history, stored.value.edits), cursor)
         return store(stored.value, historyEdits(history), history)
       }),
@@ -298,12 +310,12 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     historyPreview: async (actor, cursor) => {
       const opened = await openPlan(ports, actor)
       if (!opened.ok) return opened
-      const { base, edits, history, plan } = opened.value.stored
+      const { base, edits, history, plan, revision } = opened.value.stored
       const now = ports.clock.now()
       const moved = travel(historyFor(history, edits), cursor)
       // Purged as `travel` stores it, so the preview is the plan the move would give.
       const there = applyEdits(base, purgeTrash(base, historyEdits(moved), now)).plan
-      return ok(travelOutcome(plan, there))
+      return ok({ preview: travelOutcome(plan, there), over: revision })
     },
 
     tidyHistory: (actor, recipes) =>

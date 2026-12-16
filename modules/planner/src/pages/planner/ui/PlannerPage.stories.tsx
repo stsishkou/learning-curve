@@ -178,7 +178,7 @@ function Host({
         },
         previewTravel: async (cursor) => {
           await hostPlan.previewTravel(cursor)
-          return travelOutcome(planAt(held.current), planAt(travel(held.current, cursor)))
+          return { preview: travelOutcome(planAt(held.current), planAt(travel(held.current, cursor))) }
         },
         tidyHistory: async (recipes) => {
           await hostPlan.tidyHistory(recipes)
@@ -230,7 +230,7 @@ const viewOf = (access: PlanAccess, edited: readonly string[]): PlanView => ({
 const urlAt = (search: PlannerSearch): PlannerUrl => ({ search, onSearchChange: fn() })
 /** The history calls of a host whose story does not look at the history */
 const historyCalls = () => ({
-  previewTravel: fn(async () => travelOutcome(fixturePlan, fixturePlan)),
+  previewTravel: fn(async () => ({ preview: travelOutcome(fixturePlan, fixturePlan) })),
   tidyHistory: fn(async () => {}),
   putBackHistory: fn(async () => {}),
   nameStep: fn(async () => {}),

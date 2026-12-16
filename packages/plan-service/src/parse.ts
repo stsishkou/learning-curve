@@ -59,6 +59,12 @@ export function parseCursor(input: unknown): number {
   return input
 }
 
+/** A step of the history to move to, with the revision of the plan the move was previewed on. */
+export function parseCursorOver(input: unknown): { cursor: number; over: string } {
+  const { cursor, over } = fields(input)
+  return { cursor: parseCursor(cursor), over: text(over, 'The revision') }
+}
+
 /** What a tidy of the history takes: a list of its recipes. */
 export function parseTidyRecipes(input: unknown): TidyRecipe[] {
   if (!Array.isArray(input)) throw new Error('Recipes are required')

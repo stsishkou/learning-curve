@@ -1,14 +1,15 @@
 import { parseChange, type PlanView } from '@lc/plan-domain'
-import type { UpdatePreview } from '@lc/plan-domain/protocol'
 import {
   failureMessage,
   parseChanges,
   parseChangesOver,
   parseCursor,
+  parseCursorOver,
   parseRoadId,
   parseStepName,
   parseTidyRecipes,
   type PlanRevision,
+  type TravelPreview,
 } from '@lc/plan-service'
 import { createServerFn } from '@tanstack/react-start'
 
@@ -54,10 +55,26 @@ export const travelPlanHistory = createServerFn({ method: 'POST' })
   .validator(parseCursor)
   .handler(async ({ data }): Promise<PlanView> => unwrap(await services.plans.travel(actorOf(), data)))
 
-/** What moving the plan to a point of the history would do: the plan there and how it differs from the plan now. */
+/**
+ * Moves the plan to a point of the history over the revision the move was previewed on: `stale`, storing nothing,
+ * when the plan was written since.
+ */
+export const travelPlanHistoryOver = createServerFn({ method: 'POST' })
+  .validator(parseCursorOver)
+  .handler(async ({ data }): Promise<'stored' | 'stale'> => {
+    const moved = await services.plans.travel(actorOf(), data.cursor, data.over)
+    if (moved.ok) return 'stored'
+    if (moved.error.kind === 'stale') return 'stale'
+    throw new Error(failureMessage(moved.error))
+  })
+
+/**
+ * What moving the plan to a point of the history would do: the plan there and how it differs from the plan now, with
+ * the revision it was worked out on.
+ */
 export const previewPlanHistory = createServerFn({ method: 'GET' })
   .validator(parseCursor)
-  .handler(async ({ data }): Promise<UpdatePreview> => unwrap(await services.plans.historyPreview(actorOf(), data)))
+  .handler(async ({ data }): Promise<TravelPreview> => unwrap(await services.plans.historyPreview(actorOf(), data)))
 
 /** Tidies the history by the recipes picked; the plan stays as it is, and what goes can be put back. */
 export const tidyPlanHistory = createServerFn({ method: 'POST' })
