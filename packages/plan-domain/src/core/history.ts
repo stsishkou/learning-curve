@@ -105,8 +105,8 @@ export interface PlanHistory {
 export interface HistoryView {
   steps: HistoryStep[]
   cursor: number
-  /** `detours` */
-  loops: [number, number][]
+  /** `detours()` of the history */
+  detours: [number, number][]
   fidgets: number[][]
   roads: HistoryRoad[]
   /**
@@ -263,7 +263,7 @@ const lineOf = ({ at, change, subject, source, calendar, was }: StepLine): StepL
 })
 
 /** The lines a step stands for, oldest first: what was folded into it, then itself */
-const linesOf = (step: HistoryStep): StepLine[] => [...(step.inside ?? []), lineOf(step)]
+export const linesOf = (step: HistoryStep): StepLine[] => [...(step.inside ?? []), lineOf(step)]
 
 const REPLANS: ReadonlySet<PlanChange['type']> = new Set(['events.move', 'events.shift', 'events.slide'])
 
@@ -526,7 +526,7 @@ export function historyView(history: PlanHistory): HistoryView {
   return {
     cursor: history.cursor,
     steps: history.steps.map(shownStep),
-    loops: detours(history),
+    detours: detours(history),
     fidgets: fidgets(history),
     roads: history.roads ?? [],
     cleared: cleared ? { at: cleared.at, count: cleared.count, kept: cleared.kept } : null,

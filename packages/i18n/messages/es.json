@@ -532,7 +532,7 @@
       }
     }
   ],
-  "history_kind_longer": "{count} con otra duración",
+  "history_kind_resized": "{count} con otra duración",
   "history_kind_added": [
     {
       "declarations": [

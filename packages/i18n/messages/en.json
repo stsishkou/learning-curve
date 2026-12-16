@@ -518,7 +518,7 @@
   "history_here": "now",
   "history_undone": "undone",
   "history_kind_moved": "{count} moved",
-  "history_kind_longer": "{count} resized",
+  "history_kind_resized": "{count} resized",
   "history_kind_added": "{count} added",
   "history_kind_removed": "{count} to the trash",
   "history_kind_done": "{count} done",

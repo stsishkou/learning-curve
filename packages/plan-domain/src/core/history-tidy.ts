@@ -46,7 +46,7 @@ function takes(view: HistoryView, finished: readonly string[], now: number): Rec
   const applied = view.steps.slice(0, view.cursor)
   const current = mondayOf(toMinsk(now))
   return {
-    detours: pick(view.loops.flatMap(([first, last]) => range(first, last + 1))),
+    detours: pick(view.detours.flatMap(([first, last]) => range(first, last + 1))),
     fidgets: pick(view.fidgets.flatMap((run) => run.slice(0, -1))),
     undone: pick(range(view.cursor, view.steps.length)),
     // Every step of an earlier week but the week's last
@@ -110,7 +110,7 @@ export function tidy(
   if (!going.size) return history
   const dropped = new Set(
     recipes.includes('detours')
-      ? view.loops.flatMap(([first, last]) => {
+      ? view.detours.flatMap(([first, last]) => {
           const loop = range(first, last + 1)
           return loop.every((i) => going.has(i)) ? loop : []
         })

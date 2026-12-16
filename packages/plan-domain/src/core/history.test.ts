@@ -123,7 +123,7 @@ test('a history survives JSON, and a broken one reads as empty', () => {
 test('a session moved and moved back is a detour', () => {
   const back = recordAt(recordAt(emptyHistory(), moved(30), fixtureNow), moved(0), fixtureNow + MINUTE)
   expect(detours(back)).toEqual([[0, 1]])
-  expect(historyView(back).loops).toEqual([[0, 1]])
+  expect(historyView(back).detours).toEqual([[0, 1]])
   expect(detours(record([rename('After')], back))).toEqual([[0, 1]])
   expect(detours(reread(back))).toEqual([[0, 1]])
   const unkeyed = { ...back, steps: back.steps.map(({ key: _key, ...step }) => step) }
@@ -291,5 +291,5 @@ test('a history written before kept points parses', () => {
   expect(history.steps[1]?.inside).toBeUndefined()
   expect(stepSize(itemAt(history.steps, 1))).toBe(41)
   expect(history.roads).toBeUndefined()
-  expect(historyView(history)).toMatchObject({ loops: [], fidgets: [], roads: [] })
+  expect(historyView(history)).toMatchObject({ detours: [], fidgets: [], roads: [] })
 })

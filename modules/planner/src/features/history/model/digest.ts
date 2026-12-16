@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import {
-  parseLocal,
+  slotLength,
   stepSize,
   type EventPatch,
   type HistoryStep,
@@ -11,7 +11,7 @@ import {
 /** What a change did, as a week or a fold counts it */
 export type StepKind =
   | 'moved'
-  | 'longer'
+  | 'resized'
   | 'added'
   | 'removed'
   | 'done'
@@ -27,7 +27,7 @@ export type DigestKind = StepKind | 'unlisted'
 /** The order of kinds that are counted as often as each other */
 const KINDS: readonly DigestKind[] = [
   'moved',
-  'longer',
+  'resized',
   'done',
   'added',
   'removed',
@@ -38,8 +38,6 @@ const KINDS: readonly DigestKind[] = [
   'other',
   'unlisted',
 ]
-
-const length = (start: string, end: string) => parseLocal(end) - parseLocal(start)
 
 const KIND_OF: Record<Exclude<PlanChange['type'], 'event.patch' | 'calendar.save'>, StepKind> = {
   'event.detach': 'moved',
@@ -90,8 +88,8 @@ function patchKind(patch: EventPatch | null, was: StepLine['was']): StepKind {
   if (!Object.keys(patch).every((key) => key === 'start' || key === 'end' || key === 'rrule')) return 'other'
   const { start, end } = patch
   if (start === undefined && end === undefined) return 'moved'
-  if (start === undefined || end === undefined) return 'longer'
-  return was && length(was.start, was.end) !== length(start, end) ? 'longer' : 'moved'
+  if (start === undefined || end === undefined) return 'resized'
+  return was && slotLength(was.start, was.end) !== slotLength(start, end) ? 'resized' : 'moved'
 }
 
 export function stepKind({ change, was }: StepLine): StepKind {
@@ -125,7 +123,7 @@ export function digest(steps: readonly HistoryStep[]): { kind: DigestKind; count
 
 const KIND_TEXT: Record<DigestKind, (count: number) => string> = {
   moved: (count) => m.history_kind_moved({ count }),
-  longer: (count) => m.history_kind_longer({ count }),
+  resized: (count) => m.history_kind_resized({ count }),
   added: (count) => m.history_kind_added({ count }),
   removed: (count) => m.history_kind_removed({ count }),
   done: (count) => m.history_kind_done({ count }),

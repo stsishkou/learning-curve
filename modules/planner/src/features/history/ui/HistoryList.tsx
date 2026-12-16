@@ -26,7 +26,7 @@ interface Props {
  * that says what they did and the sentence of their review. A closed week still shows its kept points.
  */
 export function HistoryList({ history, now, picked, going, onPick, onName }: Props) {
-  const { steps, cursor, loops } = history
+  const { steps, cursor, detours } = history
   const [toggled, setToggled] = useState<ReadonlyMap<number, boolean>>(new Map())
   const weeks = weeksOf(steps)
   const current = steps[cursor - 1]
@@ -50,8 +50,8 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
         state={to === cursor ? 'now' : to > cursor ? 'undone' : undefined}
         picked={picked === to}
         time={time}
-        detour={loops.some(([first]) => first === i)}
-        bracketed={loops.some(([first, last]) => i >= first && i <= last)}
+        detour={detours.some(([first]) => first === i)}
+        bracketed={detours.some(([first, last]) => i >= first && i <= last)}
         tidying={tidying}
         going={going?.get(i)}
         // Not the newest step, which comes first: after an undo, a stray Enter on it would redo.

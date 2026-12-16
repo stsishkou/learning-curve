@@ -79,13 +79,9 @@ export { changedFields, diffPlans, type ChangedField, type PlanDiff } from './di
 export {
   FIDGET_MINUTES,
   HISTORY_KEEP_DAYS,
-  HISTORY_LIMIT,
   KEPT_LIMIT,
-  ROADS_LIMIT,
   afterPurge,
-  detours,
   emptyHistory,
-  fidgets,
   historyEdits,
   historyView,
   inSync,
@@ -94,11 +90,11 @@ export {
   recordChange,
   sessionMoves,
   sessionTrail,
+  slotLength,
   stepSize,
   travel,
   withKeys,
   type AutoPoint,
-  type HistoryCleared,
   type HistoryRoad,
   type HistoryStep,
   type HistoryView,
@@ -107,7 +103,7 @@ export {
   type StepSource,
   type TrailStop,
 } from './history'
-export { FINDINGS_FROM, LATE_HOUR, historyFindings, type DayPart, type Finding } from './history-findings'
+export { LATE_HOUR, historyFindings, type Finding } from './history-findings'
 export {
   NAME_MAX,
   TIDY_RECIPES,

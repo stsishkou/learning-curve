@@ -11,7 +11,7 @@ import { HistoryStepRow, keptName, keyedLines, lineTime, signOf, StartRow } from
 /** A dot's colour by what its step did, from the look's tokens */
 const COLOR: Record<StepKind, string> = {
   moved: 'var(--focus)',
-  longer: 'var(--focus)',
+  resized: 'var(--focus)',
   added: 'var(--ink)',
   course: 'var(--ink)',
   review: 'var(--ink)',
@@ -67,7 +67,7 @@ const roadDay = (road: HistoryRoad) => startOfDay(toMinsk(Date.parse(road.at)))
  * taken at the day it was written over. The range under it picks a point, and the point's row is drawn below.
  */
 export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onRoad, onName }: Props) {
-  const { steps, cursor, loops, roads } = history
+  const { steps, cursor, detours, roads } = history
   const box = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState(0)
   useLayoutEffect(() => {
@@ -411,7 +411,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
             state={stateOf(shown)}
             picked={picked !== null}
             time={lineTime(row)}
-            detour={loops.some(([firstOf]) => firstOf === shown - 1)}
+            detour={detours.some(([firstOf]) => firstOf === shown - 1)}
             bracketed={false}
             tidying={false}
             onName={onName && ((name) => onName(shown - 1, name))}

@@ -46,7 +46,7 @@ const weeks: HistoryView = {
     { at: '2026-12-02T08:05:00Z', subject: 'GE Agent Dev — MCP', change: done('d') },
     { at: '2026-12-02T09:20:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'buffer-2' } },
   ],
-  loops: [[6, 7]],
+  detours: [[6, 7]],
   fidgets: [],
   roads: [
     {
@@ -220,7 +220,7 @@ export const TidyStrikesWhatGoesAndPutsItBack: Story = {
         { at: '2026-12-02T08:00:00Z', subject: 'GE Agent Dev — MCP', change: done('d') },
         { at: '2026-12-02T08:30:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'buffer' } },
       ],
-      loops: [[3, 4]],
+      detours: [[3, 4]],
       fidgets: [[5, 6]],
       roads: [],
       cleared: { at: '2026-12-01T10:00:00Z', count: 5, kept: 7 },
@@ -394,7 +394,7 @@ const told: HistoryView = {
     { at: '2026-12-02T08:05:00Z', subject: 'English: unit 5', change: done('e5') },
     { at: '2026-12-02T09:20:00Z', subject: 'ADK: memory', change: done('d7') },
   ],
-  loops: [
+  detours: [
     [5, 6],
     [11, 12],
   ],
@@ -434,5 +434,5 @@ export const FindingsOpenTheirSteps: Story = {
 }
 
 export const Empty: Story = {
-  args: { history: { cursor: 0, steps: [], loops: [], fidgets: [], roads: [], cleared: null } },
+  args: { history: { cursor: 0, steps: [], detours: [], fidgets: [], roads: [], cleared: null } },
 }

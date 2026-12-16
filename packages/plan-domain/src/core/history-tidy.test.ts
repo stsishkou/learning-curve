@@ -84,7 +84,7 @@ test('tidying takes what each recipe says, keeps the kept points and leaves the 
   )
   expect(before.steps[6]?.auto).toBe('replan')
   const view = historyView(before)
-  expect(view.loops).toEqual([[3, 4]])
+  expect(view.detours).toEqual([[3, 4]])
   expect(view.fidgets).toEqual([[3, 4]])
 
   const none = tidyPreview(view, [], ['journey'], fixtureNow)

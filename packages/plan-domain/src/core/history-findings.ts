@@ -1,5 +1,5 @@
 import { HOUR, parseLocal, startOfDay, toMinsk, weekday } from './dates'
-import { stepSize, type HistoryStep, type HistoryView, type StepLine } from './history'
+import { linesOf, slotLength, stepSize, type HistoryView, type StepLine } from './history'
 
 /** Fewer applied changes than this, the ones folded into a step included, say nothing */
 export const FINDINGS_FROM = 20
@@ -39,10 +39,6 @@ function partOf(wall: number): DayPart {
   return hour < EVENING_FROM ? 'day' : 'evening'
 }
 
-const linesOf = (step: HistoryStep): StepLine[] => [...(step.inside ?? []), step]
-
-const length = (start: string, end: string) => parseLocal(end) - parseLocal(start)
-
 const sorted = (steps: Iterable<number>) => [...new Set(steps)].toSorted((a, b) => a - b)
 
 /**
@@ -55,7 +51,7 @@ function slots(lines: readonly Line[]): Finding[] {
     const { change, was } = line
     if (change.type !== 'event.patch' || !change.patch || !was) continue
     const { start: to, end = was.end } = change.patch
-    if (to === undefined || length(to, end) !== length(was.start, was.end)) continue
+    if (to === undefined || slotLength(to, end) !== slotLength(was.start, was.end)) continue
     const from = parseLocal(was.start)
     const slot = { weekday: weekday(from), part: partOf(from) }
     const there = parseLocal(to)
@@ -85,7 +81,7 @@ function longer(lines: readonly Line[]): Finding[] {
     const { change, was, calendar } = line
     if (change.type !== 'event.patch' || !change.patch || !was || calendar === undefined) continue
     const { start = was.start, end = was.end } = change.patch
-    if (length(start, end) <= length(was.start, was.end)) continue
+    if (slotLength(start, end) <= slotLength(was.start, was.end)) continue
     const entry = found.get(calendar) ?? { uids: new Set<string>(), steps: [] }
     entry.uids.add(change.uid)
     entry.steps.push(step)
@@ -100,9 +96,8 @@ function longer(lines: readonly Line[]): Finding[] {
 const isLate = (line: StepLine) => hourOf(toMinsk(Date.parse(line.at))) >= LATE_HOUR
 
 /** Detours of the applied steps every change of which, the folded ones included, was made at or after `LATE_HOUR` */
-function lateDetours({ steps, loops, cursor }: HistoryView): Finding[] {
-  const late = loops
-    .filter(([, last]) => last < cursor)
+function lateDetours({ steps, detours }: HistoryView): Finding[] {
+  const late = detours
     .map(([first, last]) => Array.from({ length: last - first + 1 }, (_, i) => first + i))
     .filter((loop) => loop.every((i) => steps[i] !== undefined && linesOf(steps[i]).every(isLate)))
   if (late.length < LATE_FROM) return []

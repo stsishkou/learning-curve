@@ -101,7 +101,7 @@ interface CardProps {
 
 function FindingCard({ history, finding, text, action }: CardProps) {
   const [shown, setShown] = useState(false)
-  const { steps, loops } = history
+  const { steps, detours } = history
   return (
     <li
       className="rounded-lg bg-[color-mix(in_srgb,var(--focus)_6%,var(--surface))] px-2.5 py-2.5 md:px-3"
@@ -141,7 +141,7 @@ function FindingCard({ history, finding, text, action }: CardProps) {
                 state={undefined}
                 picked={false}
                 time={`${fmtShort(at)} ${hm(at)}`}
-                detour={loops.some(([first]) => first === i)}
+                detour={detours.some(([first]) => first === i)}
                 bracketed={false}
                 tidying={false}
               />

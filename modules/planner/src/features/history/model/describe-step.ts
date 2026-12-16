@@ -147,7 +147,7 @@ export function describeStep(step: HistoryStep): string {
   if (patch.skip) return m.history_skipped({ name: subject })
   const onlyTime = Object.keys(patch).every((key) => key === 'start' || key === 'end' || key === 'rrule')
   if (!onlyTime) return m.changed_event({ title: subject })
-  return stepKind(step) === 'longer' ? m.history_resized({ name: subject }) : m.history_moved({ name: subject })
+  return stepKind(step) === 'resized' ? m.history_resized({ name: subject }) : m.history_moved({ name: subject })
 }
 
 /** `describeStep`, and how many earlier changes the step holds: undoing it takes them back too. */

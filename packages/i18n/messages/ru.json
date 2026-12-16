@@ -536,7 +536,7 @@
   "history_here": "сейчас",
   "history_undone": "отменено",
   "history_kind_moved": "перенесено {count}",
-  "history_kind_longer": "изменена длительность {count}",
+  "history_kind_resized": "изменена длительность {count}",
   "history_kind_added": "добавлено {count}",
   "history_kind_removed": "в корзину {count}",
   "history_kind_done": "выполнено {count}",

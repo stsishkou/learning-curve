@@ -21,7 +21,7 @@ import { TAG } from './styles'
 
 const SIGN: Record<StepKind, string> = {
   moved: '✎',
-  longer: '↕',
+  resized: '↕',
   added: '＋',
   removed: '−',
   done: '✓',
