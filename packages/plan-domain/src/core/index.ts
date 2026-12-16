@@ -77,7 +77,9 @@ export {
 } from './changes'
 export { changedFields, diffPlans, type ChangedField, type PlanDiff } from './diff'
 export {
+  FIDGET_MINUTES,
   HISTORY_KEEP_DAYS,
+  HISTORY_LIMIT,
   KEPT_LIMIT,
   ROADS_LIMIT,
   canTrim,

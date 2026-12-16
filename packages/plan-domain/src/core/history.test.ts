@@ -39,7 +39,8 @@ function record(changes: PlanChange[], history = emptyHistory()) {
 
 const titleAt = (history: ReturnType<typeof emptyHistory>, cursor?: number) => historyEdits(history, cursor).title
 
-const MINUTE = 60_000
+const SECOND = 1000
+const MINUTE = 60 * SECOND
 
 /** One more change stored as the server stores it, made at `now`. */
 function recordAt(history: PlanHistory, change: PlanChange, now: number, source?: string, mark?: AutoPoint) {
@@ -64,10 +65,10 @@ function reread(history: PlanHistory) {
   return parseHistory(JSON.parse(stored))
 }
 
-/** Touches of the session `gaps` minutes after `fixtureNow`; touch n is made in `sources[n]` */
-const touches = (gaps: number[], sources: (string | undefined)[] = []) =>
-  gaps.reduce(
-    (history, gap, i) => recordAt(history, moved(15 * (i + 1)), fixtureNow + gap * MINUTE, sources[i]),
+/** Touches of the session `seconds` after `fixtureNow`; touch n is made in `sources[n]` */
+const touches = (seconds: number[], sources: (string | undefined)[] = []) =>
+  seconds.reduce(
+    (history, second, i) => recordAt(history, moved(15 * (i + 1)), fixtureNow + second * SECOND, sources[i]),
     emptyHistory(),
   )
 
@@ -157,9 +158,7 @@ test('folded changes add up over trims and survive JSON', () => {
 })
 
 test('a session moved and moved back is a detour', () => {
-  // A week later and back: the first move freezes the plan of the begun week, which the move back leaves.
-  const there = recordAt(emptyHistory(), moved((7 * DAY) / MINUTE), fixtureNow)
-  const back = recordAt(there, moved(0), fixtureNow + MINUTE)
+  const back = recordAt(recordAt(emptyHistory(), moved(30), fixtureNow), moved(0), fixtureNow + MINUTE)
   expect(detours(back)).toEqual([[0, 1]])
   expect(historyView(back).loops).toEqual([[0, 1]])
   expect(detours(record([rename('After')], back))).toEqual([[0, 1]])
@@ -168,6 +167,18 @@ test('a session moved and moved back is a detour', () => {
   expect(detours(unkeyed)).toEqual([[0, 1]])
   expect(detours(travel(back, 1))).toEqual([])
   expect(detours(record([rename('One'), rename('Two')]))).toEqual([])
+})
+
+test('a detour may differ from its start in the weeks it froze', () => {
+  // A week later and back: the first move freezes the plan of the begun week, which the move back leaves.
+  const there = recordAt(emptyHistory(), moved((7 * DAY) / MINUTE), fixtureNow)
+  const back = recordAt(there, moved(0), fixtureNow + MINUTE)
+  expect(detours(back)).toEqual([[0, 1]])
+  expect(JSON.stringify(historyEdits(back))).not.toBe(JSON.stringify(historyEdits(back, 0)))
+  expect(historyEdits(back, 0).weekPlans).toBeUndefined()
+  expect(historyEdits(back).weekPlans).toEqual(historyEdits(there).weekPlans)
+  const { weekPlans: _weekPlans, ...rest } = historyEdits(back)
+  expect(rest).toEqual(historyEdits(back, 0))
 })
 
 test('a detour is found from edits read back from their file', () => {
@@ -184,13 +195,19 @@ test('a detour is found from edits read back from their file', () => {
 })
 
 test('three touches of one event in five minutes are fidgeting', () => {
-  const three = touches([0, 2, 4])
+  const three = touches([0, 120, 240])
   expect(fidgets(three)).toEqual([[0, 1, 2]])
   expect(historyView(three).fidgets).toEqual([[0, 1, 2]])
-  expect(fidgets(touches([0, 2, 4], [undefined, 'google']))).toEqual([])
-  expect(fidgets(touches([0, 6]))).toEqual([])
+  expect(fidgets(touches([0, 120, 240], [undefined, 'google']))).toEqual([])
+  expect(fidgets(touches([0, 360]))).toEqual([])
   expect(fidgets(record([rename('Renamed')], three))).toEqual([[0, 1, 2]])
   expect(fidgets(travel(three, 1))).toEqual([])
+})
+
+test('the five minutes are counted from the touch before', () => {
+  expect(fidgets(touches([0, 300]))).toEqual([[0, 1]])
+  expect(fidgets(touches([0, 301]))).toEqual([])
+  expect(fidgets(touches([0, 240, 480, 720]))).toEqual([[0, 1, 2, 3]])
 })
 
 test('a change of time records the slot it left', () => {
@@ -225,6 +242,25 @@ test('a change over undone steps keeps them as a road', () => {
   ])
   expect(new Set(history.roads?.map((road) => road.id)).size).toBe(ROADS_LIMIT)
   expect(reread(history)).toEqual(history)
+})
+
+test('a change made from the middle marks the last applied step and keeps the rest as a road', () => {
+  const middle = travel(record([rename('One'), rename('Two'), rename('Three')]), 2)
+  const updated = recordAt(middle, rename('Update'), fixtureNow, undefined, 'update')
+  expect(updated.steps.map((step) => [step.subject, step.auto])).toEqual([
+    ['One', undefined],
+    ['Two', 'update'],
+    ['Update', undefined],
+  ])
+  expect(updated.roads?.map((road) => road.steps.map((step) => step.subject))).toEqual([['Three']])
+})
+
+test('a change made from the start keeps the whole history as a road', () => {
+  const start = travel(record([rename('One'), rename('Two')]), 0)
+  const updated = recordAt(start, rename('Fresh'), fixtureNow, undefined, 'update')
+  expect(updated.steps.map((step) => [step.subject, step.auto])).toEqual([['Fresh', undefined]])
+  expect(updated.origin).toEqual(start.origin)
+  expect(updated.roads?.map((road) => road.steps.map((step) => step.subject))).toEqual([['One', 'Two']])
 })
 
 test('a re-plan keeps the point before it', () => {
@@ -299,4 +335,26 @@ test('a history written before kept points parses', () => {
   expect(stepSize(itemAt(history.steps, 1))).toBe(41)
   expect(history.roads).toBeUndefined()
   expect(historyView(history)).toMatchObject({ loops: [], fidgets: [], roads: [] })
+})
+
+test('a malformed road leaves the steps alone', () => {
+  const history = record([rename('Other')], travel(record([rename('One'), rename('Two')]), 1))
+  const road = itemAt(history.roads ?? [])
+  const roads = [{ id: 'bad', at: 'now', steps: 'nope' }, 'nope', { id: 'empty', at: 'now', steps: [] }, road]
+  expect(parseHistory({ ...history, roads })).toEqual(history)
+  const steps = [{ at: 'now', change: { type: 'nope' } }, ...road.steps]
+  expect(parseHistory({ ...history, roads: [{ ...road, steps }] })).toEqual(history)
+})
+
+test('a malformed folded line is left out', () => {
+  const full = record(Array.from({ length: HISTORY_LIMIT }, (_, i) => rename(`Title ${i}`)))
+  const [first, ...rest] = full.steps
+  if (!first) throw new Error('no first step')
+  const folded = record([rename('One more')], { ...full, steps: [{ ...first, name: 'start' }, ...rest] })
+  const steps = folded.steps.map((step, i) =>
+    i === 1 ? { ...step, inside: ['nope', { at: 1 }, ...(step.inside ?? [])] } : step,
+  )
+  expect(parseHistory({ ...folded, steps })).toEqual(folded)
+  const broken = [...steps, { at: 'now', change: { type: 'nope' } }]
+  expect(parseHistory({ ...folded, steps: broken })).toEqual(emptyHistory())
 })

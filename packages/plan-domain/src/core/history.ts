@@ -286,7 +286,8 @@ function withinLimit(origin: PlanEdits, steps: StoredStep[]): { origin: PlanEdit
 
 /**
  * The history after one more change. Steps that were undone make way for it and are kept as a road. The step before
- * a re-plan, a calendar app's edit or a `mark`ed change becomes a kept point, unless it is one of the same kind.
+ * a re-plan or a calendar app's edit becomes a kept point unless it is one of the same kind. The step before a
+ * `mark`ed change (an update) becomes one every time it is not kept yet: no step records that it came from an update.
  */
 export function recordChange(
   history: PlanHistory,
@@ -354,7 +355,11 @@ export function trimHistory(history: PlanHistory): PlanHistory {
 export const canTrim = (history: { steps: readonly unknown[]; cursor: number }) =>
   history.steps.length > Math.min(history.cursor, 2)
 
-/** Runs of applied steps that end on the edits they began with: `[first, last]` step indexes from 0 */
+/**
+ * Runs of applied steps that end on the edits they began with: `[first, last]` step indexes from 0. An outer run takes
+ * an inner one in. Edits that differ only in the weeks they froze (`weekPlans`) count as the same, so a caller that
+ * drops a detour must keep the edits of its last step.
+ */
 export function detours(history: PlanHistory): [number, number][] {
   const applied = history.steps.slice(0, history.cursor)
   // The edits before step i are at i, the edits after it at i + 1.
@@ -371,7 +376,10 @@ export function detours(history: PlanHistory): [number, number][] {
   return found
 }
 
-/** Runs of two or more applied steps on one event within `FIDGET_MINUTES`, none from an app: indexes, oldest first */
+/**
+ * Runs of two or more applied steps on one event, each within `FIDGET_MINUTES` of the touch before it, none from an
+ * app: indexes, oldest first
+ */
 export function fidgets(history: PlanHistory): number[][] {
   const runs: number[][] = []
   let run: number[] = []
@@ -421,10 +429,22 @@ function parseLine(raw: unknown): StepLine {
   })
 }
 
+/** The lines that read, without the others: a bad folded line or line of a road must not cost the steps around it */
+const parseLines = (raw: unknown): StepLine[] =>
+  Array.isArray(raw)
+    ? raw.flatMap((line: unknown) => {
+        try {
+          return [parseLine(line)]
+        } catch {
+          return []
+        }
+      })
+    : []
+
 function parseStep(raw: unknown): StoredStep {
   if (!isRecord(raw)) throw new Error('malformed step')
   const name = typeof raw.name === 'string' ? raw.name.trim() : ''
-  const inside = Array.isArray(raw.inside) ? raw.inside.map((line: unknown) => parseLine(line)) : []
+  const inside = parseLines(raw.inside)
   return {
     ...parseLine(raw),
     ...(name ? { name } : {}),
@@ -436,23 +456,22 @@ function parseStep(raw: unknown): StoredStep {
   }
 }
 
-function parseRoad(raw: unknown): HistoryRoad {
-  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.at !== 'string' || !Array.isArray(raw.steps)) {
-    throw new Error('malformed road')
-  }
-  return { id: raw.id, at: raw.at, steps: raw.steps.map((line: unknown) => parseLine(line)) }
+function parseRoad(raw: unknown): HistoryRoad[] {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.at !== 'string') return []
+  const steps = parseLines(raw.steps)
+  return steps.length ? [{ id: raw.id, at: raw.at, steps }] : []
 }
 
-/** Reads a history from untrusted input; anything malformed gives an empty one. */
+/**
+ * Reads a history from untrusted input. A malformed step gives an empty one; a malformed road or folded line is left
+ * out.
+ */
 export function parseHistory(value: unknown): PlanHistory {
   if (!isRecord(value) || !Array.isArray(value.steps)) return emptyHistory()
   try {
     const steps = value.steps.map((raw: unknown) => parseStep(raw))
     const roads = Array.isArray(value.roads)
-      ? value.roads
-          .map((raw: unknown) => parseRoad(raw))
-          .filter((road) => road.steps.length)
-          .slice(0, ROADS_LIMIT)
+      ? value.roads.flatMap((raw: unknown) => parseRoad(raw)).slice(0, ROADS_LIMIT)
       : []
     const history: PlanHistory = {
       version: 1,
