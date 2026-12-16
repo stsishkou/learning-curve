@@ -939,6 +939,28 @@
   "history_view_line": "Линия",
   "history_line": "История на линии дней",
   "history_line_scrub": "Момент в истории",
+  "history_line_crowded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} изменение за {day}",
+        "countPlural=few": "{count} изменения за {day}",
+        "countPlural=many": "{count} изменений за {day}",
+        "countPlural=*": "{count} изменения за {day}"
+      }
+    }
+  ],
+  "history_legend": "Что значат отметки",
+  "history_legend_change": "изменение",
+  "history_legend_fold": "содержит несколько",
+  "history_legend_kept": "закладка",
+  "history_legend_road": "оставленный путь",
   "shortcut_history_tidy": "Прибрать историю (в «Истории»)",
   "shortcut_history_view": "Список или линия (в «Истории»)",
   "undo_asks": [

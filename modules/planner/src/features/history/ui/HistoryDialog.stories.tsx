@@ -153,17 +153,38 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
 }
 
 /**
- * The same steps as a line of days. The range under it picks an earlier point without moving the plan, the strip says
- * what going back there takes and the point's row is drawn under the line; `L` goes back to the list, where the pick
- * is kept.
+ * The same steps as a line of days, with eleven more undone on 2 Dec. A day whose dots would overlap says how many
+ * changes it holds, and a press on it picks its last step. The range under it picks an earlier point without moving
+ * the plan, the strip says what going back there takes and the point's row is drawn under the line; `L` goes back to
+ * the list, where the pick is kept.
  */
 export const TheLinePicksAPoint: Story = {
+  args: {
+    history: {
+      ...weeks,
+      steps: [
+        ...weeks.steps,
+        ...Array.from({ length: 11 }, (_, i) => ({
+          at: `2026-12-02T10:${10 + i}:00Z`,
+          subject: `ADK: tools (${i + 1}/11)`,
+          change: done(`t${i}`),
+        })),
+      ],
+    },
+  },
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body)
     await waitFor(() => expect(body.getByRole('button', { current: 'step' })).toHaveFocus())
     await userEvent.click(body.getByRole('button', { name: m.history_view_line() }))
     const scrubber = await body.findByRole('slider', { name: m.history_line_scrub() })
     await expect(scrubber).toHaveValue('9')
+
+    const crowded = canvasElement.ownerDocument.querySelector('[data-crowded]')
+    if (!crowded) throw new Error('no crowded day')
+    await userEvent.click(crowded)
+    await expect(scrubber).toHaveValue('21')
+    const count = m.history_line_crowded({ count: 13, day: fmtShort(parseLocal('2026-12-02T00:00')) })
+    await expect(scrubber).toHaveAttribute('aria-valuetext', expect.stringContaining(count))
 
     await fireEvent.change(scrubber, { target: { value: '4' } })
     const said = `${m.history_back({ count: 5, digest: digestText(between(4, 9)) })} ${m.history_reopens()}`

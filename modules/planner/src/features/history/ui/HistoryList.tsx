@@ -6,7 +6,7 @@ import { useState } from 'react'
 
 import { changesIn, digestText } from '../model/digest'
 import { reviewNote, stepTime, weeksOf, type HistoryWeek } from '../model/weeks'
-import { HistoryStepRow } from './HistoryStepRow'
+import { HistoryStepRow, StartRow } from './HistoryStepRow'
 
 interface Props {
   history: HistoryView
@@ -119,26 +119,7 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
       })}
       <ol className="grid grid-cols-[minmax(0,1fr)]">
         <li>
-          <button
-            type="button"
-            className={`grid w-full grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-1.5 text-left text-[13.5px] disabled:hover:bg-transparent ${
-              cursor === 0
-                ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))]'
-                : picked === 0
-                  ? 'border-dashed border-focus'
-                  : 'border-transparent hover:bg-surface-2'
-            }`}
-            aria-current={cursor === 0 ? 'step' : undefined}
-            data-autofocus={cursor === 0 ? '' : undefined}
-            disabled={tidying}
-            onClick={() => onPick(0)}
-          >
-            <span aria-hidden className={`text-center ${cursor === 0 ? 'text-focus' : 'text-muted'}`}>
-              {cursor === 0 ? '●' : '○'}
-            </span>
-            <span>{m.history_start()}</span>
-            <span className="text-[12.5px] text-muted">{cursor === 0 ? m.history_here() : ''}</span>
-          </button>
+          <StartRow cursor={cursor} picked={picked === 0} onPick={() => onPick(0)} disabled={tidying} />
         </li>
       </ol>
     </div>

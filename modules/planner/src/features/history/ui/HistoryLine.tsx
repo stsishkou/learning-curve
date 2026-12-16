@@ -1,11 +1,12 @@
+import { fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, startOfDay, stepSize, toMinsk, type HistoryRoad, type HistoryView } from '@lc/plan-domain'
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
 import { describeStep } from '../model/describe-step'
 import { digestText, foldText, stepKind, type StepKind } from '../model/digest'
 import { stepTime } from '../model/weeks'
-import { HistoryStepRow, keptName, keyedLines, lineTime, signOf } from './HistoryStepRow'
+import { HistoryStepRow, keptName, keyedLines, lineTime, signOf, StartRow } from './HistoryStepRow'
 
 /** A dot's colour by what its step did, from the look's tokens */
 const COLOR: Record<StepKind, string> = {
@@ -27,11 +28,14 @@ const DAY_MAX = 52
 /** Between the dots of one day, until a day holds more than `ROWS`: then its dots close up to the same height */
 const PITCH = 14
 const ROWS = 8
+/** A plain dot's radius. Closer than its diameter, the dots of a day overlap and cannot be told apart. */
+const DOT = 5
 /** Room for the point before the first change, and for "now" after the last day */
 const LEFT = 40
 const RIGHT = 44
-/** Room over the highest dot for its flag and "now" */
+/** Room over the highest dot for its flag and "now", and more over a crowded day for its count, clear of a pick's ring */
 const TOP = 26
+const COUNT = 14
 /** Between the dots of a road, and between roads whose dots would cross */
 const ROAD_STEP = 12
 const LANE = 14
@@ -76,13 +80,17 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
   }, [])
   const shown = picked ?? cursor
 
-  const stepDays = steps.map((step) => startOfDay(stepTime(step)))
+  const today = now === null ? null : startOfDay(now)
   const forkDays = roads.flatMap((road) => {
     const day = roadDay(road)
     return Number.isFinite(day) ? [{ road, day }] : []
   })
-  const known = [...stepDays, ...forkDays.map(({ day }) => day)].filter(Number.isFinite)
-  const today = now === null ? null : startOfDay(now)
+  // A step whose instant does not read stands on today, or on the first day that reads before the clock is known, so
+  // that no column or key is NaN.
+  const read = steps.map((step) => startOfDay(stepTime(step)))
+  const fallback = today ?? read.find(Number.isFinite) ?? forkDays[0]?.day ?? 0
+  const stepDays = read.map((day) => (Number.isFinite(day) ? day : fallback))
+  const known = [...stepDays, ...forkDays.map(({ day }) => day)]
   const first = Math.min(...known)
   const last = Math.max(...known, today ?? first)
   const days = Math.round((last - first) / DAY) + 1
@@ -91,17 +99,24 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
 
   const perDay = new Map<number, number>()
   for (const day of stepDays) perDay.set(day, (perDay.get(day) ?? 0) + 1)
+  const pitchOf = (n: number) => (n <= ROWS ? PITCH : ((ROWS - 1) * PITCH) / (n - 1))
+  const isCrowded = (n: number) => pitchOf(n) < 2 * DOT
   const tallest = Math.min(Math.max(1, ...perDay.values()), ROWS)
-  const base = TOP + 12 + (tallest - 1) * PITCH
+  const base = TOP + ([...perDay.values()].some(isCrowded) ? COUNT : 0) + 12 + (tallest - 1) * PITCH
   const stacked = new Map<number, number>()
   const points = steps.map((step, i) => {
     const day = stepDays[i] ?? first
-    const n = perDay.get(day) ?? 1
     const k = stacked.get(day) ?? 0
     stacked.set(day, k + 1)
-    const pitch = n <= ROWS ? PITCH : ((ROWS - 1) * PITCH) / (n - 1)
-    return { step, to: i + 1, x: xOf(day), y: base - 12 - k * pitch, r: stepSize(step) > 1 ? 7 : 5 }
+    const y = base - 12 - k * pitchOf(perDay.get(day) ?? 1)
+    return { step, to: i + 1, day, x: xOf(day), y, r: stepSize(step) > 1 ? 7 : DOT }
   })
+  // A day whose dots overlap is picked as a whole, at its last step, and says how many changes it holds; the range
+  // under the line still reaches each of them.
+  const crowded = [...perDay]
+    .filter(([, n]) => isCrowded(n))
+    .map(([day, n]) => ({ day, n, end: points.findLast((point) => point.day === day)?.to ?? 0 }))
+  const crowdOf = new Map(crowded.map(({ day, n }) => [day, m.history_line_crowded({ count: n, day: fmtShort(day) })]))
   const start = { x: LEFT - 16, y: base }
 
   // Roads whose dots would cross take the next lane down.
@@ -123,9 +138,10 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
 
   const stateOf = (to: number) => (to === cursor ? 'now' : to > cursor ? 'undone' : undefined)
 
-  /** A point in words: the dot's title and what the scrubber says */
-  function said(to: number): string {
+  /** A point in words: the dot's title and what the scrubber says, with how many changes its day holds when crowded */
+  function said(to: number, crowd = true): string {
     const step = steps[to - 1]
+    const point = points[to - 1]
     const here = to === cursor ? m.history_here() : undefined
     if (!step) return [m.history_start(), here].filter((part) => part !== undefined).join(' · ')
     const state = stateOf(to)
@@ -135,25 +151,23 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
       kept === undefined ? undefined : `⚑ ${kept}`,
       stepSize(step) > 1 ? foldText(step) : undefined,
       lineTime(step),
+      crowd && point ? crowdOf.get(point.day) : undefined,
       state === 'undone' ? m.history_undone() : here,
     ]
       .filter((part) => part !== undefined)
       .join(' · ')
   }
 
-  // The picked point stays in view as the scrubber moves it, and the line opens on it. Only then: a render for another
-  // reason, such as the clock, must not take back a scroll the person made.
-  const followed = useRef('')
+  // The picked point stays in view as the scrubber moves it, and the line opens on it; a scroll the person made stays
+  // until the point moves.
+  const follow = (shown === 0 ? start : points[shown - 1])?.x
   useLayoutEffect(() => {
     const el = box.current
-    const point = shown === 0 ? start : points[shown - 1]
-    const key = `${shown} ${dayW}`
-    if (!el || !point || followed.current === key) return
-    followed.current = key
-    if (point.x < el.scrollLeft + 32 || point.x > el.scrollLeft + el.clientWidth - 48) {
-      el.scrollLeft = point.x - el.clientWidth / 2
+    if (!el || follow === undefined) return
+    if (follow < el.scrollLeft + 32 || follow > el.scrollLeft + el.clientWidth - 48) {
+      el.scrollLeft = follow - el.clientWidth / 2
     }
-  })
+  }, [follow])
 
   function choose(e: MouseEvent<SVGSVGElement>) {
     if (!(e.target instanceof Element)) return
@@ -260,12 +274,31 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
               strokeWidth={1.5}
             />
           </g>
-          {points.map(({ step, to, x, y, r }) => {
-            const color = COLOR[stepKind(step)]
+          {crowded.map(({ day, n, end }) => {
+            const x = xOf(day)
+            const top = base - 12 - (n - 1) * pitchOf(n)
+            const count = crowdOf.get(day)
             return (
-              <g key={to} data-point={to} className="cursor-pointer">
-                <title>{said(to)}</title>
-                <circle cx={x} cy={y} r={r + 3} fill="transparent" />
+              <g key={day} data-point={end} data-crowded={day} className="cursor-pointer">
+                <title>{`${count} · ${said(end, false)}`}</title>
+                <rect x={x - dayW / 2} y={top - 26} width={dayW} height={base - top + 26} fill="transparent" />
+                <text x={x} y={top - 15} textAnchor="middle" fontSize={10.5} fontWeight={600} fill="var(--muted)">
+                  {n}
+                </text>
+              </g>
+            )
+          })}
+          {points.map(({ step, to, day, x, y, r }) => {
+            const color = COLOR[stepKind(step)]
+            const alone = !crowdOf.has(day)
+            return (
+              <g
+                key={to}
+                data-point={alone ? to : undefined}
+                className={alone ? 'cursor-pointer' : 'pointer-events-none'}
+              >
+                {alone && <title>{said(to)}</title>}
+                {alone && <circle cx={x} cy={y} r={r + 3} fill="transparent" />}
                 <circle
                   cx={x}
                   cy={y}
@@ -326,6 +359,36 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
           onAsk()
         }}
       />
+      <ul
+        className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-1 text-[11.5px] text-muted"
+        aria-label={m.history_legend()}
+      >
+        <Legend mark={<circle cx={6} cy={6} r={4} fill="var(--muted)" />}>{m.history_legend_change()}</Legend>
+        <Legend mark={<circle cx={6} cy={6} r={4} fill="var(--surface)" stroke="var(--muted)" strokeWidth={1.5} />}>
+          {m.history_undone()}
+        </Legend>
+        <Legend mark={<circle cx={6} cy={6} r={5.5} fill="var(--muted)" />}>{m.history_legend_fold()}</Legend>
+        <Legend
+          mark={
+            <text x={6} y={10} textAnchor="middle" fontSize={11} fill="var(--focus)">
+              ⚑
+            </text>
+          }
+        >
+          {m.history_legend_kept()}
+        </Legend>
+        <Legend
+          width={22}
+          mark={
+            <>
+              <path d="M2 1 Q2 8 8 8 L14 8" fill="none" stroke="var(--muted)" strokeDasharray="2 2" strokeWidth={1.5} />
+              <circle cx={18} cy={8} r={3} fill="var(--surface)" stroke="var(--muted)" strokeDasharray="2 2" />
+            </>
+          }
+        >
+          {m.history_legend_road()}
+        </Legend>
+      </ul>
       {row ? (
         <ol className="grid grid-cols-[minmax(0,1fr)]">
           <HistoryStepRow
@@ -342,20 +405,20 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
           />
         </ol>
       ) : (
-        <p
-          className={`grid grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-1.5 text-[13.5px] ${
-            cursor === 0
-              ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))]'
-              : 'border-dashed border-focus'
-          }`}
-        >
-          <span aria-hidden className={`text-center ${cursor === 0 ? 'text-focus' : 'text-muted'}`}>
-            {cursor === 0 ? '●' : '○'}
-          </span>
-          <span>{m.history_start()}</span>
-          <span className="text-[12.5px] text-muted">{cursor === 0 ? m.history_here() : ''}</span>
-        </p>
+        <StartRow cursor={cursor} picked={picked !== null} />
       )}
     </div>
+  )
+}
+
+/** One mark of the line and what it means */
+function Legend({ mark, width = 12, children }: { mark: ReactNode; width?: number; children: ReactNode }) {
+  return (
+    <li className="inline-flex items-center gap-1.5">
+      <svg width={width} height={12} aria-hidden className="flex-none">
+        {mark}
+      </svg>
+      {children}
+    </li>
   )
 }

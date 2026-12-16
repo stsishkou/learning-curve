@@ -997,6 +997,26 @@
   "history_view_line": "Línea",
   "history_line": "El historial en una línea de días",
   "history_line_scrub": "Punto del historial",
+  "history_line_crowded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} cambio el {day}",
+        "countPlural=*": "{count} cambios el {day}"
+      }
+    }
+  ],
+  "history_legend": "Qué significan las marcas",
+  "history_legend_change": "cambio",
+  "history_legend_fold": "agrupa varios",
+  "history_legend_kept": "punto guardado",
+  "history_legend_road": "camino no tomado",
   "shortcut_history_tidy": "Ordenar el historial (en Historial)",
   "shortcut_history_view": "Lista o línea (en Historial)",
   "undo_asks": [

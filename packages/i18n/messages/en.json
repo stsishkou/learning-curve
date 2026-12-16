@@ -927,6 +927,26 @@
   "history_view_line": "Line",
   "history_line": "The history as a line of days",
   "history_line_scrub": "Point in the history",
+  "history_line_crowded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} change on {day}",
+        "countPlural=*": "{count} changes on {day}"
+      }
+    }
+  ],
+  "history_legend": "What the marks mean",
+  "history_legend_change": "change",
+  "history_legend_fold": "holds several",
+  "history_legend_kept": "kept point",
+  "history_legend_road": "road not taken",
   "shortcut_history_tidy": "Tidy the history (in History)",
   "shortcut_history_view": "List or line (in History)",
   "undo_asks": [

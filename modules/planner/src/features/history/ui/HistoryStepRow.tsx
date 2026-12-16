@@ -262,3 +262,47 @@ function FoldLines({ step }: { step: HistoryStep }) {
     </ol>
   )
 }
+
+interface StartRowProps {
+  cursor: number
+  /** The strip is about it */
+  picked: boolean
+  /** Absent where the row only shows the point, as under the line */
+  onPick?: (() => void) | undefined
+  disabled?: boolean | undefined
+}
+
+/** The point before the first change, as a row of its own */
+export function StartRow({ cursor, picked, onPick, disabled }: StartRowProps) {
+  const here = cursor === 0
+  const look = `grid w-full grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-1.5 text-left text-[13.5px] ${
+    here
+      ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))]'
+      : picked
+        ? 'border-dashed border-focus'
+        : `border-transparent ${onPick ? 'hover:bg-surface-2 disabled:hover:bg-transparent' : ''}`
+  }`
+  const content = (
+    <>
+      <span aria-hidden className={`text-center ${here ? 'text-focus' : 'text-muted'}`}>
+        {here ? '●' : '○'}
+      </span>
+      <span>{m.history_start()}</span>
+      <span className="text-[12.5px] text-muted">{here ? m.history_here() : ''}</span>
+    </>
+  )
+  return onPick ? (
+    <button
+      type="button"
+      className={look}
+      aria-current={here ? 'step' : undefined}
+      data-autofocus={here ? '' : undefined}
+      disabled={disabled}
+      onClick={onPick}
+    >
+      {content}
+    </button>
+  ) : (
+    <p className={look}>{content}</p>
+  )
+}
