@@ -221,13 +221,15 @@ test('rebuild keeps the history and reports edits for events that no longer exis
   expect(after.plan).toEqual(rebuilt.view.plan)
 })
 
-test('rebuild purges what has outstayed the trash', async () => {
+test('an undo and a rebuild purge what has outstayed the trash and keep the history', async () => {
   let now = NOW
   const ports: PlanPorts = { ...createMemoryPorts(), clock: { now: () => now } }
   const { plans } = createPlanServices(ports)
-  value(await plans.apply(LOCAL_ACTOR, [{ type: 'event.remove', uid: FIRST }]))
+  value(await plans.apply(LOCAL_ACTOR, [{ type: 'event.remove', uid: FIRST }, rename('After')]))
   now = NOW + 31 * DAY
+  expect(value(await plans.travel(LOCAL_ACTOR, 1)).history.steps).toHaveLength(2)
   const rebuilt = value(await plans.rebuild(LOCAL_ACTOR))
+  expect(rebuilt.view.history.steps).toHaveLength(2)
   expect(rebuilt.view.trash.events).toEqual([])
   const stored = await storedPlan(ports)
   expect(stored.edits.removed.events).toEqual({ [FIRST]: null })

@@ -402,6 +402,19 @@ export const inSync = (history: PlanHistory, edits: PlanEdits) =>
   JSON.stringify(historyEdits(history)) === JSON.stringify(edits)
 
 /**
+ * The history once the trash's purge turned the edits at its point, `was`, into `edits`: the point holds them instead,
+ * without the key of the edits it had. A history that does not describe `was` is left as it is.
+ */
+export function afterPurge(history: PlanHistory, was: PlanEdits, edits: PlanEdits): PlanHistory {
+  if (!inSync(history, was) || JSON.stringify(was) === JSON.stringify(edits)) return history
+  const index = history.cursor - 1
+  const step = history.steps[index]
+  if (!step) return { ...history, origin: edits }
+  const { key: _key, ...rest } = step
+  return { ...history, steps: history.steps.with(index, { ...rest, edits }) }
+}
+
+/**
  * Runs of applied steps that end on the edits they began with: `[first, last]` step indexes from 0. An outer run takes
  * an inner one in. Edits that differ only in the weeks they froze (`weekPlans`) count as the same, so a caller that
  * drops a detour must keep the edits of its last step.

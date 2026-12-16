@@ -82,6 +82,7 @@ export {
   HISTORY_LIMIT,
   KEPT_LIMIT,
   ROADS_LIMIT,
+  afterPurge,
   detours,
   emptyHistory,
   fidgets,

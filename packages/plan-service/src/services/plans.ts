@@ -1,5 +1,6 @@
 import {
   KEPT_LIMIT,
+  afterPurge,
   applyChange,
   applyEdits,
   editedUids,
@@ -207,7 +208,9 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     const kept = purgeTrash(stored.base, edits, now)
     const result = applyEdits(stored.base, kept)
     const plan = dated(result.plan, stored.plan)
-    const next = toStore(history, now)
+    // A move along the history lands on a snapshot taken before the purge: kept as it was, the history would no
+    // longer describe the edits saved, and the next read would start it again.
+    const next = toStore(afterPurge(history, edits, kept), now)
     const saved = await ports.plans.save(stored.id, { edits: kept, history: next, plan }, stored.revision)
     if (!saved.ok) return fail({ kind: 'conflict' })
     await revised(stored.id, plan)
