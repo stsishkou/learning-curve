@@ -104,30 +104,49 @@ function PlannerRoute() {
           await router.invalidate()
           return answer
         },
+        // A history call refused reads the plan again too: the window then shows the history as it is.
         travel: async (cursor) => {
-          await travelPlanHistory({ data: cursor })
-          await router.invalidate()
+          try {
+            await travelPlanHistory({ data: cursor })
+          } finally {
+            await router.invalidate()
+          }
         },
         previewTravel: (cursor) => previewPlanHistory({ data: cursor }),
         tidyHistory: async (recipes) => {
-          await tidyPlanHistory({ data: [...recipes] })
-          await router.invalidate()
+          try {
+            await tidyPlanHistory({ data: [...recipes] })
+          } finally {
+            await router.invalidate()
+          }
         },
         putBackHistory: async () => {
-          await putBackPlanHistory()
-          await router.invalidate()
+          try {
+            await putBackPlanHistory()
+          } finally {
+            await router.invalidate()
+          }
         },
         nameStep: async (index, name) => {
-          await namePlanHistoryStep({ data: { index, name } })
-          await router.invalidate()
+          try {
+            await namePlanHistoryStep({ data: { index, name } })
+          } finally {
+            await router.invalidate()
+          }
         },
         foldHistory: async (cursor) => {
-          await foldPlanHistory({ data: cursor })
-          await router.invalidate()
+          try {
+            await foldPlanHistory({ data: cursor })
+          } finally {
+            await router.invalidate()
+          }
         },
         forgetRoad: async (id) => {
-          await forgetPlanRoad({ data: id })
-          await router.invalidate()
+          try {
+            await forgetPlanRoad({ data: id })
+          } finally {
+            await router.invalidate()
+          }
         },
       }}
       url={{

@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from 'react'
 
 export type HistoryViewName = 'list' | 'line'
 
-const VIEW_KEY = 'lc.history.view'
+const VIEW_KEY = 'learning-curve:history-view'
 
 /** How the History window shows the steps, as a list by week or a line of days, remembered per browser. */
 export function useHistoryView(): [HistoryViewName, (next: HistoryViewName) => void] {
