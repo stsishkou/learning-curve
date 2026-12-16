@@ -201,6 +201,9 @@ export function usePlanSession({
   /** Moves the plan to a point of the history over `over`, the revision its preview was worked out on, as `changeOver`. */
   const goOver = useCallback(
     async (cursor: number, over: string | undefined): Promise<'stored' | 'stale'> => {
+      // A file is written only in this tab, so it moves without a revision; a move worked out over one was worked out
+      // on the project plan, and its point means nothing in the file opened since.
+      if (file && over !== undefined) return 'stale'
       if (file || over === undefined || !onTravelOver) {
         await go(cursor)
         return 'stored'
