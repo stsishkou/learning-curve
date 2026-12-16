@@ -1649,6 +1649,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onPutBack={session.putBackHistory}
         onName={session.nameStep}
         onFold={session.foldHistory}
+        onForgetRoad={session.forgetRoad}
+        onChanges={canEdit ? session.changeAll : undefined}
         onClose={() => dialogs.hide('history')}
         onOpenStudyTime={canEdit ? () => dialogs.show('settings') : undefined}
         onReschedule={canEdit ? rescheduleCourse : undefined}

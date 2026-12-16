@@ -842,6 +842,61 @@
   ],
   "history_finding_study_time": "Настроить учебное время",
   "history_finding_reschedule": "Перепланировать курс",
+  "history_roads": "Оставленные пути",
+  "history_roads_hint": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days} день.",
+        "daysPlural=few": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days} дня.",
+        "daysPlural=many": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days} дней.",
+        "daysPlural=*": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days} дня."
+      }
+    }
+  ],
+  "history_road_walk": "Пройти ещё раз",
+  "history_road_forget": "Забыть",
+  "history_road_walk_ask": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Это внесёт в план {count} изменение: {digest}.",
+        "countPlural=few": "Это внесёт в план {count} изменения: {digest}.",
+        "countPlural=many": "Это внесёт в план {count} изменений: {digest}.",
+        "countPlural=*": "Это внесёт в план {count} изменения: {digest}."
+      }
+    }
+  ],
+  "history_road_walk_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Внести {count} изменение",
+        "countPlural=few": "Внести {count} изменения",
+        "countPlural=many": "Внести {count} изменений",
+        "countPlural=*": "Внести {count} изменения"
+      }
+    }
+  ],
+  "history_road_failed": "Этот путь уже не подходит к плану: {reason}",
   "shortcut_history_tidy": "Прибрать историю (в «Истории»)",
   "undo_asks": [
     {

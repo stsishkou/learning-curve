@@ -910,6 +910,55 @@
   ],
   "history_finding_study_time": "Ajustar el horario de estudio",
   "history_finding_reschedule": "Reprogramar el curso",
+  "history_roads": "Caminos no tomados",
+  "history_roads_hint": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days} día.",
+        "daysPlural=*": "Cambios que deshiciste y luego sustituiste por otros. Cada camino se guarda {days} días."
+      }
+    }
+  ],
+  "history_road_walk": "Recorrerlo otra vez",
+  "history_road_forget": "Olvidar",
+  "history_road_walk_ask": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Esto hace {count} cambio en el plan: {digest}.",
+        "countPlural=*": "Esto hace {count} cambios en el plan: {digest}."
+      }
+    }
+  ],
+  "history_road_walk_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Hacer {count} cambio",
+        "countPlural=*": "Hacer {count} cambios"
+      }
+    }
+  ],
+  "history_road_failed": "Este camino ya no encaja en el plan: {reason}",
   "shortcut_history_tidy": "Ordenar el historial (en Historial)",
   "undo_asks": [
     {

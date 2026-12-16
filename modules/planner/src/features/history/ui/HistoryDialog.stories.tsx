@@ -20,7 +20,8 @@ const was = { start: '2026-11-20T10:00', end: '2026-11-20T11:00' }
 /**
  * Three weeks: an old step that a clear before 16 Dec 2026 folded 40 changes into without listing them, a week with a
  * kept point and a review, and this week with a detour (two moves that cancel out) and one undone step. Now is Wed,
- * 2 Dec: the week of 30 Nov is the current one.
+ * 2 Dec: the week of 30 Nov is the current one. Two roads not taken: three changes undone and written over on Tuesday,
+ * one the week before.
  */
 const weeks: HistoryView = {
   cursor: 9,
@@ -54,7 +55,22 @@ const weeks: HistoryView = {
   ],
   loops: [[6, 7]],
   fidgets: [],
-  roads: [],
+  roads: [
+    {
+      id: 'tuesday',
+      at: '2026-12-01T09:30:00Z',
+      steps: [
+        { at: '2026-12-01T09:00:00Z', subject: 'ADK: state', change: moved('f', '2026-12-04', 14), was },
+        { at: '2026-12-01T09:05:00Z', subject: 'ADK: memory', change: done('g') },
+        { at: '2026-12-01T09:10:00Z', subject: 'Buffer', change: { type: 'event.remove', uid: 'buffer-3' } },
+      ],
+    },
+    {
+      id: 'last-week',
+      at: '2026-11-25T10:00:00Z',
+      steps: [{ at: '2026-11-25T09:50:00Z', subject: 'English: unit 2', change: done('c') }],
+    },
+  ],
   cleared: null,
 }
 
@@ -74,6 +90,8 @@ const meta = {
     onPutBack: fn(async () => {}),
     onName: fn(async () => {}),
     onFold: fn(async () => {}),
+    onForgetRoad: fn(async () => {}),
+    onChanges: fn(async () => {}),
     onClose: fn(),
     onOpenStudyTime: fn(),
     onReschedule: fn(),
@@ -189,6 +207,44 @@ export const TidyStrikesWhatGoesAndPutsItBack: Story = {
 
     await userEvent.click(body.getByRole('button', { name: m.history_put_back() }))
     await expect(args.onPutBack).toHaveBeenCalledOnce()
+  },
+}
+
+/**
+ * Under the list, a road not taken opens to its changes. Walking a road of three says what it makes first; when the
+ * update is refused, the window says why, and Forget lets the road go.
+ */
+export const ARoadIsWalkedAgain: Story = {
+  args: { onChanges: fn(() => Promise.reject(new Error('No event f in the plan'))) },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const tuesday = weeks.roads[0]
+    if (!tuesday) throw new Error('no road')
+    const road = await waitFor(() => {
+      const card = canvasElement.ownerDocument.querySelector<HTMLElement>('[data-road="tuesday"]')
+      if (!card) throw new Error('no road card')
+      return card
+    })
+    const header = within(road).getByRole('button', { name: new RegExp(m.history_changes({ count: 3 })) })
+    await waitFor(() => expect(header).toBeVisible())
+    await expect(within(road).getByText(digestText(tuesday.steps))).toBeVisible()
+
+    await userEvent.click(header)
+    await expect(within(road).getByText(m.history_moved({ name: 'ADK: state' }))).toBeVisible()
+    await userEvent.click(within(road).getByRole('button', { name: m.history_road_walk() }))
+    await expect(within(road).getByRole('status')).toHaveTextContent(
+      m.history_road_walk_ask({ count: 3, digest: digestText(tuesday.steps) }),
+    )
+    await expect(args.onChanges).not.toHaveBeenCalled()
+
+    await userEvent.click(within(road).getByRole('button', { name: m.history_road_walk_run({ count: 3 }) }))
+    await expect(args.onChanges).toHaveBeenCalledWith(tuesday.steps.map((line) => line.change))
+    await expect(await body.findByRole('alert')).toHaveTextContent(
+      m.history_road_failed({ reason: 'No event f in the plan' }),
+    )
+
+    await userEvent.click(within(road).getByRole('button', { name: m.history_road_forget() }))
+    await expect(args.onForgetRoad).toHaveBeenCalledWith('tuesday')
   },
 }
 

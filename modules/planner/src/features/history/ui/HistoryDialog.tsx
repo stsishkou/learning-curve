@@ -9,15 +9,18 @@ import {
   stepSize,
   tidyPreview,
   toMinsk,
+  type HistoryRoad,
   type HistoryView,
+  type PlanChange,
   type TidyRecipe,
 } from '@lc/plan-domain'
 import { Button, Eraser, Kbd, keyHint, Modal, Redo2, Undo2, useLetterKeys } from '@lc/ui'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useKept } from '../../../shared/lib'
 import { Findings } from './Findings'
 import { HistoryList } from './HistoryList'
+import { Roads } from './Roads'
 import { ClearedNote, TidyPanel } from './TidyPanel'
 import { TravelStrip } from './TravelStrip'
 
@@ -43,6 +46,9 @@ interface Props {
   onName: (index: number, name: string) => Promise<void>
   /** Folds the applied steps after `cursor` into the current one */
   onFold: (cursor: number) => Promise<void>
+  onForgetRoad: (id: string) => Promise<void>
+  /** Stores the changes of an update, all or none, for a road walked again; absent where the plan cannot be changed */
+  onChanges?: ((changes: readonly PlanChange[]) => Promise<void>) | undefined
   onClose: () => void
   /** Shows the move on the calendar instead of making it */
   onShow?: ((cursor: number) => void) | undefined
@@ -52,7 +58,8 @@ interface Props {
   onReschedule?: ((calendar: string) => void) | undefined
 }
 
-const reason = (err: unknown) => m.save_failed({ reason: err instanceof Error ? err.message : String(err) })
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
+const reason = (err: unknown) => m.save_failed({ reason: messageOf(err) })
 
 const typing = (target: EventTarget) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))
@@ -64,6 +71,7 @@ const letterOf = (e: KeyboardEvent) =>
 /**
  * Every change by week: pick a point to see what moving the plan there takes, then move it, fold the steps after it
  * or stay. Points can be named, and Tidy takes the steps the person picks out, struck through first, with a way back.
+ * Under the list, the roads not taken can be walked again or forgotten.
  */
 export function HistoryDialog({
   open,
@@ -77,6 +85,8 @@ export function HistoryDialog({
   onPutBack,
   onName,
   onFold,
+  onForgetRoad,
+  onChanges,
   onClose,
   onShow,
   onOpenStudyTime,
@@ -86,9 +96,15 @@ export function HistoryDialog({
   const [picked, setPicked] = useState<number | null>(null)
   const [tidying, setTidying] = useState(false)
   const [recipes, setRecipes] = useState<TidyRecipe[]>(['detours'])
+  const [openRoad, setOpenRoad] = useState<string | null>(null)
   const [letters] = useLetterKeys()
   const body = useRef<HTMLDivElement>(null)
-  const { steps, cursor, cleared } = history
+  const { steps, cursor, cleared, roads } = history
+  // A refusal is read against the history as it is when it comes back, not as it was when the button was pressed.
+  const latest = useRef(history)
+  useLayoutEffect(() => {
+    latest.current = history
+  })
   // A pick or Tidy says what it would do to the history as it was: when another window or a call changes it, they end.
   const where = `${cursor} ${steps.length}`
   const [pickedAt, setPickedAt] = useState(where)
@@ -109,13 +125,13 @@ export function HistoryDialog({
   // The window stays mounted while closed: each opening starts with the findings folded to their line.
   const opening = useKept(open ? true : null, () => true).generation
 
-  /** `refused`: what any refusal means, when the window knows it; else the service's own reason */
-  async function attempt(work: () => Promise<void>, refused?: () => string) {
+  /** `refused` says what a refusal means, when the window knows it better than the service's own reason */
+  async function attempt(work: () => Promise<void>, refused: (err: unknown) => string = reason) {
     try {
       await work()
       setError('')
     } catch (err) {
-      setError(refused ? refused() : reason(err))
+      setError(refused(err))
     }
   }
 
@@ -152,8 +168,19 @@ export function HistoryDialog({
     return attempt(() => onName(index, text))
   }
 
-  // The offer shows only while there is something to put back, so a refusal means another window was first.
-  const bringBack = () => void attempt(onPutBack, m.history_nothing_to_put_back)
+  // The offer shows only while there is something to put back: once it is gone, another window was first.
+  const bringBack = () =>
+    void attempt(onPutBack, (err) => (latest.current.cleared ? reason(err) : m.history_nothing_to_put_back()))
+
+  const walk = (road: HistoryRoad) =>
+    attempt(
+      async () => {
+        await onChanges?.(road.steps.map((line) => line.change))
+        // The new steps stand at the top, where the plan now is.
+        body.current?.closest('[data-modal-scroll]')?.scrollTo({ top: 0 })
+      },
+      (err) => m.history_road_failed({ reason: messageOf(err) }),
+    )
 
   const tidyUp = (taking: TidyRecipe[]) =>
     attempt(async () => {
@@ -170,6 +197,7 @@ export function HistoryDialog({
   const close = () => {
     setPicked(null)
     setTidying(false)
+    setOpenRoad(null)
     setError('')
     onClose()
   }
@@ -326,6 +354,15 @@ export function HistoryDialog({
             />
           )}
           <HistoryList history={history} now={now} picked={target} going={tidy?.going} onPick={pick} onName={name} />
+          {!tidy && roads.length > 0 && (
+            <Roads
+              roads={roads}
+              open={openRoad}
+              onOpen={setOpenRoad}
+              onWalk={onChanges && walk}
+              onForget={(id) => void attempt(() => onForgetRoad(id))}
+            />
+          )}
         </div>
       </div>
     </Modal>

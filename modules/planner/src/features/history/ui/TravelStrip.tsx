@@ -4,7 +4,7 @@ import { Button } from '@lc/ui'
 import { useEffect, useRef } from 'react'
 
 import { changesIn, digest, digestText } from '../model/digest'
-import { NOTE } from './styles'
+import { GO, NOTE } from './styles'
 
 interface Props {
   steps: readonly HistoryStep[]
@@ -36,12 +36,7 @@ export function TravelStrip({ steps, cursor, to, onMove, onFold, onStay }: Props
         {back && kinds.has('done') && ` ${m.history_reopens()}`}
         {back && kinds.has('removed') && ` ${m.history_untrashes()}`}
       </p>
-      <button
-        ref={move}
-        type="button"
-        className="rounded-[10px] border border-today bg-surface px-3.5 py-2 font-medium whitespace-nowrap text-today-ink shadow-card hover:bg-surface-2 max-md:flex-1"
-        onClick={onMove}
-      >
+      <button ref={move} type="button" className={GO} onClick={onMove}>
         {m.history_move_there()}
       </button>
       {back && cursor - to >= 2 && (

@@ -51,8 +51,8 @@ export const keptName = (step: HistoryStep) => step.name ?? (step.auto ? AUTO[st
 
 interface Props {
   step: HistoryStep
-  /** In the steps, from 0 */
-  index: number
+  /** In the steps, from 0; absent for a line that is not in them, such as a road's */
+  index?: number | undefined
   /** `now` for the step the plan stands on, `undone` for the steps after it */
   state: 'now' | 'undone' | undefined
   picked: boolean
@@ -225,22 +225,27 @@ export function HistoryStepRow({
   )
 }
 
-const lineTime = (line: StepLine) => {
+/** When a line was made, its day and time */
+export const lineTime = (line: Pick<StepLine, 'at'>) => {
   const at = toMinsk(Date.parse(line.at))
   return `${fmtDay(at)} ${hm(at)}`
+}
+
+/** Lines with a key each: lines folded in one batch can share their instant. */
+export function keyedLines<T extends StepLine>(lines: readonly T[]): { line: T; key: string }[] {
+  const seen = new Map<string, number>()
+  return lines.map((line) => {
+    const n = seen.get(line.at) ?? 0
+    seen.set(line.at, n + 1)
+    return { line, key: n ? `${line.at} ${n}` : line.at }
+  })
 }
 
 /** The changes a step holds, oldest first, and how many of them it no longer lists */
 function FoldLines({ step }: { step: HistoryStep }) {
   const inside = step.inside ?? []
   const unlisted = (step.folded ?? 0) - inside.length
-  // Lines folded in one batch can share their instant.
-  const seen = new Map<string, number>()
-  const keyed = inside.map((line) => {
-    const n = seen.get(line.at) ?? 0
-    seen.set(line.at, n + 1)
-    return { line, key: n ? `${line.at} ${n}` : line.at }
-  })
+  const keyed = keyedLines(inside)
   return (
     <ol className="mb-1 ml-[46px] grid gap-0.5 border-l border-line py-1 pl-3 text-[12.5px] text-muted">
       {unlisted > 0 && <li>{m.history_fold_unlisted({ count: unlisted })}</li>}

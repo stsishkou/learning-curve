@@ -840,6 +840,55 @@
   ],
   "history_finding_study_time": "Set the study time",
   "history_finding_reschedule": "Reschedule the course",
+  "history_roads": "Roads not taken",
+  "history_roads_hint": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Changes you undid and then replaced with others. Each road is kept for {days} day.",
+        "daysPlural=*": "Changes you undid and then replaced with others. Each road is kept for {days} days."
+      }
+    }
+  ],
+  "history_road_walk": "Walk it again",
+  "history_road_forget": "Forget",
+  "history_road_walk_ask": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This makes {count} change to the plan: {digest}.",
+        "countPlural=*": "This makes {count} changes to the plan: {digest}."
+      }
+    }
+  ],
+  "history_road_walk_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Make {count} change",
+        "countPlural=*": "Make {count} changes"
+      }
+    }
+  ],
+  "history_road_failed": "This road no longer fits the plan: {reason}",
   "shortcut_history_tidy": "Tidy the history (in History)",
   "undo_asks": [
     {
