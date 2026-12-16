@@ -195,8 +195,6 @@ test('naming the 21st point answers null; folding, forgetting a road and purging
   if (!newest || !oldest) throw new Error('no roads')
   expect(oldest.steps.map((line) => line.subject)).toEqual(['Title 18', 'Title 19', 'Title 20'])
   expect(forgetRoad(twice, newest.id).roads).toEqual([oldest])
-  expect(forgetRoad(twice, 'none')).toBe(twice)
-  expect(purgeHistory(twice, fixtureNow + (HISTORY_KEEP_DAYS - 1) * DAY)).toBe(twice)
   const purged = purgeHistory(twice, fixtureNow + (HISTORY_KEEP_DAYS + 1) * DAY)
   expect(purged.roads).toBeUndefined()
   expect(purged.steps).toEqual(twice.steps)

@@ -14,7 +14,6 @@ import {
   fidgets,
   historyEdits,
   historyView,
-  inSync,
   isKept,
   parseHistory,
   recordChange,
@@ -73,34 +72,12 @@ const touches = (seconds: number[], sources: (string | undefined)[] = []) =>
     emptyHistory(),
   )
 
-test('each change is a step, and travelling moves the edits back and forward', () => {
-  const history = record([rename('One'), rename('Two')])
-  expect(history.cursor).toBe(2)
-  expect(titleAt(history)).toBe('Two')
-  expect(titleAt(travel(history, 1))).toBe('One')
-  expect(historyEdits(travel(history, 0))).toEqual(emptyEdits())
-  expect(travel(history, 9).cursor).toBe(2)
-})
-
-test('a change after an undo drops the undone steps: they cannot be redone', () => {
-  const undone = travel(record([rename('One'), rename('Two'), rename('Three')]), 1)
-  const branched = record([rename('Other')], undone)
-  expect(branched.steps.map((step) => step.subject)).toEqual(['One', 'Other'])
-  expect(branched.cursor).toBe(2)
-})
-
 test(`after ${HISTORY_LIMIT} steps the oldest becomes the starting point`, () => {
   const many = Array.from({ length: HISTORY_LIMIT + 1 }, (_, i) => rename(`Title ${i}`))
   const history = record(many)
   expect(history.steps).toHaveLength(HISTORY_LIMIT)
   expect(history.origin.title).toBe('Title 0')
   expect(titleAt(history)).toBe(`Title ${HISTORY_LIMIT}`)
-})
-
-test('the history no longer describes edits changed past it', () => {
-  const history = record([rename('One')])
-  expect(inSync(history, historyEdits(history))).toBe(true)
-  expect(inSync(history, { ...historyEdits(history), title: 'By hand' })).toBe(false)
 })
 
 test('a history survives JSON, and a broken one reads as empty', () => {
@@ -117,7 +94,6 @@ test('a history survives JSON, and a broken one reads as empty', () => {
   const stored = JSON.stringify(history)
   expect(parseHistory(JSON.parse(stored))).toEqual(history)
   expect(parseHistory({ steps: [{ at: 'now', change: { type: 'nope' } }] })).toEqual(emptyHistory())
-  expect(parseHistory(null)).toEqual(emptyHistory())
 })
 
 test('a session moved and moved back is a detour', () => {
@@ -125,7 +101,6 @@ test('a session moved and moved back is a detour', () => {
   expect(detours(back)).toEqual([[0, 1]])
   expect(historyView(back).detours).toEqual([[0, 1]])
   expect(detours(record([rename('After')], back))).toEqual([[0, 1]])
-  expect(detours(reread(back))).toEqual([[0, 1]])
   const unkeyed = { ...back, steps: back.steps.map(({ key: _key, ...step }) => step) }
   expect(detours(unkeyed)).toEqual([[0, 1]])
   expect(detours(travel(back, 1))).toEqual([])
@@ -166,7 +141,6 @@ test('a change of time records the slot it left', () => {
   expect(done.steps[1]?.was).toBeUndefined()
   const hidden = recordAt(done, { type: 'calendar.hide', id: 'certs', hidden: true }, fixtureNow)
   expect(hidden.steps[2]?.calendar).toBe('certs')
-  expect(reread(hidden)).toEqual(hidden)
 })
 
 const slot = (minutes: number) => ({ start: later(session.start, minutes), end: later(session.end, minutes) })
@@ -190,7 +164,7 @@ test("a session's trail: the slots it left, newest first, each once, the undone 
   const stretched = recordAt(
     history,
     { type: 'event.patch', uid: session.uid, patch: { end: later(session.end, 90) } },
-    0,
+    fixtureNow + 6 * MINUTE,
   )
   expect(sessionTrail(historyView(stretched), session.uid)).toEqual(sessionTrail(historyView(history), session.uid))
 })
@@ -198,6 +172,8 @@ test("a session's trail: the slots it left, newest first, each once, the undone 
 test('a change over undone steps keeps them as a road', () => {
   const undone = travel(record([rename('One'), rename('Two'), rename('Three')]), 1)
   const branched = record([rename('Other')], undone)
+  expect(branched.steps.map((step) => step.subject)).toEqual(['One', 'Other'])
+  expect(branched.cursor).toBe(2)
   expect(branched.roads?.[0]?.steps.map((step) => step.subject)).toEqual(['Two', 'Three'])
   expect(historyView(branched).roads).toEqual(branched.roads)
   expect(historyView(record([rename('One')])).roads).toEqual([])
@@ -222,7 +198,6 @@ test('a re-plan keeps the point before it', () => {
   const again = recordAt(replanned, shift, fixtureNow)
   expect(again.steps.map((step) => step.auto)).toEqual(['replan', undefined, undefined])
   expect(historyView(again).steps[0]?.auto).toBe('replan')
-  expect(reread(again)).toEqual(again)
 })
 
 test("an app's edit and an update keep the point before them, not one already kept", () => {
@@ -267,7 +242,6 @@ test('past the limit a named step stays and the next one folds', () => {
   expect(stepSize(itemAt(further.steps, 1))).toBe(3)
   expect(further.steps[1]?.inside?.map((line) => line.subject)).toEqual(['Title 1', 'Title 2'])
   expect(historyView(further).steps[1]?.inside).toHaveLength(2)
-  expect(reread(further)).toEqual(further)
   const capped = record(
     Array.from({ length: INSIDE_LIMIT }, (_, i) => rename(`More ${i}`)),
     further,

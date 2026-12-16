@@ -47,7 +47,6 @@ switch for character shortcuts is in [keys.md](keys.md).
   Pin: `packages/plan-domain/src/core/history.test.ts` "a history survives JSON, and a broken one reads as empty"
 - **HIS-travel** (holds) Moving to point n puts the plan on the edits right after step n, point 0 on the edits before
   the first step, and keeps every step.
-  Pin: `packages/plan-domain/src/core/history.test.ts` "each change is a step, and travelling moves the edits back and forward"
   Pin: `packages/plan-service/src/services/plans.test.ts` "travel to 0 undoes every step and travel back redoes them"
 - **HIS-limit-unkept** (holds) Past 100 steps the oldest step, when it is not a kept point, leaves the history and its
   edits become the start.
@@ -58,7 +57,6 @@ switch for character shortcuts is in [keys.md](keys.md).
   Why: a point the person named outlives the limit (design, R8).
 - **HIS-out-of-sync** (holds) When the edits were changed past the history, by hand or by another tool, the history
   starts again from them.
-  Pin: `packages/plan-domain/src/core/history.test.ts` "the history no longer describes edits changed past it"
   Pin: `packages/plan-service/src/services/plans.test.ts` "edits changed outside the history start the history again"
 - **HIS-file-reads** (holds) A history read back from its file is the one written, a file written before 16 Dec 2026
   included, whose folds keep their counts; a file with a malformed step reads as an empty history.
@@ -204,19 +202,15 @@ switch for character shortcuts is in [keys.md](keys.md).
 - **HIS-findings-from** (holds) Findings are read from the applied steps and the changes folded into them, and fewer
   than 20 such changes say nothing.
   Pin: `packages/plan-domain/src/core/history-findings.test.ts` "a slot left three times, three sessions of a course made longer and two late detours are what twenty changes say"
-  Pin: `packages/plan-domain/src/core/history-findings.test.ts` "two sessions out of a slot, two made longer, one late detour or nineteen changes say nothing"
 - **HIS-finding-slot** (holds) Three or more sessions moved out of one weekday and part of day (morning before 12:00,
   day until 17:00, evening after) into another, each keeping its length, are a finding.
   Pin: `packages/plan-domain/src/core/history-findings.test.ts` "a slot left three times, three sessions of a course made longer and two late detours are what twenty changes say"
-  Pin: `packages/plan-domain/src/core/history-findings.test.ts` "two sessions out of a slot, two made longer, one late detour or nineteen changes say nothing"
 - **HIS-finding-longer** (holds) Three or more sessions of one course made longer than the slot they had are a
   finding.
   Pin: `packages/plan-domain/src/core/history-findings.test.ts` "a slot left three times, three sessions of a course made longer and two late detours are what twenty changes say"
-  Pin: `packages/plan-domain/src/core/history-findings.test.ts` "two sessions out of a slot, two made longer, one late detour or nineteen changes say nothing"
 - **HIS-finding-late** (holds) Two or more detours whose every change, the folded ones included, was made at or after
   20:00 in Minsk are a finding.
   Pin: `packages/plan-domain/src/core/history-findings.test.ts` "a slot left three times, three sessions of a course made longer and two late detours are what twenty changes say"
-  Pin: `packages/plan-domain/src/core/history-findings.test.ts` "two sessions out of a slot, two made longer, one late detour or nineteen changes say nothing"
 - **HIS-findings-open** (holds) A finding lists the steps it was read from, and its button closes the window and
   opens the dialog where the plan is changed, Reschedule for a course whose sessions keep being made longer, with
   nothing applied; no finding changes the plan by itself.

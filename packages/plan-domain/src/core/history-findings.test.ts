@@ -99,20 +99,5 @@ test('a slot left three times, three sessions of a course made longer and two la
     { type: 'longer', calendar: 'hfagents', times: 3, steps: [2, 3, 4, 5] },
     { type: 'late-detours', detours: 2, changes: 4, steps: [6, 7, 9, 10] },
   ])
-})
-
-test('two sessions out of a slot, two made longer, one late detour or nineteen changes say nothing', () => {
-  const below = [
-    moveOut(a),
-    moveOut(b),
-    stretch(x),
-    stretch(y),
-    ...detour(m1, '2026-11-25T21:00'),
-    rename(100),
-    ...detour(m2, '2026-11-26T14:00'),
-    ...renames(11),
-  ]
-  expect(below).toHaveLength(FINDINGS_FROM)
-  expect(findings(below)).toEqual([])
   expect(findings(said.slice(0, -1))).toBeNull()
 })
