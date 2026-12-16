@@ -860,7 +860,7 @@
   "history_nothing_to_put_back": "No hay nada que recuperar: otra ventana ya los recuperó.",
   "history_stale": "El plan cambió en otra ventana; vuelve a mirarlo.",
   "history_findings": "Lo que dicen los pasos",
-  "history_findings_few": "Los pasos aún no dicen nada: hay muy pocos cambios.",
+  "history_findings_few": "Los pasos aún no dicen nada: hay muy pocos cambios con detalle.",
   "history_findings_count": [
     {
       "declarations": [

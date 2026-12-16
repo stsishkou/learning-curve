@@ -838,7 +838,7 @@
   "history_nothing_to_put_back": "Возвращать нечего: шаги уже вернули в другом окне.",
   "history_stale": "План изменился в другом окне — посмотрите ещё раз.",
   "history_findings": "Что говорят шаги",
-  "history_findings_few": "Шаги пока ничего не говорят: изменений слишком мало.",
+  "history_findings_few": "Шаги пока ничего не говорят: изменений с подробностями слишком мало.",
   "history_findings_count": [
     {
       "declarations": [

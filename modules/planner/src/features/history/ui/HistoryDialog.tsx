@@ -243,7 +243,10 @@ export function HistoryDialog({
   // While the window is open, Ctrl/⌘ Z goes through the strip as a pick does, so that a fold says what it takes.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const { target: on } = e
-    if (!(on instanceof Node) || !body.current?.closest('dialog')?.contains(on) || typing(on) || e.altKey) return
+    // Switching the view unmounts the focused row and the focus falls to the body: the keys must go on working.
+    const inside =
+      on instanceof Node && (on === document.body || body.current?.closest('dialog')?.contains(on) === true)
+    if (!inside || typing(on) || e.altKey) return
     const letter = letterOf(e)
     if ((e.ctrlKey || e.metaKey) && letter === 'z') {
       e.preventDefault()
