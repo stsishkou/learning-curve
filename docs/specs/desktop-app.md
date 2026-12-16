@@ -1,6 +1,6 @@
 # Desktop app rules
 
-Reviewed: 2026-12-15 at c59a33e0. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
+Reviewed: 2026-12-17 at 1de34e6b. Prefix: MAC. Why and how: `apps/apple/README.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-01-shared-stopwatch-and-apple-apps-design.md`.
 
 These rules cover the Mac menu-bar app in `apps/apple`: its contract with the server, its presses and connection, its
@@ -49,6 +49,16 @@ pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows th
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/PlannerURLTests.swift` "func theDesktopLinkCarriesNoAddress"
   Pin: `apps/apple/Mac/Planner/PlannerOpener.swift` "NSRunningApplication.runningApplications(withBundleIdentifier: PlannerURL.desktopBundleID)"
   Why: links follow where the owner already works. The desktop app's side is WIN-link in `planner-window.md`.
+- **MAC-timer-stream** (holds) The app opens the server's event stream as a timer: `/api/focus/events?as=timer`.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FocusClientTests.swift` "func eventsYieldSnapshotsAndEndWithTheStream"
+- **MAC-planner-opened** (holds) When the planner is opened in a new tab or window while a timer stream is open, or
+  one opens within 10 s, the server resumes the paused session, or starts the session of the moment when nothing is
+  timed. Nothing changes while the stopwatch runs, during a break, with no open session to time, or on a reload of
+  the page.
+  Pin: `packages/plan-service/src/services/focus.test.ts` "opening the planner starts the stopwatch only when it stands still and a timer watches or soon comes"
+  Pin: `apps/web/src/shell/announce-arrival.ts` "if (storage.getItem(KEY) !== null) return"
+  Why: the owner, 17 Dec 2026: "When web/desktop app is started, the tray app should run its timer if it is opened".
+  The server decides, so MAC-no-plan-rules stands.
 - **MAC-bearer** (holds) A request carries a bearer header only when the Keychain holds a device token.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FocusClientTests.swift` "func bearerOnlyWithAToken"
 

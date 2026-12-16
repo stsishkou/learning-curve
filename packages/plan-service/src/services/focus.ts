@@ -23,6 +23,9 @@ import type { PlanService } from './plans'
 /** How often a watched plan's revision is read, to notice a write by another process */
 const PLAN_POLL_MS = 3_000
 
+/** How long an opened planner waits for a timer to come: the menu-bar app asks again every 3 s after a start */
+const ARRIVAL_WAIT_MS = 10_000
+
 /** What a command comes to. */
 export interface FocusReply {
   readonly snapshot: FocusSnapshot
@@ -50,11 +53,21 @@ export interface FocusService {
    * session that cannot be put off: not open, on the stopwatch, or with no room left before midnight.
    */
   readonly command: (actor: Actor, command: FocusCommand) => Promise<Result<FocusReply, PlanFailure>>
-  /** Calls `listener` with a fresh snapshot after every change of the state or the plan; the answer stops it. */
+  /**
+   * Calls `listener` with a fresh snapshot after every change of the state or the plan; the answer stops it. A
+   * screen that is a timer by itself, as the menu-bar app is, says so with `timer`.
+   */
   readonly watch: (
     actor: Actor,
     listener: (snapshot: FocusSnapshot) => void,
+    options?: { readonly timer?: boolean },
   ) => Promise<Result<() => void, PlanFailure>>
+  /**
+   * The planner was opened. While a timer watches, or when one comes within 10 s, and the stopwatch stands still
+   * outside a break, the paused session goes on, or the session of the moment starts; otherwise nothing changes.
+   * Answers the snapshot after it.
+   */
+  readonly arrive: (actor: Actor) => Promise<Result<FocusSnapshot, PlanFailure>>
 }
 
 interface Opened {
@@ -107,6 +120,7 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
   // A plan may move without a publish: the MCP server and `pnpm run plan` write it from other processes.
   const watched = new Map<UserId, { count: number; seen: PlanRevision | null; actor: Actor }>()
   let timer: ReturnType<typeof setInterval> | null = null
+  const timers = new Map<UserId, number>()
   const revisionOf = async (actor: Actor): Promise<PlanRevision | null> => {
     const revision = await plans.revision(actor)
     return revision.ok ? revision.value : null
@@ -118,6 +132,21 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
       entry.seen = now
       ports.focusFeed.publish(owner)
     }
+  }
+
+  const arrived = new Map<UserId, number>()
+  async function begin(actor: Actor, owner: UserId, plan: Plan): Promise<Result<FocusSnapshot, PlanFailure>> {
+    arrived.delete(owner)
+    const state = await ports.focus.read(owner)
+    const now = snapshotOf(plan, state, true)
+    const uid = state.watch?.uid ?? now.current
+    const still = (state.watch?.startedAt ?? null) === null && now.block?.kind !== 'rest'
+    if (!still || uid === null || !plan.events.some((e) => e.uid === uid && isSession(e) && !e.done)) return ok(now)
+    const at = ports.clock.now()
+    const next = reduceFocus(state, { type: 'start', uid, revision: state.revision, at }, at)
+    const snapshot = await stored(actor, owner, next, state.revision)
+    // A press that came first on another screen stands.
+    return snapshot.ok ? snapshot : view(actor)
   }
 
   return {
@@ -178,7 +207,17 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
       return ok({ snapshot: snapshot.value, finished: { uid, minutes: step.minutes, paused, cleared: step.cleared } })
     },
 
-    watch: async (actor, listener) => {
+    arrive: async (actor) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { owner } = opened.value
+      if (owner === null) return view(actor)
+      if (timers.has(owner)) return begin(actor, owner, opened.value.plan)
+      arrived.set(owner, ports.clock.now())
+      return view(actor)
+    },
+
+    watch: async (actor, listener, options) => {
       const place = await placeOf(ports, actor)
       if (!place.ok) return place
       const { owner } = place.value
@@ -186,6 +225,13 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
       entry.count += 1
       watched.set(owner, entry)
       timer ??= setInterval(() => void poll(), PLAN_POLL_MS)
+      const isTimer = options?.timer === true
+      if (isTimer) timers.set(owner, (timers.get(owner) ?? 0) + 1)
+      const waited = ports.clock.now() - (arrived.get(owner) ?? -Infinity)
+      if (isTimer && waited <= ARRIVAL_WAIT_MS) {
+        const opened = await open(actor)
+        if (opened.ok) await begin(actor, owner, opened.value.plan)
+      }
       let live = true
       const unsubscribe = ports.focusFeed.subscribe(owner, () => {
         void (async () => {
@@ -201,6 +247,11 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
         unsubscribe()
         entry.count -= 1
         if (entry.count === 0) watched.delete(owner)
+        if (isTimer) {
+          const left = (timers.get(owner) ?? 1) - 1
+          if (left > 0) timers.set(owner, left)
+          else timers.delete(owner)
+        }
         if (watched.size === 0 && timer !== null) {
           clearInterval(timer)
           timer = null

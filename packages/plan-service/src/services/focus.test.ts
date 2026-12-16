@@ -180,6 +180,33 @@ test('a watcher is given a fresh snapshot after a command and after a change of 
   expect(seen).toHaveLength(2)
 })
 
+const unheard = () => undefined
+
+test('opening the planner starts the stopwatch only when it stands still and a timer watches or soon comes', async () => {
+  const { services, send } = setup()
+  const arrive = async () => value(await services.focus.arrive(LOCAL_ACTOR)).state
+  const stopPage = value(await services.focus.watch(LOCAL_ACTOR, unheard))
+  expect(await arrive()).toMatchObject({ revision: 0, watch: null })
+  const stopTimer = value(await services.focus.watch(LOCAL_ACTOR, unheard, { timer: true }))
+  const { current } = value(await services.focus.view(LOCAL_ACTOR))
+  expect(await arrive()).toMatchObject({ revision: 1, watch: { uid: current, startedAt: NOW } })
+  // It runs already: a second window leaves it alone.
+  expect(await arrive()).toMatchObject({ revision: 1 })
+  value(await send({ type: 'pause', revision: 1 }))
+  expect(await arrive()).toMatchObject({ revision: 3, watch: { uid: current, startedAt: NOW } })
+  value(await send({ type: 'rhythm', rhythm: { mode: 'short', work: 25, rest: 5 }, revision: 3 }))
+  value(await send({ type: 'break', revision: 4 }))
+  expect(await arrive()).toMatchObject({ revision: 5, watch: { startedAt: null } })
+  value(await send({ type: 'skip', revision: 5 }))
+  stopTimer()
+  expect(await arrive()).toMatchObject({ revision: 6, watch: { startedAt: null } })
+  // The planner was opened first: a timer that comes within 10 s still starts it.
+  const stopLate = value(await services.focus.watch(LOCAL_ACTOR, unheard, { timer: true }))
+  expect(value(await services.focus.view(LOCAL_ACTOR)).state).toMatchObject({ revision: 7, watch: { startedAt: NOW } })
+  stopLate()
+  stopPage()
+})
+
 test('a watcher hears of a plan written by another process within a few seconds, and the timer ends with it', async () => {
   vi.useFakeTimers()
   const { services, ports } = setup()

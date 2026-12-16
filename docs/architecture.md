@@ -296,6 +296,8 @@ A folder with its own public entry is the default. It becomes a package only whe
   snapshot, `POST /api/focus` for a press, `GET /api/focus/events` for changes. Its types, parser, JSON Schema and fixtures
   are in `plan-domain/src/focus`; the rules run in `FocusService`, so a screen draws and keeps time and decides nothing. A
   new kind of press is a member of `FocusCommand` with its case in `reduceFocus`, the parser, the schema and a fixture.
+  A screen that is a timer by itself opens the stream with `?as=timer`; while one listens, a planner opened in a new
+  tab or window starts the stopwatch (`FocusService.arrive`, MAC-planner-opened).
   A press that changes the plan does it with a `PlanChange` the service stores first: finish logs with
   `session.finish`, and a start with `pull` takes a session of a later day to now with `session.pull`. The snapshot's
   `progress` is `studyProgress` of `plan-domain/insights`, attached by the service, so a screen counts nothing itself.

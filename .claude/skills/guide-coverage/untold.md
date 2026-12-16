@@ -21,7 +21,8 @@ then goes into its row of [coverage.md](coverage.md).
   Chapter 27, `container`. Commits: `31397e8`, `12fc6ad`, `db94db3`.
   Visual: a topology of proxy, planner and volume; a terminal.
 - **One stopwatch on the server** (area: Shared stopwatch)
-  Chapter 28, `shared-stopwatch`. Commits: `b64dda3`, `116499e`, `8a30eb8`.
+  Chapter 28, `shared-stopwatch`. Commits: `b64dda3`, `116499e`, `8a30eb8`; a planner opened while a timer listens
+  starts the stopwatch (`FocusService.arrive`, the stream's `?as=timer`, 17 Dec 2026).
   Visual: a sequence of a press in one screen reaching another; the stories of `Planner/Page/FocusPage`.
 - **The same protocol in Swift** (area: Mac app)
   Chapter 29, `protocol-in-swift`. Commits: `a89f0a8`, `2018ac5`, `d4e2d19`, `982e527` (a field added on both sides).

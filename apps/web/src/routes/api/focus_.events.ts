@@ -14,6 +14,8 @@ const event = (snapshot: FocusSnapshot) => encoder.encode(`event: focus\ndata: $
 /**
  * GET /api/focus/events — server-sent events: a `focus` event holding the snapshot, at once and after every change
  * of the stopwatch or the plan, and a comment line as a heartbeat. The stream ends when the caller goes away.
+ * `?as=timer` marks the caller as a timer by itself, as the menu-bar app is: while one listens, opening the planner
+ * starts the stopwatch.
  */
 export const Route = createFileRoute('/api/focus_/events')({
   server: {
@@ -33,7 +35,8 @@ export const Route = createFileRoute('/api/focus_/events')({
               }
             }
             send(event(first.value))
-            const watching = await services.focus.watch(actor, (snapshot) => send(event(snapshot)))
+            const timer = new URL(request.url).searchParams.get('as') === 'timer'
+            const watching = await services.focus.watch(actor, (snapshot) => send(event(snapshot)), { timer })
             const ping = setInterval(() => send(encoder.encode(': ping\n\n')), PING_MS)
             let open = true
             const end = () => {

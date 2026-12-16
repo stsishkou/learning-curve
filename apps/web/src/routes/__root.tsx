@@ -6,6 +6,7 @@ import { useEffect } from 'react'
 
 import { type DocsConfig, getDocsConfig } from '#/server/docs'
 import { getPlanRevision } from '#/server/plan'
+import { announceArrival } from '#/shell/announce-arrival'
 import { FollowPlan } from '#/shell/FollowPlan'
 import { reloadOnStaleBuild } from '#/shell/reload-on-stale-build'
 import { ShellBar } from '#/shell/ShellBar'
@@ -60,6 +61,7 @@ export const Route = createRootRoute({
 
 function Root() {
   useEffect(() => reloadOnStaleBuild(window), [])
+  useEffect(() => void announceArrival(window.sessionStorage), [])
   return (
     <>
       {/* Once for every page, so moving between them never draws it again. */}
