@@ -95,7 +95,7 @@ export function tidyPreview(
  * The history without the steps `tidyPreview` says go, and with what it was kept as `cleared` to be put back. A step
  * that goes lands inside the next step that stays, so undoing that one takes it back too. Two kinds leave nothing to
  * hold: undone steps with no step after them, and a detour that goes whole, since the step after it carries its own
- * edits. The plan stays where it is.
+ * edits. The plan stays where it is. A new tidy replaces what an earlier one cleared.
  */
 export function tidy(
   history: PlanHistory,
@@ -144,7 +144,8 @@ export function tidy(
 
 /**
  * The steps of the last tidy back, with the steps recorded since on top of them. The redo tail the tidy took comes
- * back only when nothing was recorded since. null when there is nothing to put back.
+ * back only when nothing was recorded since. Names and automatic marks given to the tidied steps after the tidy are
+ * not carried back. null when there is nothing to put back.
  */
 export function putBack(history: PlanHistory): PlanHistory | null {
   const cleared = restorable(history)

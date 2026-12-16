@@ -287,20 +287,25 @@ export const foldInto = (step: StoredStep, next: StoredStep): StoredStep => ({
   inside: [...linesOf(step), ...(next.inside ?? [])],
 })
 
-/** `removed`: the index of each step that went, as the list stood then */
+/** A step the limit took, at its index as the list stood then: dropped into the origin, or folded into the next */
+interface Removal {
+  index: number
+  fold: boolean
+}
+
 export function withinLimit(
   origin: PlanEdits,
   steps: StoredStep[],
-): { origin: PlanEdits; steps: StoredStep[]; removed: number[] } {
+): { origin: PlanEdits; steps: StoredStep[]; removed: Removal[] } {
   let start = origin
   let list = steps
-  const removed: number[] = []
+  const removed: Removal[] = []
   while (list.length > HISTORY_LIMIT) {
     const [oldest, ...rest] = list
     if (oldest && !isKept(oldest)) {
       start = oldest.edits
       list = rest
-      removed.push(0)
+      removed.push({ index: 0, fold: false })
       continue
     }
     const index = list.findIndex((step) => !isKept(step))
@@ -308,7 +313,7 @@ export function withinLimit(
     const next = list[index + 1]
     if (!step || !next) break
     list = [...list.slice(0, index), foldInto(step, next), ...list.slice(index + 2)]
-    removed.push(index)
+    removed.push({ index, fold: true })
   }
   return { origin: start, steps: list, removed }
 }
@@ -316,6 +321,19 @@ export function withinLimit(
 /** What was cleared while it can be put back: from a cursor before the tidied steps end the plan would move */
 export const restorable = (history: PlanHistory): HistoryCleared | undefined =>
   history.cleared && history.cursor >= history.cleared.kept ? history.cleared : undefined
+
+/**
+ * How many tidied steps are left after the limit took `removed`. undefined once it folded the last of them into a
+ * step recorded since: undone to there, the plan would stand on edits that put back has no step for.
+ */
+function keptAfter(kept: number, removed: Removal[]): number | undefined {
+  let left = kept
+  for (const { index, fold } of removed) {
+    if (fold && index === left - 1) return undefined
+    if (index < left) left -= 1
+  }
+  return left
+}
 
 /**
  * The history after one more change. Steps that were undone make way for it and are kept as a road. The step before
@@ -357,10 +375,8 @@ export function recordChange(
       : applied
   const { origin, steps, removed } = withinLimit(history.origin, withinKeptLimit([...marked, step]))
   const tidied = restorable(history)
-  const cleared = tidied && {
-    ...tidied,
-    kept: removed.reduce((kept, index) => (index < kept ? kept - 1 : kept), tidied.kept),
-  }
+  const kept = tidied && keptAfter(tidied.kept, removed)
+  const cleared = tidied && kept !== undefined ? { ...tidied, kept } : undefined
   const { cleared: _cleared, ...rest } = history
   return {
     ...rest,

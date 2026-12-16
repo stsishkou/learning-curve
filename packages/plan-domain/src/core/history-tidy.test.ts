@@ -147,13 +147,17 @@ test('put back after new changes keeps them on top', () => {
   expectSamePlan(back, since)
   expect(historyEdits(back, 4)).toEqual(historyEdits(before))
 
-  // The limit taking a tidied step: what goes back still ends on the same plan.
-  const full = record(
-    Array.from({ length: HISTORY_LIMIT - 1 }, (_, i) => rename(`Title ${i}`)),
-    tidied,
-  )
+  // The limit taking a tidied step: what goes back still ends on the same plan. With the first step kept, the limit
+  // folds the last tidied step into the first one recorded since instead, and nothing is left to put back.
+  const more = Array.from({ length: HISTORY_LIMIT - 1 }, (_, i) => rename(`Title ${i}`))
+  const full = record(more, tidied)
   expect(full.cleared?.kept).toBe(1)
   expectSamePlan(putBack(full), full)
+  const pinned = nameStep(tidied, 0, 'Start')
+  if (!pinned) throw new Error('not named')
+  const edge = record(more, pinned)
+  expect(edge.steps[1]?.inside?.map((line) => line.change)).toEqual([rename('Two')])
+  expect(putBack(edge)).toBeNull()
 
   // From before the end of the tidied steps there is nothing to put back, and a change made there forgets it.
   const undone = travel(since, 1)
