@@ -111,6 +111,7 @@ export { FINDINGS_FROM, LATE_HOUR, historyFindings, type DayPart, type Finding }
 export {
   NAME_MAX,
   TIDY_RECIPES,
+  canName,
   canTidy,
   foldTo,
   forgetRoad,

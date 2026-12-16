@@ -9,6 +9,7 @@ import {
   withinKeptLimit,
   withinLimit,
   withRoad,
+  type HistoryStep,
   type HistoryView,
   type PlanHistory,
   type StoredStep,
@@ -165,6 +166,17 @@ export function putBack(history: PlanHistory, now: number): PlanHistory | null {
 }
 
 /**
+ * Whether the step at `index` can take a name within `KEPT_LIMIT`: it is a kept point already, fewer are kept, or an
+ * automatic mark can make way for it.
+ */
+export function canName(steps: readonly HistoryStep[], index: number): boolean {
+  const step = steps[index]
+  if (!step) return false
+  if (isKept(step) || steps.filter(isKept).length < KEPT_LIMIT) return true
+  return steps.some((one) => one.auto !== undefined && one.name === undefined)
+}
+
+/**
  * `name` trimmed, cut to `NAME_MAX`; empty takes the name, and an automatic mark, off. Past `KEPT_LIMIT` the oldest
  * automatic mark is taken off first. null for a missing step, or when every kept point is named.
  */
@@ -172,9 +184,9 @@ export function nameStep(history: PlanHistory, index: number, name: string): Pla
   const step = history.steps[index]
   if (!step) return null
   const text = name.trim().slice(0, NAME_MAX).trimEnd()
+  if (text && !canName(history.steps, index)) return null
   const { name: _name, auto: _auto, ...plain } = step
-  const steps = withinKeptLimit(history.steps.with(index, text ? { ...step, name: text } : plain))
-  return steps.filter(isKept).length > KEPT_LIMIT ? null : { ...history, steps }
+  return { ...history, steps: withinKeptLimit(history.steps.with(index, text ? { ...step, name: text } : plain)) }
 }
 
 /**

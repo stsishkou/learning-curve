@@ -1,5 +1,6 @@
 import { parseChange, type PlanChange } from './changes'
 import { splitCounter } from './course-title'
+import { parseLocal } from './dates'
 import { dayEntries } from './days'
 import { emptyEdits, isRecord, parseEdits, type PlanEdits } from './edits'
 import { isConnectionId } from './provider'
@@ -116,6 +117,9 @@ export interface HistoryView {
 }
 
 export const isKept = (step: HistoryStep) => step.name !== undefined || step.auto !== undefined
+
+/** How long a slot lasts, in ms */
+export const slotLength = (start: string, end: string) => parseLocal(end) - parseLocal(start)
 
 /** How many changes undoing the step takes back */
 export const stepSize = (step: HistoryStep) => 1 + (step.folded ?? 0)
@@ -476,14 +480,22 @@ export interface TrailStop {
   end: string
 }
 
-/** The slots the event `uid` left in the applied steps and the changes folded into them, oldest first */
+/**
+ * The slots the event `uid` was moved out of in the applied steps and the changes folded into them, oldest first. A
+ * change that left it longer or shorter resized it in place: only a new start with the same length moved it.
+ */
 const movesOf = (view: HistoryView, uid: string): TrailStop[] =>
   view.steps
     .slice(0, view.cursor)
     .flatMap(linesOf)
-    .flatMap(({ at, change, was }) =>
-      was && change.type === 'event.patch' && change.uid === uid ? [{ at, start: was.start, end: was.end }] : [],
-    )
+    .flatMap(({ at, change, was }) => {
+      if (!was || change.type !== 'event.patch' || change.uid !== uid || !change.patch) return []
+      const { start, end = was.end } = change.patch
+      const moved = start !== undefined && start !== was.start
+      return moved && slotLength(start, end) === slotLength(was.start, was.end)
+        ? [{ at, start: was.start, end: was.end }]
+        : []
+    })
 
 /** The slots the event `uid` left, newest first, from steps and their `inside`; the same slot once */
 export function sessionTrail(view: HistoryView, uid: string): TrailStop[] {

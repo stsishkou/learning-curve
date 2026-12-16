@@ -1,10 +1,10 @@
 import { m } from '@lc/i18n/messages'
 import {
+  canName,
   canTidy,
   DAY,
   HISTORY_KEEP_DAYS,
   historyFindings,
-  isKept,
   KEPT_LIMIT,
   stepSize,
   tidyPreview,
@@ -44,14 +44,17 @@ interface Props {
    * `stale`, storing nothing, when it was written elsewhere since.
    */
   onTravel: (cursor: number) => Promise<'stored' | 'stale'>
-  /** Tidies by the recipes picked; the plan stays and what goes can be put back */
-  onTidy: (recipes: readonly TidyRecipe[]) => Promise<'stored' | 'stale'>
-  onPutBack: () => Promise<void>
+  /**
+   * Tidies by the recipes picked; the plan stays and what goes can be put back. This and the calls up to `onChanges`
+   * are absent where the plan cannot be changed.
+   */
+  onTidy?: ((recipes: readonly TidyRecipe[]) => Promise<'stored' | 'stale'>) | undefined
+  onPutBack?: (() => Promise<void>) | undefined
   /** Names the step at `index` a kept point, or takes the name off with an empty one */
-  onName: (index: number, name: string) => Promise<'stored' | 'stale'>
+  onName?: ((index: number, name: string) => Promise<'stored' | 'stale'>) | undefined
   /** Folds the applied steps after `cursor` into the current one */
-  onFold: (cursor: number) => Promise<'stored' | 'stale'>
-  onForgetRoad: (id: string) => Promise<void>
+  onFold?: ((cursor: number) => Promise<'stored' | 'stale'>) | undefined
+  onForgetRoad?: ((id: string) => Promise<void>) | undefined
   /** Stores the changes of an update, all or none, for a road walked again; absent where the plan cannot be changed */
   onChanges?: ((changes: readonly PlanChange[]) => Promise<void>) | undefined
   onClose: () => void
@@ -129,7 +132,8 @@ export function HistoryDialog({
     setPicked(null)
     setStill(null)
   }
-  if (tidying && !canTidy(history)) setTidying(false)
+  const tidies = onTidy !== undefined && canTidy(history)
+  if (tidying && !tidies) setTidying(false)
   const target = picked !== null && picked !== cursor && picked <= steps.length ? picked : null
   // `now` is wall-clock; the preview finds the current week from an instant.
   const instant = now === null ? null : now - toMinsk(0)
@@ -137,7 +141,7 @@ export function HistoryDialog({
     () => (instant === null ? null : tidyPreview(history, recipes, finished, instant)),
     [history, recipes, finished, instant],
   )
-  const tidy = tidying && canTidy(history) ? preview : null
+  const tidy = tidying && tidies ? preview : null
   // Tidy strikes out what goes in the list, so it shows the list while it is open.
   const view: HistoryViewName = tidy || steps.length === 0 ? 'list' : chosenView
   const findings = useMemo(() => historyFindings(history), [history])
@@ -182,14 +186,9 @@ export function HistoryDialog({
 
   function name(index: number, text: string): Promise<void> {
     const step = steps[index]
-    if (!step || text.trim() === (step.name ?? '')) return Promise.resolve()
+    if (!onName || !step || text.trim() === (step.name ?? '')) return Promise.resolve()
     // The service would refuse it in English: what is full is known here, and said in the person's language.
-    const full =
-      text.trim() !== '' &&
-      !isKept(step) &&
-      steps.filter(isKept).length >= KEPT_LIMIT &&
-      !steps.some((one) => one.auto !== undefined && one.name === undefined)
-    if (full) {
+    if (text.trim() !== '' && !canName(steps, index)) {
       setError(m.history_kept_full({ count: KEPT_LIMIT }))
       return Promise.resolve()
     }
@@ -197,8 +196,9 @@ export function HistoryDialog({
   }
 
   // The offer shows only while there is something to put back: once it is gone, another window was first.
-  const bringBack = () =>
-    void attempt(onPutBack, (err) => (latest.current.cleared ? reason(err) : m.history_nothing_to_put_back()))
+  const bringBack =
+    onPutBack &&
+    (() => void attempt(onPutBack, (err) => (latest.current.cleared ? reason(err) : m.history_nothing_to_put_back())))
 
   const walk = (road: HistoryRoad) =>
     attempt(
@@ -213,6 +213,7 @@ export function HistoryDialog({
   // Refused as stale, Tidy stays open on the history as it is now, to be looked at again.
   const tidyUp = (taking: TidyRecipe[]) =>
     attempt(async () => {
+      if (!onTidy) return 'stored'
       const answer = await onTidy(taking)
       if (answer === 'stored') {
         setTidying(false)
@@ -249,7 +250,7 @@ export function HistoryDialog({
       e.stopPropagation()
       setTidying(false)
       pick(e.shiftKey ? cursor + 1 : cursor - 1)
-    } else if (!e.ctrlKey && !e.metaKey && !e.shiftKey && letter === 't' && letters && canTidy(history)) {
+    } else if (!e.ctrlKey && !e.metaKey && !e.shiftKey && letter === 't' && letters && tidies) {
       e.preventDefault()
       toggleTidy()
     } else if (!e.ctrlKey && !e.metaKey && !e.shiftKey && letter === 'l' && letters && steps.length > 0) {
@@ -300,7 +301,7 @@ export function HistoryDialog({
               )}
             </span>
           )}
-          {preview && canTidy(history) && (
+          {preview && tidies && (
             <Button
               className={`-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px] ${tidying ? 'border-focus bg-surface-2' : ''}`}
               icon={<Eraser size={14} aria-hidden />}
@@ -335,12 +336,14 @@ export function HistoryDialog({
                 }
                 still={still === target}
                 forgets={cleared && target < cleared.kept ? cleared.count : undefined}
-                onFold={() =>
-                  void attempt(async () => {
-                    const answer = await onFold(target)
-                    setPicked(null)
-                    return answer
-                  })
+                onFold={
+                  onFold &&
+                  (() =>
+                    void attempt(async () => {
+                      const answer = await onFold(target)
+                      setPicked(null)
+                      return answer
+                    }))
                 }
                 onStay={() => setPicked(null)}
                 focusOnPick={view === 'list'}
@@ -407,7 +410,12 @@ export function HistoryDialog({
         {tidy && <TidyPanel preview={tidy} picked={recipes} onPick={setRecipes} />}
         <div className="min-w-0">
           {cleared && <ClearedNote count={cleared.count} days={daysLeft} onPutBack={bringBack} />}
-          {findings.length > 0 && (
+          {findings === null && steps.length > 0 && (
+            <p className="mb-2 px-1 text-[12.5px] text-muted" data-findings-few>
+              {m.history_findings_few()}
+            </p>
+          )}
+          {findings && findings.length > 0 && (
             <Findings
               key={opening}
               history={history}
@@ -440,10 +448,17 @@ export function HistoryDialog({
                 body.current?.closest('dialog')?.querySelector<HTMLElement>('[data-strip] [data-move]')?.focus()
               }
               onRoad={setOpenRoad}
-              onName={name}
+              onName={onName && name}
             />
           ) : (
-            <HistoryList history={history} now={now} picked={target} going={tidy?.going} onPick={pick} onName={name} />
+            <HistoryList
+              history={history}
+              now={now}
+              picked={target}
+              going={tidy?.going}
+              onPick={pick}
+              onName={onName && name}
+            />
           )}
           {!tidy && roads.length > 0 && (
             <Roads
@@ -451,7 +466,7 @@ export function HistoryDialog({
               open={openRoad}
               onOpen={setOpenRoad}
               onWalk={onChanges && walk}
-              onForget={(id) => void attempt(() => onForgetRoad(id))}
+              onForget={onForgetRoad && ((id) => void attempt(() => onForgetRoad(id)))}
             />
           )}
         </div>

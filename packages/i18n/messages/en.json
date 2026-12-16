@@ -766,8 +766,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Cleared {count} step.",
-        "countPlural=*": "Cleared {count} steps."
+        "countPlural=one": "Tidied away {count} step.",
+        "countPlural=*": "Tidied away {count} steps."
       }
     }
   ],
@@ -790,6 +790,7 @@
   "history_nothing_to_put_back": "Nothing to put back: another window already put them back.",
   "history_stale": "The plan changed in another window; look again.",
   "history_findings": "What the steps say",
+  "history_findings_few": "The steps say nothing yet: there are too few changes.",
   "history_findings_count": [
     {
       "declarations": [

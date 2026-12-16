@@ -16,8 +16,11 @@ interface Props {
   onShow?: (() => void) | undefined
   /** Showing the move was asked and no event changes its time: the strip says so and offers the move alone */
   still?: boolean | undefined
-  /** Folds the steps after `to` into the current one; only back, over two steps or more */
-  onFold: () => void
+  /**
+   * Folds the steps after `to` into the current one; only back, over two steps or more. Absent where the plan cannot
+   * be changed.
+   */
+  onFold?: (() => void) | undefined
   /** How many tidied steps folding here makes impossible to put back, when it reaches below them */
   forgets?: number | undefined
   onStay: () => void
@@ -44,7 +47,7 @@ export function TravelStrip({
   const count = changesIn(between)
   const text = digestText(between)
   const kinds = new Set(digest(between).map(({ kind }) => kind))
-  const folds = back && cursor - to >= 2
+  const folds = back && cursor - to >= 2 && onFold !== undefined
   // A keyboard pick is answered here: Enter again moves the plan, Tab reaches the other choices. Show on the
   // calendar gone from under the focus leaves it on the move.
   useEffect(() => {

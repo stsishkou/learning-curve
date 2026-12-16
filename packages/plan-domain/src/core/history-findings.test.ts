@@ -114,5 +114,5 @@ test('two sessions out of a slot, two made longer, one late detour or nineteen c
   ]
   expect(below).toHaveLength(FINDINGS_FROM)
   expect(findings(below)).toEqual([])
-  expect(findings(said.slice(0, -1))).toEqual([])
+  expect(findings(said.slice(0, -1))).toBeNull()
 })

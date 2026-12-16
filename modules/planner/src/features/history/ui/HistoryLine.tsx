@@ -55,7 +55,8 @@ interface Props {
   /** Enter on the scrubber: the strip's answer takes the focus */
   onAsk: () => void
   onRoad: (id: string) => void
-  onName: (index: number, name: string) => Promise<void>
+  /** Absent where the plan cannot be changed */
+  onName?: ((index: number, name: string) => Promise<void>) | undefined
 }
 
 const roadDay = (road: HistoryRoad) => startOfDay(toMinsk(Date.parse(road.at)))
@@ -98,7 +99,12 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
   const xOf = (day: number) => LEFT + Math.round((day - first) / DAY) * dayW + dayW / 2
 
   const perDay = new Map<number, number>()
-  for (const day of stepDays) perDay.set(day, (perDay.get(day) ?? 0) + 1)
+  const changesOn = new Map<number, number>()
+  for (const [i, step] of steps.entries()) {
+    const day = stepDays[i] ?? first
+    perDay.set(day, (perDay.get(day) ?? 0) + 1)
+    changesOn.set(day, (changesOn.get(day) ?? 0) + stepSize(step))
+  }
   const pitchOf = (n: number) => (n <= ROWS ? PITCH : ((ROWS - 1) * PITCH) / (n - 1))
   const isCrowded = (n: number) => pitchOf(n) < 2 * DOT
   const tallest = Math.min(Math.max(1, ...perDay.values()), ROWS)
@@ -115,8 +121,15 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
   // under the line still reaches each of them.
   const crowded = [...perDay]
     .filter(([, n]) => isCrowded(n))
-    .map(([day, n]) => ({ day, n, end: points.findLast((point) => point.day === day)?.to ?? 0 }))
-  const crowdOf = new Map(crowded.map(({ day, n }) => [day, m.history_line_crowded({ count: n, day: fmtShort(day) })]))
+    .map(([day, n]) => ({
+      day,
+      n,
+      changes: changesOn.get(day) ?? n,
+      end: points.findLast((point) => point.day === day)?.to ?? 0,
+    }))
+  const crowdOf = new Map(
+    crowded.map(({ day, changes }) => [day, m.history_line_crowded({ count: changes, day: fmtShort(day) })]),
+  )
   const start = { x: LEFT - 16, y: base }
 
   // Roads whose dots would cross take the next lane down.
@@ -274,7 +287,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
               strokeWidth={1.5}
             />
           </g>
-          {crowded.map(({ day, n, end }) => {
+          {crowded.map(({ day, n, changes, end }) => {
             const x = xOf(day)
             const top = base - 12 - (n - 1) * pitchOf(n)
             const count = crowdOf.get(day)
@@ -283,7 +296,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
                 <title>{`${count} · ${said(end, false)}`}</title>
                 <rect x={x - dayW / 2} y={top - 26} width={dayW} height={base - top + 26} fill="transparent" />
                 <text x={x} y={top - 15} textAnchor="middle" fontSize={10.5} fontWeight={600} fill="var(--muted)">
-                  {n}
+                  {changes}
                 </text>
               </g>
             )
@@ -401,7 +414,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
             detour={loops.some(([firstOf]) => firstOf === shown - 1)}
             bracketed={false}
             tidying={false}
-            onName={(name) => onName(shown - 1, name)}
+            onName={onName && ((name) => onName(shown - 1, name))}
           />
         </ol>
       ) : (

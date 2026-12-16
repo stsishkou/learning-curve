@@ -1691,11 +1691,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         calendarNames={calendarNames}
         // Over the revision of the history the window shows: a step's place means another step once it moved.
         onTravel={(to) => session.travelOver(to, session.revision)}
-        onTidy={(recipes) => session.tidyHistory(recipes, session.revision)}
-        onPutBack={session.putBackHistory}
-        onName={(index, name) => session.nameStep(index, name, session.revision)}
-        onFold={(to) => session.foldHistory(to, session.revision)}
-        onForgetRoad={session.forgetRoad}
+        onTidy={canEdit ? (recipes) => session.tidyHistory(recipes, session.revision) : undefined}
+        onPutBack={canEdit ? session.putBackHistory : undefined}
+        onName={canEdit ? (index, name) => session.nameStep(index, name, session.revision) : undefined}
+        onFold={canEdit ? (to) => session.foldHistory(to, session.revision) : undefined}
+        onForgetRoad={canEdit ? session.forgetRoad : undefined}
         onChanges={canEdit ? session.changeAll : undefined}
         onClose={() => dialogs.hide('history')}
         onShow={canEdit ? showTravel : undefined}

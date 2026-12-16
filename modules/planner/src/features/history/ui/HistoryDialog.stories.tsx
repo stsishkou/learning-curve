@@ -20,9 +20,9 @@ const was = { start: '2026-11-20T10:00', end: '2026-11-20T11:00' }
 
 /**
  * Three weeks: an old step that a clear before 16 Dec 2026 folded 40 changes into without listing them, a week with a
- * kept point and a review, and this week with a detour (two moves that cancel out) and one undone step. Now is Wed,
- * 2 Dec: the week of 30 Nov is the current one. Two roads not taken: three changes undone and written over on Tuesday,
- * one the week before.
+ * kept point, an emptied trash and a review, and this week with a detour (two moves that cancel out) and one undone
+ * step. Now is Wed, 2 Dec: the week of 30 Nov is the current one. Two roads not taken: three changes undone and written
+ * over on Tuesday, one the week before.
  */
 const weeks: HistoryView = {
   cursor: 9,
@@ -35,15 +35,7 @@ const weeks: HistoryView = {
     },
     { at: '2026-11-23T16:00:00Z', subject: 'ADK: tools (1/3)', change: moved('a', '2026-11-23', 13), was },
     { at: '2026-11-24T17:00:00Z', subject: 'ADK: agents', change: done('b'), name: 'Before the trip' },
-    {
-      at: '2026-11-26T08:00:00Z',
-      subject: '',
-      change: {
-        type: 'events.move',
-        paced: true,
-        moves: [{ uid: 'c', start: '2026-11-27T12:00', end: '2026-11-27T13:00' }],
-      },
-    },
+    { at: '2026-11-26T08:00:00Z', subject: '', change: { type: 'trash.empty' } },
     {
       at: '2026-11-30T07:00:00Z',
       subject: '',
@@ -113,8 +105,9 @@ const between = (from: number, to: number): HistoryStep[] => weeks.steps.slice(f
 /**
  * The window opens on the step the plan stands on. This week is open by day; an earlier week is one line that says
  * what it did and the sentence of its review, and still shows its kept point. Opened, the oldest week shows a step
- * that holds 40 changes it no longer lists: it reads 41 changes. Picking the kept point says what going back takes
- * before the plan moves; naming a point stores the name.
+ * that holds 40 changes it no longer lists: it reads 41 changes. With fewer than 20 changes the steps say nothing yet.
+ * Picking the kept point says what going back takes before the plan moves, and going back over the emptied trash does
+ * not bring anything out of it; naming a point stores the name.
  */
 export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
   play: async ({ canvasElement, args }) => {
@@ -127,6 +120,7 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
     await expect(body.getByText(m.history_week_note({ note: 'Tough week, but ADK moved on' }))).toBeVisible()
     await expect(body.getByRole('button', { name: m.history_rename({ name: 'Before the trip' }) })).toBeVisible()
     await expect(body.queryByText(m.history_moved({ name: 'ADK: tools (1/3)' }))).toBeNull()
+    await expect(body.getByText(m.history_findings_few())).toBeVisible()
 
     const oldest = parseLocal('2026-11-16T00:00')
     await userEvent.click(body.getByRole('button', { name: new RegExp(fmtShort(oldest)) }))
@@ -143,6 +137,7 @@ export const WeeksFoldAndAMoveSaysWhatItTakes: Story = {
     await expect(within(strip).getByRole('status')).toHaveTextContent(
       `${m.history_back({ count: 5, digest: digestText(between(4, 9)) })} ${m.history_reopens()}`,
     )
+    await expect(within(strip).getByRole('status')).not.toHaveTextContent(m.history_untrashes())
     await expect(args.onTravel).not.toHaveBeenCalled()
     await userEvent.click(within(strip).getByRole('button', { name: m.history_move_there() }))
     await expect(args.onTravel).toHaveBeenCalledWith(4)

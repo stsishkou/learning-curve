@@ -187,6 +187,12 @@ test("a session's trail: the slots it left, newest first, each once, the undone 
     { at: minuteAt(1), ...slot(60) },
   ])
   expect(sessionMoves(historyView(history), session.uid)).toBe(4)
+  const stretched = recordAt(
+    history,
+    { type: 'event.patch', uid: session.uid, patch: { end: later(session.end, 90) } },
+    0,
+  )
+  expect(sessionTrail(historyView(stretched), session.uid)).toEqual(sessionTrail(historyView(history), session.uid))
 })
 
 test('a change over undone steps keeps them as a road', () => {
@@ -262,7 +268,10 @@ test('past the limit a named step stays and the next one folds', () => {
   expect(further.steps[1]?.inside?.map((line) => line.subject)).toEqual(['Title 1', 'Title 2'])
   expect(historyView(further).steps[1]?.inside).toHaveLength(2)
   expect(reread(further)).toEqual(further)
-  const capped = record(Array.from({ length: INSIDE_LIMIT }, (_, i) => rename(`More ${i}`)), further).steps[1]
+  const capped = record(
+    Array.from({ length: INSIDE_LIMIT }, (_, i) => rename(`More ${i}`)),
+    further,
+  ).steps[1]
   expect([capped?.inside?.length, capped && stepSize(capped)]).toEqual([INSIDE_LIMIT, INSIDE_LIMIT + 3])
 })
 

@@ -66,7 +66,8 @@ interface ClearedProps {
   count: number
   /** Days left to put them back */
   days: number
-  onPutBack: () => void
+  /** Absent where the plan cannot be changed */
+  onPutBack?: (() => void) | undefined
 }
 
 /** The last tidy, while its steps can be put back */
@@ -76,9 +77,11 @@ export function ClearedNote({ count, days, onPutBack }: ClearedProps) {
       <p className="min-w-0 flex-1 basis-60">
         {m.history_cleared({ count })} {m.history_cleared_days({ days })}
       </p>
-      <Button className="border-today text-today-ink max-md:flex-1" onClick={onPutBack}>
-        {m.history_put_back()}
-      </Button>
+      {onPutBack && (
+        <Button className="border-today text-today-ink max-md:flex-1" onClick={onPutBack}>
+          {m.history_put_back()}
+        </Button>
+      )}
     </div>
   )
 }

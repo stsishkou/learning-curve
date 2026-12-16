@@ -113,11 +113,11 @@ function lateDetours({ steps, loops, cursor }: HistoryView): Finding[] {
 
 /**
  * What the applied steps and the changes folded into them say: a slot the person keeps moving sessions out of, a
- * calendar whose sessions keep being made longer, detours made late. Fewer than `FINDINGS_FROM` changes say nothing.
- * A change folded into a step points at that step.
+ * calendar whose sessions keep being made longer, detours made late. A change folded into a step points at that step.
+ * null below `FINDINGS_FROM` changes: too few to say anything, which is not the same as nothing found.
  */
-export function historyFindings(view: HistoryView): Finding[] {
+export function historyFindings(view: HistoryView): Finding[] | null {
   const lines = view.steps.slice(0, view.cursor).flatMap((step, i) => linesOf(step).map((line) => ({ line, step: i })))
-  if (lines.length < FINDINGS_FROM) return []
+  if (lines.length < FINDINGS_FROM) return null
   return [...slots(lines), ...longer(lines), ...lateDetours(view)]
 }

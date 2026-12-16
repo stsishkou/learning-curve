@@ -15,7 +15,8 @@ interface Props {
   onOpen: (id: string | null) => void
   /** Makes the road's changes again as one update; the window says why when they no longer fit. Absent where the plan cannot be changed. */
   onWalk?: ((road: HistoryRoad) => Promise<void>) | undefined
-  onForget: (id: string) => void
+  /** Absent where the plan cannot be changed */
+  onForget?: ((id: string) => void) | undefined
 }
 
 /** Changes that were undone and then written over, to read, walk again or forget while they are kept. */
@@ -34,7 +35,7 @@ export function Roads({ roads, open, onOpen, onWalk, onForget }: Props) {
             open={open === road.id}
             onToggle={() => onOpen(open === road.id ? null : road.id)}
             onWalk={onWalk}
-            onForget={() => onForget(road.id)}
+            onForget={onForget && (() => onForget(road.id))}
           />
         ))}
       </ul>
@@ -47,7 +48,7 @@ interface RoadProps {
   open: boolean
   onToggle: () => void
   onWalk?: ((road: HistoryRoad) => Promise<void>) | undefined
-  onForget: () => void
+  onForget?: (() => void) | undefined
 }
 
 function Road({ road, open, onToggle, onWalk, onForget }: RoadProps) {
@@ -114,17 +115,21 @@ function Road({ road, open, onToggle, onWalk, onForget }: RoadProps) {
               </Button>
             </div>
           ) : (
-            <div className="mt-1.5 flex flex-wrap gap-2 px-2">
-              {onWalk && (
-                // One change says what it is in the row above; more are counted before they are made.
-                <Button className="max-md:flex-1" onClick={() => (count > 1 ? setAsking(true) : void walk())}>
-                  {m.history_road_walk()}
-                </Button>
-              )}
-              <Button className="max-md:flex-1" onClick={onForget}>
-                {m.history_road_forget()}
-              </Button>
-            </div>
+            (onWalk ?? onForget) && (
+              <div className="mt-1.5 flex flex-wrap gap-2 px-2">
+                {onWalk && (
+                  // One change says what it is in the row above; more are counted before they are made.
+                  <Button className="max-md:flex-1" onClick={() => (count > 1 ? setAsking(true) : void walk())}>
+                    {m.history_road_walk()}
+                  </Button>
+                )}
+                {onForget && (
+                  <Button className="max-md:flex-1" onClick={onForget}>
+                    {m.history_road_forget()}
+                  </Button>
+                )}
+              </div>
+            )
           )}
         </div>
       )}

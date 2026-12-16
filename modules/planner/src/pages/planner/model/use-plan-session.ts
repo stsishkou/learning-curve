@@ -149,10 +149,12 @@ export function usePlanSession({
     async (list: readonly PlanChange[]) => {
       if (file) {
         let { edits, history: steps } = file
-        for (const next of list) {
+        for (const [index, next] of list.entries()) {
           const before = applyEdits(file.base, edits).plan
           edits = applyChange(file.base, edits, next)
-          steps = recordChange(steps, before, next, edits)
+          // As the host keeps it: the point before an update of several changes.
+          const mark = index === 0 && list.length > 1 ? 'update' : undefined
+          steps = recordChange(steps, before, next, edits, undefined, undefined, mark)
         }
         setFile({ ...file, edits, trash: trashOf(file.base, edits), history: steps })
       } else {

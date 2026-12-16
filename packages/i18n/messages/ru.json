@@ -541,9 +541,57 @@
   "history_kind_removed": "в корзину {count}",
   "history_kind_done": "выполнено {count}",
   "history_kind_replanned": "перепланировано {count}",
-  "history_kind_review": "итоги недели {count}",
-  "history_kind_course": "новых курсов {count}",
-  "history_kind_setting": "настройки {count}",
+  "history_kind_review": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} итог недели",
+        "countPlural=few": "{count} итога недели",
+        "countPlural=many": "{count} итогов недели",
+        "countPlural=*": "{count} итога недели"
+      }
+    }
+  ],
+  "history_kind_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} новый курс",
+        "countPlural=few": "{count} новых курса",
+        "countPlural=many": "{count} новых курсов",
+        "countPlural=*": "{count} нового курса"
+      }
+    }
+  ],
+  "history_kind_setting": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} настройка",
+        "countPlural=few": "{count} настройки",
+        "countPlural=many": "{count} настроек",
+        "countPlural=*": "{count} настройки"
+      }
+    }
+  ],
   "history_kind_other": "прочее {count}",
   "history_kind_unlisted": "без подробностей {count}",
   "history_changes": [
@@ -790,6 +838,7 @@
   "history_nothing_to_put_back": "Возвращать нечего: шаги уже вернули в другом окне.",
   "history_stale": "План изменился в другом окне — посмотрите ещё раз.",
   "history_findings": "Что говорят шаги",
+  "history_findings_few": "Шаги пока ничего не говорят: изменений слишком мало.",
   "history_findings_count": [
     {
       "declarations": [

@@ -17,7 +17,8 @@ interface Props {
   /** In Tidy: step index → the recipe that takes it. Every week is open and nothing can be picked or named. */
   going?: ReadonlyMap<number, TidyRecipe> | undefined
   onPick: (to: number) => void
-  onName: (index: number, name: string) => Promise<void>
+  /** Absent where the plan cannot be changed */
+  onName?: ((index: number, name: string) => Promise<void>) | undefined
 }
 
 /**
@@ -56,7 +57,7 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
         // Not the newest step, which comes first: after an undo, a stray Enter on it would redo.
         focusOnOpen={to === cursor}
         onPick={tidying ? undefined : () => onPick(to)}
-        onName={tidying ? undefined : (name) => onName(i, name)}
+        onName={tidying || !onName ? undefined : (name) => onName(i, name)}
       />
     )
   }

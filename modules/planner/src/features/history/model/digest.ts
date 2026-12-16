@@ -52,7 +52,8 @@ const KIND_OF: Record<Exclude<PlanChange['type'], 'event.patch' | 'calendar.save
   'event.remove': 'removed',
   'calendar.remove': 'removed',
   'calendar.clear': 'removed',
-  'trash.empty': 'removed',
+  // Going back over it fills the trash again, not the plan.
+  'trash.empty': 'other',
   'events.move': 'replanned',
   'events.shift': 'replanned',
   'events.slide': 'replanned',
