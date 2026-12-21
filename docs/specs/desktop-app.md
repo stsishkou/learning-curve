@@ -103,7 +103,8 @@ pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows th
 - **MAC-reopen** (holds) A session finished by mistake is opened again with `reopen`: Undo beside the logged minutes,
   for the 10 seconds they show, and Continue in a done row's menu at any time. The server marks the session open and
   puts its logged minutes on the stopwatch, stopped; it refuses a session that is not done or was skipped, and any
-  session while the stopwatch holds one.
+  session while the stopwatch holds one. Either press in the app shows the floating timer, closed or not.
+  Pin: `apps/apple/Mac/AppModel.swift` "if case .reopen = press {"
   Pin: `packages/plan-service/src/services/focus.test.ts` "a session finished by mistake opens again with its logged time on the stopwatch, stopped"
 - **MAC-reopen-web** (holds) The planner opens a done session again the same way without the press: Continue on the
   Focus page's logged line, once Undo is gone and until the rest of the session is booked, left open or dropped, and

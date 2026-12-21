@@ -85,6 +85,11 @@ final class AppModel {
     }
 
     func press(_ press: FocusPress) {
+        // A session taken up again is meant to be worked on now: the timer comes back even if it was closed.
+        if case .reopen = press {
+            settings.floating = true
+            summoned = true
+        }
         let model = focus
         Task { await model.press(press) }
     }
