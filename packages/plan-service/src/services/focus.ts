@@ -6,6 +6,7 @@ import {
   postponeSteps,
   pullStep,
   reduceFocus,
+  reopenStep,
   type FocusCommand,
   type FocusSnapshot,
   type FocusState,
@@ -50,7 +51,8 @@ export interface FocusService {
   /**
    * Applies one press. `conflict` when the state moved since the revision the command names; `forbidden` for anyone
    * who may not command; `invalid` for a finish of a session that is no longer open, the stopwatch kept, and for a
-   * session that cannot be put off: not open, on the stopwatch, or with no room left before midnight.
+   * session that cannot be put off: not open, on the stopwatch, or with no room left before midnight, and for a
+   * reopen of a session that is not done or was skipped, or while the stopwatch holds anything.
    */
   readonly command: (actor: Actor, command: FocusCommand) => Promise<Result<FocusReply, PlanFailure>>
   /**
@@ -78,6 +80,8 @@ interface Opened {
 
 const NOT_OPEN: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is no longer open' }
 const BEING_TIMED: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is on the stopwatch' }
+const NOT_DONE: PlanFailure = { kind: 'invalid', index: 0, message: 'That session is not done' }
+const HOLDS_TIME: PlanFailure = { kind: 'invalid', index: 0, message: 'The stopwatch holds a session already' }
 const NOT_MOVABLE: PlanFailure = {
   kind: 'invalid',
   index: 0,
@@ -182,6 +186,17 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
         if (!steps) return fail(NOT_MOVABLE)
         const moved = await plans.apply(actor, steps)
         if (!moved.ok) return moved
+      }
+      if (command.type === 'reopen') {
+        const done = plan.events.find((e) => e.uid === command.uid && isSession(e) && e.done && !e.skipped)
+        if (!done) return fail(NOT_DONE)
+        if (state.watch) return fail(HOLDS_TIME)
+        const step = reopenStep(state, done, at)
+        // The session opens before the stopwatch takes its time: a failed save must not time a done session.
+        const saved = await plans.apply(actor, [step.change])
+        if (!saved.ok) return saved
+        const snapshot = await stored(actor, owner, step.next, state.revision)
+        return snapshot.ok ? ok({ snapshot: snapshot.value }) : snapshot
       }
       if (command.type !== 'finish') {
         const snapshot = await stored(actor, owner, reduceFocus(state, command, at), state.revision)

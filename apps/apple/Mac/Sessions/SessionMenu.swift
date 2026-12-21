@@ -23,6 +23,11 @@ struct SessionMenu: View {
             }
             Divider()
         }
+        if session.state == .done {
+            Button("Continue", systemImage: "arrow.uturn.backward") { model.press(.reopen(uid: session.uid)) }
+                .disabled(locked || watch != nil)
+            Divider()
+        }
         Button("Add to the note…", systemImage: "square.and.pencil") { model.addNote(for: session) }
         Button("Open in the planner", systemImage: "arrow.up.forward") {
             PlannerOpener.open(event: session.uid, settings: model.settings)

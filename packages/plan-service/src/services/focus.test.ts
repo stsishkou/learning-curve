@@ -131,6 +131,23 @@ test('a long run logs all of it when told to, or the recalled minutes as a patch
   expect(patched?.began).toBeUndefined()
 })
 
+test('a session finished by mistake opens again with its logged time on the stopwatch, stopped', async () => {
+  const { services, send, time, ports } = setup()
+  const { uid } = await hourLong(ports)
+  value(await send({ type: 'start', uid }))
+  time.now = NOW + 50 * MINUTE
+  value(await send({ type: 'finish', revision: 1 }))
+  time.now = NOW + 55 * MINUTE
+  const reply = value(await send({ type: 'reopen', uid, revision: 2 }))
+  expect(reply.snapshot.state).toMatchObject({
+    revision: 3,
+    watch: { uid, startedAt: null, banked: 50 * MINUTE, began: NOW },
+  })
+  const plan = value(await services.plans.read(LOCAL_ACTOR))
+  expect(plan.events.find((e) => e.uid === uid)?.done).not.toBe(true)
+  expect(await send({ type: 'reopen', uid, revision: 3 })).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+})
+
 test('finish of a session that is no longer open stores nothing and keeps the stopwatch', async () => {
   const { services, send, ports } = setup()
   const { uid } = itemAt(await openSessions(ports))

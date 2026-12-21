@@ -83,13 +83,18 @@ export function parseFocusCommand(input: unknown): FocusCommand {
       if (!watch) throw new Error('watch must be a stopwatch: uid, startedAt, banked, began')
       return { ...head, type, watch }
     }
+    case 'reopen': {
+      const { uid } = input
+      if (typeof uid !== 'string' || uid === '') throw new Error('uid must name a session')
+      return { ...head, type, uid }
+    }
     case 'rhythm': {
       const rhythm = rhythmOfFields(input['rhythm'])
       if (!rhythm) throw new Error('rhythm must have a mode (session, short, long, custom), work and rest')
       return { ...head, type, rhythm }
     }
     default:
-      throw new Error('type must be start, pause, reset, finish, restore, rhythm, break, skip or postpone')
+      throw new Error('type must be start, pause, reset, finish, restore, reopen, rhythm, break, skip or postpone')
   }
 }
 

@@ -80,6 +80,12 @@
   {
     "revision": 3,
     "at": 1796204400000,
+    "type": "reopen",
+    "uid": "certs-015@learning-curve"
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
     "type": "rhythm",
     "rhythm": {
       "mode": "custom",

@@ -29,6 +29,7 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         case "reset": press = .reset
         case "finish": press = .finish(try container.decodeIfPresent(FinishAs.self, forKey: .finishAs))
         case "restore": press = .restore(try container.decode(FocusWatch.self, forKey: .watch))
+        case "reopen": press = .reopen(uid: try container.decode(String.self, forKey: .uid))
         case "rhythm": press = .rhythm(try container.decode(FocusRhythm.self, forKey: .rhythm))
         case "break": press = .takeBreak
         case "skip": press = .skip
@@ -63,6 +64,9 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         case .restore(let watch):
             try container.encode("restore", forKey: .type)
             try container.encode(watch, forKey: .watch)
+        case .reopen(let uid):
+            try container.encode("reopen", forKey: .type)
+            try container.encode(uid, forKey: .uid)
         case .rhythm(let rhythm):
             try container.encode("rhythm", forKey: .type)
             try container.encode(rhythm, forKey: .rhythm)

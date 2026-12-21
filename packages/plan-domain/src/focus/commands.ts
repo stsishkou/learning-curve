@@ -1,4 +1,4 @@
-import type { PlanChange, PlanEvent } from '../core'
+import { parseLocal, toMinsk, type PlanChange, type PlanEvent } from '../core'
 import { clampMinutes, REST_MINUTES, rhythmOf, WORK_MINUTES, type FocusRhythm, type Sitting } from './blocks'
 import { finishRecord, longRun, type LongRun } from './finish'
 import { elapsedAt, stoppedAt, type FocusState, type FocusWatch } from './state'
@@ -18,6 +18,8 @@ export type FocusCommand = { revision: number; at: number } &
     | { type: 'reset' }
     | { type: 'finish'; as?: FinishAs }
     | { type: 'restore'; watch: FocusWatch }
+    /** Opens the done session `uid` again in the plan, its logged time back on the stopwatch, stopped */
+    | { type: 'reopen'; uid: string }
     | { type: 'rhythm'; rhythm: FocusRhythm }
     | { type: 'break' }
     | { type: 'skip' }
@@ -80,6 +82,8 @@ function changed(
     case 'skip':
       return watch ? { sitting: turned(watch, at) } : {}
     case 'postpone':
+    // The caller stores `reopenStep`: the time to put back is the plan's.
+    case 'reopen':
       return {}
     default:
       return command satisfies never
@@ -95,6 +99,24 @@ export const reduceFocus = (
   command: Exclude<FocusCommand, { type: 'finish' }>,
   at: number,
 ): FocusState => ({ ...state, ...changed(state, command, at), revision: state.revision + 1 })
+
+/**
+ * The done `session` open again: the plan change, and the state whose stopwatch holds the time that was logged,
+ * stopped. Its first start is the one the finish kept, or as late as the logged time allows.
+ */
+export function reopenStep(
+  state: FocusState,
+  session: PlanEvent,
+  at: number,
+): { change: PlanChange; next: FocusState } {
+  const banked = (session.actual ?? 0) * 60_000
+  const kept = session.began === undefined ? at : parseLocal(session.began) - toMinsk(0)
+  const watch: FocusWatch = { uid: session.uid, startedAt: null, banked, began: Math.min(kept, at - banked) }
+  return {
+    change: { type: 'event.patch', uid: session.uid, patch: { done: false } },
+    next: { ...state, revision: state.revision + 1, watch, sitting: null },
+  }
+}
 
 /** What a finish comes to */
 export type FinishStep =

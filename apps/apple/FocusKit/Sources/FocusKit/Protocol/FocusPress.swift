@@ -7,6 +7,8 @@ public enum FocusPress: Equatable, Sendable {
     case reset
     case finish(FinishAs?)
     case restore(FocusWatch)
+    /// Open a done session again: the planner puts its logged time back on the stopwatch, stopped
+    case reopen(uid: String)
     case rhythm(FocusRhythm)
     case takeBreak
     case skip
@@ -23,6 +25,7 @@ public enum FocusPress: Equatable, Sendable {
         case .reset: "reset"
         case .finish: "finish"
         case .restore: "restore"
+        case .reopen: "reopen"
         case .rhythm: "rhythm"
         case .takeBreak: "break"
         case .skip: "skip"

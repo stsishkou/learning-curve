@@ -200,6 +200,7 @@ export const FOCUS_COMMAND_SCHEMA = {
       },
     }),
     command('restore', { watch: WATCH }, ['watch']),
+    command('reopen', { uid: { type: 'string', minLength: 1 } }, ['uid']),
     command('rhythm', { rhythm: RHYTHM }, ['rhythm']),
   ],
 } as const

@@ -99,7 +99,12 @@ pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows th
   the second press: the first arms the button for 3 seconds, shown as a ring that runs out, and a press after that
   arms it again. Finish in a menu or in a reminder acts at once.
   Pin: `apps/apple/Mac/FloatingTimer/ArmedRing.swift` "private static let patience = 3.0"
-  Why: Finish stands beside Pause and the app has no undo; the owner pressed it for Pause (2026-12-21).
+  Why: Finish stands beside Pause; the owner pressed it for Pause (2026-12-21).
+- **MAC-reopen** (holds) A session finished by mistake is opened again with `reopen`: Undo beside the logged minutes,
+  for the 10 seconds they show, and Continue in a done row's menu at any time. The server marks the session open and
+  puts its logged minutes on the stopwatch, stopped; it refuses a session that is not done or was skipped, and any
+  session while the stopwatch holds one.
+  Pin: `packages/plan-service/src/services/focus.test.ts` "a session finished by mistake opens again with its logged time on the stopwatch, stopped"
 - **MAC-hot-key** (holds) With the shortcut on in Settings, ⌃⌥P makes the timer's main press from whatever app is in
   front, and the app needs no permission to watch the keyboard.
   Pin: `apps/apple/Mac/Shortcuts/GlobalHotKey.swift` "⌃⌥P, heard whatever app is in front"
