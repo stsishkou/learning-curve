@@ -70,6 +70,7 @@ import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storyb
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
 import { awayKindName } from '../../../shared/ui'
 import type { PlannerSearch } from '../model/search'
+import { FULL_DAY_KEY } from '../model/use-planner-view'
 import { RUNWAY_KEY } from '../model/use-runway-open'
 import { WIDE_PANELS_KEY } from '../model/use-wide-panels'
 import { PlannerPage, type PlannerUrl } from './PlannerPage'
@@ -1427,6 +1428,30 @@ export const UndoNamesTheChange: Story = {
 
 const top = (el: HTMLElement) => el.getBoundingClientRect().top
 const row = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-row="${name}"]`)
+
+/**
+ * 24 hours is remembered per browser: the planner opens with it on though the URL does not ask, and switching it
+ * off forgets it.
+ */
+export const FullDayRemembered: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    localStorage.setItem(FULL_DAY_KEY, 'on')
+    return () => localStorage.removeItem(FULL_DAY_KEY)
+  },
+  play: async ({ args, canvasElement }) => {
+    const controls = row(canvasElement, 'controls')
+    if (!controls) throw new Error('the controls are missing')
+    const bar = within(controls)
+    await userEvent.click(bar.getByRole('button', { name: m.calendar_display() }))
+    const menu = within(await bar.findByRole('menu', { name: m.calendar_display() }))
+    const item = await menu.findByRole('menuitemcheckbox', { name: new RegExp(m.full_day()) })
+    await waitFor(() => expect(item).toHaveAttribute('aria-checked', 'true'))
+    await userEvent.click(item)
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith({ fullDay: undefined })
+    await expect(localStorage.getItem(FULL_DAY_KEY)).toBeNull()
+  },
+}
 
 /**
  * Everything that drives the calendar is one bar that touches it: the view, the period, the zoom, and the work week
