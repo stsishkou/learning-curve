@@ -1115,6 +1115,32 @@ export const ContinuedFromThePlanner: Story = {
 }
 
 /**
+ * Continue in a done session's card opens the page asking to take the session up again: it is marked open in the
+ * plan and the stopwatch holds its logged time, stopped.
+ */
+export const ContinuedAfterFinish: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => (e.uid === open.uid ? { ...e, done: true, actual: 40 } : e)),
+    },
+    session: open.uid,
+    reopenNow: true,
+    onStartHandled: fn(),
+  },
+  beforeEach: fresh,
+  play: async ({ args }) => {
+    await waitFor(() =>
+      expect(args.onChange).toHaveBeenCalledWith({ type: 'event.patch', uid: open.uid, patch: { done: false } }),
+    )
+    await waitFor(() =>
+      expect(stored('learning-curve:focus')).toMatchObject({ uid: open.uid, banked: 40 * MINUTE, startedAt: null }),
+    )
+    await expect(args.onStartHandled).toHaveBeenCalledOnce()
+  },
+}
+
+/**
  * The same ask while the stopwatch times another session: starting would drop that time, so the page leaves it
  * running and says why, and the ask is dropped all the same.
  */

@@ -32,7 +32,7 @@ function FocusRoute() {
   // One source for the life of the page: its stream outlives every re-read of the plan.
   const [source] = useState(() => focusSource(focus, () => void router.invalidate()))
   const { plan, access } = view
-  const { session, expanded, start } = Route.useSearch()
+  const { session, expanded, start, reopen } = Route.useSearch()
   return (
     <FocusPage
       plan={plan}
@@ -59,8 +59,13 @@ function FocusRoute() {
           : undefined
       }
       startNow={start === true}
+      reopenNow={reopen === true}
       onStartHandled={() =>
-        void navigate({ search: (prev) => ({ ...prev, start: undefined }), replace: true, resetScroll: false })
+        void navigate({
+          search: (prev) => ({ ...prev, start: undefined, reopen: undefined }),
+          replace: true,
+          resetScroll: false,
+        })
       }
       notes={notesSource(notes, () => router.invalidate())}
       expanded={expanded === true}

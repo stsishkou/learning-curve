@@ -3052,5 +3052,7 @@
   "help_finish_title": "About a course's finish",
   "help_finish": "The card shows once a course's last session is marked: how many weeks it ran, its sessions and hours, the hours logged and how the finish fell against the deadline: before it, on its day or after. It stays among the results until you close it with ✕.",
   "help_best_title": "About best hours",
-  "help_best": "The sessions timed with the stopwatch, by part of the day: how many there were, how much longer or quicker than planned they usually go, how many pauses fall in an hour and how many were left unfinished. With enough of them it shows which part of the day suits you best. It is shown only: the plan is not built on it."
+  "help_best": "The sessions timed with the stopwatch, by part of the day: how many there were, how much longer or quicker than planned they usually go, how many pauses fall in an hour and how many were left unfinished. With enough of them it shows which part of the day suits you best. It is shown only: the plan is not built on it.",
+  "focus_continue_done": "Continue",
+  "focus_continue_done_hint": "Not finished: opens the session again with its logged time on the stopwatch"
 }

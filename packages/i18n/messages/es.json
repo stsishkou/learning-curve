@@ -3122,5 +3122,7 @@
   "help_finish_title": "Sobre el fin de un curso",
   "help_finish": "La tarjeta aparece cuando se marca la última sesión de un curso: cuántas semanas duró, sus sesiones y horas, las horas registradas y cómo quedó el final frente a la fecha límite: antes, ese mismo día o después. Queda entre los resultados hasta que la cierres con ✕.",
   "help_best_title": "Sobre las mejores horas",
-  "help_best": "Las sesiones cronometradas, por parte del día: cuántas hubo, cuánto más largas o más rápidas que lo planeado suelen ir, cuántas pausas hay por hora y cuántas quedaron sin terminar. Con suficientes, muestra qué parte del día te va mejor. Solo se muestra: el plan no se construye con ello."
+  "help_best": "Las sesiones cronometradas, por parte del día: cuántas hubo, cuánto más largas o más rápidas que lo planeado suelen ir, cuántas pausas hay por hora y cuántas quedaron sin terminar. Con suficientes, muestra qué parte del día te va mejor. Solo se muestra: el plan no se construye con ello.",
+  "focus_continue_done": "Continuar",
+  "focus_continue_done_hint": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro"
 }

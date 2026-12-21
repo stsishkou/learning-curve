@@ -181,7 +181,7 @@ export interface PlannerAbilities {
    * Present when the host has a focus page: called with the uid of the session to time there, and `start` when the
    * page is to start its stopwatch as it opens, as Continue now does
    */
-  focus?: ((uid: string, start?: boolean) => void) | undefined
+  focus?: ((uid: string, start?: boolean | 'reopen') => void) | undefined
   /** Present when the host keeps the person's notes on their sessions: the card of a session shows and edits them */
   notes?: NotesSource | undefined
   /**

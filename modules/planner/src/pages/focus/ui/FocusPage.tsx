@@ -7,6 +7,7 @@ import {
   groupOf,
   hiddenCalendarIds,
   hm,
+  isSession,
   likelyLength,
   likelySitting,
   nowMinsk,
@@ -25,6 +26,7 @@ import {
   focusQueue,
   longRun,
   loggedMinutes,
+  reopenedWatch,
   sessionToTime,
   type FinishAs,
   type LongRun,
@@ -106,6 +108,8 @@ interface Props {
   startNow?: boolean | undefined
   /** Called once the page has acted on `startNow`, started or not: the host drops it, so a reload does not start it */
   onStartHandled?: (() => void) | undefined
+  /** The host asks to open the done `session` again as the page opens, as Continue in the event's card does */
+  reopenNow?: boolean | undefined
   /** The owner's session notes: where the last part said to start, a line while timed and one after Finish */
   notes?: NotesSource | undefined
 }
@@ -203,6 +207,7 @@ const UNDO_MS = 10_000
 export function FocusPage(props: Props) {
   const { plan, canEdit, session: wanted, onPick, now: fixed } = props
   const { expanded = false, onExpandedChange, busy: ownCalendar, others, startNow = false, onStartHandled } = props
+  const { reopenNow = false } = props
   const clock = useNow()
   const now = fixed ?? clock
   const shared = useSharedWatch(props.focus)
@@ -455,14 +460,17 @@ export function FocusPage(props: Props) {
     }
   }
 
-  /** Finish was pressed by mistake: the session is open again and the stopwatch holds its time, stopped. */
-  async function undoFinish(finished: Logged, kept: StopwatchState | null) {
+  /**
+   * The session was not finished: it is open again and the stopwatch holds its time, stopped. `kept` is the stopwatch
+   * as Finish found it, or the one its logged time gives.
+   */
+  async function reopen(uid: string, kept: StopwatchState | null) {
     setBusy(true)
     setError('')
     try {
-      await onChange({ type: 'event.patch', uid: finished.uid, patch: { done: false } })
+      await onChange({ type: 'event.patch', uid, patch: { done: false } })
       if (kept) watch.restore(kept)
-      pick(finished.uid)
+      pick(uid)
       setLogged(null)
       setPrompt(null)
       setUndo(null)
@@ -559,6 +567,26 @@ export function FocusPage(props: Props) {
       done: () => onStartHandled?.(),
     },
   )
+  /** A session marked done that may be taken up again: a skipped one was never worked */
+  const doneSession = (uid: string | undefined) =>
+    canEdit ? plan.events.find((e) => e.uid === uid && isSession(e) && e.done === true && !e.skipped) : undefined
+  const reopenDone = (e: PlanEvent) => void reopen(e.uid, reopenedWatch(e, Date.now() + (shared?.offset ?? 0)))
+  useStartAsked(
+    reopenNow,
+    doneSession(wanted)?.uid ?? null,
+    { ready: glass.ready, timed: watch.timed },
+    {
+      start: (uid) => {
+        const done = doneSession(uid)
+        if (done) reopenDone(done)
+      },
+      held: (timed) => setNote(m.focus_start_held({ title: plan.events.find((e) => e.uid === timed)?.title ?? '' })),
+      done: () => onStartHandled?.(),
+    },
+  )
+  // After Undo's time, and until the rest of the session is booked, left open or dropped.
+  const continued =
+    logged && !undo && logged.rest === null && watch.timed === null ? doneSession(logged.uid) : undefined
   /** Takes an open session up again: a sitting from now for the rest, picked and timed once the plan holds it. */
   function continueNow(group: SessionGroup) {
     // The page's clock moves by the minute: a sitting starts at the present one.
@@ -967,9 +995,20 @@ export function FocusPage(props: Props) {
                   type="button"
                   className="font-semibold text-focus hover:underline disabled:opacity-40"
                   disabled={busy}
-                  onClick={() => void undoFinish(logged, undo.kept)}
+                  onClick={() => void reopen(logged.uid, undo.kept)}
                 >
                   {m.undo()}
+                </button>
+              )}
+              {continued && (
+                <button
+                  type="button"
+                  className="font-semibold text-focus hover:underline disabled:opacity-40"
+                  disabled={busy}
+                  title={m.focus_continue_done_hint()}
+                  onClick={() => reopenDone(continued)}
+                >
+                  {m.focus_continue_done()}
                 </button>
               )}
               {!logged && note && <span className="text-muted">{note}</span>}

@@ -135,8 +135,11 @@ interface Props {
   busy?: BusyBlock[]
   /** Returns the element that shows the event on the page: the dialog opens beside it */
   anchor?: () => Element | null
-  /** Present when there is a focus page: called with the uid of a session not done, to time it there */
-  onFocus?: ((uid: string) => void) | undefined
+  /**
+   * Present when there is a focus page: called with the uid of a session not done, to time it there, and with
+   * `reopen` for a done one, to open it again there with its logged time on the stopwatch
+   */
+  onFocus?: ((uid: string, ask?: 'reopen') => void) | undefined
   /** Called with the uid of another sitting of the session, picked from the list of its sittings */
   onOpen?: ((uid: string) => void) | undefined
   /**
@@ -586,6 +589,15 @@ export function EventDialog({
                 onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: { done: true, skipped: true } })}
               >
                 {m.skip_session()}
+              </Button>
+            )}
+            {canEdit && onFocus && isSession(event) && event.done && !event.skipped && (
+              <Button
+                disabled={busy}
+                data-tip={m.focus_continue_done_hint()}
+                onClick={() => onFocus(event.uid, 'reopen')}
+              >
+                {m.focus_continue_done()}
               </Button>
             )}
             {canEdit && isSession(event) && !asking && (

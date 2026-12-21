@@ -16,7 +16,15 @@ export { finishRecord, loggedMinutes, longRun, type FinishRecord, type LongRun }
 export { POSTPONE_MINUTES, mayBePushed, postponeSteps, type PostponeOptions } from './postpone'
 export { pullStep } from './pull'
 export { focusQueue, sessionToTime, type FocusChoice, type FocusQueue } from './queue'
-export { finishStep, reduceFocus, reopenStep, type FinishAs, type FinishStep, type FocusCommand } from './commands'
+export {
+  finishStep,
+  reduceFocus,
+  reopenStep,
+  reopenedWatch,
+  type FinishAs,
+  type FinishStep,
+  type FocusCommand,
+} from './commands'
 export { EMPTY_FOCUS, elapsedAt, stoppedAt, type FocusState, type FocusWatch } from './state'
 export { parseFocusCommand, parseFocusSnapshot, parseFocusState } from './parse'
 export { FOCUS_COMMAND_SCHEMA, FOCUS_SNAPSHOT_SCHEMA } from './schema'

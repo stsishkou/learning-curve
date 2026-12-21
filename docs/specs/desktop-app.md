@@ -105,6 +105,11 @@ pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows th
   puts its logged minutes on the stopwatch, stopped; it refuses a session that is not done or was skipped, and any
   session while the stopwatch holds one.
   Pin: `packages/plan-service/src/services/focus.test.ts` "a session finished by mistake opens again with its logged time on the stopwatch, stopped"
+- **MAC-reopen-web** (holds) The planner opens a done session again the same way without the press: Continue on the
+  Focus page's logged line, once Undo is gone and until the rest of the session is booked, left open or dropped, and
+  Continue in a done session's card, which opens Focus to do it. Neither is offered for a skipped session, and
+  neither acts while the stopwatch holds a session.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const ContinuedAfterFinish: Story"
 - **MAC-hot-key** (holds) With the shortcut on in Settings, ⌃⌥P makes the timer's main press from whatever app is in
   front, and the app needs no permission to watch the keyboard.
   Pin: `apps/apple/Mac/Shortcuts/GlobalHotKey.swift` "⌃⌥P, heard whatever app is in front"

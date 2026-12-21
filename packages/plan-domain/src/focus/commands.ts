@@ -101,20 +101,24 @@ export const reduceFocus = (
 ): FocusState => ({ ...state, ...changed(state, command, at), revision: state.revision + 1 })
 
 /**
- * The done `session` open again: the plan change, and the state whose stopwatch holds the time that was logged,
- * stopped. Its first start is the one the finish kept, or as late as the logged time allows.
+ * The stopwatch of a done `session` taken up again at `at`: the time that was logged, stopped. Its first start is the
+ * one the finish kept, or as late as the logged time allows.
  */
+export function reopenedWatch(session: PlanEvent, at: number): FocusWatch {
+  const banked = (session.actual ?? 0) * 60_000
+  const kept = session.began === undefined ? at : parseLocal(session.began) - toMinsk(0)
+  return { uid: session.uid, startedAt: null, banked, began: Math.min(kept, at - banked) }
+}
+
+/** The done `session` open again: the plan change, and the state whose stopwatch is `reopenedWatch`. */
 export function reopenStep(
   state: FocusState,
   session: PlanEvent,
   at: number,
 ): { change: PlanChange; next: FocusState } {
-  const banked = (session.actual ?? 0) * 60_000
-  const kept = session.began === undefined ? at : parseLocal(session.began) - toMinsk(0)
-  const watch: FocusWatch = { uid: session.uid, startedAt: null, banked, began: Math.min(kept, at - banked) }
   return {
     change: { type: 'event.patch', uid: session.uid, patch: { done: false } },
-    next: { ...state, revision: state.revision + 1, watch, sitting: null },
+    next: { ...state, revision: state.revision + 1, watch: reopenedWatch(session, at), sitting: null },
   }
 }
 

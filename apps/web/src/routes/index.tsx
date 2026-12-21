@@ -226,8 +226,11 @@ function PlannerRoute() {
               },
             }
           }),
-        focus: (session, start) =>
-          void router.navigate({ to: '/focus', search: { session, start: start || undefined } }),
+        focus: (session, ask) =>
+          void router.navigate({
+            to: '/focus',
+            search: { session, start: ask === true || undefined, reopen: ask === 'reopen' || undefined },
+          }),
         notes: notesSource(notes, () => router.invalidate()),
       }}
       slots={{
