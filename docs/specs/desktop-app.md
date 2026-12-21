@@ -95,6 +95,11 @@ pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows th
   of it, or type the minutes.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/FocusModelTests.swift` "func longRunAsks"
   Pin: `packages/plan-domain/src/focus/finish.test.ts` "asks about a run longer than twice the plan"
+- **MAC-second-press** (holds) The Finish and reset buttons of the floating timer and of the menu's timed row act on
+  the second press: the first arms the button for 3 seconds, shown as a ring that runs out, and a press after that
+  arms it again. Finish in a menu or in a reminder acts at once.
+  Pin: `apps/apple/Mac/FloatingTimer/ArmedRing.swift` "private static let patience = 3.0"
+  Why: Finish stands beside Pause and the app has no undo; the owner pressed it for Pause (2026-12-21).
 - **MAC-hot-key** (holds) With the shortcut on in Settings, ⌃⌥P makes the timer's main press from whatever app is in
   front, and the app needs no permission to watch the keyboard.
   Pin: `apps/apple/Mac/Shortcuts/GlobalHotKey.swift` "⌃⌥P, heard whatever app is in front"

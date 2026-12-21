@@ -3830,6 +3830,28 @@
         }
       }
     },
+    "Press again to finish": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите ещё раз, чтобы завершить"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press again to finish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa otra vez para terminar"
+          }
+        }
+      }
+    },
     "Press again to reset": {
       "localizations": {
         "ru": {

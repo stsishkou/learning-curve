@@ -156,10 +156,8 @@ struct SessionRow: View {
     private var finish: some View {
         let reading = model.focus.reading()
         let early = reading?.kind == .rest || (reading?.elapsed ?? 0) < 1000
-        return Button("Finish", systemImage: "checkmark") { model.press(.finish(nil)) }
-            .buttonStyle(RoundButtonStyle(fill: Color.primary.opacity(0.2), ink: .primary, size: 24))
+        return FinishButton(size: 24, calm: reduceMotion, plain: true) { model.press(.finish(nil)) }
             .disabled(!timed || early || model.focus.waiting || !model.focus.canCommand)
-            .help(Text("Finish"))
     }
 
     private var elapsed: some View {

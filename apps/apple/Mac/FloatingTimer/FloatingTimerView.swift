@@ -218,7 +218,7 @@ struct FloatingTimerView: View {
             ]
         }
         let finish = TimerAction(
-            title: "Finish", symbol: "checkmark", disabled: reading.elapsed < 1000, press: .finish(nil)
+            title: "Finish", symbol: "checkmark", disabled: reading.elapsed < 1000, twice: true, press: .finish(nil)
         )
         if reading.over {
             return [
