@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at d1d0bb80. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-22 at 1875c52f. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -42,6 +42,9 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
 - **22 Dec, next:** "avoid too strange options and research regarding the most interesting and creative approaches
   regarding re-balancing". `docs/rebalance-creative-approaches-research.md`: thirteen picks K1–K13, each graded for
   strangeness, and rulings 6–10. What it means: the solver becomes the last row of a short list of named repairs.
+- **22 Dec, the order:** "Let choose the most recommended trajectory of building". Read as: the stages R1–R6 under
+  Trajectory, and the recommended answer to each of rulings 1–10. That second half is the agent's reading, so each
+  ruling is confirmed with the owner when its stage is designed, and becomes a spec rule then.
 
 ## Now
 
@@ -129,7 +132,21 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 
 `docs/reschedule-research.md` §7 ranks the 6 Dec asks: items 5, 9 and the benefit sentence first, then the preview (item 8, its stage 2 done 15 Dec), then 10, 11, 12.
 
-The stages after stage 5:
+**Chosen 22 Dec, ahead of the stages below** (K and N as in the two research notes of that day; a ruling in
+brackets is taken as recommended there):
+
+- **R1, repeatable and explained:** K1 with the rule-made plan when the guard fires (ruling 5), then K2 and the
+  request said back. No change to any plan's shape. Closes Open A and B.
+- **R2, the room known before the solve:** K3 (latest days, spare days, "why the date cannot be met"), then K4 at
+  `Pd`'s place. Closes Open C.
+- **R3, small repairs first:** K5's frozen part (ruling 7: this week), K6's repairs and scope (ruling 8: offered,
+  never by itself), and the count of torn topics. None needs the solver. Opens Open G.
+- **R4, shapes to choose:** K8's table, then Even, Soonest and Fewest moves as cards (rulings 1 and 6), a share
+  each in Soonest (ruling 3), the limits as ticks (ruling 2). Closes Open D and E.
+- **R5, the topic and steering by hand:** K10 (ruling 4), K11's drag and hold, the lock (N7). Closes Open F and 13.
+- **R6, slack:** K12 and K13 (ruling 10: not by default; ruling 9: unnamed courses stay).
+
+The stages after stage 5, from before 22 Dec:
 
 - **Stage 6, bend to life:** open items 1 and 5, then taking a session ahead offers a re-balance of the rest of the course.
 - **Stage 7, many courses, finished:** open items 2 and 4, then the course queue beyond its order (C1, C7); the
