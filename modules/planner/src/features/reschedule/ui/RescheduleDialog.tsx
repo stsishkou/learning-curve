@@ -44,7 +44,7 @@ import {
 } from '../../../shared/ui'
 import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
-import { useFreeze } from '../model/use-freeze'
+import { useFreeze, type FreezeChoice } from '../model/use-freeze'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
 import { CourseCards } from './CourseCards'
@@ -82,7 +82,14 @@ interface Props {
  */
 export type ReschedulePreset =
   | { calendar: string; mode: 'move'; days?: number | undefined }
-  | { calendar: string; mode: 'rebalance'; finishBy?: string | undefined; also?: string[] | undefined }
+  | {
+      calendar: string
+      mode: 'rebalance'
+      finishBy?: string | undefined
+      also?: string[] | undefined
+      /** What stays as it is for this opening, whatever the browser remembers: days just opened want none */
+      freeze?: FreezeChoice | undefined
+    }
 
 type Mode = 'move' | 'rebalance'
 /** What a re-balance follows: a rhythm, or a day to finish by */
@@ -235,7 +242,11 @@ function RescheduleForm({
   // The request the options were asked for with the button: another request has to be asked about again.
   const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
-  const { freeze, setFreeze, choose: chooseFreeze } = useFreeze()
+  const {
+    freeze,
+    setFreeze,
+    choose: chooseFreeze,
+  } = useFreeze(preset?.mode === 'rebalance' ? preset.freeze : undefined)
   const [sliding, setSliding] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -323,6 +334,11 @@ function RescheduleForm({
       ),
     [result],
   )
+  // The part left as it is holds every session the answer would move: said, with the way out, never a dead Apply.
+  const held =
+    !sliding && freeze !== 'none' && result !== null && !outcome.working && result.report.moved === 0
+      ? (result.report.kept ?? 0)
+      : 0
   const lead = several ? (order[0] ?? '') : calendar
   const moves = useMemo<PlanChange | null>(() => (result ? rebalanceChange(result, lead) : null), [result, lead])
 
@@ -632,6 +648,7 @@ function RescheduleForm({
               )}
               {room}
               {request && <Summary {...outcome} />}
+              {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
               {request && result && !outcome.working && (
                 <Options
                   answer={comparing ? more.result : null}
@@ -676,6 +693,7 @@ function RescheduleForm({
               )}
               {room}
               {request && <CourseCards plan={plan} {...outcome} steady={steady} queueSaved={queueStep !== null} />}
+              {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
               {request && result && !outcome.working && (
                 <Options
                   answer={comparing ? more.result : null}
@@ -764,6 +782,23 @@ function RescheduleForm({
 }
 
 /** When the course ends then, how heavy it gets, and why nothing better exists. */
+/** Nothing moves because the part left as it is holds the sessions: says so and lets them move in one press. */
+function Held({ count, onMove }: { count: number; onMove: () => void }) {
+  return (
+    <div
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface-2 px-3 py-2 text-[13.5px] text-ink"
+      data-held
+    >
+      <span role="status" className="min-w-0 flex-1 basis-full md:basis-0">
+        {m.reschedule_held({ count })}
+      </span>
+      <Button type="button" onClick={onMove}>
+        {m.reschedule_held_move()}
+      </Button>
+    </div>
+  )
+}
+
 function Summary({ result, working, error }: { result: RebalanceAnswer | null; working: boolean; error: string }) {
   if (error) {
     return (

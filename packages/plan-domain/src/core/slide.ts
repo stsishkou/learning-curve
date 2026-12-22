@@ -1,6 +1,6 @@
 import { blockedDays } from './blocked-days'
 import { DAY, parseLocal, startOfDay, toLocalString, ymd } from './dates'
-import { blocksStudy, dayEntries, daysOffForAll, mergeDays, type DayDraft } from './days'
+import { dayEntries, daysOffForAll, mergeDays, type DayDraft } from './days'
 import { isSession } from './progress'
 import type { Plan, PlanEvent } from './types'
 
@@ -81,13 +81,14 @@ export function slideMoves(
   return calendars.flatMap((calendar) => slideCalendar(plan, change.from, calendar))
 }
 
-/** `plan` as it would be with `draft` saved: what a slide past those days is worked out on. */
+/**
+ * `plan` as it would be with `draft` saved: what a slide past those days is worked out on, and what says which days
+ * an entry that no longer keeps study off gives back.
+ */
 export function planWithDay(plan: Plan, draft: DayDraft): Plan {
   const { id = 'draft', ...entry } = draft
   const days = mergeDays(dayEntries(plan), { [id]: { id, ...entry } })
-  return blocksStudy(entry, plan.meta.away)
-    ? { ...plan, meta: { ...plan.meta, days, holidays: daysOffForAll(days, plan.meta.away) } }
-    : plan
+  return { ...plan, meta: { ...plan.meta, days, holidays: daysOffForAll(days, plan.meta.away) } }
 }
 
 /**

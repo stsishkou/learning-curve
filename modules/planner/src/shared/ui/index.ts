@@ -44,3 +44,4 @@ export {
   type WeekRow,
 } from './change-preview/rows'
 export { CalendarRow } from './CalendarRow'
+export { daysText } from './day-off/days-text'

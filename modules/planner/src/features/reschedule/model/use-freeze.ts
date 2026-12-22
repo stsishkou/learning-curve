@@ -12,21 +12,23 @@ export const parseFreeze = (raw: string | null): FreezeChoice => (raw === 'none'
 
 /**
  * What a re-balance leaves as it is, remembered per browser. `choose` keeps the choice for the next time; `setFreeze`
- * changes it for this re-balance only, as taking an offered option does.
+ * changes it for this re-balance only, as taking an offered option does. `opening` is what this opening asks for
+ * instead of the remembered choice.
  */
-export function useFreeze(): {
+export function useFreeze(opening?: FreezeChoice): {
   freeze: FreezeChoice
   setFreeze: (value: FreezeChoice) => void
   choose: (value: FreezeChoice) => void
 } {
-  const [freeze, setFreeze] = useState<FreezeChoice>('week')
+  const [freeze, setFreeze] = useState<FreezeChoice>(opening ?? 'week')
   useLayoutEffect(() => {
+    if (opening !== undefined) return
     try {
       setFreeze(parseFreeze(localStorage.getItem(FREEZE_KEY)))
     } catch {
       // storage unavailable: this week stays
     }
-  }, [])
+  }, [opening])
   const choose = (value: FreezeChoice) => {
     setFreeze(value)
     try {

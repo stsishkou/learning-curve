@@ -73,6 +73,13 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   it could not, and remembers another choice (nothing, today) in the browser. A tool freezes nothing unless asked.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ThisWeekStays:"
   Why: the owner's ruling 7, 22 Dec: "this week" by default, remembered.
+- **RB-frozen-held** (holds) When a frozen part keeps sessions and the answer moves none, the dialog says that
+  nothing moves while they are left as they are, and one press asks again with nothing frozen, for this re-balance
+  only. An opening that asks for it (days just opened, TA-opened-offer) starts with nothing frozen.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const NothingMovesWhileThisWeekStays:"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterADayIsOpened"
+  Why: the owner, 22 Dec: "`Finish by` is disabled". A course whose open sessions were all in this week and the next
+  moved nothing with this week frozen, so Apply was off and the dialog said the plan already did this.
 - **RB-paces** (holds) An answer for one course carries a table of the six rhythms: for each, the day the course
   would end, the heaviest week and the sessions after the deadline, worked out without a solve from the days the
   sessions aim at. The dialog shows it under the rhythms, and a row picks its rhythm.

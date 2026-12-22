@@ -1,6 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import type { AwaySwitches } from '@lc/plan-domain'
 import { FIELD } from '@lc/ui'
+import { useId } from 'react'
 
 interface Props {
   value: AwaySwitches
@@ -9,9 +10,14 @@ interface Props {
 }
 
 const CHECK = 'flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11'
+const HINT = 'pl-[1.6rem] text-[12.5px] text-muted'
 
-/** The two switches of one item of time away: whether it counts as a day off and whether study may happen there. */
+/**
+ * The two switches of one item of time away: whether it counts as a day off and whether study may happen there, each
+ * with what it does to the plan.
+ */
 export function AwaySwitchFields({ value, disabled, onChange }: Props) {
+  const ids = useId()
   return (
     <fieldset className={FIELD} data-away-switches>
       <legend>{m.away_switches()}</legend>
@@ -20,19 +26,27 @@ export function AwaySwitchFields({ value, disabled, onChange }: Props) {
           type="checkbox"
           checked={value.dayOff}
           disabled={disabled}
+          aria-describedby={`${ids}-day-off`}
           onChange={(e) => onChange({ ...value, dayOff: e.target.checked })}
         />
         {m.away_day_off()}
       </label>
+      <p id={`${ids}-day-off`} className={HINT}>
+        {m.away_day_off_hint()}
+      </p>
       <label className={CHECK}>
         <input
           type="checkbox"
           checked={value.study}
           disabled={disabled}
+          aria-describedby={`${ids}-study`}
           onChange={(e) => onChange({ ...value, study: e.target.checked })}
         />
         {m.away_study()}
       </label>
+      <p id={`${ids}-study`} className={HINT}>
+        {m.away_study_hint()}
+      </p>
     </fieldset>
   )
 }

@@ -132,6 +132,13 @@ marked (RB-slide-offered), and the dialog shows it under `How`: it is offered, n
 The dialog opens with this week frozen and remembers another choice per browser (RB-frozen-default,
 `use-freeze.ts`); a tool freezes nothing unless asked, so the answers of existing callers do not change.
 
+A frozen part can hold every session an answer would move: a course that ends next week has nothing left to move
+with this week frozen. The dialog then says that nothing moves while those sessions are left as they are, and one
+press asks again with nothing frozen (RB-frozen-held). Days opened for study are the case this was found on: taking
+a day off away moves nothing by itself, so the planner says which days opened and offers the re-balance from
+today with nothing frozen (TA-opened-offer in `docs/specs/time-away.md`). It starts from today because the sessions
+that want the day are the ones crowded before it: a re-balance from the opened day alone has nothing to bring.
+
 **The study time** is the plan's own (`meta.studyTime`, set in `Settings` → `Study days and hours` and stored by
 the `plan.studyTime` change) unless the request names other days or hours for this one re-balance. `studyTimeOf`
 reads it. A weekday may keep several windows, such as 07:00–08:00, 12:30–13:30 and 20:00–22:00 for study fitted

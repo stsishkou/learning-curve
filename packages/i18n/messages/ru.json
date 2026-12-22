@@ -1118,6 +1118,24 @@
   "pull_offer_title": "Взято вперёд: «{title}»",
   "pull_offer_rebalance": "Перепланировать…",
   "pull_offer_rebalance_course": "Перепланировать «{course}»…",
+  "opened_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{days} снова открыт для учёбы. Занятия остались на местах.",
+        "countPlural=few": "{days} снова открыты для учёбы. Занятия остались на местах.",
+        "countPlural=many": "{days} снова открыты для учёбы. Занятия остались на местах.",
+        "countPlural=*": "{days} снова открыты для учёбы. Занятия остались на местах."
+      }
+    }
+  ],
+  "opened_offer_rebalance": "Перепланировать на эти дни…",
   "history_following": "Изменено с этого дня: {name}",
   "history_following_stopped": "Больше не повторяется: {name}",
   "redo": "Вернуть",
@@ -2385,6 +2403,11 @@
   "days_off_no_study": "Без учёбы",
   "days_off_remove": "Убрать: {name}",
   "days_off_change": "Изменить: {name}",
+  "days_off_back": "Все дни",
+  "days_off_remove_one": "Убрать",
+  "days_off_opens": "Открывается для учёбы: {days}. Занятия остаются на местах; после сохранения их можно перепланировать на эти дни.",
+  "away_day_off_hint": "Каждый такой будний день уменьшает бюджет часов своей недели на пятую часть.",
+  "away_study_hint": "Занятия могут оставаться в эти дни, и на них можно ставить новые.",
   "days_off_sessions": "Открытых занятий в эти дни: {count}. Что с ними сделать?",
   "days_off_slide": "Сдвинуть за эти дни",
   "days_off_slide_hint": "Переносит занятий: {count}, каждое на следующий учебный день своего курса. Последнее закончится {after} вместо {before}.",
@@ -2890,6 +2913,24 @@
     }
   ],
   "reschedule_option_unfrozen": "Переносить и эту неделю",
+  "reschedule_held": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ничего не переносится, пока {count} занятие остаётся как есть.",
+        "countPlural=few": "Ничего не переносится, пока {count} занятия остаются как есть.",
+        "countPlural=many": "Ничего не переносится, пока {count} занятий остаются как есть.",
+        "countPlural=*": "Ничего не переносится, пока {count} занятия остаются как есть."
+      }
+    }
+  ],
+  "reschedule_held_move": "Переносить и их",
   "reschedule_paces": "Когда курс закончится при каждом ритме",
   "reschedule_paces_ends": "Конец",
   "reschedule_paces_in_time": "в срок",

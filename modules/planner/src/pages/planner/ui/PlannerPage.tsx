@@ -89,7 +89,13 @@ import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/
 import { ModuleResult, useDismissedReviews } from '../../../features/plan-reviews'
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
-import { pullOffer, PullOfferBar, RescheduleDialog, type ReschedulePreset } from '../../../features/reschedule'
+import {
+  OpenedOfferBar,
+  pullOffer,
+  PullOfferBar,
+  RescheduleDialog,
+  type ReschedulePreset,
+} from '../../../features/reschedule'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'
 import { TrashDialog } from '../../../features/trash'
@@ -97,13 +103,14 @@ import { useSeenWeeks, WeekResult, WeekReviewDialog } from '../../../features/we
 import {
   connectionName,
   eventKey,
+  type SessionActions,
   uniqueBlocks,
   useModKey,
   useNow,
   usePlaceBusy,
-  type SessionActions,
 } from '../../../shared/lib'
 import {
+  daysText,
   DayOffAskDialog,
   OTHER_GREY,
   RepeatScopeDialog,
@@ -133,6 +140,7 @@ import { useAwayElsewhere } from '../model/use-away-elsewhere'
 import { useDialogFlags } from '../model/use-dialog-flags'
 import { useEventDraft } from '../model/use-event-draft'
 import { useGridSelection } from '../model/use-grid-selection'
+import { useOpenedDays } from '../model/use-opened-days'
 import { usePlanSession, type PlannerPlan, type PlanSession } from '../model/use-plan-session'
 import { usePlannerView } from '../model/use-planner-view'
 import { useQuietChange } from '../model/use-quiet-change'
@@ -451,9 +459,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
   // The day Reschedule opens from, and the calendar it opens with; null while it is closed.
   /** Re-balances one calendar from a day: to finish before its deadline while that is still ahead. */
-  const rebalanceFrom = (from: string, calendar: string): ReschedulePreset => {
+  const rebalanceFrom = (from: string, calendar: string) => {
     const deadline = deadlineOf(wholePlan, calendar)
-    return { calendar, mode: 'rebalance', finishBy: deadline && deadline > from ? addDays(deadline, -1) : undefined }
+    return {
+      calendar,
+      mode: 'rebalance',
+      finishBy: deadline && deadline > from ? addDays(deadline, -1) : undefined,
+    } satisfies ReschedulePreset
   }
   const [reschedule, setReschedule] = useState<{ from: string; preset?: ReschedulePreset | undefined } | null>(() => {
     if (!search.reschedule) return null
@@ -618,6 +630,23 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     () => (now === null || !noticing || !rebalance ? null : pullOffer(wholePlan, session.history, now)),
     [wholePlan, session.history, now, noticing, rebalance],
   )
+  // Days a change opened for study: nothing moves onto them by itself, so the re-balance that can is offered
+  // (TA-opened-offer), here and in Days off, where the change is usually made.
+  const freed = useOpenedDays(wholePlan, session.history, today, noticing && rebalance !== undefined)
+  const openedOffer = freed.offer
+  const openedDays = useMemo(() => {
+    const offer = openedOffer
+    if (!offer) return null
+    return { count: offer.days.length, days: daysText(offer.days), calendar: offer.calendar }
+  }, [openedOffer])
+  const rescheduleOpened = () => {
+    if (!openedDays || today === null) return
+    dialogs.hide('daysOff')
+    // From today, with nothing left as it is: the sessions that want the days are mostly the ones crowded before
+    // them, and the person asked for these days whatever the browser remembers.
+    const from = ymd(today)
+    setReschedule({ from, preset: { ...rebalanceFrom(from, openedDays.calendar), freeze: 'none' } })
+  }
   const dayActions: SessionActions | undefined = noticing
     ? {
         done: (uid) => setLogDone([uid]),
@@ -927,6 +956,23 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             title: m.sick_bar({ name: sickName }),
             bar: (
               <SickBar name={sickName} busy={sick.busy} error={sick.error} onStill={sick.still} onBack={sick.back} />
+            ),
+          },
+        ]
+      : []),
+    ...(openedDays
+      ? [
+          {
+            key: 'opened',
+            title: m.opened_offer({ days: openedDays.days, count: openedDays.count }),
+            bar: (
+              <OpenedOfferBar
+                days={openedDays.days}
+                count={openedDays.count}
+                className="mb-3"
+                onRebalance={rescheduleOpened}
+                onDismiss={freed.dismiss}
+              />
             ),
           },
         ]
@@ -1576,6 +1622,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         rebalance={stored.canEdit ? rebalance : undefined}
         onShow={stored.canEdit ? (changes, price) => showChange(changes, price, 'days-off') : undefined}
         parked={shown?.source === 'days-off'}
+        opened={
+          openedDays ? { days: openedDays.days, count: openedDays.count, onRebalance: rescheduleOpened } : undefined
+        }
         onImport={
           canEdit
             ? () => {

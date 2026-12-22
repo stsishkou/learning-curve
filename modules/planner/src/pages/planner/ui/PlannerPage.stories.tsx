@@ -3,11 +3,10 @@ import { m } from '@lc/i18n/messages'
 import {
   addDays,
   applyChange,
-  AWAY_CATEGORIES,
   applyEdits,
+  AWAY_CATEGORIES,
   DAY,
   deadlineOf,
-  HOUR,
   doneWithoutTime,
   editedUids,
   emptyHistory,
@@ -17,35 +16,37 @@ import {
   freeSlots,
   groupOf,
   historyEdits,
-  hm,
   historyView,
+  hm,
+  HOUR,
   isSession,
   mondayOf,
   nameStep,
   nowMinsk,
+  type Occurrence,
   occurrences,
   parseLocal,
   parsePlanId,
   PERSONAL_CALENDAR,
-  planWithDay,
-  putBack,
-  recordChange,
-  restMinutes,
-  startOfDay,
-  startOfMonth,
-  toLocalString,
-  toMinsk,
-  tidy,
-  trashOf,
-  travel,
-  ymd,
-  type Occurrence,
   type Plan,
   type PlanAccess,
   type PlanChange,
   type PlanEvent,
   type PlanHistory,
   type PlanView,
+  planWithDay,
+  putBack,
+  recordChange,
+  restMinutes,
+  startOfDay,
+  startOfMonth,
+  tidy,
+  toLocalString,
+  toMinsk,
+  trashOf,
+  travel,
+  weekday,
+  ymd,
 } from '@lc/plan-domain'
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
@@ -68,7 +69,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
-import { awayKindName } from '../../../shared/ui'
+import { awayKindName, daysText } from '../../../shared/ui'
 import type { PlannerSearch } from '../model/search'
 import { FULL_DAY_KEY } from '../model/use-planner-view'
 import { RUNWAY_KEY } from '../model/use-runway-open'
@@ -2985,6 +2986,43 @@ export const OfferAfterTakeAhead: Story = {
     await waitFor(() =>
       expect(neverAnswers).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ calendar: 'hfllm' })),
     )
+  },
+}
+
+const freedDay = ymd(
+  [2, 3, 4].map((days) => startOfDay(takenAt) + days * DAY).find((t) => weekday(t) % 6 !== 0) ?? takenAt,
+)
+const freedAsks = fn(async (_plan: Plan, _request: RebalanceRequest) => new Promise<RebalanceAnswer>(() => {}))
+
+/**
+ * A day off taken away opens its day for study, and no session moves onto it by itself: the planner says which day
+ * opened and offers the re-balance from today, with nothing left as it is (TA-opened-offer).
+ */
+export const OfferAfterADayIsOpened: Story = {
+  args: {
+    plan: { ...meta.args.plan, view: { ...viewOf('owner', fixtureEdited), plan: withAhead } },
+    abilities: { rebalance: freedAsks },
+  },
+  render: (args) => (
+    <Host {...args} keeps seed={[{ type: 'day.save', entry: { id: 'day-freed', kind: 'off', from: freedDay } }]} />
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const offer = m.opened_offer({ days: daysText([freedDay]), count: 1 })
+    await waitFor(() => expect(elsewhere.write).not.toBeNull())
+    await expect(canvasElement.textContent).not.toContain(offer)
+    elsewhere.write?.({ type: 'day.remove', id: 'day-freed' })
+    await waitFor(() => expect(canvasElement.textContent).toContain(offer))
+    const fold = [...canvasElement.querySelectorAll<HTMLButtonElement>('button[aria-expanded="false"]')].find((b) =>
+      b.textContent.includes(offer),
+    )
+    if (fold) await userEvent.click(fold)
+    await userEvent.click(await page.findByRole('button', { name: m.opened_offer_rebalance() }))
+    await page.findByRole('dialog')
+    await waitFor(() =>
+      expect(freedAsks).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ from: ymd(takenAt) })),
+    )
+    await expect(freedAsks).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ freeze: 'week' }))
   },
 }
 

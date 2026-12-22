@@ -1,6 +1,6 @@
 # Time away rules
 
-Reviewed: 2026-12-15 at 22f44f77. Prefix: TA. Why and how: `docs/time-away-calendar-research.md` and the designs
+Reviewed: 2026-12-22 at 2f5820a8. Prefix: TA. Why and how: `docs/time-away-calendar-research.md` and the designs
 `docs/superpowers/specs/2026-12-09-time-away-calendar-design.md` and
 `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/time-off.md`.
@@ -143,10 +143,41 @@ re-balance is in [rebalance-room.md](rebalance-room.md), and the ask's re-balanc
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const ADayOffSwitchAsksAgain"
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OtherDaysAskAfresh"
 
+## Days opened for study
+
+- **TA-opened-said** (holds) The form of an entry says, before it is stored, which days from today on the change
+  opens for study, and that the sessions stay where they are.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OpeningADayOffersTheReBalance"
+- **TA-opened-offer** (holds) After a stored change opens days for study (days from today on that were kept off, on
+  a weekday the plan studies), with an open session of some course from today on, the planner says
+  which days opened and that no session moved, above the calendar and at the head of the Days off list, and offers
+  the re-balance from today of the course whose next open session is the soonest, with nothing left as it is. It
+  moves nothing by itself.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterADayIsOpened"
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OpeningADayOffersTheReBalance"
+  Why: the owner, 22 Dec: "I've changed availability of some days, but it doesn't provide an ability to start
+  re-balance procedure to occupy new free slots/days". From today, not from the opened day: on the owner's course
+  a re-balance from 25 Dec moved nothing, and one from 22 Dec put three sessions on it.
+- **TA-opened-ends** (holds) The offer stands until a re-balance is stored, one of its days is kept off again, the
+  step is undone, or the person lets it go; a day opened in the past, on a weekday the plan does not study, or with
+  no open session from today on offers nothing.
+  Pin: `modules/planner/src/features/reschedule/model/opened-offer.test.ts` "a day opened for study offers the course whose next session is soonest, until a re-balance or the day kept off again"
+
 ## The Days off dialog
 
+- **TA-days-off-list-form** (holds) Days off shows either its list or the form of one entry, never both: a press on a
+  row opens that entry under «Изменение: …», «Отметить дни» opens the form of new days, «Все дни» goes back, and the
+  form of an entry has Remove beside Save.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OpensTheEntryOfItsDay"
+  Why: the owner, 22 Dec: "`edit` icon do some job, but which actually it is not clear". The pencil loaded the entry
+  into a form under the list, often out of view, over whatever was typed there.
+- **TA-days-off-day** (holds) Opened for a day, Days off opens the one entry that covers it to be changed; a day no
+  entry covers opens the form of new days there, and a day two entries cover opens the list.
+  Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const OpensTheEntryOfItsDay"
+  Why: a day's mark in the grid opened the form of a new entry on a day that already had one (22 Dec).
 - **TA-days-off-phone** (holds) At 375 px the Days off dialog never scrolls sideways, however long a day's name: the
-  form's fields take one column, and Add (Save while editing) is the footer's filled action beside Close.
+  form's fields take one column, and the footer's filled action is «Отметить дни» beside Close on the list, Add
+  (Save while changing) beside Cancel in the form.
   Pin: `modules/planner/src/features/plan-settings/ui/DaysOffDialog.stories.tsx` "export const FitsAPhoneWithAddInTheFooter"
   Why: the rows took their whole titles as the least width, and the dialog scrolled 110 px sideways (review, 15 Dec).
 - **TA-switch-row** (holds) A row of Days off shows the entry's name, or its kind when it has none, and under it the

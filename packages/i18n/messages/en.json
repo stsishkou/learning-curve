@@ -1046,6 +1046,22 @@
   "pull_offer_title": "Taken ahead: “{title}”",
   "pull_offer_rebalance": "Reschedule…",
   "pull_offer_rebalance_course": "Reschedule {course}…",
+  "opened_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{days} is open for study again. No session has moved.",
+        "countPlural=*": "{days} are open for study again. No session has moved."
+      }
+    }
+  ],
+  "opened_offer_rebalance": "Reschedule to use the room…",
   "history_following": "Changed from here on: {name}",
   "history_following_stopped": "Stopped repeating: {name}",
   "redo": "Redo",
@@ -2313,6 +2329,11 @@
   "days_off_no_study": "No study",
   "days_off_remove": "Remove {name}",
   "days_off_change": "Change {name}",
+  "days_off_back": "All days",
+  "days_off_remove_one": "Remove",
+  "days_off_opens": "Opens for study: {days}. Sessions stay where they are; after saving you can reschedule to use the room.",
+  "away_day_off_hint": "Each such weekday takes a fifth off its week's hour budget.",
+  "away_study_hint": "Sessions may stay on these days, and new ones may be put on them.",
   "days_off_sessions": "Open sessions on these days: {count}. What happens to them?",
   "days_off_slide": "Slide them past these days",
   "days_off_slide_hint": "Moves {count} sessions, each to the next day its course studies on. The last one ends {after} instead of {before}.",
@@ -2778,6 +2799,22 @@
     }
   ],
   "reschedule_option_unfrozen": "Let this week move too",
+  "reschedule_held": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Nothing moves while {count} session is left as it is.",
+        "countPlural=*": "Nothing moves while {count} sessions are left as they are."
+      }
+    }
+  ],
+  "reschedule_held_move": "Move them too",
   "reschedule_paces": "Where each rhythm ends",
   "reschedule_paces_ends": "Ends",
   "reschedule_paces_in_time": "in time",

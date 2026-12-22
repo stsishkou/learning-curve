@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at 8d3c5d7c. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-22 at 2f5820a8. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -50,6 +50,10 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
   course's own slots, offered as a named repair and never done by itself.
 
 ## Now
+
+- **Nothing moves while a part is left as it is** (22 Dec; RB-frozen-held): the dialog says so and one press asks
+  again with nothing frozen; an opening from days just opened (TA-opened-offer) starts that way (`freeze` on
+  `ReschedulePreset`, `useFreeze(opening)`).
 
 Stages so far:
 
@@ -180,6 +184,10 @@ The stages after stage 5, from before 22 Dec:
 
 ## Lessons
 
+- **A default that leaves sessions in place needs its dead end said.** With this week frozen, a course that ends
+  next week moved nothing: Apply went off and the summary said the plan already did this. The owner read it as
+  "`Finish by` is disabled" (22 Dec). RB-frozen-held says why and gives the way out; measure a new default on a
+  course that lives inside the frozen span, not only on long ones.
 - **To measure the solver on the live plan without storing,** call `services.rebalance.rebalance` from a script run
   with `tsx` from `apps/mcp`, with `localPorts` and `requestFromTool`; the MCP tool itself answers the same but drops
   an ask when a newer one comes, so several asks in parallel lose all but one (22 Dec).

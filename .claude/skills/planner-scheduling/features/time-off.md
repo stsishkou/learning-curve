@@ -1,6 +1,6 @@
 # Time off
 
-Reviewed: 2026-12-15 at bc91cc01. Source of truth:
+Reviewed: 2026-12-22 at 2f5820a8. Source of truth:
 
 - `docs/superpowers/specs/2026-11-29-time-off-design.md`. Its section "Review of 1 December" says what is built; its stages are A to H.
 - `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`: the 14 Dec rulings on time away, and the calls made building them, accepted by the owner on 15 Dec.
@@ -40,6 +40,13 @@ Reviewed: 2026-12-15 at bc91cc01. Source of truth:
   8. "Sessions on a new day off: the planner asks, with "Re-balance from that day" first, beside sliding and leaving them (RB-ask-on-day-off)."
   9. "No "part of a day" kind of time off: a timed busy event already blocks those hours."
 - **15 Dec, the calls of v2:** told "I recommend applying that to all of them", the calendar list's ruling "All decisions should follow best recommended option.", the owner answered "go ahead". So every call of the time-away design stands as recommended, among them that a day set apart earlier is not asked about again (TA-ask-new-days).
+- **22 Dec, after opening 25 Dec for study on the live plan (four saves of one entry):** "Modifications of `Day off`
+  looks not obvious, when I need to add or remove, or change availability for the mentioned day - is not clear, not
+  user friendly, `edit` icon do some job, but which actually it is not clear"; "When user change availability how to
+  start a new re-balance for being clear?"; "I've changed availability of some days, but it doesn't provide an
+  ability to start re-balance procedure to occupy new free slots/days". My calls, not their words: the dialog is a
+  list or a form, never both (TA-days-off-list-form); an opened day is said and offered, never filled unasked
+  (TA-opened-offer).
 
 ## Now
 
@@ -47,6 +54,16 @@ Reviewed: 2026-12-15 at bc91cc01. Source of truth:
 - **The weekly part of stage C is built:** repeats for events.
 - **The list of days is in the domain** (stage A, 6 Dec): an entry has a kind (holiday, off, sick, vacation, note), one day or a range, a name, and optionally the calendars it holds for. `day.save` and `day.remove` store it in `PlanEdits.days`; the plan's own holidays read as entries (`dayEntries`) and can be taken away. `meta.holidays` stays the flat list for every calendar, and `blockedDays(plan, calendar)` adds that calendar's own pause. The rule check, re-balance, free slot, a continued sitting, the reviews and one course's forecast read the pause. The forecast share stretches the work, not the days: a day off with nothing booked before the budget's date, or a pause that keeps its sessions, moves no date; a break whose sessions moved past it moves it by its length, once; a day off while the shortfall is paid puts it off (SC-forecast-worked-hours, third review of 15 Dec).
 - **The Days off dialog** (stage H, 6 Dec) lists the entries by date, folds the past ones away (TA-days-off-order, 15 Dec), and adds, changes or removes one at a time, each as a history step: `DaysOffDialog` in `features/plan-settings`, opened from the ⋮ menu and the command palette. Under its title a row names the kind once and says what the entry does to study, «Можно учиться» or «Без учёбы», with Settings' kinds counted (TA-switch-row, 15 Dec). What it asks before saving is the next line.
+- **A list or a form** (22 Dec; TA-days-off-list-form, TA-days-off-day): a row's press opens its entry alone under
+  «Изменение: …», with Remove beside Save and «Все дни» back; «Отметить дни» in the footer opens the form of new
+  days; a day's mark in the grid opens the entry that covers the day. Each switch says under it what it does
+  (`AwaySwitchFields`, in the event form too). Not seen in a browser yet.
+- **Days opened for study** (22 Dec; TA-opened-said, TA-opened-offer, TA-opened-ends): the form says which days a
+  change opens before it is stored; after it the page (`useOpenedDays`, `openedOffer` in `features/reschedule`) and
+  the head of the Days off list say which days opened and offer Reschedule from today, for the course whose next
+  session is soonest, with nothing frozen. Measured on the live plan (25 Dec opened): from 25 Dec it moves nothing,
+  from today 7 sessions, three of them onto 25 Dec. `planWithDay` now gives the plan with the entry whatever it
+  does to study: before, an entry that stopped keeping study off left the plan as it was.
 - **Asking on save** (stage D, 6 Dec; re-balance first since 14 Dec, ruling 8; RB-ask-on-day-off, TA-ask-event, TA-ask-new-days, TA-ask-fresh): when a change newly keeps study off days with open sessions (`sessionsNewlyBlocked` in `core/slide.ts`), the form asks, in this order: "Re-balance from that day", chosen, each course in turn in the queue order (SC-queue-reads); "Slide them past these days", with its result (how many move, the last end before and after); "Leave them". The re-balance is worked out before anything is stored (`shared/ui/day-off`: `rebalanceAround` asks the host's re-balance for each course with a session there, in the queue order, from the first such day, at the course's pace now, and again towards its deadline when the pace leaves more late than now; `useDayOffAsk` asks after a 300 ms pause and keeps the newest answer). Its cost shows in the hint: sessions moved, each course's end before and after, sessions late, and "What moves" with each move's reason. No room or an error disables it and slide is chosen; a host that cannot re-balance (no `rebalance`) shows only slide and leave. The entry goes as one change, `day.save` with `slide: true`, or `moves` and the `splits` of a session the re-balance put in sittings (TA-ask-sittings), so one Undo takes back the days and what they moved; `events.slide` stays for sliding past days already set. The event form asks the same for a new busy whole day under "Count as busy time" and sends `event.add` with `slide` or `moves`. Chat and MCP have no `moves` of their own to price: the guide tells a model to offer re-balancing first and do it as `day.save`, then `rebalance_calendar` per course. `slideMoves` in `core/slide.ts`: in each calendar with a session on a blocked day, that session and the later ones refill the course's own slots in order, and the days past its end repeat its last week. Reviews, repeats, done sessions and other calendars stay.
 - **Asking everywhere else** (14 Dec, after the review of the branch; TA-ask-without-form, TA-ask-kept-day, TA-ask-import, TA-ask-moves): a change made without a form that newly keeps study off days with open sessions waits in `DayOffAskDialog` (`shared/ui/day-off`) with the same ask: a busy whole day or a day set apart dragged, resized or re-dated (opened on the drop, after the click that ends the drag), a repeat moved, «Можно учиться» turned off, a kind's default in Settings, and «Ещё болею», which no longer slides by itself. The page gates them in `askFirst` (`askedChanges`); a new busy whole day from the event form and the Days off form ask in place and skip it. A day kept from the connected calendar over open sessions opens its form filled in (`drafting.open`, or Days off with `preset`); over none it is kept at once. Import asks once over the picked days. `event.patch`, `event.detach`, `event.following` and `plan.away` carry `slide`, or `moves` and `splits`, when they newly keep study off a day; `withFollow` puts the choice on one change, as moves on the last that can carry it among several. What rides on the change is held by TA-ask-moves and TA-ask-sittings (`refuseMoves`), and a stored re-balance by RB-stays-off-days. A repeating busy whole day in the event form asks about every day of it.
 - **Days named in the grids** (stage H, 6 Dec): `DayMarks` writes, in the week header and the month cell, what each day is set apart for (a pause with its course, a label as a note); the month hatches a day off like the week. The mark opens the Days off dialog at that day, and a free day's header in the week offers the same on hover (`onDayOff`). Checked in stories only, not in the running app.
@@ -96,7 +113,10 @@ The design's build order:
    - The late warning reads the deadline only, not a planned finish.
    - A chat or MCP client re-balances after the days are stored, in two steps of the history; only the planner sends `moves` and `splits` with the days.
    - A group of picked events moved together (`events.move`) never asks: its own `moves` field is the group's.
-4. **F:** sync and export of days off and multi-day events. See [Sync and export](sync-export.md).
+4. **What an opened day does not cover** (22 Dec): a course's pause ended or shortened, study hours widened, a
+   higher budget or day limit in Settings offer nothing; the offer names one course, the rest are ticked by hand;
+   it is kept in the page, so a reload forgets it. Size M.
+5. **F:** sync and export of days off and multi-day events. See [Sync and export](sync-export.md).
 
 ## Trajectory
 
@@ -105,6 +125,10 @@ The design's build order:
 - **Public holidays from a source, ticked by the person** (research, recommendation 5). This comes after A.
 
 ## Lessons
+
+- **A helper that returns the plan unchanged "when nothing blocks" hides the opposite change.** `planWithDay` gave
+  back the same plan for an entry that no longer kept study off, so the days it opened could not be read from it
+  (22 Dec).
 
 - **A follow-up that rides on a change must carry every field of the answer it stores.** The ask kept a re-balance's `moves` and dropped its `splits`, so a split session stayed on the new day off (final review, 15 Dec). A new field of `RebalanceResult` goes into the follow fields, the schema, the guide and `followOf` together.
 - **Google can show a vacation only as an ordinary all-day busy event.** Its out-of-office type is only for the primary calendar and cannot be all-day through the API (google-compatibility research, section 4).

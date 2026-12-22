@@ -1116,6 +1116,22 @@
   "pull_offer_title": "Adelantada: «{title}»",
   "pull_offer_rebalance": "Reprogramar…",
   "pull_offer_rebalance_course": "Reprogramar {course}…",
+  "opened_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{days} vuelve a estar abierto para estudiar. Ninguna sesión se ha movido.",
+        "countPlural=*": "{days} vuelven a estar abiertos para estudiar. Ninguna sesión se ha movido."
+      }
+    }
+  ],
+  "opened_offer_rebalance": "Reprogramar para usarlos…",
   "history_following": "Cambiado desde aquí: {name}",
   "history_following_stopped": "Ya no se repite: {name}",
   "redo": "Rehacer",
@@ -2383,6 +2399,11 @@
   "days_off_no_study": "Sin estudio",
   "days_off_remove": "Quitar: {name}",
   "days_off_change": "Cambiar: {name}",
+  "days_off_back": "Todos los días",
+  "days_off_remove_one": "Quitar",
+  "days_off_opens": "Se abre para estudiar: {days}. Las sesiones se quedan donde están; tras guardar puedes reprogramarlas para usar esos días.",
+  "away_day_off_hint": "Cada día laborable así quita una quinta parte del presupuesto de horas de su semana.",
+  "away_study_hint": "Las sesiones pueden quedarse en estos días y se pueden poner otras nuevas.",
   "days_off_sessions": "Sesiones abiertas en estos días: {count}. ¿Qué hacer con ellas?",
   "days_off_slide": "Desplazarlas tras estos días",
   "days_off_slide_hint": "Mueve {count} sesiones, cada una al siguiente día de estudio de su curso. La última termina el {after} en lugar del {before}.",
@@ -2848,6 +2869,22 @@
     }
   ],
   "reschedule_option_unfrozen": "Mover también esta semana",
+  "reschedule_held": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Nada se mueve mientras {count} sesión se queda como está.",
+        "countPlural=*": "Nada se mueve mientras {count} sesiones se quedan como están."
+      }
+    }
+  ],
+  "reschedule_held_move": "Moverlas también",
   "reschedule_paces": "Cuándo termina con cada cadencia",
   "reschedule_paces_ends": "Termina",
   "reschedule_paces_in_time": "a tiempo",

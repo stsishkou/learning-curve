@@ -877,6 +877,31 @@ export const ThisWeekStays: Story = {
   },
 }
 
+/**
+ * A part left as it is that holds every session the answer would move is said, with one press that lets them move
+ * for this re-balance; what the browser remembers stays.
+ */
+export const NothingMovesWhileThisWeekStays: Story = {
+  args: {
+    rebalance: fn(async (_plan: unknown, request: { freeze?: string | undefined }) =>
+      request.freeze ? { moves: [], report: report({ kept: 3, moved: 0 }) } : result(),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    localStorage.removeItem(FREEZE_KEY)
+    await rebalanceLlm(canvasElement)
+    const held = await body.findByText(m.reschedule_held({ count: 3 }))
+    // The dialog fades in.
+    await waitFor(() => expect(held).toBeVisible())
+    await expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeDisabled()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_held_move() }))
+    await waitFor(() => expect(body.getByRole('button', { name: m.reschedule_apply() })).toBeEnabled())
+    await expect(body.queryByText(m.reschedule_held({ count: 3 }))).toBeNull()
+    await expect(localStorage.getItem(FREEZE_KEY)).toBeNull()
+  },
+}
+
 const slideOffer = {
   kind: 'slide' as const,
   request: {
