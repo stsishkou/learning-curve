@@ -73,7 +73,7 @@ import {
   DoneMark,
   MissedMark,
   WaitingMark,
-  moveCauseText,
+  moveCauseNote,
   OTHER_BUSY,
   OTHER_FREE,
   otherStyle,
@@ -1881,7 +1881,7 @@ export function WeekGrid({
                 {[...(proposed ?? [])].flatMap(([uid, was]) => {
                   const event = startOfDay(was.s) === d ? plan.events.find((e) => e.uid === uid) : undefined
                   if (!event) return []
-                  const why = was.cause && was.cause !== 'pace' ? moveCauseText(was.cause) : null
+                  const why = moveCauseNote(was.cause)
                   const place = {
                     ...calendarColor(colorOf(event.calendar)),
                     top: ((was.s - d) / HOUR - minH) * hourHeight + 1,

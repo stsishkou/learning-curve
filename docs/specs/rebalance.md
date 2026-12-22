@@ -203,10 +203,26 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-all-or-nothing** (holds) While any session finds no room, nothing is offered to store.
   Pin: `packages/plan-domain/src/rebalance/change.test.ts` "is nothing while a session finds no room"
   Why: the rest would move around that session and leave it on top of whatever took its place.
-- **RB-why-moved** (holds) Each moved session says why it moved: past, not a study day, day off, outside hours, slot
-  taken, or pace.
+- **RB-why-moved** (holds) Each moved session whose slot was at fault says the fault: past, not a study day, day off,
+  outside hours, or slot taken.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "sessions left on a weekend go to the study days, and each says why it moved"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "says what is wrong with the slot a session has"
+- **RB-why-put-back** (holds) Each moved session whose slot was sound says the first thing that would break were it
+  put back on its day alone, in this order:
+  1. the order of its course, when a neighbour moved past its day or onto it;
+  2. the day has no room for it beside the other courses' sessions;
+  3. the week has no budget for it beside the other courses' sessions, unless weeks may go over the budget;
+  4. it would be after its date, and is before it now;
+  5. its week would be heavier than the heaviest week;
+  6. its day would hold more of its course than the course's heaviest day;
+  7. nothing: it went earlier in a course that stays behind its date, to end sooner; or else for the rhythm.
+  Pin: `packages/plan-domain/src/rebalance/why.test.ts` "a moved session says what would break were it put back alone: the room first, then an aim"
+  Why: one word for every move, "pace", explained none (owner, 22 Dec: "not clear"); a reason found by undoing the
+  move is true by construction.
+- **RB-why-follows** (holds) A session that moved only for the order of its course takes the reason of the neighbour
+  it follows when that is the date, the earliest finish or the rhythm, and says the order otherwise.
+  Pin: `packages/plan-domain/src/rebalance/why.test.ts` "a moved session says what would break were it put back alone: the room first, then an aim"
+  Why: those three are true of the whole course; "its day is full" is true of the first session of a run only.
 
 - **RB-gain** (holds) The dialog leads with what the re-balance buys against the plan as it stands: the days the
   finish moves by, how the heaviest week changes, and whether anything stops being late.

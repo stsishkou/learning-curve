@@ -13,6 +13,7 @@ export { gainOf, type RebalanceGain } from './gain'
 export { courseRequest, coursesOf, currentRhythm, nearestRhythm, parseRebalanceRequest } from './request'
 export {
   RHYTHMS,
+  soundSlot,
   type CourseReport,
   type MoveCause,
   type RebalanceAnswer,
@@ -25,6 +26,7 @@ export {
   type RebalanceResult,
   type RebalanceTarget,
   type RoomWeek,
+  type SlotFault,
 } from './types'
 export type { SessionSplit } from '../core/changes'
 export { MAX_SESSIONS, planRebalance } from './plan'

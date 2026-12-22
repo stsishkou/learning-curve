@@ -41,11 +41,37 @@ export interface RebalanceRequest {
   also?: RebalanceCourse[] | undefined
 }
 
+/** What is wrong with the slot a session has: not a study day, a day off, outside the study hours, taken, past */
+export type SlotFault = 'not-study-day' | 'day-off' | 'outside-hours' | 'taken' | 'past'
+
 /**
- * Why a session left the slot it had: the slot is on a weekday that is not a study day, on a day off, outside the
- * study hours, under something else, already past, or, with nothing wrong with the slot, the pace asked for it
+ * Why a session left the slot it had: a fault of the slot, or, the slot being sound, what would break were the
+ * session put back on its day alone. `order`: it would stand out of its course's order. `day-full`, `week-full`: the
+ * day or the week has no room for it now. `in-time`: it would be after its date. `lighter-week`, `lighter-day`: the
+ * week or the day would be the heaviest. `sooner`: nothing would break, and the course, which cannot meet its date,
+ * ends earlier for the move. `pace`: nothing would break, the rhythm asked for the move.
  */
-export type MoveCause = 'not-study-day' | 'day-off' | 'outside-hours' | 'taken' | 'past' | 'pace'
+export type MoveCause =
+  | SlotFault
+  | 'order'
+  | 'day-full'
+  | 'week-full'
+  | 'in-time'
+  | 'lighter-week'
+  | 'lighter-day'
+  | 'sooner'
+  | 'pace'
+
+const FAULTS: ReadonlySet<MoveCause> = new Set<SlotFault>([
+  'not-study-day',
+  'day-off',
+  'outside-hours',
+  'taken',
+  'past',
+])
+
+/** True when a moved session's slot had nothing wrong with it. */
+export const soundSlot = (cause: MoveCause): boolean => !FAULTS.has(cause)
 
 /** A binding fact behind the result, for the report to put in plain words */
 export type RebalanceReason =

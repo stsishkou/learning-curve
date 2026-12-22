@@ -5,7 +5,7 @@ import type { MoveCause } from '@lc/plan-domain/rebalance'
 import { calendarColor, Dot } from '@lc/ui'
 import { useEffect, useId, useRef } from 'react'
 
-import { moveCauseText } from '../move-cause'
+import { moveCauseNote } from '../move-cause'
 import { changeText, slotText } from '../PlanDiffList'
 import type { ChangeGroup, ChangeRow } from './rows'
 
@@ -95,7 +95,7 @@ export function ChangeList({ groups, before, after, causes, lit, onLight, onChoo
           <ul className="grid min-w-0 gap-0.5">
             {group.rows.map((row) => {
               const cause = causes?.[row.uid]
-              const why = cause && cause !== 'pace' ? moveCauseText(cause) : null
+              const why = moveCauseNote(cause)
               const body = (
                 <>
                   <Dot className="size-2 -translate-y-px" />

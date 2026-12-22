@@ -3,6 +3,7 @@ import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { PlanEvent, SessionMove } from '../core/types'
 import type { Room } from './room'
 import type { RebalanceReason, RebalanceReport, RebalanceRequest } from './types'
+import { whyMoved } from './why'
 
 export interface ReportInput {
   request: RebalanceRequest
@@ -145,13 +146,27 @@ export function reportOf(input: ReportInput): RebalanceReport {
       used: round(perWeek.get(week) ?? 0),
     }))
 
+  const peakWeek = weeks.reduce((peak, w) => Math.max(peak, w.hours), 0)
+  const peakDay = [...perDay.values()].reduce((peak, h) => Math.max(peak, h), 0)
+  const whys = whyMoved({
+    room,
+    sessions,
+    slots,
+    all,
+    dayOf,
+    overBudget: request.overBudget,
+    peakWeek,
+    peakDay,
+    behind: late > 0,
+  })
+
   return {
     finish,
     finishBefore: last ? dayOf(last.start) : null,
     deadline,
-    peakWeek: round(weeks.reduce((peak, w) => Math.max(peak, w.hours), 0)),
+    peakWeek: round(peakWeek),
     peakWeekBefore: round(peakWeekBefore),
-    peakDay: round([...perDay.values()].reduce((peak, h) => Math.max(peak, h), 0)),
+    peakDay: round(peakDay),
     overWeeks,
     moved: moves.length + (input.split?.length ?? 0),
     late,
@@ -160,7 +175,10 @@ export function reportOf(input: ReportInput): RebalanceReport {
     provenBest,
     reasons,
     causes: Object.fromEntries(
-      [...moves, ...(input.split ?? []).map((s) => s.session)].map(({ uid }) => [uid, room.causes.get(uid) ?? 'pace']),
+      [...moves, ...(input.split ?? []).map((s) => s.session)].map(({ uid }) => [
+        uid,
+        room.causes.get(uid) ?? whys.get(uid) ?? 'pace',
+      ]),
     ),
     weeks: roomWeeks,
   }

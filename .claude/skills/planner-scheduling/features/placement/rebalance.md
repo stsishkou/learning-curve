@@ -83,6 +83,8 @@ Stages so far:
 - **Limits that repeat** (22 Dec, R1): a level stops at 1,000 nodes and keeps its best (RB-work-limit); the clock,
   10 s, is a guard, and a level it stops is dropped with those after it (RB-clock-guard). The request that gave two
   answers is now proven best, the same on every ask.
+- **A cause found by undoing the move** (22 Dec, R1): `why.ts` puts each moved session with a sound slot back on
+  its day alone and names what breaks first (RB-why-put-back); rows and ghosts leave out the rhythm and the order.
 
 ## Rules that hold
 
@@ -97,8 +99,9 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 - **A. Fewer levels that stop at all.** The counted stop is built (Now); left of the 22 Dec ask: drop the day
   columns past each session's latest day (K3), so the hardest request takes less than its 9.5 s, and a way to
   look longer when a limit stopped a level (ruling 5). Size S–M.
-- **B. Every move says "pace".** 85 of 85 in the measured runs. Put each moved session back alone and name the first
-  row or level that breaks (K2); say the request back and what gave way (N6). Size S–M.
+- **B. A follower does not name what it follows.** Each move now has a true cause (Now), but most moves of a big
+  re-balance say `order`. Name the session a run follows; say the request back above the answer, with what gave way
+  (K2's second half, N6); an inspector for a session that did not move (F 6). Size S–M.
 - **C. Days inside a week are uneven.** An unmet date packs Monday to Wednesday, three a day, beside empty days:
   `Pd` is one minimised maximum below the rhythm. Count the days at three sessions, then at two, and minimise the
   counts in that order (K4, in place of N2's tangent rows); positions in a week by apportionment. Size S–M.

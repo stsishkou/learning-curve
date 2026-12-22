@@ -8,7 +8,7 @@ import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { coursesOf } from './request'
-import type { MoveCause, RebalanceRequest } from './types'
+import type { RebalanceRequest, SlotFault } from './types'
 
 const MINUTE = 60_000
 export const HALF_HOUR = 30 * MINUTE
@@ -58,7 +58,7 @@ export interface Room {
    */
   own: Map<string, { day: string; start: number; end: number; outside: boolean }>
   /** What is wrong with a moving session's current slot, by uid; a session whose slot is sound is not listed */
-  causes: Map<string, MoveCause>
+  causes: Map<string, SlotFault>
 }
 
 /** True when `count` slots of the list follow each other without a gap. */
@@ -169,7 +169,7 @@ export function roomOf(
   }
 
   const own: Room['own'] = new Map()
-  const causes = new Map<string, MoveCause>()
+  const causes = new Map<string, SlotFault>()
   for (const e of sessions) {
     const start = parseLocal(e.start)
     const stop = parseLocal(e.end)

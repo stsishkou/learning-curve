@@ -94,8 +94,8 @@ in [rebalance.md](rebalance.md); the look of outcomes and red is in [look.md](lo
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const APreviewKeepsItsPriceInSight"
   Why: the block under the resting pointer lit at once and scrolled the list, price and all, out of sight (final
   review, 15 Dec).
-- **PV-ghost-cause** (holds) A ghost names where its session goes and, when the cause is not pace, why it left; pace
-  is said once in the price.
+- **PV-ghost-cause** (holds) A ghost names where its session goes and why it left, unless the cause is the rhythm or
+  the order of its course, which most moves share; the rhythm is said once in the price.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALitMoveIsJoinedToItsGhost"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const NothingLitNoLine"
 

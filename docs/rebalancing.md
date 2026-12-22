@@ -550,9 +550,33 @@ yet the finish is the same day, no week gets lighter, nothing stops being late a
 pace. `change`: anything else, with the days the finish moves by and the hours the heaviest week changes by. A
 re-balance that gains nothing can still be applied, but Apply is not the dialog's leading button then.
 
-A cause is what was wrong with the slot the session had: `past`, `not-study-day`, `day-off`, `outside-hours` or
-`taken`. A session whose slot was sound moved for the `pace`: the rhythm or the deadline asked for another day. The
-dialog shows the cause under each row of "What moves".
+A cause is first what was wrong with the slot the session had: `past`, `not-study-day`, `day-off`, `outside-hours`
+or `taken` (RB-why-moved).
+
+A session whose slot was sound gets its cause from a test, not from the solver (RB-why-put-back, `why.ts`): the
+session is put back on its old day alone, everything else as the re-balance has it, and the first thing that breaks
+is the cause. The levels of the program share one solution, so "the level that moved it" has no answer; "what goes
+wrong if the move is undone" always has one, and anyone can check it on the calendar.
+
+| Cause | What would break |
+|---|---|
+| `order` | a neighbour of its course moved past its day or onto it, for a reason of its own |
+| `day-full` | the other courses' sessions leave the day no room for it |
+| `week-full` | the other courses' sessions leave the week no budget for it |
+| `in-time` | it would be after its date |
+| `lighter-week` | its week would be the heaviest |
+| `lighter-day` | its day would hold more of the course than any other |
+| `sooner` | nothing; it went earlier in a course that cannot meet its date |
+| `pace` | nothing; the rhythm asked for another day |
+
+A session that only follows a neighbour takes the neighbour's cause when that is `in-time`, `sooner` or `pace`,
+which are true of the whole course, and `order` otherwise: "its day is full" is true of the first session of a run
+and false of the ones behind it. A day or a week counts as full only by what the other courses put there, since the
+course's own sessions slide along one another. The dialog shows the cause under each row of "What moves"; a row of
+the list of changes and a ghost on the grid leave out `pace` and `order`, which most moves share.
+
+On the owner's plan (22 Dec) the 85 moves of three courses towards dates they cannot meet, all "pace" before, read:
+50 order, 20 sooner, 10 pace, 4 lighter week, 2 day full. A change of rhythm reads as pace throughout, which it is.
 
 At a rhythm, the deadline is not an aim, but `late` still counts the sessions that land after it.
 
