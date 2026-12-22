@@ -244,7 +244,14 @@ placements that are valid.
   before the deadline, far finer than a day. The rhythm starts at the course's first session here too. It keeps
   to the budget whenever that still finishes in time, even when going over is allowed, since going over serves only
   to be in time. When even the earliest placement cannot finish in time,
-  the targets are that placement, as nothing finishes sooner.
+  the targets are that placement, as nothing finishes sooner, with each week's sessions spread over that week's
+  days (RB-even-when-late, `spreadInWeeks`). The earliest placement fills a week from Monday until the budget is
+  used up, so on the owner's plan a course read `12... 1211. 1211.` week by week: three sessions on a day beside
+  empty days. Spread, the `j`-th of a week's `k` sessions aims at the middle of its share of the days,
+  `(2j − 1) / 2k` of the way along, and takes the first day from there with room: the same course reads
+  `1.1.1 11111 11111`. Every week keeps its sessions, so no week gets heavier and no session becomes late that was
+  not; the last week is left as it is, so the course ends on the same day. A week with a sitting, with a session
+  kept outside the study hours, or whose sessions do not all fit when spread, is left as it is.
 
 A session the rhythm cannot place has no target, and the rhythm costs nothing for it.
 

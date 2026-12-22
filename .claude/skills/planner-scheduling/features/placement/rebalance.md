@@ -85,6 +85,8 @@ Stages so far:
   answers is now proven best, the same on every ask.
 - **A cause found by undoing the move** (22 Dec, R1): `why.ts` puts each moved session with a sound slot back on
   its day alone and names what breaks first (RB-why-put-back); rows and ghosts leave out the rhythm and the order.
+- **Even weeks when a date cannot be met** (22 Dec, R2): the targets are the earliest placement with each week's
+  sessions spread over its days, the last week as it is (RB-even-when-late, `spreadInWeeks`).
 
 ## Rules that hold
 
@@ -102,9 +104,9 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 - **B. A follower does not name what it follows.** Each move now has a true cause (Now), but most moves of a big
   re-balance say `order`. Name the session a run follows; say the request back above the answer, with what gave way
   (K2's second half, N6); an inspector for a session that did not move (F 6). Size S–M.
-- **C. Days inside a week are uneven.** An unmet date packs Monday to Wednesday, three a day, beside empty days:
-  `Pd` is one minimised maximum below the rhythm. Count the days at three sessions, then at two, and minimise the
-  counts in that order (K4, in place of N2's tangent rows); positions in a week by apportionment. Size S–M.
+- **C. Even days where a date is met.** A date that cannot be met is spread week by week (Now). Not built:
+  K4's counting levels. Measured 22 Dec: three courses that meet one date hold 0 or 1 session a day each, already
+  even, so the levels wait for a plan that shows uneven days there. Size S–M.
 - **D. No dense mode asked for on purpose.** Dense appears only when a date is missed. Two shapes, Even and Dense,
   Dense being `earliestDays` in queue order with each day's load shown before Apply (N3, rulings 1 and 3); the limits
   that may give way as ticks of one request in a stated order, not four what-ifs (N4, ruling 2). Size M each.

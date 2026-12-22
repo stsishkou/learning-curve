@@ -86,6 +86,12 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   deadline. It keeps to the budget whenever that still ends in time.
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "towards a deadline it is the slowest rhythm that still ends before it"
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "towards a deadline the budget holds whenever that still ends in time, even where going over is allowed"
+- **RB-even-when-late** (holds) Towards a deadline no placement can meet, the course aims at its earliest placement
+  with each week's sessions spread evenly over that week's days. Every week keeps its sessions, and the last week
+  stays as it is, so the course ends on the same day.
+  Pin: `packages/plan-domain/src/rebalance/model.test.ts` "towards a deadline nothing can meet, it is the earliest placement, each week but the last spread over its days"
+  Why: the earliest placement fills each week from Monday, three sessions on a day beside empty days (owner, 22 Dec:
+  "events doesn't have uniform distribution").
 - **RB-aims-deadline** (holds) Towards a deadline, the aims are met in this order:
   1. the fewest sessions left out;
   2. the fewest late;

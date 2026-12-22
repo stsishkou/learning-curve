@@ -157,9 +157,39 @@ describe('targetDays', () => {
     expect(targetDays(split, hours(4), request({ overBudget: true }))).toEqual(within)
   })
 
-  test('towards a deadline nothing can meet, it is the earliest placement', () => {
+  test('towards a deadline nothing can meet, it is the earliest placement, each week but the last spread over its days', () => {
     const due: Room = { ...plainRoom(10), deadline: '2027-01-05' }
     expect(targetDays(due, hours(4), request())).toEqual(earliestDays(due, hours(4), request()))
+    // Two weeks of five days, three hours of budget in the first: three sessions there, the other two after it.
+    const weeks: Room = {
+      ...plainRoom(10, (d) => (d.index > 5 ? { ...d, week: '2027-01-11' } : d)),
+      weeks: new Map([
+        ['2027-01-04', { left: 3, fixed: 0 }],
+        ['2027-01-11', { left: 100, fixed: 0 }],
+      ]),
+      deadline: '2027-01-05',
+    }
+    expect(earliestDays(weeks, hours(5), request())).toEqual([1, 1, 1, 6, 6])
+    expect(targetDays(weeks, hours(5), request())).toEqual([1, 3, 5, 6, 6])
+    // A day without room is passed over; a week whose sessions cannot all be spread stays as it was.
+    const tight = (cap: (index: number) => number): Room => ({
+      ...weeks,
+      days: weeks.days.map((d) => ({ ...d, cap: cap(d.index) })),
+    })
+    expect(
+      targetDays(
+        tight((i) => (i === 3 ? 0 : 3)),
+        hours(5),
+        request(),
+      ),
+    ).toEqual([1, 4, 5, 6, 6])
+    expect(
+      targetDays(
+        tight((i) => (i > 1 && i < 6 ? 0 : 3)),
+        hours(5),
+        request(),
+      ),
+    ).toEqual([1, 1, 1, 6, 6])
   })
 })
 

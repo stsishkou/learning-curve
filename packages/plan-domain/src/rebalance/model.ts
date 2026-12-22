@@ -124,6 +124,72 @@ export const earliestDays = (
 ): (number | null)[] => rhythmDays(room, sessions, request, 0, 0, taken, joined)
 
 /**
+ * The earliest placement with each week's sessions spread over that week's days: the `j`-th of `k` sessions aims at
+ * the middle of its share of the days, `(2j − 1) / 2k` of the way along, and takes the first day from there where it
+ * fits. Every week keeps its sessions, so no week gets heavier and the course ends in the same week; the last week
+ * is left as it is, so the course ends on the same day. A week with a sitting or a session kept outside the study
+ * hours, or one whose sessions do not all fit when spread, is left as it is too.
+ */
+function spreadInWeeks(
+  room: Room,
+  sessions: PlanEvent[],
+  earliest: (number | null)[],
+  taken: Taken,
+  joined: Joined,
+): (number | null)[] {
+  const byIndex = new Map(room.days.map((d) => [d.index, d]))
+  const weekOf = (index: number | null | undefined) =>
+    typeof index === 'number' ? byIndex.get(index)?.week : undefined
+  const lastWeek = weekOf(earliest.findLast((index) => index !== null))
+  const out = [...earliest]
+  const used = new Map(taken.used)
+  const labs = new Set(taken.labs)
+  let from = 0
+  while (from < sessions.length) {
+    const week = weekOf(earliest[from])
+    // A session without a day stands alone, so the sessions after it are still looked at one by one.
+    const start = from
+    const other = earliest.findIndex((index, k) => k > start && (week === undefined || weekOf(index) !== week))
+    const to = other === -1 ? sessions.length : other
+    const group = sessions.slice(from, to)
+    const days = room.days.filter((d) => d.week === week)
+    const plain = group.every((e) => !joined.has(e.uid) && room.own.get(e.uid)?.outside !== true)
+    const spread: number[] = []
+    if (week !== undefined && week !== lastWeek && plain && days.length > 1) {
+      const held = new Map(used)
+      const labbed = new Set(labs)
+      let previous = 0
+      for (const [j, e] of group.entries()) {
+        const aim = Math.floor(((2 * j + 1) * days.length) / (2 * group.length))
+        const at = days.findIndex(
+          (d, k) =>
+            k >= Math.max(aim, previous) &&
+            (e.kind !== 'lab' || (d.lab && !labbed.has(d.index))) &&
+            (held.get(d.index) ?? 0) + roomOf(e) <= d.cap + EPSILON,
+        )
+        const day = days[at]
+        if (!day) break
+        previous = at
+        held.set(day.index, (held.get(day.index) ?? 0) + roomOf(e))
+        if (e.kind === 'lab') labbed.add(day.index)
+        spread.push(day.index)
+      }
+    }
+    for (const [j, e] of group.entries()) {
+      const index = spread.length === group.length ? (spread[j] ?? null) : (earliest[from + j] ?? null)
+      out[from + j] = index
+      if (index === null) continue
+      if (!(room.own.get(e.uid)?.outside === true && room.own.get(e.uid)?.day === byIndex.get(index)?.day)) {
+        used.set(index, (used.get(index) ?? 0) + roomOf(e))
+      }
+      if (e.kind === 'lab') labs.add(index)
+    }
+    from = to
+  }
+  return out
+}
+
+/**
  * The study day each session aims at (its index), null for a session the rhythm cannot place.
  *
  * - At a rhythm: the rhythm asked for, from the course's first session: one every `1 / perDay` study days. A
@@ -131,7 +197,8 @@ export const earliestDays = (
  * - Towards a deadline: the slowest such rhythm that still has every session before the deadline, found by halving
  *   the gap. It starts at the course's first session too. It keeps to the budget whenever that still finishes in
  *   time, as going over serves only to be in time. When even the earliest placement cannot finish in time, the
- *   targets are that placement, as nothing finishes sooner.
+ *   targets are that placement with each week's sessions spread over its days (`spreadInWeeks`): nothing finishes
+ *   sooner, and a week that must hold five sessions need not hold three of them on Monday.
  */
 export function targetDays(
   room: Room,
@@ -158,7 +225,7 @@ export function targetDays(
   const within = { ...request, overBudget: false }
   const rules = inTime(earliestOf(within)) ? within : request
   const earliest = earliestOf(rules)
-  if (!inTime(earliest)) return earliest
+  if (!inTime(earliest)) return spreadInWeeks(room, sessions, earliest, taken, joined)
   if (!inTime(rhythm(rules, 0, anchor))) return earliest
   let slowest = 0
   let tooSlow = Math.max(1, room.days.filter((d) => d.day < deadline).length)
