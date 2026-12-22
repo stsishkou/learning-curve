@@ -111,7 +111,8 @@ export const FrameStaysInView: Story = {
 
 /**
  * What scrolls under the title row and the button row is hidden by them: the rows meet the frame's edges, so no strip
- * of scrolled content shows above the title or below the buttons, and the buttons sit on the frame's bottom.
+ * of scrolled content shows above the title or below the buttons, and the buttons sit on the frame's bottom. A row is
+ * marked with a line only while something is under it: at the end of the body the button row has none.
  */
 export const RowsCoverWhatScrollsUnder: Story = {
   args: { ...long },
@@ -127,6 +128,10 @@ export const RowsCoverWhatScrollsUnder: Story = {
     await expect(document.elementFromPoint(x, inner.bottom - 2)?.closest('[data-modal-foot]')).not.toBeNull()
     const foot = dlg.querySelector('[data-modal-foot]')?.getBoundingClientRect()
     await expect(Math.abs((foot?.bottom ?? 0) - inner.bottom)).toBeLessThan(1)
+    const over = (row: string) => dlg.querySelector(`[data-modal-${row}]`)?.hasAttribute('data-over')
+    await waitFor(() => expect([over('head'), over('foot')]).toEqual([true, true]))
+    body.scrollTo({ top: body.scrollHeight, behavior: 'instant' })
+    await waitFor(() => expect([over('head'), over('foot')]).toEqual([true, false]))
   },
 }
 

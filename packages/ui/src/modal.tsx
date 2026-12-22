@@ -5,14 +5,14 @@ import { X } from './icons'
 const TITLE = 'mb-1 text-[18px]/[1.3] font-semibold'
 const META = 'flex flex-wrap items-center gap-2 text-[13.5px] text-muted'
 // The button row stays in view at the bottom of a dialog that scrolls. It reaches over the padding of the dialog's
-// body (22px across, 20px below), so it has to be the body's last element; its top fades in, so that what scrolls
-// under it fades out instead of being cut, and a dialog that does not scroll looks as it would without it.
-const FOOT =
-  'sticky bottom-0 z-10 -mx-[22px] mt-1.5 -mb-5 flex flex-wrap justify-end gap-2 bg-[linear-gradient(to_bottom,transparent,var(--surface)_12px)] px-[22px] pt-3 pb-5'
+// body (22px across, 20px below), so it has to be the body's last element. While something is scrolled under it
+// (`data-over`), a line and a shadow mark its edge: a faded edge let half a row and a list's frame show through right
+// above the buttons. A dialog that does not scroll looks as it would without it.
+const OVER = 'border-transparent bg-surface data-over:border-line'
+const FOOT = `sticky bottom-0 z-10 -mx-[22px] mt-1.5 -mb-5 flex flex-wrap justify-end gap-2 border-t ${OVER} px-[22px] pt-3 pb-5 data-over:shadow-[0_-10px_14px_-12px_rgb(10_16_30/0.28)]`
 // Its mirror at the top, for a heading row that stays in view: the body's first element, reaching over the padding
-// above (20px), its lower edge fading.
-const HEAD =
-  'sticky top-0 z-10 -mx-[22px] -mt-5 bg-[linear-gradient(to_top,transparent,var(--surface)_12px)] px-[22px] pt-5 pb-3'
+// above (20px), its lower edge marked the same way.
+const HEAD = `sticky top-0 z-10 -mx-[22px] -mt-5 border-b ${OVER} px-[22px] pt-5 pb-3 data-over:shadow-[0_10px_14px_-12px_rgb(10_16_30/0.28)]`
 // On a phone the title and the × keep the first line, and the actions take a line of their own under them.
 const ACTIONS = 'flex items-start gap-2 empty:hidden max-md:order-last max-md:basis-full max-md:flex-wrap'
 // On a phone every button and link is a 44 px target, a group or a line of text takes a row of its own, and the
@@ -86,7 +86,7 @@ function placeBeside(dlg: HTMLDialogElement, target: Element | null) {
 /**
  * Pads the dialog body's scrolling by the rows that stick to its top and bottom (the head and the footer), as the theme
  * pads the page by its sticky bars: a control reached with Tab is scrolled clear of them. Without it, a control half
- * under a row counts as in view and stays there.
+ * under a row counts as in view and stays there. It also marks each row that has something scrolled under it.
  */
 function padStickyRows(dlg: HTMLDialogElement) {
   const body = dlg.querySelector<HTMLElement>('[data-modal-scroll]')
@@ -95,6 +95,8 @@ function padStickyRows(dlg: HTMLDialogElement) {
   if (!body) return
   body.style.scrollPaddingTop = `${head?.offsetHeight ?? 0}px`
   body.style.scrollPaddingBottom = `${foot?.offsetHeight ?? 0}px`
+  head?.toggleAttribute('data-over', body.scrollTop > 0)
+  foot?.toggleAttribute('data-over', body.scrollTop + body.clientHeight < body.scrollHeight - 1)
 }
 
 const SIZE = {
