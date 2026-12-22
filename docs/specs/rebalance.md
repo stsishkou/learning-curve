@@ -127,10 +127,17 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 - **RB-floor-skipped** (holds) A level whose terms cannot go below 0 and whose best so far is already 0 is held at 0
   without a solve.
   Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "holds a level already at its floor without a solve, bound all the same"
-- **RB-time-limit** (holds) Each level has 2 seconds. A level stopped at its limit keeps the best it found, and the
-  result says it is not proven best.
-  Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "gives every level two seconds unless told otherwise"
-  Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "keeps the best found at the time limit, but not as proven best, with the largest gap"
+- **RB-work-limit** (holds) Each level searches at most 1,000 nodes. A level stopped at that count keeps the best it
+  found, and the result says it is not proven best.
+  Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "keeps the best found at the count of nodes, but not as proven best, with the largest gap"
+  Pin: `packages/plan-data/src/highs/solver.test.ts` "a search cut at a count of nodes says so, and gives the same answer twice"
+  Why: a count cuts the search at the same step on every run; a clock does not (owner, 22 Dec: "not clear and stable").
+- **RB-clock-guard** (holds) Each level has 10 seconds. A level the clock stops is dropped and no level after it is
+  solved: the answer is that of the levels before it, or the start when it was the first, and the result says it is
+  not proven best.
+  Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "drops a level the clock stopped and solves none after it: the answer is that of the levels before"
+  Pin: `packages/plan-domain/src/rebalance/lp.test.ts` "gives every level a count of nodes, and ten seconds as a guard, unless told otherwise"
+  Why: where the clock cuts depends on the machine, so what it cut is not the answer to the question.
 
 ## Time of day
 
@@ -186,7 +193,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 
 - **RB-stable** (holds) Asking the same again moves nothing, and the same question gives the same answer.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "asking again moves nothing, and the same answer comes twice"
-  Yields to: RB-time-limit
+  Yields to: RB-clock-guard
 - **RB-one-step** (holds) The moves and sittings of every course are stored as one `events.move` with reason
   `rebalance`, so one Undo takes them all back; an answer that only splits stores one with no moves, and the update
   schema takes it as the parser does.

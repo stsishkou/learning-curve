@@ -364,11 +364,24 @@ A level with no terms (going over, when it is not allowed) is skipped.
 Each level's bound is its best value plus `10⁻⁶ · max(1, |value|)`. Without that slack, a value that the solver
 met within its own tolerance would make the next level infeasible.
 
-**Time.** Each level has **2 seconds**. It starts from the solution of the level before it. Level 1 starts from
-the targets, or from the earliest placement when the targets leave out a session it can place. That start meets
-every bound so far, so a level stopped by its time limit always keeps a solution at least as good as the start.
-The result is then marked as not proven best, with the largest gap the solver reported. If a later level fails
-outright, the result of the levels before it stands, also marked as not proven.
+**Limits.** Each level starts from the solution of the level before it. Level 1 starts from the targets, or from
+the earliest placement when the targets leave out a session it can place. That start meets every bound so far.
+
+- **A count of nodes, 1,000 a level** (RB-work-limit). HiGHS is deterministic, so a search cut at a counted step
+  stops at the same solution on every run and every machine. A level stopped there keeps the best it found, at
+  least as good as its start.
+- **A clock, 10 seconds a level, as a guard** (RB-clock-guard). Where the clock cuts depends on how fast the
+  machine was, so a level it stops is dropped, and no level after it is solved: the answer is that of the levels
+  before it, which is again the same on every run.
+
+Either way the result is marked as not proven best, with the largest gap the solver reported. If a later level
+fails outright, the result of the levels before it stands, also marked as not proven.
+
+Until 22 December the only limit was a clock of 2 seconds, and a stopped level kept what it had. On the owner's
+plan, three courses towards dates they cannot meet gave two answers that differed in 11 sessions: one level needs
+3.5 s, all of it at the first node of the search, and the clock cut it at a different point each time. With the
+guard that request is proven best in about 9.5 s, with 10 sessions late where the stopped search left 11 or 14
+(`docs/rebalance-creative-approaches-research.md`, K1).
 
 ## Step 3: what time
 
@@ -524,7 +537,7 @@ because the long windows are taken stays whole and late, and the reasons name wh
 | `overWeeks` | each week over the budget, with how far over |
 | `moved`, `late`, `unplaced` | sessions that move, that land on or after the deadline, that found no room |
 | `lateBefore` | sessions that stand on or after the deadline now |
-| `provenBest` | false when a level stopped at its time limit, or a later level failed |
+| `provenBest` | false when a level stopped at a limit, or a later level failed |
 | `reasons` | the facts that bound the result |
 | `causes` | for each moved session, by uid, why it left its slot |
 | `weeks` | each week up to the finish: the budget left (`left`), the hours its study days hold (`free`) and the hours the course takes there after the re-balance (`used`); the preview's room and binding read it |
@@ -555,7 +568,7 @@ The reasons, and when each one appears:
 | `late` | sessions land on or after the deadline | "Fits … of … sessions before …: a later deadline, wider study hours, going over the budget or starting the course sooner with Move would help." |
 | `no-lab-block` | a lab is left out and no study day has two free hours in a row | "“…” needs two free hours in a row, and the study hours have none." |
 | `limit` | other sessions find no room within the year | "Some sessions find no room within a year: widen the study hours or allow going over the budget." |
-| `not-proven` | a level stopped at its time limit | "The search stopped at its time limit, so a better placement may exist." |
+| `not-proven` | a level stopped at a limit | "The search stopped at its limit, so a better placement may exist." |
 
 While any session is without room, nothing is offered to store: `rebalanceChange` gives no change, so the
 dialog's Apply stays off and the MCP tool's `update` is null. Storing the rest would move them around that session
@@ -611,14 +624,17 @@ RB-gentlest, RB-rhythm, RB-no-crunch and RB-stable.
   deadline holds it whole and the answer without sittings leaves it out or late; sessions are never merged. Catch
   up's options work with lengths.
 - **Reviews and finished sessions stay**, and so do sessions before the first day.
-- **2 seconds a level.** On this repository's plan, HF LLM (35 sessions) is proven best at every rhythm and towards
-  every deadline tried, from 17 February to 31 May, each in 1.5 s or less in all. A larger or more crowded course
-  can still stop a level at its limit: the result is valid and the dialog says it may not be the best. Four courses
-  together, 111 sessions, take about 0.3 s ([Several courses](#several-courses)).
+- **A long wait in the worst case.** On this repository's plan, HF LLM (35 sessions) is proven best at every rhythm
+  and towards every deadline tried, from 17 February to 31 May, each in 1.5 s or less in all, and four courses
+  together, 111 sessions, take about 0.3 s ([Several courses](#several-courses)). Three courses towards dates they
+  cannot meet take about 9.5 s. A larger or more crowded plan can still stop a level at a limit: the result is
+  valid and the dialog says it may not be the best.
+- **The count of nodes is not tuned.** Every level of every request measured on the owner's plan is proven at its
+  first node, so no request there reaches 1,000 nodes; the number waits for a plan whose search grows.
 - **The heaviest week is not the first aim.** Towards a deadline the rhythm ranks above it, so a week can be
   heavier than the lightest possible. It stays inside the budget unless going over is allowed.
-- **Determinism ends at the time limit.** A level stopped by the clock depends on how far the solver got, so two
-  asks can then differ. The `not-proven` reason says when this applies.
+- **Two asks can differ only around the guard.** A level that takes close to 10 seconds can be proven on one ask
+  and dropped on the next. The `not-proven` reason says when a limit stopped a level.
 - **Step 2 counts hours, not shapes.** Free time in pieces can refuse a session that the day's hours would hold.
   Three rounds usually settle this. What still does not fit is reported, never forced in.
 - **The person's calendar is read when asked.** If it does not answer, its busy time is unknown and treated as

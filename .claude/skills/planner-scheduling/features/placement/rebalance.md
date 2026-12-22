@@ -80,6 +80,9 @@ Stages so far:
   shows on return; the tick shows while the order differs from the dialog's default, so a row moved and moved back
   offers nothing, and the summary says the order will be kept (second and third reviews, 15 Dec).
 - **Whose hours** (6 Dec): the request's `intoHours` says the study hours are the person's, and then sessions outside them move in. The dialog sets it when the plan keeps a study time or the hours were changed in it, with a tick to keep such sessions and a tick to save the hours; the MCP tool has `keepOutside`. Settings stores a guessed study time only on a tick or a change.
+- **Limits that repeat** (22 Dec, R1): a level stops at 1,000 nodes and keeps its best (RB-work-limit); the clock,
+  10 s, is a guard, and a level it stops is dropped with those after it (RB-clock-guard). The request that gave two
+  answers is now proven best, the same on every ask.
 
 ## Rules that hold
 
@@ -91,10 +94,9 @@ Ranked by what the owner has asked for, then by size. Items A to G come from the
 (`docs/rebalance-rivals-research.md`, §2 for the measurements, §5 for each idea) and rank above the numbered ones.
 K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, which sharpen them:
 
-- **A. The same request gives two answers.** Three courses towards dates they cannot meet stop a level at its 2 s
-  limit; two asks differed in 11 sessions and 13 days of one course's finish. Stop a level at a node count, the clock
-  only as a guard (K1: `mip_max_nodes` repeats exactly on the installed build; the adapter must accept statuses 16
-  and 17), and drop the day columns past each session's latest day (K3). Size S–M.
+- **A. Fewer levels that stop at all.** The counted stop is built (Now); left of the 22 Dec ask: drop the day
+  columns past each session's latest day (K3), so the hardest request takes less than its 9.5 s, and a way to
+  look longer when a limit stopped a level (ruling 5). Size S–M.
 - **B. Every move says "pace".** 85 of 85 in the measured runs. Put each moved session back alone and name the first
   row or level that breaks (K2); say the request back and what gave way (N6). Size S–M.
 - **C. Days inside a week are uneven.** An unmet date packs Monday to Wednesday, three a day, beside empty days:

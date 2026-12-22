@@ -1189,7 +1189,7 @@
   "reschedule_reason_late": "Fits {placed} of {total} sessions before {deadline}: a later deadline, wider study hours, going over the budget or starting the course sooner with Move would help.",
   "reschedule_reason_no_lab_block": "“{title}” needs two free hours in a row, and the study hours have none.",
   "reschedule_reason_limit": "Some sessions find no room within a year: widen the study hours or allow going over the budget.",
-  "reschedule_reason_not_proven": "The search stopped at its time limit, so a better placement may exist.",
+  "reschedule_reason_not_proven": "The search stopped at its limit, so a better placement may exist.",
   "reschedule_order": "Order of this reschedule",
   "reschedule_order_hint": "A course higher up gets its room first. With a deadline a course goes evenly towards it. Without one it keeps its own rhythm and ends no later than it does now, or goes at the rhythm picked for it. A new deadline is kept as the calendar's deadline.",
   "reschedule_order_by_queue": "In the order of the {queue}.",
