@@ -89,6 +89,8 @@ export function roomOf(
   sessions: PlanEvent[],
   now: number,
   busy: BusyBlock[],
+  /** By calendar, the day of the last session the request's `freeze` holds: the course takes no day before it */
+  holds: ReadonlyMap<string, string> = new Map(),
 ): Room {
   const courses = coursesOf(request)
   const deadlines = new Map(courses.map((c) => [c.calendar, c.deadline ?? deadlineOf(plan, c.calendar)]))
@@ -131,8 +133,10 @@ export function roomOf(
     const day = ymd(d)
     const spans = windows.get(weekday(d))
     if (!spans) continue
-    const closed = new Set(courses.filter((c) => away.has(day) || offFor(c.calendar, day)).map((c) => c.calendar))
-    for (const calendar of closed) offBy.get(calendar)?.push(day)
+    const off = courses.filter((c) => away.has(day) || offFor(c.calendar, day)).map((c) => c.calendar)
+    for (const calendar of off) offBy.get(calendar)?.push(day)
+    const held = courses.filter((c) => (holds.get(c.calendar) ?? '') > day).map((c) => c.calendar)
+    const closed = new Set([...off, ...held])
     if (closed.size === courses.length) continue
     const week = ymd(mondayOf(d))
     if (!weeks.has(week)) {
@@ -148,7 +152,7 @@ export function roomOf(
         if (s >= now && !today.some((b) => b.s < s + HALF_HOUR && s < b.e)) slots.push(s)
       }
     }
-    const held = spans.map(({ open, close }) => ({
+    const spansHeld = spans.map(({ open, close }) => ({
       open: d + open,
       close: d + close,
       held: staying.some((o) => o.s < d + close && d + open < o.e),
@@ -163,7 +167,7 @@ export function roomOf(
       cap: Math.min(free, allowed),
       lab: hasRun(slots, 4) && allowed >= 2,
       limited: allowed < free,
-      windows: held,
+      windows: spansHeld,
       ...(closed.size ? { closed } : {}),
     })
   }

@@ -2850,6 +2850,45 @@
   "reschedule_option_saturday": "Учиться и по субботам",
   "reschedule_option_weekend": "Учиться и по субботам, и по воскресеньям",
   "reschedule_option_longer_days": "На час больше в каждый учебный день",
+  "reschedule_freeze": "Не трогать",
+  "reschedule_freeze_none": "Ничего",
+  "reschedule_freeze_today": "Сегодня",
+  "reschedule_freeze_week": "Эту неделю",
+  "reschedule_freeze_kept": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие остаётся на месте",
+        "countPlural=few": "{count} занятия остаются на месте",
+        "countPlural=many": "{count} занятий остаются на месте",
+        "countPlural=*": "{count} занятия остаются на месте"
+      }
+    }
+  ],
+  "reschedule_freeze_loose": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие из этой части всё же переносится: занятие курса перед ним не отмечено или не может остаться",
+        "countPlural=few": "{count} занятия из этой части всё же переносятся: занятие курса перед ними не отмечено или не может остаться",
+        "countPlural=many": "{count} занятий из этой части всё же переносятся: занятие курса перед ними не отмечено или не может остаться",
+        "countPlural=*": "{count} занятия из этой части всё же переносятся: занятие курса перед ними не отмечено или не может остаться"
+      }
+    }
+  ],
+  "reschedule_option_unfrozen": "Переносить и эту неделю",
   "reschedule_option_ends": "конец {day}",
   "reschedule_option_all_fit": "все занятия помещаются",
   "reschedule_option_use": "Применить",

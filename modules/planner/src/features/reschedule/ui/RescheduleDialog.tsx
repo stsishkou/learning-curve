@@ -43,6 +43,7 @@ import {
 } from '../../../shared/ui'
 import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
+import { useFreeze } from '../model/use-freeze'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
 import { CourseCards } from './CourseCards'
@@ -168,6 +169,7 @@ function RescheduleForm({
   // The request the options were asked for with the button: another request has to be asked about again.
   const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
+  const { freeze, setFreeze, choose: chooseFreeze } = useFreeze()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -193,7 +195,7 @@ function RescheduleForm({
   const edited = !sameStudyTime(windows, studyTimeOf(plan))
   const stated = kept || edited
   const intoHours = stated && !keepOutside
-  const request = useMemo<RebalanceRequest | null>(() => {
+  const asked = useMemo<RebalanceRequest | null>(() => {
     if (!rebalancing || !from || studyTimeProblem(windows)) return null
     if (several) return severalRequest(plan, { order, deadlines, paces, from, overBudget, windows, intoHours })
     if (!calendar) return null
@@ -229,6 +231,10 @@ function RescheduleForm({
     windows,
     intoHours,
   ])
+  const request = useMemo<RebalanceRequest | null>(
+    () => (asked && freeze !== 'none' ? { ...asked, freeze } : asked),
+    [asked, freeze],
+  )
   const outcome = useRebalance(rebalance, plan, request, open)
   const { result } = outcome
   // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks. Several
@@ -290,6 +296,7 @@ function RescheduleForm({
   function use(option: RebalanceOption) {
     setWindows(option.request.windows)
     setOverBudget(option.request.overBudget)
+    setFreeze(option.request.freeze ?? 'none')
   }
   const hoursStep: PlanChange | null =
     rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
@@ -386,6 +393,27 @@ function RescheduleForm({
         <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
         {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
       </label>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-ink" data-freeze>
+        <span>{m.reschedule_freeze()}</span>
+        <Segmented
+          label={m.reschedule_freeze()}
+          value={freeze}
+          options={[
+            { value: 'none', label: m.reschedule_freeze_none() },
+            { value: 'today', label: m.reschedule_freeze_today() },
+            { value: 'week', label: m.reschedule_freeze_week() },
+          ]}
+          onChange={chooseFreeze}
+        />
+        {result?.report.kept !== undefined && (
+          <span className="text-[13px] text-muted">{m.reschedule_freeze_kept({ count: result.report.kept })}</span>
+        )}
+        {result?.report.loose !== undefined && (
+          <span className="basis-full text-[13px] text-muted">
+            {m.reschedule_freeze_loose({ count: result.report.loose })}
+          </span>
+        )}
+      </div>
     </>
   )
 
@@ -743,6 +771,8 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
         return m.reschedule_option_weekend()
       case 'longer-days':
         return m.reschedule_option_longer_days()
+      case 'unfrozen':
+        return m.reschedule_option_unfrozen()
       default:
         return option.kind satisfies never
     }

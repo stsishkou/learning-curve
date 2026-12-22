@@ -63,6 +63,7 @@ export function roomierRequests(request: RebalanceRequest): { kind: RebalanceOpt
     ...(longer.some((w, i) => w.to !== windows[i]?.to)
       ? [{ kind: 'longer-days' as const, request: { ...request, windows: longer } }]
       : []),
+    ...(request.freeze ? [{ kind: 'unfrozen' as const, request: { ...request, freeze: undefined } }] : []),
   ]
 }
 

@@ -58,6 +58,21 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   taken; the rest of its day is still room. A session taken ahead is one.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session taken ahead and under way stays where it is: a re-balance from today moves only the rest"
   Why: the review of W6, 15 Dec: a re-balance offered after a take ahead moved the session being studied.
+- **RB-frozen-part** (holds) A request may freeze the near part: today's study day, or the days up to the Sunday of
+  this week. Of each course the sessions at its head that are still ahead, inside that part and in a sound slot stay
+  where they are, and no other session of the course lands on a day before the last of them.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a frozen week keeps the sessions at the head of the course, and the rest land after them"
+  Why: "yes to both rulings" (the owner, 22 Dec, ruling 7 of `docs/rebalance-creative-approaches-research.md`): what
+  is about to be studied should not shift under the person.
+- **RB-frozen-in-order** (holds) The frozen part of a course ends at its first session that is missed or stands in a
+  slot at fault: the sessions after it move like the rest, and the report counts them as `loose`, the held ones as
+  `kept`.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a frozen week keeps the sessions at the head of the course, and the rest land after them"
+  Why: the order of a course is kept (RB-named-courses), so a session cannot stay behind one that has to move.
+- **RB-frozen-default** (holds) The dialog opens with this week frozen, shows how many sessions that kept and how many
+  it could not, and remembers another choice (nothing, today) in the browser. A tool freezes nothing unless asked.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ThisWeekStays:"
+  Why: the owner's ruling 7, 22 Dec: "this week" by default, remembered.
 - **RB-rhythms** (holds) A rhythm is 1/3, 1/2, 1, 3/2, 2 or 3 sessions per study day, and any other is refused.
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "refuses a rhythm that is not offered"
 - **RB-deadline-needed** (holds) Aiming at a deadline needs one, typed or the calendar's milestone, after the first day.
@@ -253,9 +268,11 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   - over the budget;
   - Saturday;
   - the weekend;
-  - an hour longer.
+  - an hour longer;
+  - nothing frozen, when the request freezes a part (RB-frozen-part).
   Only options that do better than the result are kept, best first. An option the request already uses is not offered.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the options are the ways that end a course kept to Mondays sooner, the soonest first"
+  Pin: `packages/plan-domain/src/rebalance/options.test.ts` "each wider request adds room in one way, and a weekend day takes the hours most study days keep"
   Pin: `packages/plan-domain/src/rebalance/options.test.ts` "a way the request already uses is not offered again"
 - **RB-option-windows** (holds) A weekend day an option adds takes the set of windows most study days keep. "An hour
   longer" ends only each day's last window an hour later. It ends at 24:00 at the latest, unless that window already

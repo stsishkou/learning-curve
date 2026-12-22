@@ -1,12 +1,18 @@
 import { blockedDays } from '../core/blocked-days'
-import { DAY, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
+import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { isRecord } from '../core/edits'
 import { isSession } from '../core/progress'
 import { defaultStudyHours, studyTimeOf } from '../core/study-time'
-import { isHalfHourClock, parseStudyTime } from '../core/study-window'
+import { isHalfHourClock, parseStudyTime, studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent, StudyWindow } from '../core/types'
-import { RHYTHMS, type RebalanceCourse, type RebalanceRequest, type RebalanceTarget } from './types'
+import {
+  RHYTHMS,
+  type RebalanceCourse,
+  type RebalanceFreeze,
+  type RebalanceRequest,
+  type RebalanceTarget,
+} from './types'
 
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/
 
@@ -70,7 +76,20 @@ export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequ
     windows: windowsOf(value, plan),
     ...(intoHours ? { intoHours } : {}),
     ...(more.length ? { also: more } : {}),
+    ...freezeOf(value.freeze),
   }
+}
+
+function freezeOf(value: unknown): Pick<RebalanceRequest, 'freeze'> {
+  if (value === undefined || value === null || value === 'none') return {}
+  if (value !== 'today' && value !== 'week') throw new Error('freeze is "today", "week" or "none"')
+  return { freeze: value }
+}
+
+/** The last study day `freeze` holds, YYYY-MM-DD: today's, or the Sunday of its week. */
+export function frozenUntil(freeze: RebalanceFreeze, windows: StudyWindow[], now: number): string {
+  const today = studyDayOf(now, windowsByDay(windows))
+  return ymd(freeze === 'today' ? today : mondayOf(today) + 6 * DAY)
 }
 
 /** The courses of a request in order of priority: its own calendar first, then `also`. */

@@ -17,6 +17,10 @@ export interface ReportInput {
   /** The hours the week of a Monday (`YYYY-MM-DD`) may hold */
   budget: (week: string) => number
   dayLimit?: number | undefined
+  /** Sessions of the course the request's `freeze` kept where they are */
+  kept?: number | undefined
+  /** Sessions in the frozen part that move all the same: one before them in the course has to */
+  loose?: number | undefined
   /**
    * Every course's sessions and slots when the re-balance has several: the weeks and the day limit count them all,
    * the rest of the report this course alone
@@ -174,6 +178,8 @@ export function reportOf(input: ReportInput): RebalanceReport {
     unplaced,
     provenBest,
     reasons,
+    ...(input.kept ? { kept: input.kept } : {}),
+    ...(input.loose ? { loose: input.loose } : {}),
     causes: Object.fromEntries(
       [...moves, ...(input.split ?? []).map((s) => s.session)].map(({ uid }) => [
         uid,
@@ -219,6 +225,8 @@ export function wholeOf(
     unplaced: sum((r) => r.unplaced),
     provenBest: reports.every((r) => r.provenBest),
     reasons: sessions.length ? [...reasons.values()] : [{ kind: 'nothing-to-move' }],
+    ...(sum((r) => r.kept ?? 0) ? { kept: sum((r) => r.kept ?? 0) } : {}),
+    ...(sum((r) => r.loose ?? 0) ? { loose: sum((r) => r.loose ?? 0) } : {}),
     causes: Object.fromEntries(reports.flatMap((r) => Object.entries(r.causes))),
     // One shared room: the weeks of the course whose finish is latest reach the furthest.
     weeks: reports.reduce<RebalanceReport['weeks']>(

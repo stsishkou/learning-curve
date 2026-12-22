@@ -9,7 +9,7 @@ import { solveInOrder, type OrderedSolution, type Solve } from './lp'
 import { buildCourses, courseModels, readDays, type Joined } from './model'
 import { placeDay, type UsualStart } from './placement'
 import { reportOf, wholeOf } from './report'
-import { courseRequest, coursesOf, movingSessions } from './request'
+import { courseRequest, coursesOf, frozenUntil, movingSessions } from './request'
 import { HALF_HOUR, roomFor, roomOf, type Room } from './room'
 import { linkedSittings, sittingsOf, type Split } from './split'
 import type { RebalanceRequest, RebalanceResult } from './types'
@@ -155,6 +155,44 @@ const sessionsOf = (plan: Plan, request: RebalanceRequest, now: number): PlanEve
  * `moves` lists only the sessions whose slot changes, so asking twice moves nothing the second time. With several
  * courses, `courses` gives each one's report, and `report` is the whole.
  */
+/**
+ * The sessions without those the request's `freeze` holds. Of each course it holds the sessions at the head that are
+ * still ahead, on or before the last frozen day and in a sound slot: the first one that is not ends the run, so a
+ * session never stays behind one of its course that moves. `holds` is the day of each course's last held session,
+ * `kept` how many each course keeps, `loose` how many it would keep were the run not ended before them.
+ */
+function withoutFrozen(plan: Plan, request: RebalanceRequest, open: PlanEvent[], now: number, busy: BusyBlock[]) {
+  const holds = new Map<string, string>()
+  const kept: Kept = { held: new Map(), loose: new Map() }
+  if (!request.freeze || !open.length) return { sessions: open, holds, kept }
+  const until = frozenUntil(request.freeze, request.windows, now)
+  const byDay = windowsByDay(request.windows)
+  const { causes } = roomOf(plan, request, open, now, busy)
+  const frozen = new Set<string>()
+  for (const { calendar } of coursesOf(request)) {
+    let run = true
+    for (const e of open.filter((o) => o.calendar === calendar)) {
+      const day = ymd(studyDayOf(parseLocal(e.start), byDay))
+      if (day > until) break
+      const holdable = parseLocal(e.start) > now && !causes.has(e.uid)
+      run &&= holdable
+      if (!holdable) continue
+      const counted = run ? kept.held : kept.loose
+      counted.set(calendar, (counted.get(calendar) ?? 0) + 1)
+      if (!run) continue
+      frozen.add(e.uid)
+      holds.set(calendar, day)
+    }
+  }
+  return { sessions: open.filter((e) => !frozen.has(e.uid)), holds, kept }
+}
+
+/** By calendar: the sessions `freeze` holds, and those in its part it cannot hold behind one that has to move */
+interface Kept {
+  held: Map<string, number>
+  loose: Map<string, number>
+}
+
 export async function planRebalance(
   plan: Plan,
   request: RebalanceRequest,
@@ -162,14 +200,14 @@ export async function planRebalance(
   busy: BusyBlock[],
   solve: Solve,
 ): Promise<RebalanceResult> {
-  const sessions = sessionsOf(plan, request, now)
+  const { sessions, holds, kept } = withoutFrozen(plan, request, sessionsOf(plan, request, now), now, busy)
   if (sessions.length > MAX_SESSIONS) {
     throw new Error(`A re-balance takes at most ${MAX_SESSIONS} sessions; this one has ${sessions.length}`)
   }
-  const room = roomOf(plan, request, sessions, now, busy)
+  const room = roomOf(plan, request, sessions, now, busy, holds)
   if (!sessions.length) {
     const solved = { values: {}, provenBest: true, gap: 0 }
-    return answerOf({ plan, request, room, sessions, slots: [], moves: [], solved })
+    return answerOf({ plan, request, room, sessions, slots: [], moves: [], solved, kept })
   }
   const usual = usualStarts(plan, request)
   const linked = linkedSittings(sessions)
@@ -187,14 +225,15 @@ export async function planRebalance(
     const before = tally(missed, sessions, linked)
     const after = tally(standing(split.room, request, parted.sessions, split.slots), parted.sessions, joined)
     if (after.out < before.out || (after.out === before.out && after.late < before.late)) {
-      return answerOf({ plan, request, ...split, ...splitAnswer(parted.sessions, split.slots, parted.split), joined })
+      const parts = splitAnswer(parted.sessions, split.slots, parted.split)
+      return answerOf({ plan, request, ...split, ...parts, joined, kept })
     }
   }
   const moves = sessions.flatMap((e, i) => {
     const slot = whole.slots[i]
     return slot && (slot.start !== e.start || slot.end !== e.end) ? [slot] : []
   })
-  return answerOf({ plan, request, ...whole, sessions, moves, joined: linked })
+  return answerOf({ plan, request, ...whole, sessions, moves, joined: linked, kept })
 }
 
 /**
@@ -230,6 +269,7 @@ function answerOf(input: {
   splits?: SessionSplit[]
   joined?: Joined
   split?: Split[]
+  kept?: Kept
 }): RebalanceResult {
   const { plan, request, room, sessions, slots, moves, solved, joined } = input
   const { provenBest, gap } = solved
@@ -250,6 +290,8 @@ function answerOf(input: {
         gap,
         budget,
         dayLimit: plan.meta.dayLimit,
+        kept: input.kept?.held.get(course.calendar),
+        loose: input.kept?.loose.get(course.calendar),
         shared,
         joined,
         split: input.split

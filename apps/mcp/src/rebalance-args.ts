@@ -14,7 +14,8 @@ const courseFromTool = (course: unknown): unknown => {
 
 /** The arguments of the MCP tool `rebalance_calendar` as a request, checked against the plan like the dialog's. */
 export function requestFromTool(args: Record<string, unknown>, plan: Plan): RebalanceRequest {
-  const { calendar, from, mode, perDay, deadline, overBudget, hoursFrom, hoursTo, days, keepOutside, also } = args
+  const { calendar, from, mode, perDay, deadline, overBudget, hoursFrom, hoursTo, days, keepOutside, also, freeze } =
+    args
   const usual = defaultStudyHours(plan)
   const hours =
     hoursFrom === undefined && hoursTo === undefined
@@ -32,6 +33,7 @@ export function requestFromTool(args: Record<string, unknown>, plan: Plan): Reba
       hours,
       days,
       intoHours,
+      freeze,
       also: Array.isArray(also) ? also.map(courseFromTool) : also,
     },
     plan,

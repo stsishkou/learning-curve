@@ -39,7 +39,15 @@ export interface RebalanceRequest {
    * study time, the budget and one room; each keeps its own target and deadline. Absent or empty: one course
    */
   also?: RebalanceCourse[] | undefined
+  /**
+   * The near part that stays as it is: `today`, the sessions still ahead on today's study day; `week`, those up to
+   * the Sunday of this week. Of each course it holds the sessions at its head only, so the order of the course is
+   * kept; a session whose slot is at fault is not held. Absent: nothing is held
+   */
+  freeze?: RebalanceFreeze | undefined
 }
+
+export type RebalanceFreeze = 'today' | 'week'
 
 /** What is wrong with the slot a session has: not a study day, a day off, outside the study hours, taken, past */
 export type SlotFault = 'not-study-day' | 'day-off' | 'outside-hours' | 'taken' | 'past'
@@ -104,6 +112,13 @@ export interface RebalanceReport {
   unplaced: number
   provenBest: boolean
   reasons: RebalanceReason[]
+  /** Sessions the request's `freeze` kept where they are; absent when it kept none */
+  kept?: number | undefined
+  /**
+   * Sessions inside the frozen part that move all the same: one before them in their course is missed or stands in
+   * a slot at fault, and the order of a course is kept. Absent when there is none
+   */
+  loose?: number | undefined
   /** Why each moved session left its slot, by uid */
   causes: Record<string, MoveCause>
   /** The room of each week from the first day to the finish, in order: what the moving sessions had and used */
@@ -141,9 +156,9 @@ export interface RebalanceResult {
 
 /**
  * A way to give a course more room than the request has: weeks over the budget, Saturday as a study day, the whole
- * weekend, an hour more on every study day
+ * weekend, an hour more on every study day, or nothing held by `freeze`
  */
-export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days'
+export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days' | 'unfrozen'
 
 export interface RebalanceOption {
   kind: RebalanceOptionKind

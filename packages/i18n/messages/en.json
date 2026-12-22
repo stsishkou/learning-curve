@@ -2742,6 +2742,41 @@
   "reschedule_option_saturday": "Study on Saturdays too",
   "reschedule_option_weekend": "Study on Saturdays and Sundays too",
   "reschedule_option_longer_days": "An hour more on every study day",
+  "reschedule_freeze": "Leave as it is",
+  "reschedule_freeze_none": "Nothing",
+  "reschedule_freeze_today": "Today",
+  "reschedule_freeze_week": "This week",
+  "reschedule_freeze_kept": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session stays where it is",
+        "countPlural=*": "{count} sessions stay where they are"
+      }
+    }
+  ],
+  "reschedule_freeze_loose": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session of this part moves all the same: one before it in its course is not marked or cannot stay",
+        "countPlural=*": "{count} sessions of this part move all the same: one before them in their course is not marked or cannot stay"
+      }
+    }
+  ],
+  "reschedule_option_unfrozen": "Let this week move too",
   "reschedule_option_ends": "ends {day}",
   "reschedule_option_all_fit": "every session fits",
   "reschedule_option_use": "Use",

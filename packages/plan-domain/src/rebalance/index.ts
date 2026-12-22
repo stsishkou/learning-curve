@@ -10,7 +10,7 @@ export {
 } from './lp'
 export { defaultStudyHours, studyTimeOf, windowsOn, WORK_DAYS } from '../core/study-time'
 export { gainOf, type RebalanceGain } from './gain'
-export { courseRequest, coursesOf, currentRhythm, nearestRhythm, parseRebalanceRequest } from './request'
+export { courseRequest, coursesOf, currentRhythm, frozenUntil, nearestRhythm, parseRebalanceRequest } from './request'
 export {
   RHYTHMS,
   soundSlot,
@@ -18,6 +18,7 @@ export {
   type MoveCause,
   type RebalanceAnswer,
   type RebalanceCourse,
+  type RebalanceFreeze,
   type RebalanceOption,
   type RebalanceOptionKind,
   type RebalanceReason,

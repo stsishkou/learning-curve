@@ -103,7 +103,24 @@ The request (`RebalanceRequest`) carries:
 - the target (`{ mode: 'rhythm', perDay }` with `perDay` one of `1/3, 1/2, 1, 3/2, 2, 3`, or `{ mode: 'deadline' }`);
 - optionally a deadline typed in the dialog (otherwise the calendar's own milestone, if any);
 - whether weeks may go over the budget;
-- the study time (`windows`): the weekdays sessions may go on, each with one window of hours or several.
+- the study time (`windows`): the weekdays sessions may go on, each with one window of hours or several;
+- optionally `freeze`, the near part that stays as it is: `today` or `week`.
+
+**The frozen part** (RB-frozen-part) is today's study day, or the days up to the Sunday of this week, counted from
+the moment of the request and not from the first day. `withoutFrozen` (`plan.ts`) takes out of the moving sessions,
+course by course, the ones at the head that are still ahead, inside the part and in a sound slot. They become fixed
+ground like any other event, and `roomOf` closes to the course every day before its last held session, so the rest
+cannot land in front of them. The run ends at the first session that is missed or stands in a slot at fault
+(RB-frozen-in-order): keeping the ones behind it would break the order of the course. The report counts the held
+sessions as `kept` and the ones the run could not reach as `loose`, so the dialog says "3 sessions of this part
+move all the same" where it would otherwise look as if the choice had been ignored. On the owner's plan, asked on a
+Monday before the first session, a frozen week turned 33 moves of one course into 9 and 90 moves of three courses
+into 79, with no more sessions late; asked a day later, after one session of each course was missed, it held
+nothing and said so. Moving a missed session's content along the slots that stand, so the week keeps its shape, is
+a repair of its own (ruling 8), not part of the freeze.
+
+The dialog opens with this week frozen and remembers another choice per browser (RB-frozen-default,
+`use-freeze.ts`); a tool freezes nothing unless asked, so the answers of existing callers do not change.
 
 **The study time** is the plan's own (`meta.studyTime`, set in `Settings` → `Study days and hours` and stored by
 the `plan.studyTime` change) unless the request names other days or hours for this one re-balance. `studyTimeOf`
@@ -617,6 +634,7 @@ A report says what bounds the result. The options say what the person could chan
 | `saturday` | Saturday is a study day too, with the windows most study days keep |
 | `weekend` | Saturday and Sunday are |
 | `longer-days` | the last window of every study day ends an hour later: at 24:00 at the latest, unless it already runs past midnight, and never into the next day's window |
+| `unfrozen` | nothing is frozen, when the request freezes a part: the answer says what the freeze costs |
 
 A way the request already uses is not tried. Each is solved in full, and only those that do better than the
 result are kept: fewer sessions without room, then fewer after the deadline, then an earlier end. They come best
@@ -624,7 +642,7 @@ first, each with its own report and the request that gives it.
 
 Nothing is stored and the plan's study time does not change: taking an option re-balances once on those terms.
 In the dialog the options appear by themselves when a session finds no room or lands after the deadline, and
-behind `What would finish sooner?` at a rhythm. `Use` puts the option's days and budget switch into the form. The
+behind `What would finish sooner?` at a rhythm. `Use` puts the option's days, budget switch and frozen part into the form, for this re-balance only. The
 MCP tool returns them when called with `options: true`. They cost one solve each, so they are never worked out
 unasked for a result that meets its aim.
 

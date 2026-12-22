@@ -27,6 +27,7 @@ import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
 import {
   RHYTHMS,
+  frozenUntil,
   WORK_DAYS,
   movingSessions,
   rebalanceOptions,
@@ -999,4 +1000,42 @@ describe('on the generated schedule of this repository', () => {
     for (const m of result.moves) expect(parseLocal(m.start) >= end || parseLocal(m.end) <= now, m.uid).toBe(true)
     expect(after.events.find((e) => e.uid === later.uid)?.start).toBe(pulled?.start)
   }, 30_000)
+
+  test('a frozen week keeps the sessions at the head of the course, and the rest land after them', async () => {
+    const until = frozenUntil('week', studyTimeOf(fixturePlan), fixtureNow)
+    for (const calendar of fixturePlan.calendars.map((c) => c.id)) {
+      const request: RebalanceRequest = {
+        calendar,
+        from: ymd(fixtureNow),
+        target: { mode: 'rhythm', perDay: 3 },
+        overBudget: true,
+        windows: studyTimeOf(fixturePlan),
+      }
+      const open = movingSessions(fixturePlan, request, fixtureNow)
+      const head = open.findIndex((e) => parseLocal(e.start) <= fixtureNow || e.start.slice(0, 10) > until)
+      const held = open.slice(0, head === -1 ? open.length : head)
+      // oxlint-disable-next-line no-await-in-loop -- one solve at a time: a solve takes the thread
+      const free = await rebalance(fixturePlan, request, fixtureNow)
+      if (!held.length || !free.moves.some((m) => held.some((e) => e.uid === m.uid))) continue
+      // oxlint-disable-next-line no-await-in-loop
+      const frozen = await rebalance(fixturePlan, { ...request, freeze: 'week' }, fixtureNow)
+      const last = held.at(-1)?.start.slice(0, 10) ?? ''
+      expect(frozen.report.kept).toBe(held.length)
+      expect(frozen.moves.filter((m) => held.some((e) => e.uid === m.uid))).toEqual([])
+      for (const m of frozen.moves) expect(m.start.slice(0, 10) >= last, m.uid).toBe(true)
+      expect(free.report.kept).toBeUndefined()
+      // Once the first of them is missed, none stays: the order of a course is kept, and the answer counts them.
+      const [first] = held
+      const after = first ? parseLocal(first.end) + 60_000 : fixtureNow
+      const still = held.filter((e) => parseLocal(e.start) > after).length
+      if (still) {
+        // oxlint-disable-next-line no-await-in-loop
+        const missed = await rebalance(fixturePlan, { ...request, from: ymd(after), freeze: 'week' }, after)
+        expect(missed.report).toMatchObject({ loose: still })
+        expect(missed.report.kept).toBeUndefined()
+      }
+      return
+    }
+    throw new Error('no course of the fixture has a session this week that a faster rhythm moves')
+  }, 60_000)
 })

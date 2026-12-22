@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at 1875c52f. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-22 at a9ac6752. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -45,6 +45,9 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
 - **22 Dec, the order:** "Let choose the most recommended trajectory of building". Read as: the stages R1–R6 under
   Trajectory, and the recommended answer to each of rulings 1–10. That second half is the agent's reading, so each
   ruling is confirmed with the owner when its stage is designed, and becomes a spec rule then.
+- **22 Dec, R3:** "yes to both rulings, proceed with R3". Ruling 7: the near part is frozen, "this week" by default
+  and remembered (RB-frozen-part, RB-frozen-default). Ruling 8: a missed session's content may slide along the
+  course's own slots, offered as a named repair and never done by itself.
 
 ## Now
 
@@ -87,6 +90,9 @@ Stages so far:
   its day alone and names what breaks first (RB-why-put-back); rows and ghosts leave out the rhythm and the order.
 - **Even weeks when a date cannot be met** (22 Dec, R2): the targets are the earliest placement with each week's
   sessions spread over its days, the last week as it is (RB-even-when-late, `spreadInWeeks`).
+- **A frozen near part** (22 Dec, R3): `freeze: 'today' | 'week'` on the request holds each course's head run
+  (`withoutFrozen` in `plan.ts`); the report counts `kept` and `loose`; the dialog's "Leave as it is" opens on this
+  week (`use-freeze.ts`); the option `unfrozen` says what the freeze costs. A tool freezes nothing unless asked.
 
 ## Rules that hold
 
@@ -118,6 +124,8 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 - **G. The solver is the only repair.** Offer the small named ones first, each instant and the same every time:
   triage of past sessions, slide the content along the course's own slots, a stated catch-up period, slide the
   course; then up to three named answers, one of them Fewest moves (K6, K7; rulings 6 and 8). Size S each.
+  The slide comes first: after one missed session the frozen week holds nothing (`loose`; measured on the live
+  plan as of 5 Jan, 3 of one course, 7 of three), and the slide is what keeps the week's slots.
 
 1. **No link from the day-off ask into Reschedule.** The ask (RB-ask-on-day-off) re-balances one course at a time, each on the plan with the moves and sittings before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now. Size S.
 2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.

@@ -187,6 +187,13 @@ export const TOOLS = [
           description:
             'Leave the sessions that stand outside the study hours where they are. Left out, the person\'s hours win: when the plan keeps a study time (`meta.studyTime`) or this call names `hoursFrom`, `hoursTo` or `days`, every session outside them moves into them and says so in `causes` ("outside-hours"); while the hours are only a guess from where the sessions stand, such a session keeps its slot.',
         },
+        freeze: {
+          type: 'string',
+          enum: ['none', 'today', 'week'],
+          default: 'none',
+          description:
+            'The near part that stays as it is: `today` holds the sessions still ahead today, `week` those up to this Sunday. Of each course it holds the sessions at its head only, so a session never stays behind one of its course that moves; a session whose slot is at fault (a day off, outside the study hours) is not held. `report.kept` counts what it held, and `report.loose` the sessions of that part that move all the same because one before them in their course is not marked done or cannot stay: say so to the person. The dialog opens with `week`; pass it when the person wants this week left alone.',
+        },
         also: {
           type: 'array',
           minItems: 1,

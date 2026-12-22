@@ -26,6 +26,7 @@ import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { queueWith } from '../model/courses'
+import { FREEZE_KEY } from '../model/use-freeze'
 import { RescheduleDialog } from './RescheduleDialog'
 
 const FROM = '2026-12-07'
@@ -851,6 +852,28 @@ export const RebalanceByRhythm: Story = {
       ),
     )
     await waitFor(() => expect(body.getByText(ends('2027-02-15'))).toBeVisible())
+  },
+}
+
+/** This week is left as it is unless the person says otherwise, and the answer says how many sessions that kept. */
+export const ThisWeekStays: Story = {
+  args: { rebalance: fn(async () => result({ kept: 2 })) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    localStorage.removeItem(FREEZE_KEY)
+    await rebalanceLlm(canvasElement)
+    await expect(body.getByRole('button', { name: m.reschedule_freeze_week() })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ freeze: 'week' })),
+    )
+    await expect(await body.findByText(m.reschedule_freeze_kept({ count: 2 }))).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_freeze_none() }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.not.objectContaining({ freeze: 'week' })),
+    )
+    // Remembered for the next re-balance in this browser.
+    await expect(localStorage.getItem(FREEZE_KEY)).toBe('none')
+    localStorage.removeItem(FREEZE_KEY)
   },
 }
 
