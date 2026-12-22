@@ -93,6 +93,8 @@ Stages so far:
 - **A frozen near part** (22 Dec, R3): `freeze: 'today' | 'week'` on the request holds each course's head run
   (`withoutFrozen` in `plan.ts`); the report counts `kept` and `loose`; the dialog's "Leave as it is" opens on this
   week (`use-freeze.ts`); the option `unfrozen` says what the freeze costs. A tool freezes nothing unless asked.
+- **The slide, a repair without a search** (22 Dec, R3): `repair: 'slide'` (`slide.ts`, RB-slide); a searched answer
+  offers it in `repairs`, the dialog under `How` (RB-slide-offered).
 
 ## Rules that hold
 
@@ -124,8 +126,8 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 - **G. The solver is the only repair.** Offer the small named ones first, each instant and the same every time:
   triage of past sessions, slide the content along the course's own slots, a stated catch-up period, slide the
   course; then up to three named answers, one of them Fewest moves (K6, K7; rulings 6 and 8). Size S each.
-  The slide comes first: after one missed session the frozen week holds nothing (`loose`; measured on the live
-  plan as of 5 Jan, 3 of one course, 7 of three), and the slide is what keeps the week's slots.
+  The slide is built (Now). Left: triage of past sessions (Done, Later, A day I pick, Drop), a stated catch-up
+  period, slide the whole course by N days from here, "only this one", and the count of torn topics.
 
 1. **No link from the day-off ask into Reschedule.** The ask (RB-ask-on-day-off) re-balances one course at a time, each on the plan with the moves and sittings before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now. Size S.
 2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.

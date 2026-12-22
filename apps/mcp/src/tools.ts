@@ -194,6 +194,12 @@ export const TOOLS = [
           description:
             'The near part that stays as it is: `today` holds the sessions still ahead today, `week` those up to this Sunday. Of each course it holds the sessions at its head only, so a session never stays behind one of its course that moves; a session whose slot is at fault (a day off, outside the study hours) is not held. `report.kept` counts what it held, and `report.loose` the sessions of that part that move all the same because one before them in their course is not marked done or cannot stay: say so to the person. The dialog opens with `week`; pass it when the person wants this week left alone.',
         },
+        repair: {
+          type: 'string',
+          enum: ['slide'],
+          description:
+            "A named repair in place of the search, worked out by rule and the same every time. `slide`: each course keeps the days its sessions ahead stand on and its open sessions take them in order, so a session that is not marked done takes the next one's day and the course ends that much later; `mode`, `perDay`, `deadline` and `freeze` then shape nothing, and the report still counts what lands after the deadline. An answer without `repair` lists in `repairs` the ones that apply, each with its report: offer them to the person beside the full answer.",
+        },
         also: {
           type: 'array',
           minItems: 1,

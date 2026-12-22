@@ -119,6 +119,16 @@ into 79, with no more sessions late; asked a day later, after one session of eac
 nothing and said so. Moving a missed session's content along the slots that stand, so the week keeps its shape, is
 a repair of its own (ruling 8), not part of the freeze.
 
+**A repair in place of the search.** `repair: 'slide'` (RB-slide) skips step 2. `slideDays` (`slide.ts`) gives each
+course the days its sessions still ahead stand on, hands them to its open sessions in order and puts the sessions
+left over after the last day, as far apart as the course's sessions usually stand; a day or a week that cannot take
+what comes to it passes it on. Step 3 then picks the times as always. It is what a person does by hand after a
+missed evening: Tuesday's topic on Wednesday, Wednesday's on Friday, and the course one session longer. It takes
+2 to 7 ms on the owner's plan against up to ten seconds of search, and the same plan always gives the same answer.
+The targets, the deadlines and the frozen part shape nothing in it; the report still counts what lands after a
+deadline. A searched answer lists the slide in `repairs` with its report while a session of the request is not
+marked (RB-slide-offered), and the dialog shows it under `How`: it is offered, never done unasked (ruling 8).
+
 The dialog opens with this week frozen and remembers another choice per browser (RB-frozen-default,
 `use-freeze.ts`); a tool freezes nothing unless asked, so the answers of existing callers do not change.
 

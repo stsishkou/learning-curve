@@ -73,6 +73,16 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   it could not, and remembers another choice (nothing, today) in the browser. A tool freezes nothing unless asked.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ThisWeekStays:"
   Why: the owner's ruling 7, 22 Dec: "this week" by default, remembered.
+- **RB-slide** (holds) The repair `slide` takes no search: each course keeps the days its sessions still ahead stand
+  on, its open sessions take those days in order, and the sessions left over go after the last day. A day or a week
+  that cannot take the session that comes to it passes it to the next day that can.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a slide gives each open session the day of the next one of its course, and is offered beside a search"
+  Why: "yes to both rulings" (the owner, 22 Dec, ruling 8): after a missed session the calendar keeps its slots and
+  the topics move along them, the same way every time.
+- **RB-slide-offered** (holds) A slide is never done unasked: a searched answer lists it in `repairs` with its report
+  while a session of the request is not marked and the slide places them all, and the dialog offers it under `How`.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SlideTheTopics:"
+  Why: the owner's ruling 8, 22 Dec: offered as a named repair, never automatic.
 - **RB-rhythms** (holds) A rhythm is 1/3, 1/2, 1, 3/2, 2 or 3 sessions per study day, and any other is refused.
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "refuses a rhythm that is not offered"
 - **RB-deadline-needed** (holds) Aiming at a deadline needs one, typed or the calendar's milestone, after the first day.

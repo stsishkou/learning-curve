@@ -11,8 +11,15 @@ import { placeDay, type UsualStart } from './placement'
 import { reportOf, wholeOf } from './report'
 import { courseRequest, coursesOf, frozenUntil, movingSessions } from './request'
 import { HALF_HOUR, roomFor, roomOf, type Room } from './room'
+import { slideDays } from './slide'
 import { linkedSittings, sittingsOf, type Split } from './split'
-import type { RebalanceRequest, RebalanceResult } from './types'
+import {
+  soundSlot,
+  type RebalanceOption,
+  type RebalanceReport,
+  type RebalanceRequest,
+  type RebalanceResult,
+} from './types'
 
 /** The most sessions one re-balance takes: beyond it the program stops being quick to solve */
 export const MAX_SESSIONS = 300
@@ -193,7 +200,60 @@ interface Kept {
   loose: Map<string, number>
 }
 
+/** No aim moved a session of a slide: each follows the one before it, unless its own slot was at fault. */
+const following = (report: RebalanceReport): RebalanceReport => ({
+  ...report,
+  causes: Object.fromEntries(Object.entries(report.causes).map(([uid, c]) => [uid, soundSlot(c) ? 'order' : c])),
+})
+
+/** The answer of the repair `slide`: the days by rule (`slideDays`), the times as in any re-balance. */
+function slid(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBlock[]): RebalanceResult {
+  const sessions = sessionsOf(plan, request, now)
+  const start = roomOf(plan, request, sessions, now, busy)
+  const usual = usualStarts(plan, request)
+  let room = start
+  let slots: (SessionMove | null)[] = sessions.map(() => null)
+  for (let round = 1; round <= ROUNDS; round++) {
+    const result = place(room, sessions, slideDays(room, sessions, now, request.overBudget), usual)
+    ;({ slots } = result)
+    if (!result.short.size) break
+    room = lowered(room, result.short)
+  }
+  const moves = sessions.flatMap((e, i) => {
+    const slot = slots[i]
+    return slot && (slot.start !== e.start || slot.end !== e.end) ? [slot] : []
+  })
+  const solved = { values: {}, provenBest: true, gap: 0 }
+  const answer = answerOf({ plan, request, room, sessions, slots, moves, solved, joined: linkedSittings(sessions) })
+  return {
+    ...answer,
+    report: following(answer.report),
+    ...(answer.courses ? { courses: answer.courses.map((c) => ({ ...c, report: following(c.report) })) } : {}),
+  }
+}
+
+/** The slide as a repair of `request`, offered while one of its sessions is not marked and the slide places them all. */
+function repairsOf(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBlock[]): RebalanceOption[] {
+  if (!sessionsOf(plan, request, now).some((e) => parseLocal(e.start) <= now)) return []
+  const repair: RebalanceRequest = { ...request, repair: 'slide' }
+  const { report } = slid(plan, repair, now, busy)
+  return report.unplaced ? [] : [{ kind: 'slide', request: repair, report }]
+}
+
 export async function planRebalance(
+  plan: Plan,
+  request: RebalanceRequest,
+  now: number,
+  busy: BusyBlock[],
+  solve: Solve,
+): Promise<RebalanceResult> {
+  if (request.repair === 'slide') return slid(plan, request, now, busy)
+  const repairs = repairsOf(plan, request, now, busy)
+  const answer = await searched(plan, request, now, busy, solve)
+  return repairs.length ? { ...answer, repairs } : answer
+}
+
+async function searched(
   plan: Plan,
   request: RebalanceRequest,
   now: number,

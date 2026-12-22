@@ -45,7 +45,15 @@ export interface RebalanceRequest {
    * kept; a session whose slot is at fault is not held. Absent: nothing is held
    */
   freeze?: RebalanceFreeze | undefined
+  /**
+   * A named repair in place of the search. `slide`: each course keeps the days its sessions ahead stand on and its
+   * open sessions take them in order, so a session not marked takes the next one's day and the course ends later.
+   * The targets, the deadlines and `freeze` shape nothing; the report still measures against the deadlines
+   */
+  repair?: RebalanceRepair | undefined
 }
+
+export type RebalanceRepair = 'slide'
 
 export type RebalanceFreeze = 'today' | 'week'
 
@@ -152,13 +160,18 @@ export interface RebalanceResult {
   courses?: CourseReport[] | undefined
   /** Sessions split into sittings, as `event.split` splits them: the first part keeps the uid. Never in `moves` */
   splits?: SessionSplit[] | undefined
+  /**
+   * The named repairs that would do in place of this answer, each worked out without a search: asking a repair's
+   * `request` gives its moves. Absent when none applies
+   */
+  repairs?: RebalanceOption[] | undefined
 }
 
 /**
  * A way to give a course more room than the request has: weeks over the budget, Saturday as a study day, the whole
  * weekend, an hour more on every study day, or nothing held by `freeze`
  */
-export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days' | 'unfrozen'
+export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days' | 'unfrozen' | 'slide'
 
 export interface RebalanceOption {
   kind: RebalanceOptionKind

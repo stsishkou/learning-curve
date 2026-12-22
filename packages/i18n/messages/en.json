@@ -2777,6 +2777,10 @@
     }
   ],
   "reschedule_option_unfrozen": "Let this week move too",
+  "reschedule_how": "How",
+  "reschedule_how_slide": "Slide the topics",
+  "reschedule_slide_hint": "Each session takes the place of the next one of its course: the calendar keeps its slots, and the course ends later.",
+  "reschedule_slide_offer": "Sliding the topics keeps the calendar's slots and ends on {day}.",
   "reschedule_option_ends": "ends {day}",
   "reschedule_option_all_fit": "every session fits",
   "reschedule_option_use": "Use",

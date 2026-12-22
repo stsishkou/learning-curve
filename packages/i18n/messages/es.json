@@ -2847,6 +2847,10 @@
     }
   ],
   "reschedule_option_unfrozen": "Mover también esta semana",
+  "reschedule_how": "Cómo",
+  "reschedule_how_slide": "Correr los temas",
+  "reschedule_slide_hint": "Cada sesión ocupa el lugar de la siguiente de su curso: el calendario conserva sus huecos y el curso termina más tarde.",
+  "reschedule_slide_offer": "Correr los temas conserva los huecos del calendario y termina el {day}.",
   "reschedule_option_ends": "termina el {day}",
   "reschedule_option_all_fit": "caben todas las sesiones",
   "reschedule_option_use": "Usar",

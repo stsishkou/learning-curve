@@ -77,7 +77,14 @@ export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequ
     ...(intoHours ? { intoHours } : {}),
     ...(more.length ? { also: more } : {}),
     ...freezeOf(value.freeze),
+    ...repairOf(value.repair),
   }
+}
+
+function repairOf(value: unknown): Pick<RebalanceRequest, 'repair'> {
+  if (value === undefined || value === null) return {}
+  if (value !== 'slide') throw new Error('repair is "slide" or left out')
+  return { repair: value }
 }
 
 function freezeOf(value: unknown): Pick<RebalanceRequest, 'freeze'> {

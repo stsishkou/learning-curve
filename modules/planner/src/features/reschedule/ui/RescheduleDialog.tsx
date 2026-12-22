@@ -170,6 +170,7 @@ function RescheduleForm({
   const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
   const { freeze, setFreeze, choose: chooseFreeze } = useFreeze()
+  const [sliding, setSliding] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -231,16 +232,22 @@ function RescheduleForm({
     windows,
     intoHours,
   ])
-  const request = useMemo<RebalanceRequest | null>(
-    () => (asked && freeze !== 'none' ? { ...asked, freeze } : asked),
-    [asked, freeze],
-  )
+  const request = useMemo<RebalanceRequest | null>(() => {
+    if (!asked) return null
+    if (sliding) return { ...asked, repair: 'slide' }
+    return freeze === 'none' ? asked : { ...asked, freeze }
+  }, [asked, freeze, sliding])
   const outcome = useRebalance(rebalance, plan, request, open)
   const { result } = outcome
   // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks. Several
   // courses ask only when the person does: each option solves them all again.
+  const slide = result?.repairs?.find((r) => r.kind === 'slide')
   const short =
-    !several && result !== null && !outcome.working && (result.report.unplaced > 0 || result.report.late > 0)
+    !sliding &&
+    !several &&
+    result !== null &&
+    !outcome.working &&
+    (result.report.unplaced > 0 || result.report.late > 0)
   const comparing = request !== null && (short || compared === JSON.stringify(request))
   const more = useRebalance(rebalance, plan, comparing ? request : null, open, true)
   const notes = useMemo(
@@ -297,6 +304,7 @@ function RescheduleForm({
     setWindows(option.request.windows)
     setOverBudget(option.request.overBudget)
     setFreeze(option.request.freeze ?? 'none')
+    setSliding(option.request.repair === 'slide')
   }
   const hoursStep: PlanChange | null =
     rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
@@ -393,6 +401,25 @@ function RescheduleForm({
         <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
         {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
       </label>
+      {(sliding || slide) && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-ink" data-how>
+          <span>{m.reschedule_how()}</span>
+          <Segmented
+            label={m.reschedule_how()}
+            value={sliding ? 'slide' : 'search'}
+            options={[
+              { value: 'search', label: m.reschedule_rebalance() },
+              { value: 'slide', label: m.reschedule_how_slide() },
+            ]}
+            onChange={(how) => setSliding(how === 'slide')}
+          />
+          <span className="basis-full text-[13px] text-muted">
+            {sliding || !slide?.report.finish
+              ? m.reschedule_slide_hint()
+              : m.reschedule_slide_offer({ day: fmtDay(dayOf(slide.report.finish)) })}
+          </span>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-ink" data-freeze>
         <span>{m.reschedule_freeze()}</span>
         <Segmented
@@ -773,6 +800,8 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
         return m.reschedule_option_longer_days()
       case 'unfrozen':
         return m.reschedule_option_unfrozen()
+      case 'slide':
+        return m.reschedule_how_slide()
       default:
         return option.kind satisfies never
     }

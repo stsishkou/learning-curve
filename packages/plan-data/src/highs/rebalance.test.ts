@@ -28,6 +28,7 @@ import { pullStep } from '@lc/plan-domain/focus'
 import {
   RHYTHMS,
   frozenUntil,
+  soundSlot,
   WORK_DAYS,
   movingSessions,
   rebalanceOptions,
@@ -1038,4 +1039,35 @@ describe('on the generated schedule of this repository', () => {
     }
     throw new Error('no course of the fixture has a session this week that a faster rhythm moves')
   }, 60_000)
+
+  test('a slide gives each open session the day of the next one of its course, and is offered beside a search', async () => {
+    const open = fixturePlan.events
+      .filter((e) => e.calendar === 'certs' && isSession(e) && !e.done && e.kind !== 'review')
+      .toSorted((a, b) => a.start.localeCompare(b.start))
+    const [first, second] = open
+    if (!first || !second) throw new Error('the fixture course has no two open sessions')
+    // Just after the first open session ended unmarked, and before the second begins.
+    const now = parseLocal(first.end) + 60_000
+    expect(parseLocal(second.start)).toBeGreaterThan(now)
+    const request: RebalanceRequest = {
+      calendar: 'certs',
+      from: first.start.slice(0, 10),
+      target: { mode: 'rhythm', perDay: 1 },
+      overBudget: true,
+      windows: studyTimeOf(fixturePlan),
+    }
+    const searched = await rebalance(fixturePlan, request, now)
+    const [offer] = searched.repairs ?? []
+    expect(offer).toMatchObject({ kind: 'slide', request: { repair: 'slide' }, report: { unplaced: 0 } })
+    const slid = await rebalance(fixturePlan, { ...request, repair: 'slide' }, now)
+    expect(slid.report).toEqual(offer?.report)
+    expect(slid.repairs).toBeUndefined()
+    const moving = movingSessions(fixturePlan, request, now)
+    const to = new Map(slid.moves.map((m) => [m.uid, m.start.slice(0, 10)]))
+    const days = moving.map((e) => e.start.slice(0, 10))
+    // Every day the course stood on ahead is still taken, in order, and one session went past the last.
+    expect(moving.slice(0, -1).map((e) => to.get(e.uid) ?? e.start.slice(0, 10))).toEqual(days.slice(1))
+    expect((to.get(moving.at(-1)?.uid ?? '') ?? '') > (days.at(-1) ?? '')).toBe(true)
+    expect(new Set(Object.values(slid.report.causes).filter(soundSlot))).toEqual(new Set(['order']))
+  }, 30_000)
 })

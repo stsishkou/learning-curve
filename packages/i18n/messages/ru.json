@@ -2889,6 +2889,10 @@
     }
   ],
   "reschedule_option_unfrozen": "Переносить и эту неделю",
+  "reschedule_how": "Как",
+  "reschedule_how_slide": "Сместить темы",
+  "reschedule_slide_hint": "Каждое занятие встаёт на место следующего в своём курсе: слоты в календаре остаются, курс заканчивается позже.",
+  "reschedule_slide_offer": "Смещение тем оставляет слоты в календаре, курс закончится {day}.",
   "reschedule_option_ends": "конец {day}",
   "reschedule_option_all_fit": "все занятия помещаются",
   "reschedule_option_use": "Применить",

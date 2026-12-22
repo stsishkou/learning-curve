@@ -877,6 +877,34 @@ export const ThisWeekStays: Story = {
   },
 }
 
+const slideOffer = {
+  kind: 'slide' as const,
+  request: {
+    calendar: 'hfllm',
+    from: FROM,
+    target: { mode: 'rhythm' as const, perDay: 1 },
+    overBudget: false,
+    windows: [],
+    repair: 'slide' as const,
+  },
+  report: report({ finish: '2027-02-23' }),
+}
+
+/** With a session not marked, the answer offers the slide beside the search, and one press asks for it instead. */
+export const SlideTheTopics: Story = {
+  args: { rebalance: fn(async () => ({ ...result(), repairs: [slideOffer] })) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await expect(await body.findByText(m.reschedule_slide_offer({ day: fmtDay(day('2027-02-23')) }))).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_how_slide() }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ repair: 'slide' })),
+    )
+    await expect(await body.findByText(m.reschedule_slide_hint())).toBeVisible()
+  },
+}
+
 /** The dialog leads with what the re-balance buys: how many days sooner the course ends, and the heaviest week. */
 export const TheGainLeads: Story = {
   play: async ({ canvasElement }) => {

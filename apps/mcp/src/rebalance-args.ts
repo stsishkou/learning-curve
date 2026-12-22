@@ -16,6 +16,7 @@ const courseFromTool = (course: unknown): unknown => {
 export function requestFromTool(args: Record<string, unknown>, plan: Plan): RebalanceRequest {
   const { calendar, from, mode, perDay, deadline, overBudget, hoursFrom, hoursTo, days, keepOutside, also, freeze } =
     args
+  const { repair } = args
   const usual = defaultStudyHours(plan)
   const hours =
     hoursFrom === undefined && hoursTo === undefined
@@ -34,6 +35,7 @@ export function requestFromTool(args: Record<string, unknown>, plan: Plan): Reba
       days,
       intoHours,
       freeze,
+      repair,
       also: Array.isArray(also) ? also.map(courseFromTool) : also,
     },
     plan,
