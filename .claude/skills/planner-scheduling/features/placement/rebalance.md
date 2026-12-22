@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at 8236b4c2. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-22 at ed073b65. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -128,8 +128,11 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 - **G. The solver is the only repair.** Offer the small named ones first, each instant and the same every time:
   triage of past sessions, slide the content along the course's own slots, a stated catch-up period, slide the
   course; then up to three named answers, one of them Fewest moves (K6, K7; rulings 6 and 8). Size S each.
-  The slide is built (Now). Left: triage of past sessions (Done, Later, A day I pick, Drop), a stated catch-up
-  period, slide the whole course by N days from here (the Move mode does it by hand) and "only this one".
+  The slide is built (Now). The rest of K6 already exists outside the dialog: `How to catch up`
+  (`catchUpScenarios` in `insights/replan.ts`: keep, push the whole plan, make it up in the coming weeks, re-plan
+  to the deadline), `Find a free slot` for one session, `Skip` and the done mark. Left, and the owner's to rule:
+  one list for both dialogs, since the push there and the slide here are two placers for one idea
+  ([Placers](README.md)), and a scope line (not marked only, from a date, everything open).
 
 1. **No link from the day-off ask into Reschedule.** The ask (RB-ask-on-day-off) re-balances one course at a time, each on the plan with the moves and sittings before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now. Size S.
 2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.
