@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at a466402c. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-22 at d1d0bb80. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -39,6 +39,9 @@ Read that doc before changing anything here. This leaf keeps the owner's intent,
   mode that helps to balance in more clear and dence approach". Measured the same day on the live plan, and set
   against rivals' users and algorithms, in `docs/rebalance-rivals-research.md`: its ideas N1–N7 and five rulings wait
   for the owner. No ruling was made yet.
+- **22 Dec, next:** "avoid too strange options and research regarding the most interesting and creative approaches
+  regarding re-balancing". `docs/rebalance-creative-approaches-research.md`: thirteen picks K1–K13, each graded for
+  strangeness, and rulings 6–10. What it means: the solver becomes the last row of a short list of named repairs.
 
 ## Now
 
@@ -81,24 +84,30 @@ Every rule with the prefix RB in `docs/specs/rebalance.md` and `docs/specs/rebal
 
 ## Open
 
-Ranked by what the owner has asked for, then by size. Items A to F come from the ask of 22 Dec
-(`docs/rebalance-rivals-research.md`, §2 for the measurements, §5 for each idea) and rank above the numbered ones:
+Ranked by what the owner has asked for, then by size. Items A to G come from the ask of 22 Dec
+(`docs/rebalance-rivals-research.md`, §2 for the measurements, §5 for each idea) and rank above the numbered ones.
+K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, which sharpen them:
 
 - **A. The same request gives two answers.** Three courses towards dates they cannot meet stop a level at its 2 s
-  limit; two asks differed in 11 sessions and 13 days of one course's finish. Bound a level by work, or fall back to
-  the rule-made placement (N1, ruling 5). Size S–M.
-- **B. Every move says "pace".** 85 of 85 in the measured runs. Name the level that decided each move, and say the
-  shape in a sentence (N6). Size S–M.
+  limit; two asks differed in 11 sessions and 13 days of one course's finish. Stop a level at a node count, the clock
+  only as a guard (K1: `mip_max_nodes` repeats exactly on the installed build; the adapter must accept statuses 16
+  and 17), and drop the day columns past each session's latest day (K3). Size S–M.
+- **B. Every move says "pace".** 85 of 85 in the measured runs. Put each moved session back alone and name the first
+  row or level that breaks (K2); say the request back and what gave way (N6). Size S–M.
 - **C. Days inside a week are uneven.** An unmet date packs Monday to Wednesday, three a day, beside empty days:
-  `Pd` is one minimised maximum below the rhythm. A level for even days, and a preference for the course's own
-  weekdays (N2). Size M.
+  `Pd` is one minimised maximum below the rhythm. Count the days at three sessions, then at two, and minimise the
+  counts in that order (K4, in place of N2's tangent rows); positions in a week by apportionment. Size S–M.
 - **D. No dense mode asked for on purpose.** Dense appears only when a date is missed. Two shapes, Even and Dense,
   Dense being `earliestDays` in queue order with each day's load shown before Apply (N3, rulings 1 and 3); the limits
   that may give way as ticks of one request in a stated order, not four what-ifs (N4, ruling 2). Size M each.
 - **E. A lower course gets what is left.** In one request Practical Python waited five weeks, then ran three a day
   (RB-several-calendars is strict). A share by hours left, outside the date aim, needs ruling 3. Size M.
 - **F. A lock on a session, and a change accepted in part.** The top voted fix among rivals' users (63 votes; 23
-  likes). The second half is item 8's "a row cannot be dropped". Size M.
+  likes). The second half is item 8's "a row cannot be dropped". A frozen near part is the lock without clicks, and
+  a hold made by dragging in the preview is the partial accept (K5, K11; ruling 7). Size M.
+- **G. The solver is the only repair.** Offer the small named ones first, each instant and the same every time:
+  triage of past sessions, slide the content along the course's own slots, a stated catch-up period, slide the
+  course; then up to three named answers, one of them Fewest moves (K6, K7; rulings 6 and 8). Size S each.
 
 1. **No link from the day-off ask into Reschedule.** The ask (RB-ask-on-day-off) re-balances one course at a time, each on the plan with the moves and sittings before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now. Size S.
 2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.
