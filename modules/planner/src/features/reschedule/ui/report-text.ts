@@ -58,6 +58,8 @@ export function reasonText(reason: RebalanceReason): string {
       return m.reschedule_reason_no_lab_block({ title: reason.title })
     case 'limit':
       return m.reschedule_reason_limit()
+    case 'torn-topics':
+      return m.reschedule_reason_torn({ count: reason.count, of: reason.of, before: reason.before })
     case 'not-proven':
       return m.reschedule_reason_not_proven()
     case 'split': {

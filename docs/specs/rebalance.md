@@ -238,6 +238,11 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   outside hours, or slot taken.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "sessions left on a weekend go to the study days, and each says why it moved"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "says what is wrong with the slot a session has"
+- **RB-torn-topics** (holds) A report of an answer that moves a session says how many of the course's topics of
+  several parts have two parts four or more calendar days apart, and how many had before, when either is above none.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the report counts the topics a slower rhythm tears: parts four days or more apart"
+  Why: "connected events splitted by days, instead of being keeped together" (the owner, 22 Dec): until the program
+  can keep a topic together, the answer says what it tears.
 - **RB-why-put-back** (holds) Each moved session whose slot was sound says the first thing that would break were it
   put back on its day alone, in this order:
   1. the order of its course, when a neighbour moved past its day or onto it;

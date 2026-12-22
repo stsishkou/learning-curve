@@ -1190,6 +1190,7 @@
   "reschedule_reason_no_lab_block": "“{title}” needs two free hours in a row, and the study hours have none.",
   "reschedule_reason_limit": "Some sessions find no room within a year: widen the study hours or allow going over the budget.",
   "reschedule_reason_not_proven": "The search stopped at its limit, so a better placement may exist.",
+  "reschedule_reason_torn": "Topics with four days or more between two parts: {count} of {of} (now {before}).",
   "reschedule_order": "Order of this reschedule",
   "reschedule_order_hint": "A course higher up gets its room first. With a deadline a course goes evenly towards it. Without one it keeps its own rhythm and ends no later than it does now, or goes at the rhythm picked for it. A new deadline is kept as the calendar's deadline.",
   "reschedule_order_by_queue": "In the order of the {queue}.",

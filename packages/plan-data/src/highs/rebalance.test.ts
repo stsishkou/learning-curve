@@ -1070,4 +1070,20 @@ describe('on the generated schedule of this repository', () => {
     expect((to.get(moving.at(-1)?.uid ?? '') ?? '') > (days.at(-1) ?? '')).toBe(true)
     expect(new Set(Object.values(slid.report.causes).filter(soundSlot))).toEqual(new Set(['order']))
   }, 30_000)
+
+  test('the report counts the topics a slower rhythm tears: parts four days or more apart', async () => {
+    // A single session and two topics of two parts, Monday to Friday. At one session in three study days the parts
+    // stand Thursday and Tuesday, Friday and Wednesday: five days apart, where a weekend alone is three.
+    const titles = ['Intro', 'Tools (1/2)', 'Tools (2/2)', 'Memory (1/2)', 'Memory (2/2)']
+    const plan = planOf(titles.map((title, i) => event('c0', `t${i}`, MONDAY + i * DAY + 11 * HOUR, HOUR, { title })))
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: ymd(MONDAY),
+      target: { mode: 'rhythm', perDay: 1 / 3 },
+      overBudget: false,
+      windows: studyTimeOf(plan),
+    }
+    const { report } = await rebalance(plan, request, BEFORE_IT)
+    expect(report.reasons).toContainEqual({ kind: 'torn-topics', count: 2, before: 0, of: 2 })
+  })
 })

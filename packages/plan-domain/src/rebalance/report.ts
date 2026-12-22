@@ -1,5 +1,7 @@
 import { DAY, HOUR, mondayOf, parseLocal, ymd } from '../core/dates'
+import { groupKey } from '../core/sitting-state'
 import { studyDayOf, windowsByDay } from '../core/study-window'
+import { topicKey } from '../core/topics'
 import type { PlanEvent, SessionMove } from '../core/types'
 import type { Room } from './room'
 import type { RebalanceReason, RebalanceReport, RebalanceRequest } from './types'
@@ -56,6 +58,31 @@ function runs(mondays: string[]): { from: string; to: string }[] {
  * without a two-hour block, the limit of the horizon, a search stopped by its time limit), and for each moved
  * session what was wrong with the slot it left.
  */
+/** A hole inside a topic: this many calendar days between two of its parts. A weekend alone is three. */
+const TORN_DAYS = 4
+
+/** How many topics of several parts there are, and how many have a hole between two parts, given each part's day. */
+function tornTopics(sessions: PlanEvent[], dayOf: (e: PlanEvent, i: number) => string | null) {
+  const topics = new Map<string, { parts: Set<string>; days: string[] }>()
+  for (const [i, e] of sessions.entries()) {
+    const key = topicKey(e)
+    const day = dayOf(e, i)
+    if (key === null || day === null) continue
+    const topic = topics.get(key) ?? { parts: new Set<string>(), days: [] }
+    topic.parts.add(groupKey(e))
+    topic.days.push(day)
+    topics.set(key, topic)
+  }
+  const several = [...topics.values()].filter((t) => t.parts.size > 1)
+  const torn = several.filter((t) => {
+    const days = t.days.toSorted()
+    return days.some(
+      (day, i) => i > 0 && parseLocal(`${day}T00:00`) - parseLocal(`${days[i - 1]}T00:00`) >= TORN_DAYS * DAY,
+    )
+  })
+  return { of: several.length, count: torn.length }
+}
+
 export function reportOf(input: ReportInput): RebalanceReport {
   const { request, room, sessions, slots, moves, provenBest, gap, budget } = input
   const placed = slots.filter((slot) => slot !== null)
@@ -137,6 +164,14 @@ export function reportOf(input: ReportInput): RebalanceReport {
   if (lab) reasons.push({ kind: 'no-lab-block', title: lab.title })
   if (left.some((e) => e !== lab)) reasons.push({ kind: 'limit' })
   if (!provenBest) reasons.push({ kind: 'not-proven', gap })
+  const torn = tornTopics(sessions, (_, i) => {
+    const slot = slots[i]
+    return slot ? dayOf(slot.start) : null
+  })
+  const tornBefore = tornTopics(sessions, (e) => dayOf(e.start))
+  if (moves.length && (torn.count || tornBefore.count)) {
+    reasons.push({ kind: 'torn-topics', count: torn.count, before: tornBefore.count, of: torn.of })
+  }
 
   const free = new Map<string, number>()
   for (const d of room.days) free.set(d.week, (free.get(d.week) ?? 0) + d.cap)

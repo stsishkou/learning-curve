@@ -633,6 +633,12 @@ dialog's Apply stays off and the MCP tool's `update` is null. Storing the rest w
 and leave it where it was, on top of whatever took its place. The dialog also lists the rule warnings that
 `previewUpdate` gives for the resulting `events.move`.
 
+**Torn topics.** The program ties the parts of a topic only by the order of the course, so a slower rhythm or
+several courses in one room pull them apart. The report says so (RB-torn-topics): of the course's topics that take
+several sessions, how many have two parts four or more calendar days apart, after the answer and as the sessions
+stand now. A weekend alone is three days and does not count. On the owner's plan three courses towards 12 March
+tear 4 of 10, 6 of 7 and 5 of 9 topics where 0, 0 and 5 are torn now. The count is a measure, not yet an aim.
+
 ## The options: what would give more
 
 A report says what bounds the result. The options say what the person could change about it. `rebalanceOptions`

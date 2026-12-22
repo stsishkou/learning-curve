@@ -1260,6 +1260,7 @@
   "reschedule_reason_no_lab_block": "«{title}» necesita dos horas libres seguidas y las horas de estudio no las tienen.",
   "reschedule_reason_limit": "Algunas sesiones no encuentran sitio en un año: amplía las horas de estudio o permite pasar del presupuesto.",
   "reschedule_reason_not_proven": "La búsqueda se detuvo en su límite, así que puede existir una distribución mejor.",
+  "reschedule_reason_torn": "Temas con cuatro días o más entre dos partes: {count} de {of} (ahora {before}).",
   "reschedule_order": "Orden de esta reprogramación",
   "reschedule_order_hint": "El curso de arriba recibe su sitio primero. Con fecha límite, el curso avanza de forma uniforme hasta ella. Sin ella, sigue su propia cadencia y no termina más tarde que ahora, o va a la cadencia elegida para él. Una nueva fecha límite queda como la del calendario.",
   "reschedule_order_by_queue": "En el orden de la {queue}.",

@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at a9ac6752. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-22 at 8236b4c2. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -95,6 +95,8 @@ Stages so far:
   week (`use-freeze.ts`); the option `unfrozen` says what the freeze costs. A tool freezes nothing unless asked.
 - **The slide, a repair without a search** (22 Dec, R3): `repair: 'slide'` (`slide.ts`, RB-slide); a searched answer
   offers it in `repairs`, the dialog under `How` (RB-slide-offered).
+- **Torn topics counted** (22 Dec, R3): a report line says how many topics have parts four days or more apart, now
+  and after (RB-torn-topics, `tornTopics` in `report.ts`). Nothing keeps a topic together yet (stage R5).
 
 ## Rules that hold
 
@@ -127,7 +129,7 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
   triage of past sessions, slide the content along the course's own slots, a stated catch-up period, slide the
   course; then up to three named answers, one of them Fewest moves (K6, K7; rulings 6 and 8). Size S each.
   The slide is built (Now). Left: triage of past sessions (Done, Later, A day I pick, Drop), a stated catch-up
-  period, slide the whole course by N days from here, "only this one", and the count of torn topics.
+  period, slide the whole course by N days from here (the Move mode does it by hand) and "only this one".
 
 1. **No link from the day-off ask into Reschedule.** The ask (RB-ask-on-day-off) re-balances one course at a time, each on the plan with the moves and sittings before it, not one request with `also` (call 24 of `docs/superpowers/specs/2026-12-14-v2-time-away-design.md`); `ReschedulePreset.also` stays ready for a link from the ask into the dialog on every course a day off touches. See [Time off](../time-off.md), Now. Size S.
 2. **Options for several courses.** "What would finish sooner?" re-solves the whole request with more room; it is not yet told which course is late. Size S.

@@ -101,6 +101,11 @@ export type RebalanceReason =
   | { kind: 'not-proven'; gap: number }
   /** A session no free run before the deadline holds whole goes in `parts` sittings of at most `longest` hours */
   | { kind: 'split'; title: string; hours: number; longest: number; parts: number; deadline: string | null }
+  /**
+   * Of the course's `of` topics that take several sessions, `count` have two parts four or more calendar days apart
+   * (a weekend alone is three); `before` had with the sessions where they stand now
+   */
+  | { kind: 'torn-topics'; count: number; before: number; of: number }
 
 export interface RebalanceReport {
   /** Day of the last session after the re-balance, and before it */
