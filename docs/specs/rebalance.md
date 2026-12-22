@@ -73,6 +73,12 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   it could not, and remembers another choice (nothing, today) in the browser. A tool freezes nothing unless asked.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ThisWeekStays:"
   Why: the owner's ruling 7, 22 Dec: "this week" by default, remembered.
+- **RB-paces** (holds) An answer for one course carries a table of the six rhythms: for each, the day the course
+  would end, the heaviest week and the sessions after the deadline, worked out without a solve from the days the
+  sessions aim at. The dialog shows it under the rhythms, and a row picks its rhythm.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the table of rhythms says where each would end, and a solve at that rhythm ends there"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const WhereEachRhythmEnds:"
+  Why: a rhythm is chosen blind otherwise; the table shows where one more session a day stops buying anything.
 - **RB-slide** (holds) The repair `slide` takes no search: each course keeps the days its sessions still ahead stand
   on, its open sessions take those days in order, and the sessions left over go after the last day. A day or a week
   that cannot take the session that comes to it passes it to the next day that can.

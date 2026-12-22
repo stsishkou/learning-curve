@@ -170,6 +170,20 @@ export interface RebalanceResult {
    * `request` gives its moves. Absent when none applies
    */
   repairs?: RebalanceOption[] | undefined
+  /** For a request of one course: where it would end at each rhythm, worked out without a solve */
+  paces?: RebalancePace[] | undefined
+}
+
+/** One rhythm of a course as a plan to expect: its last day, the heaviest week and what the deadline leaves out */
+export interface RebalancePace {
+  /** Sessions per study day, one of `RHYTHMS` */
+  perDay: number
+  finish: string | null
+  /** Hours of the heaviest week, everything that counts */
+  peakWeek: number
+  /** Sessions on or after the course's deadline; 0 without one */
+  late: number
+  unplaced: number
 }
 
 /**

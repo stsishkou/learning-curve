@@ -633,6 +633,13 @@ dialog's Apply stays off and the MCP tool's `update` is null. Storing the rest w
 and leave it where it was, on top of whatever took its place. The dialog also lists the rule warnings that
 `previewUpdate` gives for the resulting `events.move`.
 
+**The table of rhythms** (RB-paces, `paces.ts`). For one course the answer carries, for each of the six rhythms,
+the day it would end, the heaviest week and the sessions after the deadline. No solve is behind it: `targetDays`
+already lays the sessions out at a rhythm inside the room, the day limit and the budget, and the program follows
+those days unless a level above the rhythm pulls a session away. On the owner's plan all 18 rows (three courses,
+six rhythms) equal the solved answer. It reads `2 a day: 16 Feb` and `3 a day: 16 Feb` side by side, which is how a
+person sees that the faster rhythm buys nothing. The dialog draws it under the rhythms and a row picks its rhythm.
+
 **Torn topics.** The program ties the parts of a topic only by the order of the course, so a slower rhythm or
 several courses in one room pull them apart. The report says so (RB-torn-topics): of the course's topics that take
 several sessions, how many have two parts four or more calendar days apart, after the answer and as the sessions

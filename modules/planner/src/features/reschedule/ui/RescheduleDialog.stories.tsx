@@ -905,6 +905,30 @@ export const SlideTheTopics: Story = {
   },
 }
 
+const paces = [
+  { perDay: 1 / 2, finish: '2027-04-12', peakWeek: 10, late: 0, unplaced: 0 },
+  { perDay: 1, finish: '2027-02-23', peakWeek: 12, late: 0, unplaced: 0 },
+  { perDay: 2, finish: '2027-02-16', peakWeek: 12, late: 0, unplaced: 0 },
+]
+
+/** Before a rhythm is chosen the dialog says where each one ends, and a row picks it. */
+export const WhereEachRhythmEnds: Story = {
+  args: { rebalance: fn(async () => ({ ...result(), paces })) },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    const table = within(await body.findByRole('table', { name: m.reschedule_paces() }))
+    await expect(table.getByText(fmtDay(day('2027-04-12')))).toBeVisible()
+    await userEvent.click(table.getByRole('button', { name: m.reschedule_rhythm_2() }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({ target: { mode: 'rhythm', perDay: 2 } }),
+      ),
+    )
+  },
+}
+
 /** The dialog leads with what the re-balance buys: how many days sooner the course ends, and the heaviest week. */
 export const TheGainLeads: Story = {
   play: async ({ canvasElement }) => {

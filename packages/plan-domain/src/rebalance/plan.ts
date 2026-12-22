@@ -7,6 +7,7 @@ import type { Plan, PlanEvent, SessionMove } from '../core/types'
 import { weekBudget } from '../core/weekly-hours'
 import { solveInOrder, type OrderedSolution, type Solve } from './lp'
 import { buildCourses, courseModels, readDays, type Joined } from './model'
+import { paceTable } from './paces'
 import { placeDay, type UsualStart } from './placement'
 import { reportOf, wholeOf } from './report'
 import { courseRequest, coursesOf, frozenUntil, movingSessions } from './request'
@@ -250,7 +251,9 @@ export async function planRebalance(
   if (request.repair === 'slide') return slid(plan, request, now, busy)
   const repairs = repairsOf(plan, request, now, busy)
   const answer = await searched(plan, request, now, busy, solve)
-  return repairs.length ? { ...answer, repairs } : answer
+  const open = request.also?.length ? [] : sessionsOf(plan, request, now)
+  const paces = open.length ? paceTable(roomOf(plan, request, open, now, busy), open, request) : []
+  return { ...answer, ...(repairs.length ? { repairs } : {}), ...(paces.length ? { paces } : {}) }
 }
 
 async function searched(

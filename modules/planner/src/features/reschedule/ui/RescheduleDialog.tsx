@@ -23,6 +23,7 @@ import {
   studyTimeOf,
   type RebalanceAnswer,
   type RebalanceOption,
+  type RebalancePace,
   type RebalanceReport,
   type RebalanceRequest,
 } from '@lc/plan-domain/rebalance'
@@ -95,6 +96,71 @@ const RHYTHM_OPTIONS = [
   { key: '2', perDay: 2, label: () => m.reschedule_rhythm_2() },
   { key: '3', perDay: 3, label: () => m.reschedule_rhythm_3() },
 ] as const
+
+type RhythmKey = (typeof RHYTHM_OPTIONS)[number]['key']
+
+/** Where the course would end at each rhythm, before one is chosen: a row is a press. */
+function PaceTable({
+  paces,
+  dated,
+  rhythm,
+  onPick,
+}: {
+  paces: RebalancePace[]
+  /** The course has a deadline: a row says whether it is met */
+  dated: boolean
+  rhythm: string
+  onPick: (key: RhythmKey) => void
+}) {
+  const rows = RHYTHM_OPTIONS.flatMap((option) => {
+    const pace = paces.find((p) => Math.abs(p.perDay - option.perDay) < 1e-9)
+    return pace ? [{ option, pace }] : []
+  })
+  const noted = dated || rows.some(({ pace }) => pace.unplaced > 0)
+  return (
+    <table className="w-full border-collapse text-left text-[13px] text-ink" data-paces>
+      <caption className="pb-1 text-left text-[13px] text-muted">{m.reschedule_paces()}</caption>
+      <thead className="text-muted">
+        <tr>
+          <th className="py-0.5 pr-3 font-normal">{m.reschedule_rhythm()}</th>
+          <th className="py-0.5 pr-3 font-normal">{m.reschedule_paces_ends()}</th>
+          <th className="py-0.5 pr-3 font-normal">{m.catchup_peak()}</th>
+          {noted && <th className="py-0.5 font-normal">{m.catchup_deadline()}</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ option, pace }) => (
+          <tr key={option.key} className={option.key === rhythm ? 'font-medium' : undefined}>
+            <th scope="row" className="py-0.5 pr-3 font-[inherit]">
+              <button
+                type="button"
+                className="underline decoration-line underline-offset-2 hover:decoration-ink"
+                aria-pressed={option.key === rhythm}
+                onClick={() => onPick(option.key)}
+              >
+                {option.label()}
+              </button>
+            </th>
+            <td className="py-0.5 pr-3 tabular-nums">{pace.finish ? fmtDay(dayOf(pace.finish)) : '—'}</td>
+            <td className="py-0.5 pr-3 tabular-nums">{fmtHours(pace.peakWeek)}</td>
+            {noted && (
+              <td className="py-0.5 text-muted">
+                {pace.unplaced > 0
+                  ? m.reschedule_paces_out({ count: pace.unplaced })
+                  : pace.late > 0
+                    ? m.reschedule_paces_late({ count: pace.late })
+                    : dated
+                      ? m.reschedule_paces_in_time()
+                      : ''}
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 type Rhythm = (typeof RHYTHM_OPTIONS)[number]['key']
 
 const dayOf = (ymd: string) => parseLocal(`${ymd}T00:00`)
@@ -545,6 +611,9 @@ function RescheduleForm({
                     </div>
                   </div>
                   <p className={HINT}>{m.reschedule_rhythm_hint()}</p>
+                  {result?.paces && (
+                    <PaceTable paces={result.paces} dated={due !== ''} rhythm={rhythm} onPick={setRhythm} />
+                  )}
                 </div>
               ) : (
                 <div className="grid gap-1">

@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at ed073b65. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-22 at 8d3c5d7c. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -95,6 +95,8 @@ Stages so far:
   week (`use-freeze.ts`); the option `unfrozen` says what the freeze costs. A tool freezes nothing unless asked.
 - **The slide, a repair without a search** (22 Dec, R3): `repair: 'slide'` (`slide.ts`, RB-slide); a searched answer
   offers it in `repairs`, the dialog under `How` (RB-slide-offered).
+- **A table of rhythms** (22 Dec, R4): `paces` on a one-course answer, without a solve (`paces.ts`, RB-paces); the
+  dialog's `PaceTable` under the rhythms.
 - **Torn topics counted** (22 Dec, R3): a report line says how many topics have parts four days or more apart, now
   and after (RB-torn-topics, `tornTopics` in `report.ts`). Nothing keeps a topic together yet (stage R5).
 

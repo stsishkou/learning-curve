@@ -1071,6 +1071,30 @@ describe('on the generated schedule of this repository', () => {
     expect(new Set(Object.values(slid.report.causes).filter(soundSlot))).toEqual(new Set(['order']))
   }, 30_000)
 
+  test('the table of rhythms says where each would end, and a solve at that rhythm ends there', async () => {
+    const sessions = Array.from({ length: 12 }, (_, i) =>
+      event('c0', `p${String(i).padStart(2, '0')}`, MONDAY + i * 7 * DAY + 11 * HOUR, HOUR),
+    )
+    const plan = planOf(sessions)
+    const request = (perDay: number): RebalanceRequest => ({
+      calendar: 'c0',
+      from: ymd(MONDAY),
+      target: { mode: 'rhythm', perDay },
+      overBudget: false,
+      windows: studyTimeOf(plan),
+    })
+    const { paces = [] } = await rebalance(plan, request(1), BEFORE_IT)
+    expect(paces.map((p) => p.perDay)).toEqual([...RHYTHMS])
+    for (const pace of paces) {
+      // oxlint-disable-next-line no-await-in-loop -- one solve at a time: a solve takes the thread
+      const solved = await rebalance(plan, request(pace.perDay), BEFORE_IT)
+      expect(solved.report, String(pace.perDay)).toMatchObject({ finish: pace.finish, peakWeek: pace.peakWeek })
+    }
+    // A faster rhythm never ends later.
+    const ends = paces.map((p) => p.finish ?? '')
+    expect(ends).toEqual(ends.toSorted().toReversed())
+  }, 30_000)
+
   test('the report counts the topics a slower rhythm tears: parts four days or more apart', async () => {
     // A single session and two topics of two parts, Monday to Friday. At one session in three study days the parts
     // stand Thursday and Tuesday, Friday and Wednesday: five days apart, where a weekend alone is three.

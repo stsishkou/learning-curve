@@ -2890,6 +2890,11 @@
     }
   ],
   "reschedule_option_unfrozen": "Переносить и эту неделю",
+  "reschedule_paces": "Когда курс закончится при каждом ритме",
+  "reschedule_paces_ends": "Конец",
+  "reschedule_paces_in_time": "в срок",
+  "reschedule_paces_late": "после срока: {count}",
+  "reschedule_paces_out": "без места: {count}",
   "reschedule_how": "Как",
   "reschedule_how_slide": "Сместить темы",
   "reschedule_slide_hint": "Каждое занятие встаёт на место следующего в своём курсе: слоты в календаре остаются, курс заканчивается позже.",

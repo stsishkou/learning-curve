@@ -19,6 +19,7 @@ export {
   type RebalanceAnswer,
   type RebalanceCourse,
   type RebalanceFreeze,
+  type RebalancePace,
   type RebalanceRepair,
   type RebalanceOption,
   type RebalanceOptionKind,

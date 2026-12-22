@@ -2848,6 +2848,11 @@
     }
   ],
   "reschedule_option_unfrozen": "Mover también esta semana",
+  "reschedule_paces": "Cuándo termina con cada cadencia",
+  "reschedule_paces_ends": "Termina",
+  "reschedule_paces_in_time": "a tiempo",
+  "reschedule_paces_late": "tras la fecha: {count}",
+  "reschedule_paces_out": "sin hueco: {count}",
   "reschedule_how": "Cómo",
   "reschedule_how_slide": "Correr los temas",
   "reschedule_slide_hint": "Cada sesión ocupa el lugar de la siguiente de su curso: el calendario conserva sus huecos y el curso termina más tarde.",

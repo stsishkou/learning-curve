@@ -2778,6 +2778,11 @@
     }
   ],
   "reschedule_option_unfrozen": "Let this week move too",
+  "reschedule_paces": "Where each rhythm ends",
+  "reschedule_paces_ends": "Ends",
+  "reschedule_paces_in_time": "in time",
+  "reschedule_paces_late": "after the date: {count}",
+  "reschedule_paces_out": "without room: {count}",
   "reschedule_how": "How",
   "reschedule_how_slide": "Slide the topics",
   "reschedule_slide_hint": "Each session takes the place of the next one of its course: the calendar keeps its slots, and the course ends later.",

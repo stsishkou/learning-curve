@@ -198,7 +198,7 @@ export const TOOLS = [
           type: 'string',
           enum: ['slide'],
           description:
-            "A named repair in place of the search, worked out by rule and the same every time. `slide`: each course keeps the days its sessions ahead stand on and its open sessions take them in order, so a session that is not marked done takes the next one's day and the course ends that much later; `mode`, `perDay`, `deadline` and `freeze` then shape nothing, and the report still counts what lands after the deadline. An answer without `repair` lists in `repairs` the ones that apply, each with its report: offer them to the person beside the full answer.",
+            "A named repair in place of the search, worked out by rule and the same every time. `slide`: each course keeps the days its sessions ahead stand on and its open sessions take them in order, so a session that is not marked done takes the next one's day and the course ends that much later; `mode`, `perDay`, `deadline` and `freeze` then shape nothing, and the report still counts what lands after the deadline. For one course the answer also carries `paces`: where it would end at each rhythm, with the heaviest week and the sessions after the deadline, worked out without a solve; show it when the person is choosing a rhythm. An answer without `repair` lists in `repairs` the ones that apply, each with its report: offer them to the person beside the full answer.",
         },
         also: {
           type: 'array',
