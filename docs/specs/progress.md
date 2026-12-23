@@ -21,6 +21,20 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OpensOnTheAnswer: Story"
   Why: the same; a learner who wants the charts loses none of them.
 
+## Quiet mode
+
+- **PRG-quiet** (holds) With quiet mode on in Settings (`meta.quiet`, a plan setting kept by `plan.quiet`), Progress
+  has no lateness word (`gap_late`, `forecast_late`, the answer's «позади плана»), no ▲ or ▼, no red text (a week over
+  the budget, a course's not-done count, a late forecast, the budget line) and no Catch up; a forecast against a target
+  reads as a distance in days after or before it, the answer states the week's done hours of its plan, and the numbers
+  stay under **Подробно**.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const Quiet: Story"
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const ProgressSwitchesAreSaved: Story"
+  Why: `docs/product-gaps-research.md` §2 row 15 and B10, 2026-12-24: "d late" and "later than planned" stand in
+  Progress for P11 (burnout) and P4 (long COVID); `docs/experience-review.md` X1 proposed a quiet response. The switch
+  is per plan, as the budget is: Settings keeps every plan value as a `PlanChange`, and the person's other devices read
+  the same plan.
+
 ## Sections
 
 - **PRG-sections** (holds) Under **Подробно** Progress shows its cards under three headings, in this order: **Сейчас** (the tiles),

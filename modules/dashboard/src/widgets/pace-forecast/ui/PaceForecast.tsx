@@ -29,7 +29,7 @@ import {
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo, type MouseEvent } from 'react'
 
-import { forecastNote, gapText, noDateLine } from '../../../shared/lib'
+import { forecastNote, gapText, noDateLine, useQuiet } from '../../../shared/lib'
 import { Card, DATA_TABLE, CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -47,6 +47,17 @@ interface Props {
  * deadline or planned finish, else against its own plan.
  */
 function Verdict({ gap, target }: { gap: number; target: Target | null }) {
+  const quiet = useQuiet()
+  if (quiet) {
+    const plain = target
+      ? gapText(gap, target, true)
+      : gap === 0
+        ? m.forecast_on_time()
+        : gap < 0
+          ? m.forecast_quiet_after({ count: -gap })
+          : m.forecast_quiet_before({ count: gap })
+    return <span className="text-muted">{plain}</span>
+  }
   if (gap < 0) {
     return <span className="text-today-ink">▼ {target ? gapText(gap, target) : m.forecast_late({ count: -gap })}</span>
   }
@@ -124,6 +135,7 @@ interface HelpProps {
  * doing now with its button, so the note answers "what is this and what do I do" without another screen.
  */
 function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: HelpProps) {
+  const quiet = useQuiet()
   const action = 'mt-1 block font-semibold text-focus hover:underline'
   return (
     <>
@@ -148,6 +160,8 @@ function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: Hel
               </button>
             )}
           </>
+        ) : late && quiet ? (
+          m.help_forecast_advice_quiet()
         ) : late ? (
           <>
             {m.help_forecast_advice_late({ name: late.name })}
@@ -172,6 +186,7 @@ function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: Hel
  * sessions, and the day the rest will be finished at that pace.
  */
 export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
+  const quiet = useQuiet()
   const ranges = useMemo(
     () =>
       new Map<string, FinishRange | NoRange | null>(
@@ -365,14 +380,14 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
         </p>
       )}
       {deadline !== null && (margin !== null || (towards && undated(towards.forecast))) && (
-        <p className={`mt-3 text-[13px] ${margin !== null && margin < 0 ? 'text-today-ink' : 'text-muted'}`}>
+        <p className={`mt-3 text-[13px] ${!quiet && margin !== null && margin < 0 ? 'text-today-ink' : 'text-muted'}`}>
           {m.dash_forecast_deadline({
             name,
             date: fmtDay(deadline),
             verdict:
               margin === null || !towards
                 ? m.gap_unknown()
-                : gapText(margin, statuses.get(towards.course.calendar.id)?.target ?? null),
+                : gapText(margin, statuses.get(towards.course.calendar.id)?.target ?? null, quiet),
           })}
           {towardsNote && ` · ${towardsNote}`}
         </p>

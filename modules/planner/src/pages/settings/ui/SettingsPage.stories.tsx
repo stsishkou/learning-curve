@@ -39,6 +39,22 @@ export const LimitsAreSavedInPlace: Story = {
   },
 }
 
+/** Quiet mode and the streak are two ticks of Progress: each is saved as the change that sets it (PRG-quiet). */
+export const ProgressSwitchesAreSaved: Story = {
+  play: async ({ canvasElement, args }) => {
+    const page = within(canvasElement)
+    await userEvent.click(await page.findByRole('checkbox', { name: m.settings_quiet() }))
+    await userEvent.click(page.getByRole('checkbox', { name: m.settings_streak_shown() }))
+    await userEvent.click(page.getByRole('button', { name: m.save() }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenCalledWith([
+        { type: 'plan.quiet', on: true },
+        { type: 'plan.streak', shown: false },
+      ]),
+    )
+  },
+}
+
 /** Where the plan is read-only its limits cannot be set, and the page says why. */
 export const ReadOnly: Story = {
   args: { onApply: undefined },

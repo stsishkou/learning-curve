@@ -20,7 +20,7 @@ import {
 } from '@lc/ui'
 import { useId, useMemo, type ReactNode } from 'react'
 
-import { planSummary, useNow } from '../../../shared/lib'
+import { planSummary, QuietProvider, useNow } from '../../../shared/lib'
 import { DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
 import { Answer } from '../../../widgets/answer'
 import { BiasTrend } from '../../../widgets/bias-trend'
@@ -113,6 +113,7 @@ export function DashboardPage({
   }, [plan, now])
   const [byLabel, setByLabel] = useByLabel()
   const [detail, setDetail] = useDetail()
+  const quiet = plan.meta.quiet === true
   const labelled = plan.calendars.some((c) => c.labels?.length)
   const fullscreen = useFullscreen()
   // The whole screen is for the charts: it is laid out as Expand lays it out.
@@ -182,144 +183,146 @@ export function DashboardPage({
         heading
       )}
 
-      <Answer plan={plan} now={now} />
+      <QuietProvider value={plan.meta.quiet === true}>
+        <Answer plan={plan} now={now} />
 
-      <details
-        open={detail}
-        onToggle={(e) => setDetail(e.currentTarget.open)}
-        className="grid grid-cols-[minmax(0,1fr)] gap-4 [&[open]>summary]:mb-0"
-        data-detail
-      >
-        <summary className={`${DISCLOSURE} px-1 py-1 text-[15px] max-md:min-h-11 max-md:py-3`}>
-          {m.dash_detail()}
-          <span className="ml-2 text-[13px] font-normal text-muted">{m.dash_detail_hint()}</span>
-        </summary>
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4">
-          <Section title={m.dash_section_now()}>
-            <StatTiles plan={plan} stats={stats} now={now} onCatchUp={onCatchUp} />
-          </Section>
+        <details
+          open={detail}
+          onToggle={(e) => setDetail(e.currentTarget.open)}
+          className="grid grid-cols-[minmax(0,1fr)] gap-4 [&[open]>summary]:mb-0"
+          data-detail
+        >
+          <summary className={`${DISCLOSURE} px-1 py-1 text-[15px] max-md:min-h-11 max-md:py-3`}>
+            {m.dash_detail()}
+            <span className="ml-2 text-[13px] font-normal text-muted">{m.dash_detail_hint()}</span>
+          </summary>
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4">
+            <Section title={m.dash_section_now()}>
+              <StatTiles plan={plan} stats={stats} now={now} onCatchUp={onCatchUp} />
+            </Section>
 
-          <Section title={m.dash_section_pace()}>
-            <div className={PAIRS}>
-              <PaceForecast
+            <Section title={m.dash_section_pace()}>
+              <div className={PAIRS}>
+                <PaceForecast
+                  plan={plan}
+                  now={now}
+                  onFillTimes={onFillTimes}
+                  onReschedule={
+                    onReschedule && now !== null ? (calendar) => onReschedule({ from: ymd(now), calendar }) : undefined
+                  }
+                />
+                <BurnUp
+                  stats={stats}
+                  now={now}
+                  forecast={forecast?.finish ?? null}
+                  range={range}
+                  basis={forecast?.basis ?? undefined}
+                  week={forecast?.week}
+                />
+              </div>
+              <CourseBars plan={plan} now={now} byLabel={labelled && byLabel} />
+              <ModuleOverruns plan={plan} />
+              <div className={PAIRS}>
+                <RatioStrip plan={plan} />
+                <BiasTrend plan={plan} />
+              </div>
+            </Section>
+
+            <Section title={m.dash_section_habits()}>
+              <div className={PAIRS}>
+                <StudyStreak plan={plan} now={now} />
+                <WeekOutcomes plan={plan} now={now} onReview={onReview} />
+              </div>
+              <WeeklyLoad
                 plan={plan}
-                now={now}
-                onFillTimes={onFillTimes}
-                onReschedule={
-                  onReschedule && now !== null ? (calendar) => onReschedule({ from: ymd(now), calendar }) : undefined
-                }
-              />
-              <BurnUp
                 stats={stats}
                 now={now}
-                forecast={forecast?.finish ?? null}
-                range={range}
-                basis={forecast?.basis ?? undefined}
-                week={forecast?.week}
+                byLabel={labelled && byLabel}
+                onReschedule={
+                  onReschedule && now !== null
+                    ? (monday) => onReschedule({ from: ymd(Math.max(monday, startOfDay(now))) })
+                    : undefined
+                }
               />
-            </div>
-            <CourseBars plan={plan} now={now} byLabel={labelled && byLabel} />
-            <ModuleOverruns plan={plan} />
-            <div className={PAIRS}>
-              <RatioStrip plan={plan} />
-              <BiasTrend plan={plan} />
-            </div>
-          </Section>
 
-          <Section title={m.dash_section_habits()}>
-            <div className={PAIRS}>
-              <StudyStreak plan={plan} now={now} />
-              <WeekOutcomes plan={plan} now={now} onReview={onReview} />
-            </div>
-            <WeeklyLoad
-              plan={plan}
-              stats={stats}
-              now={now}
-              byLabel={labelled && byLabel}
-              onReschedule={
-                onReschedule && now !== null
-                  ? (monday) => onReschedule({ from: ymd(Math.max(monday, startOfDay(now))) })
-                  : undefined
-              }
-            />
+              {/* The study windows hold every course, hidden or not: the card counts what Settings offers from. */}
+              <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />
 
-            {/* The study windows hold every course, hidden or not: the card counts what Settings offers from. */}
-            <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />
-
-            <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
-              <summary className={`${DISCLOSURE} text-[14px]`}>{m.dash_table()}</summary>
-              <div className="mt-3 overflow-x-auto">
-                <table className={`${DATA_TABLE} min-w-[520px]`}>
-                  <thead>
-                    <tr className="border-b border-line text-left text-muted">
-                      <th scope="col" className="py-1.5 pr-3 font-medium">
-                        {m.dash_week()}
-                      </th>
-                      {[m.dash_planned(), m.dash_done(), m.dash_total_planned(), m.dash_total_done()].map((label) => (
-                        <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
-                          {label}
+              <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
+                <summary className={`${DISCLOSURE} text-[14px]`}>{m.dash_table()}</summary>
+                <div className="mt-3 overflow-x-auto">
+                  <table className={`${DATA_TABLE} min-w-[520px]`}>
+                    <thead>
+                      <tr className="border-b border-line text-left text-muted">
+                        <th scope="col" className="py-1.5 pr-3 font-medium">
+                          {m.dash_week()}
                         </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map(({ week, totals: [planned = 0, done = 0, ...running] }) => {
-                      const current = now !== null && now >= week.monday && now < week.monday + 7 * DAY
-                      const ahead = now !== null && now < week.monday
-                      return (
-                        <tr
-                          key={week.monday}
-                          aria-current={current ? 'date' : undefined}
-                          className={`border-b border-line-soft last:border-b-0 ${current ? 'bg-surface-2 font-semibold' : ''}`}
-                        >
-                          <th
-                            scope="row"
-                            className={`py-1.5 pr-3 text-left whitespace-nowrap ${current ? 'font-semibold' : 'font-normal'}`}
-                          >
-                            {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
-                            {current && (
-                              <span className="ml-2 rounded-full border border-ink px-1.5 py-px text-[11px] font-medium text-ink">
-                                {m.dash_today()}
-                              </span>
-                            )}
+                        {[m.dash_planned(), m.dash_done(), m.dash_total_planned(), m.dash_total_done()].map((label) => (
+                          <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
+                            {label}
                           </th>
-                          {/* More than the weekly budget is the number to notice in this column. */}
-                          <td
-                            className={`py-1.5 pl-3 text-right ${planned > weekBudget(plan, week.monday) ? 'text-today-ink' : ''}`}
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(({ week, totals: [planned = 0, done = 0, ...running] }) => {
+                        const current = now !== null && now >= week.monday && now < week.monday + 7 * DAY
+                        const ahead = now !== null && now < week.monday
+                        return (
+                          <tr
+                            key={week.monday}
+                            aria-current={current ? 'date' : undefined}
+                            className={`border-b border-line-soft last:border-b-0 ${current ? 'bg-surface-2 font-semibold' : ''}`}
                           >
-                            {fmtHours(planned)}
-                          </td>
-                          <td className="py-1.5 pl-3 text-right">
-                            {/* A week that has not come has nothing done yet, which is not a zero to read. */}
-                            {ahead && !done ? <span className="text-muted">—</span> : fmtHours(done)}
-                            {!ahead && planned > 0 && (
-                              <span
-                                aria-hidden
-                                className="mt-0.5 ml-auto block h-1 w-14 overflow-hidden rounded-full bg-line"
-                              >
-                                <span
-                                  className="block h-full rounded-full bg-done"
-                                  style={{ width: `${Math.min(1, done / planned) * 100}%` }}
-                                />
-                              </span>
-                            )}
-                          </td>
-                          {running.map((hours, i) => (
-                            // oxlint-disable-next-line react/no-array-index-key -- two fixed columns
-                            <td key={i} className={`py-1.5 pl-3 text-right ${ahead && i === 1 ? 'text-muted' : ''}`}>
-                              {fmtHours(hours)}
+                            <th
+                              scope="row"
+                              className={`py-1.5 pr-3 text-left whitespace-nowrap ${current ? 'font-semibold' : 'font-normal'}`}
+                            >
+                              {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
+                              {current && (
+                                <span className="ml-2 rounded-full border border-ink px-1.5 py-px text-[11px] font-medium text-ink">
+                                  {m.dash_today()}
+                                </span>
+                              )}
+                            </th>
+                            {/* More than the weekly budget is the number to notice in this column. */}
+                            <td
+                              className={`py-1.5 pl-3 text-right ${!quiet && planned > weekBudget(plan, week.monday) ? 'text-today-ink' : ''}`}
+                            >
+                              {fmtHours(planned)}
                             </td>
-                          ))}
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          </Section>
-        </div>
-      </details>
+                            <td className="py-1.5 pl-3 text-right">
+                              {/* A week that has not come has nothing done yet, which is not a zero to read. */}
+                              {ahead && !done ? <span className="text-muted">—</span> : fmtHours(done)}
+                              {!ahead && planned > 0 && (
+                                <span
+                                  aria-hidden
+                                  className="mt-0.5 ml-auto block h-1 w-14 overflow-hidden rounded-full bg-line"
+                                >
+                                  <span
+                                    className="block h-full rounded-full bg-done"
+                                    style={{ width: `${Math.min(1, done / planned) * 100}%` }}
+                                  />
+                                </span>
+                              )}
+                            </td>
+                            {running.map((hours, i) => (
+                              // oxlint-disable-next-line react/no-array-index-key -- two fixed columns
+                              <td key={i} className={`py-1.5 pl-3 text-right ${ahead && i === 1 ? 'text-muted' : ''}`}>
+                                {fmtHours(hours)}
+                              </td>
+                            ))}
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </Section>
+          </div>
+        </details>
+      </QuietProvider>
     </div>
   )
 }

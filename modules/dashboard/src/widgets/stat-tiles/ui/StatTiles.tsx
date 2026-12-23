@@ -5,7 +5,7 @@ import { finishRange, forecastGap, paceForecast, scheduleStatus, type PlanStats 
 import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
 import { useMemo, type ReactNode } from 'react'
 
-import { gapText, noDateText, weekShareText } from '../../../shared/lib'
+import { gapText, noDateText, useQuiet, weekShareText } from '../../../shared/lib'
 import { CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -28,6 +28,7 @@ const signed = (value: number) => (value > 0 ? '+' : '−')
  * schedule with the hours under it, and how much time is left.
  */
 export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
+  const quiet = useQuiet()
   const share = stats.planned ? stats.done / stats.planned : 0
   const status = now === null ? null : scheduleStatus(plan, now)
   const hours = status?.hours ?? 0
@@ -86,6 +87,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         }
         action={
           hours <= -EVEN &&
+          !quiet &&
           onCatchUp && (
             <button type="button" className="font-semibold text-focus hover:underline" onClick={onCatchUp}>
               {m.catchup()}
@@ -99,8 +101,8 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         ) : status.days === 0 ? (
           '✓'
         ) : (
-          <span className={status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
-            {`${status.days > 0 ? '▲' : '▼'}\u00a0${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
+          <span className={quiet ? '' : status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
+            {`${quiet ? '' : `${status.days > 0 ? '▲' : '▼'}\u00a0`}${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
           </span>
         )}
       </Tile>
@@ -110,7 +112,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         note={
           gap !== null && deadline !== null
             ? vsTarget({
-                verdict: gapText(gap, course?.target ?? null),
+                verdict: gapText(gap, course?.target ?? null, quiet),
               }) + noRange
             : forecast !== null && forecast.basis !== null && finish === null
               ? noDateText(forecast.week)

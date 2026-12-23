@@ -36,7 +36,11 @@ export function noDateLine(week: WeekShare): string {
  * A gap to a course's target in words. Finishing on the last day before a deadline is on time with nothing to spare
  * (SC-deadline-day), so it says so.
  */
-export function gapText(gap: number, target: Target | null): string {
+export function gapText(gap: number, target: Target | null, quiet = false): string {
+  if (quiet) {
+    if (gap === 0) return m.gap_quiet_on()
+    return gap < 0 ? m.gap_quiet_after({ count: -gap }) : m.gap_quiet_before({ count: gap })
+  }
   if (gap < 0) return m.gap_late({ count: -gap })
   if (gap > 0) return m.gap_spare({ count: gap })
   return target?.kind === 'deadline' ? m.gap_no_spare() : m.gap_on_time()

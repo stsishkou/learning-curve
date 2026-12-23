@@ -38,6 +38,9 @@ const detailIs = (open: boolean) => () => {
   }
 }
 
+/** A message told with the count 77 as a pattern for any count. */
+const counted = (phrase: string) => new RegExp(phrase.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('77', '\\d+'))
+
 const meta = {
   title: 'Dashboard/Page/DashboardPage',
   component: DashboardPage,
@@ -74,6 +77,31 @@ export const OpensOnTheAnswer: Story = {
     await userEvent.click(page.getByText(m.dash_detail()))
     await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).toBeVisible()
     await expect(localStorage.getItem(DETAIL_KEY)).toBe('1')
+  },
+}
+
+/**
+ * With quiet mode on nothing on the page reads as a verdict: no lateness word, no ▲ or ▼, no red text, no Catch up, and
+ * the answer states the week's hours alone; the dates behind them stay, said as distances from the target (PRG-quiet).
+ */
+export const Quiet: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, quiet: true } } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(await page.findByRole('group', { name: m.dash_answer() })).toHaveTextContent(/\d/)
+    const text = canvasElement.textContent
+    for (const phrase of [
+      m.gap_late({ count: 77 }),
+      m.forecast_late({ count: 77 }),
+      m.dash_answer_behind({ hours: '77' }),
+    ]) {
+      await expect(text).not.toMatch(counted(phrase))
+    }
+    await expect(text).not.toMatch(/[▲▼]/)
+    await expect(canvasElement.querySelectorAll('.text-today-ink')).toHaveLength(0)
+    await expect(page.queryByRole('button', { name: m.catchup() })).toBeNull()
+    const distance = [m.gap_quiet_after({ count: 77 }), m.gap_quiet_before({ count: 77 })].map(counted)
+    await expect(distance.some((pattern) => pattern.test(text)) || text.includes(m.gap_quiet_on())).toBe(true)
   },
 }
 

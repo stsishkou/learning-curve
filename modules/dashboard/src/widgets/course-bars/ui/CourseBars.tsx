@@ -11,6 +11,7 @@ import {
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Tag } from '@lc/ui'
 
+import { useQuiet } from '../../../shared/lib'
 import { Card, CARD_ID, HOVER_FILL } from '../../../shared/ui'
 
 interface Props {
@@ -77,6 +78,7 @@ function CourseRow({
   course: CourseProgress
   missed: { missed: number; skipped: number } | undefined
 }) {
+  const quiet = useQuiet()
   const share = c.hours ? c.doneHours / c.hours : 0
   return (
     <li
@@ -104,7 +106,7 @@ function CourseRow({
         <span>
           {m.dash_sessions_done({ done: c.doneSessions, total: c.sessions })}
           {missed && missed.missed > 0 && (
-            <span className="text-today-ink">
+            <span className={quiet ? undefined : 'text-today-ink'}>
               {' · '}
               {m.dash_course_missed({ count: missed.missed })}
               {missed.skipped > 0 && `, ${m.review_skipped({ count: missed.skipped })}`}

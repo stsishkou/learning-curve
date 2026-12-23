@@ -5,7 +5,7 @@ import type { PlanStats } from '@lc/plan-domain/insights'
 import { calendarColor, Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
 
-import { niceTicks, useWidth } from '../../../shared/lib'
+import { niceTicks, useQuiet, useWidth } from '../../../shared/lib'
 import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip, BAND_FILL } from '../../../shared/ui'
 
 const HEIGHT = 240
@@ -61,6 +61,7 @@ const hoursOf = (byCalendar: Record<string, number>, ids: string[]) =>
 
 /** Planned hours of every week, split by calendar or by label, against the weekly budget. */
 export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: Props) {
+  const quiet = useQuiet()
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -186,7 +187,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
               )
             })}
             {/* A week with weekdays off holds less, so the line steps down over it (RB-budget). */}
-            <path data-budget d={budgetLine} fill="none" stroke="var(--today)" />
+            <path data-budget d={budgetLine} fill="none" stroke={quiet ? 'var(--muted)' : 'var(--today)'} />
             <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[11px]">
               {m.dash_budget({ hours: fmtHours(budget) })}
             </text>
@@ -196,7 +197,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
       </div>
       {over.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
-          <span className="text-today-ink">{m.dash_over_weeks()}</span>
+          <span className={quiet ? 'text-muted' : 'text-today-ink'}>{m.dash_over_weeks()}</span>
           {over.slice(0, NAMED).map((week) =>
             onReschedule ? (
               <button

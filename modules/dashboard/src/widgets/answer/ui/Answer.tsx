@@ -4,7 +4,7 @@ import { countdown, mondayOf, ymd, type Plan } from '@lc/plan-domain'
 import { forecastGap, paceForecast, scheduleStatus, weekBar } from '@lc/plan-domain/insights'
 import { useMemo } from 'react'
 
-import { gapText } from '../../../shared/lib'
+import { gapText, useQuiet } from '../../../shared/lib'
 
 interface Props {
   plan: Plan
@@ -20,6 +20,7 @@ const EVEN = 0.25
  * and where the course ends at this pace (PRG-answer).
  */
 export function Answer({ plan, now }: Props) {
+  const quiet = useQuiet()
   const facts = useMemo(() => {
     if (now === null) return null
     const week = weekBar(plan, mondayOf(now))
@@ -36,9 +37,11 @@ export function Answer({ plan, now }: Props) {
   const title =
     week.plan === 0
       ? m.dash_answer_empty()
-      : hours >= -EVEN
-        ? m.dash_answer_on_track()
-        : m.dash_answer_behind({ hours: fmtHours(-hours) })
+      : quiet
+        ? m.dash_answer_quiet({ done: fmtHours(week.done), planned: fmtHours(week.plan) })
+        : hours >= -EVEN
+          ? m.dash_answer_on_track()
+          : m.dash_answer_behind({ hours: fmtHours(-hours) })
   return (
     <div
       data-answer
@@ -47,7 +50,7 @@ export function Answer({ plan, now }: Props) {
       aria-label={m.dash_answer()}
     >
       <p className="font-display text-[22px]/[1.25] font-semibold md:text-[26px]/[1.2]">{title}</p>
-      {week.plan > 0 && (
+      {week.plan > 0 && !quiet && (
         <p className="text-[14px] text-muted">
           {m.dash_answer_week({ done: fmtHours(week.done), planned: fmtHours(week.plan) })}
         </p>
@@ -55,7 +58,7 @@ export function Answer({ plan, now }: Props) {
       {finish !== null && (
         <p className="text-[14px] text-muted">
           {m.dash_answer_finish({ date: fmtDay(finish) })}
-          {gap !== null && ` · ${gapText(gap, target)}`}
+          {gap !== null && !quiet && ` · ${gapText(gap, target)}`}
         </p>
       )}
     </div>
