@@ -10,6 +10,7 @@ import { announceArrival } from '#/shell/announce-arrival'
 import { FollowPlan } from '#/shell/FollowPlan'
 import { NextUpProvider } from '#/shell/NextUp'
 import { reloadOnStaleBuild } from '#/shell/reload-on-stale-build'
+import { rememberLocale } from '#/shell/remember-locale'
 import { RouteError } from '#/shell/RouteError'
 import { ShellBar } from '#/shell/ShellBar'
 import { THEME_BOOT_SCRIPT } from '#/shell/theme'
@@ -66,6 +67,7 @@ export const Route = createRootRoute({
 function Root() {
   useEffect(() => reloadOnStaleBuild(window), [])
   useEffect(() => void announceArrival(window.sessionStorage), [])
+  useEffect(() => rememberLocale(document), [])
   return (
     <NextUpProvider>
       {/* Once for every page, so moving between them never draws it again. */}

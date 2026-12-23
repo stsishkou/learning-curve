@@ -35,6 +35,9 @@ const config = defineConfig({
       // Real files, as the CLI writes: the plugin's default leaves stubs that only this Vite server can
       // resolve, and the component stand and the type check read the same folder without the plugin.
       outputStructure: 'message-modules',
+      // The address first, then what the visitor kept, then the browser's language, then ru; the `i18n` script of
+      // packages/i18n compiles the same list, so the stand and the type check read the same runtime.
+      strategy: ['url', 'cookie', 'preferredLanguage', 'baseLocale'],
     }),
     tailwindcss(),
     // React Aria ships its words in 34 languages; the planner speaks three.
