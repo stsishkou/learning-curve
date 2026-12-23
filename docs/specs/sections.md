@@ -53,3 +53,13 @@ stopwatch in `docs/specs/session-loop.md`, the cards of Progress in `docs/specs/
 
 - **SEC-week-review** (holds) Every week in the card of the weeks opens its review, and the last whole week has a button.
   Pin: `modules/dashboard/src/widgets/week-outcomes/ui/WeekOutcomes.stories.tsx` "export const AWeekOpensItsReview: Story"
+
+## Settings
+
+- **SEC-settings-page** (holds) `/settings` stands behind the gear on every page and is not a section of the bar. It has
+  the plan's limits, this browser's choices, the calendar connections, the addresses given to others and the plan file.
+  Pin: `apps/web/src/shell/ShellBar.tsx` "{m.settings_all()}"
+  Why: what is set once and left alone needs room, not a place among the daily pages.
+- **SEC-settings-save** (holds) The plan's limits are stored by one Save, which then says so; this browser's choices take
+  effect at once.
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const LimitsAreSavedInPlace: Story"

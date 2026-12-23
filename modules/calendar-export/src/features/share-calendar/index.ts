@@ -1,1 +1,2 @@
-export { ShareDialog, type ShareSource } from './ui/ShareDialog'
+export { ShareAddresses, type ShareSource } from './ui/ShareAddresses'
+export { ShareDialog } from './ui/ShareDialog'

@@ -71,7 +71,7 @@ apps/
   desktop/             the planner's desktop window: a Tauri shell (Rust) over the server's address. No workspace import
   apple/               the Mac menu-bar app over the stopwatch protocol (Swift). Not a pnpm project
 modules/               microfrontends, composed at build time
-  planner/             the planner page, the timeline and focus pages
+  planner/             the pages Today (focus), Plan (planner), Courses (timeline) and Settings
   calendar-export/     the export dialog (.ics, zip, combined calendar)
   dashboard/           the progress page: stat tiles and charts, read-only
 packages/
@@ -250,8 +250,8 @@ A folder with its own public entry is the default. It becomes a package only whe
   content; nothing above. A calendar app is a `CalendarConnector`: its sign-in addresses and an adapter of API calls, in
   its own entry, tested against a fake of the app. Only the app's pure rules live in `plan-domain/sync`.
 - **A page**: it draws no header. The app's root route renders one bar for every route (`ShellBar`, built on `AppBar` from
-  `@lc/ui`): the sections, Expand and Full screen, and a settings panel with the language, the theme, the display switches
-  and the links about the app. Moving between pages never moves it. A page names itself with an `sr-only` `h1`; a control
+  `@lc/ui`): the sections, Expand and Full screen, and the gear's panel with the language, the theme, the display switches,
+  the way to `/settings` and the links about the app. Moving between pages never moves it. A page names itself with an `sr-only` `h1`; a control
   only it needs goes in its own content, its `⋮` menu or a `Hint`, never in the bar. A page laid out wide hides the bar and
   shows Collapse in its own top row. The bar and every page share one width, `PAGE_WIDTH` from `@lc/ui` (1240px, wider
   from `xl` and `2xl`): a page does not write its own `max-w`. From `lg` a page may be exactly as tall as the window

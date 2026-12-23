@@ -16,4 +16,5 @@ export {
   type PlannerUrl,
   type PlannerView,
 } from './pages/planner'
+export { SettingsPage } from './pages/settings'
 export { parseTimelineSearch, TimelinePage, type TimelineSearch } from './pages/timeline'

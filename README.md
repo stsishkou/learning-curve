@@ -407,7 +407,9 @@ server reaching a deployed planner (it edits the local files).
   [Keeping the plan in Google Calendar or Outlook](#keeping-the-plan-in-google-calendar-or-outlook).
 - **Reminders**: `⋮` → `Reminders` shows a system notification ten minutes before each start, while the planner
   is open in a tab.
-- **Focus**: `/focus` (the `Focus` tab) is one session and a stopwatch. `Finish` marks the session done and logs
+- **Today**: `/focus` (the `Today` tab) is one session and a stopwatch, with the day beside it: everything that starts
+  today by its hour, the free time between, what is left, a tick on each open session, and one press that moves the last
+  one to a later day. `Finish` marks the session done and logs
   the time it really took, in quarter-hour steps. The stopwatch is kept by the server, so every window and
   device that shows it shows the same one, and it survives a reload. The timer has five faces, chosen
   behind the hourglass button on the card with the break rhythm (25 + 5, 50 + 10, your own minutes, or none): a
@@ -516,7 +518,7 @@ server reaching a deployed planner (it edits the local files).
   your choice, and sets, moves or clears that course's deadline day. The choice is kept in the plan (an undoable
   step of the history), so the goals, the days-left tile and the forecast on Progress count to the same deadline.
   With nothing to count to, the bar offers to set a deadline instead of disappearing.
-- **Timeline**: `/timeline` (the `Timeline` tab) is a lane per course, in its colour: its sessions from the first
+- **Courses**: `/timeline` (the `Courses` tab) is a lane per course, in its colour: its sessions from the first
   to the last (done, open, missed), the spare days before its deadline (◆) or the late ones after it, and today.
   The whole plan fits the width; `Month` and `Week` zoom in and scroll (the mouse wheel, Shift + wheel or a swipe,
   or grab the empty days and drag), keeping the day in the middle of the view; `Today` jumps back. `Expand` (`E`)
@@ -530,6 +532,10 @@ server reaching a deployed planner (it edits the local files).
   sessions it changes and the rules it breaks. `Review` lists every session old → new, `Discard` drops the draft and
   `Apply` stores it in one go, each change a history step, with Undo for all of them. A re-balance is worked out on
   the server while the course says so; Apply waits for it. Leaving for another section with a draft asks first.
+  Under the chart stand the room before each deadline (how many more sessions of the course still fit, within the study
+  time and the budget) and the order of the courses; `New course` and `Courses and labels` open here too.
+- **Settings**: `/settings`, from ⚙ on every page, has the plan's limits, this browser's choices, the calendar
+  connections, the addresses given to others and the plan file. ⚙ itself keeps the language, the theme and the switches.
 - **Controls**: the toolbar keeps the view switch, the week navigation (the title opens a date picker), search,
   undo/redo and `＋ Event`; History, Trash, Reschedule, Calendars and Shortcuts live in the `⋮` menu, which
   on a phone also holds search, undo/redo and the view toggles.
@@ -699,7 +705,7 @@ of a series, so undoing one deletes the series and writes it again.
 | `GET /api/ics-zip` | All calendars in one zip |
 
 Once deployed on a public URL, `/api/ics/:calendarId` can be added in your own Google Calendar or Outlook as a
-subscription ("From URL"). It carries every title, so give others an address from **Share the calendar** (⚙) instead:
+subscription ("From URL"). It carries every title, so give others an address from **Share the calendar** (⚙ → All settings) instead:
 it says only that you are busy until you allow more ([docs/specs/share.md](docs/specs/share.md)). The calendar then updates itself after each deploy, with no re-import and no duplicates.
 Subscribed calendars are read-only; Outlook refreshes them about every 3 hours, Google does not say. Every event
 carries its version (`SEQUENCE`, `LAST-MODIFIED`), counted up with each change in the untracked
@@ -759,7 +765,7 @@ apps/docs-harness/           a minimal host that tests the docs remote
 apps/stand/                  the component stand (Storybook)
 apps/apple/                  the Mac menu-bar app that shows the shared stopwatch (Swift; built with Xcode, not pnpm)
 apps/desktop/                the planner's desktop window (Tauri, Rust): a window over the server's address
-modules/planner/             planner, timeline and focus pages, Feature-Sliced layers inside
+modules/planner/             Today, Plan, Courses and Settings pages, Feature-Sliced layers inside
 modules/calendar-export/     export dialog
 modules/dashboard/           progress page
 packages/plan-domain/        the rules, pure TypeScript: core, insights, protocol, ics, sync, rebalance, focus, fixtures

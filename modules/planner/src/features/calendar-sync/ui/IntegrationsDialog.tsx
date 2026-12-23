@@ -29,6 +29,8 @@ interface Props {
   onClose: () => void
 }
 
+const ICON = { size: 17, 'aria-hidden': true } as const
+
 function Row(props: {
   icon: ReactNode
   title: string
@@ -84,9 +86,44 @@ function appAction(
   return { action: status.connectedAt === null ? m.integrations_set_up() : m.integrations_open(), onOpen: onApp }
 }
 
+/** Each calendar connection with how it stands and the way into it, then the accounts that can be added. */
+export function ConnectionRows({
+  apps,
+  working,
+  onApp,
+  onAdd,
+  onReview,
+}: Pick<Props, 'apps' | 'working' | 'onApp' | 'onAdd' | 'onReview'>) {
+  const addable = [...new Set(apps.filter((s) => s.connectedAt !== null && s.writable).map((s) => s.provider))]
+  return (
+    <ul className="grid gap-1.5">
+      {apps.map((status) => (
+        <Row
+          key={status.connection}
+          icon={<CalendarSync {...ICON} />}
+          title={connectionTitle(status)}
+          {...appDetail(status, working(status.connection))}
+          {...appAction(status, () => onApp(status.connection), onReview)}
+        />
+      ))}
+      {addable.map((provider) => (
+        <li key={`add-${provider}`}>
+          <button
+            type="button"
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left text-[13.5px] font-medium text-focus hover:bg-surface-2"
+            onClick={() => onAdd(provider)}
+          >
+            <Plus {...ICON} />
+            {m.integrations_add_account({ app: appName(provider) })}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 const HEADING = 'mt-4 mb-1.5 text-[12px] font-semibold tracking-wide text-muted uppercase'
 const HINT = 'mb-2 text-[12.5px]/[1.45] text-pretty text-muted'
-const ICON = { size: 17, 'aria-hidden': true } as const
 
 /**
  * The one place the plan meets other calendars: the accounts it is kept in, both ways, then what goes one way only
@@ -95,7 +132,6 @@ const ICON = { size: 17, 'aria-hidden': true } as const
  */
 export function IntegrationsDialog(props: Props) {
   const { open, apps, working, busy, onExport, onApp, onAdd, onReview, onBusy, onClose } = props
-  const addable = [...new Set(apps.filter((s) => s.connectedAt !== null && s.writable).map((s) => s.provider))]
   return (
     <Modal
       open={open}
@@ -109,29 +145,7 @@ export function IntegrationsDialog(props: Props) {
         <>
           <h3 className={HEADING}>{m.integrations_sync()}</h3>
           <p className={HINT}>{m.integrations_sync_hint()}</p>
-          <ul className="grid gap-1.5">
-            {apps.map((status) => (
-              <Row
-                key={status.connection}
-                icon={<CalendarSync {...ICON} />}
-                title={connectionTitle(status)}
-                {...appDetail(status, working(status.connection))}
-                {...appAction(status, () => onApp(status.connection), onReview)}
-              />
-            ))}
-            {addable.map((provider) => (
-              <li key={`add-${provider}`}>
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left text-[13.5px] font-medium text-focus hover:bg-surface-2"
-                  onClick={() => onAdd(provider)}
-                >
-                  <Plus {...ICON} />
-                  {m.integrations_add_account({ app: appName(provider) })}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ConnectionRows apps={apps} working={working} onApp={onApp} onAdd={onAdd} onReview={onReview} />
         </>
       )}
       {(busy !== undefined || onExport !== undefined) && (

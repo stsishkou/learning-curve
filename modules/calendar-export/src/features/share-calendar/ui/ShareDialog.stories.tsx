@@ -5,7 +5,8 @@ import type { PlanShare } from '@lc/plan-domain/ics'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import { ShareDialog, type ShareSource } from './ShareDialog'
+import type { ShareSource } from './ShareAddresses'
+import { ShareDialog } from './ShareDialog'
 
 const noon = startOfDay(nowMinsk()) + DAY + 12 * HOUR
 /** A doctor's visit tomorrow by the real clock, which the preview reads */
@@ -72,6 +73,8 @@ export const AnAddressStartsBusyOnly: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const add = await body.findByRole('button', { name: m.share_add() })
+    // The dialog grows in: its content is visible once that is over.
+    await waitFor(() => expect(add).toBeVisible())
     await waitFor(() => expect(add).toBeEnabled())
     await userEvent.click(add)
     const preview = within(await body.findByRole('region', { name: m.share_preview() }))

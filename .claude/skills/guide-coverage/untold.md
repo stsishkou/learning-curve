@@ -247,3 +247,9 @@ Features built after the guide's pinned commit that no chapter tells.
   builds each hidden event anew from a list of fields, so a field added later stays home, and the uids are signed
   because the plan's own say which calendar an event is in. Visual: a sequence of an app asking by secret; the story
   `Calendar export/ShareDialog`.
+- **Today, Plan, Courses, Progress** (area: Planner)
+  Source: 23 Dec 2026, `docs/specs/sections.md`. The pages were renamed and put from near to far, their addresses kept;
+  Today got the day by the clock, Courses the cushion before each deadline (`courseCushion` puts sessions into the plan
+  one by one until the placer finds no room) and the queue, and what is set once moved to `/settings`. Chapters that say
+  the Focus or the Timeline tab hold as written at their commit. Visual: the stories `TheDayStandsBesideTheStopwatch`,
+  `TheCoursesAreSetUpHere` and `LimitsAreSavedInPlace`.

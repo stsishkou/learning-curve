@@ -1,2 +1,2 @@
 export { ExportDialog } from './features/export-calendars'
-export { ShareDialog, type ShareSource } from './features/share-calendar'
+export { ShareAddresses, ShareDialog, type ShareSource } from './features/share-calendar'

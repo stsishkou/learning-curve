@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-23 at a7a85a0c. Source of truth:
+Reviewed: 2026-12-23 at 51c263b4. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/runway/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-14-v2-placement-design.md` (the runway), `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` `docs/superpowers/specs/2026-12-09-event-multi-select-design.md` and `docs/superpowers/specs/2026-12-15-v2-calendar-list-design.md`.
@@ -94,6 +94,7 @@ What these mean for every build:
 - **Letter keys switch** (14 Dec, D9): «Клавиши-буквы» in the app bar's settings and atop **Горячие клавиши** (`useLetterKeys`, `lc-letter-keys` in localStorage); while off no character shortcut runs on any page and their hints leave menus and the search. A typed character no shortcut has falls back to its physical key (AZERTY's 5).
 - **The phone's home** (14 Dec, W9 of v2): below `md` the Plan page opens on `NowNext` in its `home` layout, the side panel's copy hidden there (PH-home-first, PH-one-widget, PH-touch); in both layouts today's open sessions have a tick that asks the time, and **Сейчас** has **Начать в фокусе** and **Выполнено** (PH-tick, PH-now-actions).
 - **Time away is a layer** (9 Dec, stage 3 of `docs/time-away-calendar-research.md`). `awayDays` (`packages/plan-domain/src/core/away.ts`) lists the days away whatever calendars are shown: the days set apart for every calendar, and the all-day events of «Личное» and busy all-day events of any calendar, each time a repeat comes. A day that keeps study off is tinted a little in «Личное»'s colour (`shared/ui/away-layer.ts`) in every view (TA-layer-days, TA-layer-every-view).
+- **The sections go from near to far** (23 Dec, `docs/specs/sections.md`): Today (`/focus`, `DayCard` over `dayRows`, `dayLoad`, `lighterDay`), Plan, Courses (`/timeline`, `CushionCard` over `courseCushion`, the course queue, New course and Courses and labels), Progress; Settings (`/settings`, `SettingsPage`) stands behind the gear.
 
 ## Rules that hold
 

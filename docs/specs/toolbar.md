@@ -11,7 +11,7 @@ and the keys in `docs/specs/keys.md`.
 
 - **⋮ menu**: «Другие действия», the last button of the bar over the calendar.
 - **display menu**: «Отображение календаря», beside the calendars' button.
-- **settings**: the panel under the gear in the app's bar, the same on every page.
+- **settings**: the Settings page (`/settings`); the panel under the gear leads to it from every page.
 
 ## Rules
 
@@ -24,11 +24,11 @@ and the keys in `docs/specs/keys.md`.
   Why: `⋮` had 18 rows in one list and re-balance, "the root feature, heart of the application" (the owner, 1 Dec),
   stood twelfth.
 - **BAR-settings-one-place** (holds) The plan's settings, the integrations, the plan file and the keys open from the
-  settings on every page; `⋮` has them only where the app's bar is gone, and the integrations also while one waits
+  Settings page, and the keys from the gear's panel too; `⋮` has them only where the app's bar is gone, and the integrations also while one waits
   for the person, with a dot on `⋮`.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const PlanFileFromTheSettings: Story"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const IconsOnly: Story"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const IntegrationWaitsOnTheMenu: Story"
-  Pin: `apps/web/src/shell/ShellBar.tsx` "{PLAN_ROWS.map(({ open, icon, label }) => ("
+  Pin: `apps/web/src/shell/ShellBar.tsx` "{m.settings_all()}"
 - **BAR-search-finds-all** (holds) Every action of the menus is found by the command search too, wherever it stands.
   Pin: `modules/planner/src/pages/planner/model/planner-actions.ts` "actions.filter((a) => a.palette !== false)"

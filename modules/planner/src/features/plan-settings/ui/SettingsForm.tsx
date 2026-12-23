@@ -1,0 +1,258 @@
+import { m } from '@lc/i18n/messages'
+import {
+  AWAY_DEFAULTS,
+  AWAY_KINDS,
+  BUDGET_RANGE,
+  DAY_LIMIT_RANGE,
+  defaultStudyHours,
+  nowMinsk,
+  sameStudyTime,
+  studyTimeOf,
+  switchesOf,
+  type AwayKind,
+  type AwaySwitches,
+  type Plan,
+  type PlanChange,
+  type StudyWindow,
+} from '@lc/plan-domain'
+import { studyHoursOffer } from '@lc/plan-domain/insights'
+import { FIELD, INPUT } from '@lc/ui'
+import { useId, useMemo, useState, type SubmitEvent } from 'react'
+
+import { REMINDER_LEADS } from '../../../shared/lib'
+import { awayKindName, StudyTimeEditor, studyTimeProblem } from '../../../shared/ui'
+import { StudyHoursHint } from './StudyHoursHint'
+
+export interface SettingsFormProps {
+  plan: Plan
+  /** Present where the plan can be changed: stores the changes in order, rejecting with the reason */
+  onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
+  /**
+   * Present where the browser can show reminders: whether they are on, how many minutes before a start they come,
+   * and the setters. `toggle` asks the browser's leave when it switches them on
+   */
+  reminder?: { on: boolean; lead: number; setLead: (minutes: number) => void; toggle: () => void } | undefined
+  /** Minsk wall-clock ms: the open sessions from then on are counted against the real hours */
+  now?: number | undefined
+  /** For a Save button that stands outside the form */
+  id: string
+  /** Told while a save is on its way */
+  onBusy: (busy: boolean) => void
+  /** After the changes are stored, or at once when there were none */
+  onSaved: () => void
+}
+
+// Shown only once the person has left a field with a value out of range or submitted it.
+const CHECKED = `${INPUT} user-invalid:border-today`
+
+/** The limits the plan keeps to and its reminders, as one form: nothing changes until it is submitted. */
+export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved }: SettingsFormProps) {
+  const ids = useId()
+  const { weeklyBudgetHours, dayLimit } = plan.meta
+  const [budget, setBudget] = useState(String(weeklyBudgetHours))
+  const [limit, setLimit] = useState(dayLimit === undefined ? '' : String(dayLimit))
+  const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
+  const kept = Boolean(plan.meta.studyTime?.length)
+  // Hours the plan does not keep are a guess that moves with the sessions: they become the person's only when the
+  // person says so, by the tick or by changing them.
+  const [mine, setMine] = useState(kept)
+  const kindsOf = () => new Map(AWAY_KINDS.map((kind) => [kind, switchesOf({ kind }, plan.meta.away)]))
+  const [away, setAway] = useState<ReadonlyMap<AwayKind, AwaySwitches>>(kindsOf)
+  const [lead, setLead] = useState(reminder?.lead ?? 0)
+  const [reminding, setReminding] = useState(reminder?.on ?? false)
+  const [error, setError] = useState<string | null>(null)
+  const offer = useMemo(() => studyHoursOffer(plan, now ?? nowMinsk()), [plan, now])
+
+  async function submit(e: SubmitEvent) {
+    e.preventDefault()
+    const problem = onApply ? studyTimeProblem(windows) : null
+    if (problem) {
+      setError(problem)
+      return
+    }
+    if (reminder && lead !== reminder.lead) reminder.setLead(lead)
+    if (reminder && reminding !== reminder.on) reminder.toggle()
+    const changes: PlanChange[] = []
+    const hours = Number(budget)
+    if (onApply && hours !== weeklyBudgetHours) changes.push({ type: 'plan.budget', hours })
+    const nextLimit = limit.trim() === '' ? null : Number(limit)
+    if (onApply && nextLimit !== (dayLimit ?? null)) changes.push({ type: 'plan.dayLimit', hours: nextLimit })
+    if (onApply && mine && (!kept || !sameStudyTime(windows, studyTimeOf(plan)))) {
+      changes.push({ type: 'plan.studyTime', windows })
+    }
+    const was = kindsOf()
+    for (const [kind, set] of away) {
+      const before = was.get(kind)
+      if (!onApply || (before?.dayOff === set.dayOff && before.study === set.study)) continue
+      const usual = AWAY_DEFAULTS[kind]
+      const same = usual.dayOff === set.dayOff && usual.study === set.study
+      changes.push({ type: 'plan.away', kind, switches: same ? null : set })
+    }
+    if (!onApply || !changes.length) {
+      onSaved()
+      return
+    }
+    onBusy(true)
+    try {
+      await onApply(changes)
+      onSaved()
+    } catch (err) {
+      setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+    } finally {
+      onBusy(false)
+    }
+  }
+
+  return (
+    <form id={id} className="grid gap-4" onSubmit={(e) => void submit(e)}>
+      {onApply && (
+        <>
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-budget`}>{m.settings_budget()}</label>
+            <input
+              id={`${ids}-budget`}
+              name="budget"
+              className={`${CHECKED} w-32`}
+              type="number"
+              inputMode="decimal"
+              enterKeyHint="done"
+              required
+              min={BUDGET_RANGE.min}
+              max={BUDGET_RANGE.max}
+              step={0.5}
+              value={budget}
+              aria-describedby={`${ids}-budget-hint`}
+              onChange={(e) => setBudget(e.target.value)}
+            />
+            <p id={`${ids}-budget-hint`}>{m.settings_budget_hint({ min: BUDGET_RANGE.min, max: BUDGET_RANGE.max })}</p>
+          </div>
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-limit`}>{m.settings_day_limit()}</label>
+            <input
+              id={`${ids}-limit`}
+              name="dayLimit"
+              className={`${CHECKED} w-32`}
+              type="number"
+              inputMode="decimal"
+              enterKeyHint="done"
+              min={DAY_LIMIT_RANGE.min}
+              max={DAY_LIMIT_RANGE.max}
+              step={0.5}
+              value={limit}
+              aria-describedby={`${ids}-limit-hint`}
+              onChange={(e) => setLimit(e.target.value)}
+            />
+            <p id={`${ids}-limit-hint`}>
+              {m.settings_day_limit_hint({ min: DAY_LIMIT_RANGE.min, max: DAY_LIMIT_RANGE.max })}
+            </p>
+          </div>
+          <fieldset className={FIELD} aria-describedby={`${ids}-study-hint`}>
+            <legend>{m.settings_study_time()}</legend>
+            <StudyTimeEditor
+              value={windows}
+              fallback={defaultStudyHours(plan)}
+              onChange={(next) => {
+                setWindows(next)
+                setMine(true)
+              }}
+            />
+            <StudyHoursHint
+              offer={offer}
+              windows={windows}
+              budget={Number(budget) || weeklyBudgetHours}
+              onUse={(next) => {
+                setWindows(next)
+                setMine(true)
+              }}
+            />
+            {!kept && (
+              <label className="flex items-center gap-2 text-[13.5px] text-ink">
+                <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+                {m.reschedule_save_study_time()}
+              </label>
+            )}
+            <p id={`${ids}-study-hint`}>
+              {!kept && <b className="font-medium text-ink">{m.settings_study_time_guess()} </b>}
+              {m.settings_study_time_hint()}
+            </p>
+          </fieldset>
+          <fieldset className={FIELD} aria-describedby={`${ids}-away-hint`} data-away-kinds>
+            <legend>{m.settings_away()}</legend>
+            <table className="w-full text-[13.5px] text-ink">
+              <thead>
+                <tr className="text-left text-[12px] text-muted">
+                  <th className="py-1 font-normal">{m.settings_away_kind()}</th>
+                  <th className="py-1 font-normal">{m.away_day_off()}</th>
+                  <th className="py-1 font-normal">{m.away_study()}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...away].map(([kind, switches]) => {
+                  const name = awayKindName(kind)
+                  const set = (next: AwaySwitches) => setAway(new Map(away).set(kind, next))
+                  return (
+                    <tr key={kind}>
+                      <th scope="row" className="py-1 text-left font-normal">
+                        {name}
+                      </th>
+                      <td className="py-1">
+                        <input
+                          type="checkbox"
+                          aria-label={m.settings_away_day_off({ kind: name })}
+                          checked={switches.dayOff}
+                          onChange={(e) => set({ ...switches, dayOff: e.target.checked })}
+                        />
+                      </td>
+                      <td className="py-1">
+                        <input
+                          type="checkbox"
+                          aria-label={m.settings_away_study({ kind: name })}
+                          checked={switches.study}
+                          onChange={(e) => set({ ...switches, study: e.target.checked })}
+                        />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            <p id={`${ids}-away-hint`}>{m.settings_away_hint()}</p>
+          </fieldset>
+        </>
+      )}
+      {reminder && (
+        <fieldset className={FIELD} aria-describedby={`${ids}-lead-hint`}>
+          <legend>{m.settings_reminder()}</legend>
+          <label className="flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11">
+            <input type="checkbox" checked={reminding} onChange={(e) => setReminding(e.target.checked)} />
+            {m.settings_reminders_on()}
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {REMINDER_LEADS.map((minutes) => (
+              <label
+                key={minutes}
+                className="inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted tabular-nums hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+              >
+                <input
+                  type="radio"
+                  name="lead"
+                  className="sr-only"
+                  value={minutes}
+                  checked={lead === minutes}
+                  onChange={() => setLead(minutes)}
+                />
+                {m.settings_minutes({ count: minutes })}
+              </label>
+            ))}
+          </div>
+          <p id={`${ids}-lead-hint`}>{m.settings_reminder_hint()}</p>
+        </fieldset>
+      )}
+      {error && (
+        <p className="text-[13px] text-today-ink" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as FocusRouteImport } from './routes/focus'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as ApiFocusRouteImport } from './routes/api/focus'
 import { Route as ApiIcsZipRouteImport } from './routes/api/ics-zip'
@@ -44,6 +45,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const FocusRoute = FocusRouteImport.update({
   id: '/focus',
   path: '/focus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TimelineRoute = TimelineRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
+  '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
+  '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
+  '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/focus'
+    | '/settings'
     | '/timeline'
     | '/api/focus'
     | '/api/ics-zip'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/focus'
+    | '/settings'
     | '/timeline'
     | '/api/focus'
     | '/api/ics-zip'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/focus'
+    | '/settings'
     | '/timeline'
     | '/api/focus'
     | '/api/ics-zip'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   FocusRoute: typeof FocusRoute
+  SettingsRoute: typeof SettingsRoute
   TimelineRoute: typeof TimelineRoute
   ApiFocusRoute: typeof ApiFocusRoute
   ApiIcsZipRoute: typeof ApiIcsZipRoute
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       path: '/focus'
       fullPath: '/focus'
       preLoaderRoute: typeof FocusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/timeline': {
@@ -459,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   FocusRoute: FocusRoute,
+  SettingsRoute: SettingsRoute,
   TimelineRoute: TimelineRoute,
   ApiFocusRoute: ApiFocusRoute,
   ApiIcsZipRoute: ApiIcsZipRoute,

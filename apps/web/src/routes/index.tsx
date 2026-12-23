@@ -1,4 +1,4 @@
-import { ExportDialog, ShareDialog, type ShareSource } from '@lc/calendar-export'
+import { ExportDialog, ShareDialog } from '@lc/calendar-export'
 import { m } from '@lc/i18n/messages'
 import { locales, setLocale } from '@lc/i18n/runtime'
 import type { Plan } from '@lc/plan-domain'
@@ -34,9 +34,9 @@ import {
   travelPlanHistory,
 } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
-import { getShares, removeShare, renewShare, saveShare } from '#/server/shares'
 import { NextUp } from '#/shell/NextUp'
 import { notesSource } from '#/shell/notes-source'
+import { SHARES } from '#/shell/share-source'
 import { STAND_URL } from '#/shell/ShellBar'
 import { setTheme } from '#/shell/theme'
 
@@ -56,10 +56,11 @@ export const Route = createFileRoute('/')({
 })
 
 /** What the shell owns and offers in the planner's command palette: the theme and the language. */
-const shellCommands = (open: (to: '/dashboard' | '/focus' | '/timeline') => void): PlannerCommand[] => [
+const shellCommands = (open: (to: '/dashboard' | '/focus' | '/timeline' | '/settings') => void): PlannerCommand[] => [
   { id: 'focus', group: m.nav(), label: m.nav_today(), run: () => open('/focus') },
   { id: 'timeline', group: m.nav(), label: m.nav_courses(), run: () => open('/timeline') },
   { id: 'dashboard', group: m.nav(), label: m.dashboard(), run: () => open('/dashboard') },
+  { id: 'settings-page', group: m.nav(), label: m.settings_all(), run: () => open('/settings') },
   ...(STAND_URL
     ? [{ id: 'stand', group: m.nav(), label: m.nav_components(), run: () => void window.open(STAND_URL, '_blank') }]
     : []),
@@ -75,14 +76,6 @@ const shellCommands = (open: (to: '/dashboard' | '/focus' | '/timeline') => void
 ]
 
 // Outside the component, so the dialog does not ask again each time the route renders.
-const SHARES: ShareSource = {
-  list: () => getShares(),
-  save: (share) => saveShare({ data: share }),
-  renew: (id) => renewShare({ data: id }),
-  remove: (id) => removeShare({ data: id }),
-  addressOf: (key) => new URL(`/api/shared/${key}.ics`, window.location.origin).href,
-}
-
 const renderShare: NonNullable<PlannerSlots['renderShare']> = (dialog) => <ShareDialog {...dialog} source={SHARES} />
 
 const rebalance = async (plan: Plan, request: RebalanceRequest, options = false) =>
