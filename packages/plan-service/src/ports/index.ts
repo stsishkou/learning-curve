@@ -1,6 +1,7 @@
 import type { CalendarProvider } from '@lc/plan-domain'
 import type { Solve } from '@lc/plan-domain/rebalance'
 
+import type { BackupStore } from './backup'
 import type { BusyFeedReader } from './busy'
 import type { CalendarConnector, CalendarSignIn, CalendarTokens } from './calendar'
 import type { Clock } from './clock'
@@ -14,6 +15,7 @@ import type { PrivateSettings } from './settings'
 import type { ShareStore } from './shares'
 import type { SyncStateStore } from './sync-state'
 
+export type { BackupStore } from './backup'
 export type { BusyFeedReader } from './busy'
 export {
   CalendarAuthError,
@@ -56,6 +58,8 @@ export interface PlanPorts {
   readonly notes: NotesStore
   /** The addresses each person gave to others for their calendar */
   readonly shares: ShareStore
+  /** Every file of a person's data a backup holds, read and replaced together */
+  readonly backup: BackupStore
   readonly busy: BusyFeedReader
   /** The pages of course sites, read when the person asks New course to fill a course in */
   readonly coursePages: CoursePages

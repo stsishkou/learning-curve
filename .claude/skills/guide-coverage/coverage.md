@@ -27,7 +27,7 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | Languages | Paraglide | `packages/i18n` | `three-languages`, `packages` | stories |
 | Plan rules | TypeScript | `packages/plan-domain` | `plan-as-code`, `edits-overlay`, `packages`, `history`, `rebalancing`, `language-models`, `calendar-sync` | map |
 | The owner's courses | TypeScript | `packages/plan-content` | `plan-as-code` | none yet |
-| Service layer | TypeScript | `packages/plan-service` | none yet | none yet |
+| Service layer | TypeScript | `packages/plan-service`, `packages/plan-domain/src/core/backup.ts`, `packages/plan-data/src/fs/backup.ts` | none yet | none yet |
 | Stores and adapters | Node | `packages/plan-data` | `packages`, `calendar-sync`, `rebalancing`, `plan-as-code`, `edits-overlay`, `language-models`, `shipping` | map |
 | MCP server | Node | `apps/mcp` | `language-models` | map |
 | The guide and its remote | React, Module Federation | `apps/docs`, `apps/docs-harness`, `packages/docs-contract`, `packages/remote-host` | `module-federation`, `docs-remote` | map, walkthrough |

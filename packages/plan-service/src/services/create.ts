@@ -1,4 +1,5 @@
 import type { PlanPorts } from '../ports'
+import { createBackupService, type BackupService } from './backup'
 import { createBusyService, type BusyService } from './busy'
 import { createCalendarSyncService, type CalendarSyncService } from './calendar-sync/service'
 import { createFocusService, type FocusService } from './focus'
@@ -22,6 +23,7 @@ export interface PlanServices {
   readonly intake: IntakeService
   readonly others: OtherCalendarsService
   readonly shares: ShareService
+  readonly backup: BackupService
 }
 
 /** Builds the services from their ports. Called once by each composition root: the web app, the MCP server, a script. */
@@ -47,5 +49,6 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     intake: createIntakeService(ports),
     others: createOtherCalendarsService(ports),
     shares: createShareService(ports, plans),
+    backup: createBackupService(ports),
   }
 }

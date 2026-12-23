@@ -7,6 +7,7 @@ import { ConnectionRows, type CalendarSyncStatus } from '../../../features/calen
 import { SettingsForm } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { useNow } from '../../../shared/lib'
+import { BackupPanel, type BackupSource } from './BackupPanel'
 
 interface Props {
   plan: Plan
@@ -24,6 +25,8 @@ interface Props {
   /** Opens everything the plan meets other calendars with */
   onIntegrations: () => void
   onPlanFile: () => void
+  /** Download and restore of the person's data; absent where the host offers neither */
+  backup?: BackupSource | undefined
 }
 
 const NONE: never[] = []
@@ -44,7 +47,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 /** Everything that is set once and left alone, on one page behind the gear: the plan's limits, then what is around it. */
 export function SettingsPage(props: Props) {
-  const { plan, onApply, browser, share, apps, onApp, onAdd, onReview, onIntegrations, onPlanFile } = props
+  const { plan, onApply, browser, share, apps, onApp, onAdd, onReview, onIntegrations, onPlanFile, backup } = props
   const formId = useId()
   const now = useNow()
   const [busy, setBusy] = useState(false)
@@ -104,6 +107,11 @@ export function SettingsPage(props: Props) {
           {share && (
             <Section title={m.share_calendar()} hint={m.share_hint()}>
               {share}
+            </Section>
+          )}
+          {backup && (
+            <Section title={m.backup_title()} hint={m.backup_hint()}>
+              <BackupPanel source={backup} canRestore={onApply !== undefined} />
             </Section>
           )}
           <Section title={m.open_plan_file()} hint={m.settings_file_hint()}>

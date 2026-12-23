@@ -1,5 +1,7 @@
 import {
   applyEdits,
+  backupKind,
+  type BackupFiles,
   emptyEdits,
   emptyHistory,
   parseRevisions,
@@ -124,6 +126,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
   const reads = new Map<string, AccountRead>()
   const syncTails = new Map<PlanId, Promise<void>>()
   const addresses = new Map<UserId, string>()
+  const backups = new Map<UserId, BackupFiles>()
   const focuses = new Map<UserId, FocusState>()
   const notes = new Map<UserId, Map<string, SessionNote>>()
   const notesOf = (who: UserId) => {
@@ -254,6 +257,15 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         const next = change(structuredClone(shares.get(who) ?? []))
         shares.set(who, structuredClone(next))
         return Promise.resolve(next)
+      },
+    },
+    backup: {
+      read: (who) => Promise.resolve({ ...backups.get(who) }),
+      replace: (who, next) => {
+        const unknown = Object.keys(next).find((name) => backupKind(name) === null)
+        if (unknown !== undefined) return Promise.reject(new Error(`Not a file of a backup: ${unknown}`))
+        backups.set(who, { ...next })
+        return Promise.resolve()
       },
     },
     focusFeed: {

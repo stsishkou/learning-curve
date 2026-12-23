@@ -53,6 +53,10 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A backup that fails whole** (area: Service layer)
+  Source: `docs/specs/backup.md`; a `BackupStore` port with a contract suite, an fs adapter that stages and rolls back,
+  and the round-trip test in `packages/plan-data/src/fs/backup.test.ts` (24 Dec 2026).
+
 - **A course filled in from its web page** (area: Course intake)
   Source: `docs/superpowers/specs/2026-12-14-v2-intake-design.md`, `docs/specs/intake.md`; v2's W12, branch
   `feat/v2-intake`, commits `60c2226`, `a6c01ad`, `3de0e0b`, `b03d22d`, `5983182`, `7f63a05`, `8c52f04`. A port to
