@@ -921,12 +921,15 @@ export const SlideTheTopics: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
-    await expect(await body.findByText(m.reschedule_slide_offer({ day: fmtDay(day('2027-02-23')) }))).toBeVisible()
+    // Asked for anew on each try: an answer that comes meanwhile draws the row again.
+    await waitFor(() =>
+      expect(body.getByText(m.reschedule_slide_offer({ day: fmtDay(day('2027-02-23')) }))).toBeVisible(),
+    )
     await userEvent.click(body.getByRole('button', { name: m.reschedule_how_slide() }))
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ repair: 'slide' })),
     )
-    await expect(await body.findByText(m.reschedule_slide_hint())).toBeVisible()
+    await waitFor(() => expect(body.getByText(m.reschedule_slide_hint())).toBeVisible())
   },
 }
 
