@@ -1689,6 +1689,61 @@ export const TheAttentionRowExplainsItself: Story = {
   },
 }
 
+/**
+ * A fortnight missed: the notices carry one calm card in place of the overdue bar, with no count and no red; its
+ * button shows the new plan beside the grid, **Изменить** opens the compared options, and **Применить** stores it as
+ * one change.
+ */
+export const StartAgainShowsTheNewPlanFirst: Story = {
+  globals: DESKTOP,
+  beforeEach: clockAt(FORTNIGHT_ON),
+  play: async ({ canvasElement, args }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
+    const card = notices.querySelector<HTMLElement>('[data-start-again]')
+    if (!card) throw new Error('no card')
+    await expect(within(notices).queryByRole('button', { name: new RegExp(m.overdue_mark()) })).toBeNull()
+    await expect(elementsPainting(card, ['var(--today)', 'var(--today-ink)'])).toEqual([])
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_go() }))
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no preview')
+      return found
+    })
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(within(side).getByRole('button', { name: m.preview_edit() }))
+    const options = await within(canvasElement.ownerDocument.body).findByRole('dialog')
+    await waitFor(() => expect(within(options).getByRole('radiogroup')).toBeVisible())
+    await userEvent.click(within(options).getByRole('button', { name: m.cancel() }))
+    await userEvent.click(within(notices).getByRole('button', { name: m.start_again_go() }))
+    const again = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no preview')
+      return found
+    })
+    await userEvent.click(within(again).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalledTimes(1))
+  },
+}
+
+/** Today links here with `?startAgain`: on a phone the new plan is shown at once, in the sheet, and the link is spent. */
+export const StartAgainOpensFromTodayOnAPhone: Story = {
+  globals: PHONE,
+  beforeEach: clockAt(FORTNIGHT_ON),
+  args: { url: urlAt({ week: ymd(fixtureWeek), startAgain: true }) },
+  play: async ({ canvasElement, args }) => {
+    const sheet = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="sheet"]')
+      if (!found) throw new Error('no sheet')
+      return found
+    })
+    await expect(sheet).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await waitFor(() => expect(args.url.onSearchChange).toHaveBeenCalledWith({ startAgain: undefined }))
+  },
+}
+
 /** The box a finger can press: the element's own, or the larger hit area a `hit-44` grows around it. */
 function hitArea(el: HTMLElement) {
   const box = el.getBoundingClientRect()
@@ -1739,7 +1794,7 @@ export const NoticesFoldIntoOneLine: Story = {
     await expect(fold).toHaveTextContent(m.attention_results({ count: 2 }))
     await expect(within(notices).queryByRole('button', { name: m.unlogged_fill() })).toBeNull()
     await expect(within(notices).queryByRole('region', { name: m.results_label() })).toBeNull()
-    await expect(within(notices).queryByText(m.backlog_hint())).toBeNull()
+    await expect(notices.querySelector('[data-start-again]')).toBeNull()
     await expect(fold.getBoundingClientRect().height).toBeLessThanOrEqual(44)
     await userEvent.click(fold)
     await expect(fold).toHaveAttribute('aria-expanded', 'true')
@@ -1748,7 +1803,7 @@ export const NoticesFoldIntoOneLine: Story = {
     const results = within(notices).getByRole('region', { name: m.results_label() })
     await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
     await expect(fill.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    await expect(within(notices).getByText(m.backlog_hint())).toBeVisible()
+    await expect(within(notices).getByRole('button', { name: m.start_again_go() })).toBeVisible()
   },
 }
 
@@ -1763,7 +1818,7 @@ export const OneMessagePerTick: Story = {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
     await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
-    const mark = within(notices).getByRole('button', { name: new RegExp(m.overdue_mark()) })
+    const mark = within(notices).getByRole('button', { name: m.start_again_mark() })
     await expect(mark.closest('[role="status"]')).toBeNull()
     for (const live of within(notices).queryAllByRole('status'))
       await expect(within(live).queryAllByRole('button')).toEqual([])

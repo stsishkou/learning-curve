@@ -1635,3 +1635,25 @@ export const ALateStartMovesTheRest: Story = {
     await expect(await day.findByRole('button', { name: m.day_slide() })).toBeVisible()
   },
 }
+
+/**
+ * A fortnight with nothing marked: Today offers one calm way back above the day, with no count and no red. It hands
+ * the new plan to the planner to be shown there, and Other ways opens Catch-up; the page stores nothing itself.
+ */
+export const StartAgainAfterAMissedStretch: Story = {
+  args: { now: fixtureNow + 13 * 86_400_000, onStartAgain: fn(), onCatchUp: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const card = canvasElement.querySelector<HTMLElement>('[data-start-again]')
+    if (!card) throw new Error('no card')
+    await expect(card).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_go() }))
+    await expect(args.onStartAgain).toHaveBeenCalledTimes(1)
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_other() }))
+    await expect(args.onCatchUp).toHaveBeenCalledTimes(1)
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(within(card).getByRole('button', { name: m.close() }))
+    await expect(canvas.queryByRole('button', { name: m.start_again_go() })).toBeNull()
+  },
+}

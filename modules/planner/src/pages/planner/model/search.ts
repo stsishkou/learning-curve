@@ -43,6 +43,8 @@ export interface PlannerSearch {
   review?: string | undefined
   /** Reschedule opens from this day, YYYY-MM-DD */
   reschedule?: string | undefined
+  /** The new plan of Start again from today is shown on arrival, as the Today page asks */
+  startAgain?: true | undefined
   /** With `reschedule`: the calendar to re-balance */
   calendar?: string | undefined
 }
@@ -79,5 +81,6 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   open: isDialog(search.open) ? search.open : undefined,
   review: typeof search.review === 'string' && DATE.test(search.review) ? search.review : undefined,
   reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,
+  startAgain: search.startAgain === true ? true : undefined,
   calendar: typeof search.calendar === 'string' && search.calendar ? search.calendar : undefined,
 })

@@ -33,7 +33,14 @@ import {
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
-import { answeredBy, coursePace, lighterDay, restRatio, type CoursePace } from '@lc/plan-domain/insights'
+import {
+  answeredBy,
+  coursePace,
+  lighterDay,
+  restRatio,
+  startAgainOffer,
+  type CoursePace,
+} from '@lc/plan-domain/insights'
 import { fromLastTime } from '@lc/plan-domain/notes'
 import {
   Button,
@@ -52,12 +59,19 @@ import {
   useFullscreen,
   useShortcuts,
 } from '@lc/ui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
-import { ScreenButtons, SessionBrief, SittingBar, sittingLabel, type MoveOutcome } from '../../../shared/ui'
+import {
+  ScreenButtons,
+  SessionBrief,
+  SittingBar,
+  sittingLabel,
+  StartAgainCard,
+  type MoveOutcome,
+} from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
   FinishNotePrompt,
@@ -116,6 +130,10 @@ interface Props {
   onStartHandled?: (() => void) | undefined
   /** The host asks to open the done `session` again as the page opens, as Continue in the event's card does */
   reopenNow?: boolean | undefined
+  /** Present when the host can take the person to the planner: after a missed stretch Today offers Start again there */
+  onStartAgain?: (() => void) | undefined
+  /** With `onStartAgain`: opens Catch-up on the planner, for the compared options */
+  onCatchUp?: (() => void) | undefined
   /** The owner's session notes: where the last part said to start, a line while timed and one after Finish */
   notes?: NotesSource | undefined
 }
@@ -230,6 +248,12 @@ export function FocusPage(props: Props) {
   const [own, setOwn] = useState<string | undefined>(undefined)
   const picked = wanted ?? own
   const pick = (uid: string | undefined) => (onPick ? onPick(uid) : setOwn(uid))
+  const { onStartAgain, onCatchUp } = props
+  const again = useMemo(
+    () => (now === null || !canEdit || !onStartAgain ? null : startAgainOffer(plan, now)),
+    [plan, now, canEdit, onStartAgain],
+  )
+  const [againHidden, setAgainHidden] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [logged, setLogged] = useState<Logged | null>(null)
@@ -757,6 +781,15 @@ export function FocusPage(props: Props) {
       <h1 className="sr-only">{m.nav_today()}</h1>
 
       {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
+
+      {again && onStartAgain && !againHidden && (
+        <StartAgainCard
+          offer={again}
+          onStart={onStartAgain}
+          onOther={onCatchUp ?? onStartAgain}
+          onDismiss={() => setAgainHidden(true)}
+        />
+      )}
 
       <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_340px]">
         <section

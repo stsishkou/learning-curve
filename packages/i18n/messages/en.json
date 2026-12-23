@@ -3264,5 +3264,10 @@
   "help_best_title": "About best hours",
   "help_best": "The sessions timed with the stopwatch, by part of the day: how many there were, how much longer or quicker than planned they usually go, how many pauses fall in an hour and how many were left unfinished. With enough of them it shows which part of the day suits you best. It is shown only: the plan is not built on it.",
   "focus_continue_done": "Continue",
-  "focus_continue_done_hint": "Not finished: opens the session again with its logged time on the stopwatch"
+  "focus_continue_done_hint": "Not finished: opens the session again with its logged time on the stopwatch",
+  "start_again_title": "Start again from today",
+  "start_again_body": "A few sessions went unmarked, and that is fine. The open ones slide to your next study days, each week keeps its hours, and the plan now ends on {date}. Nothing changes until you apply it, and one Undo brings it back.",
+  "start_again_go": "See the new plan",
+  "start_again_mark": "Mark what I did",
+  "start_again_other": "Other ways"
 }

@@ -3334,5 +3334,10 @@
   "help_best_title": "Sobre las mejores horas",
   "help_best": "Las sesiones cronometradas, por parte del día: cuántas hubo, cuánto más largas o más rápidas que lo planeado suelen ir, cuántas pausas hay por hora y cuántas quedaron sin terminar. Con suficientes, muestra qué parte del día te va mejor. Solo se muestra: el plan no se construye con ello.",
   "focus_continue_done": "Continuar",
-  "focus_continue_done_hint": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro"
+  "focus_continue_done_hint": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro",
+  "start_again_title": "Empezar de nuevo desde hoy",
+  "start_again_body": "Algunas sesiones quedaron sin marcar, y no pasa nada. Las abiertas se desplazan a tus próximos días de estudio, cada semana conserva sus horas y el plan ahora termina el {date}. Nada cambia hasta que lo apliques, y un solo Deshacer lo devuelve.",
+  "start_again_go": "Ver el plan nuevo",
+  "start_again_mark": "Marcar lo que hice",
+  "start_again_other": "Otras opciones"
 }

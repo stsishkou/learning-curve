@@ -73,6 +73,8 @@ function FocusRoute() {
           resetScroll: false,
         })
       }
+      onStartAgain={() => void navigate({ to: '/', search: { startAgain: true } })}
+      onCatchUp={() => void navigate({ to: '/', search: { open: 'catchUp' } })}
       notes={notesSource(notes, () => router.invalidate())}
       expanded={expanded === true}
       onExpandedChange={(next) =>

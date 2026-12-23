@@ -44,7 +44,7 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { answeredBy, courseFinishes, dayClose, reviewOffers } from '@lc/plan-domain/insights'
+import { answeredBy, courseFinishes, dayClose, reviewOffers, startAgainOffer } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
@@ -122,6 +122,7 @@ import {
   type ChangePrice,
   type ChangeRow,
   type ShownSource,
+  StartAgainCard,
 } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
@@ -638,6 +639,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             .toSorted((a, b) => a.start.localeCompare(b.start)),
     [plan, now],
   )
+  // A missed stretch gets one calm way back in place of the overdue bar (PL-again-stretch).
+  const again = useMemo(
+    () => (now === null || !noticing || !canEdit ? null : startAgainOffer(wholePlan, now)),
+    [wholePlan, now, noticing, canEdit],
+  )
   // Last week, while it had sessions and has no review kept yet.
   const lastMonday = today === null ? null : mondayOf(today) - 7 * DAY
   const lastWeekOpen = useMemo(
@@ -857,6 +863,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     return () => document.removeEventListener('focusin', note)
   }, [])
   const [said, setSaid] = useState('')
+  // Start again has no form of its own: Edit opens the compared options it stands in front of.
+  const editShown = () => {
+    const source = shown?.source
+    shownChange.drop()
+    if (source === 'start-again') dialogs.show('catchUp')
+  }
   const endShown = () => {
     const source = shown?.source
     shownChange.drop()
@@ -954,6 +966,16 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     const start = changeStart(groups)
     if (start) turnTo(parseLocal(start))
   }
+  function startAgain() {
+    if (again) showChange(again.changes, null, 'start-again')
+  }
+  // The Today page asks for the new plan to be shown on arrival, once.
+  useEffect(() => {
+    if (!search.startAgain || now === null) return
+    if (again) startAgain()
+    onSearchChange({ startAgain: undefined })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- one show per arrival
+  }, [search.startAgain, now === null])
   const turnTo = (at: number) => (view === 'week' || view === 'day' ? nav.goTo(at) : nav.showWeek(at))
   // The block of a row chosen in the list: scrolled into view once its week is on screen.
   const [chosen, setChosen] = useState<{ uid: string } | null>(null)
@@ -1082,7 +1104,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           {
             key: 'overdue',
             title: m.overdue({ count: overdue.length }),
-            bar: (
+            bar: again ? (
+              <StartAgainCard
+                offer={again}
+                onStart={startAgain}
+                onMark={() => setLogDone(overdue.map((e) => e.uid))}
+                onOther={() => dialogs.show('catchUp')}
+                onDismiss={() => setOverdueHidden(true)}
+              />
+            ) : (
               <>
                 <OverdueBar
                   count={overdue.length}
@@ -1467,7 +1497,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
               storing={shownChange.storing.busy}
               error={shownChange.storing.error}
-              onEdit={shown.source === 'history' ? undefined : shownChange.drop}
+              onEdit={shown.source === 'history' ? undefined : editShown}
               onDiscard={endShown}
               onApply={() => void storeShown()}
             />
@@ -1552,7 +1582,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onChooseWeek={(week) => turnTo(parseLocal(`${week}T00:00`))}
             storing={shownChange.storing.busy}
             error={shownChange.storing.error}
-            onEdit={shown.source === 'history' ? undefined : shownChange.drop}
+            onEdit={shown.source === 'history' ? undefined : editShown}
             onDiscard={endShown}
             onApply={() => void storeShown()}
           />
